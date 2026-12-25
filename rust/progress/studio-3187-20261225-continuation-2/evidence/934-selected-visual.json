@@ -1,0 +1,113 @@
+{
+  "schema": "pianino.manual-selected-frames-review.v1",
+  "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "run_id": 51764298577,
+  "artifact_id": 17841756583,
+  "artifact_sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8",
+  "aggregate": {
+    "path": "readback/aggregate.json",
+    "bytes": 32503,
+    "sha256": "6563fa370f7d6061180f91a54d996fc6e8aa80bcfe8b568dd92d0b8e1d2fa2ad"
+  },
+  "method": "Seven actual retained PNG files were displayed directly with view_image at their original raster dimensions. Every displayed file was checked byte-for-byte against its original artifact ZIP entry. No image editing or native binary execution was performed.",
+  "directly_viewed_files": 7,
+  "unique_decoded_rasters": 6,
+  "frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "bytes": 33880,
+      "sha256": "cd2ff9fe7a361d805c0751923bd8748dd61bd40d19a68475172027749164cf45",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "236f46403cf0c6e8a384652df66350469f464a7a6b96c16b82e8eea4cf4e9b09",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "The empty-composition heading, instruction and all seven main actions are readable; no overlap or clipped primary action was observed."
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "bytes": 52630,
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "ebc4ae157b4d5438e80e452e41639261527e3b8e8a4584903d5ed880168215d9",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "The timeline labels are separated, keyboard and transport/volume controls are visible. The secondary MIDI subtitle and playlist hints are ellipsized; full secondary text visibility is not claimed."
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "bytes": 55629,
+      "sha256": "91a208fd5c47362037216b3eeab667105734a74be183fb9ff5108547cfe0c591",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "e1c157212f7bacf351057254a0d0dedbfc5d752fde533b0e12e2ab95edd55e3d",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "Source rows, source detail card, selection and bottom primary actions are readable; no overlap or clipped primary action was observed."
+    },
+    {
+      "path": "window/attempt-review/review-saved.png",
+      "bytes": 50961,
+      "sha256": "07b83f5a3feccb6c866607546d9bcb5c6dc3399ed32230b74c473d1062a8e395",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "2cf997000bf78f82a0600a26d8a3dbe5357963a8a7a01e68114883f3739d7fcb",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "Saved review explicitly reports matching version/input profile and view-only attempt data. The three visible event rows and bottom actions are readable; Repeat section is visually enabled."
+    },
+    {
+      "path": "window/attempt-review/review-reopened.png",
+      "bytes": 50162,
+      "sha256": "d8d1dec75128f8a1fa6b7945d0141d7bb0c3beb124516794976568ecc523f8c8",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "b78ea81f5aab601efbcd23347388f9981fce03a74e418c8be122e6ad959e4937",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "The reopened review preserves the completed counters and shows later event rows, including the two missing events. The bottom actions remain readable."
+    },
+    {
+      "path": "window/attempt-review/review-mismatch.png",
+      "bytes": 50779,
+      "sha256": "9b01cf292c62f0e19c64ba72e5e5c0ca0d2a11822f6efec7498fb87fdaa110df",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "019c9368bbd389aa2013364e2707021614f344d4706e227b4a3b54cced57d2e0",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "The mismatch message explicitly states a different party version or input profile and view-only access. Repeat section is greyed; adjacent actions and event rows remain readable. Actual command refusal is not inferred from the screenshot alone."
+    },
+    {
+      "path": "window/attempt-review/review-completed-return.png",
+      "bytes": 50961,
+      "sha256": "07b83f5a3feccb6c866607546d9bcb5c6dc3399ed32230b74c473d1062a8e395",
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "2cf997000bf78f82a0600a26d8a3dbe5357963a8a7a01e68114883f3739d7fcb",
+      "exact_original_zip_member": true,
+      "viewed_directly": true,
+      "observation": "The return to saved review reports matching version/input profile with Repeat section visually enabled. Its PNG is byte-identical to review-saved in this same artifact."
+    }
+  ],
+  "layout_blocker_observed": false,
+  "limits": [
+    "Seven files and six unique rasters only; 570 decoded PNGs were not all visually reviewed.",
+    "Ellipsized secondary Studio text remains ellipsized.",
+    "Button appearance does not prove command execution/refusal or physical key release.",
+    "No physical DPI, physical input/audio, live provider, general UI, release or complete specification acceptance."
+  ],
+  "full_visual_acceptance": false,
+  "physical_acceptance": false,
+  "release_accepted": false,
+  "full_tz_accepted": false
+}

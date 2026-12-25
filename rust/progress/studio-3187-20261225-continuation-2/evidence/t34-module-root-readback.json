@@ -1,0 +1,4392 @@
+{
+  "schema": "pianino.t34-module-raw-independent-readback.v1",
+  "status": "complete",
+  "proof_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "source_files_matched_to_git": 26,
+  "sidecars": 12,
+  "sidecar_bytes": 588038,
+  "result_sha256": "6df4baafd27ab7e908ec2d16f4f9d7313c4f3094a347833dfe87b020c2609fc8",
+  "frames_sha256": "2e59c20f37c4d5349f77c5b22dca2ea2c4811d91c3df2ce0e5d07a6a21a06500",
+  "index_sha256": "65835c63efbbdcf7a12816fd0f63f7a31ac85ceeed09e52c98d92f7edfec6b4d",
+  "phases": [
+    {
+      "phase": "attached",
+      "module_count": 46,
+      "event_records": []
+    },
+    {
+      "phase": "warmup_3",
+      "module_count": 46,
+      "event_records": []
+    },
+    {
+      "phase": "baseline_6",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "before_client_exit",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "after_client_exit",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "new_client_ready",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "owner_rebound",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "panel_rebound",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "settled_26",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "settled_50",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "after_final_exit",
+      "module_count": 46,
+      "event_records": [
+        {
+          "handle_slot": 1092,
+          "allocation_context": {
+            "thread_id": 2480,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722514104868,
+              "observed_label": "win32u!NtUserPostMessage+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\win32u.dll",
+              "module_base": 140722514100224,
+              "rva": 4644,
+              "pdb": {
+                "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+                "age": 1,
+                "pdb_name": "win32u.pdb"
+              }
+            },
+            {
+              "pc": 140722545844852,
+              "observed_label": "USER32!PostMessageW+0x0000000000000054",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\USER32.dll",
+              "module_base": 140722545688576,
+              "rva": 156276,
+              "pdb": {
+                "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+                "age": 1,
+                "pdb_name": "user32.pdb"
+              }
+            },
+            {
+              "pc": 140722538356738,
+              "observed_label": "combase!CoGetCurrentLogicalThreadId+0x0000000000002e12",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 663554,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538356074,
+              "observed_label": "combase!CoGetCurrentLogicalThreadId+0x0000000000002b7a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 662890,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 976,
+          "allocation_context": {
+            "thread_id": 2480,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722526691449,
+              "observed_label": "RPCRT4!RpcStringBindingParseW+0x00000000000007b9",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 270457,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722526690962,
+              "observed_label": "RPCRT4!RpcStringBindingParseW+0x00000000000005d2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 269970,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527319443,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000002443",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 898451,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336079,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224399,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783335870,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224190,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140722550494498,
+              "observed_label": "ntdll!RtlQueueWorkItem+0x00000000000005d2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 21794,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722550520614,
+              "observed_label": "ntdll!RtlInitializeResource+0x0000000000000d16",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 47910,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722524278656,
+              "observed_label": "KERNEL32!BaseThreadInitThunk+0x0000000000000010",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNEL32.DLL",
+              "module_base": 140722524192768,
+              "rva": 85888,
+              "pdb": {
+                "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+                "age": 1,
+                "pdb_name": "kernel32.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 972,
+          "allocation_context": {
+            "thread_id": 2480,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336079,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224399,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783335870,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224190,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1044,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783630620,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 518940,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783635065,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 523385,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634304,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522624,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        },
+        {
+          "handle_slot": 1068,
+          "allocation_context": {
+            "thread_id": 5400,
+            "process_id": 6576
+          },
+          "status": "metadata-bound",
+          "stack": [
+            {
+              "pc": 140722551131268,
+              "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+              "module_base": 140722550472704,
+              "rva": 658564,
+              "pdb": {
+                "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+                "age": 1,
+                "pdb_name": "ntdll.pdb"
+              }
+            },
+            {
+              "pc": 140722507194834,
+              "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+              "module_base": 140722506760192,
+              "rva": 434642,
+              "pdb": {
+                "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+                "age": 1,
+                "pdb_name": "kernelbase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888370,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195186,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722537888204,
+              "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 195020,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538046248,
+              "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 353064,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538446032,
+              "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 752848,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722538105875,
+              "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\combase.dll",
+              "module_base": 140722537693184,
+              "rva": 412691,
+              "pdb": {
+                "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+                "age": 1,
+                "pdb_name": "combase.pdb"
+              }
+            },
+            {
+              "pc": 140722527316617,
+              "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 895625,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140722527310400,
+              "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+              "module_base": 140722526420992,
+              "rva": 889408,
+              "pdb": {
+                "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+                "age": 1,
+                "pdb_name": "rpcrt4.pdb"
+              }
+            },
+            {
+              "pc": 140721925474498,
+              "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+              "module_base": 140721925455872,
+              "rva": 18626,
+              "pdb": {
+                "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+                "age": 1,
+                "pdb_name": "OneCoreCommonProxyStub.pdb"
+              }
+            },
+            {
+              "pc": 140721783296847,
+              "observed_label": "UIAutomationCore+0x000000000002d34f",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 185167,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783336394,
+              "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 224714,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783634114,
+              "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 522434,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            },
+            {
+              "pc": 140721783155508,
+              "observed_label": "UIAutomationCore+0x000000000000ab34",
+              "status": "metadata-bound",
+              "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+              "module_base": 140721783111680,
+              "rva": 43828,
+              "pdb": {
+                "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+                "age": 1,
+                "pdb_name": "UIAutomationCore.pdb"
+              }
+            }
+          ],
+          "ownership_proven": false
+        }
+      ]
+    },
+    {
+      "phase": "detach",
+      "module_count": 46,
+      "event_records": []
+    }
+  ],
+  "unique_module_rvas": [
+    {
+      "pc": 140722551131268,
+      "observed_label": "ntdll!NtCreateEvent+0x0000000000000014",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+      "module_base": 140722550472704,
+      "rva": 658564,
+      "pdb": {
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "pdb_name": "ntdll.pdb"
+      }
+    },
+    {
+      "pc": 140722507194834,
+      "observed_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+      "module_base": 140722506760192,
+      "rva": 434642,
+      "pdb": {
+        "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+        "age": 1,
+        "pdb_name": "kernelbase.pdb"
+      }
+    },
+    {
+      "pc": 140722537888370,
+      "observed_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 195186,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722537888204,
+      "observed_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 195020,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722538046248,
+      "observed_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 353064,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722538446032,
+      "observed_label": "combase!PropVariantCopy+0x0000000000001d20",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 752848,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722538105875,
+      "observed_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 412691,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722527316617,
+      "observed_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "module_base": 140722526420992,
+      "rva": 895625,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      }
+    },
+    {
+      "pc": 140722527310400,
+      "observed_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "module_base": 140722526420992,
+      "rva": 889408,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      }
+    },
+    {
+      "pc": 140721925474498,
+      "observed_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+      "module_base": 140721925455872,
+      "rva": 18626,
+      "pdb": {
+        "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+        "age": 1,
+        "pdb_name": "OneCoreCommonProxyStub.pdb"
+      }
+    },
+    {
+      "pc": 140721783296847,
+      "observed_label": "UIAutomationCore+0x000000000002d34f",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 185167,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783630620,
+      "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 518940,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783635065,
+      "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 523385,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783634304,
+      "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 522624,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783336394,
+      "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 224714,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783634114,
+      "observed_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009ea2",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 522434,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783155508,
+      "observed_label": "UIAutomationCore+0x000000000000ab34",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 43828,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140722514104868,
+      "observed_label": "win32u!NtUserPostMessage+0x0000000000000014",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\win32u.dll",
+      "module_base": 140722514100224,
+      "rva": 4644,
+      "pdb": {
+        "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+        "age": 1,
+        "pdb_name": "win32u.pdb"
+      }
+    },
+    {
+      "pc": 140722545844852,
+      "observed_label": "USER32!PostMessageW+0x0000000000000054",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\USER32.dll",
+      "module_base": 140722545688576,
+      "rva": 156276,
+      "pdb": {
+        "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+        "age": 1,
+        "pdb_name": "user32.pdb"
+      }
+    },
+    {
+      "pc": 140722538356738,
+      "observed_label": "combase!CoGetCurrentLogicalThreadId+0x0000000000002e12",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 663554,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722538356074,
+      "observed_label": "combase!CoGetCurrentLogicalThreadId+0x0000000000002b7a",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\combase.dll",
+      "module_base": 140722537693184,
+      "rva": 662890,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      }
+    },
+    {
+      "pc": 140722526691449,
+      "observed_label": "RPCRT4!RpcStringBindingParseW+0x00000000000007b9",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "module_base": 140722526420992,
+      "rva": 270457,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      }
+    },
+    {
+      "pc": 140722526690962,
+      "observed_label": "RPCRT4!RpcStringBindingParseW+0x00000000000005d2",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "module_base": 140722526420992,
+      "rva": 269970,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      }
+    },
+    {
+      "pc": 140722527319443,
+      "observed_label": "RPCRT4!NdrClientCall3+0x0000000000002443",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "module_base": 140722526420992,
+      "rva": 898451,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      }
+    },
+    {
+      "pc": 140721783336079,
+      "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 224399,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140721783335870,
+      "observed_label": "UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "module_base": 140721783111680,
+      "rva": 224190,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      }
+    },
+    {
+      "pc": 140722550494498,
+      "observed_label": "ntdll!RtlQueueWorkItem+0x00000000000005d2",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+      "module_base": 140722550472704,
+      "rva": 21794,
+      "pdb": {
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "pdb_name": "ntdll.pdb"
+      }
+    },
+    {
+      "pc": 140722550520614,
+      "observed_label": "ntdll!RtlInitializeResource+0x0000000000000d16",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+      "module_base": 140722550472704,
+      "rva": 47910,
+      "pdb": {
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "pdb_name": "ntdll.pdb"
+      }
+    },
+    {
+      "pc": 140722524278656,
+      "observed_label": "KERNEL32!BaseThreadInitThunk+0x0000000000000010",
+      "status": "metadata-bound",
+      "module_path": "C:\\Windows\\System32\\KERNEL32.DLL",
+      "module_base": 140722524192768,
+      "rva": 85888,
+      "pdb": {
+        "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+        "age": 1,
+        "pdb_name": "kernel32.pdb"
+      }
+    }
+  ],
+  "scope": "Raw owned allocation PIDs and PCs independently compared with the captured metadata receipts.",
+  "captured_metadata_reparsed_from_memory": false,
+  "symbols_resolved": false,
+  "allocation_time_module_generation_proven": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false,
+  "binaries_executed_in_readback": false
+}

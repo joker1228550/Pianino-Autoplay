@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.t34-module-publication.v1",
+  "commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "parent": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+  "branch": "verification/t34-module-identity-d780-20261225",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-module-identity.yml",
+      "mode": "100644",
+      "blob": "ba513d4570c818a66b3f1fe368ea2554331cd732",
+      "bytes": 3801,
+      "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185"
+    },
+    {
+      "path": "rust/progress/t34_htrace/README.md",
+      "mode": "100644",
+      "blob": "0e4778b8e34eb33ca9fbd91d47dca33761fa5f4a",
+      "bytes": 18545,
+      "sha256": "4c3d0c5f83e1856035022a96d170daf737be1dfdfc703c2eddeadb34d48af96d"
+    },
+    {
+      "path": "rust/progress/t34_htrace/binding.py",
+      "mode": "100644",
+      "blob": "d674d32465b159401b3fe0022b49d92eb31e29d0",
+      "bytes": 5732,
+      "sha256": "43ef3e4eb7da6ff9917bb3e785be4e22c4e5f430a93a2c7b4f1576244b1764e6"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_capture.py",
+      "mode": "100644",
+      "blob": "1c8c7a65c40a6f1b7b2567805c6aded8b99f9804",
+      "bytes": 6520,
+      "sha256": "563ffc7f02b2ea53c7113dd0cd81542affa141986e8135ccaa22eea686065acc"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_identity.py",
+      "mode": "100644",
+      "blob": "9dabfcd185269dd3f16363f5584095c9df147fa6",
+      "bytes": 12219,
+      "sha256": "1790b6f7e82a1b4268c5b589f087817feeec772db20e4e7505e125b71643a112"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_receipt.py",
+      "mode": "100644",
+      "blob": "639366bac6b9b82d85985dd5e1ea0dc86e90db99",
+      "bytes": 17272,
+      "sha256": "e567dcbec39f05764e9359258899ac8131bc0cc0fd6fd3c27248b5f2d16bc05a"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_module_identity.py",
+      "mode": "100644",
+      "blob": "23bd1c8de76852cd903e703f8241d0fea57369d1",
+      "bytes": 23834,
+      "sha256": "3b112d998b40fab36f052143d8b66ff65d986a07a4716041177293225265e717"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_stage.py",
+      "mode": "100644",
+      "blob": "957dc96d5788fc7aa27ef8d503881219edf68a8f",
+      "bytes": 9970,
+      "sha256": "4ff09dd78014beb5ab717d95b0d49d451670e25c2d24fc7632bdf05ac5e1bd86"
+    }
+  ],
+  "source_review_sha256": "5fad3885e0cf15790efa96f63f33a32b093d8695908d5fbd79bce85571973f7b",
+  "clean_head": true,
+  "run_id": 51770089992
+}

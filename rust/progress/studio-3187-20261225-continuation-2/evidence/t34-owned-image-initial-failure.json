@@ -1,0 +1,162 @@
+{
+  "schema": "pianino.t34-owned-image.initial-failure.root-readback.v1",
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "run_id": 51779996397,
+  "native_job": 160077049242,
+  "artifact": {
+    "id": 17845299232,
+    "bytes": 31127220,
+    "sha256": "bc9e010cca56cb1a18ca0bc3ada537454117a3c96a564baa3565d2f4da708697",
+    "crc": true,
+    "files": 21,
+    "expanded_bytes": 31238824
+  },
+  "source_files_exact_to_git": 40,
+  "windows_controls": {
+    "passed": 52,
+    "failed": 0,
+    "skipped": 0,
+    "named_cases_exact_to_committed_ast": true
+  },
+  "native_job_log": {
+    "bytes": 36263,
+    "sha256": "c27d5d5eec4b4d1d4ddfb90c04a10173b5a18db597429a175c010ca9c77660d2",
+    "crlf": 374
+  },
+  "helper": {
+    "status": "complete",
+    "pid": 4500,
+    "handle": 336,
+    "image_sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a",
+    "open_stack_observed": true,
+    "close_stack_observed": true,
+    "normal_detach": true,
+    "clean_exit": 0
+  },
+  "failure": "ValueError: diagnostics uncommitted source: rust/crates/assist/src/adaptive.rs",
+  "failure_boundary": "Unchanged diagnostic_export_window.Proof constructor rejects absent PRODUCT:path Git object before TraceCycles.run and Studio launch. Code/source and raw absence establish no Studio cycle, held image or PDB lookup.",
+  "studio_cycles": 0,
+  "image_or_pdb_lookup_executed": false,
+  "cleanup": {
+    "worker_exit": 1,
+    "job_closed": true,
+    "cache_deleted": true,
+    "held_handles_closed": true
+  },
+  "clock_observation": {
+    "job_assigned_ns": 1900125000000,
+    "bootstrap_sent_ns": 1900125000000,
+    "same_tick_observed": true,
+    "timestamps_modified": false,
+    "strict_growth_assumption_not_supported": true
+  },
+  "files": [
+    {
+      "path": "input/retained-binding.json",
+      "bytes": 866,
+      "sha256": "51fa9611317e232406f44f3be29823ce8c6a78ff1fb16dad2950148d5facfa7c"
+    },
+    {
+      "path": "input/retained.zip",
+      "bytes": 31091167,
+      "sha256": "75c1f970c49b9999bc51910bac74ed953023a96002e100e1896be41eb9aa2969"
+    },
+    {
+      "path": "owned/capture/debugger-availability.json",
+      "bytes": 745,
+      "sha256": "1bde8006351b7ac26f1575f7c54ce6dde5c677dd1af4779474dcf3e6c2879b2a"
+    },
+    {
+      "path": "owned/capture/helper/stderr.raw",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "owned/capture/helper/transcript.jsonl",
+      "bytes": 290,
+      "sha256": "b7d7727c88d1f8dbf9a9e9c438bf92d4f08ebce857ac1fbce0579a5a8e88afff"
+    },
+    {
+      "path": "owned/capture/helper-debugger/01-attached.raw",
+      "bytes": 11599,
+      "sha256": "e52942e4d5a5d1b224693f9c1d339812b19b3a869254dcf0d0369f48ca8206ad"
+    },
+    {
+      "path": "owned/capture/helper-debugger/02-helper_baseline.raw",
+      "bytes": 3255,
+      "sha256": "5e64edcbd6758719e7b6a253cdb2babc10c877c012784acf7157fe49d1f081bc"
+    },
+    {
+      "path": "owned/capture/helper-debugger/03-helper_open.raw",
+      "bytes": 4702,
+      "sha256": "31a375ca7c7b40b4a8741449c4de15fcc1406b61998777c2293b52fd16c69145"
+    },
+    {
+      "path": "owned/capture/helper-debugger/04-helper_closed.raw",
+      "bytes": 5498,
+      "sha256": "21c4e8b1a157d31827c5232507c75f611cff1789e1172e103534fb06ee500ebc"
+    },
+    {
+      "path": "owned/capture/helper-debugger/05-detach.raw",
+      "bytes": 374,
+      "sha256": "1f5d8f2ce1d7e6c8826789601b973ad3b91704df92fd061b4bcd4aced3212074"
+    },
+    {
+      "path": "owned/capture/helper-debugger/cdb.log",
+      "bytes": 29938,
+      "sha256": "dff4594d6d931e93cd2f5e32777589fd32609eb3ba7fff73eddbd33ad66e701c"
+    },
+    {
+      "path": "owned/capture/helper-debugger/cdb.stdout.raw",
+      "bytes": 26697,
+      "sha256": "871b10a594d5e701494663794614e26836ffbb5415da6fdf2935834b57869909"
+    },
+    {
+      "path": "owned/capture/helper-debugger/frames.json",
+      "bytes": 15051,
+      "sha256": "7d2fdca2e4e75c9e7afba790b482bb62f68cb52ae9ca78c27aa9520ab9513f2a"
+    },
+    {
+      "path": "owned/capture/helper-debugger/initial.cdb",
+      "bytes": 241,
+      "sha256": "397dc7005a6420444cc89f81593359043193025862c71613253f03539fd71633"
+    },
+    {
+      "path": "owned/capture/helper-result.json",
+      "bytes": 262,
+      "sha256": "1b6971b76622972e07e90db515cc773309291284e1b8082d966b63474e58ab41"
+    },
+    {
+      "path": "owned/capture/result.json",
+      "bytes": 9360,
+      "sha256": "96cfeb8f41c361c0028515bb94870f3da08cc6caeb5233eb8cac8af204a9f1f8"
+    },
+    {
+      "path": "owned/owned-result.json",
+      "bytes": 16348,
+      "sha256": "97c827d43f49669f0d91e67b7e4d9f0ef8cb9cbeb22e4ab6d2a1b5c8fffc701a"
+    },
+    {
+      "path": "owned/sdk-abi.json",
+      "bytes": 5811,
+      "sha256": "6e09fbf4820865a43b0d190eea8547cf3b97e6165e2b316cb97d839e79df1858"
+    },
+    {
+      "path": "owned/supervisor.json",
+      "bytes": 16420,
+      "sha256": "43e39e190e60e54d6c6a63b5572eaf95851f2073c0fe0379d42ffb0288912e5f"
+    },
+    {
+      "path": "owned/worker.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "owned/worker.stdout.log",
+      "bytes": 200,
+      "sha256": "2c30453f130be83101d306aabd5d79a0a41da16bce4c2200cbd1aedf6bec8a67"
+    }
+  ],
+  "original_failure_preserved": true,
+  "full_T34_accepted": false
+}

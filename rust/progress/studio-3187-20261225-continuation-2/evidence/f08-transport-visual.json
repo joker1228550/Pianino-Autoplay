@@ -1,0 +1,71 @@
+{
+  "schema": "pianino.manual-selected-frames-review.v1",
+  "source_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "run": 51763062980,
+  "artifact_id": 17840972355,
+  "artifact_sha256": "7666ff723b5bd73c5d700a25cacb6b3a3f574b9004ff538cef72882c933a9cfd",
+  "method": "Nine exact retained PNGs opened directly with view_image; no edited montage, regenerated image or new native execution.",
+  "scope": "Narrow visual inspection of the nine named frames only. No visible overlapping labels or clipped primary actions in this sample; several long secondary names are deliberately ellipsized.",
+  "frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "bytes": 33880,
+      "sha256": "cd2ff9fe7a361d805c0751923bd8748dd61bd40d19a68475172027749164cf45",
+      "observation": "Home at125%: title, explanatory line and all primary actions are readable and stay within the captured client area."
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "bytes": 52630,
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "observation": "Studio at125%: timeline timestamps remain separated; keyboard, transport controls and bottom volume remain visible. Secondary composition/playlist hints use visible ellipses; full secondary text is not claimed."
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "bytes": 55629,
+      "sha256": "91a208fd5c47362037216b3eeab667105734a74be183fb9ff5108547cfe0c591",
+      "observation": "Source at125%: note list, selected event details, source/result controls and Save/Edit actions are readable without visible overlap."
+    },
+    {
+      "path": "window/acapella-transfer/export-preview.png",
+      "bytes": 36214,
+      "sha256": "c12ae8dabe9515bdd7f9780ac6aec2d696c06588caac122dccc5758c2a9d2988",
+      "observation": "Transfer preview names the acapella settings/audio identity and states that matching audio must be selected after import; Save ZIP and Cancel remain visible."
+    },
+    {
+      "path": "window/acapella-transfer/wrong-audio-refused.png",
+      "bytes": 60837,
+      "sha256": "de25613d39abda37d83efc04349d582b54fcfb9141003f646004e620ee195eb9",
+      "observation": "Changed-audio refusal is visible in red below the two settings columns; primary controls do not overlap it. Long audio/output names are ellipsized."
+    },
+    {
+      "path": "window/acapella-transfer/relinked-saved.png",
+      "bytes": 59724,
+      "sha256": "7342a046511917e429160a43607a00233ef10b65ce6a520b0272e77ada09ab02",
+      "observation": "Saved-binding confirmation is visible below the settings columns; selected Save binding action and transport row remain distinct."
+    },
+    {
+      "path": "window/p09-settings-compact.png",
+      "bytes": 76772,
+      "sha256": "039454694b280e3e81366bf1570c004537b94588239464cb0bdc219a1e03d08e",
+      "observation": "Compact P09 settings retain both columns, profile/binding save actions, selected interaction key and offset/step values. The audio filename is ellipsized; full-path visibility is not claimed."
+    },
+    {
+      "path": "window/p09-live-blocked.png",
+      "bytes": 57768,
+      "sha256": "eddf4eaf86deb9c4ff6fe911af68f7f1958ff3851330da10b9d551ccf129d78b",
+      "observation": "Unprepared session, absent game window/audio and both start refusal messages are visible; primary buttons and current MIC/MIDI/VOCAL/AUDIO/SYNC status labels remain separate."
+    },
+    {
+      "path": "window/p09-recovery-blocked.png",
+      "bytes": 61051,
+      "sha256": "119264cb58c1d370a75da3ce3b5746bbe3d966c5f08465637511132738583bf0",
+      "observation": "Unclosed previous-session warnings and blocked recovery confirmation are visible; Recovery/Report/Back controls remain readable. Displayed MIC state is not physical key-release proof."
+    }
+  ],
+  "full_visual_acceptance": false,
+  "physical_acceptance": false,
+  "physical_dpi_acceptance": false,
+  "full_tz_accepted": false,
+  "native_execution_performed_locally": false,
+  "reader_aggregate_sha256": "dbd2a43cf803f732be5de27ee8332efb0ed2275d6c2db827eb95e24de78668c7"
+}

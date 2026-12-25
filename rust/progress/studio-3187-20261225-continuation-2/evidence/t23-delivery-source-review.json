@@ -1,0 +1,161 @@
+{
+  "schema": "pianino.t23-delivery.independent-source-review.v1",
+  "verdict": "READY",
+  "blockers": [],
+  "source_freeze": {
+    "path": "/workspace/scratch/16093ea8c65a/t23-delivery-local-controls/source-freeze.json",
+    "bytes": 3188,
+    "sha256": "1b20fa572ea3b35fca4c509b8b878c2097d56f685d37de412b737da4479aa125"
+  },
+  "base": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "staged_tree": "335054add0e46200aabca3dec3f853a15c16f45e",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t23-retained-delivery.yml",
+      "mode": "100644",
+      "git_blob": "1071d16c52d4d31f1270f936dcf65cf5e5f7c776",
+      "bytes": 7109,
+      "sha256": "f4449f79678d32a0b41d867549f25317629a47bfed29fe5448c5bf8cd9304d35"
+    },
+    {
+      "path": "rust/progress/t23_delivery/input.json",
+      "mode": "100644",
+      "git_blob": "9d2227f72efb6dafd666eecdcd94c2625a1b25b1",
+      "bytes": 7982,
+      "sha256": "c771070c0e31ef32b3b558b3e3f88449a57d6694bc531217a8a9e4fab9b25aed"
+    },
+    {
+      "path": "rust/progress/t23_delivery/delivery.py",
+      "mode": "100644",
+      "git_blob": "039a4e882fc03e9ecc39189451b64bc89d092863",
+      "bytes": 14601,
+      "sha256": "bae6ba4b93f94c5931b1e2c8b53ef12867b41f6e6300f78bec02a2782304cb98"
+    },
+    {
+      "path": "rust/progress/t23_delivery/test_delivery.py",
+      "mode": "100644",
+      "git_blob": "5c55354140c999539f377f2ee0ceeb7d92ec9120",
+      "bytes": 7550,
+      "sha256": "cad6b97a73d9cc0948f467f74aa2b727426e6b8f5b2be42d009faccd3fca12e1"
+    },
+    {
+      "path": "rust/progress/t23_delivery/README.md",
+      "mode": "100644",
+      "git_blob": "63305bbcaa9a33cbcb56f0151317d0ba0c5d44f7",
+      "bytes": 2107,
+      "sha256": "dba2df0f44a32f2e4dc1158fdd650e082d2eb472de9352c862bae6014bc78a48"
+    }
+  ],
+  "only_five_new_files": true,
+  "original_457_sources_exact": true,
+  "controls": {
+    "passed": 12,
+    "failed": 0,
+    "ignored": 0,
+    "log_sha256": "292f868d09a67e9730d6f68eb5f624dbb5e131a5478a9f04ae2d58608cc92f78"
+  },
+  "actual_artifacts": {
+    "binding": {
+      "id": 17842619486,
+      "name": "retained-t23-binding-51772484318-1",
+      "size_in_bytes": 2589254,
+      "digest": "sha256:aad7ee28b396d2fe84f2a8b0f0d3b7508e504135a0bbb8921b7369de0bccc4cc",
+      "crc_verified": true,
+      "exact_existing_extraction": true,
+      "files": 461,
+      "expanded_bytes": 7958347
+    },
+    "packages": {
+      "id": 17842983205,
+      "name": "retained-t23-packages-51772484318-1",
+      "size_in_bytes": 90974921,
+      "digest": "sha256:6d51ef30d547cfd5f2819651742c17ec0c9adc25b5e112a806e8c910955496f2",
+      "crc_verified": true,
+      "exact_existing_extraction": true,
+      "files": 4,
+      "expanded_bytes": 91005563
+    },
+    "native": {
+      "id": 17843911828,
+      "name": "retained-t23-native-51772484318-1",
+      "size_in_bytes": 5417051,
+      "digest": "sha256:6e311565d2e4bddbeaa7302d61c468eff58cea15104f77097b637bed51bb21a8",
+      "crc_verified": true,
+      "exact_existing_extraction": true,
+      "files": 545,
+      "expanded_bytes": 16917215
+    }
+  },
+  "actual_original_producer": {
+    "run": 51772484318,
+    "conclusion": "failure",
+    "windows_conclusion": "failure",
+    "delivery_conclusion": "skipped",
+    "native_trial_step": "success",
+    "wrapper_failure_preserved": true
+  },
+  "actual_helper": {
+    "bytes": 6070,
+    "sha256": "e265cfc276fc74ac634af2e03d0ab1287ffca95db0e8bfd3379df86cfd4954c2",
+    "passed": 59,
+    "ignored": 1,
+    "ignored_name": "selector::tests::child",
+    "parent": "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+    "parent_passed": true,
+    "ignored_child_not_counted_as_pass": true,
+    "separate_child_stdout_retained": false
+  },
+  "unchanged_original_readers": {
+    "binding_exit": 0,
+    "native_exit": 0,
+    "native_summary": {
+      "schema": "pianino.rust-candidate.summary.v1",
+      "commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+      "passed": true,
+      "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "previous_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+      "candidate_portable_sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+      "native_commands": 82,
+      "native_trials": 13,
+      "observations": 21,
+      "native_frames": 3,
+      "raw_states": 37,
+      "profile_inventories": 9,
+      "profile_songs": 1,
+      "clean_exits": 10,
+      "protected_profile_files": 5,
+      "ordinary_runtime_journals": 1,
+      "job_crash_boundaries": 3,
+      "signed_envelopes": 22,
+      "staged_file_mutations": 17,
+      "actual_read_lease_denials": 16,
+      "ordinary_helper_verified": true,
+      "source_files": 45,
+      "internal_anchor_sha256": "af38c67e51fc1c7ecb587a38e3c58d8b52afa4d1a9b6c03c634ed2188ddda34b",
+      "inner_signature": "ephemeral-PNUP4-only",
+      "outer_packages_signed": false,
+      "production_installer": false,
+      "release_accepted": false,
+      "user_playlist_used": false,
+      "receipt_sha256": "62c2e88d623abecd0741fa428c8b2c147d354f0412db8cbb35851f974545ce5c",
+      "actual_directory_lease_denials": 2
+    },
+    "original_closure_files": 457
+  },
+  "review_findings": [
+    "Original 13-trial/21-observation/37-state receipt is revalidated by unchanged original fb6607 reader; no receipt counts or assertions are rewritten.",
+    "Original helper fixture is counted separately: 59 named successes plus selector::tests::child ignored; parent success and full 60-name/raw-hash manifest mandatory.",
+    "Successor source binds exactly five new paths and original source closure remains 457 unchanged files; new/original checkout contexts are separated.",
+    "Workflow retrieves immutable three artifacts and original failed/skipped producer statuses; no executable invocation, package rebuild or native replay."
+  ],
+  "limits": {
+    "published_source_preflight_pending": true,
+    "native_trials_repeated": 0,
+    "pe_executions": 0,
+    "downloads_performed": 0,
+    "production_acceptance": false,
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "full_tz_accepted": false
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "schema": "pianino.retained-lessons.source-freeze.v1",
+  "base_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "base_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "staged_tree": "a0624c672503d260b00733bca055f83602869d90",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-portable-lessons-retained.yml",
+      "mode": "100644",
+      "git_blob": "961f9ff1128b78667a80b43e4b0a2029ec783c01",
+      "bytes": 6631,
+      "sha256": "7f725379697c1a714db58d6c4263996aee89d2e45cdbc4b83650affb1b39d198"
+    },
+    {
+      "path": ".github/scripts/portable_lessons_retained.py",
+      "mode": "100644",
+      "git_blob": "5ee5e6fdbb5f52f08d19202fc70c5d9c11d4d09a",
+      "bytes": 18884,
+      "sha256": "ae6e4fc9d5d4a167663208433c091c3cec5b8e94bbc97d978381c6af6425954f"
+    },
+    {
+      "path": ".github/scripts/test_portable_lessons_retained.py",
+      "mode": "100644",
+      "git_blob": "32c5eb3fc60318b2328d5f497421ef977902c6e2",
+      "bytes": 13800,
+      "sha256": "baa0b8c776c751c597314d7c052ed264058f1cff6e43d413c82c18ef477699ce"
+    },
+    {
+      "path": "rust/baseline/portable-lessons-retained.json",
+      "mode": "100644",
+      "git_blob": "f7329a2d92f5ee53e8f72c234a441b57bc4a492c",
+      "bytes": 884,
+      "sha256": "4ed9fd832f1cbd5a40bf34c30283c8e3d770a195584385db1bfafcdd8d599309"
+    }
+  ],
+  "frozen_helpers": [
+    {
+      "path": ".github/scripts/portable_lessons.py",
+      "git_blob": "c6bfaafb1a22a9364977f57a86af3d8dad026c8e",
+      "bytes": 5696,
+      "sha256": "506e41946fa2d5f6c067bbb3e0b85b01cfac0968ade50b3655ab45398c48fe66"
+    },
+    {
+      "path": ".github/scripts/portable_practice.py",
+      "git_blob": "002799e2ecb9d2fd305fe46978de746ab4bfaabb",
+      "bytes": 22277,
+      "sha256": "0c6350ff9ed7fc606fb83eb4d44655ac9dc6217d43dc51061fca8910f185577a"
+    },
+    {
+      "path": "rust/progress/M1-hud/matrix.csv",
+      "git_blob": "97dd6c29c19a52f5e9e232bb8c6bea9eb9f0d005",
+      "bytes": 7369,
+      "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "git_blob": "c6feb24294f7a8dea416333f1930ef7b0ed8965e",
+      "bytes": 23169,
+      "sha256": "0c656c1679f4a9158212dd96a79064e6bee8d4f9f2c1827ca01767b5383a27f9"
+    },
+    {
+      "path": "rust/baseline/tools/portable_stock.py",
+      "git_blob": "f5c7a34415ab18890adeb58ef5b11e233028cd8f",
+      "bytes": 20438,
+      "sha256": "0806931ab1f3feb0967e4dd167f11e730a6d84cd3cf1e25ec9d2649b20644a9b"
+    },
+    {
+      "path": "rust/baseline/tools/profile_corpus.py",
+      "git_blob": "e410a60939a7b5139760845f987610f148601a7f",
+      "bytes": 10982,
+      "sha256": "60c55187a931617160ca7699d00290107cb48115994ea875ba53ce85cc52cd43"
+    },
+    {
+      "path": "rust/baseline/tools/profile_plan.py",
+      "git_blob": "201d3a04f79f031b022bf75ddea384a5062ca954",
+      "bytes": 16536,
+      "sha256": "da0ca0571208981ace5b957f44a53e2e6bc298df16bcd23ee04479303f9f93cb"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "git_blob": "df5789b48d2d52508e97afa428f3043df647a40a",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    }
+  ],
+  "pins": {
+    "schema": "pianino.retained-lessons.inputs.v1",
+    "repository": "joker1228550/Pianino-Autoplay",
+    "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+    "producer": {
+      "run_id": 51764298577,
+      "run_attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+      "artifact_id": 17841756583,
+      "artifact_name": "windows-piano-proof-51764298577-1",
+      "artifact_bytes": 85060400,
+      "artifact_sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8"
+    },
+    "portable": {
+      "bytes": 30327625,
+      "sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+      "exe_sha256": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4",
+      "inventory_sha256": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302"
+    }
+  },
+  "checks": {
+    "offline_controls_passed": 15,
+    "python_ast": true,
+    "workflow_yaml": true,
+    "github_script_syntax": true,
+    "only_pin_json_changed_since_review": true,
+    "strict_diff_check": true,
+    "unstaged_diff": false,
+    "untracked_inputs": false,
+    "ignored_import_inputs": false,
+    "staged_bytes_equal_worktree": true,
+    "actual_original_zip_checked_by_new_wrapper": true,
+    "actual_package_member_at_root": true,
+    "binary_executed_locally": false,
+    "remote_publication_performed": false,
+    "full_proof_commit_preflight": "requires future published proof HEAD; source934 and staged tree verified now"
+  },
+  "m0_input_readback": {
+    "file": "m0-portable-pin-input.json",
+    "bytes": 1107,
+    "sha256": "353861331b75cc7a4a8eec1ea36d1974c4d76d35d8bf2c07ff5f9d1745ea8dbe"
+  },
+  "offline_log": {
+    "file": "final-offline-controls.log",
+    "bytes": 2325,
+    "sha256": "f5d824e520556cd15e8a672467a8f26d530268bb5210a7c5e8f462e05f0fda63"
+  }
+}

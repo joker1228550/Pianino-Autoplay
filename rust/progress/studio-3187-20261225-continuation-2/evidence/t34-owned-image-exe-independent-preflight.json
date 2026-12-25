@@ -1,0 +1,292 @@
+{
+  "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+  "field": {
+    "absolute_header_rva": 304,
+    "actual_module_base": 140698980188160,
+    "actual_module_base_hex": "0x7ff708bc0000",
+    "bytes": 8,
+    "imagebase_offset_within_optional_header": 24,
+    "optional_header_bytes": 240,
+    "optional_header_offset": 280,
+    "preferred_base": 5368709120,
+    "preferred_base_hex": "0x140000000"
+  },
+  "independent_parser": "Standalone PE32+ field/section/RVA fragment reconstruction; does not call new disk_identity correspondence code. Original parser framing reproduced explicitly.",
+  "input_run": 51781360089,
+  "limits": {
+    "direct_eight_byte_memory_observation_in_old_artifact": false,
+    "fresh_direct_observation_required_for_new_variant": true,
+    "full_mapped_image_equality_proven": false,
+    "loader_causality_proven": false,
+    "new_download": false,
+    "new_native_execution": false,
+    "product_modified": false,
+    "system_DLL_normalization_authorized": false,
+    "universal_rewrite_rule_proven": false
+  },
+  "negative_controls": [
+    "unchanged preferred ImageBase does not match mapped sample digest",
+    "wrong substituted ImageBase does not match mapped sample digest",
+    "one adjacent non-field byte change does not match mapped sample digest"
+  ],
+  "phases": [
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/01-attached.json",
+      "frame_ordinal": 1,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "attached",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "644de0419041dc001406af2dd6c10db80ff489c87e9c84b1b69ab91394de43cf",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/02-warmup_3.json",
+      "frame_ordinal": 2,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "warmup_3",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "3f59eacb9f0fe93a61bbcd1fdbcd90f2bbcc666032096dccba7b3ccf6cea6a90",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/03-baseline_6.json",
+      "frame_ordinal": 3,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "baseline_6",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "848c72a7b83c35bad440796c8e2918ce77aa7d120ca7ff6d5aff1b23eb4bab4c",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/04-before_client_exit.json",
+      "frame_ordinal": 4,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "before_client_exit",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "5b9739173214c2889c5c355f4d0329555983cebe863b6887f5cb673ede40398b",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/05-after_client_exit.json",
+      "frame_ordinal": 5,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "after_client_exit",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "7d4147e2637c71b2e19cf571a9ddda2d5dcaad215cd58648d87a32a290979507",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/06-new_client_ready.json",
+      "frame_ordinal": 6,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "new_client_ready",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "618af3608ee311c84e857ae93851d7a5165ac5fbeb21a279dd045c68c7b81a2e",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/07-owner_rebound.json",
+      "frame_ordinal": 7,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "owner_rebound",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "039588ade872da139e11bf133257fe0a3ad0e6163ecbfd554cb043b07e94f434",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/08-panel_rebound.json",
+      "frame_ordinal": 8,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "panel_rebound",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "870ecc67ae52a5e4ee63596354b10c9424ab3a0b41f291ed9dea33eee36292bc",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/09-settled_26.json",
+      "frame_ordinal": 9,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "settled_26",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "0e818e1a90bd47813d4167e97b3999692c9918d041cd8ec9e134b52c997f7bfc",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/10-settled_50.json",
+      "frame_ordinal": 10,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "settled_50",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "a7a32fa1c0fa111cda3a9e52aed14b6a3fe01ee57a02cc3c7f94b6f03bc46d5f",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/11-after_final_exit.json",
+      "frame_ordinal": 11,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "after_final_exit",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "75d85b27c46b04d6637fc053175e36706930dc8c7fdf5529f275e8073e637244",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    },
+    {
+      "all_other_fragment_bytes_preserved": true,
+      "disk_field_hex": "0000004001000000",
+      "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/raw/owned/capture/reuse/diagnostic-export/debugger/module-identities/12-detach.json",
+      "frame_ordinal": 12,
+      "module_base": 140698980188160,
+      "module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "phase": "detach",
+      "preserved_mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "reconstructed_field_hex": "0000bc08f77f0000",
+      "reconstructed_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "sidecar_sha256": "4f99217a32135ac5e05549037da07f2a931f7d1056dcf251aeeb438aa60ba8e0",
+      "wrong_load_or_adjacent_byte_control_rejected": true
+    }
+  ],
+  "phases_checked": 12,
+  "primary_sources": [
+    {
+      "scope": "PE32+ ImageBase is eight bytes at optional-header offset24 and represents preferred base; this does not document an unconditional runtime header rewrite.",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only"
+    },
+    {
+      "scope": "lpBaseOfDll describes actual load address; HMODULE has the same value.",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-moduleinfo"
+    },
+    {
+      "scope": "Direct bounded eight-byte observation can use the owned PROCESS_VM_READ handle with exact success/bytes-read checks.",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-readprocessmemory"
+    }
+  ],
+  "proof_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "reconstructed_and_preserved_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+  "retained_exe": {
+    "bytes": 12610048,
+    "file": "/workspace/scratch/16093ea8c65a/t34-module-51770089992/verified-input/retained/bin/pianino-neon.exe",
+    "modified": false,
+    "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de"
+  },
+  "sampled_bytes": 481,
+  "sampled_fragments": [
+    {
+      "bytes": 64,
+      "disk_sha256": "ddf171d06458a2ce2fd45b0da6e463b7dd2c04de7564dedf785a09a0bca8b9de",
+      "rva": 0
+    },
+    {
+      "bytes": 24,
+      "disk_sha256": "d76d9e7af80d3e4ed4d88701928a2fae1444bb9da0a203ab19d30c4bb4ae9803",
+      "rva": 256
+    },
+    {
+      "bytes": 240,
+      "disk_sha256": "4568bf4b0975f2ac20503edc7d29fc0e9c175c5cd2054383b8b8c1a7db3be714",
+      "rva": 280
+    },
+    {
+      "bytes": 112,
+      "disk_sha256": "8f78b9a41eb4b11a12346c1d5af59e801ddcbfd22a536be0c183ac7417dfbe41",
+      "rva": 10862368
+    },
+    {
+      "bytes": 41,
+      "disk_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836
+    }
+  ],
+  "schema": "pianino.t34-owned-exe.independent-imagebase-observation.v1",
+  "status": "EXACT_OFFLINE_RECONSTRUCTION_MATCH",
+  "target_pid": 528
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "pianino.t34-symbol-publication.v1",
+  "commit": "348e9160fb665e28ecf663933dac4b16105a81cc",
+  "tree": "19364b97f15833b7f1725bd23b7c60b4b96aa688",
+  "parent": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "branch": "verification/t34-symbol-lookup-d780-20261225",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "8b9f07366bbedd6952529579a9e4043b685f258d",
+      "bytes": 18476,
+      "sha256": "bbb4a4cfd2a5773af18f6dac8f2bb0aca2abd6dcb5516e8875c521ca738b41c0"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "3217944ef88bf01f630209938fae7167abe75e4f",
+      "bytes": 27771,
+      "sha256": "1ecf3ba90a056d937eceb161cb45eb46006daa170cb882849213c9f20114c831"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "211efe8984708afc38611dc7b295f0eebac6d5fb",
+      "bytes": 21313,
+      "sha256": "d2e8fc1a3e1c552eef01490fa0288d4eb2202bfec308257fcc0835c4f32ea511"
+    }
+  ],
+  "independent_source_review_sha256": "31a022ad47c99ca0ad66e7ba0b9c21a655916cc7443460ee310893cfaea6abc3",
+  "clean_head": true,
+  "run_id": 51771502343
+}

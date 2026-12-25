@@ -1,0 +1,340 @@
+{
+  "schema": "pianino.t34-owned-image.metadata-failure-readback.v1",
+  "status": "capture-complete-disk-metadata-refused-before-resolver",
+  "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+  "proof_tree": "44d2a11f5a136f6e0d5983344582bb6d8a2bf7a4",
+  "run_id": 51784057734,
+  "archive": {
+    "file": "raw.zip",
+    "bytes": 31499171,
+    "sha256": "f03897c44caa6470395383f2c2517f400a95f6566b0251461bd6fcce098ddfaa",
+    "crc_valid": true,
+    "entries_verified_byte_equal": 62
+  },
+  "inputs": {
+    "owned-result.json": {
+      "bytes": 237433,
+      "sha256": "ed662b3c9ba0578436185ce4712d5db5f2f079c9c85c90ae0a982187653aa9c2"
+    },
+    "supervisor.json": {
+      "bytes": 237379,
+      "sha256": "ec4443ac419b692c801fa244b92d04eace0b7689f57119ae2a86db4b29713b56"
+    },
+    "capture/result.json": {
+      "bytes": 9658,
+      "sha256": "52bb038fad66fcbcec0de89d95ab2f52d324d15d1249071913335cc5bed5147b"
+    },
+    "owned-lifecycle.jsonl": {
+      "bytes": 1262,
+      "sha256": "7438202d07db40a0963a08df2a3eff5418df733ec62f105123e24120335c93d7"
+    },
+    "sdk-abi.json": {
+      "bytes": 5811,
+      "sha256": "2f5691635d21342354cd44db3b21fdc274732e6271f4c38eba31d25b1ff4c097"
+    }
+  },
+  "hosted_controls": {
+    "log": {
+      "bytes": 135675,
+      "sha256": "a32fd503ba4d2e39acec31967347aefa2ad0d4017532af8718f91e9803ab7735"
+    },
+    "passed": 82,
+    "failed": 0,
+    "skipped": 0,
+    "exact_published_test_names_match": true,
+    "resolver_subset": 41,
+    "kind": "pure and fake-native controls; no actual symbol lookup proof"
+  },
+  "actual_sdk": {
+    "schema": "pianino.t34-installed-sdk-abi.v1",
+    "target": "x64",
+    "source": {
+      "bytes": 10501,
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    "compiler": {
+      "name": "cl.exe",
+      "bytes": 677736,
+      "sha256": "e87e78b3ef6580b75aebda843f8a22e874612d9f766344046551399f898eb226"
+    },
+    "header": {
+      "name": "dbghelp.h",
+      "bytes": 124135,
+      "sha256": "55ec5ffea6c2a099316df485cd054c46e48ffc7b016f81158f8b5d6fed6d161c"
+    },
+    "probe": {
+      "name": "abi_native_sdk.exe",
+      "bytes": 146944,
+      "sha256": "07d7c5dcf3d50b03c2ff4bbe0dd75a6b266cbe68a3a95e93f6d0200db2eca05e"
+    },
+    "values": {
+      "DBHHEADER_PDBGUID.constant": 3,
+      "pointer.sizeof": 8,
+      "GUID.sizeof": 16,
+      "DWORD.sizeof": 4,
+      "BOOL.sizeof": 4,
+      "WCHAR.sizeof": 2,
+      "IMAGEHLP_MODULEW64.sizeof": 3264,
+      "IMAGEHLP_MODULEW64.SizeOfStruct.offset": 0,
+      "IMAGEHLP_MODULEW64.SizeOfStruct.sizeof": 4,
+      "IMAGEHLP_MODULEW64.BaseOfImage.offset": 8,
+      "IMAGEHLP_MODULEW64.BaseOfImage.sizeof": 8,
+      "IMAGEHLP_MODULEW64.ImageSize.offset": 16,
+      "IMAGEHLP_MODULEW64.ImageSize.sizeof": 4,
+      "IMAGEHLP_MODULEW64.SymType.offset": 32,
+      "IMAGEHLP_MODULEW64.SymType.sizeof": 4,
+      "IMAGEHLP_MODULEW64.ModuleName.offset": 36,
+      "IMAGEHLP_MODULEW64.ModuleName.sizeof": 64,
+      "IMAGEHLP_MODULEW64.ImageName.offset": 100,
+      "IMAGEHLP_MODULEW64.ImageName.sizeof": 512,
+      "IMAGEHLP_MODULEW64.LoadedImageName.offset": 612,
+      "IMAGEHLP_MODULEW64.LoadedImageName.sizeof": 512,
+      "IMAGEHLP_MODULEW64.LoadedPdbName.offset": 1124,
+      "IMAGEHLP_MODULEW64.LoadedPdbName.sizeof": 512,
+      "IMAGEHLP_MODULEW64.CVSig.offset": 1636,
+      "IMAGEHLP_MODULEW64.CVSig.sizeof": 4,
+      "IMAGEHLP_MODULEW64.CVData.offset": 1640,
+      "IMAGEHLP_MODULEW64.CVData.sizeof": 1560,
+      "IMAGEHLP_MODULEW64.PdbSig.offset": 3200,
+      "IMAGEHLP_MODULEW64.PdbSig.sizeof": 4,
+      "IMAGEHLP_MODULEW64.PdbSig70.offset": 3204,
+      "IMAGEHLP_MODULEW64.PdbSig70.sizeof": 16,
+      "IMAGEHLP_MODULEW64.PdbAge.offset": 3220,
+      "IMAGEHLP_MODULEW64.PdbAge.sizeof": 4,
+      "IMAGEHLP_MODULEW64.PdbUnmatched.offset": 3224,
+      "IMAGEHLP_MODULEW64.PdbUnmatched.sizeof": 4,
+      "IMAGEHLP_MODULEW64.DbgUnmatched.offset": 3228,
+      "IMAGEHLP_MODULEW64.DbgUnmatched.sizeof": 4,
+      "IMAGEHLP_MODULEW64.LineNumbers.offset": 3232,
+      "IMAGEHLP_MODULEW64.LineNumbers.sizeof": 4,
+      "IMAGEHLP_MODULEW64.GlobalSymbols.offset": 3236,
+      "IMAGEHLP_MODULEW64.GlobalSymbols.sizeof": 4,
+      "IMAGEHLP_MODULEW64.TypeInfo.offset": 3240,
+      "IMAGEHLP_MODULEW64.TypeInfo.sizeof": 4,
+      "IMAGEHLP_MODULEW64.SourceIndexed.offset": 3244,
+      "IMAGEHLP_MODULEW64.SourceIndexed.sizeof": 4,
+      "IMAGEHLP_MODULEW64.Publics.offset": 3248,
+      "IMAGEHLP_MODULEW64.Publics.sizeof": 4,
+      "IMAGEHLP_MODULEW64.MachineType.offset": 3252,
+      "IMAGEHLP_MODULEW64.MachineType.sizeof": 4,
+      "IMAGEHLP_MODULEW64.Reserved.offset": 3256,
+      "IMAGEHLP_MODULEW64.Reserved.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.sizeof": 1608,
+      "SYMSRV_INDEX_INFOW.sizeofstruct.offset": 0,
+      "SYMSRV_INDEX_INFOW.sizeofstruct.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.file.offset": 4,
+      "SYMSRV_INDEX_INFOW.file.sizeof": 522,
+      "SYMSRV_INDEX_INFOW.stripped.offset": 528,
+      "SYMSRV_INDEX_INFOW.stripped.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.timestamp.offset": 532,
+      "SYMSRV_INDEX_INFOW.timestamp.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.size.offset": 536,
+      "SYMSRV_INDEX_INFOW.size.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.dbgfile.offset": 540,
+      "SYMSRV_INDEX_INFOW.dbgfile.sizeof": 522,
+      "SYMSRV_INDEX_INFOW.pdbfile.offset": 1062,
+      "SYMSRV_INDEX_INFOW.pdbfile.sizeof": 522,
+      "SYMSRV_INDEX_INFOW.guid.offset": 1584,
+      "SYMSRV_INDEX_INFOW.guid.sizeof": 16,
+      "SYMSRV_INDEX_INFOW.sig.offset": 1600,
+      "SYMSRV_INDEX_INFOW.sig.sizeof": 4,
+      "SYMSRV_INDEX_INFOW.age.offset": 1604,
+      "SYMSRV_INDEX_INFOW.age.sizeof": 4,
+      "SYMBOL_INFOW.sizeof": 88,
+      "SYMBOL_INFOW.SizeOfStruct.offset": 0,
+      "SYMBOL_INFOW.SizeOfStruct.sizeof": 4,
+      "SYMBOL_INFOW.TypeIndex.offset": 4,
+      "SYMBOL_INFOW.TypeIndex.sizeof": 4,
+      "SYMBOL_INFOW.Reserved.offset": 8,
+      "SYMBOL_INFOW.Reserved.sizeof": 16,
+      "SYMBOL_INFOW.Index.offset": 24,
+      "SYMBOL_INFOW.Index.sizeof": 4,
+      "SYMBOL_INFOW.Size.offset": 28,
+      "SYMBOL_INFOW.Size.sizeof": 4,
+      "SYMBOL_INFOW.ModBase.offset": 32,
+      "SYMBOL_INFOW.ModBase.sizeof": 8,
+      "SYMBOL_INFOW.Flags.offset": 40,
+      "SYMBOL_INFOW.Flags.sizeof": 4,
+      "SYMBOL_INFOW.Value.offset": 48,
+      "SYMBOL_INFOW.Value.sizeof": 8,
+      "SYMBOL_INFOW.Address.offset": 56,
+      "SYMBOL_INFOW.Address.sizeof": 8,
+      "SYMBOL_INFOW.Register.offset": 64,
+      "SYMBOL_INFOW.Register.sizeof": 4,
+      "SYMBOL_INFOW.Scope.offset": 68,
+      "SYMBOL_INFOW.Scope.sizeof": 4,
+      "SYMBOL_INFOW.Tag.offset": 72,
+      "SYMBOL_INFOW.Tag.sizeof": 4,
+      "SYMBOL_INFOW.NameLen.offset": 76,
+      "SYMBOL_INFOW.NameLen.sizeof": 4,
+      "SYMBOL_INFOW.MaxNameLen.offset": 80,
+      "SYMBOL_INFOW.MaxNameLen.sizeof": 4,
+      "SYMBOL_INFOW.Name.offset": 84,
+      "SYMBOL_INFOW.Name.sizeof": 2,
+      "MODLOAD_DATA.sizeof": 24,
+      "MODLOAD_DATA.ssize.offset": 0,
+      "MODLOAD_DATA.ssize.sizeof": 4,
+      "MODLOAD_DATA.ssig.offset": 4,
+      "MODLOAD_DATA.ssig.sizeof": 4,
+      "MODLOAD_DATA.data.offset": 8,
+      "MODLOAD_DATA.data.sizeof": 8,
+      "MODLOAD_DATA.size.offset": 16,
+      "MODLOAD_DATA.size.sizeof": 4,
+      "MODLOAD_DATA.flags.offset": 20,
+      "MODLOAD_DATA.flags.sizeof": 4,
+      "MODLOAD_PDBGUID_PDBAGE.sizeof": 20,
+      "MODLOAD_PDBGUID_PDBAGE.PdbGuid.offset": 0,
+      "MODLOAD_PDBGUID_PDBAGE.PdbGuid.sizeof": 16,
+      "MODLOAD_PDBGUID_PDBAGE.PdbAge.offset": 16,
+      "MODLOAD_PDBGUID_PDBAGE.PdbAge.sizeof": 4,
+      "end": 0
+    },
+    "process_exit": 0,
+    "native_probe_executed": true,
+    "dbghelp_api_called": false,
+    "target_app_executed": false
+  },
+  "raw_plan": {
+    "reader_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+    "reader_sources": [
+      {
+        "path": "rust/progress/t34_owned_image/disk_identity.py",
+        "bytes": 24185,
+        "sha256": "7ff82f61b41410609febca301e75a568f5dd009600d1f4141f48e20e890bf6c7"
+      },
+      {
+        "path": "rust/progress/t34_owned_image/disk_receipt.py",
+        "bytes": 28976,
+        "sha256": "49702e9a6b783ef3cb20218f7fca55a428492106058ded69e4974abf7cf93899"
+      }
+    ],
+    "unfiltered_requests": 10,
+    "unique_pcs": 64,
+    "references": 390,
+    "modules": [
+      {
+        "ordinal": 1,
+        "id": "2f75a877cdb5d1ded40151157a36cbfa7fb96b0c63df4f63b7a94d3f7fc44a89",
+        "module": "pianino-neon.exe",
+        "pdb_name": "pianino_neon.pdb",
+        "unique_pcs": 2,
+        "references": 4
+      },
+      {
+        "ordinal": 2,
+        "id": "04f36ca51c9078778ca62fbd55fd83198d13750a0c10a31c96efb936d1f041eb",
+        "module": "UIAutomationCore.DLL",
+        "pdb_name": "UIAutomationCore.pdb",
+        "unique_pcs": 12,
+        "references": 80
+      },
+      {
+        "ordinal": 3,
+        "id": "a6e42a55781795104da48bf132970f86e20c5e786558865e4025630e65e3ad96",
+        "module": "OneCoreCommonProxyStub.dll",
+        "pdb_name": "OneCoreCommonProxyStub.pdb",
+        "unique_pcs": 1,
+        "references": 19
+      },
+      {
+        "ordinal": 4,
+        "id": "b029c56e05d4b025338b65824b4bda767a93bb36c48395b230a743d10f4e52e2",
+        "module": "KERNELBASE.dll",
+        "pdb_name": "kernelbase.pdb",
+        "unique_pcs": 1,
+        "references": 27
+      },
+      {
+        "ordinal": 5,
+        "id": "c2bd9d80499564d0db0e93043069cafba37004eece5719061f4b457455093be4",
+        "module": "win32u.dll",
+        "pdb_name": "win32u.pdb",
+        "unique_pcs": 1,
+        "references": 3
+      },
+      {
+        "ordinal": 6,
+        "id": "f626e3d9da5f9f4e4c63717636ac4bb80ad4328c66955b5be9322b58aec3d279",
+        "module": "combase.dll",
+        "pdb_name": "combase.pdb",
+        "unique_pcs": 32,
+        "references": 168
+      },
+      {
+        "ordinal": 7,
+        "id": "0f637609df15624126517e54fb7eb9731be4f59749ad08b6a522c4454252f9e0",
+        "module": "KERNEL32.DLL",
+        "pdb_name": "kernel32.pdb",
+        "unique_pcs": 1,
+        "references": 1
+      },
+      {
+        "ordinal": 8,
+        "id": "afe7acd8f3cf48bd68faf45dec36543506fd47de38ad82c67ed2fd28f61b89fa",
+        "module": "USER32.dll",
+        "pdb_name": "user32.pdb",
+        "unique_pcs": 1,
+        "references": 3
+      },
+      {
+        "ordinal": 9,
+        "id": "3c0f23fb9064341bcb2392ab6cb1165b9ccd946fd98558dfd1119bed42e443b3",
+        "module": "RPCRT4.dll",
+        "pdb_name": "rpcrt4.pdb",
+        "unique_pcs": 10,
+        "references": 56
+      },
+      {
+        "ordinal": 10,
+        "id": "54c0ecc0eabde54ca39caae2b0d94923c50f0ddb36602db0aae5feb190e23d6b",
+        "module": "ntdll.dll",
+        "pdb_name": "ntdll.pdb",
+        "unique_pcs": 3,
+        "references": 29
+      }
+    ],
+    "private_target_pcs": 2,
+    "private_target_references": 4,
+    "system_pcs": 62,
+    "system_references": 386
+  },
+  "boundary": {
+    "original_capture_complete": true,
+    "completed_cycles": 50,
+    "normal_detach": true,
+    "target_exit_code": 0,
+    "lifecycle_events_recorded": 4,
+    "resolver_begin_recorded": false,
+    "held_images_reported": 1,
+    "held_records_content_retained": false,
+    "held_records_sha256": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+    "imagebase_direct_read_record_retained": false,
+    "resolver_invocation_reached": false,
+    "real_image_loads": 0,
+    "actual_pc_lookups": 0,
+    "manifest_retained": false,
+    "lookup_retained": false,
+    "error": "ValueError: held image metadata unavailable",
+    "disk_errors": [
+      "ValueError: disk and mapped metadata differ"
+    ],
+    "held_handles_closed": true,
+    "cache_deleted": true
+  },
+  "next_module_inference": {
+    "module": "UIAutomationCore.DLL",
+    "request_id": "04f36ca51c9078778ca62fbd55fd83198d13750a0c10a31c96efb936d1f041eb",
+    "basis": "Published sequential module loop plus one appended held image and disk-metadata exception. No explicit per-file failure observation was retained.",
+    "direct_failed_module_record_retained": false,
+    "differing_metadata_field_known": false
+  },
+  "claims": {
+    "no_old_plan_counts_reused": true,
+    "resolved_symbols": false,
+    "private_pdb_runtime_result_observed": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_T34_accepted": false
+  },
+  "scope": "Resolver boundary and exact fresh request/PC coverage only; whole source/capture/resources/lifecycle audit remains separate. A held-record hash does not recover its field values or prove retained direct memory observations."
+}

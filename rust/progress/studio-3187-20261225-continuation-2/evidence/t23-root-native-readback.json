@@ -1,0 +1,110 @@
+{
+  "schema": "pianino.t23-root-retained-readback.v1",
+  "producer_run": 51772484318,
+  "proof_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "product_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "raw_artifacts": [
+    {
+      "role": "binding",
+      "artifact_id": 17842619486,
+      "bytes": 2589254,
+      "sha256": "aad7ee28b396d2fe84f2a8b0f0d3b7508e504135a0bbb8921b7369de0bccc4cc",
+      "files": 461,
+      "expanded_bytes": 7958347
+    },
+    {
+      "role": "packages",
+      "artifact_id": 17842983205,
+      "bytes": 90974921,
+      "sha256": "6d51ef30d547cfd5f2819651742c17ec0c9adc25b5e112a806e8c910955496f2",
+      "files": 4,
+      "expanded_bytes": 91005563
+    },
+    {
+      "role": "native",
+      "artifact_id": 17843911828,
+      "bytes": 5417051,
+      "sha256": "6e311565d2e4bddbeaa7302d61c468eff58cea15104f77097b637bed51bb21a8",
+      "files": 545,
+      "expanded_bytes": 16917215
+    }
+  ],
+  "source_groups": {
+    "legacy_sources": 45,
+    "control_sources": 407,
+    "ci_sources": 5
+  },
+  "unique_source_files": 457,
+  "original_reader_sha256": "ba9561f2f677f8e72707b295a61c394ebd9a87ce0e4a734c3bb9e17590e7feb7",
+  "original_reader_exit_code": 0,
+  "original_reader_stdout_sha256": "6aa91d898450ea1672477e27b07ee8a4464e8f5a052d664e416bf59076fc384e",
+  "original_summary": {
+    "schema": "pianino.rust-candidate.summary.v1",
+    "commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+    "passed": true,
+    "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "previous_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+    "candidate_portable_sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "native_commands": 82,
+    "native_trials": 13,
+    "observations": 21,
+    "native_frames": 3,
+    "raw_states": 37,
+    "profile_inventories": 9,
+    "profile_songs": 1,
+    "clean_exits": 10,
+    "protected_profile_files": 5,
+    "ordinary_runtime_journals": 1,
+    "job_crash_boundaries": 3,
+    "signed_envelopes": 22,
+    "staged_file_mutations": 17,
+    "actual_read_lease_denials": 16,
+    "ordinary_helper_verified": true,
+    "source_files": 45,
+    "internal_anchor_sha256": "af38c67e51fc1c7ecb587a38e3c58d8b52afa4d1a9b6c03c634ed2188ddda34b",
+    "inner_signature": "ephemeral-PNUP4-only",
+    "outer_packages_signed": false,
+    "production_installer": false,
+    "release_accepted": false,
+    "user_playlist_used": false,
+    "receipt_sha256": "62c2e88d623abecd0741fa428c8b2c147d354f0412db8cbb35851f974545ce5c",
+    "actual_directory_lease_denials": 2
+  },
+  "native_helper_tests": {
+    "passed": 59,
+    "failed": 0,
+    "ignored": 1,
+    "ignored_names": [
+      "selector::tests::child"
+    ],
+    "ignored_counted_as_pass": false,
+    "crash_parent_passed": true,
+    "raw_sha256": "e265cfc276fc74ac634af2e03d0ab1287ffca95db0e8bfd3379df86cfd4954c2",
+    "exact_selector_sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+  },
+  "original_job_states": [
+    {
+      "id": 160052932102,
+      "name": "prepare",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160053254281,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160054788425,
+      "name": "delivery",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "original_wrapper_failure_preserved": true,
+  "new_wrapper_imported": false,
+  "pe_executed": false,
+  "app_rebuilt": false,
+  "production_update_or_full_tz_accepted": false
+}

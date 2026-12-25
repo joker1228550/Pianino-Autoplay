@@ -1,0 +1,107 @@
+{
+  "schema": "pianino.t34-owned-image.resolver-freeze.v3",
+  "base_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "scope": "Two resolver-owned files; pinned target private-PDB boundary and strict shared ImageBase correspondence integration",
+  "files": [
+    {
+      "path": "rust/progress/t34_owned_image/image_resolver.py",
+      "bytes": 36553,
+      "sha256": "e75229a39c5651cefbc52d10143345ca6174d3beac9b873ede714245ed67afc2"
+    },
+    {
+      "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+      "bytes": 42880,
+      "sha256": "7ba52e70d5865f65932a9a57c6c8de7f87a0ba2cdac47f7ad1239dadd77df57e"
+    }
+  ],
+  "legacy_admission_sources": [
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "bytes": 37358,
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14",
+      "byte_identical_to_parent": true
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "bytes": 47614,
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd",
+      "byte_identical_to_parent": true
+    }
+  ],
+  "owned_contract_dependencies": [
+    {
+      "path": "rust/progress/t34_owned_image/disk_identity.py",
+      "bytes": 24185,
+      "sha256": "7ff82f61b41410609febca301e75a568f5dd009600d1f4141f48e20e890bf6c7"
+    },
+    {
+      "path": "rust/progress/t34_owned_image/disk_receipt.py",
+      "bytes": 28976,
+      "sha256": "49702e9a6b783ef3cb20218f7fca55a428492106058ded69e4974abf7cf93899"
+    }
+  ],
+  "previous_freeze": {
+    "file": "resolver-clock-source-freeze.json",
+    "bytes": 2793,
+    "sha256": "27a315d64cb95604e808b0f67a09fa78a880ffd7aba7211cfd7f03629dad70cf"
+  },
+  "actual_failure": {
+    "file": "../t34-owned-image-51781360089/resolver-image-scope-boundary.json",
+    "bytes": 5194,
+    "sha256": "d4128bb0d5ff10e0b3687070c95c9952ab19950486f648c94d46638fa160656d"
+  },
+  "offline_retained_exe_comparison": {
+    "file": "../t34-owned-image-evidence/pinned-target-v3/offline-imagebase-replay.json",
+    "bytes": 4561,
+    "sha256": "9e2e296867452ae231908b6a7f20ecc2c9992dccf7447270aa4ebc056a7b1206",
+    "fresh_direct_memory_reads_still_required": true
+  },
+  "controls": {
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "rust/progress/t34_owned_image",
+      "-p",
+      "test_image_resolver.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "passed": 41,
+    "failed": 0,
+    "skipped": 0,
+    "kind": "pure and synthetic Win32 backend only",
+    "log": {
+      "file": "target-focused-controls.log",
+      "bytes": 6984,
+      "sha256": "7b5420a9ee91660ddcf8a692af5c6e230cd4d074fefeae00c553dc5ea7e59638"
+    },
+    "prior_test_functions_AST_identical": 29,
+    "new_test_functions": 12
+  },
+  "invariants": {
+    "old_native_declarations_AST_identical": [
+      "ImageNative",
+      "resolve_one",
+      "validate_native_trace",
+      "native_admission",
+      "Deadline",
+      "fresh_cache",
+      "validate_leases",
+      "recheck"
+    ],
+    "old_reason_set_and_accept_guards_literal_unchanged": true,
+    "full_fresh_request_denominator_required": true,
+    "private_reason_scope": "pinned owned target only; no server/native PDB or PC lookup",
+    "generic_foreign_exe_allowlist": false
+  },
+  "claims": {
+    "actual_target_or_symbol_rerun": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_T34_accepted": false
+  }
+}

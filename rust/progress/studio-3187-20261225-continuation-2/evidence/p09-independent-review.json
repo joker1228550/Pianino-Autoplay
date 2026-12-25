@@ -1,0 +1,46 @@
+{
+  "schema": "pianino.p09.ack-cursor.independent-source-review.v1",
+  "date": "2026-12-25",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "source_freeze_sha256": "57354dfcb00bf3ec2819696a585344bf7489aca50e3c9ba1e6b9eea72824d40a",
+  "files": [
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only.rs",
+      "bytes": 17157,
+      "sha256": "0d37984a99e2c1a0c40217115a89b8b717cec5a816f5f5ef73bdd8b35772b89e",
+      "git_blob": "d96dde62f99e26758e4140d5d7d4bf45adc73a11"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only_live.rs",
+      "bytes": 23712,
+      "sha256": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+      "git_blob": "dc2c14c513558960847bcb7b3a52e82bd5d25034"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "bytes": 73136,
+      "sha256": "30b6b4941aeff56a5a49e5e5c738a8627bada071952c64da662d483afa7b1d27",
+      "git_blob": "0f9dad8c68d5a13ebb064943fb64bc71d712606c"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler.rs",
+      "bytes": 47759,
+      "sha256": "70e18c664119b5f69dc4cde111e2156f40ea9a6ee5b8e18380b14886a2962e2d",
+      "git_blob": "47bfd5e985a01cfbb357d49b0f5656aabaa52293"
+    }
+  ],
+  "verdict": "ready",
+  "blocking_findings": [],
+  "reviewed_invariants": [
+    "Both live transport owners use a freshly observed source cursor before each next physical edge, including after a prior successful ACK and Shift restoration.",
+    "The consumed source frame is not extrapolated from backend acknowledgement elapsed time; physical hold/gap checks retain their existing ACK clock.",
+    "Backward/out-of-range primary positions preserve last valid source frame and become ClockDiscontinuity; owner fault cleanup and current target/audio guards remain active.",
+    "MIDI-only nanosecond anchor retains fractional frame carry across pause/seek/resume.",
+    "A final consumed frame refuses new attacks; existing MAX_DUE_EDGES and lateness limits remain enforced.",
+    "Fixed-source Driver.advance callers remain only in scheduler unit fixtures."
+  ],
+  "source_changed_by_reviewer": false,
+  "native_binaries_executed_by_reviewer": false,
+  "native_runtime_result": "pending integrated hosted CI",
+  "physical_acceptance": false
+}

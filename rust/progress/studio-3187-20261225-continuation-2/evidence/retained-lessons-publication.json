@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.retained-lessons.publication.v1",
+  "commit": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "tree": "a0624c672503d260b00733bca055f83602869d90",
+  "parent": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "branch": "verification/retained-practice-continuation2-20261225",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-portable-lessons-retained.yml",
+      "mode": "100644",
+      "git_blob": "961f9ff1128b78667a80b43e4b0a2029ec783c01",
+      "bytes": 6631,
+      "sha256": "7f725379697c1a714db58d6c4263996aee89d2e45cdbc4b83650affb1b39d198"
+    },
+    {
+      "path": ".github/scripts/portable_lessons_retained.py",
+      "mode": "100644",
+      "git_blob": "5ee5e6fdbb5f52f08d19202fc70c5d9c11d4d09a",
+      "bytes": 18884,
+      "sha256": "ae6e4fc9d5d4a167663208433c091c3cec5b8e94bbc97d978381c6af6425954f"
+    },
+    {
+      "path": ".github/scripts/test_portable_lessons_retained.py",
+      "mode": "100644",
+      "git_blob": "32c5eb3fc60318b2328d5f497421ef977902c6e2",
+      "bytes": 13800,
+      "sha256": "baa0b8c776c751c597314d7c052ed264058f1cff6e43d413c82c18ef477699ce"
+    },
+    {
+      "path": "rust/baseline/portable-lessons-retained.json",
+      "mode": "100644",
+      "git_blob": "f7329a2d92f5ee53e8f72c234a441b57bc4a492c",
+      "bytes": 884,
+      "sha256": "4ed9fd832f1cbd5a40bf34c30283c8e3d770a195584385db1bfafcdd8d599309"
+    }
+  ],
+  "fetched_git_tree_and_worktree_exact": true,
+  "clean_head": true
+}

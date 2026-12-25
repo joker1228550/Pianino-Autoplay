@@ -1,0 +1,227 @@
+{
+  "schema": "pianino.t34-owned-image.third-failure-root-readback.v1",
+  "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "run_id": 51784057734,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51784057734",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 160089976246,
+      "name": "controls",
+      "conclusion": "success"
+    },
+    {
+      "id": 160090056982,
+      "name": "native",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160090564620,
+      "name": "readback",
+      "conclusion": "failure"
+    }
+  ],
+  "archives": [
+    {
+      "artifact_id": 17847782260,
+      "file": "raw.zip",
+      "bytes": 31499171,
+      "sha256": "f03897c44caa6470395383f2c2517f400a95f6566b0251461bd6fcce098ddfaa",
+      "crc_valid": true,
+      "files": 62,
+      "expanded_bytes": 33317151
+    },
+    {
+      "artifact_id": 17848281968,
+      "file": "readback.zip",
+      "bytes": 166,
+      "sha256": "261f505d6ace85c168d6580694886fe3171b626ec7f30000e38cb9c964fe31de",
+      "crc_valid": true,
+      "files": 1,
+      "expanded_bytes": 0
+    }
+  ],
+  "source_guard": {
+    "published40_baseline340_product831_equal_to_local_preflight": true,
+    "preflight_sha256": "9d91963f702de48756f3988f1f88b18baa1b8b434aa73782d46ab6f7c40b4492"
+  },
+  "controls": {
+    "linux_suites": [
+      107,
+      54,
+      82
+    ],
+    "windows_passed": 82,
+    "windows_names_exact_to_published_ast": true,
+    "skipped": 0
+  },
+  "capture": {
+    "cycles": 50,
+    "commands": 303,
+    "raw_frames": 12,
+    "sidecars": 12,
+    "target_pid": 7532,
+    "modules": 10,
+    "pcs": 64,
+    "references": 390,
+    "app_pcs": 2,
+    "app_references": 4,
+    "system_pcs": 62,
+    "system_references": 386,
+    "normal_detach": true,
+    "studio_exit": 0,
+    "client_exit": 0
+  },
+  "resources": {
+    "baseline": {
+      "private_bytes": 52289536,
+      "working_set_bytes": 71528448,
+      "handles": 264,
+      "gdi": 47,
+      "user_objects": 14
+    },
+    "final": {
+      "private_bytes": 52781056,
+      "working_set_bytes": 72093696,
+      "handles": 275,
+      "gdi": 47,
+      "user_objects": 15
+    },
+    "growth": 0.00939996866677111,
+    "handle_gate_passed": false
+  },
+  "failure": {
+    "disk_errors": [
+      "ValueError: disk and mapped metadata differ"
+    ],
+    "held_image_count": 1,
+    "held_records_content_retained": false,
+    "held_list_sha256": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+    "next_image_in_published_loop": "UIAutomationCore.DLL",
+    "identification_kind": "source-control-flow inference from fresh module order and append-after-success",
+    "disk_metadata_for_failed_image_retained": false,
+    "differing_field_known": false,
+    "direct_exe_field_record_retained": false,
+    "manifest_present": false,
+    "resolver_begin_observed": false,
+    "symbol_result_present": false,
+    "native_image_loads": 0,
+    "pc_symbol_lookups": 0,
+    "private_pdb_runtime_result_observed": false
+  },
+  "lifecycle": [
+    {
+      "details": {
+        "checkpoints_sha256": "26c81264211567b8bc06bd169fda6c618f90c04740989a5508dadaed9f433b46",
+        "client_exited": true,
+        "cycle_count": 50,
+        "cycles_sha256": "6dc087a509b36f6bd413e62bbf569cd140f063b65a6e474b33d6aa0978fa0653",
+        "last_phase": "after_final_exit"
+      },
+      "event": "resources_completed_ns",
+      "monotonic_ns": 2926265000000,
+      "ordinal": 1,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "available": false,
+        "held_records_sha256": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+        "terminal_frame": {
+          "bytes": 374,
+          "file": "12-detach.raw",
+          "ordinal": 12,
+          "phase": "detach",
+          "sha256": "b2616bafcc6e707fbdf528346366ae5ed84464c5c683cdbc2661ca0b0c031296"
+        },
+        "terminal_sidecar": {
+          "bytes": 48986,
+          "sha256": "9a1f0cbf940c2c48b4d39e94298eaf0368ecb7870e1090b86eb462f480fe4633"
+        }
+      },
+      "event": "terminal_identity_ns",
+      "monotonic_ns": 2926375000000,
+      "ordinal": 2,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "debugger_exit": 0,
+        "detached": true
+      },
+      "event": "qd_completed_ns",
+      "monotonic_ns": 2926406000000,
+      "ordinal": 3,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "normal_detach": true,
+        "target_exit_code": 0
+      },
+      "event": "target_exit_ns",
+      "monotonic_ns": 2926437000000,
+      "ordinal": 4,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    }
+  ],
+  "source_receipts": [
+    {
+      "file": "ci-audit-final-run.json",
+      "bytes": 15381,
+      "sha256": "5b1c19799f159db1d6190d22f529bf89aa706f334add5d0f9a9ed136f3147e3a"
+    },
+    {
+      "file": "ci-audit-final-jobs.json",
+      "bytes": 4466,
+      "sha256": "1b238c8837556000c7f777e37308e9d0289b82ac947bea14cad6ee00869d94c8"
+    },
+    {
+      "file": "ci-audit-final-artifacts.json",
+      "bytes": 1782,
+      "sha256": "bd392a7355e23d3bf91e4c81438c45bf054a8dd0a4c2a139ff20ef4251bd03a7"
+    },
+    {
+      "file": "logs/controls.log",
+      "bytes": 57827,
+      "sha256": "4723e6db7f9c2899dcfd3457cd4db5e062ab6bbdf2514e75aae47676a8eb72b0"
+    },
+    {
+      "file": "logs/native.log",
+      "bytes": 135675,
+      "sha256": "a32fd503ba4d2e39acec31967347aefa2ad0d4017532af8718f91e9803ab7735"
+    },
+    {
+      "file": "logs/readback.log",
+      "bytes": 111474,
+      "sha256": "f4d755e63788f1f920b5326c2b2884d9ce6ba465f52aa624a22c4eb2c4a33cd9"
+    },
+    {
+      "file": "root-raw-module-readback.json",
+      "bytes": 235189,
+      "sha256": "724e46dcb0169e02dad7eff2932b3ec9611380c9abf60f636050eaac1b27c1bb"
+    },
+    {
+      "file": "raw/owned/owned-result.json",
+      "bytes": 237433,
+      "sha256": "ed662b3c9ba0578436185ce4712d5db5f2f079c9c85c90ae0a982187653aa9c2"
+    },
+    {
+      "file": "raw/owned/supervisor.json",
+      "bytes": 237379,
+      "sha256": "ec4443ac419b692c801fa244b92d04eace0b7689f57119ae2a86db4b29713b56"
+    }
+  ],
+  "root_cause_proven": false,
+  "full_T34_accepted": false,
+  "missing_failure_details_require_new_observable": true
+}

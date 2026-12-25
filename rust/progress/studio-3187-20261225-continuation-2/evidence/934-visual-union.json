@@ -1,0 +1,266 @@
+{
+  "schema": "pianino.selected-visual-observation-union.v1",
+  "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "run_id": 51764298577,
+  "artifact_id": 17841756583,
+  "direct_review": {
+    "path": "transport-selected-visual-review.json",
+    "bytes": 5542,
+    "sha256": "263ca744952ec473f584d4855f56ba3ee0978e0c395916664b914bbf9e2ab1c5"
+  },
+  "f08_comparison": {
+    "path": "f08-934-retained-comparison.json",
+    "bytes": 25841,
+    "sha256": "3b53fdab0f831eebc65a44b3b53ae3f7138de8a3085c198d0fd112e2d67c2be2"
+  },
+  "aggregate": {
+    "path": "readback/aggregate.json",
+    "bytes": 32503,
+    "sha256": "6563fa370f7d6061180f91a54d996fc6e8aa80bcfe8b568dd92d0b8e1d2fa2ad"
+  },
+  "direct_current_file_count": 7,
+  "direct_current_unique_rasters": 6,
+  "exact_f08_prior_files": 9,
+  "exact_d780_prior_files": 8,
+  "union_file_count": 21,
+  "union_unique_rasters": 20,
+  "frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "sha256": "cd2ff9fe7a361d805c0751923bd8748dd61bd40d19a68475172027749164cf45",
+      "basis": [
+        "direct-current-review",
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "236f46403cf0c6e8a384652df66350469f464a7a6b96c16b82e8eea4cf4e9b09"
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "sha256": "91a208fd5c47362037216b3eeab667105734a74be183fb9ff5108547cfe0c591",
+      "basis": [
+        "direct-current-review",
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "e1c157212f7bacf351057254a0d0dedbfc5d752fde533b0e12e2ab95edd55e3d"
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "basis": [
+        "direct-current-review",
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "ebc4ae157b4d5438e80e452e41639261527e3b8e8a4584903d5ed880168215d9"
+    },
+    {
+      "path": "recognition-options/options-custom.png",
+      "sha256": "30cf4648b1a41e200faf94b4ef3604ca7504922929e7e227f299e7557a5997ff",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 700,
+      "height": 492,
+      "mode": "RGB",
+      "pixel_sha256": "258df3a9e6de94ee848f929d69eb90db3a79b00cd300d749fc00826819fe72c5"
+    },
+    {
+      "path": "window/acapella-transfer/export-preview.png",
+      "sha256": "c12ae8dabe9515bdd7f9780ac6aec2d696c06588caac122dccc5758c2a9d2988",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "af0b4c7a6289339cdd48f610ad4d9d09de222cb505fb5633ab49ba8524e5581a"
+    },
+    {
+      "path": "window/acapella-transfer/relinked-saved.png",
+      "sha256": "7342a046511917e429160a43607a00233ef10b65ce6a520b0272e77ada09ab02",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "b133dcf45ca4263f9f13a0149123056f9cec4e42020fde22a3f574274239e0f0"
+    },
+    {
+      "path": "window/acapella-transfer/wrong-audio-refused.png",
+      "sha256": "de25613d39abda37d83efc04349d582b54fcfb9141003f646004e620ee195eb9",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "e017e062e8c2c40f81608cce5b89b58562f600dd59f692294c02765a9b8195c3"
+    },
+    {
+      "path": "window/attempt-review/review-completed-return.png",
+      "sha256": "07b83f5a3feccb6c866607546d9bcb5c6dc3399ed32230b74c473d1062a8e395",
+      "basis": [
+        "direct-current-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "2cf997000bf78f82a0600a26d8a3dbe5357963a8a7a01e68114883f3739d7fcb"
+    },
+    {
+      "path": "window/attempt-review/review-mismatch.png",
+      "sha256": "9b01cf292c62f0e19c64ba72e5e5c0ca0d2a11822f6efec7498fb87fdaa110df",
+      "basis": [
+        "direct-current-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "019c9368bbd389aa2013364e2707021614f344d4706e227b4a3b54cced57d2e0"
+    },
+    {
+      "path": "window/attempt-review/review-reopened.png",
+      "sha256": "d8d1dec75128f8a1fa6b7945d0141d7bb0c3beb124516794976568ecc523f8c8",
+      "basis": [
+        "direct-current-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "b78ea81f5aab601efbcd23347388f9981fce03a74e418c8be122e6ad959e4937"
+    },
+    {
+      "path": "window/attempt-review/review-saved.png",
+      "sha256": "07b83f5a3feccb6c866607546d9bcb5c6dc3399ed32230b74c473d1062a8e395",
+      "basis": [
+        "direct-current-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGB",
+      "pixel_sha256": "2cf997000bf78f82a0600a26d8a3dbe5357963a8a7a01e68114883f3739d7fcb"
+    },
+    {
+      "path": "window/data-initial-compact.png",
+      "sha256": "1644d16f58c1492fcae77f9bc592f33c072d94b7a3c69a22eeb88b095c74b903",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "b09a73ca52b03cec0ce66bd6539ad03b1a3b7ceb14429133c53fefcf577998fe"
+    },
+    {
+      "path": "window/hud-125.png",
+      "sha256": "a3cb2207a604eee8aef8a468761415b3a4b77a40c0e3f806348b6ee15814d4e9",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 1008,
+      "height": 454,
+      "mode": "RGBA",
+      "pixel_sha256": "a1c708c746cddffe60cc1d2c0aefbe1a166397d9d385db694f77d2901d7101eb"
+    },
+    {
+      "path": "window/keys-search.png",
+      "sha256": "1a630811798b9fa5665d946090fd60b84e4c00618faeaae19cded17b1a76e504",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 1280,
+      "height": 720,
+      "mode": "RGBA",
+      "pixel_sha256": "9e7b07e4c1c34ca01c9b41e53b95e0cdbfa327bfe4b7e9a864284d3469d61473"
+    },
+    {
+      "path": "window/notifications-settings-compact.png",
+      "sha256": "9b8da977e754af20a115baf3cf1210881a735fcfc6cb823802c23caa201a5aea",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 560,
+      "height": 490,
+      "mode": "RGBA",
+      "pixel_sha256": "b0b4a300563368a67cd1e69d0f6f4984d966ef39ace3859e6a6be607a49dce1d"
+    },
+    {
+      "path": "window/p09-calibration.png",
+      "sha256": "ae71406d1b6add1241fe83c9ac53d32e4e289a8faa7d3526a58089e07914f535",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "7ac3f3aa4a5ad2876810e1b6dae87ddf308860a105cb86d1b7c896a867f12ce3"
+    },
+    {
+      "path": "window/p09-live-blocked.png",
+      "sha256": "eddf4eaf86deb9c4ff6fe911af68f7f1958ff3851330da10b9d551ccf129d78b",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "33fe3c091a8807b2fc60f216835ddb00a31b0e654980c6b5bb870efbd83b6a14"
+    },
+    {
+      "path": "window/p09-recovery-blocked.png",
+      "sha256": "119264cb58c1d370a75da3ce3b5746bbe3d966c5f08465637511132738583bf0",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "b6a3390e3ca0aa0d5ab892b222fdd22d4d025ea685825b48a8b106e97374bf95"
+    },
+    {
+      "path": "window/p09-report-exported.png",
+      "sha256": "42387580ca106c5006b47790340df46ed1868bf7c5eb849735c1599c5bba54d6",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "26157812f8f64e8a456005bc1f18d8fdb350ab56274eb3cbdd7af4660311af8a"
+    },
+    {
+      "path": "window/p09-settings-compact.png",
+      "sha256": "039454694b280e3e81366bf1570c004537b94588239464cb0bdc219a1e03d08e",
+      "basis": [
+        "exact-png-match-to-f08-selected-review"
+      ],
+      "width": 864,
+      "height": 515,
+      "mode": "RGBA",
+      "pixel_sha256": "be44ffad20b88663af15580665f839123b7ee27edf3c8a863a9a998ded9f6147"
+    },
+    {
+      "path": "window/source-compact.png",
+      "sha256": "12db5ecc7f3178d7562c642038953b025eadb813e97301a4f467f8b79fe29dc5",
+      "basis": [
+        "exact-png-match-to-d780-selected-review"
+      ],
+      "width": 880,
+      "height": 520,
+      "mode": "RGBA",
+      "pixel_sha256": "2142b2413035fd69de978edf087e44e8acee58d3a127bfd75d935de28c2def84"
+    }
+  ],
+  "scope": "Deduplicated union of narrow direct and inherited visual observations. Inheritance requires exact PNG identity. No all-570 visual acceptance, behavioral proof, physical acceptance or full specification acceptance.",
+  "full_visual_acceptance": false,
+  "full_tz_accepted": false
+}

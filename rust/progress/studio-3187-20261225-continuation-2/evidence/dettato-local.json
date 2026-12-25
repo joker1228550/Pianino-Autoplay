@@ -1,0 +1,305 @@
+{
+  "schema": "pianino.dettato-recovery.local-controls.v1",
+  "base_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "source_freeze": {
+    "file": "source-freeze.json",
+    "bytes": 1381,
+    "sha256": "c5d0627afe306e68ee400963fbc3f96a9967f3f7591a1b09e1acc887ed277523"
+  },
+  "source_closure_sha256": "697946de129b581fff3fb199475545560fafc6046c010f1a6c87cddfb2ea7c29",
+  "changed_files": [
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_dettato.rs",
+      "bytes": 21884,
+      "sha256": "949b0492f85a773b9ded6de5c2cdc534e5da4d6107dd53c9e732ed136291a932",
+      "git_blob": "dfeba65613e6f88ed78ceb20f3c617c2d1ade748"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 57857,
+      "sha256": "1819c8a7d4ffdd2702e38f5dc4ad0a65f9d0388cb90fcf5e9002de7f4ee0c94f",
+      "git_blob": "4d68c7511a54cbef6f079d2c40f29d25fa2cd312"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_dettato_tests.rs",
+      "bytes": 14579,
+      "sha256": "19122c4911429fa397550d1ab2fcbd1f4501e4b37279b4da087a974e76309b74",
+      "git_blob": "8f41510b95443a249b16ce27d224ed35592e0727"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/checkpoint.rs",
+      "bytes": 27370,
+      "sha256": "ca8aff6b3190ad3bd7d78c8b5d1d2504c21d3f591933ccc16fd6fe0414433641",
+      "git_blob": "3ba67db87611b43687fb10e7d8e791aa680c151f"
+    }
+  ],
+  "patches": {
+    "test_only": {
+      "file": "test-only.patch",
+      "bytes": 15927,
+      "sha256": "2c4c6dae4d11760355b864b79502b7bc287efa1b9cf2cfe83c5f07f8ef0ac6a1"
+    },
+    "production_only": {
+      "file": "production-only.patch",
+      "bytes": 12348,
+      "sha256": "31f8314377694985643aebc53c0e679ce0a0f7524cbdadf71e5b4feccdd004fa"
+    },
+    "candidate": {
+      "file": "candidate.patch",
+      "bytes": 28275,
+      "sha256": "f0b9c12944d37c64c222c0ef60ab3001f57a535200ee1f308451e5ca5b1bd469"
+    }
+  },
+  "implementation": [
+    "Bounded read-only checkpoint admission before model loading; full PCM and payload validation remains once per restored segment.",
+    "Fresh model failure leaves checkpoint directory absent; successful loading repeats fresh admission before publication.",
+    "Reserved inspection attempt may read historical pending data but cannot create or append a generation.",
+    "Prefix validation rechecks cancellation and manifest even for an empty prefix; source sample count/rate/original rate must match before PCM reads.",
+    "Cancellation is propagated through bounded store admission/scan/miss paths, with prior publication transaction unchanged."
+  ],
+  "baseline": {
+    "counts": {
+      "passed": 2,
+      "failed": 7,
+      "ignored": 1
+    },
+    "cases": [
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::admission_worker",
+        "status": "ignored"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::cancelled_worker_resumes_only_the_verified_prefix_and_refuses_changed_input",
+        "status": "ok"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_observes_stop_without_reading_pcm",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_rechecks_the_manifest",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::fresh_model_failure_creates_no_checkpoint",
+        "status": "ok"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::missing_resume_is_refused_before_models",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::prefix_validation_refuses_changed_source_geometry_before_pcm_reads",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_append_to_a_preserved_prefix",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_create_a_checkpoint",
+        "status": "FAILED"
+      },
+      {
+        "name": "plan::recognition_queue::tests::dettato_recovery::resume_admission_precedes_loading_models",
+        "status": "FAILED"
+      }
+    ],
+    "expected_failure_text": {
+      "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_observes_stop_without_reading_pcm": "cancelled empty prefix was reported as verified",
+      "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_rechecks_the_manifest": "changed empty checkpoint manifest was reported as verified",
+      "plan::recognition_queue::tests::dettato_recovery::missing_resume_is_refused_before_models": "missing resume checkpoint reached the model loader",
+      "plan::recognition_queue::tests::dettato_recovery::prefix_validation_refuses_changed_source_geometry_before_pcm_reads": "unchanged saved context accepted a source with a changed tail",
+      "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_append_to_a_preserved_prefix": "read-only inspection attempt appended a durable segment",
+      "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_create_a_checkpoint": "read-only inspection attempt created a new checkpoint",
+      "plan::recognition_queue::tests::dettato_recovery::resume_admission_precedes_loading_models": "incompatible checkpoint reached the model loader before refusal"
+    },
+    "log": {
+      "file": "baseline-tests.log",
+      "bytes": 20440,
+      "sha256": "23536c4a704ece1515583b23989efb476716b246adf4b1a38ede329b09fda1a3"
+    },
+    "metadata": {
+      "file": "baseline.json",
+      "bytes": 3272,
+      "sha256": "da610841a8f7658ad421aedd83c508a89317781f8202db19e14e6e72f52011c8"
+    }
+  },
+  "candidate_gates": {
+    "focused": {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-profile dettato_recovery -- --test-threads=1",
+      "exit_code": 0,
+      "cargo_summaries": [
+        {
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered": 734,
+          "seconds": 4.59
+        }
+      ],
+      "aggregate_invocations": {
+        "passed": 9,
+        "failed": 0,
+        "ignored": 1
+      },
+      "log": {
+        "file": "candidate-focused.log",
+        "bytes": 14543,
+        "sha256": "fa17d81492e217ff994fff2e1e24bb38115025a9771420d0b3f9fba00cb7e83b"
+      }
+    },
+    "recognition_package": {
+      "command": "cargo test --frozen -p pianino-recognition",
+      "exit_code": 0,
+      "cargo_summaries": [
+        {
+          "status": "ok",
+          "passed": 222,
+          "failed": 0,
+          "ignored": 25,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 22.57
+        },
+        {
+          "status": "ok",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 1.77
+        },
+        {
+          "status": "ok",
+          "passed": 6,
+          "failed": 0,
+          "ignored": 1,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 0.02
+        },
+        {
+          "status": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 1.56
+        },
+        {
+          "status": "ok",
+          "passed": 15,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 2.14
+        },
+        {
+          "status": "ok",
+          "passed": 3,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 0.0
+        },
+        {
+          "status": "ok",
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 0.0
+        }
+      ],
+      "aggregate_invocations": {
+        "passed": 256,
+        "failed": 0,
+        "ignored": 26
+      },
+      "log": {
+        "file": "recognition-package.log",
+        "bytes": 30183,
+        "sha256": "cbc85e9ef90eda12094ba186d6d766edc0300d98f47e38a127426fbbf996aeb3"
+      }
+    },
+    "profile_binary": {
+      "command": "cargo test --frozen -p pianino-neon --bin pianino-profile",
+      "exit_code": 0,
+      "cargo_summaries": [
+        {
+          "status": "ok",
+          "passed": 725,
+          "failed": 0,
+          "ignored": 19,
+          "measured": 0,
+          "filtered": 0,
+          "seconds": 51.97
+        }
+      ],
+      "aggregate_invocations": {
+        "passed": 725,
+        "failed": 0,
+        "ignored": 19
+      },
+      "log": {
+        "file": "profile-package.log",
+        "bytes": 92147,
+        "sha256": "7ec7f55dda5891365f3af77962c65ecda978876f3a89ae2a2782b48ab4dd02c1"
+      }
+    },
+    "clippy": {
+      "command": "cargo clippy --frozen -p pianino-recognition -p pianino-neon --all-targets -- -D warnings",
+      "exit_code": 0,
+      "log": {
+        "file": "clippy.log",
+        "bytes": 14127,
+        "sha256": "8612c94f71a7bbb18b09c01d751bb781c3df93529482ba117bf8b226502d6799"
+      },
+      "dependency_warnings": "Existing excluded vendor lewton warnings remain; affected first-party targets passed -D warnings."
+    },
+    "fmt": {
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0,
+      "log": {
+        "file": "fmt.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "exit_code": 0
+    }
+  },
+  "environment": {
+    "host": "x86_64-unknown-linux-gnu",
+    "rustc": "1.88.0",
+    "rustc_commit": "6b00bc3880198600130e1cf62b8f8a93494488cc",
+    "profile": "debug",
+    "cargo_frozen": true,
+    "incremental_for_package_gates": false
+  },
+  "counting": "Counts are invocations in separate suites, not unique scenarios; focused cases also run in profile package. Ignored subprocess helpers are invoked only by their owning tests.",
+  "boundaries": {
+    "new_model_inference": false,
+    "model_weights_changed": false,
+    "numerical_math_changed": false,
+    "defaults_or_thresholds_changed": false,
+    "checkpoint_wire_changed": false,
+    "automatic_resume_added": false,
+    "new_remote_or_ci_actions": false,
+    "external_musical_inputs_fetched": false,
+    "d4f_observer_promoted": false,
+    "full_t18_closed": false,
+    "native_windows_acceptance": false
+  },
+  "retained_stage_observer_input": "Previously inspected retained case contains final MIDI/report artifacts, not raw/window outputs or source audio needed for stage replay. No replay or new corpus run performed."
+}

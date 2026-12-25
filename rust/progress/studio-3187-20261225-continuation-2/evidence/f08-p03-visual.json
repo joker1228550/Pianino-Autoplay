@@ -1,0 +1,82 @@
+{
+  "schema": "pianino.independent-p03-visual-review.v1",
+  "source_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "source_tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+  "run_id": 51763062980,
+  "producer_job_id": 160022558222,
+  "artifact_id": 17840972355,
+  "artifact_bytes": 85077504,
+  "artifact_sha256": "7666ff723b5bd73c5d700a25cacb6b3a3f574b9004ff538cef72882c933a9cfd",
+  "scope": "Four retained P03 saved-attempt screenshots from the exact f08 M0 artifact; direct visual inspection plus exact archive-byte binding.",
+  "frames": [
+    {
+      "file": "window/attempt-review/review-saved.png",
+      "archive_entry": "window/attempt-review/review-saved.png",
+      "bytes": 50982,
+      "sha256": "aa2baddf8816b3fdf7ddd238774e0d9f52704f0897341b32c53f58d416f95997",
+      "dimensions": [
+        880,
+        520
+      ],
+      "directly_viewed": true,
+      "observation": "Matching version/input-profile status, saved read-only mode, completed score and selected event are visible. The repeat-segment action is visibly enabled. Headings, rows, navigation and footer are readable without visible collision or clipping.",
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/attempt-review/review-reopened.png",
+      "archive_entry": "window/attempt-review/review-reopened.png",
+      "bytes": 50407,
+      "sha256": "bb65ce59c34490f35f0abde22059fffee1828eceac766e3c5a30af1c63c560a0",
+      "dimensions": [
+        880,
+        520
+      ],
+      "directly_viewed": true,
+      "observation": "The reopened saved attempt retains the displayed completed score and miss segment. The event list shows its later rows with a selected miss; matching profile/read-only status and enabled repeat-segment action remain visible. No visible collision or clipping.",
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/attempt-review/review-mismatch.png",
+      "archive_entry": "window/attempt-review/review-mismatch.png",
+      "bytes": 50796,
+      "sha256": "5a16cd83641b4aafcfdb9b82053bea55de167a084c191c014d6521ef33ad8e4d",
+      "dimensions": [
+        880,
+        520
+      ],
+      "directly_viewed": true,
+      "observation": "Different version/input-profile status explicitly states read-only viewing without applying to the current arrangement. Saved score and event rows remain visible. The repeat-segment action is visibly greyed out. Text and controls remain readable without visible collision or clipping.",
+      "visible_layout_defect_found": false
+    },
+    {
+      "file": "window/attempt-review/review-completed-return.png",
+      "archive_entry": "window/attempt-review/review-completed-return.png",
+      "bytes": 50982,
+      "sha256": "aa2baddf8816b3fdf7ddd238774e0d9f52704f0897341b32c53f58d416f95997",
+      "dimensions": [
+        880,
+        520
+      ],
+      "directly_viewed": true,
+      "observation": "The return frame again displays matching version/input-profile status, the same saved completed score and enabled repeat-segment action. Its complete raster is byte-identical to review-saved.png.",
+      "visible_layout_defect_found": false
+    }
+  ],
+  "frame_files": 4,
+  "unique_rasters": 3,
+  "selected_visual_review_passed": true,
+  "source_binding_receipt": "aggregate.json",
+  "source_binding_receipt_sha256": "dbd2a43cf803f732be5de27ee8332efb0ed2275d6c2db827eb95e24de78668c7",
+  "limits": {
+    "interaction_execution_performed": false,
+    "binary_executed": false,
+    "new_artifact_downloaded": false,
+    "successor_934_frames_reviewed": false,
+    "all_m0_frames_reviewed": false,
+    "full_visual_acceptance": false,
+    "physical_acceptance": false,
+    "t34_accepted": false,
+    "full_tz_accepted": false,
+    "screenshot_does_not_prove_disabled_command_refusal": true
+  }
+}

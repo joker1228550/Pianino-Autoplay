@@ -1,0 +1,201 @@
+{
+  "ast_yaml_diffcheck": "PASS",
+  "author_freeze": {
+    "bytes": 16420,
+    "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-evidence/pinned-target-v3/source-freeze.json",
+    "sha256": "3bee7039664475f8fb1addbaaf8f307228e5d5bc8e14b819db4180c0e8e77055"
+  },
+  "blocking_findings": [],
+  "fresh_native_direct_read_and_resolution_pending": true,
+  "intended_branch": "verification/t34-owned-image-pinned-exe-d780-20261225",
+  "limitations": {
+    "allocation_time_module_generation_proven": false,
+    "full_T34_accepted": false,
+    "full_mapped_image_byte_match": false,
+    "loader_causality_proven": false,
+    "native_identity_enforcement_proven": false,
+    "prior_offline_reconstruction_is_not_direct_memory_read": true,
+    "production_acceptance": false,
+    "root_cause_proven": false
+  },
+  "meaningful_negative_controls_reviewed": [
+    "bit-identical EXE at another path",
+    "wrong full EXE bytes or FileId",
+    "non-target EXE relabeled as system DLL",
+    "missing or duplicate executable in full terminal map",
+    "short/foreign/changed/unavailable direct memory read",
+    "different preferred field/offset/reconstruction digest",
+    "adjacent non-ImageBase change",
+    "variant applied to DLL",
+    "boolean/float integer aliases",
+    "private module/PC removed or trace invented",
+    "private lease changes before publication"
+  ],
+  "native_test_performed_by_reviewer": false,
+  "offline_independent_evidence": [
+    {
+      "bytes": 15879,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/p09-owned-exe-imagebase-readback.json",
+      "sha256": "cf5aef6d5378cb8c698cdf9948c35a4d21b97fbed9c379a9b4d429894e7158f4"
+    },
+    {
+      "bytes": 2549,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/p09-owned-exe-offline-bridge.json",
+      "sha256": "98fde9b2fd5e493c82dd7c35fde624ed2f2aec4668f857ff1ff20d917c3e06b7"
+    }
+  ],
+  "original_failure_retained": {
+    "bytes": 9636,
+    "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51781360089/p09-independent-native-readback.json",
+    "sha256": "21a49c3896c04dcf86696b521ce97604893470e65a729a5caa9de017f8736d08"
+  },
+  "parent": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "primary_contracts": [
+    "https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only",
+    "https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-moduleinfo",
+    "https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-readprocessmemory"
+  ],
+  "published_clean_HEAD_preflight_pending": true,
+  "schema": "pianino.t34-owned-image.independent-pinned-target-review.v1",
+  "source": {
+    "all_index_blobs_modes_equal": true,
+    "all_tested_bytes_equal_frozen_bytes": true,
+    "baseline_helpers": {
+      "files": 340,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857"
+    },
+    "closure_files": 40,
+    "modified_files": [
+      {
+        "bytes": 6557,
+        "changed_from_parent": true,
+        "git_blob": "dbcc6468166fb2c7c257b541333de2a73664e457",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/README.md",
+        "sha256": "76343da6fad70f77fbcbd9fa3697a41df858bbc683b6c5a5f2d48eaab64d87e4"
+      },
+      {
+        "bytes": 24185,
+        "changed_from_parent": true,
+        "git_blob": "68f3c352287a3207d3dd4c1541511195783438cb",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/disk_identity.py",
+        "sha256": "7ff82f61b41410609febca301e75a568f5dd009600d1f4141f48e20e890bf6c7"
+      },
+      {
+        "bytes": 22189,
+        "changed_from_parent": true,
+        "git_blob": "e26161da5f586995f704b6cd4af461c95eaffb13",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/disk_capture.py",
+        "sha256": "2d8032795efeb6d8fef514c3bcf8d8e4ee5f254b7bdf152ff0212d94fd127c2e"
+      },
+      {
+        "bytes": 28976,
+        "changed_from_parent": true,
+        "git_blob": "9c4c5fc24bf525a1f10d878edd82b4f3e2606102",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/disk_receipt.py",
+        "sha256": "49702e9a6b783ef3cb20218f7fca55a428492106058ded69e4974abf7cf93899"
+      },
+      {
+        "bytes": 43506,
+        "changed_from_parent": true,
+        "git_blob": "1190185b8faabab5bb23b7ba6da713985dbe0e88",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/test_disk_identity.py",
+        "sha256": "d12a2af8f5c6d97bbd0cdafdc9fb896d217f30d13f5307d8e227059ba7ad42e6"
+      },
+      {
+        "bytes": 36553,
+        "changed_from_parent": true,
+        "git_blob": "290f58432fd4f1b85959042183a08339b4e924f9",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/image_resolver.py",
+        "sha256": "e75229a39c5651cefbc52d10143345ca6174d3beac9b873ede714245ed67afc2"
+      },
+      {
+        "bytes": 42880,
+        "changed_from_parent": true,
+        "git_blob": "14d1de700274b12de06711f31497f4231a7c6e31",
+        "mode": "100644",
+        "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+        "sha256": "7ba52e70d5865f65932a9a57c6c8de7f87a0ba2cdac47f7ad1239dadd77df57e"
+      }
+    ],
+    "old_harness_symbols_byte_exact": 32,
+    "product_bytes": 12786115,
+    "product_entries_sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a",
+    "product_files": 831,
+    "product_or_original_reader_modified": false
+  },
+  "source_review": {
+    "bounds_cleanup": "Old deadlines, cache/Job/handle ownership, ordinary-file flags, source guards, UIA commands and resource thresholds preserved.",
+    "imagebase_variant": "Pinned EXE only. Distinct disk/mapped digests, field offset from validated PE32+, two exactly8-byte direct reads bracketed by paused ownership checks, each equals current module base. One in-memory field replacement must reproduce the preserved metadata.",
+    "legacy_module_and_symbol_guards_byte_unchanged": true,
+    "native_loader_and_admission_AST_unchanged": [
+      "ImageNative",
+      "resolve_one",
+      "native_admission",
+      "validate_native_trace",
+      "Deadline",
+      "recheck",
+      "fresh_cache"
+    ],
+    "private_PDB": "Every application PC explicitly unavailable with private-pdb-not-provided; no public server request, native image load or invented PC trace. System DLL route keeps old guards. Native engine absent for application-only input; mixed input preserves complete denominator.",
+    "retained_replay": "Reader reparses the exact retained EXE full bytes and section table; supplied preferred field/offset/reconstructed hash are independently recomputed. File contents and held hFile are never patched.",
+    "target_admission": "Exact owned canonical path plus full retained EXE SHA; no application directory or basename search allowance. All raw requests/references preserved.",
+    "target_reader": "Unique observed executable from full fresh terminal module map even without selected app PCs; path substitution/non-target EXE relabel rejected."
+  },
+  "staged_tree": "44d2a11f5a136f6e0d5983344582bb6d8a2bf7a4",
+  "tests": {
+    "errors": 0,
+    "exact_tested_inventory": {
+      "bytes": 8452,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-tested-bytes.json",
+      "sha256": "a446bd46cf3a15fbb3f01933905f446a9c437339dfc50f05bb3e37342ef54f33"
+    },
+    "failures": 0,
+    "logs": [
+      {
+        "bytes": 15388,
+        "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_htrace-controls.log",
+        "passed": 107,
+        "seconds": "0.274",
+        "sha256": "6f968bff9a61340615fa1504984293503b5dcd9a1076110fe185f6a39501ad90",
+        "skipped": 0,
+        "suite": "t34_htrace"
+      },
+      {
+        "bytes": 8000,
+        "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_symbols-controls.log",
+        "passed": 54,
+        "seconds": "0.397",
+        "sha256": "74e465bac5f186cf77ec27dfae877e73df074d8b60c26d144050f6cae6b3b5d4",
+        "skipped": 0,
+        "suite": "t34_symbols"
+      },
+      {
+        "bytes": 13589,
+        "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_owned_image-controls.log",
+        "passed": 82,
+        "seconds": "0.525",
+        "sha256": "534f27d61dbe5fd81bb728260287f017b233e5018bc166120397f69556359877",
+        "skipped": 0,
+        "suite": "t34_owned_image"
+      }
+    ],
+    "new_disk_controls": 41,
+    "new_resolver_controls": 41,
+    "original_resolver29_test_AST_unchanged": true,
+    "skipped": 0,
+    "suite_counts": [
+      107,
+      54,
+      82
+    ],
+    "total_passed": 243
+  },
+  "verdict": "READY"
+}

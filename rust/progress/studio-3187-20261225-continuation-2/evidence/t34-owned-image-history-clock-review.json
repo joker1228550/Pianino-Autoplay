@@ -1,0 +1,128 @@
+{
+  "schema": "pianino.t34-owned-image.independent-history-clock-review.v1",
+  "verdict": "READY",
+  "blocking_findings": [],
+  "parent": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "staged_tree": "33381649a060135bf01313b8c58cd1a59b54f8cd",
+  "intended_branch": "verification/t34-owned-image-history-clock-d780-20261225",
+  "author_freeze": {
+    "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-evidence/history-clock-v2/source-freeze.json",
+    "bytes": 16115,
+    "sha256": "ef8a94d6baae74f0fdf9519fdef0a11902b667834268e61fd239af1fb3990175"
+  },
+  "source": {
+    "modified_paths": [
+      {
+        "path": ".github/workflows/pianino-t34-owned-image.yml",
+        "mode": "100644",
+        "git_blob": "b7424a4c0e727b3c9cd53ddb1cf5af1457a28e67",
+        "bytes": 6065,
+        "sha256": "b85fba4813b7ac16e55bcd800262a0cac67a32cea72f018d09c8437b342aaa2d",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/README.md",
+        "mode": "100644",
+        "git_blob": "491d9440268e17088ccbbd1d46dc6afde186f8a0",
+        "bytes": 4316,
+        "sha256": "fcdadbc9b26a70ed83e5cd6215c5b4ca4be1010468fbfb4e92d15098f6970edd",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/disk_capture.py",
+        "mode": "100644",
+        "git_blob": "2bb35565a0d75d2b0817be6fc703f5130211927d",
+        "bytes": 21455,
+        "sha256": "7cb1614540893951678bcae1ca01a8e13d80037a25e28e66077fa52e2c934b38",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/disk_receipt.py",
+        "mode": "100644",
+        "git_blob": "5e8c7208be4026c7af0a5abb009318e04bbcf39b",
+        "bytes": 25512,
+        "sha256": "aa9861de41476b7e1094e1507748d6217582fcf1a9f583d38180ca0d7d72c822",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/test_disk_identity.py",
+        "mode": "100644",
+        "git_blob": "edd38d32ae1769aa57b45cc10da7ef32252ae35e",
+        "bytes": 28575,
+        "sha256": "835078cf4da55149dea6cb8a1bcf124c9eb7fd7a96d7b592bc5bc3aee6bd7694",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/image_resolver.py",
+        "mode": "100644",
+        "git_blob": "df8a572dbd329204c76b6dddb5d1a2d9d9dfeaf4",
+        "bytes": 33035,
+        "sha256": "705af8fe63302efefc1949e0b8a1230d5fd7ca0ca2fc72e081f769a1633b20fb",
+        "changed_from_parent": true
+      },
+      {
+        "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+        "mode": "100644",
+        "git_blob": "faeb09894edcc487edf7d8e18d2b028184e2c471",
+        "bytes": 30797,
+        "sha256": "6e7e60c4f0c461aa6acd5dbefb03a6ed052e54c419c26e97b032c4860249049c",
+        "changed_from_parent": true
+      }
+    ],
+    "closure_exact": 40,
+    "legacy_harness_and_symbols_unchanged": 32,
+    "baseline_helpers": {
+      "files": 340,
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    "product_sources_independently_bound": {
+      "commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "tree": "cefaeeae3a4efed1bd4e5699019030e43d408d40",
+      "entries": 831,
+      "bytes": 12786115,
+      "canonical_entries_sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a",
+      "method": "Original constructor sources() list; independent Git ls-tree blob identities plus SHA1 Git-blob and SHA256 working-byte verification. New batch implementation not used for this independent comparison."
+    }
+  },
+  "tests": {
+    "new_current": 58,
+    "new_passed": 58,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "log": {
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/history-clock-controls.log",
+      "bytes": 9414,
+      "sha256": "268108aaa3d48e97834b5f533000085aa0c61394e0c3d9801e67f86aee8f6be1"
+    },
+    "unchanged_old_suites_previously_independently_passed": [
+      107,
+      54
+    ],
+    "total_current_coverage": 219,
+    "real_shallow_git_fixture_executed": true,
+    "equal_ticks_positive_executed": true,
+    "backwards_reordered_missing_event_negatives_executed": true
+  },
+  "correction_scope": [
+    "Full Git history in native/readback checkout; fail-fast exact retained PRODUCT commit and bounded 831-file batch/source verification before SDK/helper/Studio.",
+    "Nondecreasing raw monotonic timestamps; unchanged typed clocks, strict event ordinals, exact JSONL details and causal callbacks. No +1ns, sleep, timestamp rewrite or resource-threshold changes."
+  ],
+  "review_notes": [
+    "Missing commit is distinguished from wrong blob, changed checkout and non-commit object; all are refused.",
+    "Same-tick fixture uses observed1900125000000; renumbered reordered events, missing event and true backwards clocks remain refused.",
+    "All native loading, file leases, module/symbol admission, mismatch flags, cleanup and unavailable-result rules remain unchanged outside the clock comparator.",
+    "Initial2e failed artifacts and strict reader result remain immutable; new success is not assumed."
+  ],
+  "yaml_full_history_checked": true,
+  "ast_and_diff_check": "PASS",
+  "original_failure_readback": {
+    "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51779996397/p09-independent-failure-readback.json",
+    "sha256": "7fd812a0c35987465b14536555d4accf91b747f415cf4629e03688cd60ab5cac"
+  },
+  "native_execution_performed": false,
+  "fresh_published_preflight_and_native_pending": true,
+  "production_modified": false,
+  "strict_T34_accepted": false
+}

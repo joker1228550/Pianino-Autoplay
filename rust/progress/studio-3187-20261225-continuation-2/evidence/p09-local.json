@@ -1,0 +1,204 @@
+{
+  "schema": "pianino-p09-ack-cursor-local-validation-v1",
+  "baseline": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "source_freeze": {
+    "file": "source-freeze-v1.json",
+    "sha256": "57354dfcb00bf3ec2819696a585344bf7489aca50e3c9ba1e6b9eea72824d40a"
+  },
+  "status": "PASS_LOCAL_NATIVE_PENDING",
+  "toolchain": {
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+    "cargo-clippy": "clippy 0.1.88 (6b00bc3880 2025-06-23)"
+  },
+  "cargo_target_dir": "/workspace/scratch/16093ea8c65a/target-p09",
+  "cargo_incremental": false,
+  "gates": [
+    {
+      "command": "cargo test --frozen -p pianino-neon --lib acapella:: -- --test-threads=1",
+      "log": "p09-frozen-source.log",
+      "exit_code": 0,
+      "passed": 265,
+      "failed": 0,
+      "ignored": 5,
+      "source": "exact final freeze"
+    },
+    {
+      "command": "cargo test --frozen -p pianino-neon --all-targets -- --test-threads=1",
+      "log": "neon-all-targets.log",
+      "exit_code": 0,
+      "passed": 2044,
+      "failed": 0,
+      "ignored": 48,
+      "source": "exact production freeze; cfg(test) type aliases subsequently factored for Clippy with no changed test bodies; final P09 and Clippy validated those exact aliases",
+      "targets": {
+        "lib": {
+          "passed": 501,
+          "failed": 0,
+          "ignored": 8
+        },
+        "main": {
+          "passed": 826,
+          "failed": 0,
+          "ignored": 21
+        },
+        "profile": {
+          "passed": 716,
+          "failed": 0,
+          "ignored": 18
+        },
+        "catalog_sequence_legacy": {
+          "passed": 0,
+          "failed": 0,
+          "ignored": 1
+        },
+        "p09_fixture": {
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0
+        },
+        "p09_helper_dispatch": {
+          "passed": 0,
+          "failed": 0,
+          "ignored": 0
+        }
+      }
+    },
+    {
+      "command": "cargo clippy --frozen -p pianino-neon --all-targets --no-deps -- -D warnings",
+      "log": "clippy.log",
+      "exit_code": 0,
+      "source": "exact final freeze"
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "log": "fmt-frozen.log",
+      "exit_code": 0,
+      "source": "exact final freeze"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "source": "exact final freeze"
+    }
+  ],
+  "regression_proof": {
+    "primary_selected_same_bodies": 3,
+    "baseline_primary_new_tests_failed": 3,
+    "baseline_other_existing_test_passed": 1,
+    "candidate_primary_new_tests_passed": 3,
+    "midi_baseline_failed": 1,
+    "midi_candidate_passed": 1,
+    "midi_api_aware": true
+  },
+  "iteration_notes": [
+    "First extended-control run: 263 passed and 2 control failures. Fixed test assumptions only: focus revocation is rejected inside ledger after backend ACK (driver delivered=0), and max_late must be <=90ms (EOF fixture shortened to883 frames). Original primary3 baseline failures unchanged.",
+    "Initial Clippy flagged one new test fixture nested type; factored two cfg(test) type aliases. No lint suppressions or production change."
+  ],
+  "native_windows": "pending root-owned exact same-tests baseline/candidate gate; Linux helper dispatch target has zero tests due cfg(windows)",
+  "logs": [
+    {
+      "file": "before-primary-ack.log",
+      "bytes": 15850,
+      "sha256": "9dd07d5416a2a80a17f6ec777ccf3f12c1b8f511ec4533974351706d6a7f87a7",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.33s",
+        "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 499 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "file": "before-midi-ack.log",
+      "bytes": 13696,
+      "sha256": "c05f378c23ccffee91f38dfc87d3d7f33cd95b1e10585b2b02a2a1338edc617f",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 502 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "file": "after-primary-ack.log",
+      "bytes": 13674,
+      "sha256": "49ec931a6fdc9ec875e175a153219fb9a5addc03e10c7381b60898568a3873d5",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.37s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 499 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "file": "after-midi-ack.log",
+      "bytes": 13222,
+      "sha256": "4b7807482a86c809e4e48bf89afe17e034a3c8bec31b21fce6a7a8452dfe5ebb",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 502 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "file": "p09-full-initial-controls.log",
+      "bytes": 43571,
+      "sha256": "cf23a327a2fb361827b4608e1c214e858209e85b05b4d99be9f8e71f157798c5",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.40s",
+        "test result: FAILED. 263 passed; 2 failed; 5 ignored; 0 measured; 239 filtered out; finished in 2.88s"
+      ]
+    },
+    {
+      "file": "p09-full.log",
+      "bytes": 41512,
+      "sha256": "c1cfdc00c31a8d88a2fb5ff8e799fd116fcffb41d5d5e7e59a6fc883c7baa407",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.03s",
+        "test result: ok. 265 passed; 0 failed; 5 ignored; 0 measured; 239 filtered out; finished in 3.01s"
+      ]
+    },
+    {
+      "file": "neon-all-targets.log",
+      "bytes": 230542,
+      "sha256": "e6c7c1ad919c641abd999c5cb0bd57aeb87004386bf9f6e1d8ebb9e98f0ceab4",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 31.04s",
+        "test result: ok. 501 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 10.08s",
+        "test result: ok. 826 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 29.81s",
+        "test result: ok. 716 passed; 0 failed; 18 ignored; 0 measured; 0 filtered out; finished in 113.71s",
+        "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "file": "clippy-initial-fixture-type.log",
+      "bytes": 14680,
+      "sha256": "412a42831e629c22992077d75a38f02e5b2049373f2e4226295e1a39a7ab756e",
+      "summaries": []
+    },
+    {
+      "file": "clippy.log",
+      "bytes": 13594,
+      "sha256": "13bf04a7aef859508e3f71bab143ef303362e048d624015f1d50af30741d08c0",
+      "summaries": [
+        "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.52s"
+      ]
+    },
+    {
+      "file": "p09-frozen-source.log",
+      "bytes": 41512,
+      "sha256": "4f3693d8bb4d8903f8f1752fcc51519d4fe17ad8464c4e337e4cec15316fd3e7",
+      "summaries": [
+        "    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.95s",
+        "test result: ok. 265 passed; 0 failed; 5 ignored; 0 measured; 239 filtered out; finished in 2.97s"
+      ]
+    },
+    {
+      "file": "fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summaries": []
+    },
+    {
+      "file": "fmt-frozen.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "summaries": []
+    }
+  ]
+}

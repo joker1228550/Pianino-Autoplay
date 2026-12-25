@@ -1,0 +1,336 @@
+{
+  "schema": "pianino.t34-module-independent-readback.v1",
+  "status": "complete",
+  "diagnostic_gate_passed": true,
+  "proof_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "proof_tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "product_exe_sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+  "run": {
+    "id": 51770089992,
+    "name": "Pianino diagnostic-only retained T34 loaded module identity",
+    "path": ".github/workflows/pianino-t34-module-identity.yml",
+    "head_branch": "verification/t34-module-identity-d780-20261225",
+    "head_sha": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+    "event": "push",
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "jobs": [
+    {
+      "job_id": 160045105191,
+      "name": "controls",
+      "conclusion": "success",
+      "bytes": 29460,
+      "sha256": "e2d3b5ccf2c190c3c2c601ab2b0a906615882a6af9a510838e142a11f5743b37"
+    },
+    {
+      "job_id": 160045183028,
+      "name": "native",
+      "conclusion": "success",
+      "bytes": 115452,
+      "sha256": "1bfbc32d9f7227385496eda5932a8f442941bba6d889d6c9454c3b08271e3b7b"
+    },
+    {
+      "job_id": 160045568745,
+      "name": "readback",
+      "conclusion": "success",
+      "bytes": 114445,
+      "sha256": "8aea02ce309646663bc32ee16f2dcfb2acaf25453ec0e5abd324548aec96fb5b"
+    }
+  ],
+  "controls": {
+    "actual_passed": 107,
+    "failed": 0,
+    "ignored": 0
+  },
+  "artifacts": [
+    {
+      "id": 17841728333,
+      "name": "t34-module-identity-readback-51770089992-1",
+      "bytes": 3412,
+      "sha256": "29372b465ef76441c938030531d86f8b6846771ddc0f823ebb828df2dae1fe1d",
+      "crc_verified": true
+    },
+    {
+      "id": 17841429147,
+      "name": "t34-module-identity-51770089992-1",
+      "bytes": 31356387,
+      "sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef",
+      "crc_verified": true
+    }
+  ],
+  "raw_extracted_files": 56,
+  "source": {
+    "harness_files": 26,
+    "exact_git_source_and_manifest": true,
+    "manifest_sha256": "d7a5cc5842e713e3dadefc4a60134b9f9c10327082821431dcdd138953e637eb",
+    "original_baseline_files": 340,
+    "original_baseline_sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+    "product_changed": false,
+    "legacy_workload_or_resource_reader_changed": false
+  },
+  "readback": {
+    "local_exit": 0,
+    "remote_job_exit_success": true,
+    "remote_and_local_byte_identical": true,
+    "json_bytes": 97831,
+    "json_sha256": "f654462f5acc114aae7fa0416772011473a7af843084907ba851b9a7e74f3f44",
+    "console_contains_exact_readback_json": true,
+    "root_independent_raw_readback_sha256": "34be5526b64d1e122d540745e3619da045c52c3e2de628409593ae626c9e8053"
+  },
+  "native": {
+    "helper_complete": true,
+    "helper_clean_exit": 0,
+    "cycles": 50,
+    "uia_responses": 303,
+    "owned_pid": 6576,
+    "client_pids": [
+      1944
+    ],
+    "normal_detach": true,
+    "studio_exit": 0,
+    "client_exit": 0,
+    "cleanup_errors": [],
+    "trace_frames": 12,
+    "sidecars": 12
+  },
+  "module_identity": {
+    "settled_50_modules": 46,
+    "settled_50_rsds_modules": 46,
+    "settled_50_event_records": 2,
+    "settled_50_metadata_bound_events": 2,
+    "event_module_identities": [
+      {
+        "path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+        "base": 140722550472704,
+        "size": 2113536,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 2113536,
+          "size_of_headers": 4096,
+          "timestamp": 2701333124,
+          "checksum": 2194813
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+          "pdb_name": "ntdll.pdb"
+        },
+        "disk_file_sha256": null
+      },
+      {
+        "path": "C:\\Windows\\System32\\KERNELBASE.dll",
+        "base": 140722506760192,
+        "size": 3608576,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 3608576,
+          "size_of_headers": 4096,
+          "timestamp": 2693826519,
+          "checksum": 3690033
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+          "pdb_name": "kernelbase.pdb"
+        },
+        "disk_file_sha256": null
+      },
+      {
+        "path": "C:\\Windows\\System32\\combase.dll",
+        "base": 140722537693184,
+        "size": 3604480,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 3604480,
+          "size_of_headers": 4096,
+          "timestamp": 2373725314,
+          "checksum": 3734980
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+          "pdb_name": "combase.pdb"
+        },
+        "disk_file_sha256": null
+      },
+      {
+        "path": "C:\\Windows\\System32\\RPCRT4.dll",
+        "base": 140722526420992,
+        "size": 1179648,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 1179648,
+          "size_of_headers": 4096,
+          "timestamp": 481040646,
+          "checksum": 1249122
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+          "pdb_name": "rpcrt4.pdb"
+        },
+        "disk_file_sha256": null
+      },
+      {
+        "path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+        "base": 140721925455872,
+        "size": 856064,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 856064,
+          "size_of_headers": 4096,
+          "timestamp": 1500317284,
+          "checksum": 863775
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+          "pdb_name": "OneCoreCommonProxyStub.pdb"
+        },
+        "disk_file_sha256": null
+      },
+      {
+        "path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+        "base": 140721783111680,
+        "size": 4243456,
+        "pe": {
+          "machine": 34404,
+          "size_of_image": 4243456,
+          "size_of_headers": 4096,
+          "timestamp": 3859402111,
+          "checksum": 4209689
+        },
+        "pdb": {
+          "age": 1,
+          "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+          "pdb_name": "UIAutomationCore.pdb"
+        },
+        "disk_file_sha256": null
+      }
+    ],
+    "max_elapsed_ms": 16,
+    "max_read_bytes": 43976,
+    "max_read_calls": 460,
+    "memory_dump_saved": false,
+    "system_images_or_pdbs_saved": false,
+    "symbols_loaded": false,
+    "exact_symbol_resolution": false,
+    "allocation_time_module_generation_proven": false
+  },
+  "resources": {
+    "existing_instrumented_screen_passed": true,
+    "unchanged_screen": {
+      "baseline": {
+        "gdi": 47,
+        "handles": 264,
+        "private_bytes": 52256768,
+        "user_objects": 14,
+        "working_set_bytes": 71495680
+      },
+      "final": {
+        "gdi": 47,
+        "handles": 264,
+        "private_bytes": 52535296,
+        "user_objects": 14,
+        "working_set_bytes": 71774208
+      },
+      "handle_medians_not_increased": true,
+      "measured_process_cpu_seconds": 1.75,
+      "private_growth": 0.005329989026493181,
+      "private_growth_within_10_percent": true,
+      "warmup_cycles": 3
+    },
+    "baseline_cycles": [
+      4,
+      5,
+      6
+    ],
+    "final_cycles": [
+      48,
+      49,
+      50
+    ],
+    "actual_cycle_timeline": [
+      {
+        "first_cycle": 1,
+        "last_cycle": 4,
+        "handles": 262,
+        "numeric_handle_type_18": 52,
+        "gdi": 47,
+        "user_objects": 14
+      },
+      {
+        "first_cycle": 5,
+        "last_cycle": 50,
+        "handles": 264,
+        "numeric_handle_type_18": 54,
+        "gdi": 47,
+        "user_objects": 14
+      }
+    ],
+    "cycle_6_providers": {
+      "created": 214,
+      "dropped": 201,
+      "disconnected": 201,
+      "disconnect_failed": 0,
+      "registry": 13,
+      "retired": 0,
+      "last_error": 0
+    },
+    "cycle_50_providers": {
+      "created": 1666,
+      "dropped": 1653,
+      "disconnected": 1653,
+      "disconnect_failed": 0,
+      "registry": 13,
+      "retired": 0,
+      "last_error": 0
+    },
+    "all_50_provider_balances_valid": true,
+    "after_final_client_exit": {
+      "private_bytes": 52703232,
+      "working_set_bytes": 71933952,
+      "handles": 271,
+      "gdi": 47,
+      "user_objects": 15
+    },
+    "interpretation": "The two-handle increase is already present at cycle 5. The unchanged baseline uses the median of cycles 4, 5 and 6, so its handle median is already 264. A passed instrumented screen does not mean that no Event allocations occurred. This new metadata-instrumented run neither changes the prior strict T34 failures nor proves an effect of metadata timing or resource ownership.",
+    "event_record_timeline": {
+      "attached_event_diff_records": 0,
+      "warmup_3_event_diff_records": 0,
+      "first_observed_checkpoint": "baseline_6",
+      "handle_slots": [
+        1044,
+        1068
+      ],
+      "same_two_open_records_present_in_checkpoints": [
+        "baseline_6",
+        "before_client_exit",
+        "after_client_exit",
+        "new_client_ready",
+        "owner_rebound",
+        "panel_rebound",
+        "settled_26",
+        "settled_50",
+        "after_final_exit"
+      ],
+      "after_final_exit_total_event_open_records": 5,
+      "records_sha256": "ec7a2a3486323262e828cfeaec1c9a6f053d7d2b1834d096a367229dfccab37e",
+      "handle_slot_continuity_proves_kernel_object_identity": false,
+      "allocation_time_module_generation_proven": false
+    }
+  },
+  "limits": {
+    "strict_t34_accepted": false,
+    "prior_failures_overwritten": false,
+    "older_module_identities_reconstructed": false,
+    "paired_performance_comparison": false,
+    "root_cause_proven": false,
+    "physical_acceptance": false,
+    "full_tz_accepted": false,
+    "new_app_or_uia_execution_during_local_readback": false
+  }
+}

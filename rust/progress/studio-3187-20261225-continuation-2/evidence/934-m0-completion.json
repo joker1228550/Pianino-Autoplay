@@ -1,0 +1,172 @@
+{
+  "schema": "pianino.m0-retained-completion.v1",
+  "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "workflow": {
+    "id": 51764298577,
+    "name": "Pianino Rust M0 source recovery and Windows render",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 824
+  },
+  "producer_job": {
+    "id": 160026491574,
+    "status": "completed",
+    "conclusion": "success",
+    "successful_steps": 53,
+    "skipped_steps": [
+      {
+        "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 33
+      }
+    ]
+  },
+  "skipped_closure_jobs": [
+    {
+      "id": 160039371231,
+      "name": "current-pin",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160039371876,
+      "name": "current-unsigned-update",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160039371906,
+      "name": "current-lessons",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160039372526,
+      "name": "current-soak",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160039373190,
+      "name": "current-soak-readback",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160039373251,
+      "name": "current-native-update",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ],
+  "artifact": {
+    "id": 17841756583,
+    "name": "windows-piano-proof-51764298577-1",
+    "bytes": 85060400,
+    "sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8",
+    "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "zip_crc_pass": true,
+    "extracted_files": 2325,
+    "extracted_bytes": 162539963
+  },
+  "portable": {
+    "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "sha": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "bytes": 30327625,
+    "inventory": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302",
+    "exe": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4"
+  },
+  "source_closure": {
+    "exact_checkout": true,
+    "files": 840,
+    "sorted_manifest_sha256": "15b7740a07202d70f35622917a48627253796f28d70810d47d0fbc933fa70d59",
+    "all_reader_source_bytes_match_git": true,
+    "source_bytes_unchanged": true,
+    "source_manifest_file": "source-closure.json",
+    "source_manifest_sha256": "7ddcd3eb3dd6a3728981529a60db740a6f327b4c86f6190face0bdd9a057d62e"
+  },
+  "reader": {
+    "file": "read_m0.py",
+    "sha256": "2435bfa58e4d91b3f1510cc99a430553a87bceb65ae6b4dd7a605a244d6f19ae"
+  },
+  "independent_reader_passed": true,
+  "reader_exit_code": 0,
+  "reader_stderr_bytes": 0,
+  "coverage": {
+    "portable_files": 15,
+    "negative_portable_controls_rejected": 9,
+    "native_browser_snapshots": 25,
+    "stock_receipt_cases": 128,
+    "stock_receipt_only": true,
+    "text_scale_frames": 12,
+    "text_scales": [
+      100,
+      110,
+      125
+    ],
+    "ruler_minimum_gaps": {
+      "studio_125": 55,
+      "studio_110": 59,
+      "studio_100": 13
+    },
+    "png_files_decoded": 570,
+    "required_png_paths": 104,
+    "png_groups": 19,
+    "directly_viewed_files": 7,
+    "directly_viewed_unique_rasters": 6,
+    "narrow_visual_union_files": 21,
+    "narrow_visual_union_unique_rasters": 20
+  },
+  "f08_comparison": {
+    "source": {
+      "path": "f08-934-retained-comparison.json",
+      "bytes": 25841,
+      "sha256": "3b53fdab0f831eebc65a44b3b53ae3f7138de8a3085c198d0fd112e2d67c2be2"
+    },
+    "frame_paths": 570,
+    "same_png_bytes": 378,
+    "same_decoded_pixels": 378,
+    "different_png_paths": 192,
+    "same_portable_members": 11,
+    "native_exe_byte_identical": false
+  },
+  "evidence": [
+    {
+      "path": "readback/aggregate.json",
+      "bytes": 32503,
+      "sha256": "6563fa370f7d6061180f91a54d996fc6e8aa80bcfe8b568dd92d0b8e1d2fa2ad"
+    },
+    {
+      "path": "transport-selected-visual-review.json",
+      "bytes": 5542,
+      "sha256": "263ca744952ec473f584d4855f56ba3ee0978e0c395916664b914bbf9e2ab1c5"
+    },
+    {
+      "path": "selected-visual-union.json",
+      "bytes": 9104,
+      "sha256": "b20518a167ee75f54e941572ad76038d72699b35e55883f314867750af72de29"
+    },
+    {
+      "path": "job-160026491574.log",
+      "bytes": 725239,
+      "sha256": "56e32b7339c4ed89b71151d5570c782b54d6258c7e013b7daf083da5ccb99eb6"
+    }
+  ],
+  "scope": {
+    "new_native_execution": false,
+    "private_corpus_repeated": false,
+    "original_stock_archive_opened": false,
+    "stock_receipt_only": true,
+    "new_manual_visual_acceptance": false,
+    "live_provider_accepted": false,
+    "physical_input_accepted": false,
+    "physical_audio_accepted": false,
+    "physical_dpi_accepted": false,
+    "full_specification_accepted": false,
+    "release_accepted": false,
+    "production_edits": false,
+    "publication_scope": "Local sanitized readback evidence only; no release publication"
+  }
+}

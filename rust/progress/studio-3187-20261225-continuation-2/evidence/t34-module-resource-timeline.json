@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.t34-module-resource-timeline.v1",
+  "proof_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "run_id": 51770089992,
+  "htrace_arm_sha256": "6fa4d4d53a48ff5f82984c22d563c060e8de725b48eef0b4094f91762e0174d7",
+  "resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 52256768,
+      "working_set_bytes": 71495680,
+      "handles": 264,
+      "gdi": 47,
+      "user_objects": 14
+    },
+    "final": {
+      "private_bytes": 52535296,
+      "working_set_bytes": 71774208,
+      "handles": 264,
+      "gdi": 47,
+      "user_objects": 14
+    },
+    "private_growth": 0.005329989026493181,
+    "private_growth_within_10_percent": true,
+    "handle_medians_not_increased": true,
+    "measured_process_cpu_seconds": 1.75
+  },
+  "first_four_cycle_handles": [
+    262,
+    262,
+    262,
+    262
+  ],
+  "cycles_5_through_50_handles": 264,
+  "first_observed_event_records_phase": "baseline_6",
+  "phase_event_slots": [
+    {
+      "phase": "attached",
+      "handle_slots": []
+    },
+    {
+      "phase": "warmup_3",
+      "handle_slots": []
+    },
+    {
+      "phase": "baseline_6",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "before_client_exit",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "after_client_exit",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "new_client_ready",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "owner_rebound",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "panel_rebound",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "settled_26",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "settled_50",
+      "handle_slots": [
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "after_final_exit",
+      "handle_slots": [
+        1092,
+        976,
+        972,
+        1044,
+        1068
+      ]
+    },
+    {
+      "phase": "detach",
+      "handle_slots": []
+    }
+  ],
+  "attribution": "The two observed Event allocation rows already occur in baseline_6; the baseline median includes their count. This is not evidence that the retained allocations disappeared or that prior strict failures were fixed.",
+  "event_slot_equals_kernel_object_identity": false,
+  "same_vm_match_to_prior_run": false,
+  "metadata_timing_is_cause_proven": false,
+  "safe_close_handle_authority_proven": false,
+  "full_T34_accepted": false
+}

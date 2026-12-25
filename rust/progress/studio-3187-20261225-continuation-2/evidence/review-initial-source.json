@@ -1,0 +1,67 @@
+{
+  "schema": "pianino.p03.review-binding.source-review.v1",
+  "date": "2026-12-25",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "changed_files": [
+    {
+      "path": "rust/crates/neon/src/desk.rs",
+      "bytes": 16346,
+      "sha256": "0c5056fb7ce8043df303198008db5c131c242cb8b58168e2e332ac052e9e5c7e",
+      "git_blob": "5ebbf9ed65f98108ac31ef4030ba343eda84f1bb"
+    },
+    {
+      "path": "rust/crates/neon/src/training.rs",
+      "bytes": 45747,
+      "sha256": "87208acb9aa91f17b902df30adaebd399c45bbc62ccdcc63f4b4115103f4cfab",
+      "git_blob": "dbb3a2ab7e97a2a0a943a27991f6b518b949ec80"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding.rs",
+      "bytes": 2292,
+      "sha256": "9e5a0cceece201e1f41f6ec8b3416cdfa2788e01bd080ca9689f5b9101b29c42",
+      "git_blob": "cea8d5223785effd09dc07ef6bb318b04e46d8d2"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding_tests.rs",
+      "bytes": 8756,
+      "sha256": "96b3aa2c78996236f896831a694d0fa68ad64712fa6890ed0e023f88940dea30",
+      "git_blob": "65ddecff9d584f1c2c7884d5b3d710509293af96"
+    },
+    {
+      "path": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23371,
+      "sha256": "928ba67bbf7b2e96cee01ef8fecd118e50698b388cc58e8a43fd8c490a709801",
+      "git_blob": "f59a2eb2ee2422a2ae3ef3a3b0aa33ef266daa86"
+    }
+  ],
+  "patch_sha256": "1b5aed822bc823c17ea37dbec3cddaafb6c85a6a240b5bad38cb7fd71639b212",
+  "test_only_patch_sha256": "57a9e3a5c594118f7c1edf68d0bfca0b3235a24b95572c14241a0b78178db4cc",
+  "test_module_sha256": "96b3aa2c78996236f896831a694d0fa68ad64712fa6890ed0e023f88940dea30",
+  "native_regressions": [
+    "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+    "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip"
+  ],
+  "expected_baseline_assertions": [
+    "review detail must retain the scored take context",
+    "saved-clip admission must refuse a profile changed after scoring began"
+  ],
+  "candidate_all_controls_filter": "training::review_binding_tests::",
+  "expected_control_tests": 8,
+  "windows_native_executed": false,
+  "linux_selected_tests": 0,
+  "linux_zero_selection_is_pass": false,
+  "gui_reproduction_claimed": false,
+  "serialized_context_version_changed": false,
+  "full_tz_acceptance_claimed": false,
+  "local_fmt_check_exit": 0,
+  "windows_cross_check_exit": 0,
+  "windows_final_cross_clippy": {
+    "exit": 0,
+    "target": "x86_64-pc-windows-msvc",
+    "scope": "pianino-neon --all-targets --frozen -D warnings",
+    "cargo_incremental": "0",
+    "log_bytes": 13009,
+    "log_sha256": "5d76d5c15db14eefc7577622fe10a2e19d8d5cecec1b1d3df895c550fafc6cbb",
+    "elapsed_seconds": 41.8
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "pianino.t23-selected-visual-review.v1",
+  "run_id": 51772484318,
+  "proof_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "rollback_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "captures": [
+    {
+      "step": "ordinary-full-home",
+      "file": "rust-candidate-full-home.png",
+      "width": 960,
+      "height": 600,
+      "sha256": "d6164664b3e6a6daf0b0659d8a4f3283b5ae8187a25d2d9091c0d0f4006fa0ef",
+      "bytes": 33914
+    },
+    {
+      "step": "update-trial-library",
+      "file": "rust-candidate-update-library.png",
+      "width": 960,
+      "height": 600,
+      "sha256": "83a20be47fc94e73de9fdca164c6ff9f57ca38eb8d47353a77a5a37243496d30",
+      "bytes": 43990
+    },
+    {
+      "step": "rollback-library",
+      "file": "rust-candidate-rollback-library.png",
+      "width": 960,
+      "height": 600,
+      "sha256": "83a20be47fc94e73de9fdca164c6ff9f57ca38eb8d47353a77a5a37243496d30",
+      "bytes": 43990
+    }
+  ],
+  "directly_viewed_paths": [
+    "rust-candidate-full-home.png",
+    "rust-candidate-update-library.png"
+  ],
+  "directly_viewed_unique_rasters": 2,
+  "byte_identical_rollback_raster": true,
+  "observations": [
+    "Home960x600 shows all seven primary actions with readable labels and visible card boundaries. No material text collision observed in this frame.",
+    "Library960x600 shows the one selected synthetic update-test entry, toolbar, selection count and enabled Open action. Long filename/identifier is elided; main row title and primary buttons remain readable.",
+    "The rollback library PNG is byte-identical to the directly viewed update library PNG. This adds an identical retained path, not another independently viewed raster."
+  ],
+  "limits": [
+    "Selected two rasters only; no full-interface, multi-monitor DPI, Narrator/IME or owner acceptance.",
+    "Image appearance does not independently prove persisted data or update correctness; those are checked by the separate native proof reader."
+  ],
+  "full_visual_accepted": false
+}

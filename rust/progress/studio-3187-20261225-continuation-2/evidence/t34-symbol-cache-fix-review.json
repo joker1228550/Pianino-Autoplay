@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.t34-symbol-independent-cache-correction-review.v1",
+  "verdict": "READY",
+  "blockers": [],
+  "parent_commit": "348e9160fb665e28ecf663933dac4b16105a81cc",
+  "staged_tree": "9052bc408289d9d61fc91a951556b47a7d2abe7c",
+  "changed_files": [
+    "rust/progress/t34_symbols/resolve.py",
+    "rust/progress/t34_symbols/test_symbols.py"
+  ],
+  "source_files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "0e4130d77e74287e71996d0babe6dd236e89624b",
+      "bytes": 19176,
+      "sha256": "5f25d58d2bc27b29ce61b60ab3345ea4d30e1dd52fd018146f5a3b6957c37338"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "3217944ef88bf01f630209938fae7167abe75e4f",
+      "bytes": 27771,
+      "sha256": "1ecf3ba90a056d937eceb161cb45eb46006daa170cb882849213c9f20114c831"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "d7ac03b1211e45582209ce18edfbce718291cf42",
+      "bytes": 23737,
+      "sha256": "5ed3a3ba2acbf15fa8a9dfdae45e9782540098b60dd453d2e6e3affbc3f92064"
+    }
+  ],
+  "exact_freeze_and_index_verified": true,
+  "unstaged_or_untracked_files": false,
+  "product_baseline_capture_changes": false,
+  "independent_controls": {
+    "passed": 30,
+    "failed": 0,
+    "ignored": 0,
+    "original27_test_functions_unchanged": true,
+    "runtime_ast_changes_limited_to": "cached_file",
+    "synthetic_normalized_path_old": "file-outside-cache ERROR",
+    "synthetic_normalized_path_new": "64-byte ordinary PDB accepted",
+    "actual_linux_symlink_negatives_refused": 3
+  },
+  "reviewed_invariants": [
+    "Canonical owned root and canonical file are compared consistently before file access.",
+    "Original owned root must be an ordinary directory without a symlink/reparse flag.",
+    "Original file-to-owned-root chain is lstat-checked, including redirects that resolve back inside.",
+    "Literal parent traversal is refused, owned root must actually be found, basename and PDB size/format/hash guards remain.",
+    "DbgHelp options, SDK selection, private bounded cache, GUID+age, direct PDB/SymPdb, extent and no-ownership claims remain unchanged.",
+    "Original run remains failed before metadata download/native query; no success is inferred from local synthetic controls."
+  ],
+  "evidence": {
+    "source_freeze": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-symbol-cache-fix-evidence/final-source-freeze.json",
+      "bytes": 2880,
+      "sha256": "e281d6cec358cbdf1e0097d217defd05bacbab1c45d0bf2307543d288c3b8d7c"
+    },
+    "controls": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-symbol-independent-review/cache-correction-controls.json",
+      "bytes": 1608,
+      "sha256": "b0a5e1904a5c143e24661a6c4f7015e0071584d3713a9f951fcf4fbdd11114a5"
+    },
+    "red_green": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-symbol-independent-review/cache-normalization-red-green.json",
+      "bytes": 1089,
+      "sha256": "65356a5eebca82c6c27df02af4445cb4782bc31c9abebe2384718b7fc74f3f02"
+    },
+    "real_symlink_negatives": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-symbol-independent-review/cache-real-symlink-controls.json",
+      "bytes": 338,
+      "sha256": "2de16229249d4eb78e6450b8000436a387ec96d7948a7de0953068bbbd620364"
+    },
+    "original_failure": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-symbol-51771502343/independent-failure-readback.json",
+      "bytes": 2830,
+      "sha256": "b456e997d9910b42270196bbda7c6c4c2de0503fcda3c0336d31b94f932bd27e"
+    }
+  },
+  "scope": {
+    "native_windows_controls": "pending published successor",
+    "native_pdb_lookup": "not performed by reviewer",
+    "duplicate_download_performed": false,
+    "published_HEAD_preflight": "pending successor",
+    "target_executed": false,
+    "source_modified_by_reviewer": false,
+    "strict_T34_acceptance": false
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "pianino.t34-owned-image.history-clock-publication.v1",
+  "date": "2026-12-25",
+  "commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "tree": "33381649a060135bf01313b8c58cd1a59b54f8cd",
+  "parent": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "branch": "verification/t34-owned-image-history-clock-d780-20261225",
+  "git_api_created_blobs_verified": 7,
+  "fetched_source_files_verified": 40,
+  "product_source_files_independently_verified_before_publication": 831,
+  "product_source_bytes": 12786115,
+  "product_source_manifest_sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a",
+  "source_freeze": {
+    "bytes": 16115,
+    "sha256": "ef8a94d6baae74f0fdf9519fdef0a11902b667834268e61fd239af1fb3990175"
+  },
+  "independent_review": {
+    "bytes": 5685,
+    "sha256": "5a24597ad8cf8b4995f6a69884db62c3047fe0d425b3d8e9ae267386414bb402",
+    "verdict": "READY"
+  },
+  "original_failed_run_preserved": 51779996397,
+  "worktree_clean": true,
+  "production_modified": false,
+  "native_outcome_pending": true,
+  "full_T34_accepted": false
+}

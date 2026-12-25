@@ -1,0 +1,244 @@
+{
+  "base": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "errors": 0,
+  "failed": 0,
+  "files": [
+    {
+      "bytes": 3708,
+      "path": ".github/workflows/pianino-t34-htrace.yml",
+      "sha256": "8aeabb0466c1d7c06d9fcd19da4802a65e1389d90fdf542367d51b08d8b08a90"
+    },
+    {
+      "bytes": 3693,
+      "path": ".github/workflows/pianino-t34-idle.yml",
+      "sha256": "dd461aeca6e62fa23b070b3deeea0c865edd161a570dd61d38a0c424639a8b62"
+    },
+    {
+      "bytes": 3801,
+      "path": ".github/workflows/pianino-t34-module-identity.yml",
+      "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185"
+    },
+    {
+      "bytes": 27,
+      "path": "rust/progress/t34_htrace/.gitattributes",
+      "sha256": "85759aff1954485a5d7bb8c8e7e238eb85559ec1fe017cf75b420e994c68db0e"
+    },
+    {
+      "bytes": 18545,
+      "path": "rust/progress/t34_htrace/README.md",
+      "sha256": "4c3d0c5f83e1856035022a96d170daf737be1dfdfc703c2eddeadb34d48af96d"
+    },
+    {
+      "bytes": 5732,
+      "path": "rust/progress/t34_htrace/binding.py",
+      "sha256": "43ef3e4eb7da6ff9917bb3e785be4e22c4e5f430a93a2c7b4f1576244b1764e6"
+    },
+    {
+      "bytes": 15482,
+      "path": "rust/progress/t34_htrace/capture.py",
+      "sha256": "75da113df2cfb58fbcb74a8be591224eb401593eaf4f612c006da0b7e50fb035"
+    },
+    {
+      "bytes": 15292,
+      "path": "rust/progress/t34_htrace/controller.py",
+      "sha256": "e79f9fffe76f7a31ba69b0d7a64591972ce5d20a8ecf920019d7fba5c6b05ef5"
+    },
+    {
+      "bytes": 5536,
+      "path": "rust/progress/t34_htrace/failure.py",
+      "sha256": "6a7628d849958df4e72781a5dba25ac41076854356a82976223932fb110ae065"
+    },
+    {
+      "bytes": 4722,
+      "path": "rust/progress/t34_htrace/fixtures/after_client_exit.json",
+      "sha256": "72169c70f4f8053f7f33ead4ee43486e6469b686774051991642b5063aab5127"
+    },
+    {
+      "bytes": 20135,
+      "path": "rust/progress/t34_htrace/fixtures/after_client_exit.raw",
+      "sha256": "cbc24c36bbb0ba1308edf3671fcf5c2e189d844d6117cecd7129b063bbbbf11f"
+    },
+    {
+      "bytes": 6148,
+      "path": "rust/progress/t34_htrace/idle.py",
+      "sha256": "c36445abaa5d2907b686cf0439c04038e50498300259fb590d52601aa8193390"
+    },
+    {
+      "bytes": 11761,
+      "path": "rust/progress/t34_htrace/idle_capture.py",
+      "sha256": "7825b750296886eb5656a9c21a007229f4b4c67cf8abb2a6f057cce465b704f2"
+    },
+    {
+      "bytes": 10718,
+      "path": "rust/progress/t34_htrace/idle_receipt.py",
+      "sha256": "53108aeefb3550f3a3d491967fd05525060411e4f7c1b54894fc8f5de6956cf8"
+    },
+    {
+      "bytes": 6520,
+      "path": "rust/progress/t34_htrace/module_capture.py",
+      "sha256": "563ffc7f02b2ea53c7113dd0cd81542affa141986e8135ccaa22eea686065acc"
+    },
+    {
+      "bytes": 12219,
+      "path": "rust/progress/t34_htrace/module_identity.py",
+      "sha256": "1790b6f7e82a1b4268c5b589f087817feeec772db20e4e7505e125b71643a112"
+    },
+    {
+      "bytes": 17272,
+      "path": "rust/progress/t34_htrace/module_receipt.py",
+      "sha256": "e567dcbec39f05764e9359258899ac8131bc0cc0fd6fd3c27248b5f2d16bc05a"
+    },
+    {
+      "bytes": 5051,
+      "path": "rust/progress/t34_htrace/prepare.py",
+      "sha256": "f869cb9de749449ec79852a2192ab6130877040ea70275be20e5ee69daf03b29"
+    },
+    {
+      "bytes": 5887,
+      "path": "rust/progress/t34_htrace/protocol.py",
+      "sha256": "b427ca7b25011009baca1ea1017be47011731c7d9aba7d8f92ba2a9ec2ad0d86"
+    },
+    {
+      "bytes": 13828,
+      "path": "rust/progress/t34_htrace/receipt.py",
+      "sha256": "6c847a0eb8245847f232bd173bf0636a929ab4d25af1deb70e854e43d89e29ee"
+    },
+    {
+      "bytes": 8213,
+      "path": "rust/progress/t34_htrace/stage_client.py",
+      "sha256": "f0b149525f6f105e1adf3a83853160271c0567bd2db637df3c59da8d5c73ac6c"
+    },
+    {
+      "bytes": 2141,
+      "path": "rust/progress/t34_htrace/synthetic_helper.py",
+      "sha256": "0f2499225242458bfbce372734294f94eb6e630b9b4a7774bf36bb303a394066"
+    },
+    {
+      "bytes": 22361,
+      "path": "rust/progress/t34_htrace/test_idle.py",
+      "sha256": "0312f4d1bd7a67fcbff6ce64aeffee827b9e7798c7f5fb09c62d367562cc1930"
+    },
+    {
+      "bytes": 23834,
+      "path": "rust/progress/t34_htrace/test_module_identity.py",
+      "sha256": "3b112d998b40fab36f052143d8b66ff65d986a07a4716041177293225265e717"
+    },
+    {
+      "bytes": 12576,
+      "path": "rust/progress/t34_htrace/test_protocol.py",
+      "sha256": "1ae6a15b1fc7a456f6b0d21184bbe5e4141ac8c48f80e994f1cdd50ed68c161d"
+    },
+    {
+      "bytes": 9970,
+      "path": "rust/progress/t34_htrace/test_stage.py",
+      "sha256": "4ff09dd78014beb5ab717d95b0d49d451670e25c2d24fc7632bdf05ac5e1bd86"
+    },
+    {
+      "bytes": 7489,
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "sha256": "79d3b32830354777e15be4110613d384161be6a199edc0220aaa15f6f87a584f"
+    },
+    {
+      "bytes": 4539,
+      "path": "rust/progress/t34_symbols/input.json",
+      "sha256": "aef2ed04e49aa680879136f702271ea940155065291cd6c6b331f352cd32623f"
+    },
+    {
+      "bytes": 47614,
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd"
+    },
+    {
+      "bytes": 37358,
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14"
+    },
+    {
+      "bytes": 51686,
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "sha256": "fc51c458796428bcc814707c428029f9e252ea079a6c4b8b52f1098c974f8876"
+    },
+    {
+      "bytes": 10501,
+      "path": "rust/progress/t34_symbols/abi_native_sdk.c",
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    {
+      "bytes": 6065,
+      "path": ".github/workflows/pianino-t34-owned-image.yml",
+      "sha256": "b85fba4813b7ac16e55bcd800262a0cac67a32cea72f018d09c8437b342aaa2d"
+    },
+    {
+      "bytes": 6557,
+      "path": "rust/progress/t34_owned_image/README.md",
+      "sha256": "76343da6fad70f77fbcbd9fa3697a41df858bbc683b6c5a5f2d48eaab64d87e4"
+    },
+    {
+      "bytes": 24185,
+      "path": "rust/progress/t34_owned_image/disk_identity.py",
+      "sha256": "7ff82f61b41410609febca301e75a568f5dd009600d1f4141f48e20e890bf6c7"
+    },
+    {
+      "bytes": 22189,
+      "path": "rust/progress/t34_owned_image/disk_capture.py",
+      "sha256": "2d8032795efeb6d8fef514c3bcf8d8e4ee5f254b7bdf152ff0212d94fd127c2e"
+    },
+    {
+      "bytes": 28976,
+      "path": "rust/progress/t34_owned_image/disk_receipt.py",
+      "sha256": "49702e9a6b783ef3cb20218f7fca55a428492106058ded69e4974abf7cf93899"
+    },
+    {
+      "bytes": 43506,
+      "path": "rust/progress/t34_owned_image/test_disk_identity.py",
+      "sha256": "d12a2af8f5c6d97bbd0cdafdc9fb896d217f30d13f5307d8e227059ba7ad42e6"
+    },
+    {
+      "bytes": 36553,
+      "path": "rust/progress/t34_owned_image/image_resolver.py",
+      "sha256": "e75229a39c5651cefbc52d10143345ca6174d3beac9b873ede714245ed67afc2"
+    },
+    {
+      "bytes": 42880,
+      "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+      "sha256": "7ba52e70d5865f65932a9a57c6c8de7f87a0ba2cdac47f7ad1239dadd77df57e"
+    }
+  ],
+  "final_author_freeze_binding_pending": true,
+  "new_controls_by_file": {
+    "test_disk_identity": 41,
+    "test_image_resolver": 41
+  },
+  "passed": 243,
+  "schema": "pianino.t34-owned-image.independent-tested-bytes.v1",
+  "skipped": 0,
+  "suites": [
+    {
+      "bytes": 15388,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_htrace-controls.log",
+      "passed": 107,
+      "seconds": "0.274",
+      "sha256": "6f968bff9a61340615fa1504984293503b5dcd9a1076110fe185f6a39501ad90",
+      "skipped": 0,
+      "suite": "t34_htrace"
+    },
+    {
+      "bytes": 8000,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_symbols-controls.log",
+      "passed": 54,
+      "seconds": "0.397",
+      "sha256": "74e465bac5f186cf77ec27dfae877e73df074d8b60c26d144050f6cae6b3b5d4",
+      "skipped": 0,
+      "suite": "t34_symbols"
+    },
+    {
+      "bytes": 13589,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pinned-exe-t34_owned_image-controls.log",
+      "passed": 82,
+      "seconds": "0.525",
+      "sha256": "534f27d61dbe5fd81bb728260287f017b233e5018bc166120397f69556359877",
+      "skipped": 0,
+      "suite": "t34_owned_image"
+    }
+  ]
+}

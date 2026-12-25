@@ -1,0 +1,110 @@
+{
+  "schema": "pianino.p03.review-binding.fixture-correction.v1",
+  "date": "2026-12-25",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "successor_parent": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "source_files": [
+    {
+      "path": "rust/crates/neon/src/desk.rs",
+      "bytes": 16346,
+      "sha256": "0c5056fb7ce8043df303198008db5c131c242cb8b58168e2e332ac052e9e5c7e",
+      "git_blob": "5ebbf9ed65f98108ac31ef4030ba343eda84f1bb"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 59905,
+      "sha256": "2813f3e954bd62f1f10b67f9468490c4c67399f628bfe1cea5c1f90a58a4960f",
+      "git_blob": "f3f14873207215590af8e0b2465028ee4ba55e28"
+    },
+    {
+      "path": "rust/crates/neon/src/training.rs",
+      "bytes": 45747,
+      "sha256": "87208acb9aa91f17b902df30adaebd399c45bbc62ccdcc63f4b4115103f4cfab",
+      "git_blob": "dbb3a2ab7e97a2a0a943a27991f6b518b949ec80"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding.rs",
+      "bytes": 2292,
+      "sha256": "9e5a0cceece201e1f41f6ec8b3416cdfa2788e01bd080ca9689f5b9101b29c42",
+      "git_blob": "cea8d5223785effd09dc07ef6bb318b04e46d8d2"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding_tests.rs",
+      "bytes": 8916,
+      "sha256": "aa82527bc1dff4a208d42de733818db6c3d625c1f6f5752b329f5677af706caf",
+      "git_blob": "72ce3ecfd251df461fc229dd9c4b0e90829cae8e"
+    },
+    {
+      "path": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23371,
+      "sha256": "928ba67bbf7b2e96cee01ef8fecd118e50698b388cc58e8a43fd8c490a709801",
+      "git_blob": "f59a2eb2ee2422a2ae3ef3a3b0aa33ef266daa86"
+    }
+  ],
+  "successor_changed_paths": [
+    "rust/crates/neon/src/runtime.rs",
+    "rust/crates/neon/src/training/review_binding_tests.rs"
+  ],
+  "successor_patch": {
+    "file": "fixture-fix-f08.patch",
+    "bytes": 2089,
+    "sha256": "48e2c8675e0c79c6ad23244350a3e2052cd0a63892c162bdfdb6f5abfe4bc9a1"
+  },
+  "baseline_test_only_patch": {
+    "file": "fixture-fixed-test-only.patch",
+    "bytes": 10678,
+    "sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be"
+  },
+  "test_module": {
+    "file": "fixture-fixed-test-module.rs",
+    "bytes": 8916,
+    "sha256": "aa82527bc1dff4a208d42de733818db6c3d625c1f6f5752b329f5677af706caf"
+  },
+  "original_native_failure": {
+    "file": "p03-windows-failure.json",
+    "bytes": 2519,
+    "sha256": "6491183f1944fd772765b0937a744d950cef4d8cc797fb582a4cf6c7f2353be1"
+  },
+  "original_windows_log": {
+    "file": "job-160022558463.log",
+    "bytes": 422643,
+    "sha256": "ec124e435edb60a98f320fa65d9577db81d1978d1827ef71d0731599b518d773"
+  },
+  "production_training_source_unchanged_from_parent": true,
+  "runtime_change_only_cfg_test_windows": true,
+  "original_assertions_preserved": true,
+  "actual_route_contract": [
+    "win.rs practice mask = Some(session.assigned().to_vec()) before Player::new and Training.apply",
+    "win/lesson.rs saved clip creates Player::new with Some(prepared.assigned())",
+    "Player.configure requires an existing assigned mask of matching length"
+  ],
+  "corrected_fixture": {
+    "assigned": "Some(training.session.assigned().to_vec())",
+    "duration": "training.length",
+    "phase": "Ready",
+    "worker": "None, remains unscheduled",
+    "audio_started": false,
+    "source_guard_weakened": false
+  },
+  "patch_checks": {
+    "parent_f08_index_apply_check": true,
+    "baseline_21cb_index_apply_check": true,
+    "fmt_exit": 0,
+    "git_diff_check_exit": 0
+  },
+  "windows_cross_clippy": {
+    "exit": 0,
+    "command": "cargo clippy --frozen -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "cargo_incremental": "0",
+    "elapsed_seconds": 35.18,
+    "log": {
+      "file": "windows-clippy-fixture-fix.log",
+      "bytes": 13009,
+      "sha256": "239dde7345466bc96011207d9ae4df5c3d6f22d20e4bb1df09f4d84605e1d57c"
+    }
+  },
+  "native_corrected_execution_pending": true,
+  "required_native_controls": 8,
+  "full_tz_acceptance_claimed": false,
+  "physical_acceptance_claimed": false
+}

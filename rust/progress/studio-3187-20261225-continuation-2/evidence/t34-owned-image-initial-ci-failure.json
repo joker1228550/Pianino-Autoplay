@@ -1,0 +1,74 @@
+{
+  "schema": "pianino.t34-owned-image.failed-attempt.v1",
+  "run": 51779996397,
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "run_conclusion": "failure",
+  "jobs": {
+    "controls": {
+      "id": 160076975538,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "native": {
+      "id": 160077049242,
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    "readback": {
+      "id": 160077401459,
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  },
+  "artifact": {
+    "id": 17845299232,
+    "bytes": 31127220,
+    "sha256": "bc9e010cca56cb1a18ca0bc3ada537454117a3c96a564baa3565d2f4da708697",
+    "entries": 21,
+    "api_sha_crc_member_bytes_verified": true
+  },
+  "controls_executed": {
+    "controls": [
+      107,
+      54,
+      52
+    ],
+    "native": [
+      52
+    ]
+  },
+  "ignored_controls": 0,
+  "source_closure_git_verified": 40,
+  "source_error": "ValueError: diagnostics uncommitted source: rust/crates/assist/src/adaptive.rs",
+  "source_failure_location": "Original diagnostic_export_window.Proof.__init__ PRODUCT:path cat-file batch before TraceCycles.run/launch",
+  "studio_launch_reached": false,
+  "studio_cycles": 0,
+  "actual_capture_module_sidecars": 0,
+  "image_lookup_reached": false,
+  "synthetic_helper": {
+    "status": "complete",
+    "pid": 4500,
+    "handle": 336,
+    "image_sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a",
+    "open_stack_observed": true,
+    "close_stack_observed": true,
+    "normal_detach": true,
+    "clean_exit": 0
+  },
+  "supervisor_status": "unavailable",
+  "supervisor_exit": 1,
+  "job_closed": true,
+  "held_handles_closed": true,
+  "cache_deleted": true,
+  "additional_observed_clock_contract_defect": {
+    "job_assigned_ns": 1900125000000,
+    "bootstrap_sent_ns": 1900125000000,
+    "equal_actual_ticks": true,
+    "not_the_initial_failure_cause": true
+  },
+  "original_failure_preserved": true,
+  "native_resource_acceptance": false,
+  "full_T34_accepted": false,
+  "correction_freeze_sha256": "ef8a94d6baae74f0fdf9519fdef0a11902b667834268e61fd239af1fb3990175",
+  "corrected_native_outcome_pending": true
+}

@@ -1,0 +1,227 @@
+{
+  "schema": "pianino.t34-owned-image.second-failure-root-readback.v1",
+  "proof_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "run": 51781360089,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51781360089",
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 160081347838,
+      "name": "controls",
+      "conclusion": "success"
+    },
+    {
+      "id": 160081412312,
+      "name": "native",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160081801213,
+      "name": "readback",
+      "conclusion": "failure"
+    }
+  ],
+  "archives": [
+    {
+      "artifact_id": 17846977872,
+      "file": "raw.zip",
+      "bytes": 31497679,
+      "sha256": "77fa001ccb798e60bf4f7860a0921d30aa21e21d514a9ec24f54b78c205854ca",
+      "crc_pass": true,
+      "files": 62,
+      "expanded_bytes": 33262762
+    },
+    {
+      "artifact_id": 17847086293,
+      "file": "readback.zip",
+      "bytes": 166,
+      "sha256": "8b6f1a3c2232129661e07ddaf45f3f9adb48cf324373da3ee7f367149db8af1b",
+      "crc_pass": true,
+      "files": 1,
+      "expanded_bytes": 0
+    }
+  ],
+  "source40_actual_rows_match_published_git": true,
+  "source_product831_guard_reported_pass": true,
+  "windows_controls": {
+    "passed": 58,
+    "named_tests_equal_published_ast": true,
+    "ignored": 0
+  },
+  "linux_controls": [
+    107,
+    54,
+    58
+  ],
+  "original_capture": {
+    "cycles": 50,
+    "commands": 303,
+    "sidecars": 12,
+    "unique_modules": 10,
+    "unique_pcs": 57,
+    "raw_references": 264,
+    "target_image_pcs": 2,
+    "first_selected_image_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+    "normal_detach": true,
+    "studio_exit": 0,
+    "client_exit": 0
+  },
+  "resources": {
+    "baseline_medians": {
+      "private_bytes": 52310016,
+      "working_set_bytes": 71507968,
+      "handles": 262,
+      "gdi": 47,
+      "user_objects": 14
+    },
+    "final_medians": {
+      "private_bytes": 52793344,
+      "working_set_bytes": 72081408,
+      "handles": 271,
+      "gdi": 47,
+      "user_objects": 15
+    },
+    "handle_gate_passed": false,
+    "private_growth": 0.00923968365828831,
+    "all50_provider_balance_registry13_retired0_disconnectfailed0": true
+  },
+  "failure": {
+    "error": "ValueError: held image metadata unavailable",
+    "disk_errors": [
+      "ValueError: owned module is outside Windows System32/WinSxS"
+    ],
+    "held_images": 0,
+    "manifest_present": false,
+    "symbols_present": false,
+    "resolver_reached": false,
+    "pdb_requests_performed": 0,
+    "pc_lookups_performed": 0,
+    "native_exit_code": 2
+  },
+  "lifecycle": [
+    {
+      "details": {
+        "checkpoints_sha256": "1fdf8b5773077c8f9903ec53a1ffec81c2b7506e42b5daeddb290ef5c63c70a0",
+        "client_exited": true,
+        "cycle_count": 50,
+        "cycles_sha256": "ac76409ae4f000dff3e391f9536daa339b1744205912f4f921547c7232be98e4",
+        "last_phase": "after_final_exit"
+      },
+      "event": "resources_completed_ns",
+      "monotonic_ns": 531812000000,
+      "ordinal": 1,
+      "supervisor_pid": 5560,
+      "target_pid": 528,
+      "worker_pid": 7416
+    },
+    {
+      "details": {
+        "available": false,
+        "held_records_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "terminal_frame": {
+          "bytes": 373,
+          "file": "12-detach.raw",
+          "ordinal": 12,
+          "phase": "detach",
+          "sha256": "142e2c47137594108dfb757342172b972d5fd27202d935ec3a705299335c159d"
+        },
+        "terminal_sidecar": {
+          "bytes": 48985,
+          "sha256": "4f99217a32135ac5e05549037da07f2a931f7d1056dcf251aeeb438aa60ba8e0"
+        }
+      },
+      "event": "terminal_identity_ns",
+      "monotonic_ns": 531843000000,
+      "ordinal": 2,
+      "supervisor_pid": 5560,
+      "target_pid": 528,
+      "worker_pid": 7416
+    },
+    {
+      "details": {
+        "debugger_exit": 0,
+        "detached": true
+      },
+      "event": "qd_completed_ns",
+      "monotonic_ns": 531859000000,
+      "ordinal": 3,
+      "supervisor_pid": 5560,
+      "target_pid": 528,
+      "worker_pid": 7416
+    },
+    {
+      "details": {
+        "normal_detach": true,
+        "target_exit_code": 0
+      },
+      "event": "target_exit_ns",
+      "monotonic_ns": 531890000000,
+      "ordinal": 4,
+      "supervisor_pid": 5560,
+      "target_pid": 528,
+      "worker_pid": 7416
+    }
+  ],
+  "job_clock": {
+    "assigned": 502125000000,
+    "bootstrap": 502125000000,
+    "raw_equal_ticks_preserved": true
+  },
+  "raw_receipts": [
+    {
+      "file": "ci-audit-final-run.json",
+      "bytes": 14891,
+      "sha256": "2ea7ec1e28b7989fcd40915bb525156a2c04b2d2946baef75cb403b0af1c8585"
+    },
+    {
+      "file": "ci-audit-final-jobs.json",
+      "bytes": 4466,
+      "sha256": "a90cb6d0df190ce3c0c488ad5e8b1d141fc39b001d56e497534c82b4b260e3d9"
+    },
+    {
+      "file": "ci-audit-final-artifacts.json",
+      "bytes": 1788,
+      "sha256": "bb5c6fdd5f221bde0e426f05d6b306edbcf902406ff91f02e579ad50eeab198d"
+    },
+    {
+      "file": "logs/controls.log",
+      "bytes": 51237,
+      "sha256": "c5a136703d45ce81108f9f885f0e76bf15303873f7c25fa1cabe3fcb7d9c4233"
+    },
+    {
+      "file": "logs/native.log",
+      "bytes": 129927,
+      "sha256": "5eb084d09bb3ba02ec7f346f2a0ce8703677597dbeb942f0b6ae67f149c36c48"
+    },
+    {
+      "file": "logs/readback.log",
+      "bytes": 112994,
+      "sha256": "929a232d38f5face6165c3941c5f609a5c78c0f3837c7f9212079404ef593209"
+    },
+    {
+      "file": "root-raw-module-readback.json",
+      "bytes": 165353,
+      "sha256": "5bf7eee7f6c9acd1528fe3df840e5fcef8bcc65f080c15fdced53ab5e71ac4ea"
+    },
+    {
+      "file": "raw/owned/owned-result.json",
+      "bytes": 237449,
+      "sha256": "b566b1d56e93f4961d20a411fc561888db39e89c125280062ba0ca30073f78f4"
+    },
+    {
+      "file": "raw/owned/supervisor.json",
+      "bytes": 237377,
+      "sha256": "4951367622983898b5c47ebd9c39bc5086345dbab8777e95dea909e2b4eb6a96"
+    },
+    {
+      "file": "raw/owned/owned-lifecycle.jsonl",
+      "bytes": 1254,
+      "sha256": "cbec5562a5fda6b3a019856f0351bb367f448175eb305ef2af0c76faf21577f6"
+    }
+  ],
+  "root_cause_proven": false,
+  "strict_T34_passed": false,
+  "full_T34_accepted": false,
+  "scope": "Independent ZIP/API, published source40, raw CDB PC mapping and resource medians. File allowlist refused exact retained app EXE before opening any image; no new symbols or ownership conclusions."
+}

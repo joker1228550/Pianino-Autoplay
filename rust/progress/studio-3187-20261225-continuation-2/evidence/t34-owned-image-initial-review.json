@@ -1,0 +1,162 @@
+{
+  "schema": "pianino.t34-owned-image.independent-source-review.v1",
+  "verdict": "READY",
+  "blocking_findings": [],
+  "parent": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "staged_tree": "893a225bd34cf772c1515cd70266403408ca6448",
+  "intended_branch": "verification/t34-owned-image-d780-20261225",
+  "author_freeze": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-owned-image-evidence/source-freeze.json",
+    "bytes": 20730,
+    "sha256": "944db8f2b7455194d8e2ffbf6605253f8ea5ec623fef12aa337aac350496862a"
+  },
+  "modified_files": [
+    {
+      "path": ".github/workflows/pianino-t34-owned-image.yml",
+      "mode": "100644",
+      "git_blob": "345bba684f874e1ca0bde9cd4ad9b3e6c23bd2d3",
+      "bytes": 5912,
+      "sha256": "a2c597103807ed2ffb82a9a82da666923790aed48a94cc6738b168a44440ae59",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/README.md",
+      "mode": "100644",
+      "git_blob": "03d06a4134295e062501b49d449779e3416a9f72",
+      "bytes": 3676,
+      "sha256": "cc808df1e70c1a8ac1cbb049d27834f046aaad99f4620cf733623e94fa944e2d",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/disk_identity.py",
+      "mode": "100644",
+      "git_blob": "4c90793214bda8773cefa37e6045f5c843ef0768",
+      "bytes": 17195,
+      "sha256": "f01edd212b1a20d4e2b5f0a422af21a1d97d913321f5f0d51e912a7cc82b5b81",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/disk_capture.py",
+      "mode": "100644",
+      "git_blob": "f55da9a09867f9c1c126bc0acf33e5f07dfbb94e",
+      "bytes": 21307,
+      "sha256": "26d7c440c4659c4614b61f43a0fdcc8bc18f8ca768ad2847334f3f4e729bfcfe",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/disk_receipt.py",
+      "mode": "100644",
+      "git_blob": "f60bd500a69a8eff056e39846b64947092fb97ca",
+      "bytes": 21952,
+      "sha256": "062ff7c7528f109448574fe636bf983eefb1d437e2f5a40b617e49a1179d4340",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/test_disk_identity.py",
+      "mode": "100644",
+      "git_blob": "2cfdb6ecdc045fc40e32141637855212851eef03",
+      "bytes": 22948,
+      "sha256": "45a85e808e23ef0dd1cd77e96daacee23d0284e89a174c0d3c1a85717f7eeb37",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/image_resolver.py",
+      "mode": "100644",
+      "git_blob": "e7c772f0274543ef812cea53ad61fdcde135cd25",
+      "bytes": 32796,
+      "sha256": "951d57696e7a318299e7e1d56da9d9bca5a6a10392ffa78942226ef4e85b1bc4",
+      "inherited_unchanged": false
+    },
+    {
+      "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+      "mode": "100644",
+      "git_blob": "0f864552244ce37c341725aab8fd7d0094ba010e",
+      "bytes": 29721,
+      "sha256": "66dc7eb1d5754fa5ba7d550dce02e6b7f3b7ff91349cc636acb24c0ad38733d7",
+      "inherited_unchanged": false
+    }
+  ],
+  "closure": {
+    "files_exact": 40,
+    "legacy_exact": 32,
+    "new_paths_only": 8,
+    "baseline": {
+      "files": 340,
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    "all_worktree_bytes_equal_index_and_manifest": true,
+    "unstaged_or_untracked_changes": false
+  },
+  "controls": {
+    "new_final": {
+      "discovered": 52,
+      "executed": 52,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "log": {
+        "path": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/final-owned-controls.log",
+        "bytes": 8356,
+        "sha256": "8cf4de67f7a5666d718be20130133a1063d2d8644fd5824730a5fb68b2424112"
+      }
+    },
+    "old_unchanged_independently_executed": {
+      "htrace": 107,
+      "symbols": 54,
+      "skipped": 0,
+      "log": {
+        "path": "/workspace/scratch/16093ea8c65a/t34-owned-image-independent-review/pre-freeze-controls.log",
+        "bytes": 31424,
+        "sha256": "fd1d7ff3cad06be1a71d73da8f11946b29436a7a5267c84d0f963949400df0a3"
+      },
+      "old_source_bytes_still_exact": true
+    },
+    "total_current_coverage": 213,
+    "ast_files": 6,
+    "yaml_parsed": true,
+    "cached_diff_check": "PASS"
+  },
+  "actual_old_raw_compatibility": {
+    "scope": "Read-only selection compatibility, not fresh capture or file identity",
+    "run_id": 51770089992,
+    "archive_sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef",
+    "requests": 9,
+    "pcs": 29,
+    "references": 284,
+    "identity_pc_sets_exact": true,
+    "terminal_phase": "detach"
+  },
+  "reviewed_contracts": [
+    "Generic file handles are pointer-sized; INVALID_HANDLE_VALUE is refused. FileBasic/Standard/AttributeTag/Id classes use 0/1/9/18 and bounded 40/24/8/24-byte structures.",
+    "File opens use GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT and non-inheritable security defaults; final NT/mapped paths and stable FileId/size/write/change/hash are checked.",
+    "RVA translation refuses overlapping raw/virtual sections, gaps, zero-filled tails, header straddles, short reads and CodeView pointer/RVA differences. Sampled metadata equality is explicitly narrower than full mapped bytes.",
+    "Additional file work begins only at existing terminal detach after all 50 cycles and after_final_exit resources; no new UIA commands, retries, GC, COM or product changes.",
+    "The same worker holds every file handle across normal qd and target exit. Resolver borrows the exact hFile and path; it never reopens or transfers the image handle.",
+    "Owned Job membership and kill-on-close flags are read back before bootstrap. Capture/resolver/cache/log bounds and error cleanup are retained; worker reap is still attempted after Job-close failure.",
+    "Five lifecycle anchors, source/run/PID, current raw frames/sidecars/arm/results and supervisor cleanup are independently bound. Original metadata unavailable remains unavailable.",
+    "Original native module/symbol guards are called unchanged. PDB index, loaded path/hash, GUID/age/base/size, SymPdb and mismatch flags are required before PC lookup.",
+    "A shared canonical native_admission binds unavailable reason and Win32 error to native load/ModuleInfo/PDB binding observations; unload and late errors cannot publish previously accepted symbols.",
+    "Artifact reader refuses image, PDB and dump filenames and renamed binary signatures; downloaded PDB cache and system DLLs remain outside uploads."
+  ],
+  "primary_api_references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getfileinformationbyhandleex",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_standard_info",
+    "https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_basic_info",
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symloadmoduleexw"
+  ],
+  "claim_limits": {
+    "native_execution_performed": false,
+    "symbol_server_queried": false,
+    "actual_image_identity_proven": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_mapped_image_equality": false,
+    "allocation_time_generation_proven": false,
+    "strict_T34_accepted": false,
+    "physical_acceptance": false,
+    "fresh_published_preflight_and_native_outcome_pending": true
+  }
+}

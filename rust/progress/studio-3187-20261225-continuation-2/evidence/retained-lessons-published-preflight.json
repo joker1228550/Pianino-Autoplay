@@ -1,0 +1,16 @@
+{
+  "schema": "pianino.retained-lessons.published-preflight.v1",
+  "commit": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "tree": "a0624c672503d260b00733bca055f83602869d90",
+  "parent": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "four_published_blobs_match_freeze": true,
+  "clean_head": true,
+  "exit_code": 0,
+  "stdout": {
+    "pins_complete": true,
+    "frozen_helpers": 8,
+    "proof_commit": "1fd9b831237d701647808b6e73ddc881663e1d22"
+  },
+  "binary_executed": false,
+  "publication_receipt_sha256": "f64220447b03dbdb57d94f1548166e75d018a13b0a346740abbf442150f0f46e"
+}

@@ -1,0 +1,63 @@
+{
+  "status": "pass",
+  "suites": [
+    {
+      "suite": "t34_htrace",
+      "selected": 107,
+      "executed": 107,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "successful": true
+    },
+    {
+      "suite": "t34_symbols",
+      "selected": 54,
+      "executed": 54,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "successful": true
+    },
+    {
+      "suite": "t34_owned_image",
+      "selected": 58,
+      "executed": 58,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "successful": true
+    }
+  ],
+  "executed": 219,
+  "skipped": 0,
+  "source_before": {
+    ".github/workflows/pianino-t34-owned-image.yml": "b85fba4813b7ac16e55bcd800262a0cac67a32cea72f018d09c8437b342aaa2d",
+    "rust/progress/t34_owned_image/README.md": "fcdadbc9b26a70ed83e5cd6215c5b4ca4be1010468fbfb4e92d15098f6970edd",
+    "rust/progress/t34_owned_image/disk_identity.py": "f01edd212b1a20d4e2b5f0a422af21a1d97d913321f5f0d51e912a7cc82b5b81",
+    "rust/progress/t34_owned_image/disk_capture.py": "7cb1614540893951678bcae1ca01a8e13d80037a25e28e66077fa52e2c934b38",
+    "rust/progress/t34_owned_image/disk_receipt.py": "aa9861de41476b7e1094e1507748d6217582fcf1a9f583d38180ca0d7d72c822",
+    "rust/progress/t34_owned_image/test_disk_identity.py": "835078cf4da55149dea6cb8a1bcf124c9eb7fd7a96d7b592bc5bc3aee6bd7694",
+    "rust/progress/t34_owned_image/image_resolver.py": "705af8fe63302efefc1949e0b8a1230d5fd7ca0ca2fc72e081f769a1633b20fb",
+    "rust/progress/t34_owned_image/test_image_resolver.py": "6e7e60c4f0c461aa6acd5dbefb03a6ed052e54c419c26e97b032c4860249049c"
+  },
+  "source_after": {
+    ".github/workflows/pianino-t34-owned-image.yml": "b85fba4813b7ac16e55bcd800262a0cac67a32cea72f018d09c8437b342aaa2d",
+    "rust/progress/t34_owned_image/README.md": "fcdadbc9b26a70ed83e5cd6215c5b4ca4be1010468fbfb4e92d15098f6970edd",
+    "rust/progress/t34_owned_image/disk_identity.py": "f01edd212b1a20d4e2b5f0a422af21a1d97d913321f5f0d51e912a7cc82b5b81",
+    "rust/progress/t34_owned_image/disk_capture.py": "7cb1614540893951678bcae1ca01a8e13d80037a25e28e66077fa52e2c934b38",
+    "rust/progress/t34_owned_image/disk_receipt.py": "aa9861de41476b7e1094e1507748d6217582fcf1a9f583d38180ca0d7d72c822",
+    "rust/progress/t34_owned_image/test_disk_identity.py": "835078cf4da55149dea6cb8a1bcf124c9eb7fd7a96d7b592bc5bc3aee6bd7694",
+    "rust/progress/t34_owned_image/image_resolver.py": "705af8fe63302efefc1949e0b8a1230d5fd7ca0ca2fc72e081f769a1633b20fb",
+    "rust/progress/t34_owned_image/test_image_resolver.py": "6e7e60c4f0c461aa6acd5dbefb03a6ed052e54c419c26e97b032c4860249049c"
+  },
+  "ast": "pass",
+  "yaml": "pass",
+  "legacy_product_sources": {
+    "files": 831,
+    "sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a",
+    "tree": "cefaeeae3a4efed1bd4e5699019030e43d408d40"
+  },
+  "native_execution_performed": false,
+  "full_T34_accepted": false
+}

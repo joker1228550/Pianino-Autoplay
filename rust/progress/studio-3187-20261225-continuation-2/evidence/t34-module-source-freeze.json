@@ -1,0 +1,262 @@
+{
+  "schema": "pianino.t34-module-source-freeze.v1",
+  "base_commit": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+  "staged_tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "intended_branch": "verification/t34-module-identity-d780-20261225",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-module-identity.yml",
+      "mode": "100644",
+      "blob": "ba513d4570c818a66b3f1fe368ea2554331cd732",
+      "bytes": 3801,
+      "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185"
+    },
+    {
+      "path": "rust/progress/t34_htrace/README.md",
+      "mode": "100644",
+      "blob": "0e4778b8e34eb33ca9fbd91d47dca33761fa5f4a",
+      "bytes": 18545,
+      "sha256": "4c3d0c5f83e1856035022a96d170daf737be1dfdfc703c2eddeadb34d48af96d"
+    },
+    {
+      "path": "rust/progress/t34_htrace/binding.py",
+      "mode": "100644",
+      "blob": "d674d32465b159401b3fe0022b49d92eb31e29d0",
+      "bytes": 5732,
+      "sha256": "43ef3e4eb7da6ff9917bb3e785be4e22c4e5f430a93a2c7b4f1576244b1764e6"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_capture.py",
+      "mode": "100644",
+      "blob": "1c8c7a65c40a6f1b7b2567805c6aded8b99f9804",
+      "bytes": 6520,
+      "sha256": "563ffc7f02b2ea53c7113dd0cd81542affa141986e8135ccaa22eea686065acc"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_identity.py",
+      "mode": "100644",
+      "blob": "9dabfcd185269dd3f16363f5584095c9df147fa6",
+      "bytes": 12219,
+      "sha256": "1790b6f7e82a1b4268c5b589f087817feeec772db20e4e7505e125b71643a112"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_receipt.py",
+      "mode": "100644",
+      "blob": "639366bac6b9b82d85985dd5e1ea0dc86e90db99",
+      "bytes": 17272,
+      "sha256": "e567dcbec39f05764e9359258899ac8131bc0cc0fd6fd3c27248b5f2d16bc05a"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_module_identity.py",
+      "mode": "100644",
+      "blob": "23bd1c8de76852cd903e703f8241d0fea57369d1",
+      "bytes": 23834,
+      "sha256": "3b112d998b40fab36f052143d8b66ff65d986a07a4716041177293225265e717"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_stage.py",
+      "mode": "100644",
+      "blob": "957dc96d5788fc7aa27ef8d503881219edf68a8f",
+      "bytes": 9970,
+      "sha256": "4ff09dd78014beb5ab717d95b0d49d451670e25c2d24fc7632bdf05ac5e1bd86"
+    }
+  ],
+  "harness_manifest": {
+    "schema": "pianino.t34-htrace-source.v2",
+    "files": [
+      {
+        "file": ".github/workflows/pianino-t34-htrace.yml",
+        "bytes": 3708,
+        "sha256": "8aeabb0466c1d7c06d9fcd19da4802a65e1389d90fdf542367d51b08d8b08a90"
+      },
+      {
+        "file": ".github/workflows/pianino-t34-idle.yml",
+        "bytes": 3693,
+        "sha256": "dd461aeca6e62fa23b070b3deeea0c865edd161a570dd61d38a0c424639a8b62"
+      },
+      {
+        "file": ".github/workflows/pianino-t34-module-identity.yml",
+        "bytes": 3801,
+        "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185"
+      },
+      {
+        "file": "rust/progress/t34_htrace/.gitattributes",
+        "bytes": 27,
+        "sha256": "85759aff1954485a5d7bb8c8e7e238eb85559ec1fe017cf75b420e994c68db0e"
+      },
+      {
+        "file": "rust/progress/t34_htrace/README.md",
+        "bytes": 18545,
+        "sha256": "4c3d0c5f83e1856035022a96d170daf737be1dfdfc703c2eddeadb34d48af96d"
+      },
+      {
+        "file": "rust/progress/t34_htrace/binding.py",
+        "bytes": 5732,
+        "sha256": "43ef3e4eb7da6ff9917bb3e785be4e22c4e5f430a93a2c7b4f1576244b1764e6"
+      },
+      {
+        "file": "rust/progress/t34_htrace/capture.py",
+        "bytes": 15482,
+        "sha256": "75da113df2cfb58fbcb74a8be591224eb401593eaf4f612c006da0b7e50fb035"
+      },
+      {
+        "file": "rust/progress/t34_htrace/controller.py",
+        "bytes": 15292,
+        "sha256": "e79f9fffe76f7a31ba69b0d7a64591972ce5d20a8ecf920019d7fba5c6b05ef5"
+      },
+      {
+        "file": "rust/progress/t34_htrace/failure.py",
+        "bytes": 5536,
+        "sha256": "6a7628d849958df4e72781a5dba25ac41076854356a82976223932fb110ae065"
+      },
+      {
+        "file": "rust/progress/t34_htrace/fixtures/after_client_exit.json",
+        "bytes": 4722,
+        "sha256": "72169c70f4f8053f7f33ead4ee43486e6469b686774051991642b5063aab5127"
+      },
+      {
+        "file": "rust/progress/t34_htrace/fixtures/after_client_exit.raw",
+        "bytes": 20135,
+        "sha256": "cbc24c36bbb0ba1308edf3671fcf5c2e189d844d6117cecd7129b063bbbbf11f"
+      },
+      {
+        "file": "rust/progress/t34_htrace/idle.py",
+        "bytes": 6148,
+        "sha256": "c36445abaa5d2907b686cf0439c04038e50498300259fb590d52601aa8193390"
+      },
+      {
+        "file": "rust/progress/t34_htrace/idle_capture.py",
+        "bytes": 11761,
+        "sha256": "7825b750296886eb5656a9c21a007229f4b4c67cf8abb2a6f057cce465b704f2"
+      },
+      {
+        "file": "rust/progress/t34_htrace/idle_receipt.py",
+        "bytes": 10718,
+        "sha256": "53108aeefb3550f3a3d491967fd05525060411e4f7c1b54894fc8f5de6956cf8"
+      },
+      {
+        "file": "rust/progress/t34_htrace/module_capture.py",
+        "bytes": 6520,
+        "sha256": "563ffc7f02b2ea53c7113dd0cd81542affa141986e8135ccaa22eea686065acc"
+      },
+      {
+        "file": "rust/progress/t34_htrace/module_identity.py",
+        "bytes": 12219,
+        "sha256": "1790b6f7e82a1b4268c5b589f087817feeec772db20e4e7505e125b71643a112"
+      },
+      {
+        "file": "rust/progress/t34_htrace/module_receipt.py",
+        "bytes": 17272,
+        "sha256": "e567dcbec39f05764e9359258899ac8131bc0cc0fd6fd3c27248b5f2d16bc05a"
+      },
+      {
+        "file": "rust/progress/t34_htrace/prepare.py",
+        "bytes": 5051,
+        "sha256": "f869cb9de749449ec79852a2192ab6130877040ea70275be20e5ee69daf03b29"
+      },
+      {
+        "file": "rust/progress/t34_htrace/protocol.py",
+        "bytes": 5887,
+        "sha256": "b427ca7b25011009baca1ea1017be47011731c7d9aba7d8f92ba2a9ec2ad0d86"
+      },
+      {
+        "file": "rust/progress/t34_htrace/receipt.py",
+        "bytes": 13828,
+        "sha256": "6c847a0eb8245847f232bd173bf0636a929ab4d25af1deb70e854e43d89e29ee"
+      },
+      {
+        "file": "rust/progress/t34_htrace/stage_client.py",
+        "bytes": 8213,
+        "sha256": "f0b149525f6f105e1adf3a83853160271c0567bd2db637df3c59da8d5c73ac6c"
+      },
+      {
+        "file": "rust/progress/t34_htrace/synthetic_helper.py",
+        "bytes": 2141,
+        "sha256": "0f2499225242458bfbce372734294f94eb6e630b9b4a7774bf36bb303a394066"
+      },
+      {
+        "file": "rust/progress/t34_htrace/test_idle.py",
+        "bytes": 22361,
+        "sha256": "0312f4d1bd7a67fcbff6ce64aeffee827b9e7798c7f5fb09c62d367562cc1930"
+      },
+      {
+        "file": "rust/progress/t34_htrace/test_module_identity.py",
+        "bytes": 23834,
+        "sha256": "3b112d998b40fab36f052143d8b66ff65d986a07a4716041177293225265e717"
+      },
+      {
+        "file": "rust/progress/t34_htrace/test_protocol.py",
+        "bytes": 12576,
+        "sha256": "1ae6a15b1fc7a456f6b0d21184bbe5e4141ac8c48f80e994f1cdd50ed68c161d"
+      },
+      {
+        "file": "rust/progress/t34_htrace/test_stage.py",
+        "bytes": 9970,
+        "sha256": "4ff09dd78014beb5ab717d95b0d49d451670e25c2d24fc7632bdf05ac5e1bd86"
+      }
+    ]
+  },
+  "baseline": {
+    "files": 340,
+    "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+    "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+  },
+  "changed_product_paths": [],
+  "changed_baseline_paths": [],
+  "legacy_workload_and_readers_changed": false,
+  "controls": {
+    "tests_passed": 107,
+    "failures": 0,
+    "log_sha256": "db3cc281b24713e5fd28082d3de5cefdf35df640273ddbaea2c04e77745866e4",
+    "independent_receipt_sha256": "afbf52b350b93e43b163b9db2b156e88633b7fdef81d6ece99d1b5946a0cb705"
+  },
+  "patch": {
+    "file": "module-identity.patch",
+    "bytes": 73249,
+    "sha256": "2dfebc08f6be2a3cf15ca4df4d40012720b5e8b79fb62589501ab6bf683f3bba"
+  },
+  "workflow_selection": {
+    "branch": "verification/t34-module-identity-d780-20261225",
+    "changed_paths": [
+      "rust/progress/t34_htrace/README.md",
+      "rust/progress/t34_htrace/binding.py",
+      "rust/progress/t34_htrace/test_stage.py",
+      ".github/workflows/pianino-t34-module-identity.yml",
+      "rust/progress/t34_htrace/module_capture.py",
+      "rust/progress/t34_htrace/module_identity.py",
+      "rust/progress/t34_htrace/module_receipt.py",
+      "rust/progress/t34_htrace/test_module_identity.py"
+    ],
+    "matching_branches": [
+      {
+        "workflow": "pianino-current-bundle-focused.yml",
+        "changed_paths_match": false,
+        "branches": null
+      },
+      {
+        "workflow": "pianino-migration-diagnostics-focused.yml",
+        "changed_paths_match": false,
+        "branches": null
+      },
+      {
+        "workflow": "pianino-models-focused.yml",
+        "changed_paths_match": false,
+        "branches": null
+      },
+      {
+        "workflow": "pianino-t34-module-identity.yml",
+        "changed_paths_match": true,
+        "branches": [
+          "verification/t34-module-identity-*"
+        ]
+      }
+    ],
+    "selected": [
+      "pianino-t34-module-identity.yml"
+    ]
+  },
+  "native_execution_performed": false,
+  "symbols_downloaded": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false
+}

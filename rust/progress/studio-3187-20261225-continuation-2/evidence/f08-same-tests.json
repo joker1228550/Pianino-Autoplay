@@ -1,0 +1,267 @@
+{
+  "schema": "pianino.continuation2.same-tests-readback.v1",
+  "scope": "Exact selected regression tests, not the complete workspace test run.",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "candidate_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "candidate_tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "baseline_tree": "01f6d47e7928b0e5ff3e5fffd4703572cc4c0a33",
+  "run_id": 51763063086,
+  "run_attempt": 1,
+  "workflow_path": ".github/workflows/pianino-continuation-contracts.yml",
+  "workflow_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51763063086",
+  "run_status": "completed",
+  "run_conclusion": "success",
+  "platforms": [
+    {
+      "platform": "linux",
+      "runner": "ubuntu-24.04",
+      "job_id": 160022558016,
+      "status": "completed",
+      "conclusion": "success",
+      "native_release_test_executables": true,
+      "tests_per_arm": 10,
+      "blocks": {
+        "p09-source-clock": {
+          "baseline_expected_failures": 3,
+          "candidate_passed": 3,
+          "ignored": 0
+        },
+        "dettato-recovery": {
+          "baseline_expected_failures": 7,
+          "candidate_passed": 7,
+          "ignored": 0
+        }
+      },
+      "not_targeted": [
+        {
+          "block": "review-binding",
+          "reason": "native Windows module",
+          "tests": [
+            "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+            "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip"
+          ]
+        }
+      ],
+      "runner_python_controls_passed": 11,
+      "sources": {
+        "baseline": {
+          "tree": "01f6d47e7928b0e5ff3e5fffd4703572cc4c0a33",
+          "files": 877,
+          "bytes": 243673,
+          "sha256": "08976ee0ef72834a138acd0621ed259544126bdcd382a2b72eeb11a810a804c3",
+          "git_objects_and_test_patches_match": true
+        },
+        "candidate": {
+          "tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+          "files": 885,
+          "bytes": 246115,
+          "sha256": "6b8f0fc6257e743fa24f9ce321293af34c61bf62ac618f62e86ae25277964f84",
+          "git_objects_and_test_patches_match": true
+        }
+      },
+      "artifact": {
+        "id": 17840220567,
+        "name": "continuation-contracts-ubuntu-24.04-51763063086-1",
+        "archive": {
+          "file": "linux.zip",
+          "bytes": 175475,
+          "sha256": "d4ea42e7a125110a7fc9665be875f4e3202ef838e0fd776c270dbefb3bc667b8"
+        },
+        "crc_all_members_passed": true,
+        "files": 52,
+        "uncompressed_bytes": 878143,
+        "extracted_files_sha256": "d4c7c91dc3279f5771c380fcb9e9c3fc2f3eb8bbea3f21d1ab869104da63e066"
+      },
+      "producer_test_binary_receipts": {
+        "baseline": {
+          "pianino-neon/lib": {
+            "bytes": 7752840,
+            "sha256": "c392b0946ab8c826fae105f0d845f5f557e686ef899ed2390a40d357f619c898"
+          },
+          "pianino-neon/bin:pianino-profile": {
+            "bytes": 17052112,
+            "sha256": "d5e5a81639e0d86d737f346f8a03f40039b5ee00c4faad455befcfa941e573b0"
+          }
+        },
+        "candidate": {
+          "pianino-neon/lib": {
+            "bytes": 7822656,
+            "sha256": "6f153bb1a553057d400a10764289e87cae17ae543cf6d24d5a3483940ddd1103"
+          },
+          "pianino-neon/bin:pianino-profile": {
+            "bytes": 17069248,
+            "sha256": "542fc6b4b72984903ca27c6d6c2be05183f7e0f98c95b92cf8fded25b822e231"
+          }
+        }
+      },
+      "binary_hash_readback_scope": "Hashes are producer receipts of compiled test executables; binary bytes were not retained or executed by this reader.",
+      "proofs": {
+        "artifact_api": {
+          "file": "linux-artifact-api.json",
+          "bytes": 837,
+          "sha256": "3d6d975538c226780ae82088efcc464cab1d7b5ab7e1c2712212fb659a9002b7"
+        },
+        "extraction": {
+          "file": "linux-extraction.json",
+          "bytes": 813,
+          "sha256": "f84e91902da0502732079e1a970211bb9b80e81ec317280a1e20a8c856413c9f"
+        },
+        "independent_readback": {
+          "file": "linux-readback.json",
+          "bytes": 15465,
+          "sha256": "c311d6c63ce9086d2dbf0079bc843d80c9ac9cb30073a51629438903a70b9309"
+        },
+        "decoded_job_log": {
+          "file": "linux-job.log",
+          "bytes": 24048,
+          "sha256": "8f781967f3e91b72fe58aa1a457add0e699b4faf9269052592aad3c07a874ac7"
+        }
+      }
+    },
+    {
+      "platform": "win32",
+      "runner": "windows-2022",
+      "job_id": 160022558255,
+      "status": "completed",
+      "conclusion": "success",
+      "native_release_test_executables": true,
+      "tests_per_arm": 12,
+      "blocks": {
+        "p09-source-clock": {
+          "baseline_expected_failures": 3,
+          "candidate_passed": 3,
+          "ignored": 0
+        },
+        "dettato-recovery": {
+          "baseline_expected_failures": 7,
+          "candidate_passed": 7,
+          "ignored": 0
+        },
+        "review-binding": {
+          "baseline_expected_failures": 2,
+          "candidate_passed": 2,
+          "ignored": 0
+        }
+      },
+      "not_targeted": [],
+      "runner_python_controls_passed": 11,
+      "sources": {
+        "baseline": {
+          "tree": "01f6d47e7928b0e5ff3e5fffd4703572cc4c0a33",
+          "files": 877,
+          "bytes": 243673,
+          "sha256": "08976ee0ef72834a138acd0621ed259544126bdcd382a2b72eeb11a810a804c3",
+          "git_objects_and_test_patches_match": true
+        },
+        "candidate": {
+          "tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+          "files": 885,
+          "bytes": 246115,
+          "sha256": "6b8f0fc6257e743fa24f9ce321293af34c61bf62ac618f62e86ae25277964f84",
+          "git_objects_and_test_patches_match": true
+        }
+      },
+      "artifact": {
+        "id": 17839727882,
+        "name": "continuation-contracts-windows-2022-51763063086-1",
+        "archive": {
+          "file": "windows.zip",
+          "bytes": 189345,
+          "sha256": "bae91a015ca53e813385e06c5dc614453a470c48d7f346aa2f3f80664ed70126"
+        },
+        "crc_all_members_passed": true,
+        "files": 64,
+        "uncompressed_bytes": 1055594,
+        "extracted_files_sha256": "58b63dbe7e8c3ebd76686b7e3f3545a839d02f078ac5d515ff298b84c28ab502"
+      },
+      "producer_test_binary_receipts": {
+        "baseline": {
+          "pianino-neon/lib": {
+            "bytes": 7645696,
+            "sha256": "186bfcbea55890079fd0ca1f152523f6560d59beb02787ba80db71b2dc9d0cc5"
+          },
+          "pianino-neon/bin:pianino-profile": {
+            "bytes": 17466368,
+            "sha256": "ebfd19720679289fa10f9b1ef5b5d6a1dccddc1da0871ba132a735b20fdae7f5"
+          },
+          "pianino-neon/bin:pianino-neon": {
+            "bytes": 19960320,
+            "sha256": "057ddff5337d9661272593a5ebeb1844371d55bc9fb59d9ea92cd09c5d9a948b"
+          }
+        },
+        "candidate": {
+          "pianino-neon/lib": {
+            "bytes": 7706624,
+            "sha256": "4d1f45d90f146db545d30792760f2b6b9dae4fde5c4bb1d979380bfe01243ee7"
+          },
+          "pianino-neon/bin:pianino-profile": {
+            "bytes": 17417728,
+            "sha256": "09189929d8b849236972de92c8271bbcd94b561d2dc5a5425e29b073548b9e3d"
+          },
+          "pianino-neon/bin:pianino-neon": {
+            "bytes": 19982848,
+            "sha256": "8c0940548766f3934e3bc61d86faa2074c10118ef51038b7d00050e2e9528914"
+          }
+        }
+      },
+      "binary_hash_readback_scope": "Hashes are producer receipts of compiled test executables; binary bytes were not retained or executed by this reader.",
+      "proofs": {
+        "artifact_api": {
+          "file": "windows-artifact-api.json",
+          "bytes": 837,
+          "sha256": "6a29754fca5248a4708de53a2bde494e6a0bff27f7ad25d14f6ace46e792dbcf"
+        },
+        "extraction": {
+          "file": "windows-extraction.json",
+          "bytes": 814,
+          "sha256": "70ccd612d207f4b7636d8f4db98c7849f894ec3f259813f59238f0210f3456ec"
+        },
+        "independent_readback": {
+          "file": "windows-readback.json",
+          "bytes": 17745,
+          "sha256": "d810ebc2a507ceb6f9b9797837e7920a92ead5cfc063b6622242258b1fadb447"
+        },
+        "decoded_job_log": {
+          "file": "windows-job.log",
+          "bytes": 31084,
+          "sha256": "22cba37587d47d44c23a6f22d0559f695472448acd27a92da9b52a7bfb7a582a"
+        }
+      }
+    }
+  ],
+  "readback_checks": [
+    "API archive digest/size/commit/run binding and CRC for every member",
+    "Exact 21cb baseline Git objects plus three test-only patches applied in memory",
+    "Exact f08 candidate Git tree, all885 source manifest entries",
+    "Each raw test stdout/stderr digest, exact filter/name/single summary/exit code",
+    "Baseline panic belongs to the selected test and its specified assertion; no hidden candidate panic",
+    "Native release compiler outputs and Rust1.88.0 host receipt",
+    "Job console confirms each baseline assertion and candidate PASS;11 Python controls per platform"
+  ],
+  "reader": {
+    "file": "read_contracts.py",
+    "bytes": 16633,
+    "sha256": "f86974ad8f5e0eefa5682e164988cece94eead3870269da7b95c8167de5dafd8"
+  },
+  "run_metadata": {
+    "file": "run-terminal.json",
+    "bytes": 3938,
+    "sha256": "5608c132086fec29e0285170c3541db073c05f27d18a8260620043bf0847b826"
+  },
+  "dettato_freeze_binding": {
+    "file": "dettato-published-binding.json",
+    "bytes": 1425,
+    "sha256": "b5c3b1cfade6e93650b028c1d4d93d5d0886075d64753d9f109147f1bf7b8651"
+  },
+  "counting": "Linux10 and Windows12 are separate per-platform selected-case invocations. Baseline failures are expected assertions, candidate ignored counts are zero. Linux P03 is not targeted and is not counted as passed or ignored.",
+  "boundaries": {
+    "full_workspace_success_claimed": false,
+    "physical_acceptance": false,
+    "new_inference_or_corpus_run": false,
+    "product_source_or_ci_mutation_by_readback": false,
+    "binary_executed_by_readback": false,
+    "musical_payload_in_summary": false,
+    "signed_urls_in_summary": false
+  }
+}

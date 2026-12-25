@@ -1,0 +1,1881 @@
+{
+  "branch": "verification/t34-owned-image-d780-20261225",
+  "changed_files": [
+    ".github/workflows/pianino-t34-owned-image.yml",
+    "rust/progress/t34_owned_image/README.md",
+    "rust/progress/t34_owned_image/disk_identity.py",
+    "rust/progress/t34_owned_image/disk_capture.py",
+    "rust/progress/t34_owned_image/disk_receipt.py",
+    "rust/progress/t34_owned_image/test_disk_identity.py",
+    "rust/progress/t34_owned_image/image_resolver.py",
+    "rust/progress/t34_owned_image/test_image_resolver.py"
+  ],
+  "selected_workflows": [
+    ".github/workflows/pianino-t34-owned-image.yml"
+  ],
+  "push_workflows": [
+    {
+      "path": ".github/workflows/pianino-2628-host-audit.yml",
+      "sha256": "6759a3b96d38ee388da6e8c63a1dfe2800e63727f2a644d9018b6fac9ae88b9a",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-2628-pairs.yml",
+      "sha256": "0c0394cca896ad0bd9269f7728d286682f6907de394ac47df981f4a4a397c4fb",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-archive-cancel.yml",
+      "sha256": "96bc29df5128ac0605252c214a7fd7c0c247dac6a9e7f10206700548a1c49f4f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-archive-lifecycle.yml",
+      "sha256": "bc435ae24abc06e218da0302bd732d6b77a6ee47bd06586380a945ac6fd262e9",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-archive-stream.yml",
+      "sha256": "7fa429d26bdc9ab19526949b5f8e7f06cd0a22734f9e05802d8905fcb4728282",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-assist-phrase-budgets.yml",
+      "sha256": "9b98bcc9452ff1b6e8274335d6c2d216d9c3b83b8e42b3b91f847bcb98f5f167",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-attempt-review-focused.yml",
+      "sha256": "4d863fe19ca64c87f9088f2843f6900f89e47b6580ae70820a33cea5e9c60188",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-audio-diagnostics-focused.yml",
+      "sha256": "59037fef06b394394cdcf87ac10c7607b9727c66e67b72ca9f720b1d01c92ad3",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-audio-source-identity.yml",
+      "sha256": "04e0f44b310405a54d75389f47f03619aeb543da3d4b32d1c4f1f8324ab872f5",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-authorized-upgrade3186.yml",
+      "sha256": "d3f9a4f55228d9b99225a773d42bdc5b471d3715054adeaaf832fe667b7ec570",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-bounded-padding.yml",
+      "sha256": "0def7c2497bd2b143aa8e20ff1eb54eb18e5b27e47c4dfb9160d8dbdc937ae1b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-browser-cache.yml",
+      "sha256": "1fdb31720ac541f698da5c8725035e491e383a6e5ac7440648577caa554e47ab",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-browser-deferred.yml",
+      "sha256": "3169b7d535ff56a2b2af1d6d898a5df52881f3ef02ab6addac6b0c838d4def15",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-browser-package-readback.yml",
+      "sha256": "6d797f612d76695bea1228c46b71d0c187a1cd888c5e4fa23174f9253b2cd138",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-cache-recovery.yml",
+      "sha256": "57e93a50f84888adee8fa2fec9800396f20cf762321779bd936269b2b8c406d0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-calibration-focused.yml",
+      "sha256": "b09ba4068f3c8963a7d5259fd2dfa13780cc128c0f8b974e0be446949a68ccbe",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-catalog-durable.yml",
+      "sha256": "1a138b70eaa0719e6028a05029171ad4fdc7d3c4ad2ba21fb87b81e222dbdc60",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-catalog-next-page.yml",
+      "sha256": "d30131a343ee48f0ee5cd533080b2574538b2fae097d54588823f753d30d4dbc",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-chart-compatibility.yml",
+      "sha256": "9ae94d029634bf17af018c22924ba0c3c6b9cc4cbeb98dcfc700df534592b8b9",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-checkpoint-codecs.yml",
+      "sha256": "b6c4c46a4b8acad784b08d18e5d582c3895097acfed9e33cf9cde1eadea8cfdc",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-clean-build.yml",
+      "sha256": "21b83422a2c134ff125685c3dfb3d886640ec43b9f04a89ea051c972f94df64b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-closure-major-current.yml",
+      "sha256": "d412f380d9df8f307e7983b8d3b829efd75bc38a5b188f3656652e995ad460b5",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-compact-scale.yml",
+      "sha256": "ad5b79cf6c456db54d509e270f2b465b146f48e4f18c222a005bcc82677e9f65",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-compact-uia-events.yml",
+      "sha256": "3af88cb53ff2271df0b4a7c1004432c2a92a9c378d401986945dadefd0382bfc",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-compressed-spool.yml",
+      "sha256": "5b24d5f80890707ff5998edeb62f22ca8461c6c0317bde72b2770db7c822369e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-confirmation-timing.yml",
+      "sha256": "f956b29390cbf5df66b1cb35fd975fd2468d22fdbc03c3d8b98f585788f561d9",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-context-three-way.yml",
+      "sha256": "19281dd9a469e200b7a752de32e1c80868f1cd00ef7aea9939293105e765f04e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-continuation-lifecycle.yml",
+      "sha256": "31dd059413c6f628d7c43745007c70a2fea574a0473b2c3406a5ede96be0d974",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-current-bundle-focused.yml",
+      "sha256": "c07d70537607c95e6eb816fbdbc0b9403daad18032b3ee74d3d770c82bada421",
+      "branch_match": true,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dense-stop.yml",
+      "sha256": "5eadfe14f9adc63dacc910c5d7c4424bff014b18f44b8e111591841c0d28b07b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-GM42-cutset.yml",
+      "sha256": "6412ca81bbe3c1864ebc424c1192e24677a7e0bbce0a23382537ddb771a019b1",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-acoustic-clock-avx2.yml",
+      "sha256": "6e90bb04279c6c47257037ee1989d9165f758b8908a533a795a4f250dbcfe6e4",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-boundary-matrix.yml",
+      "sha256": "e1ed03d8e2263c019d0f7f3fcb65524e82dd301a45fa775456cda2518eac3dfa",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-checkpoint-cancellable.yml",
+      "sha256": "820a44f13473d8b83782d10d4d8ac5627157a7b5ad66559f86f74601c57a490a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-evaluation.yml",
+      "sha256": "24b7ded5374218464c542b0423747bb127825eae0719e6e0d65f481b305bb7a0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-frontend-research.yml",
+      "sha256": "bc571ebfd2ec7de87f13b9f466196553a6cc778974786516ed080ac26c587f61",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-half-taps.yml",
+      "sha256": "889d24fabf5e67e29ac90c158e34326e16e95f66a19e2c885d3b922301af78c8",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-historical-conflict.yml",
+      "sha256": "bebfe9c974050eec934d8c6a1aac55488f90ca57237621e988f4c0f943fb5f0c",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-historical-expanded-readback.yml",
+      "sha256": "825c485691bef8db90921817b842c15f6b515c68213579adcdd4fa7d70e809da",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-historical-expanded.yml",
+      "sha256": "4e66b4dd45d6c6a4aa31830622e22aadda6c1ea54865f1f35326034eff59c87f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-historical-localization.yml",
+      "sha256": "785185d22fd337ee0e0d87f704afa2efe8f8d3835b4d8f5c3ba94aa7e0c5ffa3",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-instrument-scope-recorded.yml",
+      "sha256": "12be5cd0d681f7fd9a0e1eb29932e82b4410206758ca55676dd8baa924e6179d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-instrument-scope.yml",
+      "sha256": "897199106f4afa34222f5680b6320277912f841584fdc4eb7652c2f6d8519968",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-job4-tail-parity.yml",
+      "sha256": "62228eb48c07da8a9dd5d64f9cef075cb02723c9edcb11652b5dfd309b81c82a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-lane-profile.yml",
+      "sha256": "ffbdff0d37c4eb0ba9d05ebfd221e9263dfae3e74721a50be06235bcdc6c398c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-musicnet-expanded.yml",
+      "sha256": "847108e484a86fb61e084be15cba56d88032f85bd45ba82346a3e5ac26e219a2",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-musicnet-mirror.yml",
+      "sha256": "d0f9252281faefebc2918d18e4b2094c4a6ebb8f8512d41cfc854888285ee2e3",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-postprocess.yml",
+      "sha256": "d805abcfff34abb51f558a3695abb4d2a709375ab28cd5b6618c55a92d4e0351",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-queue.yml",
+      "sha256": "18fd8115a795a56f36744d167abdf31fdca8351a75a0bf522d07f5b8b80e7d82",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-quiet-tail-bounded.yml",
+      "sha256": "05ed81ac9b751c17f67d93f31a0dc1856e44781e8390f3dbe1aed62a53833824",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-real-review.yml",
+      "sha256": "b8f454b9b6b0b062d5bf9843625a70f51abe7307704f3ed98f2bc2b4f0a1dc9a",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-route-attribution.yml",
+      "sha256": "29bc37574767aa70606af7698632096b43d63f11f38fd78ea1bcb063c5555921",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-runtime-current.yml",
+      "sha256": "6916a8cbdc7a3f1f722bc4404a61df812ae65d0980adc981fd0788eb9049f6be",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-spectral-parallel.yml",
+      "sha256": "88c11bb1a03c8ad11c5edcb90b1e9d03f7407bf6dda183e6d7e24289a78778cf",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-t18-ledger.yml",
+      "sha256": "7ccea4bf53d155283a149fe612388fbe9629744e7cdf609756f7028499fd122e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-temporal-propagation.yml",
+      "sha256": "960662e391b25be404ca861701869789ff8a92163b33aebc6710f100d3279068",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-threshold-measured-review.yml",
+      "sha256": "67b9ffaaaa50c065953e4f05d3e165911d8a5fb37f875bb82c6ee42feefe7416",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-threshold-original.yml",
+      "sha256": "cd8529b6ec438fba2e5069c766eb4cc76ac017b99c3eaf36ff91e9a02fa8f166",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-threshold-sensitivity.yml",
+      "sha256": "d6887f25fdef1a52a3db832f56c185d3358eb4041dd84691b095b00848e28fe9",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-tick-risk-measured.yml",
+      "sha256": "bb3ae6d5cd21f0546970026c4dfc2225846f97618d092a2847a02971585b35a8",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-tick-risk-original.yml",
+      "sha256": "a87ddee913aae71b99549539fbf225002c28fcf8b4c55846731fbfe50683b537",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-tick-risk-t18.yml",
+      "sha256": "51a1160b685a27e43f429080fcd0eb0fc6f6b7efdc430d2d8b8503fb50a14a71",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-tuning-calibration.yml",
+      "sha256": "52453deebc5239d69c786bc7057cd9925ea670a66d877ee85d705b96f9619eea",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-tuning-recordings.yml",
+      "sha256": "5fb9c2414e1cd00e56327491364d981afac470b75490cbcff949dfde81052a06",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-dettato-urmp-sample.yml",
+      "sha256": "f3106fee0309fb3bdf317f7ecca4a79128b09ea91d3c565c1b138cedbbb7e9f7",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-diagnostic-export-focused.yml",
+      "sha256": "14f3bf011d977587d915da5b3ecdf044c927811e987c46775c68ea9c906d0b3a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-draft-transfer-focused.yml",
+      "sha256": "d0c515b3f908d0cdf9bd932990c48c86245b19bf9dc476233507770f59b0c031",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-durable-profile-owners.yml",
+      "sha256": "8616c6cb25e14478ca4c60910d7cee24dd63439dd487dc08485a69b15d17dfad",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-durable-studio-session.yml",
+      "sha256": "6fd3e9653159e1d59503f27363b60bf02a90bdb927d30c1920c1492de934d098",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-editor-focused.yml",
+      "sha256": "43d36cf3e4f5e96ee455724d0df28e877ba7449dbeaa5b02f6e8d738cf164354",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-archive-export.yml",
+      "sha256": "4c5b2c64a728a1b85744ae2c277f58ff1b82572fd88734bc456a3b5ef1adae9d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-playback.yml",
+      "sha256": "1f5beeb9587231200a56b192f49a7ceeb2d4158974bafa0dec63abda588d8c14",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-real.yml",
+      "sha256": "2c6d71bbc2b2a06dc38b8c7e3eefa5f3f15447d78e3606d74542cfbb8732a07b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-stock-headroom.yml",
+      "sha256": "9d5d0ccfc9cb73b523da48edbf0c2ae2d98a3a22455f5f3ccd6705c9f47f923a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-stock-playback.yml",
+      "sha256": "1a082473d424194378b38e25f5375c964ea99f208e3528de9250cc3e5334a054",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fifo-writer.yml",
+      "sha256": "899e000ba60515eacca4567316dc38eb2bfdc4fdb1ae8b49756b878c34404a28",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-fixed-records.yml",
+      "sha256": "1d9c3126b7972263ecfe648fa7687bbd66abf25d8c18639c42c30f2fd2420e2d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-attention.yml",
+      "sha256": "dac449ff18c04b6d97aded6e81934bc53cb1dab3333b5c043ab401a2a0e4695c",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-choice.yml",
+      "sha256": "877eab6232ec42413fd434f2294279132941426701dfb5cc6fc42d105f596bd4",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-common.yml",
+      "sha256": "c2be74f3c3a536959ed0842e0118dbc73eb3f0f2c8afc0d8272dee8112c2919d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-components.yml",
+      "sha256": "bd1f70c386791775d983624463b1b2695cdcac1e123e1e8b44385b80c0abdc0f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-demix.yml",
+      "sha256": "28581683ac6881362cc732cbbdc092e2ca15f0fb5d448013bb3de6ace8fce049",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-harmonics.yml",
+      "sha256": "30fdf2177785a6f52150e89ae818b4a34e6a7536f8f13b4b4ea07f1b3c72654c",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-input-review.yml",
+      "sha256": "a941c28e787e9ceaee2f5d0cae807bd2b93731248201792fb8499c31e8e74942",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-inputs.yml",
+      "sha256": "3bd3a674fd2c004e051c642b147e3a11d873bba6b62046c9fdd1fdb26bd8d323",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-lane-input.yml",
+      "sha256": "09ae72f56587fb18f9964504eb51c29ecc9ceaa3ce06426272aa2cab3d7a33b0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-lane-math.yml",
+      "sha256": "72872e296894d99416e16c432d78ce1effccc54a633885463a85e277484f9bab",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-pcen.yml",
+      "sha256": "3b901ed1cfa4201ece657609153b2212d6c22903639f68946ca77ae8fae6616e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-pcm.yml",
+      "sha256": "943da68b21b7637ac65bd960a8dd34aff51724090a8e77f50ad5c484bd9580e5",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-power-control.yml",
+      "sha256": "e663eeb0ea8b4a3efc91836bff4f0e75230febdec44531b807bbd4a92bafcbef",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-projection-review.yml",
+      "sha256": "9da7a0c3a6c81db5d2875bdda85cb98790aba90542bc52dc0d84524128becdb1",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-projection.yml",
+      "sha256": "60b0d3aa40554832ec0df61f4a2c020f4ca185615255b2bb90ce423d693a8449",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-grouper-ratio.yml",
+      "sha256": "d6e4a6ba0d12ec3c74d1516cbc6ca084fc3b528a70e72e9ceacf5dd33a2dc798",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-help-focused.yml",
+      "sha256": "9a724b1016bb07c815518c029e56a2a8b2c8eb739f637ee26ea56f760816c288",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-history-repeat3180.yml",
+      "sha256": "22f1237975fcbd54c04d306796f03a0e9283a6afc4388354ad0e0a6dc6d944db",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-interaction-buffered-seek.yml",
+      "sha256": "e26345a9541008d1b9f86e426380419fd10e2b904ea4721af5c908b65594f8b5",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-audit-bounded.yml",
+      "sha256": "7b3296c8b2a1f7120a84ab8b4588acd23102ee2d7a44457a18a52df949ef8b24",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-cover-owner.yml",
+      "sha256": "2189ac53cba1cd21ece924dfaa8e7648c535c0e87e46851a16d035d35160e826",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-digest-ab.yml",
+      "sha256": "ecaf6f1717ab88a83c24076ecda18ff90da9b7db1a44fc2cd3ab8655995bdf4c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-index-batch.yml",
+      "sha256": "7092dfd6c1246e50f61188e3255422b7f84e5383f9bce55de006d4c9d7c0772f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-order.yml",
+      "sha256": "d4dfec6857017d944ca0fdcaa623177aeaa17325d96a1b21f6024315e1023098",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-owned-source.yml",
+      "sha256": "83b27c560b9f0330db89497d06c3cb3ed848ef35836c9244c4fd4c94e626827e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-reactions.yml",
+      "sha256": "c3e18bb5f808c44d0eaa5eb8bb8476ad84a948d9dfe995830fbd721ca674b6c9",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-library-stale-authority.yml",
+      "sha256": "13028e4c4550d47cc8c43f6799e3a7bdc02d7e72052a2bce9c59b5ab6b1526e3",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-link-upgrade3186.yml",
+      "sha256": "73cc9f20f80c4979da81affc17cd363179e19c009772580ebca3c42d6e1ecc3d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-link-upgrade3187.yml",
+      "sha256": "0e0767cd4c46281cce47cfd8ad49e5637b00eb03a2a4f99f07e1993aa28c92f7",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-linkage-2382.yml",
+      "sha256": "0fe6831e69c54229be5dbcd8175416fd058b391c0c1731fae23f6bf7525819f0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-linkage-replay.yml",
+      "sha256": "4a5f641b4e1b2ab483f43cb0e92e33b97657d53a130651e97595b2abefc73329",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-live-cover3186.yml",
+      "sha256": "63085ebd47c4f3f790bb73444d1b58b8f46045d113f107f7113ad14e836f3293",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-majestic-measured-native.yml",
+      "sha256": "4e542072f10d4bf9a03d491ba14b1278b512bc191f12d85d89d4a38824eb1f3a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-manual-feedback-focused.yml",
+      "sha256": "bb9c716048ead5cda5f0f4fa97b12cd4ddb3230e08eb0387e3c5b0cbfe36ff6f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-measured-majestic.yml",
+      "sha256": "4e944f8e373c031a73470ca4b9756c6c19f4182ecff53bda200c49cb5bc0ed0c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-midi-output-pause-seed.yml",
+      "sha256": "3b20c25a2ea4de311471d0c9d996babc1a644c048609d83bf0836334fa2b0d08",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-migration-diagnostics-focused.yml",
+      "sha256": "cb17ce76cfde789e9e251b37d713e8dd446724f0435976c8957f24e043760aa2",
+      "branch_match": true,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-mixed-history.yml",
+      "sha256": "c3a3d046aaff4be816a55c69d479fffb079e24f0495fafe9031a40d503e72e90",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-model-channel.yml",
+      "sha256": "9f4599258c6ff1c3bd70dde355faa345a35e5d6e337f0a2efd76313e20884704",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-model-selection-portable.yml",
+      "sha256": "e81ab3d91475ab126ccd26f6a7b91ba014bab07fe80f04924c3d7892c9f31894",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-models-focused.yml",
+      "sha256": "d3e966e4985907c0910ef701d0b65cf4744da8551610d304f603ab19caccb657",
+      "branch_match": true,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-native-journal-v2-reader.yml",
+      "sha256": "3085c883179066981cba734b2110c004d4a4e0678c40ac8774fcf6c55bc9de3a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-native-upgrade3186-preflight.yml",
+      "sha256": "4198a03c8a235a6dd40f64fbc041baeedc944f578e74c31e7f0da63cc1307915",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-native-upgrade3187-preflight.yml",
+      "sha256": "72cee667e08a78c9dd91ac6da5b89f9a0aec31a1ae3919f52bfbea55b40c3abc",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-actual-octave.yml",
+      "sha256": "accae9f8e4b08bbdbd17119e30bbeec32625998b7b888d6ac6749d080b12504f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-common-raster.yml",
+      "sha256": "defcf12e4c1092f6d4e5cd4f7f154406c937dc28bcedb37396a83915814eddf0",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-exact-raster.yml",
+      "sha256": "d7fea0ff40a32301cf73fd72846f566f5b4f516fbe139e0815344d2c6dd44039",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-focus-glow.yml",
+      "sha256": "fe4302647455f42f41e0afc99ff4386dfeae4b4a28e1b6751298fcef3c2d4f0b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-menu-supplement.yml",
+      "sha256": "cf294ee494c08b88a5183d35ade5740c6f1e22712d0a6cf71e703ec77d4b8fd0",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-native-dropdown.yml",
+      "sha256": "4553adbfb978fc73268fd2db2f39b0c6dda92f89859a46884716b4a31d0bea92",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-tile-clear.yml",
+      "sha256": "66672bac25439d1c05fd32bb918c8b884f8be705dbaea236cbccb9a791088170",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-neon-update-dropdown.yml",
+      "sha256": "c96051848f3ad1cc0b1c1113e7f401d2905fff9f044892fa66ad5e73227558c9",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-notification-icon.yml",
+      "sha256": "8e70b336ece2995e25672770eb579464e1d887dd256c1f2e52ecb8bb89b52c93",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-notification-typed-identity.yml",
+      "sha256": "71c3326a5a07a28af740dde95145cd90d6dead8a982db1eb98923653de8b1a27",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-numeric-rebind3180.yml",
+      "sha256": "c15f882b71d3e64ec5e76a49609b35c05a96f28ec83bc49c747a20efdefc19e5",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-offline-dpi1253186.yml",
+      "sha256": "8c202cce1e678def1ccc584461790620b3957d83d166fb05e778998e6055aea5",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-open-tz-inventory.yml",
+      "sha256": "1d7f0f1d81a5c473346681d42d24e63eb47b3e16af82fb3686541f8ea7e2145d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-original-power.yml",
+      "sha256": "c151318133f41a3cd47e7ceacf64dab044040dfd17ffdb5237c0d92be1b17ee3",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-output-cleanup.yml",
+      "sha256": "b786d174dee604347b614bf42d379d75e28d163b46c9be7bf84c6ae09680c5de",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-owned-publication.yml",
+      "sha256": "016c2a7d4cb9dba3e4536ea11b5179989e71987424a9371ab1f872cd4f6beac2",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-owner-collection-toggle-proof.yml",
+      "sha256": "851aece438d3e258c560515c1096f59c7271c0cc78eb7d7280f4df3e28c56010",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-owner-workflow.yml",
+      "sha256": "dc56272244b829310f66c8a2f53cf87495875802972854cae2e98bd5ef86248d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-durable-metadata.yml",
+      "sha256": "9bc48e5d8870c42d06786ed1f86334e655bdc07e0798c981764cd2c46021b323",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-focused.yml",
+      "sha256": "aa4a72241cba398ddbd4fb848c7cfb669d8382dfd4b0bd7dd3b5e4a8379e59d2",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-launch-preflight.yml",
+      "sha256": "ad149b17502295ab4683ab07e0156b0949f618918d6f7c00c4507fe5bab34108",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-native-pcm.yml",
+      "sha256": "c6c9f94cbcd8213adf2ca7b3da51c5fc2ea08a299b135115dd49360b3b7505cc",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-native-picker.yml",
+      "sha256": "b05699021cd0f445161d8dac60d0ad7ea93ccc5e0df54f44b9aeaa54e7f5119e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-onset-validation.yml",
+      "sha256": "7658b46cac95004ee792646053b501efd10f6eeb2e23afa1daed04469c6270ca",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-prepared.yml",
+      "sha256": "3ff21b6e64bee4df607a472c5dd6bac51f0c1592da58e641e1a2a3c1beda59e1",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-readback.yml",
+      "sha256": "0546b53584840f46b197df5d42cce49bde67710446f8fe7f40cd81c5b9d243f1",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-terminal-owner.yml",
+      "sha256": "3c889deba45515515db283e6c2ad50e611a89c57fa38f816e9d956903b3c921b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-vocal-catalog-index.yml",
+      "sha256": "8d78050060dc9ad516e322558cf6f2e97c09f65ce6337bd21a375bca628171f7",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-vocal-library-picker.yml",
+      "sha256": "209cd958d05501dc65285ab85d8cc023791b414d79fd7f9b6f0803680a671218",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-p09-waveform-reduction.yml",
+      "sha256": "59ba1faa5c549fa96deddf730f06992966451ebee8adca82e3a3fd91aa3ae5e8",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-package3180.yml",
+      "sha256": "0e45073910f372ab13471d1c7bd416b0ee0c0da82b8049e33aee8f42c961fd91",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-package3187.yml",
+      "sha256": "4fd9283aaba11e72006464946dc3089b787c7a090e4a7dd3c091a61e882a319a",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-performance-dpi3187.yml",
+      "sha256": "5334066fb1aa82f3c1427f9c102e2660d3af2d10df286ff4a37e92300c8ff25d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3173.yml",
+      "sha256": "a9043f8ba256a4d1e7e946a0d30529170329a1bbd3f71ee1db501952dab239cf",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3174.yml",
+      "sha256": "80130707b0598c0ff991bbcac68017ec689e271f5e67be26e865fd6a98606b5e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3175.yml",
+      "sha256": "fd9e4307055240d44ef9874622204fa974d18cbb2dea69b3208f9b9b350889f5",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3178.yml",
+      "sha256": "b1b6c8c8f9c3f29528b1799c182e5e531b140d0a77dc969e6b5a11bf535aa863",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3179.yml",
+      "sha256": "34199600ff84431674930c30f4fc67d5e578ac14595009aec82c8ab4a69d4e66",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3180.yml",
+      "sha256": "2868f17e86752f6038693325a13941b5cac1fff99266f0d125004e828514d886",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3181.yml",
+      "sha256": "fdf2cbbade14ba5c97499b0fe47753209bec9ffaa53df4217283fed47d8fab71",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-permanent-readback3182.yml",
+      "sha256": "837f1b074bb893a1770ec2e917986058fb2ef7afda397d85170a708dde830403",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-piano-roll-focused.yml",
+      "sha256": "769bd54ac925c4d65ccafb2b1f352e241839a278b31ac06e413a19bed3d5c05e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-pinned-source-cache.yml",
+      "sha256": "717f6ba853bc6338bf2c7b18a85dd69f3b875dd64d5a1e3a5788116d0411b6e0",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-playback-queue-lease-release.yml",
+      "sha256": "d9f21ae52c1e1a3cb1a1f2fce1fbf2a0ff2760b4c6bdae75786b6354a67a3bdc",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-poll-epoch.yml",
+      "sha256": "b0bde160082421c35130b1097a659db9717f6bb28608cd878e8ca5c89541c02d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-portable-hourly-soak.yml",
+      "sha256": "4020ea8d1ddec07c504cdad152efdb98210a11bd61fdcaa424715b2d53264306",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-portable-lessons.yml",
+      "sha256": "d3fea10d568245c0afd6c0be2db38ee3b615eacc18f881afe28b5ff3acd3686e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-portable-roundtrip.yml",
+      "sha256": "08f870b3b1f7cda2623f49de3d3b5f366b297ef09377a7ff56ba29f836f62256",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-portable-soak.yml",
+      "sha256": "bae8c324288d825efd984d16997250884345732893eb0e254270112c98f1f202",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-practice-review-exact-source.yml",
+      "sha256": "056f314e2e974e5324697c949f06224e3f734e0da476c88ed135edc99089ba55",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3173.yml",
+      "sha256": "5203aa135661158fbc4a5a962aadbe5e531799402a16d91fd2c08acbbfa5ec6c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3174.yml",
+      "sha256": "719248b71e2c3b4897aa03da949c4bb1b096dce449ff2c96fe904610ff6543c0",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3175.yml",
+      "sha256": "40f599155b95d4a41ed4e20f5e6c5e7c7f9dbce35a3ff8ef912edbbdada04cc5",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3178.yml",
+      "sha256": "120ca8f171de7cb454adc439ce6f34e3c95fa9edb4fc5b816d404a9e38e1ec80",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3179.yml",
+      "sha256": "c5779bd20471b91e20e540ef595789fea53d8b94e0db910efc66a4381f8b2c5a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3180.yml",
+      "sha256": "d3290dfaccd74dddc5af7ee05376fe1eb2a07572d42ae06d1ab895f9a5e7d16b",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3181.yml",
+      "sha256": "4ee2c8af626d2a086c055cce2686977a2721174404f2cab2bfc9f8ad2f983f77",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3182.yml",
+      "sha256": "4df8894ea110c3b77996e7d57ea39230a12599a12c608d6b634c02f4ec912b44",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-private-upgrade3185.yml",
+      "sha256": "49990c655d1b0e2c86085778d862a9ca5d0c323ade49e09e5152a9a7351b89bc",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-profile-choice.yml",
+      "sha256": "e62ca7adfdc455d3047c238249ac80b9bb07361ff0624dedf006eb5145d6c28e",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-projection-offline.yml",
+      "sha256": "c8b32177316ffeb60d054ae7baf0433fd493f138e0301aa7a4ae36c8f6406d69",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-projection-swap.yml",
+      "sha256": "af1a58dfd7a1f6f39f6f0d3802bb73986c739111bf739c25af9af6345f31c4dd",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-published-readback3186.yml",
+      "sha256": "ad441c10818c7d873cd1bed9de96a5afd397de4126d294039c72bd430df18693",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-queue-reader-lanes.yml",
+      "sha256": "042f5148c96edd58684523e7174ef8ec92a79c5f38ee9075d4cbf08de008313e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-queue-recovery.yml",
+      "sha256": "736b7ff0e740b7da4c028aa92b85a67ffa191987ebbce53aeb8069d860c4f280",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-queue-timing.yml",
+      "sha256": "364f6431ac322aa0341286e5da6da3efcb1f7dc482b74c292c7924c98de06c52",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-reader-cell.yml",
+      "sha256": "65875851789276a85b90ef2f93638c6ae37949b2cb7388402f9bfedc3662ad1d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-real-context-localization.yml",
+      "sha256": "5f38e1597405294209639186c21288ee0d497ff1f37d8d56d23df094da386482",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-real-context-readback.yml",
+      "sha256": "b7d25e546ed0c3db44d4d0269dcf96456258b4f63f8f01b69b6ce0be04d18cf9",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-real-context-remaining.yml",
+      "sha256": "5afe4dcc964db88dca2cbc691fde954f19b25858e28d8401b423bf4fb01bb6d4",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-corpus-freeze.yml",
+      "sha256": "8bfacc7cc3042bf5f9025b9991e3d08e0b9040c23c889243f81d271abc3fbbb6",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-input-efficiency.yml",
+      "sha256": "fac43b37bf31486c45d2e95a86000ca11e6ea29effbaddaaf86d0303f287aeef",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-large-source.yml",
+      "sha256": "6c517cde7db33a569f4eb394baea0ecb12061950afde6cf48f142037556a2e3d",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-link-intake.yml",
+      "sha256": "ab3ecef30747b39a8543e5013344ac3e7b26d286acb53088d9f4afdab5dbbf33",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-long-queue.yml",
+      "sha256": "52063a5694a4da3e4fcf28f179b5b51f6efe3c4905a01143be65728ac96f6c81",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-media-containers.yml",
+      "sha256": "82a2289153d4fd5082088888a20140a6548c19a8d93b6b57684761fe60cf69cb",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-output-focused.yml",
+      "sha256": "d0e40c090486e95103bd4f153b8ef5fa8b3221f430aefb690e185701687a3558",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-quality.yml",
+      "sha256": "c3b9d90075a94619c75471e7b995f09822aeeebe6f847f179ef02ac0d680e10f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-selected-cursor.yml",
+      "sha256": "d880718e7b82f085ef3962ca58b988b526318de8884cb067af1d353b9ae0f46c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-source-compatibility.yml",
+      "sha256": "26afc28cbe14607b2f0d6816a68174d83732aa5ef1bf4b9736f7f367bfb9dd5c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-streamed-queue.yml",
+      "sha256": "84ac696e899bc20b10e067d8db407ba0288449c2ab8c8a9081a057a391e42c3a",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-streaming-inference.yml",
+      "sha256": "0b91a845a8a77eed79e6cd21552b9a34ae4fbcb4d25779b74b00d4e5a185d977",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-streaming-plan.yml",
+      "sha256": "0a903cbbf349969d3fe13273067fc125f587c06bab3a81eb56de3c1035203894",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-streaming-progress.yml",
+      "sha256": "8fedb0b211979693a5c70eb94f5a6ea4cf02a74bcb5c431ff7be82cabe28b69e",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-wav-cancel.yml",
+      "sha256": "1b5d2bb777cc4d38dc529b563c0be134e7337ea8b7cf7ddfaadfeefb8ca10f04",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-wav-readback.yml",
+      "sha256": "b8d7ec995550ab7362c8d0aae6eb6cf4d87168e089fbbacfb0ff8e10213c25ba",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-wav-ui.yml",
+      "sha256": "4feafc038141623a7cb0c719fef663d791f4739986f3a4a430f7daf2a0a3ed89",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-recognition-writer-stop-clock.yml",
+      "sha256": "88934a2075efc9756697d01f362892884236202f509362a6b326d350c6ac1bbc",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-reference-repeat.yml",
+      "sha256": "319874500f359a8b5e8c6b96268e9f6203c3e87159eb26dbd1b24fe60a4d0316",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-release-readiness.yml",
+      "sha256": "1e584ca0f445ada1b95bd7f17ef84793f1eb6a27da56ec3b5f068cfb24c37630",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-restore-batch.yml",
+      "sha256": "2f1d9ba9776afdb944688179a4817bf3c6bdeb4a3f971dc41a68e07c2c49f9b2",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "sha256": "e50cfe9fe39d912f053ee98aca276f27e0cf3901b050eba39984c79a0f60cd55",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-deployment.yml",
+      "sha256": "452ce1f98c5740c67904649de8bb8336c65f7af5d7960ce3c54606bd823a6c4c",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-full.yml",
+      "sha256": "c0b82fb74e2b7f750069082e5e591f3979346f058d1ba5e604582305b28775be",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-owner-abandon.yml",
+      "sha256": "8007917102ca5658e2f93fa75012acee7744ea7c0cc4ad0b70696fe5f64984e0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-owner-dirty.yml",
+      "sha256": "826430f4e76fe12ce0d9be8e5520bcd96e65e4001c5faa0697d92e823a1d17eb",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-owner-handoff.yml",
+      "sha256": "4a405a79be6303ac2fcad60d99c2267649d046aded5a1f6104af42691dbcb10d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-owner-return.yml",
+      "sha256": "b2202de739cac1e805adfaad9d90e4493df4a99b25a467539f192ee9d9b5c5fc",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup-download.yml",
+      "sha256": "7a10b3a95db5b5008854532da3435c45ce47a966b8134aa635bc58048bc6efe6",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup-resume.yml",
+      "sha256": "642707637e1c5264b49338674f6a813db73e50aa5970668fe2ade65d1f0b49a2",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-setup.yml",
+      "sha256": "6774073cfd10b811773f4597a73d9c2ed469719eb4d47853812b8f2278130290",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust-update-channel.yml",
+      "sha256": "3caba90716a6036b6f9e333d22c0bc2bfdef90bcc0574da1729cc4f0ef5c1c7b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "sha256": "8b8746d53939cccbc516ebd1116008a66988fdaf0078aa18ecd6abd90b72b62d",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "sha256": "a2bdc26f040a47eaa6e632ad9422dd25491caeb14b16f6672f5e2f90374ead9f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-shortcut-frames.yml",
+      "sha256": "f0f4a41ad4166c6b93058e01bb1fd2aa5329e4074fa461de3ad2bbdd3d149661",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-skill-replay.yml",
+      "sha256": "80dd8aca1d505b2632115a407dc999a15f75f7094a9f639847d6ba56eddd264b",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-skill-window.yml",
+      "sha256": "66b070ec181a27706f8c190281fd1f84731a237af2d10782b23daecc6a000cac",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-sound-history-frames.yml",
+      "sha256": "743cf95027983bdbf1ee0d5c9b23e7456189c70f3d605e4b0f0b30d77c413f00",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-stable-membership-validation.yml",
+      "sha256": "c509c179cc37b22af08defd65faeca32b07a48be8aab0f7b588af8165aeb784b",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-stop-probe.yml",
+      "sha256": "460530680c522800e310351e062db351c8922c436b02e1eed259014ca49898e3",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-storage-handle-scan.yml",
+      "sha256": "e884d66799c6221f5d04c2360dc0eed424f7cd2e9af90b8e8263b077aad67392",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-storage-review.yml",
+      "sha256": "c98b1ebc38b721f2e4b0f7ee8ab3ceabed70ef3ddae194b798ac805256d615dd",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-studio-3187-review.yml",
+      "sha256": "6a5a840d2af67990bf871478e907ba0b9de32b6f5641a0169fd3aca7c904b39f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-studio-accessibility-focused.yml",
+      "sha256": "ca8dcfe71f386732e6bed15083ef8c18929137bed63ff768577924d4280bc8b7",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-supplemental3180.yml",
+      "sha256": "19768174a7948dbfaf14c671f98bbb769b872a70b2b725d9873f496486ad6605",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-authority-strict.yml",
+      "sha256": "6a551731c5cd3431af52c43a2d492bdaa37ff9f197e71b5053dad93785c20ad7",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-child-isolation.yml",
+      "sha256": "5c81f813453e38a8cbdd2f53a6f0ef9c802cdd69a495e4f4dad811c3513924d7",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-htrace.yml",
+      "sha256": "8aeabb0466c1d7c06d9fcd19da4802a65e1389d90fdf542367d51b08d8b08a90",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-idle.yml",
+      "sha256": "dd461aeca6e62fa23b070b3deeea0c865edd161a570dd61d38a0c424639a8b62",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-module-identity.yml",
+      "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-t34-owned-image.yml",
+      "sha256": "a2c597103807ed2ffb82a9a82da666923790aed48a94cc6738b168a44440ae59",
+      "branch_match": true,
+      "changed_paths_match": true,
+      "selected": true
+    },
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "sha256": "79d3b32830354777e15be4110613d384161be6a199edc0220aaa15f6f87a584f",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-text-scale-retained-reader.yml",
+      "sha256": "0ba1e58397239b11bb123026408e05b987dccec50493af4885bbdeca520a8ba4",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-transfer-frames.yml",
+      "sha256": "3b3d22cd5876305c6a8381cc25e60f4cb10bb271c8ac099aa40b1e4d09b66434",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-transkun-study.yml",
+      "sha256": "51e7b1b859553a56fe59dc35488f38989e5d3e67eb978d2e67ab4f6cc0618fd3",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-uia-generation-current.yml",
+      "sha256": "53f798ff85d892175a5704fe371f28fa31ceb546bdc6f79b26a38c7cce6c06d7",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-update-settings-focused.yml",
+      "sha256": "6e11d13b17bfcf21213f598cd72f89c00359397a3cf87e6c196820cb70b34848",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-versions-proof.yml",
+      "sha256": "77dac381a065a0f4eccb1620ada3741853e7eabf5285bc079d7adf8d335bfa3f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-vocal-preview-running-ticket.yml",
+      "sha256": "efcbd82f5418880dcf1bfd4a85a99bda5f173b61562955a32e1f27d65d95abf9",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-vocal-preview-start-ticket.yml",
+      "sha256": "b3c4597bfc5c5ae787ce052a1fec9de360dacf503341462927b3a88160af2ed2",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows31710.yml",
+      "sha256": "8b2da9d0b87e541ce611c859ed51340e58b6cead7141ccd74dcebf24642e67cb",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3173.yml",
+      "sha256": "7d83301fe4a565cd299ba230f2d5f57e5bec6f78a66b454addc698b96f93d22c",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3174.yml",
+      "sha256": "b4788cfb65717bbfa452ed28e2dc39f859b4bdfb144d5493bfff0591a39bca14",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3176.yml",
+      "sha256": "ff1d955778fd8230435fc7e4cb5f400533083f5a5394005e711edab1dcd866ad",
+      "branch_match": false,
+      "changed_paths_match": true,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3177.yml",
+      "sha256": "871987cc801879f0421c9d106de75c2a6cce1aa4bb8489fc0f6477fa574d034f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3178.yml",
+      "sha256": "6f7ea3a1b0a223b34a3cc749386e80d22387ab7aad33533479fb5d845269615a",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3179.yml",
+      "sha256": "2fbff53ecd51bff3e83a0f08601973e70bedcbd0cbaa53714394c988bc6b247f",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3180.yml",
+      "sha256": "32310883cf607b52abbeda647fb3fd0ac0a156f38c8ffd201aff763cc36ad743",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3181.yml",
+      "sha256": "9701081727bfe6233ef5a5395ba0223c86cf561a603b284c9e1d6f0afb22aa46",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3182.yml",
+      "sha256": "53fac2d002e948a920901d99ca7a1086ea4e224b986fed294c63bc38584d7d40",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3183.yml",
+      "sha256": "e5934ef86583a641d80de54f270937114dffe9ae2a2180a0acb0940ecb48d2ec",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3184.yml",
+      "sha256": "aa529f9cb168fae2befa6e93236cc9bbd8de5323cac1d2e9b27358ae75d7b0c0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3185.yml",
+      "sha256": "a1ccaafaf401120e5dd54ac4b50149fc59ded2b1447d74d9f2e3c4ecc9a616f0",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3186.yml",
+      "sha256": "79527db94132c81326bccb8ca64a5efaf05eb8974dba24d36a7875e4c057703c",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    },
+    {
+      "path": ".github/workflows/pianino-windows3187.yml",
+      "sha256": "b22238a1cb60ad91e2f493adf9180acabcdc338748f1da79d563e26f15b4501b",
+      "branch_match": false,
+      "changed_paths_match": false,
+      "selected": false
+    }
+  ],
+  "branch_pattern_scope": "literal plus * and **; selected patterns contain no other glob metacharacters"
+}

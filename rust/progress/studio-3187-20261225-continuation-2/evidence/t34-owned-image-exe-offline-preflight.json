@@ -1,0 +1,105 @@
+{
+  "schema": "pianino.t34-owned-image.pinned-exe-offline-independent.v1",
+  "proof_input": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "raw_run": 51781360089,
+  "retained_exe": {
+    "bytes": 12610048,
+    "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+    "pdb_provided_in_archive": false
+  },
+  "actual_terminal_module_path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+  "actual_terminal_module_base": 140698980188160,
+  "pe_header_offset": 256,
+  "optional_header_offset": 280,
+  "imagebase_field_rva": 304,
+  "imagebase_field_bytes": 8,
+  "disk_preferred_imagebase": 5368709120,
+  "disk_metadata": {
+    "pe": {
+      "machine": 34404,
+      "size_of_image": 12619776,
+      "size_of_headers": 1024,
+      "timestamp": 1675128294,
+      "checksum": 0
+    },
+    "debug_directory": {
+      "rva": 10862368,
+      "bytes": 112,
+      "entries": 4
+    },
+    "codeview": {
+      "status": "rsds",
+      "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+      "age": 1,
+      "pdb_name": "pianino_neon.pdb",
+      "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836,
+      "bytes": 41
+    },
+    "metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+    "metadata_bytes": 481
+  },
+  "captured_mapped_metadata": {
+    "pe": {
+      "machine": 34404,
+      "size_of_image": 12619776,
+      "size_of_headers": 1024,
+      "timestamp": 1675128294,
+      "checksum": 0
+    },
+    "debug_directory": {
+      "rva": 10862368,
+      "bytes": 112,
+      "entries": 4
+    },
+    "codeview": {
+      "status": "rsds",
+      "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+      "age": 1,
+      "pdb_name": "pianino_neon.pdb",
+      "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836,
+      "bytes": 41
+    },
+    "metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+    "metadata_bytes": 481
+  },
+  "comparison_metadata": {
+    "pe": {
+      "machine": 34404,
+      "size_of_image": 12619776,
+      "size_of_headers": 1024,
+      "timestamp": 1675128294,
+      "checksum": 0
+    },
+    "debug_directory": {
+      "rva": 10862368,
+      "bytes": 112,
+      "entries": 4
+    },
+    "codeview": {
+      "status": "rsds",
+      "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+      "age": 1,
+      "pdb_name": "pianino_neon.pdb",
+      "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836,
+      "bytes": 41
+    },
+    "metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+    "metadata_bytes": 481
+  },
+  "only_comparison_adapter_changes_field": true,
+  "disk_file_modified": false,
+  "binaries_executed": false,
+  "direct_memory_field_bytes_retained_in_old_capture": false,
+  "fresh_direct_memory_read_required": true,
+  "loader_rewrite_causality_proven": false,
+  "full_mapped_image_byte_equality": false,
+  "native_identity_enforcement_proven": false,
+  "sources": [
+    "https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#optional-header-windows-specific-fields-image-only",
+    "https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-readprocessmemory"
+  ],
+  "scope": "Offline typed interpretation of one PE32+ field for the exact provided EXE and this capture only; comparison SHA equality is not a replacement for the planned fresh bounded memory observation."
+}

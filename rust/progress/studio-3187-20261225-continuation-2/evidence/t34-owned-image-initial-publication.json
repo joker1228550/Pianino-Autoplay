@@ -1,0 +1,27 @@
+{
+  "schema": "pianino.t34-owned-image.publication.v1",
+  "date": "2026-12-25",
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "tree": "893a225bd34cf772c1515cd70266403408ca6448",
+  "parent": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "branch": "verification/t34-owned-image-d780-20261225",
+  "run_id": 51779996397,
+  "source_freeze": {
+    "bytes": 20730,
+    "sha256": "944db8f2b7455194d8e2ffbf6605253f8ea5ec623fef12aa337aac350496862a"
+  },
+  "independent_review": {
+    "bytes": 7631,
+    "sha256": "cb4539e1e3ceb587377b200e96fda9e7263f874a79b89909b82155830f070644",
+    "verdict": "READY"
+  },
+  "git_api_created_blobs_verified": 8,
+  "fetched_source_files_verified": 40,
+  "legacy_baseline_files_verified": 340,
+  "legacy_baseline_sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+  "worktree_clean": true,
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "production_modified": false,
+  "actual_native_result_pending": true,
+  "full_T34_accepted": false
+}

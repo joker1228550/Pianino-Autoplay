@@ -1,0 +1,92 @@
+{
+  "schema": "pianino.t34-expected-identity-source-freeze.v1",
+  "parent": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+  "tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+  "source_files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "6eb7718670422f3d9b928bb0639ce47331d9d5fd",
+      "bytes": 7489,
+      "sha256": "79d3b32830354777e15be4110613d384161be6a199edc0220aaa15f6f87a584f"
+    },
+    {
+      "path": "rust/progress/t34_symbols/abi_native_sdk.c",
+      "git_blob": "c154d6cb4cd948030f750ac5a48a97bf81640ec8",
+      "bytes": 10501,
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "ecd270a226459d16fb4116561922f0d57274fcfb",
+      "bytes": 4539,
+      "sha256": "aef2ed04e49aa680879136f702271ea940155065291cd6c6b331f352cd32623f"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "e580b0e7655b8fc25398efc3b95e3e262a505ed8",
+      "bytes": 37358,
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "cdbeaca2ec5a4c65608b0422b8c6609bb16ee2da",
+      "bytes": 47614,
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "d2de7c0a92015aab0dbdcc2de41280cf57223cac",
+      "bytes": 51686,
+      "sha256": "fc51c458796428bcc814707c428029f9e252ea079a6c4b8b52f1098c974f8876"
+    }
+  ],
+  "source_invariants": {
+    "bytes": 2680,
+    "sha256": "590814304b32c9ad12d82b2cb865a88f6af9ac26a32dcb48193046ccbf77f0cf"
+  },
+  "patch": {
+    "bytes": 81407,
+    "sha256": "3931e4d53a9a4fb267825667e39a265d8081deb3b6493e61f8443a660ac6c1c7"
+  },
+  "local_controls": {
+    "passed": 54,
+    "failed": 0,
+    "ignored": 0,
+    "log": {
+      "bytes": 8000,
+      "sha256": "ce67b8d3d352a159160e401a6b06a4b7c166b977f8e5f423b4649667e6e71d8c"
+    }
+  },
+  "python_syntax": true,
+  "workflow_syntax": true,
+  "git_diff_check": true,
+  "baseline": {
+    "run_id": 51773774092,
+    "artifact_id": 17843023742,
+    "artifact_sha256": "ceca7d8186b052b23bff5de67730e17169999e3ff6fd90a5d803e499ce15b482"
+  },
+  "scope": {
+    "diagnostic_harness_only": true,
+    "capture_product_unchanged": true,
+    "capture_pins_unchanged": true,
+    "null_data_runtime_ast_unchanged": true,
+    "accept_module_ast_unchanged": true,
+    "accept_symbol_ast_unchanged": true,
+    "negative_trials_native_only": true,
+    "negative_trials_pc_lookup": false,
+    "unexpected_negative_acceptance_blocks_pc_lookup": true,
+    "sdk_probe_values": 120,
+    "sdk_layout_and_constant_values": 119,
+    "sdk_emitter_terminator_values": 1,
+    "sdk_probe_actual_windows_executed_locally": false,
+    "public_pdb_lookup_executed_locally": false,
+    "app_or_uia_helper_executed": false,
+    "strict_T34_accepted": false
+  },
+  "publication_performed": false,
+  "supersedes_unpublished_tree": "16e79770341e98811541e27e643272a43684cdbe",
+  "batch_serialization": {
+    "bytes": 360,
+    "sha256": "3b975b4c5cb636c6b3ef956bacb0df1eedaad14d4a11b08830757ab99add1d7f"
+  }
+}

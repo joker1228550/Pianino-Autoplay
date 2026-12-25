@@ -1,0 +1,529 @@
+{
+  "schema": "pianino.t34-symbol-c-ctypes-layout-review.v1",
+  "source_commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+  "resolve_sha256": "5f25d58d2bc27b29ce61b60ab3345ea4d30e1dd52fd018146f5a3b6957c37338",
+  "primary_header": {
+    "repository": "microsoft/win32metadata",
+    "path": "generation/WinSDK/RecompiledIdlHeaders/um/DbgHelp.h",
+    "url": "https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/DbgHelp.h",
+    "git_blob": "1f23f54ff0ea6cb555149e926ba715425c06734f",
+    "encoding": "utf-8",
+    "scope": "Layout model compiled on Linux with fixed-width Windows primitives; actual Windows SDK emitter is provided but not executed here. No DbgHelp API or PDB lookup."
+  },
+  "native_Windows_SDK_compile_performed": false,
+  "C_model_compile": {
+    "exit_code": 0,
+    "compiler": "cc (Debian 14.2.0-19) 14.2.0",
+    "source_sha256": "f9d6aaa4d45a0607678e4176bf49a57b1fb6c9178715d56a34b2c3c8a5d92eff",
+    "model_output_sha256": "fce71f4aa23b40031e4f9e6f69cc4b85f98c9da985fe273a60b6623b84991cfb"
+  },
+  "matched_checks": 97,
+  "checks": [
+    {
+      "key": "IMAGEHLP_MODULEW64.sizeof",
+      "C_model": 3264,
+      "ctypes": 3264
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SizeOfStruct.offset",
+      "C_model": 0,
+      "ctypes": 0
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SizeOfStruct.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.BaseOfImage.offset",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.BaseOfImage.sizeof",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ImageSize.offset",
+      "C_model": 16,
+      "ctypes": 16
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ImageSize.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SymType.offset",
+      "C_model": 32,
+      "ctypes": 32
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SymType.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ModuleName.offset",
+      "C_model": 36,
+      "ctypes": 36
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ModuleName.sizeof",
+      "C_model": 64,
+      "ctypes": 64
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ImageName.offset",
+      "C_model": 100,
+      "ctypes": 100
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.ImageName.sizeof",
+      "C_model": 512,
+      "ctypes": 512
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LoadedImageName.offset",
+      "C_model": 612,
+      "ctypes": 612
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LoadedImageName.sizeof",
+      "C_model": 512,
+      "ctypes": 512
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LoadedPdbName.offset",
+      "C_model": 1124,
+      "ctypes": 1124
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LoadedPdbName.sizeof",
+      "C_model": 512,
+      "ctypes": 512
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.CVSig.offset",
+      "C_model": 1636,
+      "ctypes": 1636
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.CVSig.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.CVData.offset",
+      "C_model": 1640,
+      "ctypes": 1640
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.CVData.sizeof",
+      "C_model": 1560,
+      "ctypes": 1560
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbSig.offset",
+      "C_model": 3200,
+      "ctypes": 3200
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbSig.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbSig70.offset",
+      "C_model": 3204,
+      "ctypes": 3204
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbSig70.sizeof",
+      "C_model": 16,
+      "ctypes": 16
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbAge.offset",
+      "C_model": 3220,
+      "ctypes": 3220
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbAge.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbUnmatched.offset",
+      "C_model": 3224,
+      "ctypes": 3224
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.PdbUnmatched.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.DbgUnmatched.offset",
+      "C_model": 3228,
+      "ctypes": 3228
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.DbgUnmatched.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LineNumbers.offset",
+      "C_model": 3232,
+      "ctypes": 3232
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.LineNumbers.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.GlobalSymbols.offset",
+      "C_model": 3236,
+      "ctypes": 3236
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.GlobalSymbols.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.TypeInfo.offset",
+      "C_model": 3240,
+      "ctypes": 3240
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.TypeInfo.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SourceIndexed.offset",
+      "C_model": 3244,
+      "ctypes": 3244
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.SourceIndexed.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.Publics.offset",
+      "C_model": 3248,
+      "ctypes": 3248
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.Publics.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.MachineType.offset",
+      "C_model": 3252,
+      "ctypes": 3252
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.MachineType.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.Reserved.offset",
+      "C_model": 3256,
+      "ctypes": 3256
+    },
+    {
+      "key": "IMAGEHLP_MODULEW64.Reserved.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.sizeof",
+      "C_model": 1608,
+      "ctypes": 1608
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.sizeofstruct.offset",
+      "C_model": 0,
+      "ctypes": 0
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.sizeofstruct.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.file.offset",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.file.sizeof",
+      "C_model": 522,
+      "ctypes": 522
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.stripped.offset",
+      "C_model": 528,
+      "ctypes": 528
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.stripped.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.timestamp.offset",
+      "C_model": 532,
+      "ctypes": 532
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.timestamp.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.size.offset",
+      "C_model": 536,
+      "ctypes": 536
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.size.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.dbgfile.offset",
+      "C_model": 540,
+      "ctypes": 540
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.dbgfile.sizeof",
+      "C_model": 522,
+      "ctypes": 522
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.pdbfile.offset",
+      "C_model": 1062,
+      "ctypes": 1062
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.pdbfile.sizeof",
+      "C_model": 522,
+      "ctypes": 522
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.guid.offset",
+      "C_model": 1584,
+      "ctypes": 1584
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.guid.sizeof",
+      "C_model": 16,
+      "ctypes": 16
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.sig.offset",
+      "C_model": 1600,
+      "ctypes": 1600
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.sig.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.age.offset",
+      "C_model": 1604,
+      "ctypes": 1604
+    },
+    {
+      "key": "SYMSRV_INDEX_INFOW.age.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.sizeof",
+      "C_model": 88,
+      "ctypes": 88
+    },
+    {
+      "key": "SYMBOL_INFOW.SizeOfStruct.offset",
+      "C_model": 0,
+      "ctypes": 0
+    },
+    {
+      "key": "SYMBOL_INFOW.SizeOfStruct.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.TypeIndex.offset",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.TypeIndex.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Reserved.offset",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "SYMBOL_INFOW.Reserved.sizeof",
+      "C_model": 16,
+      "ctypes": 16
+    },
+    {
+      "key": "SYMBOL_INFOW.Index.offset",
+      "C_model": 24,
+      "ctypes": 24
+    },
+    {
+      "key": "SYMBOL_INFOW.Index.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Size.offset",
+      "C_model": 28,
+      "ctypes": 28
+    },
+    {
+      "key": "SYMBOL_INFOW.Size.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.ModBase.offset",
+      "C_model": 32,
+      "ctypes": 32
+    },
+    {
+      "key": "SYMBOL_INFOW.ModBase.sizeof",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "SYMBOL_INFOW.Flags.offset",
+      "C_model": 40,
+      "ctypes": 40
+    },
+    {
+      "key": "SYMBOL_INFOW.Flags.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Value.offset",
+      "C_model": 48,
+      "ctypes": 48
+    },
+    {
+      "key": "SYMBOL_INFOW.Value.sizeof",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "SYMBOL_INFOW.Address.offset",
+      "C_model": 56,
+      "ctypes": 56
+    },
+    {
+      "key": "SYMBOL_INFOW.Address.sizeof",
+      "C_model": 8,
+      "ctypes": 8
+    },
+    {
+      "key": "SYMBOL_INFOW.Register.offset",
+      "C_model": 64,
+      "ctypes": 64
+    },
+    {
+      "key": "SYMBOL_INFOW.Register.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Scope.offset",
+      "C_model": 68,
+      "ctypes": 68
+    },
+    {
+      "key": "SYMBOL_INFOW.Scope.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Tag.offset",
+      "C_model": 72,
+      "ctypes": 72
+    },
+    {
+      "key": "SYMBOL_INFOW.Tag.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.NameLen.offset",
+      "C_model": 76,
+      "ctypes": 76
+    },
+    {
+      "key": "SYMBOL_INFOW.NameLen.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.MaxNameLen.offset",
+      "C_model": 80,
+      "ctypes": 80
+    },
+    {
+      "key": "SYMBOL_INFOW.MaxNameLen.sizeof",
+      "C_model": 4,
+      "ctypes": 4
+    },
+    {
+      "key": "SYMBOL_INFOW.Name.offset",
+      "C_model": 84,
+      "ctypes": 84
+    },
+    {
+      "key": "SYMBOL_INFOW.Name.sizeof",
+      "C_model": 2,
+      "ctypes": 2
+    }
+  ],
+  "expected_key_offsets": {
+    "IMAGEHLP_MODULEW64.sizeof": 3264,
+    "IMAGEHLP_MODULEW64.PdbSig70.offset": 3204,
+    "IMAGEHLP_MODULEW64.PdbAge.offset": 3220,
+    "IMAGEHLP_MODULEW64.PdbUnmatched.offset": 3224,
+    "IMAGEHLP_MODULEW64.DbgUnmatched.offset": 3228,
+    "IMAGEHLP_MODULEW64.CVData.sizeof": 1560,
+    "SYMSRV_INDEX_INFOW.sizeof": 1608,
+    "SYMSRV_INDEX_INFOW.guid.offset": 1584,
+    "SYMSRV_INDEX_INFOW.age.offset": 1604,
+    "SYMBOL_INFOW.sizeof": 88,
+    "SYMBOL_INFOW.Name.offset": 84,
+    "MODLOAD_DATA.sizeof": 24,
+    "MODLOAD_PDBGUID_PDBAGE.sizeof": 20
+  },
+  "native_emitter": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-symbol-51772220958/api-review/abi_native_sdk.c",
+    "sha256": "0ded7728747a90594cb5945828dd9c6270bf104b603ca882481494a7bf3bde93",
+    "executes_DbgHelp_or_PDB_queries": false
+  },
+  "scope": "Independent C layout arithmetic from the primary SDK header with Windows fixed-width primitives and pack8 agrees with97 frozen ctypes size/field offsets. This is not a native MSVC/installed SDK observation and does not explain either unmatched flag."
+}

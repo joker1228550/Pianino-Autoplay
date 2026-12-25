@@ -1,0 +1,331 @@
+{
+  "schema": "pianino.t34-application-provider-ownership-audit.v1",
+  "date": "2026-12-25",
+  "status": "no_new_safe_product_fix_identified",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "current_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "product_exe_sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+  "reviewed_sources": [
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 84554,
+      "sha256": "9a388bb3a558703728556161356d1ead56202a1a3fe00f9d0d983f996010f825",
+      "unchanged_product_to_current": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility.rs",
+      "bytes": 40605,
+      "sha256": "1da93e4a212df78fa935aa2c5d819cdd51dd7f602d385ac777f9765bea406cb6",
+      "unchanged_product_to_current": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/provider.rs",
+      "bytes": 45015,
+      "sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e",
+      "unchanged_product_to_current": true
+    },
+    {
+      "path": "rust/crates/neon/src/win/diagnostic_export.rs",
+      "bytes": 46611,
+      "sha256": "659e715abbf3f554da583de6fc82ad71385fd41d5aa46b4629d9921654321395",
+      "unchanged_product_to_current": true
+    }
+  ],
+  "verified_raw_archives": {
+    "t34-idle-51758806970": {
+      "file": "raw.zip",
+      "bytes": 31262228,
+      "sha256": "ee44e06b1518c95a626ca6c458ea78d46db5ccaee9ef7860e94d4422ce6bdb05"
+    },
+    "t34-stage-51755793783": {
+      "file": "raw.zip",
+      "bytes": 31398868,
+      "sha256": "c35113e7e2774d4f7c5989d9fe381c36cb7a89db874076924f1fee73c8c4acc2"
+    }
+  },
+  "observed_arms": [
+    {
+      "folder": "t34-idle-51758806970",
+      "arm": "reuse",
+      "arm_file": "capture/reuse/diagnostic-export/htrace-arm.json",
+      "arm_sha256": "8e7f42cf2672a696b816bfdcfc85b769350aaaaf6a4015a37464395b74182c20",
+      "sample_count": 50,
+      "all_sampled_provider_accounts_balance": true,
+      "all_sampled_dialogs_destroyed_and_owners_enabled": true,
+      "selected_samples": [
+        {
+          "cycle": 6,
+          "handles": 264,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 214,
+            "dropped": 201,
+            "disconnected": 201,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 26,
+          "handles": 265,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 874,
+            "dropped": 861,
+            "disconnected": 861,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 32,
+          "handles": 266,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 1072,
+            "dropped": 1059,
+            "disconnected": 1059,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 50,
+          "handles": 266,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      ]
+    },
+    {
+      "folder": "t34-stage-51755793783",
+      "arm": "reuse",
+      "arm_file": "capture/reuse/diagnostic-export/htrace-arm.json",
+      "arm_sha256": "4fdbf2c16a5d216b8d7f3dcbf587099826fe501a2e5a061dfcabbdb6fca82893",
+      "sample_count": 50,
+      "all_sampled_provider_accounts_balance": true,
+      "all_sampled_dialogs_destroyed_and_owners_enabled": true,
+      "selected_samples": [
+        {
+          "cycle": 6,
+          "handles": 258,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 214,
+            "dropped": 201,
+            "disconnected": 201,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 26,
+          "handles": 258,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 874,
+            "dropped": 861,
+            "disconnected": 861,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 32,
+          "handles": 265,
+          "gdi": 47,
+          "user_objects": 15,
+          "providers": {
+            "created": 1072,
+            "dropped": 1059,
+            "disconnected": 1059,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 50,
+          "handles": 267,
+          "gdi": 47,
+          "user_objects": 15,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      ]
+    },
+    {
+      "folder": "t34-stage-51755793783",
+      "arm": "replace",
+      "arm_file": "capture/replace/diagnostic-export/htrace-arm.json",
+      "arm_sha256": "4814ffe161445fb9037bcf705ab8c920b7d4f7a0d14651be9b5d95fbf5326db1",
+      "sample_count": 50,
+      "all_sampled_provider_accounts_balance": true,
+      "all_sampled_dialogs_destroyed_and_owners_enabled": true,
+      "selected_samples": [
+        {
+          "cycle": 6,
+          "handles": 265,
+          "gdi": 47,
+          "user_objects": 14,
+          "providers": {
+            "created": 214,
+            "dropped": 201,
+            "disconnected": 201,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 26,
+          "handles": 277,
+          "gdi": 47,
+          "user_objects": 15,
+          "providers": {
+            "created": 874,
+            "dropped": 861,
+            "disconnected": 861,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 32,
+          "handles": 277,
+          "gdi": 47,
+          "user_objects": 15,
+          "providers": {
+            "created": 1072,
+            "dropped": 1059,
+            "disconnected": 1059,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        {
+          "cycle": 50,
+          "handles": 277,
+          "gdi": 47,
+          "user_objects": 15,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      ]
+    }
+  ],
+  "samples_total": 150,
+  "event_stack_observation": {
+    "phase": "settled_50",
+    "raw_frame": "09-settled_50.raw",
+    "raw_frame_sha256": "cba19f97deb2f925e4682b05b6a4ba12daac6f875af29dd866153bc988d66f00",
+    "outstanding_current_event_records": 3,
+    "visible_depth": 14,
+    "visible_frames": [
+      "ntdll!NtCreateEvent+0x0000000000000014",
+      "KERNELBASE!CreateEventW+0x0000000000000092",
+      "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+      "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+      "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+      "combase!PropVariantCopy+0x0000000000001d20",
+      "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+      "RPCRT4!NdrClientCall3+0x0000000000001939",
+      "RPCRT4!NdrClientCall3+0x00000000000000f0",
+      "OneCoreCommonProxyStub+0x00000000000048c2",
+      "UIAutomationCore+0x000000000002d34f",
+      "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+      "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+      "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60"
+    ],
+    "all_three_visible_stacks_equal": true,
+    "visible_app_frame": false,
+    "export_labels_are_nearest_symbols_not_source_function_identity": true,
+    "no_app_frame_does_not_rule_out_indirect_application_influence": true,
+    "equal_handle_slots_do_not_establish_kernel_object_identity": true
+  },
+  "source_review": {
+    "registry_owner": "Runtime.objects holds one strong provider reference; invalid tickets move to retired; outer flush disconnects/releases outside SendMessage and borrowed App state",
+    "temporary_references": "Reviewed get_object/reference, event emission and selection SAFEARRAY paths release temporary references and clear event variants",
+    "provider_storage": "Object contains atomic reference state, immutable Ticket, interface tables and Arc<Bridge>; Bridge contains scalar HWND/thread, owned snapshot and diagnostics, with no explicit kernel Event handle field",
+    "dialog_cleanup": "WM_DESTROY kills timer and releases the native UIA window map; WM_NCDESTROY queues exact generation for outer drain; pending worker is cancelled/joined before Panel drop",
+    "apartment": "run owns browser::Apartment for the full application lifetime; attach separately checks STA type; shutdown occurs before that guard leaves",
+    "scope_limit": "Source review and sampled provider accounting are not a proof that every resource allocated inside UIAutomationCore/COM is released or benign"
+  },
+  "historical_client_tail_coverage": {
+    "independent_client_audit": {
+      "file": "t34-client-lifecycle-continuation-2-correction-v2.json",
+      "bytes": 18116,
+      "sha256": "570ced374edc7be82242d06260f3fbda8c9bc7befca9ca2af1a91b49372b0aaa"
+    },
+    "run": 51550944666,
+    "proof_commit": "308e33e9f193edbad09e43f88e94c8a92015239e",
+    "product_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+    "sample_offsets_ms": [
+      0,
+      250,
+      1000,
+      3000,
+      10000,
+      20000
+    ],
+    "distinct_product_not_a_matched_d780_arm": true,
+    "post_exit_quiescence_is_not_a_new_control": true,
+    "duplicate_tail_not_proposed": true
+  },
+  "blockers": [
+    "All 150 observed custom-provider accounts balance while kernel resource levels differ; those counters do not identify the owner of the outstanding COM/RPC Event objects.",
+    "The retained allocation stacks stop at visible COM/RPC/UIAutomationCore frames. Their depth and nearest-export labels cannot tie a persistent Event to a specific application call or justify closing it.",
+    "USER growth is not attributed by the kernel-handle htrace and must not be equated with the Event delta.",
+    "A concrete application-controlled lifetime defect or distinguishing allocation/owner attribution is still missing. Repeating idle, replacement, reuse, or client-exit tail without a new criterion would not supply that attribution."
+  ],
+  "production_changed": false,
+  "new_native_run_started": false,
+  "thresholds_or_baseline_changed": false,
+  "forced_gc_or_com_reset": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false
+}

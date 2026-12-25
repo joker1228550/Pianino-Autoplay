@@ -1,0 +1,92 @@
+{
+  "schema": "pianino.t23-delivery.source-freeze.v1",
+  "base": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "original_tree": "cc187a954f4becfdad69d9610ed5866de5e72e05",
+  "staged_tree": "335054add0e46200aabca3dec3f853a15c16f45e",
+  "intended_branch": "verification/retained-t23-delivery-20261225",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t23-retained-delivery.yml",
+      "mode": "100644",
+      "git_blob": "1071d16c52d4d31f1270f936dcf65cf5e5f7c776",
+      "bytes": 7109,
+      "sha256": "f4449f79678d32a0b41d867549f25317629a47bfed29fe5448c5bf8cd9304d35"
+    },
+    {
+      "path": "rust/progress/t23_delivery/input.json",
+      "mode": "100644",
+      "git_blob": "9d2227f72efb6dafd666eecdcd94c2625a1b25b1",
+      "bytes": 7982,
+      "sha256": "c771070c0e31ef32b3b558b3e3f88449a57d6694bc531217a8a9e4fab9b25aed"
+    },
+    {
+      "path": "rust/progress/t23_delivery/delivery.py",
+      "mode": "100644",
+      "git_blob": "039a4e882fc03e9ecc39189451b64bc89d092863",
+      "bytes": 14601,
+      "sha256": "bae6ba4b93f94c5931b1e2c8b53ef12867b41f6e6300f78bec02a2782304cb98"
+    },
+    {
+      "path": "rust/progress/t23_delivery/test_delivery.py",
+      "mode": "100644",
+      "git_blob": "5c55354140c999539f377f2ee0ceeb7d92ec9120",
+      "bytes": 7550,
+      "sha256": "cad6b97a73d9cc0948f467f74aa2b727426e6b8f5b2be42d009faccd3fca12e1"
+    },
+    {
+      "path": "rust/progress/t23_delivery/README.md",
+      "mode": "100644",
+      "git_blob": "63305bbcaa9a33cbcb56f0151317d0ba0c5d44f7",
+      "bytes": 2107,
+      "sha256": "dba2df0f44a32f2e4dc1158fdd650e082d2eb472de9352c862bae6014bc78a48"
+    }
+  ],
+  "new_source_files": 5,
+  "original_source_unchanged": true,
+  "original_source_closure_count": 457,
+  "local_controls": {
+    "unit_passed": 12,
+    "failed": 0,
+    "ignored": 0,
+    "final_controls": {
+      "bytes": 1903,
+      "sha256": "1a8e26aff82b0c02d52218706d29b4121ea55f796aced2b85dfc27894ab59ff6"
+    },
+    "actual_original_reader_binding_and_native_pass": true,
+    "actual_native_trials_already_retained": 13,
+    "actual_helper_passed": 59,
+    "actual_helper_ignored": 1,
+    "helper_ignored_name": "selector::tests::child",
+    "helper_parent_passed": true,
+    "core_readback": {
+      "bytes": 8043,
+      "sha256": "da3690d7dbec7372a1300724c7c0fc07a16cf73ccdc2cbb0c4d70a04a8994d2c"
+    },
+    "local_ad_hoc_print_typeerror_after_record_saved": true,
+    "artifact_crc_source_metadata_verified": true,
+    "ast_yaml_js_pass": true,
+    "git_diff_check": true,
+    "published_source_gate_pending": true
+  },
+  "workflow_selection": {
+    "branch": "verification/retained-t23-delivery-20261225",
+    "selected_workflows": [
+      ".github/workflows/pianino-t23-retained-delivery.yml"
+    ],
+    "no_pe_invocation": true
+  },
+  "patch": {
+    "bytes": 41156,
+    "sha256": "107ee67418e9078c68eada62e0fc81ff6d630bcef7a131b1ea625f99085da076"
+  },
+  "limits": {
+    "original_overall_failure_preserved": true,
+    "original_delivery_skipped": true,
+    "new_native_executions": 0,
+    "new_helper_executions": 0,
+    "new_native_trials": 0,
+    "publisher_key_used": false,
+    "production_accepted": false,
+    "full_tz_accepted": false
+  }
+}

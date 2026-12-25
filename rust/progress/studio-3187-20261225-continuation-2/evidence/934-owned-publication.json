@@ -1,0 +1,127 @@
+{
+  "schema": "pianino.owned-publication-retained-readback.v1",
+  "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "run_id": 51764298551,
+  "jobs": [
+    {
+      "id": 160026490716,
+      "name": "format",
+      "conclusion": "success"
+    },
+    {
+      "id": 160026643850,
+      "name": "core (windows-2022)",
+      "conclusion": "success",
+      "decoded_log_bytes": 136012,
+      "decoded_log_sha256": "8c79390e4b3e434ac07618dc51367f7c3c917ccb12156a2ed1a6c8d2f6275c6e"
+    },
+    {
+      "id": 160026643880,
+      "name": "core (ubuntu-24.04)",
+      "conclusion": "success",
+      "decoded_log_bytes": 98815,
+      "decoded_log_sha256": "fc83654fa2aec6fbba23a57bccc941dee3f79f1d29214b06d4f80bbcf09e3940"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17840485654,
+      "name": "owned-publication-ubuntu-24.04",
+      "archive_bytes": 3093,
+      "archive_sha256": "c7e1100e28930441d779be992ac46d4375316addf79e500632c497ff5727e47f",
+      "files": [
+        {
+          "path": "owned-measure.log",
+          "bytes": 13238,
+          "sha256": "cd872c055776d31fc02f84c480ec39e96b4755b4d74f1395db65f2a5d87649e4",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 846,
+          "component_measurement": {
+            "nodes": 10002,
+            "pairs": 10,
+            "reference_ns": 38543977,
+            "owned_ns": 10546870,
+            "exact": true
+          },
+          "required_control_lines": [
+            "PN_OWNED_PUBLICATION nodes=10002 pairs=10 reference_ns=38543977 owned_ns=10546870 exact=true"
+          ]
+        },
+        {
+          "path": "owned-scene.log",
+          "bytes": 3211,
+          "sha256": "3f5b5817f83ec7be5da92ea37e8cc118cbc2677d6670109fb986b524bc1e8dfb",
+          "passed": 24,
+          "failed": 0,
+          "ignored": 6,
+          "filtered": 817,
+          "required_control_lines": [
+            "test accessibility::tests::owned_stable_publication_keeps_exact_original_authority_and_old_scene ... ok"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17839968209,
+      "name": "owned-publication-windows-2022",
+      "archive_bytes": 4515,
+      "archive_sha256": "41acf779029ffba21e54f694ad5179a8751e47f3dde6ca7eb1a9b6dbd9258137",
+      "files": [
+        {
+          "path": "owned-measure.log",
+          "bytes": 13242,
+          "sha256": "79c274e2bf187340a4316d3078d8c0ae9d0e3eca7a12cd60c2d448bb8b75da89",
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "filtered": 1152,
+          "component_measurement": {
+            "nodes": 10002,
+            "pairs": 10,
+            "reference_ns": 57291600,
+            "owned_ns": 3512400,
+            "exact": true
+          },
+          "required_control_lines": [
+            "PN_OWNED_PUBLICATION nodes=10002 pairs=10 reference_ns=57291600 owned_ns=3512400 exact=true"
+          ]
+        },
+        {
+          "path": "owned-native.log",
+          "bytes": 4100,
+          "sha256": "181c519305245a59ab66fabb501cec8121a80aaa086a98b3e6d1137d000e5c6d",
+          "passed": 32,
+          "failed": 0,
+          "ignored": 1,
+          "filtered": 1120,
+          "required_control_lines": [
+            "test win::accessibility::owned_queue_tests::failed_initial_wake_cannot_leave_a_later_executable_invoke ... ok",
+            "test win::accessibility::provider::tests::retirement_identity_is_scoped_and_never_authorizes_actions ... ok"
+          ]
+        },
+        {
+          "path": "owned-scene.log",
+          "bytes": 3543,
+          "sha256": "fb946ab056b12e7d160d0d727bbaf92134eefe12dd0340fc10b5092b266f0836",
+          "passed": 27,
+          "failed": 0,
+          "ignored": 6,
+          "filtered": 1120,
+          "required_control_lines": [
+            "test accessibility::tests::owned_stable_publication_keeps_exact_original_authority_and_old_scene ... ok"
+          ]
+        }
+      ]
+    }
+  ],
+  "physical_acceptance": false,
+  "t34_resource_acceptance": false,
+  "workflow": {
+    "path": ".github/workflows/pianino-owned-publication.yml",
+    "bytes": 2684,
+    "sha256": "016c2a7d4cb9dba3e4536ea11b5179989e71987424a9371ab1f872cd4f6beac2"
+  },
+  "passed": true
+}

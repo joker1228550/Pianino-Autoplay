@@ -1,0 +1,99 @@
+{
+  "schema": "pianino.t34-owned-image.initial-terminal-addendum.v1",
+  "run_id": 51779996397,
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "run_conclusion": "failure",
+  "jobs": [
+    {
+      "id": 160076975538,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160077049242,
+      "name": "native",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160077401459,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "hosted_linux_controls": {
+    "passed": [
+      107,
+      54,
+      52
+    ],
+    "total": 213,
+    "summary_count": 3,
+    "ok_count": 3
+  },
+  "native_windows_controls": {
+    "passed": 52,
+    "scope": "Exact named cases verified in root-failure-readback.json"
+  },
+  "archives": [
+    {
+      "id": 17845609577,
+      "name": "t34-owned-image-readback-51779996397-1",
+      "bytes": 166,
+      "sha256": "58077e4cadcf6de506286adf480ff060b3f0b65d811c690ba11a97594ab3ad86"
+    },
+    {
+      "id": 17845299232,
+      "name": "t34-owned-image-51779996397-1",
+      "bytes": 31127220,
+      "sha256": "bc9e010cca56cb1a18ca0bc3ada537454117a3c96a564baa3565d2f4da708697"
+    }
+  ],
+  "delivery_reader": {
+    "error": "ValueError: owned artifact top-level scope differs",
+    "result_json_bytes": 0,
+    "pass_claimed": false,
+    "empty_json_not_repaired": true
+  },
+  "metadata_and_logs": [
+    {
+      "file": "terminal-run.json",
+      "bytes": 14829,
+      "sha256": "53d3581a8ee5d4f4d55a79c4dc6f955bce65ac4df4a30eb2c30f3f52bf2a5750"
+    },
+    {
+      "file": "terminal-jobs.json",
+      "bytes": 4466,
+      "sha256": "4ff1d3031ae019d98bfe7e2741d9ccedd5511846cb82d35ece6053f60a44d252"
+    },
+    {
+      "file": "artifact-metadata.json",
+      "bytes": 1760,
+      "sha256": "446ca113f7079369cae80754256f05ef69353a38fda73ec2d9357e192bfe61a4"
+    },
+    {
+      "file": "controls-job.log",
+      "bytes": 49907,
+      "sha256": "c1dc89783f81e955e9eb74ae410e293f0a4a80139223c79fb8c13da6b6b55a8d"
+    },
+    {
+      "file": "native-job.log",
+      "bytes": 36263,
+      "sha256": "c27d5d5eec4b4d1d4ddfb90c04a10173b5a18db597429a175c010ca9c77660d2"
+    },
+    {
+      "file": "readback-job.log",
+      "bytes": 18017,
+      "sha256": "8362b3aab7233b0a6c13a734cc1f5ae3624b1307d391d0d9f770515cb9896a13"
+    },
+    {
+      "file": "readback.zip",
+      "bytes": 166,
+      "sha256": "58077e4cadcf6de506286adf480ff060b3f0b65d811c690ba11a97594ab3ad86"
+    }
+  ],
+  "original_root_failure_sha256": "85ae541f0eb1790e32a94eff8a85089063a864fa2e0bcf01aa9740e5810b3385",
+  "full_T34_accepted": false
+}

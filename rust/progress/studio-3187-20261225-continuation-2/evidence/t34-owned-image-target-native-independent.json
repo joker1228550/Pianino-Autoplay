@@ -1,0 +1,293 @@
+{
+  "actual_capture": {
+    "Studio_exit": 0,
+    "client_pid": 1908,
+    "cycles": 50,
+    "frames": 12,
+    "normal_detach": true,
+    "pid": 7532,
+    "settled_Event_records": 8,
+    "settled_metadata_bound_Events": 8,
+    "sidecars": 12,
+    "uia_responses": 303
+  },
+  "archives": [
+    {
+      "artifact": 17847782260,
+      "bytes": 31499171,
+      "crc": "PASS",
+      "expanded_bytes": 33317151,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw.zip",
+      "members": 62,
+      "sha256": "f03897c44caa6470395383f2c2517f400a95f6566b0251461bd6fcce098ddfaa"
+    },
+    {
+      "artifact": 17848281968,
+      "bytes": 166,
+      "crc": "PASS",
+      "expanded_bytes": 0,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/readback.zip",
+      "members": 1,
+      "sha256": "261f505d6ace85c168d6580694886fe3171b626ec7f30000e38cb9c964fe31de"
+    }
+  ],
+  "attempt": 1,
+  "cleanup": {
+    "cache_deleted": true,
+    "elapsed_ms": 28140,
+    "held_handles_closed": true,
+    "job_closed": true,
+    "job_membership_observed": true,
+    "kill_on_close_flags": 8192,
+    "worker_exit": 2
+  },
+  "downstream_reader": {
+    "PASS_claimed": false,
+    "actual_error": "owned artifact top-level scope differs",
+    "empty_output_bytes": 0
+  },
+  "failure_boundary": {
+    "DLL_ImageBase_cause_proven": false,
+    "attribution_method": "Inference from exact published sorted-plan loop, append only after successful hold_image return, observed held count1 and unique failure text. No failed-module record was retained.",
+    "completed_records_retained": false,
+    "failed_disk_metadata_or_full_hash_retained": false,
+    "first_EXE_direct_eight_bytes_retained": false,
+    "first_completed_module_path_inferred_from_exact_source": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+    "first_failing_mapped_metadata_sha256": "cd49ed6ed87cb9395c007b003ebb8dd76a00123e7545b38d9aba59cab8da0058",
+    "first_failing_module_base": 140709561892864,
+    "first_failing_module_path_inferred_from_exact_source": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+    "held_record_list_sha256_only": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+    "image_manifest_or_symbol_result_present": false,
+    "original_error": "ValueError: disk and mapped metadata differ",
+    "original_module_readback_status": "complete",
+    "recorded_held_count": 1,
+    "symbol_lookup_started": false
+  },
+  "fresh_request_set": {
+    "PCs": 64,
+    "application_PCs": 2,
+    "application_references": 4,
+    "modules": 10,
+    "old57_or29_denominator_reused": false,
+    "references": 390,
+    "system_PCs": 62,
+    "system_references": 386
+  },
+  "hosted_controls": {
+    "SDK_actual_values": 120,
+    "linux_passed": 243,
+    "linux_suites": [
+      107,
+      54,
+      82
+    ],
+    "native_summary_seconds": "2.605",
+    "skipped": 0,
+    "windows_passed": 82,
+    "windows_test_names_equal_exact_published_AST": true
+  },
+  "inputs": [
+    {
+      "bytes": 15381,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/ci-audit-final-run.json",
+      "sha256": "5b1c19799f159db1d6190d22f529bf89aa706f334add5d0f9a9ed136f3147e3a"
+    },
+    {
+      "bytes": 4466,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/ci-audit-final-jobs.json",
+      "sha256": "1b238c8837556000c7f777e37308e9d0289b82ac947bea14cad6ee00869d94c8"
+    },
+    {
+      "bytes": 1782,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/ci-audit-final-artifacts.json",
+      "sha256": "bd392a7355e23d3bf91e4c81438c45bf054a8dd0a4c2a139ff20ef4251bd03a7"
+    },
+    {
+      "bytes": 57827,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/logs/controls.log",
+      "sha256": "4723e6db7f9c2899dcfd3457cd4db5e062ab6bbdf2514e75aae47676a8eb72b0"
+    },
+    {
+      "bytes": 135675,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/logs/native.log",
+      "sha256": "a32fd503ba4d2e39acec31967347aefa2ad0d4017532af8718f91e9803ab7735"
+    },
+    {
+      "bytes": 111474,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/logs/readback.log",
+      "sha256": "f4d755e63788f1f920b5326c2b2884d9ce6ba465f52aa624a22c4eb2c4a33cd9"
+    },
+    {
+      "bytes": 237433,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw/owned/owned-result.json",
+      "sha256": "ed662b3c9ba0578436185ce4712d5db5f2f079c9c85c90ae0a982187653aa9c2"
+    },
+    {
+      "bytes": 237379,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw/owned/supervisor.json",
+      "sha256": "ec4443ac419b692c801fa244b92d04eace0b7689f57119ae2a86db4b29713b56"
+    },
+    {
+      "bytes": 5811,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw/owned/sdk-abi.json",
+      "sha256": "2f5691635d21342354cd44db3b21fdc274732e6271f4c38eba31d25b1ff4c097"
+    },
+    {
+      "bytes": 9658,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw/owned/capture/result.json",
+      "sha256": "52bb038fad66fcbcec0de89d95ab2f52d324d15d1249071913335cc5bed5147b"
+    }
+  ],
+  "instrumented_resource_screen_passed": false,
+  "lifecycle": {
+    "actual_records": [
+      {
+        "details": {
+          "checkpoints_sha256": "26c81264211567b8bc06bd169fda6c618f90c04740989a5508dadaed9f433b46",
+          "client_exited": true,
+          "cycle_count": 50,
+          "cycles_sha256": "6dc087a509b36f6bd413e62bbf569cd140f063b65a6e474b33d6aa0978fa0653",
+          "last_phase": "after_final_exit"
+        },
+        "event": "resources_completed_ns",
+        "monotonic_ns": 2926265000000,
+        "ordinal": 1,
+        "supervisor_pid": 1372,
+        "target_pid": 7532,
+        "worker_pid": 2044
+      },
+      {
+        "details": {
+          "available": false,
+          "held_records_sha256": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+          "terminal_frame": {
+            "bytes": 374,
+            "file": "12-detach.raw",
+            "ordinal": 12,
+            "phase": "detach",
+            "sha256": "b2616bafcc6e707fbdf528346366ae5ed84464c5c683cdbc2661ca0b0c031296"
+          },
+          "terminal_sidecar": {
+            "bytes": 48986,
+            "sha256": "9a1f0cbf940c2c48b4d39e94298eaf0368ecb7870e1090b86eb462f480fe4633"
+          }
+        },
+        "event": "terminal_identity_ns",
+        "monotonic_ns": 2926375000000,
+        "ordinal": 2,
+        "supervisor_pid": 1372,
+        "target_pid": 7532,
+        "worker_pid": 2044
+      },
+      {
+        "details": {
+          "debugger_exit": 0,
+          "detached": true
+        },
+        "event": "qd_completed_ns",
+        "monotonic_ns": 2926406000000,
+        "ordinal": 3,
+        "supervisor_pid": 1372,
+        "target_pid": 7532,
+        "worker_pid": 2044
+      },
+      {
+        "details": {
+          "normal_detach": true,
+          "target_exit_code": 0
+        },
+        "event": "target_exit_ns",
+        "monotonic_ns": 2926437000000,
+        "ordinal": 4,
+        "supervisor_pid": 1372,
+        "target_pid": 7532,
+        "worker_pid": 2044
+      }
+    ],
+    "bootstrap_sent_ns": 2898875000000,
+    "complete_five_phase_lifecycle_claimed": false,
+    "job_assigned_ns": 2898875000000,
+    "nondecreasing_ticks_preserved": true,
+    "raw": {
+      "bytes": 1262,
+      "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/raw/owned/owned-lifecycle.jsonl",
+      "sha256": "7438202d07db40a0963a08df2a3eff5418df733ec62f105123e24120335c93d7"
+    },
+    "resolver_begin_observed": false
+  },
+  "limits": {
+    "full_mapped_image_equality_proven": false,
+    "native_identity_enforcement_proven": false,
+    "new_download_or_native_execution_by_reviewer": false,
+    "private_PDB_available": false,
+    "production_acceptance": false,
+    "root_cause_proven": false,
+    "strict_T34_accepted": false
+  },
+  "next_evidence_needed": "Bound completed-record prefix and first failed-module disk/mapped metadata and strictly read-only bounded field observation to this run; preserve original refusal. No DLL normalization is justified by absent data.",
+  "original_module_readback": {
+    "bytes": 221581,
+    "file": "/workspace/scratch/16093ea8c65a/t34-owned-image-51784057734/p09-original-module-readback.json",
+    "sha256": "53f77f68088ee9274f1dee19f903a6d21048c16261e5dd0ba45bc8c884ad7d2f"
+  },
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+  "resources": {
+    "baseline": {
+      "gdi": 47,
+      "handles": 264,
+      "private_bytes": 52289536,
+      "user_objects": 14,
+      "working_set_bytes": 71528448
+    },
+    "final": {
+      "gdi": 47,
+      "handles": 275,
+      "private_bytes": 52781056,
+      "user_objects": 15,
+      "working_set_bytes": 72093696
+    },
+    "handle_medians_not_increased": false,
+    "measured_process_cpu_seconds": 3.046875,
+    "private_growth": 0.00939996866677111,
+    "private_growth_within_10_percent": true,
+    "warmup_cycles": 3
+  },
+  "run": 51784057734,
+  "schema": "pianino.t34-owned-image.independent-ad1-native-boundary.v1",
+  "source": {
+    "baseline_helpers": {
+      "files": 340,
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857"
+    },
+    "exact_Git_blobs_and_hashes": true,
+    "old_reader_product_modified": false,
+    "product_bytes": 12786115,
+    "product_entries_sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a",
+    "product_files": 831,
+    "published_harness_files": 40
+  },
+  "terminal_jobs": [
+    {
+      "conclusion": "success",
+      "id": 160089976246,
+      "name": "controls",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "id": 160090056982,
+      "name": "native",
+      "status": "completed"
+    },
+    {
+      "conclusion": "failure",
+      "id": 160090564620,
+      "name": "readback",
+      "status": "completed"
+    }
+  ],
+  "terminal_workflow": "failure",
+  "verdict": "PRESERVED_UNAVAILABLE_AFTER_ONE_HELD_IMAGE"
+}

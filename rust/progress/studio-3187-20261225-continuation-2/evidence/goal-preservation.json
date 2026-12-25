@@ -1,0 +1,23 @@
+{
+  "schema": "pianino.goal-preservation.v1",
+  "journal_parent": "65b8b7280936171af08e14b705852b81d0a50dd1",
+  "old_goal_bytes": 204386,
+  "old_goal_sha256": "b49d8b99dbbc211fd0f02bbd173d226135df84a9cef898bafef91e7f342b596a",
+  "inserted_section_bytes": 9485,
+  "inserted_section_sha256": "b4206326ecc17b9be6110a1bbc3eea50146feed8648e784f83e7bb13e780e985",
+  "new_goal_bytes": 213871,
+  "new_goal_sha256": "b5e343c357bda3523cadcc8b417f85917550365ce3827717886e32fb05596041",
+  "original_body_preserved_byte_for_byte": true,
+  "original_ledger_unchanged": true,
+  "original_ledger_sha256": "235c716883b3f81a1c63b2e6a601eaa9fa8c4a961f1c0ca6c72e3a576b5096e2",
+  "requirements_equal": {
+    "stages": 9,
+    "active_routes": 42,
+    "p09_scenarios": 46,
+    "historical_groups": 65,
+    "final_conditions": 20,
+    "excluded": 2
+  },
+  "inherited_software_evidence_preserved": 10,
+  "full_acceptance_claimed": false
+}

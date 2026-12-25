@@ -1,0 +1,156 @@
+{
+  "schema": "pianino.t34-symbol-agent-readback.v1",
+  "input_and_receipt_verified": true,
+  "lookup_status": "unavailable",
+  "proof_commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+  "proof_tree": "9052bc408289d9d61fc91a951556b47a7d2abe7c",
+  "capture_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "run_id": 51772220958,
+  "run_attempt": 1,
+  "job_id": 160052061211,
+  "artifact_id": 17842074530,
+  "archive": {
+    "bytes": 7478,
+    "sha256": "16332cd4ff7e9c3a61f1adefc68f917141ae2cc930bd4c24d76da0bf3c96ee76"
+  },
+  "archive_crc_pass": true,
+  "retained_files": 5,
+  "retained_bytes": 92937,
+  "workflow_all_steps_success": true,
+  "hosted_controls": {
+    "passed": 30,
+    "failed": 0,
+    "ignored": 0
+  },
+  "source_files": 5,
+  "source_git_exact": true,
+  "actual_input_rederived_byte_identical": true,
+  "modules": 9,
+  "unique_pcs": 29,
+  "event_pc_references": 284,
+  "metadata_unavailable_references": 0,
+  "matching_pdb_modules": 0,
+  "matching_pdb_symbols": 0,
+  "unavailable_pcs": 29,
+  "function_extents_proven": 0,
+  "unavailable_module_reasons": {
+    "unmatched-symbols": 9
+  },
+  "observed_engine": {
+    "status": "completed",
+    "sdk": {
+      "dbghelp.dll": {
+        "bytes": 2308520,
+        "sha256": "3ce12537291b46af6914ea6865f176d9528cd7707c752fca8be96ad2a7562220"
+      },
+      "symsrv.dll": {
+        "bytes": 424360,
+        "sha256": "356267d9f9f9ccae55b6996258b17a49b23108cc516dc31bfff2b60c4b1fc449"
+      }
+    },
+    "abi": {
+      "guid": 16,
+      "file_index": 1608,
+      "module_info": 3264,
+      "symbol_info": 88,
+      "symbol_name": 84,
+      "module_guid": 3204,
+      "module_age": 3220
+    },
+    "options": 923136,
+    "session_cleanup": true,
+    "single_thread": true
+  },
+  "observed_monitor": {
+    "reason": null,
+    "exit_code": 0,
+    "elapsed_ms": 8343,
+    "cache_peak_observed": {
+      "bytes": 106983424,
+      "files": 10
+    }
+  },
+  "producer_cache_deleted": true,
+  "explicit_limits": {
+    "unmatched_subtype_not_retained": true,
+    "loaded_module_guid_age_not_retained": true,
+    "file_index_stage_reached_is_control_flow_inference": true,
+    "all_pdb_file_bytes_locally_verified": false,
+    "native_lookup_reexecuted_during_readback": false,
+    "app_or_helper_reexecuted": false,
+    "allocation_time_module_generation_proven": false,
+    "function_causality_proven": false,
+    "ownership_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false
+  },
+  "evidence": {
+    "input-binding.json": {
+      "bytes": 2888,
+      "sha256": "d488f0be872d87d58564f1795224efb9bf91aa4af568407b3fb5b3f669807451"
+    },
+    "lookup.json": {
+      "bytes": 2877,
+      "sha256": "3780a1f9d95aca426591d2363c03f814bac64a80a2f937be8d53425cb7148a7e"
+    },
+    "producer-api.json": {
+      "bytes": 1790,
+      "sha256": "09e20981f90d718465f133b984c56702b8f12d77b50d035a3bb3d28fbe4e296b"
+    },
+    "requests.json": {
+      "bytes": 83875,
+      "sha256": "54fe6b6ebeab46800a8723dc8fcf3d7558403991fac03930cce9fc74ceca61a2"
+    },
+    "result.json": {
+      "bytes": 1507,
+      "sha256": "cfa6095ad4993b8c3d787bdca1572990def519c04774276d1ce835d47009780d"
+    }
+  },
+  "api_and_logs": {
+    "run-terminal.json": {
+      "bytes": 14796,
+      "sha256": "3b7760cdd663880e37986e79f48f4c6379bde239780ecb8d2095b649f48f9712"
+    },
+    "jobs-terminal.json": {
+      "bytes": 2109,
+      "sha256": "566648719f8df4ee2d5c0e2ba6d23a556dad3f027c0319e6ed4e49a185608e28"
+    },
+    "artifacts-terminal.json": {
+      "bytes": 890,
+      "sha256": "edac8f0f3de3c7261a459bdf30dd0ab7996a059df4442128ecd24e53a047c8a3"
+    },
+    "artifact-api.json": {
+      "bytes": 789,
+      "sha256": "fcc2a09af73f631a42596997dc86d4cdbddb61f635fbb1dddca1ad1995316ef2"
+    },
+    "job-160052061211.log": {
+      "bytes": 126994,
+      "sha256": "a35b8d9e6ed27944bea2b3b96ddbdbba1c44e1b2a250f48cde1b4b8ef80a4f03"
+    },
+    "extraction.json": {
+      "bytes": 791,
+      "sha256": "4fe6e41aec671b23ff799c202fe3ad4a8505e99a5f0e426fb993ef2432ccf5af"
+    },
+    "local-prepare.stdout.log": {
+      "bytes": 50,
+      "sha256": "db45d78e0a42090847bd2e76bc49548ae8d090a0c5b0a7144758648ca65dc335"
+    },
+    "local-readback.stdout.log": {
+      "bytes": 519,
+      "sha256": "ada888afd718c9d65ecac1ef8c6689c547c81ab05f9089ad32760c2deb0f8b46"
+    }
+  },
+  "capture_artifact": {
+    "bytes": 31356387,
+    "sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef"
+  },
+  "capture_readback": {
+    "bytes": 97831,
+    "sha256": "f654462f5acc114aae7fa0416772011473a7af843084907ba851b9a7e74f3f44"
+  },
+  "independent_readback": {
+    "bytes": 18775,
+    "sha256": "8f0916132453eecd0a33de02f68126d239fd23e3dde102b818ba2f2424e68281"
+  }
+}

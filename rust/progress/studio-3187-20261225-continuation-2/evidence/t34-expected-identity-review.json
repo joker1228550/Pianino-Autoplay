@@ -1,0 +1,104 @@
+{
+  "schema": "pianino.t34-expected-identity.independent-source-review.v1",
+  "verdict": "READY",
+  "blockers": [],
+  "source_freeze": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-symbol-expected-identity-evidence/final-source-freeze.json",
+    "bytes": 3262,
+    "sha256": "9373e7173110b89ecc4a12e91b80b4dee63e88fbb4301346a88a164f510a3fba"
+  },
+  "parent": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+  "staged_tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+  "source_files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "6eb7718670422f3d9b928bb0639ce47331d9d5fd",
+      "bytes": 7489,
+      "sha256": "79d3b32830354777e15be4110613d384161be6a199edc0220aaa15f6f87a584f"
+    },
+    {
+      "path": "rust/progress/t34_symbols/abi_native_sdk.c",
+      "git_blob": "c154d6cb4cd948030f750ac5a48a97bf81640ec8",
+      "bytes": 10501,
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "ecd270a226459d16fb4116561922f0d57274fcfb",
+      "bytes": 4539,
+      "sha256": "aef2ed04e49aa680879136f702271ea940155065291cd6c6b331f352cd32623f"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "e580b0e7655b8fc25398efc3b95e3e262a505ed8",
+      "bytes": 37358,
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "cdbeaca2ec5a4c65608b0422b8c6609bb16ee2da",
+      "bytes": 47614,
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "d2de7c0a92015aab0dbdcc2de41280cf57223cac",
+      "bytes": 51686,
+      "sha256": "fc51c458796428bcc814707c428029f9e252ea079a6c4b8b52f1098c974f8876"
+    }
+  ],
+  "only_six_harness_paths": true,
+  "capture_and_product_source_unchanged": true,
+  "controls": {
+    "passed": 54,
+    "failed": 0,
+    "ignored": 0,
+    "log": {
+      "path": "/workspace/scratch/16093ea8c65a/t34-expected-identity-independent-review/final-controls.log",
+      "bytes": 8000,
+      "sha256": "3ecf2a239349c478e650133a6f5d7cb435ef9fa645a43e6c753b0f3d55430b00"
+    }
+  },
+  "invariants": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-expected-identity-independent-review/invariants.json",
+    "bytes": 3007,
+    "sha256": "1881c7dc59c314b1f9c9890bd3749f28778c70274172ca8cf6eda1fc752457f8"
+  },
+  "review_finding_before": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-expected-identity-independent-review/pre-freeze-reader-gap.json",
+    "bytes": 1379,
+    "sha256": "76319bf9f8cb32c6a53ced82e4ce55d53311efc147baa98f81b84c8f38c840b1"
+  },
+  "review_finding_corrected": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-expected-identity-independent-review/gap-correction.json",
+    "bytes": 753,
+    "sha256": "611840e10ae7179d9f390c0e1d35e6e4227678abcaa29ad5b3b2a30cd2af02e8"
+  },
+  "batch_serialization": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-symbol-expected-identity-evidence/batch-serialization.json",
+    "bytes": 360,
+    "sha256": "3b975b4c5cb636c6b3ef956bacb0df1eedaad14d4a11b08830757ab99add1d7f"
+  },
+  "review_findings": [
+    "Wrong GUID/age mutate only MODLOAD_DATA supplied identity; original captured request and independently indexed correct PDB remain unchanged.",
+    "Native negative load calls precede positive lookup, unload each load, never query PCs, and unexpected guard acceptance suppresses positive symbol output.",
+    "Original Native/resolve_module/run/child/supervisor and accept_module/accept_symbol/validate_lookup remain AST-identical; no mismatch fallback or option relaxation.",
+    "ExpectedNative direct-load search is restricted to owned local cache with readback; only original find uses explicit official symbol-server lookup.",
+    "Actual retained 06c6 baseline archive, lookup, same SDK pair and all nine PDB hashes were independently matched.",
+    "Installed Windows SDK ABI probe emits 119 size/offset/constant fields plus terminator, compared to ctypes; probe/header/compiler hashes retained, compiled binaries excluded.",
+    "Canonical whole-result refusal binding fixes independently demonstrated contradictory subtype/Win32-error receipt gap; three direct independent mutations now reject.",
+    "CDB capture, product, strict gates and target application are unchanged; six JSON receipts only uploaded."
+  ],
+  "limits": {
+    "native_installed_sdk_probe_executed_locally": false,
+    "native_expected_identity_calls_executed_locally": false,
+    "pdb_server_queries_by_reviewer": 0,
+    "target_executions_by_reviewer": 0,
+    "published_source_preflight_pending": true,
+    "actual_windows_result_pending": true,
+    "native_identity_enforcement_proven": false,
+    "allocation_ownership_proven": false,
+    "strict_T34_accepted": false,
+    "full_tz_accepted": false
+  }
+}

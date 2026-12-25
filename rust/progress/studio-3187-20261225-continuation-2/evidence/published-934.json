@@ -1,0 +1,37 @@
+{
+  "schema": "pianino.fixture-successor-source.v1",
+  "parent": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "files": [
+    {
+      "path": "rust/baseline/continuation_contracts/cases.json",
+      "bytes": 4401,
+      "sha256": "415fc64ad4d9afd3874835a87f5f9c4f67690879ca95062e4fe113163fa2f0a5",
+      "git_blob": "0966c8bac3ea1ef8b25564018eb1a88f443d853b"
+    },
+    {
+      "path": "rust/baseline/continuation_contracts/review-binding.patch",
+      "bytes": 10678,
+      "sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be",
+      "git_blob": "652a5855781a6a5ef582ca2c87d4fc4b88d03fa7"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 59905,
+      "sha256": "2813f3e954bd62f1f10b67f9468490c4c67399f628bfe1cea5c1f90a58a4960f",
+      "git_blob": "f3f14873207215590af8e0b2465028ee4ba55e28"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding_tests.rs",
+      "bytes": 8916,
+      "sha256": "aa82527bc1dff4a208d42de733818db6c3d625c1f6f5752b329f5677af706caf",
+      "git_blob": "72ce3ecfd251df461fc229dd9c4b0e90829cae8e"
+    }
+  ],
+  "production_unchanged_from_parent": true,
+  "basis": "runtime addition is cfg(all(test,windows)); remaining change is test constructors and reviewed baseline test-only patch binding",
+  "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "branch": "verification/current-retirement-transfer-combined-continuation2-fixture-20261225",
+  "remote_blobs_equal_local": true,
+  "clean_after_readback": true
+}

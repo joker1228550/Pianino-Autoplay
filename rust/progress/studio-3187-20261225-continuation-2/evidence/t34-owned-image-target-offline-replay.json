@@ -1,0 +1,148 @@
+{
+  "schema": "pianino.t34-owned-exe.offline-imagebase-replay.v1",
+  "status": "offline-comparison-confirmed",
+  "capture": {
+    "commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+    "run_id": 51781360089,
+    "artifact_id": 17846977872,
+    "artifact_sha256": "77fa001ccb798e60bf4f7860a0921d30aa21e21d514a9ec24f54b78c205854ca",
+    "terminal_frame": {
+      "ordinal": 12,
+      "phase": "detach",
+      "file": "12-detach.raw",
+      "bytes": 373,
+      "sha256": "142e2c47137594108dfb757342172b972d5fd27202d935ec3a705299335c159d"
+    },
+    "terminal_sidecar": {
+      "bytes": 48985,
+      "sha256": "4f99217a32135ac5e05549037da07f2a931f7d1056dcf251aeeb438aa60ba8e0"
+    }
+  },
+  "retained_exe": {
+    "bytes": 12610048,
+    "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+    "unmodified_after": true
+  },
+  "module": {
+    "base": 140698980188160,
+    "size": 12619776,
+    "path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+    "origin": "owned-paused-process-memory",
+    "disk_file_sha256": null,
+    "disk_file_correspondence": "not-proven",
+    "status": "observed",
+    "pe": {
+      "machine": 34404,
+      "size_of_image": 12619776,
+      "size_of_headers": 1024,
+      "timestamp": 1675128294,
+      "checksum": 0
+    },
+    "debug_directory": {
+      "rva": 10862368,
+      "bytes": 112,
+      "entries": 4
+    },
+    "codeview": {
+      "status": "rsds",
+      "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+      "age": 1,
+      "pdb_name": "pianino_neon.pdb",
+      "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836,
+      "bytes": 41
+    },
+    "metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+    "metadata_bytes": 481
+  },
+  "raw_disk_metadata": {
+    "pe": {
+      "machine": 34404,
+      "size_of_image": 12619776,
+      "size_of_headers": 1024,
+      "timestamp": 1675128294,
+      "checksum": 0
+    },
+    "debug_directory": {
+      "rva": 10862368,
+      "bytes": 112,
+      "entries": 4
+    },
+    "codeview": {
+      "status": "rsds",
+      "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+      "age": 1,
+      "pdb_name": "pianino_neon.pdb",
+      "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+      "rva": 10862836,
+      "bytes": 41
+    },
+    "metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+    "metadata_bytes": 481
+  },
+  "comparison": {
+    "field": "IMAGE_OPTIONAL_HEADER64.ImageBase",
+    "field_rva": 304,
+    "field_bytes": 8,
+    "disk_preferred_base": 5368709120,
+    "disk_bytes_le": "0000004001000000",
+    "actual_module_base": 140698980188160,
+    "reconstructed_metadata": {
+      "pe": {
+        "machine": 34404,
+        "size_of_image": 12619776,
+        "size_of_headers": 1024,
+        "timestamp": 1675128294,
+        "checksum": 0
+      },
+      "debug_directory": {
+        "rva": 10862368,
+        "bytes": 112,
+        "entries": 4
+      },
+      "codeview": {
+        "status": "rsds",
+        "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+        "age": 1,
+        "pdb_name": "pianino_neon.pdb",
+        "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+        "rva": 10862836,
+        "bytes": 41
+      },
+      "metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+      "metadata_bytes": 481
+    },
+    "direct_old_field_bytes_retained": false,
+    "fresh_direct_owned_paused_reads_required": 2
+  },
+  "requests": 10,
+  "pcs": 57,
+  "references": 264,
+  "target_pcs": 2,
+  "negative_comparisons_refused": {
+    "foreign_base": true,
+    "adjacent_before": true,
+    "adjacent_after": true
+  },
+  "system_DLL_bytes_used": false,
+  "native_process_started": false,
+  "symbols_looked_up": false,
+  "loader_causality_proven": false,
+  "full_mapped_image_byte_match": false,
+  "allocation_time_module_generation_proven": false,
+  "full_T34_accepted": false,
+  "primary_documentation": [
+    "https://learn.microsoft.com/en-us/windows/win32/debug/pe-format",
+    "https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-moduleinfo"
+  ],
+  "independent_receipts": {
+    "root-exe-imagebase-preflight.json": {
+      "bytes": 3517,
+      "sha256": "d3c8423e088998e159a70d1c71b41bb876c5a5baa0b94a5ac0cb08fb2a2369d5"
+    },
+    "p09-owned-exe-imagebase-readback.json": {
+      "bytes": 15879,
+      "sha256": "cf5aef6d5378cb8c698cdf9948c35a4d21b97fbed9c379a9b4d429894e7158f4"
+    }
+  }
+}

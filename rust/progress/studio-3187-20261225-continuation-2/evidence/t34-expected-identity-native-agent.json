@@ -1,0 +1,599 @@
+{
+  "schema": "pianino.t34-modload-agent-readback.v1",
+  "input_and_receipt_verified": true,
+  "api_experiment_status": "inconclusive",
+  "proof_commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "proof_tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+  "capture_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "run_id": 51776012121,
+  "run_attempt": 1,
+  "job_id": 160064197302,
+  "artifact_id": 17844437721,
+  "archive": {
+    "bytes": 13322,
+    "sha256": "2ed35c3d5fdf02cfaa12c45b455c6fbeea75ab1f14376c6ebfd6a3e7222ee3e1"
+  },
+  "archive_crc_pass": true,
+  "retained_files": 6,
+  "retained_bytes": 176294,
+  "source_files_exact": 6,
+  "source_clean": true,
+  "three_derived_inputs_byte_identical": true,
+  "workflow_and_all_steps_success": true,
+  "hosted_offline_controls": {
+    "step_conclusion": "success",
+    "numeric_count_from_raw_log": null,
+    "raw_job_log_status": "HTTP404",
+    "inferred_count_not_substituted": true
+  },
+  "local_controls": {
+    "passed": 54,
+    "failed": 0,
+    "ignored": 0,
+    "log": {
+      "bytes": 8000,
+      "sha256": "ce67b8d3d352a159160e401a6b06a4b7c166b977f8e5f423b4649667e6e71d8c"
+    }
+  },
+  "installed_sdk_abi": {
+    "actual_C_probe_executed": true,
+    "values_verified": 120,
+    "layout_and_constant_values": 119,
+    "terminator_values": 1,
+    "compiler": {
+      "name": "cl.exe",
+      "bytes": 677736,
+      "sha256": "e87e78b3ef6580b75aebda843f8a22e874612d9f766344046551399f898eb226"
+    },
+    "header": {
+      "name": "dbghelp.h",
+      "bytes": 124135,
+      "sha256": "55ec5ffea6c2a099316df485cd054c46e48ffc7b016f81158f8b5d6fed6d161c"
+    },
+    "source": {
+      "bytes": 10501,
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    "no_DbgHelp_API_in_probe": true
+  },
+  "modules": 9,
+  "unique_pcs": 29,
+  "event_pc_references": 284,
+  "native_calls": 27,
+  "native_load_returned_captured_base": 27,
+  "negative_native_calls": 18,
+  "negative_native_load_returned_captured_base": 18,
+  "positive_native_calls": 9,
+  "positive_native_load_returned_captured_base": 9,
+  "strict_guard_refusals": 27,
+  "negative_strict_guard_refusals": 18,
+  "positive_strict_guard_refusals": 9,
+  "unexpected_guard_admissions": 0,
+  "matching_pdb_modules": 0,
+  "matching_pdb_symbols": 0,
+  "unavailable_pcs": 29,
+  "function_extents_proven": 0,
+  "raw_flags": {
+    "PdbUnmatched_1_DbgUnmatched_0": 27
+  },
+  "symbol_pc_lookups": 0,
+  "loaded_observations_equal_retained_null_data": 27,
+  "same_SDK_and_PDB_hashes_as_null_data": true,
+  "observed_last_error_after_successful_return": {
+    "487": 21,
+    "0": 6
+  },
+  "last_error_after_success_not_interpreted_as_load_failure": true,
+  "observed_monitor": {
+    "reason": null,
+    "exit_code": 0,
+    "elapsed_ms": 6594,
+    "cache_peak_observed": {
+      "bytes": 106983424,
+      "files": 10
+    }
+  },
+  "producer_cache_deleted": true,
+  "per_module": [
+    {
+      "id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "module": "rpcrt4",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "module": "ntdll",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "233ddeb1ecf30244ce02afa16a70faf03d9b33a0cae62b66a5b7a69b7800b215",
+      "module": "win32u",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "28f17b550bb9330ac6dbc0129b589dfae51916c401741c976814a95c7a3d1e5d",
+      "module": "user32",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "351dcd4260b95895117c065bbc232bc476478b23589de11a795e6b9b5010f778",
+      "module": "OneCoreCommonProxyStub",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "module": "combase",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "83152a63222a9d5129b98ff8476502a0934c6cf50d41216123ac3b32b4acbe02",
+      "module": "kernelbase",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "929dafebb5151575e8536acec104c0d90281d63b931b0ee6d343f89a908bcbac",
+      "module": "kernel32",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    },
+    {
+      "id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "module": "UIAutomationCore",
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "wrong-age",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        },
+        {
+          "case": "correct",
+          "native_return_equals_captured_base": true,
+          "raw_pdb_unmatched": 1,
+          "raw_dbg_unmatched": 0,
+          "strict_guard_reason": "unmatched-symbols",
+          "supplied_identity_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "loaded_observations_equal_null_data": true,
+          "symbol_lookup_performed": false
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "native_identity_enforcement_proven": false,
+    "native_load_failure_claimed": false,
+    "exact_function_or_owner_proven": false,
+    "allocation_time_module_generation_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false,
+    "app_or_uia_helper_reexecuted": false,
+    "all_PDB_payload_bytes_locally_verified": false
+  },
+  "evidence": {
+    "input-binding.json": {
+      "bytes": 3240,
+      "sha256": "1062dd02da023b5bbf25f2de0ca9f55b46fa4a0157bdb27f6fca1ad26f8ae6d1"
+    },
+    "lookup.json": {
+      "bytes": 79532,
+      "sha256": "cad26548132621338424937322cf86e89d10dd61139ac3341eea2cb0e5a1fd60"
+    },
+    "producer-api.json": {
+      "bytes": 1790,
+      "sha256": "09e20981f90d718465f133b984c56702b8f12d77b50d035a3bb3d28fbe4e296b"
+    },
+    "requests.json": {
+      "bytes": 83875,
+      "sha256": "e521dc4b122716b66ce3338b09b97b5d1230adbbb7158ba6d8f7277b8bb95365"
+    },
+    "result.json": {
+      "bytes": 2046,
+      "sha256": "03d710da0b51b1c306df90c29d7ef8230fd7f82978c1df8518050fe74a95d0d5"
+    },
+    "sdk-abi.json": {
+      "bytes": 5811,
+      "sha256": "a66e7b84c86c1a3bdda468c55b6a4d7f7b3d49e8c56e27deabd984285d751833"
+    }
+  },
+  "api_and_readback": {
+    "run-terminal.json": {
+      "bytes": 14535,
+      "sha256": "095393df66e18c210cd2c231f09bc09448fd2f67191550bb9a2a497d0ce20176"
+    },
+    "jobs-terminal.json": {
+      "bytes": 4415,
+      "sha256": "21edfe336918948d6b339ebc2056eb92f12324ece458795bd6bb5d95a3c1995f"
+    },
+    "artifacts-terminal.json": {
+      "bytes": 891,
+      "sha256": "539330c210c0a4fb17f7bf6d122324ec5dbc9fdc60b31d43a47cbba2a41c1f16"
+    },
+    "artifact-api.json": {
+      "bytes": 790,
+      "sha256": "8d7e971a26bd30936392784b202288f33da0511ea2200740cb9c1390ddc63fda"
+    },
+    "extraction.json": {
+      "bytes": 793,
+      "sha256": "c8cc622c7c9ec4bc158103bf4f8789c7df0c11ce5dbb9cb16394149bb6746ed4"
+    },
+    "logs-unavailable.json": {
+      "bytes": 1272,
+      "sha256": "0f639003ddb91d4387cf23f6643f8dba0e75a2b5f281cf9dc91acb11b53172b7"
+    },
+    "run-discovery-diagnostic.json": {
+      "bytes": 410,
+      "sha256": "9a64730cb28faf7b73ade8787900d03a9580d9abead12311a9c10e3d035636b6"
+    },
+    "local-prepare.stdout.log": {
+      "bytes": 50,
+      "sha256": "db45d78e0a42090847bd2e76bc49548ae8d090a0c5b0a7144758648ca65dc335"
+    },
+    "local-prepare.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "local-readback.stdout.log": {
+      "bytes": 896,
+      "sha256": "3977c76a4f3ec41c957c004c22c52cef97f4e443e62c015c3152a3aa47d00431"
+    },
+    "local-readback.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "null_data_baseline": {
+    "commit": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+    "run_id": 51773774092,
+    "archive": {
+      "bytes": 8958,
+      "sha256": "ceca7d8186b052b23bff5de67730e17169999e3ff6fd90a5d803e499ce15b482"
+    },
+    "lookup": {
+      "bytes": 14731,
+      "sha256": "1a19b1537100e095e029422db4c8ac316c4eccf7841a11cc699c1dcea12bd308"
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+  "run_id": 51784057734,
+  "status": "terminal-failure-preserved",
+  "logs": [
+    {
+      "job": "controls",
+      "file": "logs/controls.log",
+      "bytes": 57827,
+      "sha256": "4723e6db7f9c2899dcfd3457cd4db5e062ab6bbdf2514e75aae47676a8eb72b0",
+      "selected_test_rows": 243,
+      "exact_source_tests": true,
+      "unmodified_decoded_tool_text": true
+    },
+    {
+      "job": "native",
+      "file": "logs/native.log",
+      "bytes": 135675,
+      "sha256": "a32fd503ba4d2e39acec31967347aefa2ad0d4017532af8718f91e9803ab7735",
+      "selected_test_rows": 82,
+      "exact_source_tests": true,
+      "unmodified_decoded_tool_text": true
+    },
+    {
+      "job": "readback",
+      "file": "logs/readback.log",
+      "bytes": 111474,
+      "sha256": "f4d755e63788f1f920b5326c2b2884d9ce6ba465f52aa624a22c4eb2c4a33cd9",
+      "selected_test_rows": 0,
+      "exact_source_tests": false,
+      "unmodified_decoded_tool_text": true
+    }
+  ],
+  "native_inputs_unavailable": true,
+  "readback_error": "owned artifact top-level scope differs",
+  "pool_error_requires_raw": true,
+  "native_resource_acceptance_claimed": false,
+  "full_T34_accepted": false
+}

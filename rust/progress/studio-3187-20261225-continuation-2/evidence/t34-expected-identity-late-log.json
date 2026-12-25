@@ -1,0 +1,315 @@
+{
+  "schema": "pianino.t34-expected-identity.late-log-readback.v1",
+  "date": "2026-12-25",
+  "run_id": 51776012121,
+  "job_id": 160064197302,
+  "commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "retrieval": "A later read-only fetch of the same terminal job returned the raw decoded log. Earlier404 observations and original readbacks are preserved. No push, rerun or native replay.",
+  "job_os": "Microsoft Windows Server 2022",
+  "log": {
+    "file": "expected-identity-job.log",
+    "bytes": 134021,
+    "sha256": "c5f4d1cc82ee729c006f3a770d37b1120435f0765347e43c45517f56df111594",
+    "crlf": 951,
+    "lf": 996,
+    "text_reencoded_utf8_without_newline_normalization": true
+  },
+  "unit_tests": {
+    "passed": 54,
+    "failed": 0,
+    "skipped": 0,
+    "summary_seconds": 3.516,
+    "all_named_tests_match_exact_committed_ast": true,
+    "source_file": "rust/progress/t34_symbols/test_symbols.py",
+    "source_sha256": "fc51c458796428bcc814707c428029f9e252ea079a6c4b8b52f1098c974f8876",
+    "cases": [
+      {
+        "class": "Contracts",
+        "name": "test_actual_bounded_child_timeout_and_cache_limit",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_actual_ctypes_direct_load_rejects_export_type_and_unloads",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_actual_ctypes_file_index_mismatch_stops_before_load",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_actual_ctypes_unmatched_observation_saved_before_unload",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_cache_path_format_and_size_refusal",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_collect_uses_only_exact_same_checkpoint_event_pcs",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_duplicate_json_and_nonfinite_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_engine_unavailable_cannot_retain_matching_modules",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_environment_removes_inherited_symbol_paths_and_tokens",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_exports_deferred_dia_virtual_and_unmatched_are_unavailable",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_file_guid_or_age_mismatch_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_fixed_windows_layouts_and_guid_byte_order",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_loaded_identity_geometry_and_numeric_substitution_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_missing_engine_limits_monitor_or_sdk_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_missing_extra_pc_or_claim_drift_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_missing_or_unavailable_metadata_never_requests_symbols",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_module_cleanup_runs_after_pc_lookup_failure",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_module_info_image_fields_are_basename_only",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_normalized_temp_prefix_accepts_ordinary_owned_cache",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_owned_cache_root_reparse_is_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_positive_matching_pdb_is_not_ownership_or_t34_acceptance",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_real_pins_and_terminal_producer_mutations",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_rejected_derived_fields_preserve_json_boolean_types",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_rejected_loaded_identity_differences_are_observed_not_promoted",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_rejection_raw_bool_and_numeric_types_are_strict",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_reparse_inside_canonical_cache_is_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_request_span_duplicate_guid_name_and_age_bounds",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_symbol_export_flags_and_invalid_pc_or_address_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_symbol_server_offline_is_unavailable_without_fallback",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_timeout_cache_and_child_failure_are_all_unavailable",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_unmatched_observation_keeps_each_flag_without_acceptance",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_unmatched_observation_missing_extra_or_claim_drift_refused",
+        "status": "ok"
+      },
+      {
+        "class": "Contracts",
+        "name": "test_zero_size_public_label_and_large_displacement_never_prove_extent",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_baseline_file_drift_refused_before_native_trials_not_counted_as_control",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_baseline_guid_age_hash_or_sdk_drift_never_same_input",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_child_sdk_drift_prevents_all_find_and_load_calls",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_final_refusal_is_bound_to_actual_positive_trial_flags_and_error",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_guid_age_control_mutations_are_valid_and_distinct_at_boundaries",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_installed_sdk_contract_includes_exact_modload_structs_and_macro",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_controls_change_only_data_and_precede_positive_pc_lookup",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_correct_identity_still_unmatched_is_inconclusive",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_load_refusal_has_no_invented_module_info",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_module_search_is_owned_cache_only_and_failures_cleanup",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_unload_failure_stops_experiment",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_native_wrong_data_acceptance_blocks_all_positive_symbol_calls",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_negative_native_call_or_pc_claim_cannot_be_omitted_or_forged",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_sdk_drift_must_retain_actual_different_hashes",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_sdk_probe_claim_and_source_drift_refused",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_trial_raw_types_derived_comparisons_and_guard_drift_refused",
+        "status": "ok"
+      },
+      {
+        "class": "ExpectedIdentity",
+        "name": "test_unavailable_engine_cannot_invent_native_control_completion",
+        "status": "ok"
+      },
+      {
+        "class": "SourceBinding",
+        "name": "test_changed_capture_source_cannot_hide_in_new_head",
+        "status": "ok"
+      },
+      {
+        "class": "SourceBinding",
+        "name": "test_exact_source_positive",
+        "status": "ok"
+      },
+      {
+        "class": "SourceBinding",
+        "name": "test_staged_and_unstaged_drift_refused",
+        "status": "ok"
+      },
+      {
+        "class": "SourceBinding",
+        "name": "test_untracked_and_ignored_import_shadow_refused",
+        "status": "ok"
+      }
+    ]
+  },
+  "prior_readbacks": [
+    {
+      "file": "agent-readback.json",
+      "bytes": 19195,
+      "sha256": "e12914303aeb6b95410176730a095b260eb280ffe87cba7ba5721545615992a0",
+      "unchanged": true
+    },
+    {
+      "file": "independent-native-readback.json",
+      "bytes": 25989,
+      "sha256": "fdb1824b59ad6261cce9edd803a279a227205d97ed906175f42e5204a0ca63a0",
+      "unchanged": true
+    }
+  ],
+  "native_result_changed": false,
+  "symbol_result": "0 accepted/29 unavailable;27 loads PdbUnmatched1;API experiment inconclusive",
+  "full_T34_accepted": false
+}

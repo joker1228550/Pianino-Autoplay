@@ -1,0 +1,108 @@
+{
+  "schema": "pianino.m0-selected-visual-union.v1",
+  "source_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "artifact_id": 17840972355,
+  "review_receipts": [
+    {
+      "file": "transport-selected-visual-review.json",
+      "bytes": 4082,
+      "sha256": "4464a33a9a90a6c7be85fa9af787c63683716ad4997762216d1957e3ea018aac"
+    },
+    {
+      "file": "readback/ci-audit-p03-visual.json",
+      "bytes": 3792,
+      "sha256": "0f4994a4ce51bd52c3869fa8051ed5b953d4124c2e824cb2f0f0a3c7e7b2d658"
+    }
+  ],
+  "directly_viewed_files": 13,
+  "directly_viewed_unique_png_bytes": 12,
+  "directly_viewed_unique_rasters": 12,
+  "prior_exact_byte_identical_paths": 8,
+  "direct_and_prior_path_overlap": [],
+  "bounded_observation_union_paths": 21,
+  "bounded_observation_union_unique_rasters": 20,
+  "direct_frames": [
+    {
+      "path": "portable-zip/home_125.png",
+      "sha256": "cd2ff9fe7a361d805c0751923bd8748dd61bd40d19a68475172027749164cf45",
+      "pixel_sha256": "236f46403cf0c6e8a384652df66350469f464a7a6b96c16b82e8eea4cf4e9b09",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "portable-zip/source_125.png",
+      "sha256": "91a208fd5c47362037216b3eeab667105734a74be183fb9ff5108547cfe0c591",
+      "pixel_sha256": "e1c157212f7bacf351057254a0d0dedbfc5d752fde533b0e12e2ab95edd55e3d",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "portable-zip/studio_125.png",
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "pixel_sha256": "ebc4ae157b4d5438e80e452e41639261527e3b8e8a4584903d5ed880168215d9",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/acapella-transfer/export-preview.png",
+      "sha256": "c12ae8dabe9515bdd7f9780ac6aec2d696c06588caac122dccc5758c2a9d2988",
+      "pixel_sha256": "af0b4c7a6289339cdd48f610ad4d9d09de222cb505fb5633ab49ba8524e5581a",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/acapella-transfer/relinked-saved.png",
+      "sha256": "7342a046511917e429160a43607a00233ef10b65ce6a520b0272e77ada09ab02",
+      "pixel_sha256": "b133dcf45ca4263f9f13a0149123056f9cec4e42020fde22a3f574274239e0f0",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/acapella-transfer/wrong-audio-refused.png",
+      "sha256": "de25613d39abda37d83efc04349d582b54fcfb9141003f646004e620ee195eb9",
+      "pixel_sha256": "e017e062e8c2c40f81608cce5b89b58562f600dd59f692294c02765a9b8195c3",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/attempt-review/review-completed-return.png",
+      "sha256": "aa2baddf8816b3fdf7ddd238774e0d9f52704f0897341b32c53f58d416f95997",
+      "pixel_sha256": "bb2dd5daff1cf71c53dd0f58600fdda30c8dbaa87d957544fe0daab9f7daafe7",
+      "source_receipt": "readback/ci-audit-p03-visual.json"
+    },
+    {
+      "path": "window/attempt-review/review-mismatch.png",
+      "sha256": "5a16cd83641b4aafcfdb9b82053bea55de167a084c191c014d6521ef33ad8e4d",
+      "pixel_sha256": "8bb445bf4ac075149edb86dc17922b6ca9239c4bcaba098aebef306d226b1f83",
+      "source_receipt": "readback/ci-audit-p03-visual.json"
+    },
+    {
+      "path": "window/attempt-review/review-reopened.png",
+      "sha256": "bb65ce59c34490f35f0abde22059fffee1828eceac766e3c5a30af1c63c560a0",
+      "pixel_sha256": "e25d39e000e8691f7ce5214551475e0151c77fad043959ec96e95003c486ea47",
+      "source_receipt": "readback/ci-audit-p03-visual.json"
+    },
+    {
+      "path": "window/attempt-review/review-saved.png",
+      "sha256": "aa2baddf8816b3fdf7ddd238774e0d9f52704f0897341b32c53f58d416f95997",
+      "pixel_sha256": "bb2dd5daff1cf71c53dd0f58600fdda30c8dbaa87d957544fe0daab9f7daafe7",
+      "source_receipt": "readback/ci-audit-p03-visual.json"
+    },
+    {
+      "path": "window/p09-live-blocked.png",
+      "sha256": "eddf4eaf86deb9c4ff6fe911af68f7f1958ff3851330da10b9d551ccf129d78b",
+      "pixel_sha256": "33fe3c091a8807b2fc60f216835ddb00a31b0e654980c6b5bb870efbd83b6a14",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/p09-recovery-blocked.png",
+      "sha256": "119264cb58c1d370a75da3ce3b5746bbe3d966c5f08465637511132738583bf0",
+      "pixel_sha256": "b6a3390e3ca0aa0d5ab892b222fdd22d4d025ea685825b48a8b106e97374bf95",
+      "source_receipt": "transport-selected-visual-review.json"
+    },
+    {
+      "path": "window/p09-settings-compact.png",
+      "sha256": "039454694b280e3e81366bf1570c004537b94588239464cb0bdc219a1e03d08e",
+      "pixel_sha256": "be44ffad20b88663af15580665f839123b7ee27edf3c8a863a9a998ded9f6147",
+      "source_receipt": "transport-selected-visual-review.json"
+    }
+  ],
+  "scope": "Direct review covers the named files only; prior observations apply only to exact byte-identical PNGs. Duplicate saved/completed-return image is not an additional distinct raster. No overall visual, physical, T34, full-TZ, or successor934 acceptance.",
+  "full_visual_acceptance": false,
+  "physical_acceptance": false,
+  "successor_934_accepted": false
+}

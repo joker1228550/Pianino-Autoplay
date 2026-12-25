@@ -1,0 +1,579 @@
+{
+  "schema": "pianino.t34-symbol-independent-native-readback.v1",
+  "verdict": "NATIVE_UNAVAILABLE_CONFIRMED",
+  "run_id": 51772220958,
+  "job_id": 160052061211,
+  "proof_commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+  "proof_tree": "9052bc408289d9d61fc91a951556b47a7d2abe7c",
+  "workflow_conclusion": "success",
+  "artifact": {
+    "id": 17842074530,
+    "bytes": 7478,
+    "sha256": "16332cd4ff7e9c3a61f1adefc68f917141ae2cc930bd4c24d76da0bf3c96ee76",
+    "expanded_bytes": 92937,
+    "files": {
+      "input-binding.json": {
+        "bytes": 2888,
+        "sha256": "d488f0be872d87d58564f1795224efb9bf91aa4af568407b3fb5b3f669807451"
+      },
+      "producer-api.json": {
+        "bytes": 1790,
+        "sha256": "09e20981f90d718465f133b984c56702b8f12d77b50d035a3bb3d28fbe4e296b"
+      },
+      "requests.json": {
+        "bytes": 83875,
+        "sha256": "54fe6b6ebeab46800a8723dc8fcf3d7558403991fac03930cce9fc74ceca61a2"
+      },
+      "lookup.json": {
+        "bytes": 2877,
+        "sha256": "3780a1f9d95aca426591d2363c03f814bac64a80a2f937be8d53425cb7148a7e"
+      },
+      "result.json": {
+        "bytes": 1507,
+        "sha256": "cfa6095ad4993b8c3d787bdca1572990def519c04774276d1ce835d47009780d"
+      }
+    },
+    "exactly_five_json_files": true,
+    "binary_or_PDB_members": 0
+  },
+  "native_log": {
+    "bytes": 126994,
+    "sha256": "a35b8d9e6ed27944bea2b3b96ddbdbba1c44e1b2a250f48cde1b4b8ef80a4f03",
+    "offline_controls_passed": 30,
+    "offline_controls_failed": 0,
+    "native_input_and_output_steps_completed": true,
+    "emitted_summary_matches_raw_json": true
+  },
+  "independent_input_verification": {
+    "exact_published_source_files": 5,
+    "capture_original_zip_files_replayed": 56,
+    "capture_original_zip_sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef",
+    "full_metadata_reader_recomputed": true,
+    "same_checkpoint_requests_recomputed": true,
+    "request_core_matches_prior_independent_readback": true,
+    "requested_modules": 9,
+    "requested_unique_pcs": 29,
+    "event_pc_references": 284,
+    "source_before_after_unchanged": true
+  },
+  "engine": {
+    "status": "completed",
+    "sdk": {
+      "dbghelp.dll": {
+        "bytes": 2308520,
+        "sha256": "3ce12537291b46af6914ea6865f176d9528cd7707c752fca8be96ad2a7562220"
+      },
+      "symsrv.dll": {
+        "bytes": 424360,
+        "sha256": "356267d9f9f9ccae55b6996258b17a49b23108cc516dc31bfff2b60c4b1fc449"
+      }
+    },
+    "abi": {
+      "guid": 16,
+      "file_index": 1608,
+      "module_info": 3264,
+      "symbol_info": 88,
+      "symbol_name": 84,
+      "module_guid": 3204,
+      "module_age": 3220
+    },
+    "options": 923136,
+    "session_cleanup": true,
+    "single_thread": true
+  },
+  "monitor": {
+    "reason": null,
+    "exit_code": 0,
+    "elapsed_ms": 8343,
+    "cache_peak_observed": {
+      "bytes": 106983424,
+      "files": 10
+    }
+  },
+  "limits": {
+    "seconds": 300,
+    "cache_bytes": 268435456,
+    "cache_files": 1024,
+    "pdb_bytes": 134217728
+  },
+  "session_cleanup": true,
+  "cache_deleted": true,
+  "modules": [
+    {
+      "id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      },
+      "requested_base": 140722526420992,
+      "requested_size": 1179648,
+      "requested_pcs": 5,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "pdb": {
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "pdb_name": "ntdll.pdb"
+      },
+      "requested_base": 140722550472704,
+      "requested_size": 2113536,
+      "requested_pcs": 3,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "233ddeb1ecf30244ce02afa16a70faf03d9b33a0cae62b66a5b7a69b7800b215",
+      "pdb": {
+        "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+        "age": 1,
+        "pdb_name": "win32u.pdb"
+      },
+      "requested_base": 140722514100224,
+      "requested_size": 155648,
+      "requested_pcs": 1,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "28f17b550bb9330ac6dbc0129b589dfae51916c401741c976814a95c7a3d1e5d",
+      "pdb": {
+        "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+        "age": 1,
+        "pdb_name": "user32.pdb"
+      },
+      "requested_base": 140722545688576,
+      "requested_size": 1728512,
+      "requested_pcs": 1,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "351dcd4260b95895117c065bbc232bc476478b23589de11a795e6b9b5010f778",
+      "pdb": {
+        "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+        "age": 1,
+        "pdb_name": "OneCoreCommonProxyStub.pdb"
+      },
+      "requested_base": 140721925455872,
+      "requested_size": 856064,
+      "requested_pcs": 1,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      },
+      "requested_base": 140722537693184,
+      "requested_size": 3604480,
+      "requested_pcs": 7,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "83152a63222a9d5129b98ff8476502a0934c6cf50d41216123ac3b32b4acbe02",
+      "pdb": {
+        "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+        "age": 1,
+        "pdb_name": "kernelbase.pdb"
+      },
+      "requested_base": 140722506760192,
+      "requested_size": 3608576,
+      "requested_pcs": 1,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "929dafebb5151575e8536acec104c0d90281d63b931b0ee6d343f89a908bcbac",
+      "pdb": {
+        "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+        "age": 1,
+        "pdb_name": "kernel32.pdb"
+      },
+      "requested_base": 140722524192768,
+      "requested_size": 778240,
+      "requested_pcs": 1,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    },
+    {
+      "id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      },
+      "requested_base": 140721783111680,
+      "requested_size": 4243456,
+      "requested_pcs": 9,
+      "status": "unavailable",
+      "reason": "unmatched-symbols",
+      "win32_error": 0,
+      "raw_loaded_module_identity_retained": false,
+      "raw_unmatched_flags_retained": false
+    }
+  ],
+  "all29_pc_outcomes": [
+    {
+      "module_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb_name": "rpcrt4.pdb",
+      "pc": 140722526690962,
+      "rva": 269970,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb_name": "rpcrt4.pdb",
+      "pc": 140722526691449,
+      "rva": 270457,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb_name": "rpcrt4.pdb",
+      "pc": 140722527310400,
+      "rva": 889408,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb_name": "rpcrt4.pdb",
+      "pc": 140722527316617,
+      "rva": 895625,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "pdb_name": "rpcrt4.pdb",
+      "pc": 140722527319443,
+      "rva": 898451,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "pdb_name": "ntdll.pdb",
+      "pc": 140722550494498,
+      "rva": 21794,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "pdb_name": "ntdll.pdb",
+      "pc": 140722550520614,
+      "rva": 47910,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "pdb_name": "ntdll.pdb",
+      "pc": 140722551131268,
+      "rva": 658564,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "233ddeb1ecf30244ce02afa16a70faf03d9b33a0cae62b66a5b7a69b7800b215",
+      "pdb_name": "win32u.pdb",
+      "pc": 140722514104868,
+      "rva": 4644,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "28f17b550bb9330ac6dbc0129b589dfae51916c401741c976814a95c7a3d1e5d",
+      "pdb_name": "user32.pdb",
+      "pc": 140722545844852,
+      "rva": 156276,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "351dcd4260b95895117c065bbc232bc476478b23589de11a795e6b9b5010f778",
+      "pdb_name": "OneCoreCommonProxyStub.pdb",
+      "pc": 140721925474498,
+      "rva": 18626,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722537888204,
+      "rva": 195020,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722537888370,
+      "rva": 195186,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722538046248,
+      "rva": 353064,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722538105875,
+      "rva": 412691,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722538356074,
+      "rva": 662890,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722538356738,
+      "rva": 663554,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "pdb_name": "combase.pdb",
+      "pc": 140722538446032,
+      "rva": 752848,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "83152a63222a9d5129b98ff8476502a0934c6cf50d41216123ac3b32b4acbe02",
+      "pdb_name": "kernelbase.pdb",
+      "pc": 140722507194834,
+      "rva": 434642,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "929dafebb5151575e8536acec104c0d90281d63b931b0ee6d343f89a908bcbac",
+      "pdb_name": "kernel32.pdb",
+      "pc": 140722524278656,
+      "rva": 85888,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783155508,
+      "rva": 43828,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783296847,
+      "rva": 185167,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783335870,
+      "rva": 224190,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783336079,
+      "rva": 224399,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783336394,
+      "rva": 224714,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783630620,
+      "rva": 518940,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783634114,
+      "rva": 522434,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783634304,
+      "rva": 522624,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    },
+    {
+      "module_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "pdb_name": "UIAutomationCore.pdb",
+      "pc": 140721783635065,
+      "rva": 523385,
+      "status": "unavailable",
+      "reason": "module-unmatched-symbols",
+      "symbol_observed": false,
+      "extent_proven": false
+    }
+  ],
+  "summary": {
+    "lookup_status": "unavailable",
+    "matching_pdb_modules": 0,
+    "requested_modules": 9,
+    "requested_pcs": 29,
+    "matching_pdb_symbols": 0,
+    "unavailable_pcs": 29,
+    "function_extents_proven": 0,
+    "actual_event_pc_references": 284,
+    "metadata_unavailable_references": 0,
+    "allocation_time_module_generation_proven": false,
+    "function_causality_proven": false,
+    "ownership_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false,
+    "strict_gate_unchanged": true,
+    "diagnostic_only": true
+  },
+  "interpretation": {
+    "native_library_session_completed": true,
+    "matching_symbol_resolution_succeeded": false,
+    "observed_failure_reason": "unmatched-symbols for all9 requests",
+    "actual_file_index_guid_age_values_retained": false,
+    "actual_loaded_guid_age_symtype_values_retained": false,
+    "individual_raw_PdbUnmatched_DbgUnmatched_values_retained": false,
+    "source_control_flow_only": "The reason is emitted after file-index identity, SymPdb, loaded path and file hash gates, before loaded base/size/GUID/age acceptance. This is an inference from exact source, not a retained dump of those fields.",
+    "function_name_or_extent_observed": false,
+    "ownership_or_root_cause_proven": false,
+    "cache_peak_is_sampled_observation_not_continuous_maximum": true
+  },
+  "review_scope": {
+    "single_owner_artifact_download_used": true,
+    "reviewer_downloads": 0,
+    "reviewer_PDB_queries": 0,
+    "new_target_execution": false,
+    "source_modified_by_reviewer": false,
+    "original51771502343_failure_preserved": true,
+    "strict_T34_acceptance": false,
+    "physical_acceptance": false
+  }
+}

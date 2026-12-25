@@ -1,0 +1,123 @@
+{
+  "schema": "pianino.t23-delivery.independent-actual-readback.v1",
+  "verdict": "PASS",
+  "run_id": 51774970374,
+  "commit": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+  "tree": "335054add0e46200aabca3dec3f853a15c16f45e",
+  "jobs": [
+    {
+      "id": 160060905827,
+      "name": "readback (windows-2022)",
+      "conclusion": "success"
+    },
+    {
+      "id": 160060906304,
+      "name": "readback (ubuntu-24.04)",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": {
+    "linux": {
+      "artifact_id": 17844592240,
+      "artifact_name": "retained-t23-delivery-ubuntu-24.04-51774970374-1",
+      "archive": {
+        "bytes": 94844,
+        "sha256": "b4f29fe1a09e594a0d69c03a10296d9917f5a751d874ecaa44eb35ec4a102326"
+      },
+      "crc_verified": true,
+      "zip_entries": 12,
+      "result": {
+        "bytes": 10710,
+        "sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+      },
+      "source_files": 5,
+      "original_readers_semantic_match": true,
+      "original_reader_stderr_empty": true,
+      "native_trials_repeated": 0,
+      "source_and_packets_unchanged": true,
+      "helper_passed": 59,
+      "helper_ignored": 1
+    },
+    "windows": {
+      "artifact_id": 17843817978,
+      "artifact_name": "retained-t23-delivery-windows-2022-51774970374-1",
+      "archive": {
+        "bytes": 94853,
+        "sha256": "5226a6fb83d5b41854f009b40ba5e47fca1b4ad9632e22a8f489aed1a3b79056"
+      },
+      "crc_verified": true,
+      "zip_entries": 12,
+      "result": {
+        "bytes": 10710,
+        "sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+      },
+      "source_files": 5,
+      "original_readers_semantic_match": true,
+      "original_reader_stderr_empty": true,
+      "native_trials_repeated": 0,
+      "source_and_packets_unchanged": true,
+      "helper_passed": 59,
+      "helper_ignored": 1
+    }
+  },
+  "cross_platform_result_byte_identical": true,
+  "source_matches_reviewed_freeze": true,
+  "original_source_files": 457,
+  "native_summary": {
+    "schema": "pianino.rust-candidate.summary.v1",
+    "commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+    "passed": true,
+    "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "previous_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+    "candidate_portable_sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "native_commands": 82,
+    "native_trials": 13,
+    "observations": 21,
+    "native_frames": 3,
+    "raw_states": 37,
+    "profile_inventories": 9,
+    "profile_songs": 1,
+    "clean_exits": 10,
+    "protected_profile_files": 5,
+    "ordinary_runtime_journals": 1,
+    "job_crash_boundaries": 3,
+    "signed_envelopes": 22,
+    "staged_file_mutations": 17,
+    "actual_read_lease_denials": 16,
+    "ordinary_helper_verified": true,
+    "source_files": 45,
+    "internal_anchor_sha256": "af38c67e51fc1c7ecb587a38e3c58d8b52afa4d1a9b6c03c634ed2188ddda34b",
+    "inner_signature": "ephemeral-PNUP4-only",
+    "outer_packages_signed": false,
+    "production_installer": false,
+    "release_accepted": false,
+    "user_playlist_used": false,
+    "receipt_sha256": "62c2e88d623abecd0741fa428c8b2c147d354f0412db8cbb35851f974545ce5c",
+    "actual_directory_lease_denials": 2
+  },
+  "helper": {
+    "passed": 59,
+    "ignored": 1,
+    "ignored_name": "selector::tests::child",
+    "parent": "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+    "parent_passed": true,
+    "ignored_child_not_counted_as_pass": true
+  },
+  "original_status": {
+    "run_id": 51772484318,
+    "conclusion": "failure",
+    "windows": "failure",
+    "delivery": "skipped",
+    "failure_preserved": true
+  },
+  "limits": {
+    "no_new_download": true,
+    "no_tests_rerun": true,
+    "no_pe_execution": true,
+    "no_native_workload_replay": true,
+    "production_acceptance": false,
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "full_tz_accepted": false
+  }
+}

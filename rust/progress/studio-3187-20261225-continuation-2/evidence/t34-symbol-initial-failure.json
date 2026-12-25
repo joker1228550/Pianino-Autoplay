@@ -1,0 +1,80 @@
+{
+  "schema": "pianino.t34-symbol-independent-failure-readback.v1",
+  "verdict": "CONFIRMED_PRE_NATIVE_FAILURE",
+  "run_id": 51771502343,
+  "job_id": 160049705106,
+  "commit": "348e9160fb665e28ecf663933dac4b16105a81cc",
+  "tree": "19364b97f15833b7f1725bd23b7c60b4b96aa688",
+  "raw_files": {
+    "job-160049705106.log": {
+      "bytes": 120642,
+      "sha256": "7169cf9b6bdad2548aa3c2003e6b6daa1ae90fc843670f5a354c41958c484a2c"
+    },
+    "run-terminal.json": {
+      "bytes": 14810,
+      "sha256": "5be7d8db68b0441404ae247e5622838f1c2e68512e0fad64ec9dde4df7320be5"
+    },
+    "jobs-terminal.json": {
+      "bytes": 2109,
+      "sha256": "0c9e7926e3087414bb0bed2585b51144d37811ae4e8a465de887f4562a830529"
+    },
+    "artifacts-terminal.json": {
+      "bytes": 22,
+      "sha256": "fb09a9699b26ad536855bb4263ff01baa31a107d9af48b348e96cb4a9eb2b8d9"
+    }
+  },
+  "resolve_source_at_commit": {
+    "path": "rust/progress/t34_symbols/resolve.py",
+    "bytes": 18476,
+    "sha256": "bbb4a4cfd2a5773af18f6dac8f2bb0aca2abd6dcb5516e8875c521ca738b41c0"
+  },
+  "controls": {
+    "total": 27,
+    "pass": 25,
+    "failure": 1,
+    "error": 1,
+    "failed": [
+      {
+        "name": "test_actual_ctypes_file_index_mismatch_stops_before_load",
+        "status": "FAIL"
+      },
+      {
+        "name": "test_cache_path_format_and_size_refusal",
+        "status": "ERROR"
+      }
+    ]
+  },
+  "observed_cause": {
+    "location": "cached_file initial lexical containment guard at line 103",
+    "error": "file-outside-cache",
+    "mismatched_operations": [
+      "Path(path).absolute()",
+      "cache.resolve(strict=True)"
+    ],
+    "positive_fixture": "ordinary 64-byte MSF7 fixture under the constructed cache directory rejected",
+    "secondary_failure": "file-index mismatch test never reaches mocked index lookup; receives the same path refusal",
+    "exact_alias_spelling_in_log": false,
+    "specific_8dot3_or_extended_prefix_proven": false
+  },
+  "execution": {
+    "metadata_capture_download": "skipped",
+    "source_raw_revalidation": "skipped",
+    "native_symbol_lookup": "skipped",
+    "native_result_readback": "skipped",
+    "upload": "failure; expected receipt files absent",
+    "uploaded_artifacts": 0,
+    "matching_symbols_observed": 0,
+    "native_engine_observed": false
+  },
+  "scope": {
+    "read_only_review": true,
+    "duplicate_download_performed": false,
+    "pdb_query_performed": false,
+    "studio_executed": false,
+    "source_modified": false,
+    "product_failure_inferred": false,
+    "strict_t34_acceptance": false,
+    "original_failure_preserved": true
+  },
+  "next_action": "Review a narrow consistent canonical containment correction that retains original path-chain lstat/reparse refusal; require the same failed Windows controls and all other controls to pass before any native result is accepted."
+}

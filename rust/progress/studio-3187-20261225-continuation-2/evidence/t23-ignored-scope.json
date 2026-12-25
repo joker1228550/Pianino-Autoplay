@@ -1,0 +1,57 @@
+{
+  "schema": "pianino.t23-retained-independent-ignored-scope.v1",
+  "verdict": "CONFIRMED_WRAPPER_CLASSIFICATION_DEFECT",
+  "source_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "product_source": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "original_run_id": 51772484318,
+  "artifact": {
+    "id": 17843911828,
+    "bytes": 5417051,
+    "sha256": "6e311565d2e4bddbeaa7302d61c468eff58cea15104f77097b637bed51bb21a8"
+  },
+  "helper_raw_log": {
+    "bytes": 6070,
+    "sha256": "e265cfc276fc74ac634af2e03d0ab1287ffca95db0e8bfd3379df86cfd4954c2",
+    "distinct_test_rows": 60,
+    "passed": 59,
+    "failed": 0,
+    "ignored": 1,
+    "measured": 0,
+    "filtered": 0
+  },
+  "windows_job_log": {
+    "bytes": 142563,
+    "sha256": "4b18b26602ac10f2608a8ea1a123ad367c6ec4b7ef175f44ae6f74836f6dc105"
+  },
+  "source": {
+    "path": "Release3187Upgrade/Rust/selector.rs",
+    "bytes": 9748,
+    "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142",
+    "equal_product934": true,
+    "matches_retained_native_source": true,
+    "matches_retained_binding_source": true
+  },
+  "ignored_test": "selector::tests::child",
+  "required_parent_pass": "selector::tests::interrupted_pointer_and_rollback_recover_from_the_ledger",
+  "source_enforced_child_phases": [
+    "partial",
+    "prepared",
+    "renamed",
+    "restore",
+    "cancel"
+  ],
+  "source_enforced_child_exit": 86,
+  "required_child_environment": "PN_SELECTOR_ROOT",
+  "observation_scope": "Raw outer helper log proves parent PASS and one intentionally ignored subprocess entry. Exact retained parent source requires five child invocations and exit86/recovery assertions; separate child stdout is not retained.",
+  "correction_contract": [
+    "Require only the exact ignored subprocess fixture identity.",
+    "Require the parent recovery test to be an actual PASS row.",
+    "Retain ignored=1 accurately; reject extra ignored, duplicates, missing parent, failed, empty or filtered suites.",
+    "Keep exact original native artifact/source/application pins and13 native trials; do not replay or relabel the original workflow failure as success."
+  ],
+  "new_native_execution": false,
+  "duplicate_download": false,
+  "source_modified": false,
+  "native_13_trials_independently_fully_reverified_here": false,
+  "publisher_or_physical_acceptance": false
+}

@@ -1,0 +1,827 @@
+{
+  "schema": "pianino.t34-expected-identity.independent-native-readback.v1",
+  "verdict": "INCONCLUSIVE_WITH_EXACT_NATIVE_EVIDENCE",
+  "run_id": 51776012121,
+  "job_id": 160064197302,
+  "commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+  "artifact_id": 17844437721,
+  "archive": {
+    "bytes": 13322,
+    "sha256": "2ed35c3d5fdf02cfaa12c45b455c6fbeea75ab1f14376c6ebfd6a3e7222ee3e1"
+  },
+  "crc_verified": true,
+  "expanded_bytes": 176294,
+  "files": [
+    {
+      "path": "input-binding.json",
+      "bytes": 3240,
+      "sha256": "1062dd02da023b5bbf25f2de0ca9f55b46fa4a0157bdb27f6fca1ad26f8ae6d1"
+    },
+    {
+      "path": "requests.json",
+      "bytes": 83875,
+      "sha256": "e521dc4b122716b66ce3338b09b97b5d1230adbbb7158ba6d8f7277b8bb95365"
+    },
+    {
+      "path": "producer-api.json",
+      "bytes": 1790,
+      "sha256": "09e20981f90d718465f133b984c56702b8f12d77b50d035a3bb3d28fbe4e296b"
+    },
+    {
+      "path": "lookup.json",
+      "bytes": 79532,
+      "sha256": "cad26548132621338424937322cf86e89d10dd61139ac3341eea2cb0e5a1fd60"
+    },
+    {
+      "path": "sdk-abi.json",
+      "bytes": 5811,
+      "sha256": "a66e7b84c86c1a3bdda468c55b6a4d7f7b3d49e8c56e27deabd984285d751833"
+    },
+    {
+      "path": "result.json",
+      "bytes": 2046,
+      "sha256": "03d710da0b51b1c306df90c29d7ef8230fd7f82978c1df8518050fe74a95d0d5"
+    }
+  ],
+  "six_json_only": true,
+  "no_uploaded_binaries": true,
+  "source_files_verified": 6,
+  "full_original_metadata_reader_rederived": true,
+  "captured_request_core_unchanged": true,
+  "requested_modules": 9,
+  "requested_pcs": 29,
+  "actual_event_pc_references": 284,
+  "installed_sdk_abi": {
+    "record": {
+      "bytes": 5811,
+      "sha256": "a66e7b84c86c1a3bdda468c55b6a4d7f7b3d49e8c56e27deabd984285d751833"
+    },
+    "actual_native_probe_executed": true,
+    "process_exit": 0,
+    "values_verified": 120,
+    "layout_and_constant_values": 119,
+    "terminator_values": 1,
+    "source": {
+      "bytes": 10501,
+      "sha256": "487fa8dec12ce7f10360d43ffed87d9f424a4b2e13bad5fb4a89fd3afa85cafc"
+    },
+    "compiler": {
+      "name": "cl.exe",
+      "bytes": 677736,
+      "sha256": "e87e78b3ef6580b75aebda843f8a22e874612d9f766344046551399f898eb226"
+    },
+    "header": {
+      "name": "dbghelp.h",
+      "bytes": 124135,
+      "sha256": "55ec5ffea6c2a099316df485cd054c46e48ffc7b016f81158f8b5d6fed6d161c"
+    },
+    "probe": {
+      "name": "abi_native_sdk.exe",
+      "bytes": 146944,
+      "sha256": "5699fdf69ebe77b0f1675735c37bffbb2b380bd269e0cfb2aece8a578c1a71fb"
+    },
+    "key_values": {
+      "IMAGEHLP_MODULEW64.sizeof": 3264,
+      "IMAGEHLP_MODULEW64.PdbUnmatched.offset": 3224,
+      "IMAGEHLP_MODULEW64.DbgUnmatched.offset": 3228,
+      "MODLOAD_DATA.sizeof": 24,
+      "MODLOAD_PDBGUID_PDBAGE.sizeof": 20,
+      "DBHHEADER_PDBGUID.constant": 3
+    }
+  },
+  "engine": {
+    "status": "completed",
+    "sdk": {
+      "dbghelp.dll": {
+        "bytes": 2308520,
+        "sha256": "3ce12537291b46af6914ea6865f176d9528cd7707c752fca8be96ad2a7562220"
+      },
+      "symsrv.dll": {
+        "bytes": 424360,
+        "sha256": "356267d9f9f9ccae55b6996258b17a49b23108cc516dc31bfff2b60c4b1fc449"
+      }
+    },
+    "abi": {
+      "guid": 16,
+      "file_index": 1608,
+      "module_info": 3264,
+      "symbol_info": 88,
+      "symbol_name": 84,
+      "module_guid": 3204,
+      "module_age": 3220
+    },
+    "options": 923136,
+    "session_cleanup": true,
+    "single_thread": true
+  },
+  "monitor": {
+    "reason": null,
+    "exit_code": 0,
+    "elapsed_ms": 6594,
+    "cache_peak_observed": {
+      "bytes": 106983424,
+      "files": 10
+    }
+  },
+  "cache_deleted": true,
+  "actual_trials": {
+    "total_native_load_calls": 27,
+    "cases": {
+      "wrong-guid": 9,
+      "wrong-age": 9,
+      "correct": 9
+    },
+    "nonzero_captured_base_returns": 27,
+    "zero_api_load_returns": 0,
+    "module_info_successes": 27,
+    "raw_flags_histogram": {
+      "(1, 0)": 27
+    },
+    "raw_load_last_error_histogram": {
+      "487": 21,
+      "0": 6
+    },
+    "post_load_original_guard_refusals": 27,
+    "negative_post_load_guard_refusals": 18,
+    "correct_post_load_guard_refusals": 9,
+    "unloads_completed": 27,
+    "pc_lookup_calls": 0
+  },
+  "summary": {
+    "lookup_status": "unavailable",
+    "matching_pdb_modules": 0,
+    "requested_modules": 9,
+    "requested_pcs": 29,
+    "matching_pdb_symbols": 0,
+    "unavailable_pcs": 29,
+    "function_extents_proven": 0,
+    "rejected_module_observations": 9,
+    "unmatched_subtypes": {
+      "PdbUnmatched": 9
+    },
+    "actual_event_pc_references": 284,
+    "metadata_unavailable_references": 0,
+    "allocation_time_module_generation_proven": false,
+    "function_causality_proven": false,
+    "ownership_proven": false,
+    "root_cause_proven": false,
+    "full_T34_accepted": false,
+    "strict_gate_unchanged": true,
+    "diagnostic_only": true,
+    "api_experiment_status": "inconclusive",
+    "native_negative_calls": 18,
+    "native_negative_refusals": 18,
+    "native_negative_unexpected_acceptances": 0,
+    "positive_data_admissions": 0,
+    "null_data_result_preserved": true,
+    "same_pdb_and_sdk_pins_required": true,
+    "native_identity_enforcement_proven": false
+  },
+  "modules": [
+    {
+      "pdb_name": "rpcrt4.pdb",
+      "request_id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+      "requested_pcs": 5,
+      "captured_base_hex": "0x7ffc84330000",
+      "captured_size": 1179648,
+      "file": {
+        "bytes": 1421312,
+        "sha256": "dd4dafa1bda20d5fd247e4057e900e1ee6152375738991e81b513cff3cc37a65",
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "BE23DDCD-2D33-0703-AB33-721385EED71A",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84330000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc84330000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84330000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "ntdll.pdb",
+      "request_id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+      "requested_pcs": 3,
+      "captured_base_hex": "0x7ffc85a20000",
+      "captured_size": 2113536,
+      "file": {
+        "bytes": 2322432,
+        "sha256": "b88abad235676b0cba487074e28b092eb73d8aafe47887744db1d705885b1f56",
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4E",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc85a20000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc85a20000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc85a20000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "win32u.pdb",
+      "request_id": "233ddeb1ecf30244ce02afa16a70faf03d9b33a0cae62b66a5b7a69b7800b215",
+      "requested_pcs": 1,
+      "captured_base_hex": "0x7ffc83770000",
+      "captured_size": 155648,
+      "file": {
+        "bytes": 266240,
+        "sha256": "d264558a4e1d74ed0e98438f0ed9a4ff4159b478a414c755613ba69e8fea6f86",
+        "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4951",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc83770000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc83770000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc83770000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "user32.pdb",
+      "request_id": "28f17b550bb9330ac6dbc0129b589dfae51916c401741c976814a95c7a3d1e5d",
+      "requested_pcs": 1,
+      "captured_base_hex": "0x7ffc85590000",
+      "captured_size": 1728512,
+      "file": {
+        "bytes": 1069056,
+        "sha256": "4e0fa3199feadeedf9f2920f6df1ec911205d92263f58863af429b3e6fec53fe",
+        "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB4",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc85590000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc85590000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc85590000",
+          "load_error": 0,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "OneCoreCommonProxyStub.pdb",
+      "request_id": "351dcd4260b95895117c065bbc232bc476478b23589de11a795e6b9b5010f778",
+      "requested_pcs": 1,
+      "captured_base_hex": "0x7ffc60610000",
+      "captured_size": 856064,
+      "file": {
+        "bytes": 1044480,
+        "sha256": "72441d5a9b1280a2725fe3d89336e384b12c4448e586250eaa73166f3e0b5570",
+        "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "F995EEDA-380A-A1DC-324E-97B783271E09",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc60610000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc60610000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc60610000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "combase.pdb",
+      "request_id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+      "requested_pcs": 7,
+      "captured_base_hex": "0x7ffc84df0000",
+      "captured_size": 3604480,
+      "file": {
+        "bytes": 77459456,
+        "sha256": "b04e37bdac883507850f002839640a75a2ab6becf7abe0757231ce4a543b995f",
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10AC0",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84df0000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc84df0000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84df0000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "kernelbase.pdb",
+      "request_id": "83152a63222a9d5129b98ff8476502a0934c6cf50d41216123ac3b32b4acbe02",
+      "requested_pcs": 1,
+      "captured_base_hex": "0x7ffc83070000",
+      "captured_size": 3608576,
+      "file": {
+        "bytes": 11071488,
+        "sha256": "3ca795a72842b7d003c35eb08ba4ec6ec25ecdf29243b2d301bc675d19ccb595",
+        "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B2",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc83070000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc83070000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc83070000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "kernel32.pdb",
+      "request_id": "929dafebb5151575e8536acec104c0d90281d63b931b0ee6d343f89a908bcbac",
+      "requested_pcs": 1,
+      "captured_base_hex": "0x7ffc84110000",
+      "captured_size": 778240,
+      "file": {
+        "bytes": 1265664,
+        "sha256": "730297087d5137fc40a20e5061dd7a122de4e4c7a5548407d3e4a4ce3ff1a47a",
+        "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "28771229-B3F6-2D42-B99B-7DE9E8B25580",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84110000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc84110000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc84110000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    },
+    {
+      "pdb_name": "UIAutomationCore.pdb",
+      "request_id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+      "requested_pcs": 9,
+      "captured_base_hex": "0x7ffc57e50000",
+      "captured_size": 4243456,
+      "file": {
+        "bytes": 11063296,
+        "sha256": "3988c593bfc3784ea255fe15ecf1b05ac1b97ed3909221602912743a08c8dc8a",
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "format": "MSF7"
+      },
+      "loaded_identity_and_flags_equal_null_data_baseline": true,
+      "all_three_loaded_observations_identical_except_supplied_comparisons": true,
+      "trials": [
+        {
+          "case": "wrong-guid",
+          "supplied_identity": {
+            "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD8",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": false,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc57e50000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "wrong-age",
+          "supplied_identity": {
+            "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+            "age": 2
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": false
+          },
+          "load_return_hex": "0x7ffc57e50000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        },
+        {
+          "case": "correct",
+          "supplied_identity": {
+            "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+            "age": 1
+          },
+          "supplied_comparisons": {
+            "guid": true,
+            "age": true
+          },
+          "load_return_hex": "0x7ffc57e50000",
+          "load_error": 487,
+          "info_error": 0,
+          "guard_admission": "unmatched-symbols",
+          "unload": "completed",
+          "pc_lookup": false
+        }
+      ]
+    }
+  ],
+  "interpretation": [
+    "All 27 load calls returned nonzero captured bases. The 18 negative-refusal count describes unchanged post-load guard rejection, not 18 failed SymLoadModuleExW calls.",
+    "Correct, wrong-GUID and wrong-age cases produced the same loaded identity/range/hash/SymPdb and raw PdbUnmatched=1, DbgUnmatched=0 for every module. No discriminating expected-identity behavior was observed.",
+    "Raw GetLastError was 487 in 21 cases and 0 in six (win32u/user32), with nonzero successful load returns throughout; these values are not interpreted as API failures or proven causes.",
+    "Actual installed SDK C offsets agree with ctypes, including the two unmatched BOOL fields; this experiment did not yield admissible symbols.",
+    "Same SDK and PDB hashes match the retained NULL-Data baseline; original mismatch guard remains active.",
+    "The failure to obtain symbols does not identify allocation ownership, a product defect, or strict T34 acceptance."
+  ],
+  "limits": {
+    "native_identity_enforcement_proven": false,
+    "pdb_data_argument_ignored_proven": false,
+    "root_cause_proven": false,
+    "ownership_proven": false,
+    "allocation_generation_proven": false,
+    "strict_T34_accepted": false,
+    "full_tz_accepted": false,
+    "new_download_by_reviewer": false,
+    "new_pdb_query_by_reviewer": false,
+    "new_target_run": false,
+    "job_console_download_pending_from_owner": true,
+    "windows_controls_exact_console_count_not_yet_independently_observed": true,
+    "controls_step_api_conclusion": "success"
+  }
+}

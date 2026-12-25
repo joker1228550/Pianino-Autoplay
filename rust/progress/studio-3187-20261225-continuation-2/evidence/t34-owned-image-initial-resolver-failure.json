@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.t34-owned-image.resolver-unreached-readback.v1",
+  "status": "diagnostic-capture-failed-before-resolver",
+  "run_id": 51779996397,
+  "native_job_id": 160077049242,
+  "proof_commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "proof_tree": "893a225bd34cf772c1515cd70266403408ca6448",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "archive": {
+    "file": "raw.zip",
+    "bytes": 31127220,
+    "sha256": "bc9e010cca56cb1a18ca0bc3ada537454117a3c96a564baa3565d2f4da708697",
+    "crc_pass": true,
+    "members": 21,
+    "extracted_bytes_equal": true
+  },
+  "inputs": {
+    "owned-result.json": {
+      "bytes": 16348,
+      "sha256": "97c827d43f49669f0d91e67b7e4d9f0ef8cb9cbeb22e4ab6d2a1b5c8fffc701a"
+    },
+    "supervisor.json": {
+      "bytes": 16420,
+      "sha256": "43e39e190e60e54d6c6a63b5572eaf95851f2073c0fe0379d42ffb0288912e5f"
+    },
+    "capture/result.json": {
+      "bytes": 9360,
+      "sha256": "96cfeb8f41c361c0028515bb94870f3da08cc6caeb5233eb8cac8af204a9f1f8"
+    },
+    "sdk-abi.json": {
+      "bytes": 5811,
+      "sha256": "6e09fbf4820865a43b0d190eea8547cf3b97e6165e2b316cb97d839e79df1858"
+    },
+    "worker.stdout.log": {
+      "bytes": 200,
+      "sha256": "2c30453f130be83101d306aabd5d79a0a41da16bce4c2200cbd1aedf6bec8a67"
+    },
+    "worker.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "hosted_controls": {
+    "job_log": {
+      "bytes": 36263,
+      "sha256": "c27d5d5eec4b4d1d4ddfb90c04a10173b5a18db597429a175c010ca9c77660d2"
+    },
+    "total_passed": 52,
+    "failed": 0,
+    "skipped": 0,
+    "resolver_tests_passed": 27,
+    "collector_tests_passed": 25,
+    "exact_test_names_match_published_source": true,
+    "summary_seconds": "1.065",
+    "scope": "Synthetic/pure new controls; no real symbol lookup is implied"
+  },
+  "sdk": {
+    "record": {
+      "bytes": 5811,
+      "sha256": "6e09fbf4820865a43b0d190eea8547cf3b97e6165e2b316cb97d839e79df1858"
+    },
+    "actual_installed_sdk_probe_verified": true,
+    "layout_values": 120,
+    "dbghelp_api_called": false,
+    "target_app_executed": false
+  },
+  "failure": {
+    "capture_error": "ValueError: diagnostics uncommitted source: rust/crates/assist/src/adaptive.rs",
+    "outer_error": "ValueError: original module capture did not complete",
+    "worker_exit": 1,
+    "helper_complete": true,
+    "helper_pid": 4500,
+    "helper_native_execution_distinct_from_target": true
+  },
+  "boundary": {
+    "missing_retained_outputs": [
+      "owned-manifest.json",
+      "owned-lifecycle.jsonl",
+      "image-symbols.json",
+      "capture/reuse/diagnostic-export/htrace-arm.json",
+      "capture/reuse/diagnostic-export/debugger/frames.json"
+    ],
+    "resolver_invocation_reached": false,
+    "real_image_loads": 0,
+    "actual_pc_lookups": 0,
+    "actual_pc_request_count": null,
+    "evidence_basis": "Pinned source raises in Proof constructor before TraceCycles.run/Studio launch; wrapper requires successful capture before manifest/resolver. No native-image/PC denominator was produced."
+  },
+  "clock_observation": {
+    "job_assigned_ns": 1900125000000,
+    "bootstrap_sent_ns": 1900125000000,
+    "adjacent_timestamps_equal": true,
+    "original_reader_strict_less_would_refuse": true,
+    "source_changed_for_this_readback": false
+  },
+  "claims": {
+    "resolved_symbols": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_T34_accepted": false
+  },
+  "scope": "Source/capture/resources/lifecycle whole-result readback remains with ci_audit/root; this records unreached resolver and actual hosted control/SDK boundary"
+}

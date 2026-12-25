@@ -1,0 +1,1935 @@
+{
+  "schema": "pianino.exact-rust-ci-readback.v2",
+  "date": "2026-12-25",
+  "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "workflow": {
+    "id": 51764298599,
+    "name": "Pianino 3.18.7 Rust development checks",
+    "status": "completed",
+    "conclusion": "success",
+    "run_number": 891,
+    "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51764298599/jobs",
+    "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51764298599/logs",
+    "workflow_id": 450506247,
+    "event": "push",
+    "head_commit_binding": "exact commit-filtered workflow API plus all artifact API head pins"
+  },
+  "job_count": 6,
+  "jobs": [
+    {
+      "id": 160026491198,
+      "name": "historical-controls (ubuntu-24.04)",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "log_bytes": 31881,
+      "log_sha256": "b88337808ad58f2cc1bcf0705bd980c1b3a79855855035da0388f93ab1d873d5",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Build immutable historical native probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Reproduce historical frontend and numeric controls on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Retain only newly reproduced historical evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160026491477,
+      "name": "historical-controls (windows-2022)",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "log_bytes": 31986,
+      "log_sha256": "8da01562a7d8cea0bc48593875830a24fc614865f83ec24e89f056b534e28622",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Build immutable historical native probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Reproduce historical frontend and numeric controls on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Retain only newly reproduced historical evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160026491650,
+      "name": "rust (windows-2022)",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "log_bytes": 1144956,
+      "log_sha256": "ae2904c2f94c471d312b9e8aca338bafeece0a5d41c5f86eec416d253dc96bcf",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Check actual diagnostic preflight before model loading",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43
+        }
+      ]
+    },
+    {
+      "id": 160026491652,
+      "name": "format",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "log_bytes": 26121,
+      "log_sha256": "3853bbe20179a1189857fd53984fd6cad24335ef4d6d41fc5150a8ea99569fe7",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Check offline Dettato evaluation and annotated corpus staging",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify formatting and retain exact source-only patch",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Keep exact formatter output",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160026491733,
+      "name": "rust (ubuntu-24.04)",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "log_bytes": 1003030,
+      "log_sha256": "cfc5b492aa9bcec7a67b68fa3e52012c1d49eb62d82a938c226b58a4c0c25587",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify legacy reference index",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify MusicNet and URMP source and partition diagnostics",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check pinned toolchain and offline dependency graph",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run unit, integration and doc tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Check Windows endpoint availability without starting audio",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Report P09 native MP3 and original fixture probes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Build independent release profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Check actual diagnostic preflight before model loading",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify actual portable Windows CPU planning without inference",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11
+        },
+        {
+          "name": "Verify bounded frontend proofs on actual release executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Isolate numeric differences using identical generated inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Measure deterministic frontend math candidates without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Measure immutable tuning plan and portable tuning on fixed signals",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Compare historical-compatible log candidates and localize active tuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Measure isolated exact projection alternatives on this OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Measure exact source-rate plan reuse and independent sampling",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Lint all targets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Collect test outputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Keep evidence and internal test executable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43
+        }
+      ]
+    },
+    {
+      "id": 160033584551,
+      "name": "numeric-review",
+      "run_id": 51764298599,
+      "status": "completed",
+      "conclusion": "success",
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "log_bytes": 39447,
+      "log_sha256": "393ea4159a89fa2e885278f94f6dd3966b604ff0bb853a5a23ec0c81cd283b98",
+      "log_format": "Exact connector-returned decoded UTF-8 text with original line endings",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read Linux evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read Windows evidence from the same matrix",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Compare exact inputs and numeric boundaries without inference",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Compare deterministic arithmetic candidates across both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Read reproduced Linux historical numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Read reproduced Windows historical numeric controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Verify historical native numeric controls and review active retuning",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Review padded log compatibility and active-tuning stages on both OS",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        }
+      ]
+    }
+  ],
+  "platforms": {
+    "windows-2022": {
+      "job_id": 160026491650,
+      "profiles": {
+        "debug": {
+          "passed": 3085,
+          "failed": 0,
+          "ignored": 93,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 51,
+          "declared_test_entries": 3178,
+          "suite_targets": [
+            "unittests src\\lib.rs (pianino_assist)",
+            "tests\\arrangements.rs (arrangements)",
+            "tests\\contracts.rs (contracts)",
+            "tests\\execution.rs (execution)",
+            "tests\\legacy_sustain.rs (legacy_sustain)",
+            "tests\\manual_timing.rs (manual_timing)",
+            "tests\\matrix.rs (matrix)",
+            "tests\\repeats.rs (repeats)",
+            "tests\\sheets.rs (sheets)",
+            "unittests src\\lib.rs (pianino_midi)",
+            "tests\\bookmarks.rs (bookmarks)",
+            "tests\\edited_sustain.rs (edited_sustain)",
+            "tests\\editor.rs (editor)",
+            "tests\\import.rs (import)",
+            "tests\\instrument_state.rs (instrument_state)",
+            "tests\\legacy_export.rs (legacy_export)",
+            "tests\\legacy_stream.rs (legacy_stream)",
+            "tests\\legacy_timing_writing.rs (legacy_timing_writing)",
+            "tests\\mix_projection.rs (mix_projection)",
+            "tests\\mix_storage.rs (mix_storage)",
+            "tests\\notation.rs (notation)",
+            "tests\\plain_notation.rs (plain_notation)",
+            "tests\\project_file.rs (project_file)",
+            "tests\\reference.rs (reference)",
+            "tests\\sheets.rs (sheets)",
+            "tests\\tracks.rs (tracks)",
+            "tests\\writing.rs (writing)",
+            "unittests src\\lib.rs (pianino_neon)",
+            "unittests src\\main.rs (pianino_neon)",
+            "unittests src\\bin\\pianino-profile.rs (pianino_profile)",
+            "tests\\catalog_sequence_legacy.rs (catalog_sequence_legacy)",
+            "tests\\p09_fixture.rs (p09_fixture)",
+            "tests\\p09_helper_dispatch.rs (p09_helper_dispatch)",
+            "unittests src\\lib.rs (pianino_output)",
+            "tests\\transport.rs (transport)",
+            "unittests src\\lib.rs (pianino_preview)",
+            "unittests src\\main.rs (pianino_probe)",
+            "tests\\legacy_sound.rs (legacy_sound)",
+            "tests\\manual_sound.rs (manual_sound)",
+            "unittests src\\lib.rs (pianino_recognition)",
+            "unittests src\\main.rs (pianino_recognize)",
+            "tests\\command.rs (command)",
+            "tests\\fifo_playback.rs (fifo_playback)",
+            "tests\\writer.rs (writer)",
+            "tests\\writer_ulp.rs (writer_ulp)",
+            "Doc-tests pianino_assist",
+            "Doc-tests pianino_midi",
+            "Doc-tests pianino_neon",
+            "Doc-tests pianino_output",
+            "Doc-tests pianino_preview",
+            "Doc-tests pianino_recognition"
+          ],
+          "doc_test_suites": 6,
+          "doc_tests_passed": 0,
+          "ignored_individual_lines": 93,
+          "ignored_by_target": [
+            {
+              "target": "unittests src\\lib.rs (target\\debug\\deps\\pianino_assist-1905274783adc5ee.exe)",
+              "ignored": 2
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\debug\\deps\\pianino_neon-6717bfbf99638952.exe)",
+              "ignored": 9
+            },
+            {
+              "target": "unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+              "ignored": 29
+            },
+            {
+              "target": "unittests src\\bin\\pianino-profile.rs (target\\debug\\deps\\pianino_profile-c386f207bb5ee0c8.exe)",
+              "ignored": 20
+            },
+            {
+              "target": "tests\\catalog_sequence_legacy.rs (target\\debug\\deps\\catalog_sequence_legacy-35d48c7993c71855.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\debug\\deps\\pianino_output-47609637e5a98f43.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "tests\\transport.rs (target\\debug\\deps\\transport-52510deda52cb350.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\debug\\deps\\pianino_preview-7dcd9911b2a92909.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "tests\\legacy_sound.rs (target\\debug\\deps\\legacy_sound-84ba6e03f86bda24.exe)",
+              "ignored": 2
+            },
+            {
+              "target": "tests\\manual_sound.rs (target\\debug\\deps\\manual_sound-2977c5d18c59c5f4.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\debug\\deps\\pianino_recognition-4426f69ee7251f0c.exe)",
+              "ignored": 25
+            },
+            {
+              "target": "tests\\command.rs (target\\debug\\deps\\command-decea9be98404ad6.exe)",
+              "ignored": 1
+            }
+          ],
+          "required_p03_binding_controls": [
+            {
+              "test": "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::endpoint_rejection_before_first_frame_updates_only_unstarted_calibration",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::abort_preserves_old_detail_and_restart_binds_the_next_profile",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::returning_from_local_clip_restores_original_take_provenance",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::returning_from_saved_clip_restores_original_take_provenance",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::a_project_bound_after_scoring_cannot_invent_a_missing_take_context",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::current_context_retains_the_original_serialized_input_layout",
+              "actual_pass": true,
+              "occurrences": 1
+            }
+          ]
+        },
+        "release": {
+          "passed": 3085,
+          "failed": 0,
+          "ignored": 93,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 51,
+          "declared_test_entries": 3178,
+          "suite_targets": [
+            "unittests src\\lib.rs (pianino_assist)",
+            "tests\\arrangements.rs (arrangements)",
+            "tests\\contracts.rs (contracts)",
+            "tests\\execution.rs (execution)",
+            "tests\\legacy_sustain.rs (legacy_sustain)",
+            "tests\\manual_timing.rs (manual_timing)",
+            "tests\\matrix.rs (matrix)",
+            "tests\\repeats.rs (repeats)",
+            "tests\\sheets.rs (sheets)",
+            "unittests src\\lib.rs (pianino_midi)",
+            "tests\\bookmarks.rs (bookmarks)",
+            "tests\\edited_sustain.rs (edited_sustain)",
+            "tests\\editor.rs (editor)",
+            "tests\\import.rs (import)",
+            "tests\\instrument_state.rs (instrument_state)",
+            "tests\\legacy_export.rs (legacy_export)",
+            "tests\\legacy_stream.rs (legacy_stream)",
+            "tests\\legacy_timing_writing.rs (legacy_timing_writing)",
+            "tests\\mix_projection.rs (mix_projection)",
+            "tests\\mix_storage.rs (mix_storage)",
+            "tests\\notation.rs (notation)",
+            "tests\\plain_notation.rs (plain_notation)",
+            "tests\\project_file.rs (project_file)",
+            "tests\\reference.rs (reference)",
+            "tests\\sheets.rs (sheets)",
+            "tests\\tracks.rs (tracks)",
+            "tests\\writing.rs (writing)",
+            "unittests src\\lib.rs (pianino_neon)",
+            "unittests src\\main.rs (pianino_neon)",
+            "unittests src\\bin\\pianino-profile.rs (pianino_profile)",
+            "tests\\catalog_sequence_legacy.rs (catalog_sequence_legacy)",
+            "tests\\p09_fixture.rs (p09_fixture)",
+            "tests\\p09_helper_dispatch.rs (p09_helper_dispatch)",
+            "unittests src\\lib.rs (pianino_output)",
+            "tests\\transport.rs (transport)",
+            "unittests src\\lib.rs (pianino_preview)",
+            "unittests src\\main.rs (pianino_probe)",
+            "tests\\legacy_sound.rs (legacy_sound)",
+            "tests\\manual_sound.rs (manual_sound)",
+            "unittests src\\lib.rs (pianino_recognition)",
+            "unittests src\\main.rs (pianino_recognize)",
+            "tests\\command.rs (command)",
+            "tests\\fifo_playback.rs (fifo_playback)",
+            "tests\\writer.rs (writer)",
+            "tests\\writer_ulp.rs (writer_ulp)",
+            "Doc-tests pianino_assist",
+            "Doc-tests pianino_midi",
+            "Doc-tests pianino_neon",
+            "Doc-tests pianino_output",
+            "Doc-tests pianino_preview",
+            "Doc-tests pianino_recognition"
+          ],
+          "doc_test_suites": 6,
+          "doc_tests_passed": 0,
+          "ignored_individual_lines": 93,
+          "ignored_by_target": [
+            {
+              "target": "unittests src\\lib.rs (target\\release\\deps\\pianino_assist-35bc29fee22dc877.exe)",
+              "ignored": 2
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\release\\deps\\pianino_neon-ff1dde80d4f2fcfb.exe)",
+              "ignored": 9
+            },
+            {
+              "target": "unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+              "ignored": 29
+            },
+            {
+              "target": "unittests src\\bin\\pianino-profile.rs (target\\release\\deps\\pianino_profile-9238583b62a24373.exe)",
+              "ignored": 20
+            },
+            {
+              "target": "tests\\catalog_sequence_legacy.rs (target\\release\\deps\\catalog_sequence_legacy-4d3cbabd285235a8.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\release\\deps\\pianino_output-7d8ab44ff638ea58.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "tests\\transport.rs (target\\release\\deps\\transport-e2ceec2ec9466f2a.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\release\\deps\\pianino_preview-a1f8bac7654fd5b1.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "tests\\legacy_sound.rs (target\\release\\deps\\legacy_sound-366d70dedf091b1f.exe)",
+              "ignored": 2
+            },
+            {
+              "target": "tests\\manual_sound.rs (target\\release\\deps\\manual_sound-a96bfbd61804e090.exe)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src\\lib.rs (target\\release\\deps\\pianino_recognition-70ea498bda24883b.exe)",
+              "ignored": 25
+            },
+            {
+              "target": "tests\\command.rs (target\\release\\deps\\command-d8a052750941532c.exe)",
+              "ignored": 1
+            }
+          ],
+          "required_p03_binding_controls": [
+            {
+              "test": "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::endpoint_rejection_before_first_frame_updates_only_unstarted_calibration",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::abort_preserves_old_detail_and_restart_binds_the_next_profile",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::returning_from_local_clip_restores_original_take_provenance",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::returning_from_saved_clip_restores_original_take_provenance",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::a_project_bound_after_scoring_cannot_invent_a_missing_take_context",
+              "actual_pass": true,
+              "occurrences": 1
+            },
+            {
+              "test": "training::review_binding_tests::current_context_retains_the_original_serialized_input_layout",
+              "actual_pass": true,
+              "occurrences": 1
+            }
+          ]
+        }
+      },
+      "additional_rust_invocations": [
+        {
+          "commands": [
+            "cargo test -p pianino-output --frozen wasapi_endpoint_probe -- --nocapture"
+          ],
+          "summary_count": 2,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 66
+        },
+        {
+          "commands": [
+            "cargo test -p pianino-output --frozen real_synthetic_mp3_stream_is_bounded_and_cancellable -- --nocapture",
+            "cargo test -p pianino-neon --frozen --test p09_fixture -- --nocapture"
+          ],
+          "summary_count": 3,
+          "passed": 6,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 66
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee \"$RUNNER_TEMP/numeric-proof.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_frontend_math_candidates -- --ignored --nocapture | tee \"$RUNNER_TEMP/frontend-math.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_and_plan_reuse -- --ignored --nocapture | tee \"$RUNNER_TEMP/tuning-study.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_historical_log_compatibility -- --ignored --nocapture | tee \"$RUNNER_TEMP/log-compat.log\"",
+            "cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_boundaries -- --ignored --nocapture | tee \"$RUNNER_TEMP/tuning-boundaries.log\""
+          ],
+          "summary_count": 2,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 492
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture"
+          ],
+          "summary_count": 6,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 281
+        }
+      ],
+      "python_diagnostics": {
+        "discovered": 291,
+        "passed": 286,
+        "skipped": 5,
+        "failed": 0,
+        "skip_details": [
+          "test_one_original_call_unchanged_output_and_restored_methods (test_dettato_context_parity.ObserverCallTests.test_one_original_call_unchanged_output_and_restored_methods) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_original_failure_restores_every_observer (test_dettato_context_parity.ObserverCallTests.test_original_failure_restores_every_observer) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_original_unassigned_tracklet_is_observed_without_modifying_result (test_dettato_context_parity.ObserverCallTests.test_original_unassigned_tracklet_is_observed_without_modifying_result) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_centered_harmonic_activity_and_constant_offset (test_dettato_acoustic_clock.AcousticClockTests.test_centered_harmonic_activity_and_constant_offset) ... skipped 'NumPy signal oracle runs in pinned diagnostic environment'",
+          "test_silence_has_no_spurious_preferred_shift (test_dettato_acoustic_clock.AcousticClockTests.test_silence_has_no_spurious_preferred_shift) ... skipped 'NumPy signal oracle runs in pinned diagnostic environment'"
+        ],
+        "modules": 37
+      },
+      "clippy_all_targets_warnings_denied": true,
+      "probe_limits": {
+        "default_audio_endpoint": "UNAVAILABLE WASAPI · нет устройства вывода по умолчанию · GetDefaultAudioEndpoint (0x80070490)",
+        "owner_mp3": "NOT_PROVIDED",
+        "synthetic_mp3_decoded_frames": 7536,
+        "physical_audio_accepted": false
+      }
+    },
+    "ubuntu-24.04": {
+      "job_id": 160026491733,
+      "profiles": {
+        "debug": {
+          "passed": 2726,
+          "failed": 0,
+          "ignored": 83,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 51,
+          "declared_test_entries": 2809,
+          "suite_targets": [
+            "unittests src/lib.rs (pianino_assist)",
+            "tests/arrangements.rs (arrangements)",
+            "tests/contracts.rs (contracts)",
+            "tests/execution.rs (execution)",
+            "tests/legacy_sustain.rs (legacy_sustain)",
+            "tests/manual_timing.rs (manual_timing)",
+            "tests/matrix.rs (matrix)",
+            "tests/repeats.rs (repeats)",
+            "tests/sheets.rs (sheets)",
+            "unittests src/lib.rs (pianino_midi)",
+            "tests/bookmarks.rs (bookmarks)",
+            "tests/edited_sustain.rs (edited_sustain)",
+            "tests/editor.rs (editor)",
+            "tests/import.rs (import)",
+            "tests/instrument_state.rs (instrument_state)",
+            "tests/legacy_export.rs (legacy_export)",
+            "tests/legacy_stream.rs (legacy_stream)",
+            "tests/legacy_timing_writing.rs (legacy_timing_writing)",
+            "tests/mix_projection.rs (mix_projection)",
+            "tests/mix_storage.rs (mix_storage)",
+            "tests/notation.rs (notation)",
+            "tests/plain_notation.rs (plain_notation)",
+            "tests/project_file.rs (project_file)",
+            "tests/reference.rs (reference)",
+            "tests/sheets.rs (sheets)",
+            "tests/tracks.rs (tracks)",
+            "tests/writing.rs (writing)",
+            "unittests src/lib.rs (pianino_neon)",
+            "unittests src/main.rs (pianino_neon)",
+            "unittests src/bin/pianino-profile.rs (pianino_profile)",
+            "tests/catalog_sequence_legacy.rs (catalog_sequence_legacy)",
+            "tests/p09_fixture.rs (p09_fixture)",
+            "tests/p09_helper_dispatch.rs (p09_helper_dispatch)",
+            "unittests src/lib.rs (pianino_output)",
+            "tests/transport.rs (transport)",
+            "unittests src/lib.rs (pianino_preview)",
+            "unittests src/main.rs (pianino_probe)",
+            "tests/legacy_sound.rs (legacy_sound)",
+            "tests/manual_sound.rs (manual_sound)",
+            "unittests src/lib.rs (pianino_recognition)",
+            "unittests src/main.rs (pianino_recognize)",
+            "tests/command.rs (command)",
+            "tests/fifo_playback.rs (fifo_playback)",
+            "tests/writer.rs (writer)",
+            "tests/writer_ulp.rs (writer_ulp)",
+            "Doc-tests pianino_assist",
+            "Doc-tests pianino_midi",
+            "Doc-tests pianino_neon",
+            "Doc-tests pianino_output",
+            "Doc-tests pianino_preview",
+            "Doc-tests pianino_recognition"
+          ],
+          "doc_test_suites": 6,
+          "doc_tests_passed": 0,
+          "ignored_individual_lines": 83,
+          "ignored_by_target": [
+            {
+              "target": "unittests src/lib.rs (target/debug/deps/pianino_assist-7c8fcb33339746f4)",
+              "ignored": 2
+            },
+            {
+              "target": "unittests src/lib.rs (target/debug/deps/pianino_neon-e0ae3d3df468f479)",
+              "ignored": 8
+            },
+            {
+              "target": "unittests src/main.rs (target/debug/deps/pianino_neon-0b97d437102ea4d4)",
+              "ignored": 21
+            },
+            {
+              "target": "unittests src/bin/pianino-profile.rs (target/debug/deps/pianino_profile-ced71bd66901c529)",
+              "ignored": 19
+            },
+            {
+              "target": "tests/catalog_sequence_legacy.rs (target/debug/deps/catalog_sequence_legacy-adfff97d99408eb5)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/debug/deps/pianino_output-95ab0ae972f16b14)",
+              "ignored": 1
+            },
+            {
+              "target": "tests/transport.rs (target/debug/deps/transport-87ab7728f4155c79)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/debug/deps/pianino_preview-79a4f5db64ad0c7d)",
+              "ignored": 1
+            },
+            {
+              "target": "tests/legacy_sound.rs (target/debug/deps/legacy_sound-fc5d58b51b504058)",
+              "ignored": 2
+            },
+            {
+              "target": "tests/manual_sound.rs (target/debug/deps/manual_sound-be9cf8c3251a8965)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/debug/deps/pianino_recognition-3e8c2ef2c3be5a8e)",
+              "ignored": 25
+            },
+            {
+              "target": "tests/command.rs (target/debug/deps/command-8da0c60ad277b21c)",
+              "ignored": 1
+            }
+          ]
+        },
+        "release": {
+          "passed": 2726,
+          "failed": 0,
+          "ignored": 83,
+          "measured": 0,
+          "filtered_out": 0,
+          "suite_summaries": 51,
+          "declared_test_entries": 2809,
+          "suite_targets": [
+            "unittests src/lib.rs (pianino_assist)",
+            "tests/arrangements.rs (arrangements)",
+            "tests/contracts.rs (contracts)",
+            "tests/execution.rs (execution)",
+            "tests/legacy_sustain.rs (legacy_sustain)",
+            "tests/manual_timing.rs (manual_timing)",
+            "tests/matrix.rs (matrix)",
+            "tests/repeats.rs (repeats)",
+            "tests/sheets.rs (sheets)",
+            "unittests src/lib.rs (pianino_midi)",
+            "tests/bookmarks.rs (bookmarks)",
+            "tests/edited_sustain.rs (edited_sustain)",
+            "tests/editor.rs (editor)",
+            "tests/import.rs (import)",
+            "tests/instrument_state.rs (instrument_state)",
+            "tests/legacy_export.rs (legacy_export)",
+            "tests/legacy_stream.rs (legacy_stream)",
+            "tests/legacy_timing_writing.rs (legacy_timing_writing)",
+            "tests/mix_projection.rs (mix_projection)",
+            "tests/mix_storage.rs (mix_storage)",
+            "tests/notation.rs (notation)",
+            "tests/plain_notation.rs (plain_notation)",
+            "tests/project_file.rs (project_file)",
+            "tests/reference.rs (reference)",
+            "tests/sheets.rs (sheets)",
+            "tests/tracks.rs (tracks)",
+            "tests/writing.rs (writing)",
+            "unittests src/lib.rs (pianino_neon)",
+            "unittests src/main.rs (pianino_neon)",
+            "unittests src/bin/pianino-profile.rs (pianino_profile)",
+            "tests/catalog_sequence_legacy.rs (catalog_sequence_legacy)",
+            "tests/p09_fixture.rs (p09_fixture)",
+            "tests/p09_helper_dispatch.rs (p09_helper_dispatch)",
+            "unittests src/lib.rs (pianino_output)",
+            "tests/transport.rs (transport)",
+            "unittests src/lib.rs (pianino_preview)",
+            "unittests src/main.rs (pianino_probe)",
+            "tests/legacy_sound.rs (legacy_sound)",
+            "tests/manual_sound.rs (manual_sound)",
+            "unittests src/lib.rs (pianino_recognition)",
+            "unittests src/main.rs (pianino_recognize)",
+            "tests/command.rs (command)",
+            "tests/fifo_playback.rs (fifo_playback)",
+            "tests/writer.rs (writer)",
+            "tests/writer_ulp.rs (writer_ulp)",
+            "Doc-tests pianino_assist",
+            "Doc-tests pianino_midi",
+            "Doc-tests pianino_neon",
+            "Doc-tests pianino_output",
+            "Doc-tests pianino_preview",
+            "Doc-tests pianino_recognition"
+          ],
+          "doc_test_suites": 6,
+          "doc_tests_passed": 0,
+          "ignored_individual_lines": 83,
+          "ignored_by_target": [
+            {
+              "target": "unittests src/lib.rs (target/release/deps/pianino_assist-906b4e449004083b)",
+              "ignored": 2
+            },
+            {
+              "target": "unittests src/lib.rs (target/release/deps/pianino_neon-a734982ecb61a977)",
+              "ignored": 8
+            },
+            {
+              "target": "unittests src/main.rs (target/release/deps/pianino_neon-dec2f66b1b5b5658)",
+              "ignored": 21
+            },
+            {
+              "target": "unittests src/bin/pianino-profile.rs (target/release/deps/pianino_profile-02e0bb6436c3a218)",
+              "ignored": 19
+            },
+            {
+              "target": "tests/catalog_sequence_legacy.rs (target/release/deps/catalog_sequence_legacy-b0afe6ccdb26c0aa)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/release/deps/pianino_output-ad14b7a2ef1cedf0)",
+              "ignored": 1
+            },
+            {
+              "target": "tests/transport.rs (target/release/deps/transport-92a682b67fd01e35)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/release/deps/pianino_preview-1524671d7d6e26f0)",
+              "ignored": 1
+            },
+            {
+              "target": "tests/legacy_sound.rs (target/release/deps/legacy_sound-15a32c454252abf6)",
+              "ignored": 2
+            },
+            {
+              "target": "tests/manual_sound.rs (target/release/deps/manual_sound-440300aa89afde15)",
+              "ignored": 1
+            },
+            {
+              "target": "unittests src/lib.rs (target/release/deps/pianino_recognition-957c4155a3ebf54c)",
+              "ignored": 25
+            },
+            {
+              "target": "tests/command.rs (target/release/deps/command-379f88855a88876a)",
+              "ignored": 1
+            }
+          ]
+        }
+      },
+      "additional_rust_invocations": [
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib numeric_cross_platform_components -- --ignored --nocapture | tee \"$RUNNER_TEMP/numeric-proof.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_frontend_math_candidates -- --ignored --nocapture | tee \"$RUNNER_TEMP/frontend-math.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_and_plan_reuse -- --ignored --nocapture | tee \"$RUNNER_TEMP/tuning-study.log\""
+          ],
+          "summary_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 246
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition --lib measured_historical_log_compatibility -- --ignored --nocapture | tee \"$RUNNER_TEMP/log-compat.log\"",
+            "cargo test --release --frozen -p pianino-recognition --lib measured_portable_tuning_boundaries -- --ignored --nocapture | tee \"$RUNNER_TEMP/tuning-boundaries.log\""
+          ],
+          "summary_count": 2,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 492
+        },
+        {
+          "commands": [
+            "cargo test --release --frozen -p pianino-recognition measured_resampling_cache_and_workers -- --ignored --nocapture"
+          ],
+          "summary_count": 6,
+          "passed": 1,
+          "failed": 0,
+          "ignored": 0,
+          "measured": 0,
+          "filtered_out": 281
+        }
+      ],
+      "python_diagnostics": {
+        "discovered": 291,
+        "passed": 285,
+        "skipped": 6,
+        "failed": 0,
+        "skip_details": [
+          "test_one_original_call_unchanged_output_and_restored_methods (test_dettato_context_parity.ObserverCallTests.test_one_original_call_unchanged_output_and_restored_methods) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_original_failure_restores_every_observer (test_dettato_context_parity.ObserverCallTests.test_original_failure_restores_every_observer) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_original_unassigned_tracklet_is_observed_without_modifying_result (test_dettato_context_parity.ObserverCallTests.test_original_unassigned_tracklet_is_observed_without_modifying_result) ... skipped 'NumPy observer control runs in the pinned reference venv'",
+          "test_centered_harmonic_activity_and_constant_offset (test_dettato_acoustic_clock.AcousticClockTests.test_centered_harmonic_activity_and_constant_offset) ... skipped 'NumPy signal oracle runs in pinned diagnostic environment'",
+          "test_silence_has_no_spurious_preferred_shift (test_dettato_acoustic_clock.AcousticClockTests.test_silence_has_no_spurious_preferred_shift) ... skipped 'NumPy signal oracle runs in pinned diagnostic environment'",
+          "test_windows_process_memory_and_timeout (test_dettato_build_comparison.BuildComparisonTests.test_windows_process_memory_and_timeout) ... skipped 'Windows peak working set fixture'"
+        ],
+        "modules": 37
+      },
+      "clippy_all_targets_warnings_denied": true
+    }
+  },
+  "counting_policy": "Each OS/profile reports actual test executions and Cargo suite summaries parsed from retained logs. Ignored entries are separate. Repeated profiles, focused invocations, Python diagnostics and historical controls are not unique scenarios and are not combined into a unique total.",
+  "format": {
+    "python_commands_completed": 18,
+    "commands": [
+      "python -B baseline/tools/dettato_eval.py self-test",
+      "python -B baseline/tools/dettato_corpus.py self-test",
+      "python -B baseline/tools/dettato_queue_acceptance.py self-test",
+      "python -B baseline/tools/dettato_projection_lab.py self-test",
+      "python -B baseline/tools/p09_receipt.py",
+      "python -B baseline/tools/notifications_receipt.py",
+      "python -B baseline/tools/data_receipt.py",
+      "python -B baseline/tools/catalog_receipt.py",
+      "python -B baseline/tools/browser_receipt.py --self-test",
+      "python -B baseline/tools/document_loading_receipt.py --self-test",
+      "python -B baseline/tools/recognition_studio_receipt.py --self-test",
+      "python -B baseline/tools/legacy_recovery_receipt.py",
+      "python -B baseline/tools/catalog_material_receipt.py --self-test",
+      "python -B baseline/tools/catalog_virtual_receipt.py --self-test",
+      "python -B baseline/tools/catalog_virtual_oracle.py --self-test",
+      "python -B baseline/tools/catalog_download_receipt.py --self-test",
+      "python -B baseline/tools/catalog_virtual_download_receipt.py --self-test",
+      "python -B baseline/tools/catalog_sequence_oracle.py --self-test"
+    ],
+    "rustfmt_patch_empty": true,
+    "validator_fixtures_are_not_native_acceptance": true
+  },
+  "historical_controls": {
+    "ubuntu-24.04": {
+      "source_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "artifact_id": 17839407971,
+      "numeric_probe": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 151
+      },
+      "freshly_reproduced_in_candidate_workflow": true,
+      "original_model_inference": false
+    },
+    "windows-2022": {
+      "source_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe",
+      "artifact_id": 17838724817,
+      "numeric_probe": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 151
+      },
+      "freshly_reproduced_in_candidate_workflow": true,
+      "original_model_inference": false
+    }
+  },
+  "artifacts": [
+    {
+      "id": 17841021825,
+      "name": "dettato-numeric-review-51764298599-1",
+      "bytes": 3841,
+      "sha256": "219cdb3a791f798ad7cafea8aecd97690a402db81721b204146e846f210a82f8",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 4,
+      "report_files": [
+        {
+          "path": "numeric-review.json",
+          "bytes": 5600,
+          "sha256": "d6a4d57b3708e356a28119bb26d502e83c668f792dd2ab63a9ed2c632f74bc38"
+        },
+        {
+          "path": "tuning-review.json",
+          "bytes": 5305,
+          "sha256": "95adf11826f22095000fd0d444e119564709014d34cc542f37cad53d15073d8a"
+        },
+        {
+          "path": "frontend-math-review.json",
+          "bytes": 5203,
+          "sha256": "d6b5e0189700de29fae6d1335508185441f50ce3eabaf67e1fc91b90061dec9f"
+        },
+        {
+          "path": "arithmetic-review.json",
+          "bytes": 9888,
+          "sha256": "4780b4060f0e3a7541d83926dce1c8da206867481602866c28e8959ed25c31d8"
+        }
+      ]
+    },
+    {
+      "id": 17840744334,
+      "name": "pianino-rust-windows-2022-51764298599-1",
+      "bytes": 12449162,
+      "sha256": "67dc53386be93c96017075f2a5eed00228cd6d501364e58379cc91f1f2fa8132",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 877,
+      "report_files": [
+        {
+          "path": "evidence/commit.txt",
+          "bytes": 41,
+          "sha256": "4ce7b255b9534633abd2d77b8560570f9d46d3490246b90b021d3e296b317ef9"
+        },
+        {
+          "path": "evidence/dettato-cpu-plan.json",
+          "bytes": 783,
+          "sha256": "52bb5d74780185aa6fb94864d5330922c394e6db005853d4f449fe8a4c7aa232"
+        },
+        {
+          "path": "evidence/dettato-arithmetic-boundaries.json",
+          "bytes": 12374,
+          "sha256": "eb3ddbc8d51b4a4b4ace5cd7541982bc5cc602e0991792b6d3f2daf84720a706"
+        },
+        {
+          "path": "evidence/dettato-frontend-math.json",
+          "bytes": 4420,
+          "sha256": "cfed792e598cbb0e5237fa26efd05ed20faf359754f0c599999207cb014b0dfe"
+        },
+        {
+          "path": "evidence/dettato-frontend-synthetic.json",
+          "bytes": 4860,
+          "sha256": "350f050cff1c8c6272574c90369d4e6bf4e3d5d2896b59b5bb4b9611ee0027c8"
+        },
+        {
+          "path": "evidence/dettato-numeric-components.json",
+          "bytes": 4089,
+          "sha256": "e3cd8916b829f32021804ace9b8b81ad872a516724453e4b31623c19b9cb5985"
+        },
+        {
+          "path": "evidence/dettato-projection-lab.json",
+          "bytes": 7216,
+          "sha256": "2ac9d66c3e7a82248fc44a64201cf60f0d4b89608f15f9d5be6ac5f5b0036902"
+        },
+        {
+          "path": "evidence/dettato-tuning-study.json",
+          "bytes": 5646,
+          "sha256": "185e00d0eacd67ab2878e77deac874b0675b23bdaea18e9ec70f890c267f240f"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/incompatible-probe.stderr.txt",
+          "bytes": 19,
+          "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/cli-preflight.json",
+          "bytes": 6492,
+          "sha256": "64dc2767470b9035b0841f0ce87d2fcd86958556ec7f2fd1d019042d759f957e"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/incompatible-probe.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-at-limit.stderr.txt",
+          "bytes": 53,
+          "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-at-limit.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-over-limit.stderr.txt",
+          "bytes": 13,
+          "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-over-limit.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/matrix-release.csv",
+          "bytes": 7369,
+          "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+        },
+        {
+          "path": "evidence/matrix-debug.csv",
+          "bytes": 7369,
+          "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+        },
+        {
+          "path": "evidence/rustc.txt",
+          "bytes": 194,
+          "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+        }
+      ]
+    },
+    {
+      "id": 17840701252,
+      "name": "pianino-rust-ubuntu-24.04-51764298599-1",
+      "bytes": 7027610,
+      "sha256": "42837386845f9d38596f057e73772040a1ba514db520d99fb18363581ac5c217",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 831,
+      "report_files": [
+        {
+          "path": "evidence/commit.txt",
+          "bytes": 41,
+          "sha256": "4ce7b255b9534633abd2d77b8560570f9d46d3490246b90b021d3e296b317ef9"
+        },
+        {
+          "path": "evidence/dettato-frontend-synthetic.json",
+          "bytes": 4722,
+          "sha256": "65d0e492c5b2cd95729f02901712119f557cbf8ecf8e1596a9b5ec996907131f"
+        },
+        {
+          "path": "evidence/dettato-frontend-math.json",
+          "bytes": 4318,
+          "sha256": "cf1afdb26cb0f07925de44f6dd23c7af5334327aaedee541d936a1dc8da0e574"
+        },
+        {
+          "path": "evidence/dettato-arithmetic-boundaries.json",
+          "bytes": 12080,
+          "sha256": "7af852ce717c5c6e662e68e13710b5dcd7ed2aad2743eaa04dc0860374205e9b"
+        },
+        {
+          "path": "evidence/dettato-numeric-components.json",
+          "bytes": 4038,
+          "sha256": "b1d8b854eaf1841dda23b831b53c40dc9b68f1d3ac344bec25c773c2dc806269"
+        },
+        {
+          "path": "evidence/dettato-projection-lab.json",
+          "bytes": 6957,
+          "sha256": "f9c84e6c4bfefe5d2e4b486e0ba951cb93e2a6aa7a79fa993dd30cef5fa547b4"
+        },
+        {
+          "path": "evidence/dettato-tuning-study.json",
+          "bytes": 5583,
+          "sha256": "bcb153943908eaeb216d641f3bc95151742c8a9304d4440842a152312f8b6e09"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/cli-preflight.json",
+          "bytes": 6398,
+          "sha256": "5bfbd8b323def31e6ca3bc0c3bf00f66041b9d38808013053a321d0e765ec101"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/incompatible-probe.stderr.txt",
+          "bytes": 19,
+          "sha256": "c145beab2fea06a507405a920c068b31751cce2e938328a6e7755e467fe42593"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/incompatible-probe.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-at-limit.stderr.txt",
+          "bytes": 53,
+          "sha256": "683a22866cb66d3cc758c33195debe88f68feb2861b7c8ba834067775c75ddb8"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-at-limit.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-over-limit.stderr.txt",
+          "bytes": 13,
+          "sha256": "2a1ca74f4c27be4832214e4a3651168681754bfe74f37e8f6587191aec508834"
+        },
+        {
+          "path": "evidence/instrument-scope-build/preflight/source-over-limit.stdout.txt",
+          "bytes": 19,
+          "sha256": "271fa023cbd95fecd32e9b5233a252db10eb394199cfcdd2e35b1846b14777fe"
+        },
+        {
+          "path": "evidence/matrix-debug.csv",
+          "bytes": 7369,
+          "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+        },
+        {
+          "path": "evidence/matrix-release.csv",
+          "bytes": 7369,
+          "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+        },
+        {
+          "path": "evidence/rustc.txt",
+          "bytes": 196,
+          "sha256": "2775ffb86baebfb4c9959501cdd336fe315dd8e1229ffaede4f428f33862f10d"
+        }
+      ]
+    },
+    {
+      "id": 17839407971,
+      "name": "pianino-historical-ubuntu-24.04-51764298599-1",
+      "bytes": 4017,
+      "sha256": "d82c2a6b607d2ccf0f755e9eb08749605edc149fdb815be8c3a9a15954dd02aa",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 4,
+      "report_files": [
+        {
+          "path": "commit.txt",
+          "bytes": 41,
+          "sha256": "8853074d0ad6bcdc0c3a3f9fcee0e3db689e2f044f4d82bf926a48a06e49fd11"
+        },
+        {
+          "path": "dettato-numeric-components.json",
+          "bytes": 4038,
+          "sha256": "b1d8b854eaf1841dda23b831b53c40dc9b68f1d3ac344bec25c773c2dc806269"
+        },
+        {
+          "path": "dettato-frontend-synthetic.json",
+          "bytes": 4722,
+          "sha256": "65d0e492c5b2cd95729f02901712119f557cbf8ecf8e1596a9b5ec996907131f"
+        },
+        {
+          "path": "rustc.txt",
+          "bytes": 196,
+          "sha256": "2775ffb86baebfb4c9959501cdd336fe315dd8e1229ffaede4f428f33862f10d"
+        }
+      ]
+    },
+    {
+      "id": 17839218831,
+      "name": "pianino-format-51764298599-1",
+      "bytes": 3684081,
+      "sha256": "2519dfec4851dffda5c2de50442c7c59ed6ab4743ff62d566f4576bfb2b3c063",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 848,
+      "report_files": []
+    },
+    {
+      "id": 17838724817,
+      "name": "pianino-historical-windows-2022-51764298599-1",
+      "bytes": 3985,
+      "sha256": "9aea1346db9cf0e0c8e0fdffa2e9fb26ca588be48667ecf4285ae9cdbab41f7a",
+      "workflow_run_id": 51764298599,
+      "workflow_head_sha": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "expired": false,
+      "content_verified": true,
+      "zip_crc_pass": true,
+      "archive_files": 4,
+      "report_files": [
+        {
+          "path": "commit.txt",
+          "bytes": 41,
+          "sha256": "8853074d0ad6bcdc0c3a3f9fcee0e3db689e2f044f4d82bf926a48a06e49fd11"
+        },
+        {
+          "path": "dettato-frontend-synthetic.json",
+          "bytes": 4860,
+          "sha256": "350f050cff1c8c6272574c90369d4e6bf4e3d5d2896b59b5bb4b9611ee0027c8"
+        },
+        {
+          "path": "dettato-numeric-components.json",
+          "bytes": 4089,
+          "sha256": "e3cd8916b829f32021804ace9b8b81ad872a516724453e4b31623c19b9cb5985"
+        },
+        {
+          "path": "rustc.txt",
+          "bytes": 194,
+          "sha256": "7623bd31698702803783953d50cce804136f06744db847dcc8721806a5f0c6ff"
+        }
+      ]
+    }
+  ],
+  "matrix_receipts": [
+    {
+      "platform": "ubuntu-24.04",
+      "profile": "debug",
+      "rows": 100,
+      "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+    },
+    {
+      "platform": "ubuntu-24.04",
+      "profile": "release",
+      "rows": 100,
+      "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+    },
+    {
+      "platform": "windows-2022",
+      "profile": "debug",
+      "rows": 100,
+      "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+    },
+    {
+      "platform": "windows-2022",
+      "profile": "release",
+      "rows": 100,
+      "sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+    }
+  ],
+  "artifact_rust_source_closure": {
+    "files": 809,
+    "windows_linux_byte_equal": true,
+    "sorted_path_and_sha256_closure": "75c99bc848e4c7a491586cc7fa76fe22cf7d0d69900cfb91f92e89e8ddb0e85f",
+    "matches_exact_git_commit": true,
+    "source_binding": {
+      "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "git_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+      "artifact_sources_match_exact_commit": true,
+      "artifact_platforms": [
+        "ubuntu-24.04",
+        "windows-2022"
+      ],
+      "rust_source_count": 809,
+      "sorted_path_and_sha256_closure": "75c99bc848e4c7a491586cc7fa76fe22cf7d0d69900cfb91f92e89e8ddb0e85f",
+      "build_input_pins": [
+        {
+          "path": ".github/workflows/pianino-rust3187.yml",
+          "git_blob": "976f0cf929f1b7fc97212a2f7739cf27ea907246",
+          "bytes": 18056,
+          "sha256": "a2bdc26f040a47eaa6e632ad9422dd25491caeb14b16f6672f5e2f90374ead9f"
+        },
+        {
+          "path": "rust/.cargo/config.toml",
+          "git_blob": "dc15747ee3935f20b266d354aa92ba654a3c5adc",
+          "bytes": 71,
+          "sha256": "1a8d89fa85820b0d516d82e628d8e44e59e626dbc49682bc413eaffc6ed0127f"
+        },
+        {
+          "path": "rust/Cargo.lock",
+          "git_blob": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+          "bytes": 1057,
+          "sha256": "7831c1790ba2fe94868cce91fed67c7b061403a665173e05c3ac4f06cc5a060c"
+        },
+        {
+          "path": "rust/Cargo.toml",
+          "git_blob": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+          "bytes": 275,
+          "sha256": "3c6da6acf2b1134b72fe6422faa5bf8e3cff1600e72e93ccecfdd21ce1b151de"
+        },
+        {
+          "path": "rust/crates/assist/Cargo.toml",
+          "git_blob": "41143bf82cd979f626a49fb2a98e47598554f172",
+          "bytes": 255,
+          "sha256": "75559766e8f5deeb52f3371f82651f98f74e411732ea1cbd2884c0d8a41d3519"
+        },
+        {
+          "path": "rust/crates/midi/Cargo.toml",
+          "git_blob": "2d20e059e5d70733a25c6853fed412498f5aae2d",
+          "bytes": 214,
+          "sha256": "7e7b6b7c04391743aa365ee9bfceb6dc772f1b18587abd7f6a1aff2c5dc995dc"
+        },
+        {
+          "path": "rust/crates/midi/src/legacy/json/sustain/build.rs",
+          "git_blob": "c11bfed83bfc5c8834fa0ce57c6f3c3fae79b295",
+          "bytes": 7132,
+          "sha256": "2c82c9dbd781e63da136f8fe1dbe702655a10d68b1db7b53bb90a9c7f65292b5"
+        },
+        {
+          "path": "rust/crates/neon/Cargo.toml",
+          "git_blob": "3c0b146024c3e4a0269f7be37a181ede0a9fe9a8",
+          "bytes": 563,
+          "sha256": "3b2a6079062c970648c642767e6ee968ce794424c22646f48442128726bd6da0"
+        },
+        {
+          "path": "rust/crates/output/Cargo.toml",
+          "git_blob": "5875c3633e64c76ea927d696817ed4e5d8e3db78",
+          "bytes": 202,
+          "sha256": "548ce28e5441636cb573d8fafc70aadebebf5391db4a0a01c2c270f7721c1914"
+        },
+        {
+          "path": "rust/crates/preview/Cargo.toml",
+          "git_blob": "97f87459e285c990621ef99e0cd84687a99febd0",
+          "bytes": 254,
+          "sha256": "277d0dc8d9a0482a3692ca6750252cf574a41f787cc7f67beaeb9a50fccb3abc"
+        },
+        {
+          "path": "rust/crates/recognition/Cargo.toml",
+          "git_blob": "848136c6f3fc126d38528eb03be900e9da3475de",
+          "bytes": 444,
+          "sha256": "d73d3ac552049a1391f156bc5e6ec5a94e29b2fd0f62be90a68905219f8bd47d"
+        },
+        {
+          "path": "rust/progress/studio-3187-20261219-k/setup/proof/source/rust/rust-toolchain.toml",
+          "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+          "bytes": 86,
+          "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        {
+          "path": "rust/progress/studio-3187-20261220-l/setup/proof/source/rust/rust-toolchain.toml",
+          "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+          "bytes": 86,
+          "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        {
+          "path": "rust/progress/studio-3187-20261220-m/setup/proof/source/rust/rust-toolchain.toml",
+          "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+          "bytes": 86,
+          "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        {
+          "path": "rust/progress/studio-3187-20261220-n/setup/proof/source/rust/rust-toolchain.toml",
+          "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+          "bytes": 86,
+          "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        {
+          "path": "rust/rust-toolchain.toml",
+          "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+          "bytes": 86,
+          "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        {
+          "path": "rust/vendor/byteorder/Cargo.toml",
+          "git_blob": "5f7333507984680575a34d6debff4e53aee13ec2",
+          "bytes": 192,
+          "sha256": "6b1aa95012500937d81db579cf66f688cd79a53a14c8ba69de7eda2029d75f8c"
+        },
+        {
+          "path": "rust/vendor/lewton/Cargo.toml",
+          "git_blob": "cd3c9fec233a1683a5b3bca83744374ff12f65cb",
+          "bytes": 314,
+          "sha256": "132e262b846239f531ec471e59e8ab4dad548b5089baf4114eaaa7d82c16e1b2"
+        },
+        {
+          "path": "rust/vendor/tinyvec/Cargo.toml",
+          "git_blob": "0ab91f97a5ad3f5ad676a3903b0108577f534cd9",
+          "bytes": 547,
+          "sha256": "6e125e20593181c28a492b4ad0d9b0b44efb49a4748caa97fcfb9b6ebd0011ef"
+        },
+        {
+          "path": "rust/vendor/tinyvec_macros/Cargo.toml",
+          "git_blob": "5f306fee1a243a11ea8e1d919fbe618272286966",
+          "bytes": 158,
+          "sha256": "3c9e9b3aa19ac665a1694fcc921e69b70366a9a4490b25c49fa3357f83ad483f"
+        }
+      ],
+      "comparator_source_snapshot_python_files": 474,
+      "comparator_source_snapshot_manifest_sha256": "94faa18d58735b646584b51a74e53c8a5304528043cbb2a3a4399bcf141a1ba2",
+      "scope": "Exact Git-exported Rust artifact source inventory and comparator Python source snapshot. Cargo inputs are separately pinned; this is not an exhaustive compiler input attestation."
+    },
+    "independent_git_tree_checked": true,
+    "scope": "All crates/**/*.rs members match both platform archives and the independently read exact Git tree; build inputs and readback comparators have separate pins"
+  },
+  "numeric_readback": {
+    "comparators": [
+      {
+        "script": "rust/baseline/tools/dettato_numeric_review.py",
+        "script_sha256": "7a5ea2799443f8100bd8925ec368f0774383f2c71c3f0d68d24ea248e9decfae",
+        "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+        "exact_git_source_snapshot": true,
+        "report": "numeric-review.json",
+        "exit": 0,
+        "json_equal_to_ci": true,
+        "bytes_equal_to_ci": true,
+        "report_sha256": "d6a4d57b3708e356a28119bb26d502e83c668f792dd2ab63a9ed2c632f74bc38"
+      },
+      {
+        "script": "rust/baseline/tools/dettato_frontend_math_review.py",
+        "script_sha256": "ae81928925482caa6c3a0daa1dd3a439d0b38ae0796ca38fc133232dd27e8bf4",
+        "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+        "exact_git_source_snapshot": true,
+        "report": "frontend-math-review.json",
+        "exit": 0,
+        "json_equal_to_ci": true,
+        "bytes_equal_to_ci": true,
+        "report_sha256": "d6b5e0189700de29fae6d1335508185441f50ce3eabaf67e1fc91b90061dec9f"
+      },
+      {
+        "script": "rust/baseline/tools/dettato_tuning_review.py",
+        "script_sha256": "5054299aa0308aa803e7977f6079233b51fadb356d8f2d7bbd3ae80041a7e8a4",
+        "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+        "exact_git_source_snapshot": true,
+        "report": "tuning-review.json",
+        "exit": 0,
+        "json_equal_to_ci": true,
+        "bytes_equal_to_ci": true,
+        "report_sha256": "95adf11826f22095000fd0d444e119564709014d34cc542f37cad53d15073d8a"
+      },
+      {
+        "script": "rust/baseline/tools/dettato_arithmetic_review.py",
+        "script_sha256": "a9e8110333a674c9c9047240767c86b7fe8d7640b7b14e16484d898a27334c21",
+        "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+        "exact_git_source_snapshot": true,
+        "report": "arithmetic-review.json",
+        "exit": 0,
+        "json_equal_to_ci": true,
+        "bytes_equal_to_ci": true,
+        "report_sha256": "4780b4060f0e3a7541d83926dce1c8da206867481602866c28e8959ed25c31d8"
+      }
+    ],
+    "all_four_reports_byte_equal_to_ci": true,
+    "identical_generated_inputs": true,
+    "same_numeric_components": 21,
+    "different_numeric_components": 21,
+    "native_cross_os_frontend_exact": false,
+    "native_first_differing_stages": [
+      "tuning"
+    ],
+    "native_historical_controls_exact_on_each_os": true,
+    "portable_math_exact_candidates": [
+      "all_portable"
+    ],
+    "candidate_requires_musical_ab": true,
+    "root_cause_proven": false,
+    "historical_midi_verified": false,
+    "production_math_changed": false,
+    "inference": false,
+    "promoted": false,
+    "release_accepted": false
+  },
+  "readback_source": {
+    "file": "pianino-continuation-ci-readback.py",
+    "sha256": "254645903a488dd9d41b224ecf340bc8c92110f39b1b1fe22aa4bd4db1fcc52f"
+  },
+  "scope": {
+    "production_edits": false,
+    "private_corpus_repeated": false,
+    "binaries_executed_in_readback": false,
+    "new_audio_or_model_downloads": false,
+    "physical_audio_accepted": false,
+    "full_T18_accepted": false,
+    "public_release_published": false,
+    "all_other_candidate_workflows_implied_success": false
+  }
+}

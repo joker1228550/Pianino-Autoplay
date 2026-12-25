@@ -1,0 +1,11 @@
+{
+  "schema": "pianino.t34-expected-identity-published-preflight.v1",
+  "commit": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "tree": "8e1996d887ed01a4fe4cbb66c7b5472dbb740551",
+  "parent": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+  "published_blobs_equal_frozen": 6,
+  "clean_HEAD": true,
+  "preflight_exit": 0,
+  "production_and_capture_unchanged": true,
+  "sdk_or_pdb_executed": false
+}

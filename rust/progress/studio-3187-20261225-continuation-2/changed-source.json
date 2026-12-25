@@ -1,0 +1,136 @@
+{
+  "schema": "pianino.continuation2-combined-source.v1",
+  "baseline_commit": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "candidate_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-continuation-contracts.yml",
+      "bytes": 2299,
+      "sha256": "4c8b79b979832f68c74620c9bb578500d3e1566acd1efe35a0dbba59baea1a56",
+      "git_blob": "d878008c73b62a5613558bc199eee255db3cfc4b"
+    },
+    {
+      "path": "rust/baseline/continuation_contracts/cases.json",
+      "bytes": 4401,
+      "sha256": "415fc64ad4d9afd3874835a87f5f9c4f67690879ca95062e4fe113163fa2f0a5",
+      "git_blob": "0966c8bac3ea1ef8b25564018eb1a88f443d853b"
+    },
+    {
+      "path": "rust/baseline/continuation_contracts/dettato-recovery.patch",
+      "bytes": 15927,
+      "sha256": "2c4c6dae4d11760355b864b79502b7bc287efa1b9cf2cfe83c5f07f8ef0ac6a1",
+      "git_blob": "eeb9ee7fe49bed30c12347cfb0b082ba221d84a5"
+    },
+    {
+      "path": "rust/baseline/continuation_contracts/p09-source-clock.patch",
+      "bytes": 6267,
+      "sha256": "807f554c5860ba730e2617a8e931d705649df0e24c4ad81d39833285a781b3da",
+      "git_blob": "7e66e0e91c93998ee2a9e1f0ab56f9c21dca1c5f"
+    },
+    {
+      "path": "rust/baseline/continuation_contracts/review-binding.patch",
+      "bytes": 10678,
+      "sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be",
+      "git_blob": "652a5855781a6a5ef582ca2c87d4fc4b88d03fa7"
+    },
+    {
+      "path": "rust/baseline/tools/continuation_contracts.py",
+      "bytes": 14331,
+      "sha256": "1d5f10ffcf06eba651f44ad23b420bbc27acd8d1fb94e0d77353acb861b6cc61",
+      "git_blob": "f1464abc0ac3826d35fc0d72bfa6b5d20acc5896"
+    },
+    {
+      "path": "rust/baseline/tools/test_continuation_contracts.py",
+      "bytes": 5199,
+      "sha256": "309d0879ea039a49dc933869896040926ab5e380c3d0b68e8ac2b38855503973",
+      "git_blob": "7fc9bf72a5eed2e9bee042384d3c7742f3e1c27c"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only.rs",
+      "bytes": 17157,
+      "sha256": "0d37984a99e2c1a0c40217115a89b8b717cec5a816f5f5ef73bdd8b35772b89e",
+      "git_blob": "d96dde62f99e26758e4140d5d7d4bf45adc73a11"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only_live.rs",
+      "bytes": 23712,
+      "sha256": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+      "git_blob": "dc2c14c513558960847bcb7b3a52e82bd5d25034"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "bytes": 73136,
+      "sha256": "30b6b4941aeff56a5a49e5e5c738a8627bada071952c64da662d483afa7b1d27",
+      "git_blob": "0f9dad8c68d5a13ebb064943fb64bc71d712606c"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler.rs",
+      "bytes": 47759,
+      "sha256": "70e18c664119b5f69dc4cde111e2156f40ea9a6ee5b8e18380b14886a2962e2d",
+      "git_blob": "47bfd5e985a01cfbb357d49b0f5656aabaa52293"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_dettato.rs",
+      "bytes": 21884,
+      "sha256": "949b0492f85a773b9ded6de5c2cdc534e5da4d6107dd53c9e732ed136291a932",
+      "git_blob": "dfeba65613e6f88ed78ceb20f3c617c2d1ade748"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_dettato_tests.rs",
+      "bytes": 14579,
+      "sha256": "19122c4911429fa397550d1ab2fcbd1f4501e4b37279b4da087a974e76309b74",
+      "git_blob": "8f41510b95443a249b16ce27d224ed35592e0727"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 57857,
+      "sha256": "1819c8a7d4ffdd2702e38f5dc4ad0a65f9d0388cb90fcf5e9002de7f4ee0c94f",
+      "git_blob": "4d68c7511a54cbef6f079d2c40f29d25fa2cd312"
+    },
+    {
+      "path": "rust/crates/neon/src/desk.rs",
+      "bytes": 16346,
+      "sha256": "0c5056fb7ce8043df303198008db5c131c242cb8b58168e2e332ac052e9e5c7e",
+      "git_blob": "5ebbf9ed65f98108ac31ef4030ba343eda84f1bb"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "bytes": 59905,
+      "sha256": "2813f3e954bd62f1f10b67f9468490c4c67399f628bfe1cea5c1f90a58a4960f",
+      "git_blob": "f3f14873207215590af8e0b2465028ee4ba55e28"
+    },
+    {
+      "path": "rust/crates/neon/src/training.rs",
+      "bytes": 45747,
+      "sha256": "87208acb9aa91f17b902df30adaebd399c45bbc62ccdcc63f4b4115103f4cfab",
+      "git_blob": "dbb3a2ab7e97a2a0a943a27991f6b518b949ec80"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding.rs",
+      "bytes": 2292,
+      "sha256": "9e5a0cceece201e1f41f6ec8b3416cdfa2788e01bd080ca9689f5b9101b29c42",
+      "git_blob": "cea8d5223785effd09dc07ef6bb318b04e46d8d2"
+    },
+    {
+      "path": "rust/crates/neon/src/training/review_binding_tests.rs",
+      "bytes": 8916,
+      "sha256": "aa82527bc1dff4a208d42de733818db6c3d625c1f6f5752b329f5677af706caf",
+      "git_blob": "72ce3ecfd251df461fc229dd9c4b0e90829cae8e"
+    },
+    {
+      "path": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23371,
+      "sha256": "928ba67bbf7b2e96cee01ef8fecd118e50698b388cc58e8a43fd8c490a709801",
+      "git_blob": "f59a2eb2ee2422a2ae3ef3a3b0aa33ef266daa86"
+    },
+    {
+      "path": "rust/crates/recognition/src/dettato/checkpoint.rs",
+      "bytes": 27370,
+      "sha256": "ca8aff6b3190ad3bd7d78c8b5d1d2504c21d3f591933ccc16fd6fe0414433641",
+      "git_blob": "3ba67db87611b43687fb10e7d8e791aa680c151f"
+    }
+  ],
+  "file_count": 21,
+  "all_candidate_worktree_bytes_match": true
+}

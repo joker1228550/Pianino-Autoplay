@@ -1,0 +1,77 @@
+{
+  "schema": "pianino.t34-symbol-source-freeze.v1",
+  "base_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "base_tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "staged_tree": "19364b97f15833b7f1725bd23b7c60b4b96aa688",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "8b9f07366bbedd6952529579a9e4043b685f258d",
+      "bytes": 18476,
+      "sha256": "bbb4a4cfd2a5773af18f6dac8f2bb0aca2abd6dcb5516e8875c521ca738b41c0"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "3217944ef88bf01f630209938fae7167abe75e4f",
+      "bytes": 27771,
+      "sha256": "1ecf3ba90a056d937eceb161cb45eb46006daa170cb882849213c9f20114c831"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "211efe8984708afc38611dc7b295f0eebac6d5fb",
+      "bytes": 21313,
+      "sha256": "d2e8fc1a3e1c552eef01490fa0288d4eb2202bfec308257fcc0835c4f32ea511"
+    }
+  ],
+  "offline_controls_passed": 27,
+  "ignored": 0,
+  "python_ast": true,
+  "yaml_syntax": true,
+  "javascript_syntax": true,
+  "git_diff_check": true,
+  "unstaged_changes": false,
+  "untracked_files": false,
+  "metadata_harness_changed": false,
+  "production_changed": false,
+  "native_symbol_lookup_executed": false,
+  "pdb_download_performed": false,
+  "application_or_helper_executed": false,
+  "input_plan": {
+    "bytes": 83780,
+    "sha256": "dc1fdccc2e51090017cafe0cb3d89b6d0814c5551aec7f744b7194e5b12bb49c"
+  },
+  "input_plan_summary": {
+    "bytes": 463,
+    "sha256": "c90bdfb8310f8d5b49a631d49baabf416f26aa4beff41b057b89f051a40a34c5"
+  },
+  "actual_producer_validation": {
+    "bytes": 1739,
+    "sha256": "2bf27e6696024f8e2d9825c7b29873a6766ea50c7c31598dbc98ac62b41fb1f8"
+  },
+  "patch": {
+    "bytes": 77870,
+    "sha256": "46961db98865d56f162e42aa56fb6d107deea6cc28429d762e225464821f6e90"
+  },
+  "gate_log": {
+    "bytes": 3803,
+    "sha256": "b656a55eeadc711a018f02926d9fc4a4161243dab814f2c94dfc4839207acd8c"
+  },
+  "published_head_preflight": "pending exact publication",
+  "limits": {
+    "function_extent_is_not_ownership": true,
+    "strict_T34_acceptance": false,
+    "cache_peak_is_sampled": true
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "schema": "pianino.t34-module-independent-source-review.v1",
+  "verdict": "READY",
+  "blocking_findings": [],
+  "base_commit": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+  "reviewed_tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "freeze": {
+    "file": "/workspace/scratch/16093ea8c65a/t34-module-local-controls/source-freeze.json",
+    "bytes": 9325,
+    "sha256": "6a1303ad1134bb3fabfcf700999ba6c08c31b111efde2f23329d87cfd8e77a57"
+  },
+  "reviewed_changed_files": [
+    {
+      "path": ".github/workflows/pianino-t34-module-identity.yml",
+      "mode": "100644",
+      "blob": "ba513d4570c818a66b3f1fe368ea2554331cd732",
+      "bytes": 3801,
+      "sha256": "73f33f9d376257fd1b0448ded155fc1866707f9e9c4e6ef374cd3df16e8ea185"
+    },
+    {
+      "path": "rust/progress/t34_htrace/README.md",
+      "mode": "100644",
+      "blob": "0e4778b8e34eb33ca9fbd91d47dca33761fa5f4a",
+      "bytes": 18545,
+      "sha256": "4c3d0c5f83e1856035022a96d170daf737be1dfdfc703c2eddeadb34d48af96d"
+    },
+    {
+      "path": "rust/progress/t34_htrace/binding.py",
+      "mode": "100644",
+      "blob": "d674d32465b159401b3fe0022b49d92eb31e29d0",
+      "bytes": 5732,
+      "sha256": "43ef3e4eb7da6ff9917bb3e785be4e22c4e5f430a93a2c7b4f1576244b1764e6"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_capture.py",
+      "mode": "100644",
+      "blob": "1c8c7a65c40a6f1b7b2567805c6aded8b99f9804",
+      "bytes": 6520,
+      "sha256": "563ffc7f02b2ea53c7113dd0cd81542affa141986e8135ccaa22eea686065acc"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_identity.py",
+      "mode": "100644",
+      "blob": "9dabfcd185269dd3f16363f5584095c9df147fa6",
+      "bytes": 12219,
+      "sha256": "1790b6f7e82a1b4268c5b589f087817feeec772db20e4e7505e125b71643a112"
+    },
+    {
+      "path": "rust/progress/t34_htrace/module_receipt.py",
+      "mode": "100644",
+      "blob": "639366bac6b9b82d85985dd5e1ea0dc86e90db99",
+      "bytes": 17272,
+      "sha256": "e567dcbec39f05764e9359258899ac8131bc0cc0fd6fd3c27248b5f2d16bc05a"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_module_identity.py",
+      "mode": "100644",
+      "blob": "23bd1c8de76852cd903e703f8241d0fea57369d1",
+      "bytes": 23834,
+      "sha256": "3b112d998b40fab36f052143d8b66ff65d986a07a4716041177293225265e717"
+    },
+    {
+      "path": "rust/progress/t34_htrace/test_stage.py",
+      "mode": "100644",
+      "blob": "957dc96d5788fc7aa27ef8d503881219edf68a8f",
+      "bytes": 9970,
+      "sha256": "4ff09dd78014beb5ab717d95b0d49d451670e25c2d24fc7632bdf05ac5e1bd86"
+    }
+  ],
+  "harness_closure_files": 26,
+  "all_frozen_closure_bytes_equal_independently_tested_bytes": true,
+  "baseline": {
+    "files": 340,
+    "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+    "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+  },
+  "product_baseline_fixture_changes": [],
+  "legacy_workload_and_readers_changed": false,
+  "independent_controls": {
+    "tests": 107,
+    "failures": 0,
+    "exit_code": 0,
+    "python_ast": "passed",
+    "git_diff_check": "passed",
+    "file": "/workspace/scratch/16093ea8c65a/t34-module-independent-review/independent-controls.json",
+    "sha256": "afbf52b350b93e43b163b9db2b156e88633b7fdef81d6ece99d1b5946a0cb705"
+  },
+  "resolved_review_findings": [
+    {
+      "finding": "An observed RSDS module accepted read_calls=1 despite requiring repeated metadata reads.",
+      "resolution": "Reader enforces a minimum successful read count; the independent negative control rejects read_calls=1."
+    },
+    {
+      "finding": "The limits object accepted floats through Python numeric equality.",
+      "resolution": "Every fixed limit now requires exact int type before equality; the independent negative control rejects floats."
+    },
+    {
+      "finding": "Portable or unknown CodeView versions were promoted to a native GUID/age identity.",
+      "resolution": "Only version0/0 yields native RSDS; all tested Portable/unknown versions remain unavailable, matching the primary Microsoft distinction."
+    }
+  ],
+  "verified_contracts": [
+    "Exact retained d780 binary/inputs remain bound; no production build or source edit is introduced.",
+    "One inherited reuse50 workload and303 expected UIA responses remain unchanged; only already-paused checkpoints receive module sidecars.",
+    "Reads use the retained owned PID/image handle with live stopped debugger checks; no process enumeration, foreign OpenProcess or arbitrary application-memory reads are added.",
+    "Module descriptors are bounded, sorted and non-overlapping; before/after enumeration and repeated metadata agree.",
+    "PE32+ x64 headers, mapped RVA ranges, CodeView cardinality and native RSDS structure are bounded. Unmapped/unsupported identity stays unavailable.",
+    "Sidecars bind raw frame bytes, nonce, ordinal, phase, PID, image hash and complete inventory. Original helper/frame/arm verification runs first.",
+    "Every mapped Event allocation uses its own raw Process ID. Foreign/missing context stays unavailable; a bound record cannot hide another unmapped record.",
+    "Disk DLL hash, allocation-time module generation, handle ownership, exact symbols, T34 acceptance and comparative performance are not inferred.",
+    "No system DLL/PDB/memory dump is uploaded or symbol server contacted; normal qd detach/owned cleanup is preserved.",
+    "Existing strict thresholds, production/baseline files, original framing parser and old readback acceptance remain unchanged."
+  ],
+  "existing_raw_context_replay": {
+    "frames": 71,
+    "records": 307,
+    "owned_contexts": 307,
+    "file": "/workspace/scratch/16093ea8c65a/t34-module-independent-review/existing-raw-context-replay.json",
+    "sha256": "ad4e6ed077678b97f9f961e2588ffbf9ad18324b593ade770abd14079284cdd8",
+    "legacy_module_identity_accepted": false
+  },
+  "primary_api_review": {
+    "file": "/workspace/scratch/16093ea8c65a/t34-module-independent-review/primary-api-review.json",
+    "sha256": "53231b8ac5a926b5b1dd7431e090a021bb8dd4e11ffd6dd06fda20e7baa7ab7a"
+  },
+  "unavailable_control": {
+    "capture_status": "unavailable",
+    "owner_observed_exit_code": 2,
+    "helper_or_app_started": false,
+    "independent_reader_refusal_confirmed": true,
+    "owner_receipt_sha256": "59c76d1e6beb38132d7b2be1bff9f15b4f97dd74a4b864a9e553f9c86b6847d1"
+  },
+  "native_capture_or_symbol_resolution_verified": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false,
+  "production_edits_by_reviewer": false,
+  "ci_started_by_reviewer": false
+}

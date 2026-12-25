@@ -1,0 +1,320 @@
+{
+  "schema": "pianino.t23-retained.delivery-terminal-readback.v1",
+  "passed": true,
+  "scope": "retained-native-proof-and-readback-only-successor",
+  "reader_commit": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+  "reader_tree": "335054add0e46200aabca3dec3f853a15c16f45e",
+  "run_id": 51774970374,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "workflow": ".github/workflows/pianino-t23-retained-delivery.yml",
+  "systems": {
+    "linux": {
+      "job_id": 160060906304,
+      "status": "completed",
+      "conclusion": "success",
+      "artifact_id": 17844592240,
+      "artifact_name": "retained-t23-delivery-ubuntu-24.04-51774970374-1",
+      "archive": {
+        "bytes": 94844,
+        "sha256": "b4f29fe1a09e594a0d69c03a10296d9917f5a751d874ecaa44eb35ec4a102326"
+      },
+      "archive_crc_verified": true,
+      "files": 12,
+      "expanded_bytes": 359682,
+      "log": {
+        "bytes": 44398,
+        "sha256": "bb9f21a7d05541551c671afcce641f32fcbf61e6f95492758fcdbe87098162ad"
+      },
+      "selected_controls": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "result": {
+        "bytes": 10710,
+        "sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+      },
+      "source_files_exact_git": 5,
+      "binding_reader_exit": 0,
+      "native_reader_exit": 0,
+      "stderr_empty": true
+    },
+    "windows": {
+      "job_id": 160060905827,
+      "status": "completed",
+      "conclusion": "success",
+      "artifact_id": 17843817978,
+      "artifact_name": "retained-t23-delivery-windows-2022-51774970374-1",
+      "archive": {
+        "bytes": 94853,
+        "sha256": "5226a6fb83d5b41854f009b40ba5e47fca1b4ad9632e22a8f489aed1a3b79056"
+      },
+      "archive_crc_verified": true,
+      "files": 12,
+      "expanded_bytes": 359715,
+      "log": {
+        "bytes": 53972,
+        "sha256": "796989690f9a375104a66305654d85d18610f1bf8ba093f336c15e55dca220ec"
+      },
+      "selected_controls": {
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0
+      },
+      "result": {
+        "bytes": 10710,
+        "sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+      },
+      "source_files_exact_git": 5,
+      "binding_reader_exit": 0,
+      "native_reader_exit": 0,
+      "stderr_empty": true
+    }
+  },
+  "result_json_byte_identical": true,
+  "result_json": {
+    "bytes": 10710,
+    "sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+  },
+  "stdout_comparison": {
+    "binding": {
+      "linux": {
+        "bytes": 99141,
+        "sha256": "499a77aa4d8d0280fe8651b4a4474e45c50e31c9d8a45326921fe6e170b35029",
+        "crlf_count": 0,
+        "lf_count": 1
+      },
+      "windows": {
+        "bytes": 99142,
+        "sha256": "dd71f355d7f875f715ddcc826b880ddf1f6a14b02c254a1e18a2689b990f912c",
+        "crlf_count": 1,
+        "lf_count": 1
+      },
+      "bytes_equal": false,
+      "parsed_json_equal": true,
+      "difference": "CRLF versus LF only",
+      "original_bytes_preserved": true
+    },
+    "native": {
+      "linux": {
+        "bytes": 1179,
+        "sha256": "6aa91d898450ea1672477e27b07ee8a4464e8f5a052d664e416bf59076fc384e",
+        "crlf_count": 0,
+        "lf_count": 32
+      },
+      "windows": {
+        "bytes": 1211,
+        "sha256": "6d49dc1fd4f85854d5f08a8dbdb1ddae5c0950cfaa3d8841ef16c280d2352f6a",
+        "crlf_count": 32,
+        "lf_count": 32
+      },
+      "bytes_equal": false,
+      "parsed_json_equal": true,
+      "difference": "CRLF versus LF only",
+      "original_bytes_preserved": true
+    }
+  },
+  "original_proof_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "original_proof_tree": "cc187a954f4becfdad69d9610ed5866de5e72e05",
+  "original_run_id": 51772484318,
+  "original_conclusion": "failure",
+  "original_windows_conclusion": "failure",
+  "original_delivery_conclusion": "skipped",
+  "original_failure": {
+    "step": 9,
+    "stage": "new-wrapper-helper-test-summary",
+    "message": "ValueError: Empty or incomplete native helper tests",
+    "failure_class": "incorrect-zero-ignored-expectation",
+    "native_13_trials_failed": false,
+    "source_product_defect_proven": false,
+    "traceback_count": 1
+  },
+  "original_failure_readback": {
+    "bytes": 4725,
+    "sha256": "14e6ad7c32101ecd2b3a141599545e000c66eda5d7a179f1c80104fd9ec2f359"
+  },
+  "original_failure_log": {
+    "bytes": 142563,
+    "sha256": "4b18b26602ac10f2608a8ea1a123ad367c6ec4b7ef175f44ae6f74836f6dc105"
+  },
+  "old_source_files_exact_git": {
+    "legacy": 45,
+    "control": 407,
+    "ci": 5,
+    "total": 457
+  },
+  "old_source_bytes_unchanged_by_successor": true,
+  "old_artifacts_api_sha_crc_and_members_verified": true,
+  "old_artifacts": {
+    "binding": {
+      "artifact": {
+        "id": 17842619486,
+        "name": "retained-t23-binding-51772484318-1",
+        "size_in_bytes": 2589254,
+        "digest": "sha256:aad7ee28b396d2fe84f2a8b0f0d3b7508e504135a0bbb8921b7369de0bccc4cc"
+      },
+      "files": 461,
+      "expanded_bytes": 7958347
+    },
+    "packages": {
+      "artifact": {
+        "id": 17842983205,
+        "name": "retained-t23-packages-51772484318-1",
+        "size_in_bytes": 90974921,
+        "digest": "sha256:6d51ef30d547cfd5f2819651742c17ec0c9adc25b5e112a806e8c910955496f2"
+      },
+      "files": 4,
+      "expanded_bytes": 91005563
+    },
+    "native": {
+      "artifact": {
+        "id": 17843911828,
+        "name": "retained-t23-native-51772484318-1",
+        "size_in_bytes": 5417051,
+        "digest": "sha256:6e311565d2e4bddbeaa7302d61c468eff58cea15104f77097b637bed51bb21a8"
+      },
+      "files": 545,
+      "expanded_bytes": 16917215
+    }
+  },
+  "application_pins": {
+    "A": {
+      "source_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+      "source_tree": "2ea9656ccdd2c111f4ae0d157a7956e81bb4cb38",
+      "sequence": 21,
+      "producer": {
+        "run_id": 51763062980,
+        "run_attempt": 1,
+        "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+        "native_job_id": 160022558222,
+        "artifact_id": 17840972355,
+        "artifact_name": "windows-piano-proof-51763062980-1",
+        "artifact_bytes": 85077504,
+        "artifact_sha256": "7666ff723b5bd73c5d700a25cacb6b3a3f574b9004ff538cef72882c933a9cfd"
+      },
+      "portable": {
+        "bytes": 30327618,
+        "sha256": "2245436d9c10c4f83d1b5391451b28ffb32e88126d1a6443ba169fda056f28f2",
+        "exe_sha256": "2d86d0add1b12f66984c63ade34fdee0c0338e91ef448843bfc050ea52e8fa09",
+        "inventory_sha256": "5912f85b61f8c37d4ed3befd42c162e2875c8dc5b3f78b560b0e8c65ccab5643"
+      }
+    },
+    "B": {
+      "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+      "sequence": 22,
+      "producer": {
+        "run_id": 51764298577,
+        "run_attempt": 1,
+        "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+        "native_job_id": 160026491574,
+        "artifact_id": 17841756583,
+        "artifact_name": "windows-piano-proof-51764298577-1",
+        "artifact_bytes": 85060400,
+        "artifact_sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8"
+      },
+      "portable": {
+        "bytes": 30327625,
+        "sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+        "exe_sha256": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4",
+        "inventory_sha256": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302"
+      }
+    }
+  },
+  "package_pins": {
+    "Pianino_Studio_3.18.7_Rust_Full_CANDIDATE.zip": {
+      "bytes": 30332333,
+      "sha256": "04cbb29434138906cb025cc0f9d407b9000b90425110b185765a99116814754e"
+    },
+    "Pianino_Studio_3.18.7_Rust_Update_CANDIDATE.zip": {
+      "bytes": 30332736,
+      "sha256": "89fd9415f6da9fca065efc9e6fc227a76b50c634a1188239153908c24c7fd28c"
+    },
+    "Previous_Full_CANDIDATE.zip": {
+      "bytes": 30332326,
+      "sha256": "a21677aa97c294953d12244a90db36a60ef2d3b2966a5cb363d0cea7342dd7f0"
+    },
+    "rust-candidate-receipt.json": {
+      "bytes": 8168,
+      "sha256": "21ddc687053a6a299bbd77430667e14d0738ae1c8c39f8026844b23116359c45"
+    }
+  },
+  "actual_native_summary": {
+    "schema": "pianino.rust-candidate.summary.v1",
+    "commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+    "passed": true,
+    "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "previous_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+    "candidate_portable_sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "native_commands": 82,
+    "native_trials": 13,
+    "observations": 21,
+    "native_frames": 3,
+    "raw_states": 37,
+    "profile_inventories": 9,
+    "profile_songs": 1,
+    "clean_exits": 10,
+    "protected_profile_files": 5,
+    "ordinary_runtime_journals": 1,
+    "job_crash_boundaries": 3,
+    "signed_envelopes": 22,
+    "staged_file_mutations": 17,
+    "actual_read_lease_denials": 16,
+    "ordinary_helper_verified": true,
+    "source_files": 45,
+    "internal_anchor_sha256": "af38c67e51fc1c7ecb587a38e3c58d8b52afa4d1a9b6c03c634ed2188ddda34b",
+    "inner_signature": "ephemeral-PNUP4-only",
+    "outer_packages_signed": false,
+    "production_installer": false,
+    "release_accepted": false,
+    "user_playlist_used": false,
+    "receipt_sha256": "62c2e88d623abecd0741fa428c8b2c147d354f0412db8cbb35851f974545ce5c",
+    "actual_directory_lease_denials": 2
+  },
+  "helper_tests": {
+    "passed": 59,
+    "failed": 0,
+    "ignored": 1,
+    "filtered": 0,
+    "unique_names": 60,
+    "ignored_names": [
+      "selector::tests::child"
+    ],
+    "required_parent_passed": true,
+    "child_ignored_counted_as_pass": false,
+    "separate_child_stdout_retained": false,
+    "original_log": {
+      "bytes": 6070,
+      "sha256": "e265cfc276fc74ac634af2e03d0ab1287ffca95db0e8bfd3379df86cfd4954c2"
+    }
+  },
+  "execution_accounting": {
+    "native_trials_in_original_run": 13,
+    "native_trials_repeated_here": 0,
+    "new_delivery_unit_tests_per_os": 12,
+    "same_tests_on_two_os_not_unique_24": true,
+    "pe_executions_here": 0,
+    "unchanged_python_readers_only": true
+  },
+  "limits": {
+    "application_rebuilt": false,
+    "publisher_key_used": false,
+    "production_acceptance": false,
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "full_tz_accepted": false
+  },
+  "source_freeze": {
+    "bytes": 3188,
+    "sha256": "1b20fa572ea3b35fca4c509b8b878c2097d56f685d37de412b737da4479aa125"
+  },
+  "published_preflight": {
+    "bytes": 1139,
+    "sha256": "cd396d08b3f3c23f91b270a0d36aa12bd01efe7246642ea5ec6236478ae5b429"
+  },
+  "readback_script": {
+    "bytes": 18767,
+    "sha256": "06b41911b9e00d7317a3a2207858d421545fea061ab4f85701a7168953461eb1"
+  }
+}

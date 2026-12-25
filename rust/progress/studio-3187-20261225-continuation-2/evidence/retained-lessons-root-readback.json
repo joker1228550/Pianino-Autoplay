@@ -1,0 +1,72 @@
+{
+  "schema": "pianino.retained-lessons.independent-readback.v1",
+  "passed": true,
+  "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "proof_commit": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "run_id": 51769096705,
+  "job_id": 160041919290,
+  "producer_run": 51764298577,
+  "artifact_id": 17842511326,
+  "artifact_bytes": 8228,
+  "artifact_sha256": "18169db2e41de1dd780b97cddc9e53d2adc301dcc96ff61f048f140f44294e66",
+  "decoded_job_log_bytes": 123483,
+  "decoded_job_log_sha256": "b6f9e16abc9e87c9e33edbad85171d0c3ede71f8413bbe89d8a45437ea1c91c4",
+  "pin_sha256": "4ed9fd832f1cbd5a40bf34c30283c8e3d770a195584385db1bfafcdd8d599309",
+  "portable": {
+    "bytes": 30327625,
+    "sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "exe_sha256": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4",
+    "inventory_sha256": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302"
+  },
+  "source_helpers_verified": 8,
+  "new_proof_files_verified": 4,
+  "native_driver_cases": 100,
+  "starts": 100,
+  "stops": 100,
+  "clean_exits": 100,
+  "reader_controls": 15,
+  "files": {
+    "exit.json": {
+      "bytes": 16,
+      "sha256": "3c428e5243c0204d43e459c60941a1f70059b39087ec6e0a385bb6780caa0c8a"
+    },
+    "inventory-after.json": {
+      "bytes": 2014,
+      "sha256": "41aaa6399e802d422e007f802283c625adf631d2c8b320912462a4ee337637b3"
+    },
+    "inventory-before.json": {
+      "bytes": 2014,
+      "sha256": "41aaa6399e802d422e007f802283c625adf631d2c8b320912462a4ee337637b3"
+    },
+    "lessons.json": {
+      "bytes": 25312,
+      "sha256": "9c20f9f75c72fee472a5a10db45102d9ed4e50e96d963bbe4f0e3dd0e1de1183"
+    },
+    "producer-api.json": {
+      "bytes": 1858,
+      "sha256": "6a1ea30c2926c51fde284eaed27ccf973268dfad516d30ca317e34dae0c52bcf"
+    },
+    "result.json": {
+      "bytes": 2757,
+      "sha256": "9c1c8cfe6b33128aaf18a3b2eef736e2d2c1d380539e7ed0cf81b3790968ca23"
+    },
+    "source-binding.json": {
+      "bytes": 3286,
+      "sha256": "9fb788071c5faebf9f2f2789c54de0aae002d229273bbaaff30f246c680fa326"
+    },
+    "stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout.log": {
+      "bytes": 2496,
+      "sha256": "31259bcc03967053ce2e6583467f9f5a40959d5933df469ba00eff0deec34283"
+    }
+  },
+  "rebuilt": false,
+  "binaries_executed_in_readback": false,
+  "full_T35_accepted": false,
+  "physical_input": false,
+  "saved_review_return_exercised": false
+}

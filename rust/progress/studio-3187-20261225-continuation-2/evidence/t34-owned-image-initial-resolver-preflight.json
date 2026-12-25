@@ -1,0 +1,47 @@
+{
+  "schema": "pianino.t34-owned-image.resolver-published-preflight.v1",
+  "status": "complete",
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "tree": "893a225bd34cf772c1515cd70266403408ca6448",
+  "parent": "a0bdf30d6f48752115b15f767fc10840c649ff83",
+  "clean_head": true,
+  "files": [
+    {
+      "path": "rust/progress/t34_owned_image/image_resolver.py",
+      "bytes": 32796,
+      "sha256": "951d57696e7a318299e7e1d56da9d9bca5a6a10392ffa78942226ef4e85b1bc4",
+      "git_blob": "e7c772f0274543ef812cea53ad61fdcde135cd25",
+      "frozen_bytes_match": true,
+      "index_head_worktree_equal": true
+    },
+    {
+      "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+      "bytes": 29721,
+      "sha256": "66dc7eb1d5754fa5ba7d550dce02e6b7f3b7ff91349cc636acb24c0ad38733d7",
+      "git_blob": "0f864552244ce37c341725aab8fd7d0094ba010e",
+      "frozen_bytes_match": true,
+      "index_head_worktree_equal": true
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "bytes": 37358,
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14",
+      "git_blob": "e580b0e7655b8fc25398efc3b95e3e262a505ed8",
+      "frozen_bytes_match": true,
+      "index_head_worktree_equal": true
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "bytes": 47614,
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd",
+      "git_blob": "cdbeaca2ec5a4c65608b0422b8c6609bb16ee2da",
+      "frozen_bytes_match": true,
+      "index_head_worktree_equal": true
+    }
+  ],
+  "source_closure_files": 40,
+  "source_binding_sha256": "3f9432ea84260805d1e4f16b901ecea181f91972f5cdda0a06d727557de14ea7",
+  "run_id": 51779996397,
+  "native_result_observed": false,
+  "notes": "Read-only published source preflight; no workflow download or native execution"
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "pianino.t34-owned-image.target-scope-failure-readback.v1",
+  "status": "capture-complete-image-scope-refused-before-resolver",
+  "proof_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "proof_tree": "33381649a060135bf01313b8c58cd1a59b54f8cd",
+  "run_id": 51781360089,
+  "archive": {
+    "file": "raw.zip",
+    "bytes": 31497679,
+    "sha256": "77fa001ccb798e60bf4f7860a0921d30aa21e21d514a9ec24f54b78c205854ca"
+  },
+  "inputs": {
+    "owned-result.json": {
+      "bytes": 237449,
+      "sha256": "b566b1d56e93f4961d20a411fc561888db39e89c125280062ba0ca30073f78f4"
+    },
+    "capture/result.json": {
+      "bytes": 9658,
+      "sha256": "b739456ae2faaef09ef757842526516442e76738f0555fbe91f3eb572e48007d"
+    },
+    "owned-lifecycle.jsonl": {
+      "bytes": 1254,
+      "sha256": "cbec5562a5fda6b3a019856f0351bb367f448175eb305ef2af0c76faf21577f6"
+    },
+    "supervisor.json": {
+      "bytes": 237377,
+      "sha256": "4951367622983898b5c47ebd9c39bc5086345dbab8777e95dea909e2b4eb6a96"
+    },
+    "sdk-abi.json": {
+      "bytes": 5811,
+      "sha256": "af7fd6f85e85cda53c44c525b1e3ce0d7785d66a9099c4a3ab8a7db34f7ba03e"
+    }
+  },
+  "hosted_controls": {
+    "log": {
+      "bytes": 129927,
+      "sha256": "5eb084d09bb3ba02ec7f346f2a0ce8703677597dbeb942f0b6ae67f149c36c48"
+    },
+    "passed": 58,
+    "failed": 0,
+    "skipped": 0,
+    "exact_published_test_names_match": true,
+    "resolver_subset": 29
+  },
+  "actual_sdk": {
+    "installed_sdk_values_verified": 120,
+    "dbghelp_api_called": false,
+    "target_app_executed": false
+  },
+  "raw_plan": {
+    "reader_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+    "reader_source_sha256": "aa9861de41476b7e1094e1507748d6217582fcf1a9f583d38180ca0d7d72c822",
+    "unfiltered_requests": 10,
+    "unique_pcs": 57,
+    "references": 264,
+    "modules": [
+      {
+        "id": "0f81c120120653d2f53e64f98ae609da03cb062d2b65f44617faffa2a0f8cc60",
+        "module": "pianino-neon.exe",
+        "pdb_name": "pianino_neon.pdb",
+        "unique_pcs": 2,
+        "references": 20
+      },
+      {
+        "id": "6bfd8393727b691daf295ab1616a55b52570cfcd519def8576cf11f66aae840f",
+        "module": "UIAutomationCore.DLL",
+        "pdb_name": "UIAutomationCore.pdb",
+        "unique_pcs": 9,
+        "references": 36
+      },
+      {
+        "id": "5b63736dfb8bbf4e15a2d72e0677ff0c497ef7ca67586d6c49b25001dda3210e",
+        "module": "OneCoreCommonProxyStub.dll",
+        "pdb_name": "OneCoreCommonProxyStub.pdb",
+        "unique_pcs": 1,
+        "references": 4
+      },
+      {
+        "id": "920ea53188168702368a46f3583e62594accdf7193528b3ee5efdfae393c07d0",
+        "module": "KERNELBASE.dll",
+        "pdb_name": "kernelbase.pdb",
+        "unique_pcs": 1,
+        "references": 18
+      },
+      {
+        "id": "721dce6d50d08a5c5a26e77cdba1ea8b9a24952fda4b2b98886df8735f9746d8",
+        "module": "win32u.dll",
+        "pdb_name": "win32u.pdb",
+        "unique_pcs": 1,
+        "references": 3
+      },
+      {
+        "id": "1d9dc8a9885a7401cbb8851f5972bd04334532c49ce29cff03b356a87e2603b9",
+        "module": "combase.dll",
+        "pdb_name": "combase.pdb",
+        "unique_pcs": 28,
+        "references": 127
+      },
+      {
+        "id": "76bcca83856ce26d448f460799b4dbc378dff6ca083111ffff8bcf7a553de781",
+        "module": "USER32.dll",
+        "pdb_name": "user32.pdb",
+        "unique_pcs": 1,
+        "references": 3
+      },
+      {
+        "id": "6b6f0050fcc79b2a547b0d4699e02b21b424ea65430fee157398a012f04f286a",
+        "module": "KERNEL32.DLL",
+        "pdb_name": "kernel32.pdb",
+        "unique_pcs": 1,
+        "references": 1
+      },
+      {
+        "id": "15be97e1d2f0fda6356c526eca2507ffdb8e6ceb7b8a30452ad4e0262ef6ee0d",
+        "module": "RPCRT4.dll",
+        "pdb_name": "rpcrt4.pdb",
+        "unique_pcs": 10,
+        "references": 32
+      },
+      {
+        "id": "708f1d87970e6e7d60c9082269cbbbb488dcd854125ef47587de83f3b936f105",
+        "module": "ntdll.dll",
+        "pdb_name": "ntdll.pdb",
+        "unique_pcs": 3,
+        "references": 20
+      }
+    ],
+    "private_target_pcs": 2,
+    "private_target_references": 20,
+    "system_pcs": 55,
+    "system_references": 244
+  },
+  "boundary": {
+    "original_capture_complete": true,
+    "completed_cycles": 50,
+    "normal_detach": true,
+    "target_exit_code": 0,
+    "lifecycle_events_recorded": 4,
+    "resolver_begin_recorded": false,
+    "held_images": 0,
+    "resolver_invocation_reached": false,
+    "real_image_loads": 0,
+    "actual_pc_lookups": 0,
+    "manifest_retained": false,
+    "lookup_retained": false,
+    "error": "ValueError: held image metadata unavailable",
+    "disk_errors": [
+      "ValueError: owned module is outside Windows System32/WinSxS"
+    ],
+    "held_handles_closed": true,
+    "cache_deleted": true
+  },
+  "claims": {
+    "no_old_plan_counts_reused": true,
+    "resolved_symbols": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_T34_accepted": false
+  },
+  "scope": "Native resolver boundary only; whole source/capture/resources/lifecycle verified separately by root/ci_audit/P09. Fresh requests are preserved, not interpreted as symbol lookup attempts."
+}

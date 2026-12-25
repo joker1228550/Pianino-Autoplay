@@ -1,0 +1,79 @@
+{
+  "actual_request_set_or_source_modified": false,
+  "baseline": {
+    "closed": [],
+    "error": "owned module is outside Windows System32/WinSxS",
+    "opened": [],
+    "refused": true
+  },
+  "baseline_commit": "0a0e89dc336f838ac90cd7865619b24f37d06640",
+  "candidate": {
+    "closed_handles": [
+      77
+    ],
+    "correspondence": "sampled-rva-except-observed-exe-imagebase",
+    "disk_metadata_sha256": "d75fdc52c84dfe7729d592e9b43e7410c69a7e9abd6cb06c9a918ec437c56184",
+    "file_sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+    "guard_invocations": 28,
+    "held": true,
+    "image_role": "pinned-target-exe",
+    "imagebase_observation": {
+      "disk_bytes_le": "0000004001000000",
+      "disk_preferred_base": 5368709120,
+      "field": "IMAGE_OPTIONAL_HEADER64.ImageBase",
+      "field_bytes": 8,
+      "field_rva": 304,
+      "mapped_address": 140698980188464,
+      "mapped_bytes_le": [
+        "0000bc08f77f0000",
+        "0000bc08f77f0000"
+      ],
+      "mapped_value": 140698980188160,
+      "owned_paused_reads": 2,
+      "reconstructed_metadata": {
+        "codeview": {
+          "age": 1,
+          "bytes": 41,
+          "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+          "pdb_name": "pianino_neon.pdb",
+          "record_sha256": "25de640f6e63e4b7460b0b7c3bcab9e8472922d51d5067d662358e7d3384cf04",
+          "rva": 10862836,
+          "status": "rsds"
+        },
+        "debug_directory": {
+          "bytes": 112,
+          "entries": 4,
+          "rva": 10862368
+        },
+        "metadata_bytes": 481,
+        "metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+        "pe": {
+          "checksum": 0,
+          "machine": 34404,
+          "size_of_headers": 1024,
+          "size_of_image": 12619776,
+          "timestamp": 1675128294
+        }
+      },
+      "schema": "pianino.t34-owned-image.imagebase.v1"
+    },
+    "mapped_metadata_sha256": "17a746c188fdebd9613e259cf88140767b9345a0ae6f72d73b449a0988cbb5ab",
+    "rechecked": true
+  },
+  "candidate_source_sha256": "7ff82f61b41410609febca301e75a568f5dd009600d1f4141f48e20e890bf6c7",
+  "native_executed": false,
+  "schema": "pianino.t34-owned-exe.offline-bridge.v1",
+  "scope": "Actual retained EXE bytes and actual detach metadata, with synthetic OS file snapshot/handle/path/direct-read responses. This is not a native memory observation.",
+  "synthetic_direct_reads": [
+    [
+      140698980188160,
+      304,
+      8
+    ],
+    [
+      140698980188160,
+      304,
+      8
+    ]
+  ]
+}

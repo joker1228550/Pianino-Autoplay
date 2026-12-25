@@ -1,0 +1,102 @@
+{
+  "schema": "pianino.t23-retained-independent-source-review.v1",
+  "verdict": "READY",
+  "blockers": [],
+  "parent": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "staged_tree": "cc187a954f4becfdad69d9610ed5866de5e72e05",
+  "freeze": {
+    "path": "/workspace/scratch/16093ea8c65a/t23-retained-local-controls/source-freeze.json",
+    "bytes": 153279,
+    "sha256": "85a42e45f5ede7b0644220efec4b7e50538bc5a866c459e89ff25f119eb325c2"
+  },
+  "changed_files": [
+    {
+      "path": ".github/workflows/pianino-t23-retained-update.yml",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "645b4f49fac7e1661cb17a77c322e300deb83016",
+      "bytes": 15173,
+      "sha256": "b52b39f58a093b22fb2c895aa7d06385de671bdeee47eeffecc017d54f1d2c18"
+    },
+    {
+      "path": "rust/progress/t23_retained/input.json",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c01a4ef9909141a935a42fc218434655e68f8bd2",
+      "bytes": 2726,
+      "sha256": "5d28ba945570720372104e60879ba6310f1908316863e0aa59238d1d771bb4cf"
+    },
+    {
+      "path": "rust/progress/t23_retained/retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "451b273a56c224e8f873f8d2c87c55119ec44ab3",
+      "bytes": 17492,
+      "sha256": "ba1411cf25f76dfbc262f487af8c57fe909131685b301fd7c9c8e6cc349ea7f6"
+    },
+    {
+      "path": "rust/progress/t23_retained/test_retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c99cea50243ef63e2e3586f89e16829dc9791503",
+      "bytes": 14665,
+      "sha256": "1bacb911298321a97d1cd3fe679ec1353ddb3d4feb3fba399a1340bca2a61b07"
+    },
+    {
+      "path": "rust/progress/t23_retained/README.md",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "9f5cd574847d06602fd03202714b10dafe28c836",
+      "bytes": 3551,
+      "sha256": "fb037b444d3911a3c8253a3742566c5af561d7e3c1aacb9c93d365159e478d58"
+    }
+  ],
+  "closure_counts": {
+    "legacy_native": 45,
+    "old_python_import_superset": 407,
+    "new_ci": 5,
+    "total": 457
+  },
+  "all457_paths_bytes_sha256_modes_git_blobs_verified": true,
+  "closure_exact_legacy_control_ci_inventories": true,
+  "no_unstaged_or_untracked_files": true,
+  "product_baseline_native_helpers_unchanged": true,
+  "independent_controls": {
+    "path": "/workspace/scratch/16093ea8c65a/t23-retained-independent-review/independent-controls.json",
+    "bytes": 2555,
+    "sha256": "e1ff2cc0cd719b9fac0269a94893b5513f631aa3eb75a0df4277e4725091e98e",
+    "unit_tests": 67,
+    "selected_suites": [
+      21,
+      27,
+      9,
+      10
+    ],
+    "reader_negative_controls": 56,
+    "failures": 0,
+    "ignored": 0
+  },
+  "source_review": [
+    "All original A/B artifact/Portable/EXE/inventory pins match the earlier exact independent M0 inputs.",
+    "Both original artifacts are hash/CRC checked before creating outputs; only the unchanged builder assembles the deterministic packages.",
+    "Windows and Linux recheck package bytes against independently fixed pins and source bytes before calling the unchanged actual native receipt reader.",
+    "45 legacy/native files retain product934 bytes; the407 additional Python import/control files retain base1fd9 bytes; only five new CI files differ.",
+    "Expected13 trials,21 observations,37 raw states,3 crash boundaries,3frames,10 clean exits,9profile inventories are compared to actual reader output after validation.",
+    "The workflow invokes the original native roles/signing/trials, requires nonempty unignored helper tests, compares Linux and Windows delivered summaries, and retains failed attempts.",
+    "Internal signing scope does not claim a publisher release, physical input/audio, user migration, T34 resource acceptance or full specification completion."
+  ],
+  "actual_local_package_receipt": {
+    "path": "/workspace/scratch/16093ea8c65a/t23-retained-local-controls/local-package-readback.json",
+    "bytes": 4032,
+    "sha256": "43058a10b118787a8d1dfc0ccb48535537ddb40ba569f6503819b032cb456461",
+    "exact_input_and_package_pins_verified": true
+  },
+  "review_limits": {
+    "windows_native_13_trials": "pending published run",
+    "published_HEAD_preflight": "pending publication",
+    "no_duplicate_artifact_download": true,
+    "no_studio_or_windows_helper_execution": true,
+    "reviewer_source_changes": false,
+    "full_tz_accepted": false
+  }
+}

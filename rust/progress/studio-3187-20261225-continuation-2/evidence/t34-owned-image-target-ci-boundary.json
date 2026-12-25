@@ -1,0 +1,309 @@
+{
+  "schema": "pianino.t34-owned-image.failure-boundary.v3",
+  "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+  "run_id": 51784057734,
+  "original_module_readback": {
+    "bytes": 221581,
+    "sha256": "9f174c1ce92a9bc2d691edacac54e7ac63a2e5a189f945d71cf0d2626406c1e5"
+  },
+  "original_status": "complete",
+  "source": {
+    "files": 40,
+    "sha256": "ec6e57733faba35ee800d0c83123427c33b5ebd0950b81bafd69b21ec729643c",
+    "baseline": {
+      "files": 340,
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    "product_sources": {
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+      "tree": "cefaeeae3a4efed1bd4e5699019030e43d408d40",
+      "files": 831,
+      "sha256": "efef1e1982dae88a70db44dbed7e57dbccdea5acda82c3caec4cfc4d8b451c7a"
+    }
+  },
+  "owned_result": {
+    "schema": "pianino.t34-owned-image.capture.v1",
+    "status": "unavailable",
+    "held_handles_closed": true,
+    "cache_deleted": true,
+    "root_cause_proven": false,
+    "full_T34_accepted": false,
+    "full_mapped_image_byte_match": false,
+    "allocation_time_module_generation_proven": false,
+    "zero_instrumentation_influence_claimed": false,
+    "image_files_saved": false,
+    "pdb_files_saved": false,
+    "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+    "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+    "run_id": 51784057734,
+    "run_attempt": 1,
+    "disk_errors": [
+      "ValueError: disk and mapped metadata differ"
+    ],
+    "disk_images_observed": 1,
+    "original_module_readback_status": "complete",
+    "error": "ValueError: held image metadata unavailable"
+  },
+  "supervisor": {
+    "schema": "pianino.t34-owned-image.supervisor.v1",
+    "proof_commit": "ad1ebf7b19b8125a4c18dc6b171669dac47a012b",
+    "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+    "run_id": 51784057734,
+    "run_attempt": 1,
+    "supervisor_pid": 1372,
+    "worker_pid": 2044,
+    "assigned_before_start": true,
+    "kill_on_close": true,
+    "job_closed": true,
+    "status": "unavailable",
+    "reason": null,
+    "job_membership_observed": true,
+    "job_limit_flags_observed": 8192,
+    "capture_seconds_limit": 720,
+    "resolve_seconds_limit": 300,
+    "zero_instrumentation_influence_claimed": false,
+    "cache_deleted": true,
+    "job_assigned_ns": 2898875000000,
+    "bootstrap_sent_ns": 2898875000000,
+    "exit_code": 2,
+    "elapsed_ms": 28140
+  },
+  "source_bound_lifecycle": [
+    {
+      "details": {
+        "checkpoints_sha256": "26c81264211567b8bc06bd169fda6c618f90c04740989a5508dadaed9f433b46",
+        "client_exited": true,
+        "cycle_count": 50,
+        "cycles_sha256": "6dc087a509b36f6bd413e62bbf569cd140f063b65a6e474b33d6aa0978fa0653",
+        "last_phase": "after_final_exit"
+      },
+      "event": "resources_completed_ns",
+      "monotonic_ns": 2926265000000,
+      "ordinal": 1,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "available": false,
+        "held_records_sha256": "710a79706db9d7158920ab944467aed6d93155aa5a54ea4592790b2e244d256b",
+        "terminal_frame": {
+          "bytes": 374,
+          "file": "12-detach.raw",
+          "ordinal": 12,
+          "phase": "detach",
+          "sha256": "b2616bafcc6e707fbdf528346366ae5ed84464c5c683cdbc2661ca0b0c031296"
+        },
+        "terminal_sidecar": {
+          "bytes": 48986,
+          "sha256": "9a1f0cbf940c2c48b4d39e94298eaf0368ecb7870e1090b86eb462f480fe4633"
+        }
+      },
+      "event": "terminal_identity_ns",
+      "monotonic_ns": 2926375000000,
+      "ordinal": 2,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "debugger_exit": 0,
+        "detached": true
+      },
+      "event": "qd_completed_ns",
+      "monotonic_ns": 2926406000000,
+      "ordinal": 3,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    },
+    {
+      "details": {
+        "normal_detach": true,
+        "target_exit_code": 0
+      },
+      "event": "target_exit_ns",
+      "monotonic_ns": 2926437000000,
+      "ordinal": 4,
+      "supervisor_pid": 1372,
+      "target_pid": 7532,
+      "worker_pid": 2044
+    }
+  ],
+  "ordered_requests": [
+    {
+      "index": 0,
+      "request_id": "2f75a877cdb5d1ded40151157a36cbfa7fb96b0c63df4f63b7a94d3f7fc44a89",
+      "path": "D:\\a\\_temp\\t34-owned-image\\input\\retained\\bin\\pianino-neon.exe",
+      "base": 140703061049344,
+      "size": 12619776,
+      "pdb": {
+        "guid": "F0859FFF-F836-E83C-72FC-A60BA0333AD4",
+        "age": 1,
+        "pdb_name": "pianino_neon.pdb"
+      },
+      "pcs": 2,
+      "references": 4
+    },
+    {
+      "index": 1,
+      "request_id": "04f36ca51c9078778ca62fbd55fd83198d13750a0c10a31c96efb936d1f041eb",
+      "path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+      "base": 140709561892864,
+      "size": 4243456,
+      "pdb": {
+        "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+        "age": 1,
+        "pdb_name": "UIAutomationCore.pdb"
+      },
+      "pcs": 12,
+      "references": 80
+    },
+    {
+      "index": 2,
+      "request_id": "a6e42a55781795104da48bf132970f86e20c5e786558865e4025630e65e3ad96",
+      "path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+      "base": 140709849858048,
+      "size": 856064,
+      "pdb": {
+        "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+        "age": 1,
+        "pdb_name": "OneCoreCommonProxyStub.pdb"
+      },
+      "pcs": 1,
+      "references": 19
+    },
+    {
+      "index": 3,
+      "request_id": "b029c56e05d4b025338b65824b4bda767a93bb36c48395b230a743d10f4e52e2",
+      "path": "C:\\Windows\\System32\\KERNELBASE.dll",
+      "base": 140710292094976,
+      "size": 3608576,
+      "pdb": {
+        "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+        "age": 1,
+        "pdb_name": "kernelbase.pdb"
+      },
+      "pcs": 1,
+      "references": 27
+    },
+    {
+      "index": 4,
+      "request_id": "c2bd9d80499564d0db0e93043069cafba37004eece5719061f4b457455093be4",
+      "path": "C:\\Windows\\System32\\win32u.dll",
+      "base": 140710295764992,
+      "size": 155648,
+      "pdb": {
+        "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+        "age": 1,
+        "pdb_name": "win32u.pdb"
+      },
+      "pcs": 1,
+      "references": 3
+    },
+    {
+      "index": 5,
+      "request_id": "f626e3d9da5f9f4e4c63717636ac4bb80ad4328c66955b5be9322b58aec3d279",
+      "path": "C:\\Windows\\System32\\combase.dll",
+      "base": 140710304874496,
+      "size": 3604480,
+      "pdb": {
+        "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+        "age": 1,
+        "pdb_name": "combase.pdb"
+      },
+      "pcs": 32,
+      "references": 168
+    },
+    {
+      "index": 6,
+      "request_id": "0f637609df15624126517e54fb7eb9731be4f59749ad08b6a522c4454252f9e0",
+      "path": "C:\\Windows\\System32\\KERNEL32.DLL",
+      "base": 140710314115072,
+      "size": 778240,
+      "pdb": {
+        "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+        "age": 1,
+        "pdb_name": "kernel32.pdb"
+      },
+      "pcs": 1,
+      "references": 1
+    },
+    {
+      "index": 7,
+      "request_id": "afe7acd8f3cf48bd68faf45dec36543506fd47de38ad82c67ed2fd28f61b89fa",
+      "path": "C:\\Windows\\System32\\USER32.dll",
+      "base": 140710314901504,
+      "size": 1728512,
+      "pdb": {
+        "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+        "age": 1,
+        "pdb_name": "user32.pdb"
+      },
+      "pcs": 1,
+      "references": 3
+    },
+    {
+      "index": 8,
+      "request_id": "3c0f23fb9064341bcb2392ab6cb1165b9ccd946fd98558dfd1119bed42e443b3",
+      "path": "C:\\Windows\\System32\\RPCRT4.dll",
+      "base": 140710317064192,
+      "size": 1179648,
+      "pdb": {
+        "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+        "age": 1,
+        "pdb_name": "rpcrt4.pdb"
+      },
+      "pcs": 10,
+      "references": 56
+    },
+    {
+      "index": 9,
+      "request_id": "54c0ecc0eabde54ca39caae2b0d94923c50f0ddb36602db0aae5feb190e23d6b",
+      "path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+      "base": 140710331285504,
+      "size": 2113536,
+      "pdb": {
+        "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+        "age": 1,
+        "pdb_name": "ntdll.pdb"
+      },
+      "pcs": 3,
+      "references": 29
+    }
+  ],
+  "full_denominator": {
+    "modules": 10,
+    "pcs": 64,
+    "references": 390
+  },
+  "next_module_by_published_sequential_loop": {
+    "index": 1,
+    "request_id": "04f36ca51c9078778ca62fbd55fd83198d13750a0c10a31c96efb936d1f041eb",
+    "path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+    "base": 140709561892864,
+    "size": 4243456,
+    "pdb": {
+      "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+      "age": 1,
+      "pdb_name": "UIAutomationCore.pdb"
+    },
+    "pcs": 12,
+    "references": 80
+  },
+  "next_module_is_source_inference_not_retained_failure_identity": true,
+  "completed_held_record_payload_retained": false,
+  "failure_disk_metadata_retained": false,
+  "direct_ImageBase_bytes_retained": false,
+  "resolver_reached": false,
+  "PDB_lookup_performed": false,
+  "original_failure_not_promoted": true,
+  "strict_resource_acceptance_not_promoted": true,
+  "full_mapped_image_byte_match": false,
+  "allocation_time_module_generation_proven": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false
+}

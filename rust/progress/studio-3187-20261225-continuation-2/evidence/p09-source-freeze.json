@@ -1,0 +1,81 @@
+{
+  "schema": "pianino-p09-ack-cursor-source-freeze-v1",
+  "baseline": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "worktree": "/workspace/scratch/16093ea8c65a/Pianino-P09-Continuation-2",
+  "changed_files": [
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only.rs",
+      "bytes": 17157,
+      "sha256": "0d37984a99e2c1a0c40217115a89b8b717cec5a816f5f5ef73bdd8b35772b89e",
+      "git_blob": "d96dde62f99e26758e4140d5d7d4bf45adc73a11",
+      "baseline_sha256": "918c53062d41c79188c196f87571d72d7c24f56f4c7e39164e91e71cab6b99e1",
+      "production_prefix_sha256": "0f26a3b946ceef7fb25d11b7a7dbf3c27267fa8dc49d7be3011fc08859e5c56a"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only_live.rs",
+      "bytes": 23712,
+      "sha256": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+      "git_blob": "dc2c14c513558960847bcb7b3a52e82bd5d25034",
+      "baseline_sha256": "fd904f4994dc50997344150f54ea910b9384407915b946cb9e314a73d53ffcdd",
+      "production_prefix_sha256": "48d2f27641aad315ee2f5c6df3a2fd7136fa2d6f058e3a0ee2c91b8d926911b7"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "bytes": 73136,
+      "sha256": "30b6b4941aeff56a5a49e5e5c738a8627bada071952c64da662d483afa7b1d27",
+      "git_blob": "0f9dad8c68d5a13ebb064943fb64bc71d712606c",
+      "baseline_sha256": "e67edd31e8b96cfb3d34e9e2c8de0fcf68827cdcc57b622e5ec14feda673b536",
+      "production_prefix_sha256": "4f00d0e92c17138518aa5c7f9f13a4f6605724f0d243bac6d03ea5f6e28f7d1e"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/scheduler.rs",
+      "bytes": 47759,
+      "sha256": "70e18c664119b5f69dc4cde111e2156f40ea9a6ee5b8e18380b14886a2962e2d",
+      "git_blob": "47bfd5e985a01cfbb357d49b0f5656aabaa52293",
+      "baseline_sha256": "2bb1104bf041f94ab3a9a6a6a75e085a0e19b741ad304c488a3625ad784f7e05",
+      "production_prefix_sha256": "08a281916e4411f5894ad1698b653e73556ed26795842fecd1863730873b1c22"
+    }
+  ],
+  "patch": {
+    "path": "/workspace/scratch/16093ea8c65a/p09-continuation-2-evidence/candidate-v1.patch",
+    "bytes": 33102,
+    "sha256": "df8f4b47ed1f0a23088184c56fc4e65890a6a90937183f73a26d3d6a305f8e95"
+  },
+  "test_only_primary_patch": {
+    "baseline": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+    "test_only_patch": {
+      "file": "test-only-primary.patch",
+      "bytes": 6267,
+      "sha256": "807f554c5860ba730e2617a8e931d705649df0e24c4ad81d39833285a781b3da"
+    },
+    "baseline_production_prefix_unchanged": true,
+    "primary_selected_tests": [
+      {
+        "name": "acapella::performance::tests::advancing_primary_clock_after_ack_blocks_late_chord_attack_and_releases_voice",
+        "body_bytes": 684,
+        "sha256": "e1b52d6d1eb5c4056d37295e143b773548556e634098bbfc043cc94cf230e618",
+        "identical_before_after": true
+      },
+      {
+        "name": "acapella::performance::tests::drained_primary_clock_after_ack_forbids_the_remaining_chord_attack",
+        "body_bytes": 444,
+        "sha256": "0d0d4212115f05b11124540811c8d41fa7cd7e67a4cd22df2eeefe32cef7e260",
+        "identical_before_after": true
+      },
+      {
+        "name": "acapella::performance::tests::primary_clock_read_failure_after_ack_stops_without_another_chord_attack",
+        "body_bytes": 525,
+        "sha256": "c6c153352b4d705fd75d86725f4c6cbfb74c0ea0f78fcf10827f7ee3815627c7",
+        "identical_before_after": true
+      }
+    ]
+  },
+  "toolchain": {
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+    "cargo-clippy": "clippy 0.1.88 (6b00bc3880 2025-06-23)"
+  },
+  "source_scope": "Only the four listed P09 transport modules. No recognition, workflow, baseline, thresholds, journal or T34 changes.",
+  "publication_owner": "root; no commit or push performed by transport agent",
+  "local_validation": "Recorded separately; full acapella run passed before a cfg(test)-only Clippy type-alias correction. Final exact-source controls and all-targets lint are in progress."
+}

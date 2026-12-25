@@ -1,0 +1,115 @@
+{
+  "schema": "pianino.t34-symbol-independent-source-review.v1",
+  "verdict": "READY",
+  "blocking_findings": [],
+  "base_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+  "base_tree": "46b333c2ef87db4bc2be0960be8b701563bad925",
+  "reviewed_tree": "19364b97f15833b7f1725bd23b7c60b4b96aa688",
+  "freeze": {
+    "file": "/workspace/scratch/16093ea8c65a/t34-symbol-lookup-evidence/final-source-freeze.json",
+    "bytes": 2663,
+    "sha256": "b773ff9fbf3f2e8dff0e76076273a95e04313689ad18bd955a8226a2a0790788"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "8b9f07366bbedd6952529579a9e4043b685f258d",
+      "bytes": 18476,
+      "sha256": "bbb4a4cfd2a5773af18f6dac8f2bb0aca2abd6dcb5516e8875c521ca738b41c0"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "3217944ef88bf01f630209938fae7167abe75e4f",
+      "bytes": 27771,
+      "sha256": "1ecf3ba90a056d937eceb161cb45eb46006daa170cb882849213c9f20114c831"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "211efe8984708afc38611dc7b295f0eebac6d5fb",
+      "bytes": 21313,
+      "sha256": "d2e8fc1a3e1c552eef01490fa0288d4eb2202bfec308257fcc0835c4f32ea511"
+    }
+  ],
+  "all_frozen_source_bytes_equal_independently_tested_bytes": true,
+  "production_baseline_metadata_source_changes": [],
+  "independent_controls": {
+    "count": 27,
+    "failures": 0,
+    "ignored": 0,
+    "exit_code": 0,
+    "file": "/workspace/scratch/16093ea8c65a/t34-symbol-independent-review/independent-controls.json",
+    "sha256": "0d9653f09a1f9efb800518de24f7e8b2f3df79ba2b721849408c83fa050117a8",
+    "ast": "passed",
+    "yaml": "parsed",
+    "git_diff_check": "passed"
+  },
+  "actual_input": {
+    "capture_commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
+    "run_id": 51770089992,
+    "artifact_id": 17841429147,
+    "artifact_bytes": 31356387,
+    "artifact_sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef",
+    "original_zip_members_byte_equal": 56,
+    "producer_terminal_refs_equal_saved_raw_api": true,
+    "module_requests": 9,
+    "unique_pcs": 29,
+    "event_pc_references": 284,
+    "all_references_requested": true,
+    "core_request_sha256": "015d641bcf7a0381604039228013a98bd770d2cbecf537b4d1e910b02e3183c5",
+    "owner_plan_exactly_equals_independently_derived_plan": true
+  },
+  "verified_contracts": [
+    "Exact capture Git ancestry and five-file resolver closure; staged/unstaged/untracked/ignored import drift is refused.",
+    "Full completed capture workflow/native/readback and artifact ID/size/SHA/source pins are checked before bounded extraction and inherited raw-reader verification.",
+    "Only actual Event PCs with their own allocation PID and same-checkpoint mapped native CodeView identity become requests. No generic Windows-build identity is substituted.",
+    "Fixed Windows U16/U32/U64/BOOL layouts and GUID byte order match the independently checked ABI fields and controls.",
+    "Private single-thread DbgHelp session uses a non-process key, invade_process=False, explicit installed SDK DLL paths/hashes and exact symbol options. No Studio/helper/foreign PID is opened or executed.",
+    "GUIDPTR/age search is followed by actual file-index identity verification. Direct PDB loading supplies the captured nonzero base and size, then verifies loaded GUID/age/SymPdb/matched flags/path/SHA before PC lookup.",
+    "Export/forwarder/virtual/deferred/DIA or mismatched results stay unavailable. Symbol name/address/displacement/size/tag/flags are retained; a nearest matching-PDB label is not automatically a function extent.",
+    "Native calls stay in one bounded child; cache checks are sampled supervision, not proof of an instantaneous hard disk maximum. Cleanup and unavailable status consistency are validated.",
+    "Only five bounded JSON receipts are uploaded; SDK DLLs, PDB cache and binary payloads remain outside the allowlist.",
+    "Numeric field substitutions and missing or contradictory engine/options/ABI/SDK/monitor/limits are rejected after the review corrections."
+  ],
+  "linux_full_runner_control": {
+    "engine_status": "unavailable",
+    "reason": "platform-unavailable",
+    "matching_symbols": 0,
+    "unavailable_pcs": 29,
+    "cache_deleted": true,
+    "lookup_file": "/workspace/scratch/16093ea8c65a/t34-symbol-independent-review/linux-unavailable-lookup.json",
+    "sha256": "de565a162251f58149f314406934e129c7884126c49715acabf2830a68dc0976",
+    "process_exit_code": 0,
+    "scope": "Exit0 means the explicit unavailable receipt was written and validated; no matching-PDB result or native success is claimed."
+  },
+  "api_references": [
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-syminitializew",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symfindfileinpathw",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symsrvgetfileindexinfow",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symloadmoduleexw",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/ns-dbghelp-imagehlp_modulew64",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/ns-dbghelp-symsrv_index_infow",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/ns-dbghelp-symbol_infow",
+    "https://learn.microsoft.com/en-us/windows/win32/api/dbghelp/nf-dbghelp-symsetoptions"
+  ],
+  "published_head_preflight_pending": true,
+  "native_windows_symbol_lookup_verified": false,
+  "pdb_download_performed_by_reviewer": false,
+  "application_or_helper_executed_by_reviewer": false,
+  "source_edited_by_reviewer": false,
+  "ci_started_by_reviewer": false,
+  "allocation_time_module_generation_proven": false,
+  "root_cause_proven": false,
+  "full_T34_accepted": false
+}

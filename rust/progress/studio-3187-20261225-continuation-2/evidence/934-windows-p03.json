@@ -1,0 +1,110 @@
+{
+  "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "run_id": 51764298599,
+  "job_id": 160026491650,
+  "profiles": [
+    {
+      "profile": "debug",
+      "passed": 3085,
+      "failed": 0,
+      "ignored": 93,
+      "suite_summaries": 51,
+      "doc_tests_passed": 0,
+      "p03_actual_pass": 8,
+      "p03_tests": [
+        {
+          "test": "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::endpoint_rejection_before_first_frame_updates_only_unstarted_calibration",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::abort_preserves_old_detail_and_restart_binds_the_next_profile",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::returning_from_local_clip_restores_original_take_provenance",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::returning_from_saved_clip_restores_original_take_provenance",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::a_project_bound_after_scoring_cannot_invent_a_missing_take_context",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::current_context_retains_the_original_serialized_input_layout",
+          "actual_pass": true,
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "profile": "release",
+      "passed": 3085,
+      "failed": 0,
+      "ignored": 93,
+      "suite_summaries": 51,
+      "doc_tests_passed": 0,
+      "p03_actual_pass": 8,
+      "p03_tests": [
+        {
+          "test": "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::endpoint_rejection_before_first_frame_updates_only_unstarted_calibration",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::abort_preserves_old_detail_and_restart_binds_the_next_profile",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::returning_from_local_clip_restores_original_take_provenance",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::returning_from_saved_clip_restores_original_take_provenance",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::a_project_bound_after_scoring_cannot_invent_a_missing_take_context",
+          "actual_pass": true,
+          "occurrences": 1
+        },
+        {
+          "test": "training::review_binding_tests::current_context_retains_the_original_serialized_input_layout",
+          "actual_pass": true,
+          "occurrences": 1
+        }
+      ]
+    }
+  ],
+  "log_sha256": "ae2904c2f94c471d312b9e8aca338bafeece0a5d41c5f86eec416d253dc96bcf"
+}

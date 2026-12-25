@@ -1,0 +1,3777 @@
+{
+  "schema": "pianino.t23-retained.source-freeze.v1",
+  "proof_base": "1fd9b831237d701647808b6e73ddc881663e1d22",
+  "product_source": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "published_proof_commit": null,
+  "staged_tree": "cc187a954f4becfdad69d9610ed5866de5e72e05",
+  "intended_branch": "verification/retained-t23-continuation2-20261225",
+  "changed_files": [
+    {
+      "path": ".github/workflows/pianino-t23-retained-update.yml",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "645b4f49fac7e1661cb17a77c322e300deb83016",
+      "bytes": 15173,
+      "sha256": "b52b39f58a093b22fb2c895aa7d06385de671bdeee47eeffecc017d54f1d2c18"
+    },
+    {
+      "path": "rust/progress/t23_retained/input.json",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c01a4ef9909141a935a42fc218434655e68f8bd2",
+      "bytes": 2726,
+      "sha256": "5d28ba945570720372104e60879ba6310f1908316863e0aa59238d1d771bb4cf"
+    },
+    {
+      "path": "rust/progress/t23_retained/retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "451b273a56c224e8f873f8d2c87c55119ec44ab3",
+      "bytes": 17492,
+      "sha256": "ba1411cf25f76dfbc262f487af8c57fe909131685b301fd7c9c8e6cc349ea7f6"
+    },
+    {
+      "path": "rust/progress/t23_retained/test_retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c99cea50243ef63e2e3586f89e16829dc9791503",
+      "bytes": 14665,
+      "sha256": "1bacb911298321a97d1cd3fe679ec1353ddb3d4feb3fba399a1340bca2a61b07"
+    },
+    {
+      "path": "rust/progress/t23_retained/README.md",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "9f5cd574847d06602fd03202714b10dafe28c836",
+      "bytes": 3551,
+      "sha256": "fb037b444d3911a3c8253a3742566c5af561d7e3c1aacb9c93d365159e478d58"
+    }
+  ],
+  "complete_source_closure": [
+    {
+      "path": ".github/scripts/rust_candidate_receipt.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "114bf4e424aed8369751bc7a275480efce775974",
+      "bytes": 71453,
+      "sha256": "ba9561f2f677f8e72707b295a61c394ebd9a87ce0e4a734c3bb9e17590e7feb7"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_trial.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "0bd7eecc9421e9cbf8db1acc49a2a89a1062b866",
+      "bytes": 50486,
+      "sha256": "f8f34aff82d36b60123d104264878ba0e130fbbf6249d0b187a3d48fb84266b6"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_capture.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "c57a723aca53a26936e25df5a0a83c3529cc2c2c",
+      "bytes": 10445,
+      "sha256": "33f88675a65d5cc4d7f2ba8a9b1ccc24e040ed84a3ed8c42c269432c01e8e243"
+    },
+    {
+      "path": ".github/scripts/rust_candidate_signatures.ps1",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "37ef9625c7384f4e787ddc38f7d555f288911418",
+      "bytes": 5015,
+      "sha256": "965133426491a99b3020cd0ce32278f1d5db9c130e46506fa29e73f56b7abc90"
+    },
+    {
+      "path": ".github/workflows/pianino-rust-candidate.yml",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "c6d63a78fb379ffa5315a79f8b8e29553795cbe0",
+      "bytes": 11691,
+      "sha256": "e50cfe9fe39d912f053ee98aca276f27e0cf3901b050eba39984c79a0f60cd55"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "df5789b48d2d52508e97afa428f3043df647a40a",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    },
+    {
+      "path": "Release3187Package/rust_candidate.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "5b7f7b53fc385fdaf88908e6cedc4d983aff8a38",
+      "bytes": 13958,
+      "sha256": "d733a5acbc0b5be3622ede63eb899a20d328ea908fd6c3aa110829f10b500a70"
+    },
+    {
+      "path": "Release3187Package/rust_inputs.json",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "ec0aee821eef8bc3dae6f9e34bbbdb03bc624a41",
+      "bytes": 1285,
+      "sha256": "dd44dade7efc72651d79b35e67d22bd9e6f8227159e52f09a887caae5ed20c9c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/manifest.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "1319a6d60fe21237a60a153c0b1592566ab8ebd0",
+      "bytes": 15912,
+      "sha256": "daefd50478a313dd031b3d7fcd55fdebf1af12282a209c878a0dfa46ce47a0fb"
+    },
+    {
+      "path": "Release3187Upgrade/Current/signed.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "df7f7f30421c2fa4c267cab4437e963722753479",
+      "bytes": 10751,
+      "sha256": "382b3c0e947be1ae1a8a0e5063958856ddf57e7c832f01467e034413c03e7c60"
+    },
+    {
+      "path": "Release3187Upgrade/Current/trial.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "71ebc259e3f9f6254221169f984f0bc7f7bb517a",
+      "bytes": 10183,
+      "sha256": "fe609c489ef6a880ce16fc5a978f3f2b39ecdb49b387c151d50d6b0168c6170b"
+    },
+    {
+      "path": "Release3187Upgrade/Current/journal.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "a81d5189549b7640ebf6fdecb243aa40642eb7e8",
+      "bytes": 8075,
+      "sha256": "ce1c038b879b991d4804f0dfd40cff7da62a23f8e1f9074930415f4c97975a04"
+    },
+    {
+      "path": "Release3187Upgrade/Current/process.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "4e887b23e3a3dde160f3951dbd0c378623f7430c",
+      "bytes": 34725,
+      "sha256": "9067c8458b02273bd29352b7b3e1807aa0762b73bc70d4cddc05000489a123e8"
+    },
+    {
+      "path": "Release3187Upgrade/Current/supervisor.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "18cf442c9ba7ed2afc55602117cd4c33cc625e99",
+      "bytes": 18549,
+      "sha256": "b8e4bfbc8d987ff1849e8113371e5eac8b2bc2a91942906769392b39a9d34b1c"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "130a18f318db0a45daefd7a6e7c47ee256ac7036",
+      "bytes": 11963,
+      "sha256": "5b20e540226671679d0199162c0326e042a02df9bb31eb9b7cea69400c94ebd1"
+    },
+    {
+      "path": "Release3187Upgrade/Current/deployment_tests.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "3cbebd0cdda157f0dcac671d673920f14c537ba2",
+      "bytes": 9732,
+      "sha256": "1db2f3ed122b7616762b4e63555931688114b5300d0a10a5c24ffa95c8560ea5"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/selector.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "b3f0dbb7e68dba2fcef697819cf5e578ad9157b4",
+      "bytes": 9748,
+      "sha256": "dcb113bde7ad702d2c4d301b12bb2a463ac44cafd2bfc23b5957e1d30d6c8142"
+    },
+    {
+      "path": "Release3187Upgrade/Rust/liveness.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "68943f00eccbe0b1c20a8070885cf3dca5f49562",
+      "bytes": 1680,
+      "sha256": "61d38f2d5d87990efe18024afc031b32d8369b6b7c9eab04cbc977f1b55d932f"
+    },
+    {
+      "path": "rust/crates/midi/src/legacy/json/reader.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "bf1bf3da1abcf80b5d7a6730e2f0554c5df13e76",
+      "bytes": 9348,
+      "sha256": "a3d1e4256a99e9734d9ebbcfabc5a3c6e427ff8bb5af4454afbbb1cf7584f2f4"
+    },
+    {
+      "path": "rust/crates/neon/src/trial_receipt.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "2f2a9294f1ed81da65e66817716b5c15ea4802b0",
+      "bytes": 1664,
+      "sha256": "1c2f4571b25e533c834dc1eff2ca417e8f6ba60a8f82ace5e3b20b3de899f57a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_window.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "c6feb24294f7a8dea416333f1930ef7b0ed8965e",
+      "bytes": 23169,
+      "sha256": "0c656c1679f4a9158212dd96a79064e6bee8d4f9f2c1827ca01767b5383a27f9"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "3129a20787bf51bda2ef3dd1a69ea6c7d23ea6d9",
+      "bytes": 9001,
+      "sha256": "552239248acb523a36b547e7a0496e677126f699c1267595e19000817da1bd12"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/codec.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "837a493f8d1086af6c6d23b1570f19a3ff16b47d",
+      "bytes": 10493,
+      "sha256": "05f3321e71c8d2ae422fb9ae7756b4f88789e76fcad9eeb34906dfcf1dca968b"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/owner.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "9cf69576e8001968f47a36a02d35171ab734abe6",
+      "bytes": 11047,
+      "sha256": "2f0a0997e536259f83757649ef9967aa1124daaba8b19f10b14855a88cc17531"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/client.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "137ebae687bcc34942c81b7ce09e6722fd8801df",
+      "bytes": 13219,
+      "sha256": "904dce08b8c53d1e3ce4caa98240aa9d41250695a1e3003575a30a9934ee883c"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/tests.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "25a981307dd5da467073e473cfdc925551bcedbf",
+      "bytes": 30119,
+      "sha256": "22403a6eeea21de1681c733ba58388e7d4a60a71e5038861b6026c604562cbb6"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "114d26ae6626efa817ec58b5672a42d8db71ede5",
+      "bytes": 27857,
+      "sha256": "c24cbe0962398804b8260bbb9866f419ed9340810c9fdcac8a698f646d7ba794"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner_transport/tests.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "7a44f99e4835269893c7004ed0f65cd0677e002e",
+      "bytes": 5952,
+      "sha256": "3b9b53ef489d5b1ee2237677f1575aedd26f20b4de34ea944e88f63f09efb2d9"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_disk.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "bb7ff1287ef3e3d8ceb78b01817fa24dc3d311b1",
+      "bytes": 9577,
+      "sha256": "bb8edb4ce73f5d667e02e5ef37366da222ded5fc36cf73a75e1bedbc0720a23b"
+    },
+    {
+      "path": "rust/baseline/tools/profile_plan.py",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "201d3a04f79f031b022bf75ddea384a5062ca954",
+      "bytes": 16536,
+      "sha256": "da0ca0571208981ace5b957f44a53e2e6bc298df16bcd23ee04479303f9f93cb"
+    },
+    {
+      "path": "rust/fixtures/t08-tail.autoplay",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "bc87d73163cdfbc68bc8068e89b0554e3abb0fc2",
+      "bytes": 748,
+      "sha256": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+      "bytes": 86,
+      "sha256": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "96041ef3ecc651cc46bb777945bae9e4a26baa90",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "e271172a9ed0cddc895aabb6509f1c7d880b492d",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "573e38b06ea4b35dd9478fb27c0da3bd982a4e60",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "b045e51fef4906ffc49b7d80b5aef927a5ce95d3",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "b46bbaf8e49ed9173fda90c3220c821d39ae87a2",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "b16da824f269a4a241bd6d271436943782613f0e",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "path": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "d5a395478b2d2cb57fa90a487e3c251ddb309954",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "ee224976d531a84281b5cc8e2d4d46f9a1d33b55",
+      "bytes": 4711,
+      "sha256": "5732008fa7b074a636e62386507fe1f5aa45f277b7f80298bf207fbea54dae1f"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/client.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "ba07455c997b719ce0ab36bad0fdd34437b950df",
+      "bytes": 17044,
+      "sha256": "0dfb70806e15288e4de17fafdf38ed879f017c00ca065c66e73809598fba6bfb"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/return_client.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "5ce5f3a9f3fd118035f55fa26c01e1ce003baec4",
+      "bytes": 2378,
+      "sha256": "64617a535567f3a1c3a31cc3e17e093576564ebd73a97aeaec1e5e8251542667"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/tests.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "c7d516ba9ebadccd3d8d113592bb8bd1574dcdaf",
+      "bytes": 19909,
+      "sha256": "1c5808ed5b903db5214b1c1407e9a4595fa517379d234c692b053595e4340e94"
+    },
+    {
+      "path": "rust/crates/neon/src/update_owner/channel/wire.rs",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "a3280f9b698f907545dbea0147c1d4b24f628144",
+      "bytes": 11361,
+      "sha256": "bbe040e0824d28769fa2042bdb6bc756b057051d45a1e6b1cf0bf371cdfcb3d0"
+    },
+    {
+      "path": ".github/workflows/pianino-current-native-update.yml",
+      "origin": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "mode": "100644",
+      "git_blob": "c053a5b6cce604f4d3f99440764227a06230025f",
+      "bytes": 16782,
+      "sha256": "aba241f10e63b6801904c7c92b59063d02d7dbb87609530a133f6b8970f49b34"
+    },
+    {
+      "path": ".github/scripts/calibration_route_check.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6671ad9c179de991fc2588dc4654658421e64a22",
+      "bytes": 9839,
+      "sha256": "3d584b2b266ae5a5ccfa324dfb2016130fa657cc851425bc9e3d4781d30d1752"
+    },
+    {
+      "path": ".github/scripts/check_linkage_archive.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "22a4eea73f1e233832ef117bd5727d941719bbfe",
+      "bytes": 2333,
+      "sha256": "fd0a5fe33d71de5205a4c009739cb19e6bc0591dc93e156b3da09004d457150f"
+    },
+    {
+      "path": ".github/scripts/compare_charts.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d441c36dcd9bd5e3add1a78ea8ebbac2c9beefd6",
+      "bytes": 8252,
+      "sha256": "b537ef32bfbd93ed18ece2d54236569c18459a256383e0fb00bb0d181fcd525e"
+    },
+    {
+      "path": ".github/scripts/compare_portable_lessons.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "031a48a4263f288bb24cfa2484afb2a2eea65cc9",
+      "bytes": 1589,
+      "sha256": "56cbde2e6ce45debd7a4dad6bafd24f5e5cd4a12d97cbbcec4dd8f99185ce735"
+    },
+    {
+      "path": ".github/scripts/compare_skills.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6e03d8c8fa0dcc3df2029ac172b17ade018b1f1d",
+      "bytes": 10354,
+      "sha256": "a3671073a9fa071823b95d3ff298070a21e2bcdc1faeb58a08cf0590de1bab13"
+    },
+    {
+      "path": ".github/scripts/concurrent_replay.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "353776026df5464d1805ce0e61d7907ebe9ac634",
+      "bytes": 10782,
+      "sha256": "a2d9b884f28bdd5af6daa6a073d8c0858b96cb97c8dba848040019d802fd0fdb"
+    },
+    {
+      "path": ".github/scripts/confirmation_timing.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f25c65f88984f3ec85a20264b35b71b74fcc3eaf",
+      "bytes": 4238,
+      "sha256": "65f5c9241cbdbafc2909b369d4a34f7bcb152f507f210a139002c87199dedc27"
+    },
+    {
+      "path": ".github/scripts/dense_stop_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "594c44fcb1397ea52691296456f7b6ceb099aaad",
+      "bytes": 2918,
+      "sha256": "8f50654a39dc6fc2c7edbcd520532c6dcca2bc1e31bc6f6bca1eafe3b61e4129"
+    },
+    {
+      "path": ".github/scripts/dettato_2628_pairs.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0818fc16d4828e37c9ad9a83501d3db082251eab",
+      "bytes": 6249,
+      "sha256": "60f75d19dbace710d123e935a89215f090d903c93c04a22ac32bffb33df1b7fa"
+    },
+    {
+      "path": ".github/scripts/fixed_records.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e3aecebbfc0ab78c8858f3d66f485aacd8732f44",
+      "bytes": 2733,
+      "sha256": "d1a532fdf9370e9c47500b05d738943ffa20d4a4a5c2c71fa14ea256f4cccd5a"
+    },
+    {
+      "path": ".github/scripts/fixed_sessions.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2575ad0ce7926168e1c11586a62d73a2d089707b",
+      "bytes": 5612,
+      "sha256": "aa30080f32fd6905f773147878de90563b56ab74f23dd9a5174c0ab6d5de2fc1"
+    },
+    {
+      "path": ".github/scripts/fixed_virtual.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c352b3e9f9477f15142c67a904d62d70d0170f80",
+      "bytes": 4711,
+      "sha256": "492e651fade2b7a59abd24972dc0ba55f8802edd80deb17341c84e5310f7e844"
+    },
+    {
+      "path": ".github/scripts/grouper_attention.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c274d07aa3c2416e1d6708d110891ee17d751b6e",
+      "bytes": 7754,
+      "sha256": "2bf118e9c591c663d4756ab43d13406ac044f43051488ee1dffb975bb3009ca3"
+    },
+    {
+      "path": ".github/scripts/grouper_choice.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1abb1b77f137a75bfbbfca035379de9f8d0d5399",
+      "bytes": 10163,
+      "sha256": "e305b7af80ae250c81490d308faba92f29728baf39cfb441be8133ba959b23ca"
+    },
+    {
+      "path": ".github/scripts/grouper_common.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "201ba1e0ff9953d2b724f55c92e8fe7165cb9656",
+      "bytes": 9446,
+      "sha256": "b66533716e77afa7a1301b73a7402eeaac4c25a0a9d0ef43cb098d7f2d837b2d"
+    },
+    {
+      "path": ".github/scripts/grouper_components.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c366f7e594f5866417938e54ecdc1fb2410587a9",
+      "bytes": 5207,
+      "sha256": "c6d9df8f048aaf4801e8193395895d1ac90b4078c0360557aa9c1f9169e0ff2f"
+    },
+    {
+      "path": ".github/scripts/grouper_corpus.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7f27333f1c4211516652a93635000cc5a1487858",
+      "bytes": 15214,
+      "sha256": "61a43cc1193282ff6a3af6cd88b09dcdf1842759600e5651e2eb903f9be18092"
+    },
+    {
+      "path": ".github/scripts/grouper_demix.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "515ee2522b95c143e69c30396cb7e378fdb7c17f",
+      "bytes": 8625,
+      "sha256": "2b1a838aaa7a5d14e1e80821b8ed7144bdd518b282eb0c1cf98fed8bc697d526"
+    },
+    {
+      "path": ".github/scripts/grouper_harmonics.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cfd6e15d837f02bf6be842f1da7b332eb1425d07",
+      "bytes": 4836,
+      "sha256": "0de17bd89f0d75d52c3f2bf063a0f774c22fdd2a7a7cf4429102225fa80bfae2"
+    },
+    {
+      "path": ".github/scripts/grouper_input_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7b12666ec9e9fc89aa39df86e076b71bd26618ff",
+      "bytes": 2305,
+      "sha256": "fcd478cfb92905eb9c2e89e3974f76369079f1da25ae4d3424e0b0698cb9a7d9"
+    },
+    {
+      "path": ".github/scripts/grouper_inputs.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "663f68aa21d99ee603c4b3ab4a29e84820606324",
+      "bytes": 7828,
+      "sha256": "ae48c1197ed5193db71c9629f4cec0017f2516c88052630c746fd1f331ce117e"
+    },
+    {
+      "path": ".github/scripts/grouper_lane_input.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6c69d7b8da8293ddf30b26e07b9b036a10f78c94",
+      "bytes": 6963,
+      "sha256": "42955e144a429e9370aced1fdf452f6d0cabdacbd7ba4ca0df93ad71271e6705"
+    },
+    {
+      "path": ".github/scripts/grouper_lane_math.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cd8abb73f1d544b3bdfe93dd3daae264a4c4d4e0",
+      "bytes": 4200,
+      "sha256": "1588d4946c26ac733a9964eb68cf90eb2aaf8081b57a243a31dbac59dd834d78"
+    },
+    {
+      "path": ".github/scripts/grouper_layers.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3ded6459225467b7d841396d2b5218ac93bb2f16",
+      "bytes": 4814,
+      "sha256": "f152a15fab29fad354059fec92645ea8f6ed03b6f639d420078c1ea6d696bc1f"
+    },
+    {
+      "path": ".github/scripts/grouper_pcen.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "47d3675aef4aae40e68c20a0c084f4987cbc6874",
+      "bytes": 5035,
+      "sha256": "62599c25680534a1ccefb1e1b5d1f3b4e68c22ee6276a2b012d51625c8cd59dc"
+    },
+    {
+      "path": ".github/scripts/grouper_pcm.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3980f33aa7a119f44350266d33d201f40cac1317",
+      "bytes": 5588,
+      "sha256": "32e6e3f303b2e61d57e8f4cf46bebe528a4eb63035f777c2a3d3e2d53d3a6332"
+    },
+    {
+      "path": ".github/scripts/grouper_projection.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a38ee3599ed712f2b5103a5baa619e78b2bb6d5d",
+      "bytes": 4775,
+      "sha256": "c5b47556b764f9919956ce832807e308426f2198421cb90a795730474a15a003"
+    },
+    {
+      "path": ".github/scripts/grouper_projection_gate.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6da94707fc4435b92a4aad75bc69ae6338ca5ce4",
+      "bytes": 3714,
+      "sha256": "1f2cbfc769ba78005fd9d1fde34d9a9549af00ade5e6524efbfddadbc18cf568"
+    },
+    {
+      "path": ".github/scripts/grouper_projection_pairs.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "41f675df0c06921442a167251f934264202b091c",
+      "bytes": 2681,
+      "sha256": "62ef7b4e26a1db26203c4142edda1b06ac502be0e7d31d641fe3d4a405cb9171"
+    },
+    {
+      "path": ".github/scripts/grouper_projection_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e615048327736b7c68e44ae17bf63191e23eb8e0",
+      "bytes": 7993,
+      "sha256": "22585a124cccfaf4f04f1b2829cb3b6be8257a109a3b9439d46bb522ab2d4136"
+    },
+    {
+      "path": ".github/scripts/grouper_projection_swap.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "361af40f4924391dea0544d3277d9b1cf4fb329e",
+      "bytes": 6765,
+      "sha256": "76d98c083f1870932ae060959e008cf413238794672e1940121e9afb2188f931"
+    },
+    {
+      "path": ".github/scripts/grouper_ratio.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "49972d9c38db49f72881a7c4da04861bace9682a",
+      "bytes": 3445,
+      "sha256": "b52766cd9a2faafbd0954c8cc1e3d792b63ef2052b9b02d37846453dbdb61aa4"
+    },
+    {
+      "path": ".github/scripts/import_skill_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "12bb88343f990de1af8e88e1de4514470bd9d2df",
+      "bytes": 4551,
+      "sha256": "c5ccbdbf7ecf6af5b9c6ba356df8242aae1ab685863a6dcb8fffa6b1356adb5f"
+    },
+    {
+      "path": ".github/scripts/library_reactions.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cb5fe040b0e3aa646685b12455a2c5c0e2fa6bf0",
+      "bytes": 5749,
+      "sha256": "436143d34f73b93c33ff37642abd637e08129704a5555ad3089f092afbd921e8"
+    },
+    {
+      "path": ".github/scripts/mixed_history.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a50681a49aea896414298bf312eb72bfad081ffe",
+      "bytes": 8166,
+      "sha256": "2be3c477bcd4c65eaae8cf127a09f0631770e444941b5027108c7e62da11498e"
+    },
+    {
+      "path": ".github/scripts/original_power.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "19406556829e4f30529619389b5d23532a4ec5ad",
+      "bytes": 4009,
+      "sha256": "01685a5c359a3fde9b2d80a3d22b2698280a9f6c949d3f8c92fe78fbf8942d19"
+    },
+    {
+      "path": ".github/scripts/portable_delivery.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b2d00c5a1eee4def98f7e0e42e4538709b3bec49",
+      "bytes": 3274,
+      "sha256": "77485c600c2b769489baa1d7bca11af7d66de3e3dde9076477631e4bf5edd4ac"
+    },
+    {
+      "path": ".github/scripts/portable_lessons.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c6bfaafb1a22a9364977f57a86af3d8dad026c8e",
+      "bytes": 5696,
+      "sha256": "506e41946fa2d5f6c067bbb3e0b85b01cfac0968ade50b3655ab45398c48fe66"
+    },
+    {
+      "path": ".github/scripts/portable_lessons_retained.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5ee5e6fdbb5f52f08d19202fc70c5d9c11d4d09a",
+      "bytes": 18884,
+      "sha256": "ae6e4fc9d5d4a167663208433c091c3cec5b8e94bbc97d978381c6af6425954f"
+    },
+    {
+      "path": ".github/scripts/portable_maintenance.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2e9797090e3cd8fe5c6710ddf888c28b78f288ad",
+      "bytes": 5461,
+      "sha256": "7f006a7cdf67963f701ab1ffd49bbbf73199e3abcbf4d017e2f459a30b382f7e"
+    },
+    {
+      "path": ".github/scripts/portable_practice.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "002799e2ecb9d2fd305fe46978de746ab4bfaabb",
+      "bytes": 22277,
+      "sha256": "0c6350ff9ed7fc606fb83eb4d44655ac9dc6217d43dc51061fca8910f185577a"
+    },
+    {
+      "path": ".github/scripts/portable_pressure.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5cecd153120dcb961421db7787a89663b0913a14",
+      "bytes": 3715,
+      "sha256": "7543956ac5c2517040c244d85c764a078cf954ece7b641c8bc116fa2b20dbf6a"
+    },
+    {
+      "path": ".github/scripts/portable_ranked.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a4d4de44aa0bc4b1e0887528f6db7b9f1ac9219a",
+      "bytes": 7310,
+      "sha256": "50a5c5f57c0bbed1ac7bdc2bc6cb5c76fbc5ef004c8f1136499115a40d73d1d3"
+    },
+    {
+      "path": ".github/scripts/portable_records.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "96aa50873348373913006001e6d85466710cac63",
+      "bytes": 10721,
+      "sha256": "08dea5c6041300593914bb2d4f4003c0c48b8ecb355134d3bfa87743bdf87de2"
+    },
+    {
+      "path": ".github/scripts/portable_restart.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "04127054ef68a8b01a98e1d0f161fc16d83f5c37",
+      "bytes": 2505,
+      "sha256": "ec62fc34dccb705f5b742f7ace5b1bc0e32ce2af9bc009e2ffabae36c0adec22"
+    },
+    {
+      "path": ".github/scripts/portable_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f8ceba0981b481d9adf5a032d65f43f2adcfe740",
+      "bytes": 24551,
+      "sha256": "39c4b6f671aa2032d94bba27e64ff9fe45f36e484294aef736265ca664e7d15d"
+    },
+    {
+      "path": ".github/scripts/reader_cell.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "962b2a00dd80d04f0ddeea5cd5710d01469ffe7c",
+      "bytes": 5996,
+      "sha256": "4bb6153b6551622d6df534d0c34a34df348e28a7b37cee1f4c75dbbadb1001b4"
+    },
+    {
+      "path": ".github/scripts/rust_clean_build.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "39f34ae0b2989b03508c9250dbabccd94fc36c5c",
+      "bytes": 15865,
+      "sha256": "f96f2292c1459b9cbd874ade784e3577aa45853c58231942bb3e2f935dad5429"
+    },
+    {
+      "path": ".github/scripts/rust_clean_build_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5f31869c02e8f15a6f7138a93cb4caa7a29c0b50",
+      "bytes": 27908,
+      "sha256": "2c6cb6ffa6c6cd829aa0d71e07657945894077ac938fab164ea851ca455aee78"
+    },
+    {
+      "path": ".github/scripts/rust_deployment_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "95ba6403803effa3c261f53e4e047039ab1e2dc9",
+      "bytes": 38970,
+      "sha256": "d4fa2f83cde7453792dc93a89ca44938b9024d2087246d8301dd25eb8221da6f"
+    },
+    {
+      "path": ".github/scripts/rust_deployment_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b9cba5bd27665a3c0a0a822bfca4a84515fd5a35",
+      "bytes": 15156,
+      "sha256": "414f587e1651494c97f96b4c99a20af1f9f0ce32af93874f341df1de4182a511"
+    },
+    {
+      "path": ".github/scripts/rust_full_capture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "eabcfef6ee885cf9cf9e7275342e092cfc809842",
+      "bytes": 5253,
+      "sha256": "2e20af9c7845ca6582a8548b880ae05c9331651f783071a611c16814c24506d5"
+    },
+    {
+      "path": ".github/scripts/rust_full_music.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d4dc071ec1bfd6ab1ebb530ecb584851cc42dc03",
+      "bytes": 21701,
+      "sha256": "403dce85436e2ecec643f4a004b703f201add4df4273058d18d88a05de483ead"
+    },
+    {
+      "path": ".github/scripts/rust_full_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "84dbab0bc2637310f40b122c0122f9ce9ea538db",
+      "bytes": 51311,
+      "sha256": "735fba7563e551f587e6fcf1de098089d4786da8582ae2ff344654dfa8b85a73"
+    },
+    {
+      "path": ".github/scripts/rust_full_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "240f08bfa2418052456be430c6ed1bb997fd7c96",
+      "bytes": 31758,
+      "sha256": "51d2e5d17f4c1e2e7ae96cd038e14835156862a0f241f062f8823e70f0d0288c"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "55cbb63b56e13f015596813a7440abbb37dfd150",
+      "bytes": 31184,
+      "sha256": "1779668dcc5a9234b711613a5aed7715ee5cdd10e7344ccc213771aa9cec1bf3"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_schedule.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dcdf15970d893a3e5ea29ad3dc6856ffb13c2b37",
+      "bytes": 7705,
+      "sha256": "276997c4974555a9e7dd55584cab9eba4b0aaef1cc09cb8fb1c84163887096b1"
+    },
+    {
+      "path": ".github/scripts/rust_owner_abandon_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "01683e0d64de7598754ba8eb6d613d1433c1e738",
+      "bytes": 13406,
+      "sha256": "09171f6b0119645b65cc8988ac25216342636b2aeb67f01e5e307068fc1a4cbb"
+    },
+    {
+      "path": ".github/scripts/rust_owner_dirty_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a119aea6740c4b1a2a1ac244b06a551b5a7bf11c",
+      "bytes": 74532,
+      "sha256": "82fab084a057d9e20baa25b4610dbfec10f33ed3afa020e122813b03b51b4635"
+    },
+    {
+      "path": ".github/scripts/rust_owner_dirty_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "af15bad97dff321f7fad4e547e9d39549b5b5e6f",
+      "bytes": 33342,
+      "sha256": "78df1d7c177cd1a77d910dde18b7de1c4e46eeeb3357e7cbfff55324cbadb00c"
+    },
+    {
+      "path": ".github/scripts/rust_owner_handoff_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "af77f49ec937c6c40777038deecb8e6d1188f206",
+      "bytes": 71361,
+      "sha256": "5741f544ecf4420c3fcc4d97abefb8c12d7f68dd4d64e86c0106064b9fdbb673"
+    },
+    {
+      "path": ".github/scripts/rust_owner_handoff_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1214972be681caf58f5c1c30949e56bddb6685d6",
+      "bytes": 28462,
+      "sha256": "ba7648a02c25e2913f6ec24757ae7f54fcb33d544401c551f1e4e419eb950cec"
+    },
+    {
+      "path": ".github/scripts/rust_owner_return_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "57bc317fcecfc2893cb3177fe127520e37ce5ed6",
+      "bytes": 76131,
+      "sha256": "f09dc82e14c02b980b3b6283eef189076180ed8d5572fe1fb0994985656c6346"
+    },
+    {
+      "path": ".github/scripts/rust_owner_return_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b5800da068f3a85bef8937f0e61f5eca686761d0",
+      "bytes": 28631,
+      "sha256": "185b8a5adfecae8173fbd3b063fcd6e4379a78d1e5b3cb4c6a75e205889507e4"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9c5e3e824e5762320b6b309d9d1535e66456b0b3",
+      "bytes": 32139,
+      "sha256": "4d6ec7831fc3f4b905029dc4740f0cd2df399ddb8ca75393ea4121ddc7d8d064"
+    },
+    {
+      "path": ".github/scripts/rust_setup_download_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6163a40bc225f06f70e27775f463f4ea3cbd289a",
+      "bytes": 17951,
+      "sha256": "5f19207e90b005c0e9161cd573dc944a93d2d5d4ce6ed471b237e86639c3353a"
+    },
+    {
+      "path": ".github/scripts/rust_setup_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "473d3a372785ad75d3bfe2934d5fc07f9ade27d3",
+      "bytes": 83078,
+      "sha256": "c545a0bd55bfd181577b3b241bf0948bd5037e6817bf22e9a2d413bd54c07e74"
+    },
+    {
+      "path": ".github/scripts/rust_setup_resume_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b7f49499bdb32326b39234da2a85eb17b380d02d",
+      "bytes": 29622,
+      "sha256": "bdda101167a62385791f0f4c7c89d5b85ba41f595a42fe487333fecff6d9ab3a"
+    },
+    {
+      "path": ".github/scripts/rust_setup_resume_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3dfa2bbd76b3e0e7a2720f74a7fac17a09a46c84",
+      "bytes": 20778,
+      "sha256": "847035a7ec5757219f25b4064749bd3821d91a781b0ea4577d28563bb0f469f7"
+    },
+    {
+      "path": ".github/scripts/rust_setup_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a1449eeef4547f5a98fb9487fe13503abee25569",
+      "bytes": 36915,
+      "sha256": "82a66820ca0eafebaa8c8709d294ab037ee80d25155e607be269b58fbec06bf3"
+    },
+    {
+      "path": ".github/scripts/rust_setup_uia.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f4e381abda3024354a7f388bfaa4b16cbc61bf9f",
+      "bytes": 3244,
+      "sha256": "69164be2aa642146819ab958a15bba3a6168c331d80d273b95e5450cb4be8d12"
+    },
+    {
+      "path": ".github/scripts/rust_update_channel_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1b10125eb4890516ad45b300a0c6b69f7f8e99f9",
+      "bytes": 73128,
+      "sha256": "a4f83e5c1753fd7d8c7f9d4064fc85d897a53a211406d4794d5e997499678445"
+    },
+    {
+      "path": ".github/scripts/rust_update_channel_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "47809ebd5a94b4ecab6d69e722b6e8dedd56401a",
+      "bytes": 46508,
+      "sha256": "fd9d0c2bd481305f77b469207428fdc71e8f115dba398977f37afc9bd28b7ef9"
+    },
+    {
+      "path": ".github/scripts/select_skill_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9acec81f65aaefbeec3da76533273220fe9bf357",
+      "bytes": 8443,
+      "sha256": "ba17bc0ad8870d7fa5eb418ffb3465a102f723d833e912ab1d87a273e93c860b"
+    },
+    {
+      "path": ".github/scripts/skill_replay.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "251eb9216794f5a721e71bc29851c72600636b16",
+      "bytes": 23988,
+      "sha256": "196793ccea83cfaf862f2f15683f17c8d087196142f33eb281723f4fbccd5ec0"
+    },
+    {
+      "path": ".github/scripts/skill_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b2a0e805d3b4eec9ff5a136e424dfaa93f064855",
+      "bytes": 11458,
+      "sha256": "beb481d12caffa7d92f3d1aff8766e3911cddfc4068c8177a2561370ade0c00d"
+    },
+    {
+      "path": ".github/scripts/stop_probe.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "997af393ca37c1f25f807dae072ea827245bc253",
+      "bytes": 1690,
+      "sha256": "883c2d8f6a911d8665a18f76ec5ea6aade9fd189fd02497c2967da58b48fb7b8"
+    },
+    {
+      "path": ".github/scripts/studio_3187_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4e57589f8ab21e228d6ac324dd4db282fbcbd586",
+      "bytes": 56110,
+      "sha256": "05b90b72446e82c138d4a3ed6c9450a778f004b838bb2ab4c38a056965782fa2"
+    },
+    {
+      "path": ".github/scripts/test_dense_stop_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e816c252a5aa7c0e9477619382fea2fe66373001",
+      "bytes": 1192,
+      "sha256": "333ebcc87671e7e7fe986f55b355371c01d8ac7d5cb47540299ebb854ac84717"
+    },
+    {
+      "path": ".github/scripts/test_portable_consumers.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9ec928176a1f803aafbb5b855002ef456fe42e88",
+      "bytes": 12617,
+      "sha256": "54163a2c2d95876aefefed1bcccfad084144234da91c90bd2f43e0afca44caf7"
+    },
+    {
+      "path": ".github/scripts/test_portable_lessons_retained.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "32c5eb3fc60318b2328d5f497421ef977902c6e2",
+      "bytes": 13800,
+      "sha256": "baa0b8c776c751c597314d7c052ed264058f1cff6e43d413c82c18ef477699ce"
+    },
+    {
+      "path": ".github/scripts/test_rust_clean_build_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "44feec13ad27780fb4d80938657caf5da998ccbe",
+      "bytes": 18794,
+      "sha256": "de5a3f2d00caeaab65c94bbce2801fd67f75499916acd88ec49563171b80bdd2"
+    },
+    {
+      "path": ".github/scripts/test_rust_full_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "40744ed56f00d3b4c9a89566dd93fe91787ed19c",
+      "bytes": 32547,
+      "sha256": "b373a039c8c149dfeb8a9415323abb8191686137742098180c2d40139a9f06a8"
+    },
+    {
+      "path": ".github/scripts/test_rust_owner_dirty_trial.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9c355582cb84cbd7473da1ce67e5917939404a12",
+      "bytes": 3085,
+      "sha256": "4b471bdd003621f2c5cfebbda52bb7f35fadd3e06b9a1ed09e2bf8d240a4288a"
+    },
+    {
+      "path": ".github/scripts/test_rust_payload_inventory.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "de9fc6f715d6d6bde18029555bd87103598b08dd",
+      "bytes": 13323,
+      "sha256": "dcfa4dce4dcca6f423d96e474b53435abdf3cbb81ebbf7ffab0800b44a66612a"
+    },
+    {
+      "path": ".github/scripts/test_rust_update_channel_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "11a41afaa069f6ae900b9dae14990b2f3efe1d65",
+      "bytes": 19221,
+      "sha256": "42e19f01700d167d1ca97ef7aab377dc928cb45376685347948b29dcb839affa"
+    },
+    {
+      "path": "Release3187Package/assemble.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4cfd8bdc92ff96f7226a0e5e042181846908d026",
+      "bytes": 20134,
+      "sha256": "5e647eca29f885d2083d72f79d77a6aa24e0b9329826ef86a785b29103fc9787"
+    },
+    {
+      "path": "Release3187Package/current_delivery.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1525fb687e7a0ba97125f6f40eb1a11ac129225a",
+      "bytes": 24676,
+      "sha256": "89e7099cf32c664006a47264d895766bb7a16a73bda353388d266975f88baa49"
+    },
+    {
+      "path": "Release3187Package/full_distribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a4e2ae025b46813c905f957ee86896a749bd7779",
+      "bytes": 20979,
+      "sha256": "4a7d4aa1a8c3fdc1a1055ef46758f34ea425a6eea0ff779cf8bf1f54f88ceea4"
+    },
+    {
+      "path": "Release3187Package/full_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "52beb7aa79071f0bb253fa20efa8f8ea04eb1c42",
+      "bytes": 5707,
+      "sha256": "41918c4beb1cdc1b7eb16b0ccab8021fb923819936f2e00b1b940923c9bac9ce"
+    },
+    {
+      "path": "Release3187Package/test_current_delivery.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2535988475be5a072430ef30925b450e601ade2c",
+      "bytes": 29928,
+      "sha256": "3ee1a4510040b839ef0808c6c7f2f5b5d1d93488d01136ae9944a2fec60a8873"
+    },
+    {
+      "path": "Release3187Package/test_full_distribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "60393c9cdbd148fac2441e20e5d3a845c9be3374",
+      "bytes": 11083,
+      "sha256": "5ec41044f3f00ece3dbe74a825e720c2e3b63618871799e105aa2515198a736f"
+    },
+    {
+      "path": "Release3187Package/test_personal_full_distribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e9531c9644e57a4559185fda62c42d274641e8f1",
+      "bytes": 8625,
+      "sha256": "99d97682d3491a523d46dc98885b00a04c4650942c38899e6769a7d310b859a5"
+    },
+    {
+      "path": "Release3187Package/test_rust_candidate.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2a4883c3395f031eb810e999f592e8da6a8ac9d0",
+      "bytes": 26837,
+      "sha256": "91b1a6805563198edce4e14a03e2ac0fcedc4e8be99935d8be57cfc15f6b3a0e"
+    },
+    {
+      "path": "Release3187Package/test_rust_candidate_metadata.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1d3ef309fe892f1e58d64fcc363f27643740a05d",
+      "bytes": 4166,
+      "sha256": "18d4950a71dbd8f89572f31fe0c89c9bb7d873fc01c2c52e7c1726d75b4afb9c"
+    },
+    {
+      "path": "rust/baseline/tools/acapella_transfer_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ee3d21815f94186f5890ae39bf1da8837aef918e",
+      "bytes": 23466,
+      "sha256": "ab869c23bff5bf1ff4267f12cc75fa7b82da4d863fa2d13d0933055acff577f1"
+    },
+    {
+      "path": "rust/baseline/tools/acapella_transfer_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7511f18153d89a5cd1723c6d70e5a24a78553b87",
+      "bytes": 18484,
+      "sha256": "9c7819df003db5e01e29a0526d5772e3b5d190c3f2373c185282b43efed6f4f4"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "21944f40d9dbddff93766fcd45fd100a15ef7fb8",
+      "bytes": 1783,
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d0c9c413755b72120dfcb0b94e0cb5b7170fb4a0",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_text_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "513a8a9d30284eded2e1f3d50893576df72b15b4",
+      "bytes": 26196,
+      "sha256": "3cab24d180de0ba953d426e1de1d6923729864886f9dced5d7b1d56a8b75a991"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_text_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9da3212929e034c4523deeab897975bb20b431ed",
+      "bytes": 14230,
+      "sha256": "ec8620211d43ef20a3b41c7a0650ca9678e532006f92b9979711fc8e1f1e3bef"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_versions_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ace9b939fd92907f35af7ad503d746913651a322",
+      "bytes": 2909,
+      "sha256": "080e67a797f415bf2dd08220d0cc67ca49102f3cd7295366afc2506b5f7458d8"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_versions_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9d4d6fc94da348c5044e9a7c6d56292ac4985e6e",
+      "bytes": 33089,
+      "sha256": "932a23e1d947d13d0ebadc02c58f4301f20f7a495ce2928d1f5e20c2463637e8"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_versions_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b44beb0736802b31ec0996dec61387fb12e70ec3",
+      "bytes": 26594,
+      "sha256": "ed15bca8b9ad0ed5d9d977e8318832c947abc77a16a879d5f5b8cb87f9dff414"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6d19f376d26b915a86f00256e318c9b486a1f967",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "path": "rust/baseline/tools/appearance_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ab5641bf1e794e6d2a248fc90c8481cf7d59d898",
+      "bytes": 24210,
+      "sha256": "738562749348bb262c7d6256466fa13b312e9fbdb72743fbdfb73ef5aa416ee8"
+    },
+    {
+      "path": "rust/baseline/tools/appearance_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0347c74fb4ef2ede6cf866976bc64ec16e6fb781",
+      "bytes": 16897,
+      "sha256": "28154424b2f3ad3cad810351a36d15ba119abf64c1fc9b9c620b3d29baa1dbed"
+    },
+    {
+      "path": "rust/baseline/tools/archive_memory_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ea8b63e4985852e703e27af6dd55b627f017506e",
+      "bytes": 2145,
+      "sha256": "342fe3bdcf3593e03d1c6c3a157f930e2e9789c7eab47e3f400f5dc71369b2a5"
+    },
+    {
+      "path": "rust/baseline/tools/attempt_review_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f95bc6a89a455e84ed692b6a82a4d2ad2e4ae63b",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "path": "rust/baseline/tools/attempt_review_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e13764ea18ebafe4364fb98ddc248c6f073d0b48",
+      "bytes": 20153,
+      "sha256": "b9ecdee584290f6dcf982017d594e25ace3eb587f4c00cd86ed0b4c83b260638"
+    },
+    {
+      "path": "rust/baseline/tools/audio_diagnostics_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "46d179d89847cbf03ffa078757370699a79d92fb",
+      "bytes": 13273,
+      "sha256": "dcba45c8ac703e3b9c5cb79188d89bc158ddacf28070694b1b9cbf0ff60db3d3"
+    },
+    {
+      "path": "rust/baseline/tools/audio_diagnostics_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a3cd9169d8e0afc0a9f54475a1ddf111f957bd43",
+      "bytes": 11262,
+      "sha256": "c8b741dbc0fafc5586c7fe9fde4d3936c303acd540a268e1ce65d38baa67452f"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a1bec47f60c54ecfa9a7a790504038443d2ce2d8",
+      "bytes": 16387,
+      "sha256": "913ed4f88f7284beadff4398281c78558c3955937646b13bf94e851677efe3a5"
+    },
+    {
+      "path": "rust/baseline/tools/audio_profiles_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2b2f0632eb3398b96f510c814590736eb6074c30",
+      "bytes": 12760,
+      "sha256": "d1132163ad058a87e939f7350d50baf1ea9da26cc80e57ffef5780ecee4b843d"
+    },
+    {
+      "path": "rust/baseline/tools/browser_cache_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2f695bd18d7063596e5353b81b9f19f78ae2c56d",
+      "bytes": 22293,
+      "sha256": "efa9afb5b7178a61880bdfd5b5497e7f5c90271dd7828fa6bb9db381b751154e"
+    },
+    {
+      "path": "rust/baseline/tools/browser_cache_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6fd49d0e0ace78ab2fb9ad665fa8da9622ec4973",
+      "bytes": 10656,
+      "sha256": "825f478cc7a08418eff94245e58becc1eb3943137aab830e789e60d27c289cfa"
+    },
+    {
+      "path": "rust/baseline/tools/browser_cache_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "17fb97130e1b137fb05340bc6b072699781e0a2e",
+      "bytes": 25404,
+      "sha256": "794e1ef7c61082de4b5876648a5f97a423cdaed9c6edbd53bcd3e9beeb09ae48"
+    },
+    {
+      "path": "rust/baseline/tools/browser_lifecycle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f02f101376b042cbee331d4fe243f8fe8c04855a",
+      "bytes": 12932,
+      "sha256": "d0bf217af2ab27a19facd95a85edcedb7314362fb9d5f9ab54399caa8bc85a0b"
+    },
+    {
+      "path": "rust/baseline/tools/browser_package_pair_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a8e32228f4ec95490e27ce17aad58cc0017e1c7c",
+      "bytes": 5814,
+      "sha256": "8ce441757ff438bbc2ca18b688c27bbdb0ab5c5fe186c407270a096f77e4e6f5"
+    },
+    {
+      "path": "rust/baseline/tools/browser_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "41cf18a1853cf15f6fa9a4ee2b0fb772ae7ae72a",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "path": "rust/baseline/tools/browser_startup_probe.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bd84180284b5cbe3d311a2bcd900c7f644719778",
+      "bytes": 10909,
+      "sha256": "561b1ec87d3a5290b5fd3fbcee0e22f2e79090b56e6be376f4455ed1e55880df"
+    },
+    {
+      "path": "rust/baseline/tools/browser_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bdcb5c5a186cec088dedb13ffd424b3a9b72abaa",
+      "bytes": 44655,
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "path": "rust/baseline/tools/builtin_bank_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d9328da62fca33364bec6ffde9bfd1c921d17d5d",
+      "bytes": 19542,
+      "sha256": "5d76b7616ef4b7e27f3043a29bf58aaee9b38c9aa30f2b7c47cd9ac889c979e3"
+    },
+    {
+      "path": "rust/baseline/tools/builtin_bank_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "15147ff38094ad879b713c8fc23776675eee1f20",
+      "bytes": 9670,
+      "sha256": "1234937ca5aa358ebf664ca6457579ef431a165294af17dd276279d3fd41959a"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_download_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8f16121a7255b54f98d1b75e0cc01afa1b894c20",
+      "bytes": 52973,
+      "sha256": "b1a898f6ccab30b5bc957a1d3348dd5e6e1f63c03e85b81c21b2f9f330f15285"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_material_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "af3721ad45597cb2e48a8ed0a1238d991fd5eca5",
+      "bytes": 32648,
+      "sha256": "f95dcbc2758d09e7866175013e8ab01faeafec7ea8f22a0a8d69c7364276c7e5"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_prefetch_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f1cc1b1fbd341f34092ab6810cf93060d1100690",
+      "bytes": 6332,
+      "sha256": "67fbc18b32dddbce4a3b149df2650c672a9cda0fa593186c288cf45d9e8d5d46"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c38353b6b2b08645c0405b4b4af316db689065c4",
+      "bytes": 26743,
+      "sha256": "f7f04b7cebcde4fe0c1a4e0e3d2829ab97792bce47995f8e02c6c258efef8274"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_sequence_oracle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "af083c14f24c17ffe38355be2e94056bb381f975",
+      "bytes": 11790,
+      "sha256": "dd7c211cb89b3ea3b5303dbe71474e45c508f9dd30b1c4eee88a6c157aca50b8"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_transfer_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "16d1cb6205587313d39a84e2e5de987bf80f8032",
+      "bytes": 42148,
+      "sha256": "6967e6758f71ee2a4017bdf2410fc844640c82d040b053b83a821c288b3d0819"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_transfer_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b15b43b31b3c136b1e827962f41bc7d8578774d7",
+      "bytes": 43921,
+      "sha256": "c6287ff00bbede6638b111ef54c88a5c5f3a60589e02c5b9d3f171be9e6213ee"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_transfer_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bd3ed2b27aa40c52e9165282bb2c3f9a8d371235",
+      "bytes": 28959,
+      "sha256": "d7e3cebee42f0c771f868b4fdcc89ad6e03ff19b80aa4fb471aca6c58924e548"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_virtual_download_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2bdd2936449effe74d7f0a564d8a749a96df005e",
+      "bytes": 66605,
+      "sha256": "d10bee16be5582e5f6609644da158c20afd69b4400721d6000cc8328f117b3cb"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_virtual_oracle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4d7c48bdc04d732a2685303f95e5aba68e62869d",
+      "bytes": 11843,
+      "sha256": "a09fc871743a2a5b8419ce5554e9bd0a26c4841f1696e7fe77534c793d90073e"
+    },
+    {
+      "path": "rust/baseline/tools/catalog_virtual_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ce86d58a1819f9a7d9ed6f56647572b860b77d00",
+      "bytes": 29427,
+      "sha256": "3d8a5102130fc7440551cedb98830cc427ac1e0d6c1410910bc71386bea4d7ed"
+    },
+    {
+      "path": "rust/baseline/tools/check_neon_focus_pixels.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3b26257ae2c6d56c5a2323f815b8f508df9dc200",
+      "bytes": 2166,
+      "sha256": "69ad46bd1c26325a4e22c1e3f60a5c47de08bdea4983f58fec5389d16fac68e2"
+    },
+    {
+      "path": "rust/baseline/tools/check_stems.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7bc733ba0eacc1ceb1300959eabb481fd0695a9d",
+      "bytes": 1900,
+      "sha256": "8f37eb21dddc3b8f0bf178d2764b537ce5258b94f3faa09dc14314a3d23334dd"
+    },
+    {
+      "path": "rust/baseline/tools/compare_render.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dbae4f9bf8218803f83f991c9cdcda6b797c0316",
+      "bytes": 4534,
+      "sha256": "a9e2b76b4990ec7545da9a7a105481bfae8c67c8fc8bcc8f26246096cd09321e"
+    },
+    {
+      "path": "rust/baseline/tools/continuation_contracts.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f1464abc0ac3826d35fc0d72bfa6b5d20acc5896",
+      "bytes": 14331,
+      "sha256": "1d5f10ffcf06eba651f44ad23b420bbc27acd8d1fb94e0d77353acb861b6cc61"
+    },
+    {
+      "path": "rust/baseline/tools/current_bundle_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a2469d8e2ab1d43639d6597747569e10da5fdc1e",
+      "bytes": 28862,
+      "sha256": "b93f2ef6bb953360c2ed5b63daf3d0191c4c35a2550a1bf06d8c33ffa0bb04b7"
+    },
+    {
+      "path": "rust/baseline/tools/current_bundle_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ef82ee28a2f911b8ab79aa0db4ff2a2d8a222e51",
+      "bytes": 19304,
+      "sha256": "7482273d215c951536fff10ff65f019a155b15687fe5029461ee8c658c6ec2aa"
+    },
+    {
+      "path": "rust/baseline/tools/data_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "86a6cb920878477fe7a5884f399e4488c73d106f",
+      "bytes": 21308,
+      "sha256": "9b8ec3d297bf3b1f6f70a1d2f7d476585ba7e2750f9119487e015b6ea5291a36"
+    },
+    {
+      "path": "rust/baseline/tools/desktop_settings_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8265831f0f67baa2e8559aece4b201230c7146c1",
+      "bytes": 8009,
+      "sha256": "e788847b06d84e5eb639565b12d202421043f695be54520d01aceea9b25da8ed"
+    },
+    {
+      "path": "rust/baseline/tools/desktop_settings_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bead7c1cb7edda60afe8842f5d983e3a6504012f",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_acoustic_clock.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b255b140a6f639071f43ef5febdbac5f14386553",
+      "bytes": 11207,
+      "sha256": "77d3872134377113376846607f8a107d2fec0ace2bfae0a86ccf49e2c6f79d9d"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_arithmetic_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "50d92a2b02618d8821a6a0dad6f0b7775da8e274",
+      "bytes": 9104,
+      "sha256": "a9e8110333a674c9c9047240767c86b7fe8d7640b7b14e16484d898a27334c21"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_build_comparison.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c41a4571a981d77f1700793b1f83f46d222d3b18",
+      "bytes": 19107,
+      "sha256": "17b99d1ebbf24c70a36f438536335e9c80e9dea3f55d9b78bc37b2772db7fd34"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_clock_diagnostic.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "551ca081190e0a253e7df6a4cd83ea6656dc2b3a",
+      "bytes": 8569,
+      "sha256": "139433858eed45010d1e1915265b9eb7d77aff5bd3cb86de27d3dcef3daa0726"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_context_parity.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3be00a2f70783916e3679b8806ca18c657cfff13",
+      "bytes": 32116,
+      "sha256": "cdfa9b0c5a3d6a9efbd1efba30aabf737ccda54a77815bc2ac43680f34437d99"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_corpus.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1bff1c0699a20bbff0f7ea5a4471becf5a06a0a5",
+      "bytes": 43310,
+      "sha256": "1d04c415e0c55d22d014109680a5cc7fe4c84d2d77f02ff781e767e2308b8fec"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cpu_admission.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e02ad8c0a8469dbbca03cec83ad59b3f2cf36f3e",
+      "bytes": 15561,
+      "sha256": "4dd3953b7139e962b419417eb23782bb2f178bed23057de929d103d8707405af"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cpu_preflight.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "03597f8e315d14cdb6358b6e8e47b4045a88d58e",
+      "bytes": 6969,
+      "sha256": "9310cdad36d8eaf6083b544c760134ef4744b890603dab9f715da3113cc3c9f3"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cross_os_proof.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "85121fd3412a36a7013f7437b55d0480f85f9b19",
+      "bytes": 3634,
+      "sha256": "b4ec39d65d0c4e7f17118d0abe50a91726da0611c4f6c762f5406bec5d46b166"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_cross_platform.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "537c88b9f30b7d88cb912a7c8d579c176cbc5936",
+      "bytes": 22954,
+      "sha256": "2148fcc1c7c5763abd8aa456b2ef1fa76ac77ec0507c504155c6ca52d500d6f7"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_eval.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a6023d55fbbf5c8158e70608b2610cb2f5f70aec",
+      "bytes": 241418,
+      "sha256": "4c7320d1dea4fc697b6634c4bad20d9ecadf4faf7e701787487b2ff7d7296c3f"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_fifo_archive_export.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0c6c981fa4c0f658375e3f41d035291420d04dc9",
+      "bytes": 8484,
+      "sha256": "4663069e382fcbf3dfa450ac9ea80cb9ccb42e45c8d3d81c3027e3c0e2e8e172"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_fifo_recorded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dc2c7f3783815dc383b55e38fee8b82872517fd8",
+      "bytes": 9108,
+      "sha256": "91ee893e795bf6d9303a9a07f6287ddd6f1241d35951f7a6af0690f879b4e1a3"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_fifo_stock_playback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a1cdc64e8cddc4a465be50c34792843833604e13",
+      "bytes": 6207,
+      "sha256": "ee1fe86d5e6b7bde760751c0a8eefbd784fc9d96156f660398b7a04807d8821c"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_frontend_extension.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "57cf31f2d7b8769a09367d2fda004c824bd937e2",
+      "bytes": 18763,
+      "sha256": "0563f914fb73d559beeee853929d6777354321be9c70133258b75075299554de"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_frontend_inference_study.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0f3ef4a47c10b01dcba97798c4d73941fc9b0b4c",
+      "bytes": 27175,
+      "sha256": "50dd6ee12f24f80823605d9aa16aadc2eca26340e7a2db3415ad21fd55ab8fb6"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_frontend_math_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "02aea03afa5dd235bad10b30d720a7b23eccd88a",
+      "bytes": 5690,
+      "sha256": "ae81928925482caa6c3a0daa1dd3a439d0b38ae0796ca38fc133232dd27e8bf4"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_half_taps.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a64699288e0a0a8f420a9f437f64fccd50abcf13",
+      "bytes": 7955,
+      "sha256": "955872dd862f2342c6aa433f20498bd344205bbcb8b0fc00cad8c5b6501ceb6a"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_historical_conflict.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5c25fbd137963da03b0eb4908b23b46e04eea780",
+      "bytes": 5205,
+      "sha256": "0c5b486e3472796a8ea3657dfddb86a7608a18a8744a2d9cf4739ff15079d783"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_historical_expanded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3faa4eff673c4eb92098c71a30836a1c3633e3ba",
+      "bytes": 20978,
+      "sha256": "50825bb43bd070ab6b4be877b176cf12a28cde57e29655f746a5babbfb8261fb"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_historical_localization.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "25e459f4804e3516999b440be5cc0e6be1ffb2b0",
+      "bytes": 9447,
+      "sha256": "3a57310a77b8e62f4024f9aaa8279f13e71ecaf59107d400648b6b7f6f87ad20"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_instrument_scope.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ebdbf1f48be87534ad8f3fa26a700c2eb7f14f0c",
+      "bytes": 42977,
+      "sha256": "942d0b540ce87242b89e6631686d61f008ddda374ee63a974db75f9165d4385c"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_instrument_scope_recorded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1fa9b7070d09859f4dfda36b6c1c67142c776612",
+      "bytes": 45918,
+      "sha256": "993ee97434eef2cb3331851288c6cbcbb42b8aabb264e8fb53edc013aa5ac552"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_integrated_ab.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "50836afabd3ad9563dc97c8a8df57829d8bb81da",
+      "bytes": 9358,
+      "sha256": "2b18716cfd6c797dea05bab3db5512a1e4f71b0b8100f98084979251380d3c25"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_job4_tail_parity.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5f3ccf4c6ab5ac8e76a3da55737408b29d695d8a",
+      "bytes": 7176,
+      "sha256": "7254e4e7137966d6e2d47bfc862af42e522d280b7cd26facca11d82aad7fb61b"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_lane_profile.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "065a0516b79bdc99d02fde1eefbb253325b96632",
+      "bytes": 13761,
+      "sha256": "17142a337fa0af71372050588eaf9b54738c11fe76e077271e39920a69b7e73a"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_linkage_probe.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dc32b2d556dbd3dde5cf99a4eb6ff843044fdf9a",
+      "bytes": 7010,
+      "sha256": "75d3499470927abefb7ecf1589bfb6a4ae96812dfd3afd8881aecdd137e1e148"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_linkage_replay.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4cb19000c6f276a32f2954e0f4c4c461d0d0cb0c",
+      "bytes": 6556,
+      "sha256": "04dc013490be3dad65fdb3d7de82827c60a4a71c8324230f3c53f5d8d8ed4544"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_musicnet_expanded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7ece089e4c9b4eb2981c0092c3a8d73ccbd757b9",
+      "bytes": 18654,
+      "sha256": "46e50abd9f9d63931b59c0cdf74b54d8a4ca0dd484cd2b9fd891e6980969b0fb"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_musicnet_mirror.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ff7b1abe4bc842e827dfdd4013c47420a49f80ad",
+      "bytes": 14880,
+      "sha256": "938579f45edcfee5fb20a3a4868e4b775b8976865b57cfa90a17977bf8597f06"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_musicnet_verified.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b88d2e37b02d00b14cd19a0124133a02dbc600c4",
+      "bytes": 7224,
+      "sha256": "083e93a27067560bba27ad0d7fc943c410801cee7f9f94914b371ec899a45118"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_numeric_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "93ad49e87c71ec119945a8955a2536cc98020335",
+      "bytes": 7907,
+      "sha256": "7a5ea2799443f8100bd8925ec368f0774383f2c71c3f0d68d24ea248e9decfae"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_original_gm42_cutset.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "43dfdc5f4e341d1816b408345e72d908005d7981",
+      "bytes": 11239,
+      "sha256": "3dd81caee903d88bfde1b58ae0f7bb66a802221c167c6d69bcc350563e12f622"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_pairing_witness.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6be52cd0321c1baddbdb4148d0e17e84fbbf18c5",
+      "bytes": 5575,
+      "sha256": "0b1b7d0ab39de53d2d871a922505d78bd52c2a8009965f6dca9550b5b71a7d45"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_partition_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "055ffb8cfab0e884c0c8773fce6f930e327d137f",
+      "bytes": 5817,
+      "sha256": "72d86efecbd3c5ea345b2a359ce77081e2812ed1e3e7083759302e06644e5ff5"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_partition_report.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ac82cb55e3a992dbc4994b7a814f9c9a9e8b106f",
+      "bytes": 11980,
+      "sha256": "a54d254b1afde1abe2869eb6685395ffe44f6fc9cc923305e01f9d676e1bae49"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_policy_audit.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bdff7c46972b917327d67ca26e1e44ffebccc152",
+      "bytes": 12192,
+      "sha256": "c138eaff73b9ba214ce9fb39daedf754220495669ff3fc1c009d3c72464caab8"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_postprocess_ab.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b33c176f933f4ad8a4ae9cc1e5e8b447e86e6580",
+      "bytes": 7584,
+      "sha256": "4407c96563259848f558c3526e5ba66652c140152b9eeef7eccb97643ebabe29"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_projection_lab.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "60cdd469446f1a11bb35600d0b52ff0216d32622",
+      "bytes": 6208,
+      "sha256": "ecafafbcca5871de87da82dbad57f6910f3d3d8cddb116669c965a54ec2886fd"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_queue_acceptance.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "fca5b7b5e8d5d9a24a217f268a86418f6816a36a",
+      "bytes": 18893,
+      "sha256": "6ddf7ba4a765baa62195138f8324e17bbb69b4022b56045c5f4a6da5905c2afe"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_real_context_localization.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8406fe3aa2e6850e63743c0c20f67fe9dd66b731",
+      "bytes": 11019,
+      "sha256": "99d47f0d8a223ae8a0a1ff673de2ed007687427345e5959de9d3552f6fd2dc05"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_real_context_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f705b63524abde0a3119c3a25edcc0d06501ad8e",
+      "bytes": 9207,
+      "sha256": "7a7f605b5f961920d84febe03d648721e1b2670b6ab5bf1ad17b89e23b5df884"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_real_context_three_way.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b511dca993ed58eb096eb6e9e4eea41ad8b80141",
+      "bytes": 7558,
+      "sha256": "0e9b137ae8dd3c6dc703314b6de8d232538dbdfc05f58d7ed686c2179b5769ab"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_recording_summary.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c18f910097a77133befed69115ac0394796040d3",
+      "bytes": 7777,
+      "sha256": "dc414bd4a70e745178acc888ae582ae42c925ff146dac3210cc30121b5fe088b"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_reference_repeat.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0cc5ddedff81ea32de500d22b3128366f30abfcd",
+      "bytes": 13930,
+      "sha256": "3797f8940816ee0da84c35661959e0283a16bab1c3db6dc3884c0bc7720fb702"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_route_attribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2e526c63883c1cf991a7edfd38bf8b2a5b5c2909",
+      "bytes": 6755,
+      "sha256": "ad7740cf86298526ca997e305e5ec45ee943510d4de40ce13b50623107447424"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_routes.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "05c66f58a5dd4261c99e6adeb28a1a201a4cfdff",
+      "bytes": 6709,
+      "sha256": "64b8e07c24e002e2698868f75175c7b5efdcfeeeb3d63899c78dc278c9c5a193"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_segment_trace.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "35b8aab5e8b838eb6fff97a7c2c67607d34411eb",
+      "bytes": 5482,
+      "sha256": "3364b908514aae302d831f6b5d1f57606778e6d4b02dff5b3469cc3475139545"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_specialized_queue.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d7454fda5565c3825fdfc29f42835706c515c2a3",
+      "bytes": 8923,
+      "sha256": "158f2644c6a3f4d8c4ca726428aac1f0448aca4e124f72402b4da62902f95516"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_spectral_ab.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6eb6fb2f2bd714eb1759ff725e06a6f6fd2e5892",
+      "bytes": 6715,
+      "sha256": "3f6f60ad0b4f906a611ad5e3c7dcb4f01aedd25b6827ab59d4c82d0df60bf349"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_t18_research_ledger.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f939944e7c1c57045d2b18e0934b3c71fa5c57da",
+      "bytes": 13424,
+      "sha256": "9531962461c0653b5df9ff1568e438c8381cd3219847d8eaa33bc6cd73723d39"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_temporal_propagation.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f2b404d421d5dfd76ec399a177b274705e9e0b4c",
+      "bytes": 8431,
+      "sha256": "508ecfa87f63668e8cb73a015f3348b5fb0edba9254e1e2b8a54d93241fac6a7"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_threshold_boundary_matrix.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4dc9b8eeb7f10e41b44548d67f41b4ce477dc920",
+      "bytes": 11656,
+      "sha256": "53e3b76044a74f0415868956707937a1f20d945fa271c3e51f1acc2e05796426"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_threshold_original.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "64ac33f27f821590176b9d5fbc2e68caa86901e5",
+      "bytes": 18579,
+      "sha256": "6f477e786be8b9b822060fd085ff0648adf1e77f4b6424bdf33306367bee6c54"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_threshold_sensitivity.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "60d3882c464c70cea7808dc137c3b36ea3cc4aa7",
+      "bytes": 6105,
+      "sha256": "16c865a24f30fbb9b3df2d1ec0237da89b06cd4aac657fbb8eb163cb4b2880a6"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_tick_risk_original.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "182812869e5f240ac65b454f841efae220fb5a85",
+      "bytes": 20666,
+      "sha256": "7298145042c38ea49da865a7efa78c85cd71cc5ce90a69601cd6a1eb9136e99b"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_tick_risk_t18.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d5a7c9656d13b850ba401a3f42395106762aaf66",
+      "bytes": 11891,
+      "sha256": "eea4a66c1c071fded5caa2c49112bb3d6e2c8a71313b129f51ae6f0c9d7b9eca"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_tuning_calibration.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7c3dfede7a58b078d3c5bbd49ce08dabc66a653a",
+      "bytes": 6736,
+      "sha256": "78f8d492fd23f05f2bf71ccce18ca675de88c89b101b70893a103b9a0de20bcc"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_tuning_recordings.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d6e1eb974d9400566e610feedb62cf0239f912b0",
+      "bytes": 14545,
+      "sha256": "3c8aba98f8ce7a571c9439402fd30a529562142732522ea3f99e7abc037ab20b"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_tuning_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "09b55a5ebe65a44363b44502fd709cd040848f16",
+      "bytes": 7557,
+      "sha256": "5054299aa0308aa803e7977f6079233b51fadb356d8f2d7bbd3ae80041a7e8a4"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_urmp_diverse.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4efedf85ba04b3f30e9706ded89713548cfd8d71",
+      "bytes": 6167,
+      "sha256": "35ac842d28d91b68a23b1babeb1df9c06a73f3bd19fcc832e8c0a78050b5c399"
+    },
+    {
+      "path": "rust/baseline/tools/dettato_urmp_sample.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e79e3afa5e0abf3e146b12c8aa312072ca12108f",
+      "bytes": 11987,
+      "sha256": "19098eed42734bcec6214657e16f359e7a5da6972c66f5bb480ecdf20a053e17"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "03b424204950137337622880402614b81153a3b9",
+      "bytes": 10070,
+      "sha256": "0c3dc475f4494c80b4415f9c0ca638a073675e415b6a19461d50494b328bf57a"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_compact_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8ab23453c8a96261f69371b2a35112158178184b",
+      "bytes": 5399,
+      "sha256": "ab6381ad49ce0aae81b34edc34ce0ea1bd92afbc6a0b834db1d0b3cd2b7aca26"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "73fc82be518a94aec5cfde27564cd4cb9ff12b07",
+      "bytes": 13419,
+      "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_export_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "333dbb3804fe43e1d95577f06ed362faaffda3e1",
+      "bytes": 26853,
+      "sha256": "b6ac5ec08207035ffe528fa5c83bf850cbb68efdbb2efa692c0f6f0b5768a9c1"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_export_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b809eb5505ce086cb7f97a502970e11e01f01899",
+      "bytes": 21852,
+      "sha256": "dcea91da07cc518fb1e5ecd6d86752b05e048f6187505ee7b46d814b8e7159ad"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_handle_types.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "17d3f780479168f7c3dad988579d3cb6c8701a64",
+      "bytes": 5373,
+      "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_resource_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4445527d4fc44789ac0793937e312a7930eeed0f",
+      "bytes": 4259,
+      "sha256": "cf6661683998b2d7e1683857ea5487435905532a7a312aede62f50525300d1d2"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_route_attribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f724b5730ceaa4b64b047137d74444019d73eb07",
+      "bytes": 13024,
+      "sha256": "81fadc4432095f6e2548c477f9b4c12f042e7984f7cf41377bb6fbea99086e33"
+    },
+    {
+      "path": "rust/baseline/tools/diagnostic_route_attribution_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "da3c3f69e7378456d243ba5bda7729715b47a85e",
+      "bytes": 9626,
+      "sha256": "86f9e45e5ca195ecfc27077f07e739aa103729b6551b3a50d5416a6372522061"
+    },
+    {
+      "path": "rust/baseline/tools/document_loading_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "fd7b17379f844b9b2064627e75319c2951d4ba3f",
+      "bytes": 22370,
+      "sha256": "873d4a1ff56536c93b48c87f7057a7ca3159021b10fe6cc02ff4f136ce6d8628"
+    },
+    {
+      "path": "rust/baseline/tools/draft_bridge_v2.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b3e4bac86658f4e1ae366943de89a910cd822af4",
+      "bytes": 30779,
+      "sha256": "730d3973c2ca0af65d286de59fe3cccfa13251f3922c315992975ff907d4937f"
+    },
+    {
+      "path": "rust/baseline/tools/draft_profile_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "339b72ed6ce3ac8985be8d3bd7fdd386d34c17b2",
+      "bytes": 18934,
+      "sha256": "d332278029066147e4d7d2ff0aca85eab69f13fa8e2de082030cb1369b77f7d3"
+    },
+    {
+      "path": "rust/baseline/tools/draft_profile_native_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b89976e256f3e158ae1f24fc65f714ffafe74561",
+      "bytes": 28208,
+      "sha256": "b0f0fd0d4ec28b95e0f9aaee51a792606b6b76e7a65024bf7ac300ac9e3654ee"
+    },
+    {
+      "path": "rust/baseline/tools/draft_profile_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "97432c6df3eba36d711ef0c2fefb6fb85766d121",
+      "bytes": 17764,
+      "sha256": "2c585fed6be186fd799ac740e1c562536abb239d062efa2709929e15e987e1e3"
+    },
+    {
+      "path": "rust/baseline/tools/draft_profile_snapshots.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "21a97c1f961bc0b52aa9124748b6a87ac5c86e5b",
+      "bytes": 4026,
+      "sha256": "d710bc41429810dc3846b5eeec023e7267b90a67d235e2c5e0d497de3661bb2a"
+    },
+    {
+      "path": "rust/baseline/tools/draft_profile_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6d659a4163abb395f201d482b3947ef4ee324914",
+      "bytes": 29454,
+      "sha256": "b68259ef51ccf01199165c1fdeb158e16f2e6e584bd546b49de496989fa9d81d"
+    },
+    {
+      "path": "rust/baseline/tools/draft_recovery_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c4e1becab5df48e8309684047b9722445d58ce29",
+      "bytes": 15066,
+      "sha256": "c0acc3370748dbe46fdb85281103df81721a5ecc90be1b9383a3a751e8e7ae4f"
+    },
+    {
+      "path": "rust/baseline/tools/draft_recovery_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "125c493474e6f7f24c40f0814b6683c30b986ac8",
+      "bytes": 15759,
+      "sha256": "a59d0660ff847541ef84b3b7876f20314cf96d59df3fcc3309ba4f39ee2ddb1c"
+    },
+    {
+      "path": "rust/baseline/tools/draft_transfer_inputs.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b50274eda28773814a9193d543a82978562f2fa2",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "path": "rust/baseline/tools/draft_transfer_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2b9de3ac61d47a910445c74d983ea2c990bd0e1c",
+      "bytes": 30553,
+      "sha256": "a1c0c9458691c3aaf2d3d1ce3181cad0912b6d23894851da90e1375d407c8f40"
+    },
+    {
+      "path": "rust/baseline/tools/draft_transfer_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7a0f24f0dc3535ccc748a700c7691a42a4d23736",
+      "bytes": 22623,
+      "sha256": "7b190677d8c71149fbb25b1fbbb5c5f972e3bcec17bfe5d309f012a6367ae59d"
+    },
+    {
+      "path": "rust/baseline/tools/extract_bank.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3492d2d24f3e43f2b5af6793da85f3bd88c40529",
+      "bytes": 3278,
+      "sha256": "b773ac01dca284da9485f1797ab84e0a348f387c49bb41d2326a35f85cc0e0d0"
+    },
+    {
+      "path": "rust/baseline/tools/help_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4427e85518c1f257d29913fea696a6a303fe0af6",
+      "bytes": 18335,
+      "sha256": "b66fd94f6d108c3aa3ea7f99bb41333d1473eeb4195e9043c9e251b460838201"
+    },
+    {
+      "path": "rust/baseline/tools/help_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d552bfc35450f80783b0535829cc66cf08884398",
+      "bytes": 7523,
+      "sha256": "136301c3440359d4945eac70e500ef774c7097b90202f0ccb079ecbf43c2cb4c"
+    },
+    {
+      "path": "rust/baseline/tools/help_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bfc8c5871ba1bffba4ce55edb1238580437ce452",
+      "bytes": 24865,
+      "sha256": "bc4e7c861ecb1416e93390629442f99b7efca859991670e8c67e90395a824992"
+    },
+    {
+      "path": "rust/baseline/tools/history_transfer_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ca0eb746eb2e6569a6bb8d53d436008f8a6f644a",
+      "bytes": 2216,
+      "sha256": "719e389f9182014acf2c065beefd57c6ef9e8299bf785629ba67eed8c74ef7f2"
+    },
+    {
+      "path": "rust/baseline/tools/history_transfer_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b425c97c8db147856cb586576bd732f8d407474b",
+      "bytes": 38045,
+      "sha256": "efd11a09e72b599c7b4ddd2589792f2af72bdc8f5d4b9278d19f5f0e586fd133"
+    },
+    {
+      "path": "rust/baseline/tools/history_transfer_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "236eb5c1a64cd46faf9ff28771e46b69096febc4",
+      "bytes": 20945,
+      "sha256": "853b6633377ea71ed1533088c21c3bc439814c7e580f21f8871b425b32a71562"
+    },
+    {
+      "path": "rust/baseline/tools/import_ui_barrier.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9feaa3c487f90c137ff520ad147b1ec8f4df4f2a",
+      "bytes": 6222,
+      "sha256": "366d0c2453d9beff21cb2c8eae12267abdc22e286f677748a9279788c5066065"
+    },
+    {
+      "path": "rust/baseline/tools/keyboard_timing_settings_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "becb42b6a3a495f8ceaf8917f9ecf69fe79301b0",
+      "bytes": 22522,
+      "sha256": "5a878d913eb409151f735799f616ea4392309566191f9ad33fe2c9174ebf53cf"
+    },
+    {
+      "path": "rust/baseline/tools/keyboard_timing_settings_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a94505f389ed3747845f74e4f4b6d9ae9f28b203",
+      "bytes": 24044,
+      "sha256": "39c00067f82ba538aba35f26384489bee7bb70ff041bf8e89011b6e6770b8e57"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_hud_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "497a306845ff9939b06f3db88ef822e1c54a8f9d",
+      "bytes": 14036,
+      "sha256": "8a485c7ce732f11f02cdba8c9e97a9e06c5e168f54101528084a071fa9459c6b"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_hud_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f3c19d8db6069c9868e012337a63f809f3299be3",
+      "bytes": 26233,
+      "sha256": "bc813aff8f94f992fcd47094bbb232ad099e92aeb16fa6251bf5aa989c6adf66"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_hud_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2d0f3586cffd6e0e8a9b0fb78f4b92023df783c8",
+      "bytes": 15761,
+      "sha256": "b8d0eedf7fe1586ad6f49c518d3f95ef8ef4593a1a5ffb82b114084641f2f1c2"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a138a0cf72a92846935567f507242a205699059f",
+      "bytes": 5755,
+      "sha256": "a1dffc0b1a0b0dd1ac386c55ae43422aab31fcb7ce9d8e3b63d794f9ce5edeb6"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a0118d4e31337d464fde7cc33698cf3cd83c868b",
+      "bytes": 17116,
+      "sha256": "cc62fda3b9ea1f065c24b7cd0cae93bf408c915eccc4c0d9d7c0bcb6bc6182ad"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_preview_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "371cae9b69185185669b9495036bfbd41153521a",
+      "bytes": 7629,
+      "sha256": "70872cb11c07763af89a81bdb579e86626bef6c0c1240892fe0a3dd72a3e14a0"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_recovery_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6b16a5a481989e778d470d59c9a95d9ad029b615",
+      "bytes": 24436,
+      "sha256": "002e0adf67920690d28c470e49594fcf7c8e238d71e800068129ae012d8bb34a"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_recovery_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ed6d8d0fa1e2176efb23f3118ff6fc0de1a444ad",
+      "bytes": 48239,
+      "sha256": "80b34a7da7001cfe84f140919fb3f8e225e0e7d002703f5c23f1f602eb639c6b"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_timing_oracle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5622a83dbe9c088ae73c78f51a7a719a72b9db5c",
+      "bytes": 22154,
+      "sha256": "07f4756d60e3382310a93084731c6d9daddedc91ef56b16eff2edd917a4eef7b"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_timing_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7c7544f3327400f52858273755ec465509e3bdc5",
+      "bytes": 31040,
+      "sha256": "12830f1242deb263cb298794fc34d0c2519fc501d9fed7b4829138de299740f8"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_timing_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4994ad440056fc6af1eabd72c109efa092011059",
+      "bytes": 11677,
+      "sha256": "db3c72de51b1c7e4b34cb30e4a0a71260e466f5500567e49b1ee91c1d755d7b7"
+    },
+    {
+      "path": "rust/baseline/tools/legacy_timing_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "afb536e796b1d6e59ac86b5f703d774c88d13040",
+      "bytes": 20437,
+      "sha256": "4dfe911780cfcfa419e48b67a421218e76dfa9cfda14d59483b0552e9954de43"
+    },
+    {
+      "path": "rust/baseline/tools/library_scale_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "799dd33191caec61953e0034072ad7e54db8dc6c",
+      "bytes": 1869,
+      "sha256": "627008b18b60c03285612abb5a2f2d0f0b484403074a7eacaab605d6440a4806"
+    },
+    {
+      "path": "rust/baseline/tools/majestic_measured_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3fc1f06dbb04549d0dbb9345d89331cade94fddf",
+      "bytes": 6232,
+      "sha256": "cc86523bece8d1982f25935bc371803cf23c4a0ae3e9f3da6e76fe4f3949c8c1"
+    },
+    {
+      "path": "rust/baseline/tools/majestic_measured_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bce45f244aae8f751bc9decb92b07502a9f8a9db",
+      "bytes": 5857,
+      "sha256": "097ece24facc7e27706ae69cb6162062f69cb1b7959a5569668f601717e4626e"
+    },
+    {
+      "path": "rust/baseline/tools/manual_feedback_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3786791b9deb8769c889e2cad5067f998e12ccf8",
+      "bytes": 26496,
+      "sha256": "d7ad435303f942e5869674795a0143ad8c19b5efa683847151847f43166c6855"
+    },
+    {
+      "path": "rust/baseline/tools/midi_import_settings_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9f6f2418556d4672dc673f59eccbad37c15084be",
+      "bytes": 14978,
+      "sha256": "334a8a23fd76410c0abf1f9caa8ba8bbb1d88a1c21e9b1ac3242e781684ef5f6"
+    },
+    {
+      "path": "rust/baseline/tools/midi_import_settings_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8392c78cc0b8faa5f85d2f9833be62e836bd4a19",
+      "bytes": 28055,
+      "sha256": "7eae4a0738f0e16c9a5a602ef89b5df69232c8354eb9bfaa380b4baca5352c3a"
+    },
+    {
+      "path": "rust/baseline/tools/midi_output_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "21a4f1cf8657ff5dbd09c3de0b04ca0c4ec7aa05",
+      "bytes": 31417,
+      "sha256": "89c0e9826c2de3d4e729d9529d99cc058506d67720ffc108608c4c8441cdfadd"
+    },
+    {
+      "path": "rust/baseline/tools/midi_output_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a6468a55dc8167ba43d29757a09194ddd7631997",
+      "bytes": 20634,
+      "sha256": "b7576dcbf1562d0761aabae6da891aaa51fe3fba9b5201b68f3c68c59433b3bd"
+    },
+    {
+      "path": "rust/baseline/tools/midi_vocal_isolation_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9628bf6773fb0c2be3d4e3102ced3b3c890f9c3a",
+      "bytes": 7529,
+      "sha256": "c7c4c5206ca2fe8b6cf870fef522cdb00bf9d18bc8f60b9455223e4805b4f557"
+    },
+    {
+      "path": "rust/baseline/tools/migration_diagnostics_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bfaedf87ccf9937a7248b309b1b214c78677f81b",
+      "bytes": 22244,
+      "sha256": "8c783bcf39d0211f57e881f29194d5dc7a0c9283741bd62835cf83a2aacb8fba"
+    },
+    {
+      "path": "rust/baseline/tools/migration_diagnostics_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "50e03869e6e6d8cc234638cdad468d4a42f8b87a",
+      "bytes": 14099,
+      "sha256": "75c3579125e51af661bc41e642439a7ae8d10c14bbf3d1c26e1d82e62da5789c"
+    },
+    {
+      "path": "rust/baseline/tools/model_channel_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "21d18021a07524902dea65ce7a36475b46a1c630",
+      "bytes": 8331,
+      "sha256": "c938112eb60424ff607355d34f6603d3d2c7ca56303844761fa87f3a8251ac39"
+    },
+    {
+      "path": "rust/baseline/tools/model_package_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "34753142651efc8d034b85be10aac8b2949e73e5",
+      "bytes": 34336,
+      "sha256": "159ec9d69123e333c2da55e44ac6da88979ed60b0d343ca8987f6d3b7997d7f8"
+    },
+    {
+      "path": "rust/baseline/tools/model_package_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "29b523859493b10997773d610c61b81d2db3e99f",
+      "bytes": 22735,
+      "sha256": "6140f35e2b0baf3f369d0532015c5250e6820b1747fa74ccdced1f29983dd983"
+    },
+    {
+      "path": "rust/baseline/tools/music_profile_fixture.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "08e26fb1a9d5795538711ca8440edb288cd6d905",
+      "bytes": 2324,
+      "sha256": "f2ca05a3bcaff8f31666dbcd2100bc4f86122c7160a5dc55fbb674600dd3aa9d"
+    },
+    {
+      "path": "rust/baseline/tools/music_profile_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8c2f8b7471506ef15a14c4be8792a70fef7266b9",
+      "bytes": 27088,
+      "sha256": "8f5a54f51e3b47c2106c180e29fcddad734e2056a9c42f977ddfd9d65fb916c0"
+    },
+    {
+      "path": "rust/baseline/tools/music_profile_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ebd9e041ec8cc527329286836150fb436b005cf0",
+      "bytes": 18160,
+      "sha256": "343bde227bb5779621590596b32bb606a3e6bc4a287b747df09210194e31d398"
+    },
+    {
+      "path": "rust/baseline/tools/music_transfer_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "96a308defabdea4c7f075b2e81f748a0adabb1c3",
+      "bytes": 12041,
+      "sha256": "ca928b8c9da2ff6a0f25c42c583797525acda615423916114b3cd5a31697fa03"
+    },
+    {
+      "path": "rust/baseline/tools/native_checkboxes_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a624e0bdd91372a2ce75302d50aab909abb10531",
+      "bytes": 15999,
+      "sha256": "c6477c8fe6f7f0323af080868afa3fad2fe18b28cd0fd95d1366d1b172512948"
+    },
+    {
+      "path": "rust/baseline/tools/native_checkboxes_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3b021590798ce156d3d157ed6a9dc92b17752bb6",
+      "bytes": 13865,
+      "sha256": "32e13a56c834b2a4f7135d3c215f0db26c4a7c9cc56968f1916b2d00c5fe4456"
+    },
+    {
+      "path": "rust/baseline/tools/neon_dropdown_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "73324fca9af694b0f7d7ef42f1377effbc1bc380",
+      "bytes": 3883,
+      "sha256": "5fd4fcabd2a8391f32a870ea8809e2ba0296d4329ef06432f24ebd3bce661fd9"
+    },
+    {
+      "path": "rust/baseline/tools/neon_dropdown_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "81ef771ff96e2fc2aa3378cea9cd2d9052e72d78",
+      "bytes": 5914,
+      "sha256": "26bd901a08d6da100d3b0ed5063efcd521dc51134ef29a7ef120d045249d23fb"
+    },
+    {
+      "path": "rust/baseline/tools/notifications_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d9b4d09cd05e5d416eda968b3a2369d2668caeda",
+      "bytes": 15182,
+      "sha256": "fe0ae0524d5cbb351dbff9cf46d93be39654672789462a8d6f51acdb7af9458e"
+    },
+    {
+      "path": "rust/baseline/tools/open_tz_batch.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "98e3a747bd2cc91ebacb801e927eb2c9e99ab88b",
+      "bytes": 3453,
+      "sha256": "92e57be70aba385e0fdbbf05895f5b4399cc25c2575c827efa2a5985b396f784"
+    },
+    {
+      "path": "rust/baseline/tools/p09_focused_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b283d402458969154eda005bcd599c1c14d6fb56",
+      "bytes": 8214,
+      "sha256": "db0efaa1f04f28ef1900c13928cae084634f8da1f0148745abc4f5cf5138d7c3"
+    },
+    {
+      "path": "rust/baseline/tools/p09_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7e7d4f80f1344f251a5d7976859aa904cef25eb4",
+      "bytes": 22889,
+      "sha256": "09b75ff42d55b79cac7d1f5b1ebfb8ea43344b07385b718a3b07a12e7640512c"
+    },
+    {
+      "path": "rust/baseline/tools/package_portable.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "92354ac36ff00ba426ff53953f95ae844816b103",
+      "bytes": 63414,
+      "sha256": "f1c6a978d3421120df4c379fd3a5059f433a8dd2309618878f46a75bb0641098"
+    },
+    {
+      "path": "rust/baseline/tools/pending_recovery_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "533a4de40298ba90284aa7ecf9b6a5eb22652c09",
+      "bytes": 26242,
+      "sha256": "bcf43a4ded101930298c87e233f389a761ef76ab5eb52d91a74e8bf592eaf20c"
+    },
+    {
+      "path": "rust/baseline/tools/pending_recovery_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "bc90df63927583c704d8e7f5a7e636196949cf95",
+      "bytes": 18695,
+      "sha256": "1363d695236ee67dace2c6acd8f5a8def026f64c514845be9a4d76c8494a629b"
+    },
+    {
+      "path": "rust/baseline/tools/piano_roll_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c4f3ff420c56847b245075f6097206bd56962ab6",
+      "bytes": 33393,
+      "sha256": "73ea660f580dd665ec7cfd974f7e5d3110b71200bea7008a39a7b01381c3b0be"
+    },
+    {
+      "path": "rust/baseline/tools/piano_roll_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "940e8c72b5d1f46d80c814b0d1b05bb67268b75e",
+      "bytes": 24766,
+      "sha256": "1f709b86826210d0e95f0442119f3193166155aeafd92f0531b0bd1b7bbf64e7"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1757d02a26cf7be7a877cd0b905c43d8f6132e96",
+      "bytes": 37511,
+      "sha256": "4fec2bce7d491bae29d11e6fd18bea8cc45c949852bf052dfb11084e6f6026fa"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d71bb30a86f9b06ff11d512bf02242a034903a1d",
+      "bytes": 8994,
+      "sha256": "6c44bcf37e4eacd679af1f64efcf1262dd6863db9c2ff71e0f2a9738b90d63db"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1aba022018dcc1d004b20509a95237bbadba7aa2",
+      "bytes": 30948,
+      "sha256": "2f4ac5dae3035d1eded067c50af3720438ce0f37c651b69086d37c11c7f1e59c"
+    },
+    {
+      "path": "rust/baseline/tools/portable_mixed_soak.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2d068959421e3670d41523839b633f90c57cc354",
+      "bytes": 12870,
+      "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671"
+    },
+    {
+      "path": "rust/baseline/tools/portable_soak_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4cca77c1c02288b0552e712ffcfb864b31d4e32a",
+      "bytes": 10963,
+      "sha256": "27145bdc0aa3bb96bcb5a0dfda82d05630b84a586cfc5e6e75fac41d4f4d560f"
+    },
+    {
+      "path": "rust/baseline/tools/portable_stock.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f5c7a34415ab18890adeb58ef5b11e233028cd8f",
+      "bytes": 20438,
+      "sha256": "0806931ab1f3feb0967e4dd167f11e730a6d84cd3cf1e25ec9d2649b20644a9b"
+    },
+    {
+      "path": "rust/baseline/tools/portable_zip_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "19d3fe2ec363e60d66eb271eef80653ca19a7a70",
+      "bytes": 28647,
+      "sha256": "9bc5bd9281a2c8b858f241d42638c7218201470bc154f3c51bbe22a920c33d81"
+    },
+    {
+      "path": "rust/baseline/tools/portable_zip_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9109c71197009169fce1dc5b8910986d63eabbdb",
+      "bytes": 17347,
+      "sha256": "0941d2daa1fb6d4f68675d782196bb34da3f091aee68a17bf2d22dafd4a9080e"
+    },
+    {
+      "path": "rust/baseline/tools/preparation_settings_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6c5555061b6a9bc48ae83c73cda2941f3f2a2209",
+      "bytes": 12018,
+      "sha256": "3244a41717ccd9fe88e1253011f0c876ca96f2bbb7b133f950c71cd6f43e5844"
+    },
+    {
+      "path": "rust/baseline/tools/preparation_settings_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "41e2701d8bba422843720e5224480ac14252a501",
+      "bytes": 19523,
+      "sha256": "4c5a391f7b4e83ba3a9d1b38070ed4ad5473d599935b4bd549990d03f54c64ac"
+    },
+    {
+      "path": "rust/baseline/tools/profile_corpus.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e410a60939a7b5139760845f987610f148601a7f",
+      "bytes": 10982,
+      "sha256": "60c55187a931617160ca7699d00290107cb48115994ea875ba53ce85cc52cd43"
+    },
+    {
+      "path": "rust/baseline/tools/profile_disk.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "736fe9ddb2137c477235afa24a9a7866639212f3",
+      "bytes": 58340,
+      "sha256": "ebe81174b8e4e50512b0b630d0fe85053d10bc1a3e6f127af11b728a2af77d8f"
+    },
+    {
+      "path": "rust/baseline/tools/profile_metadata.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "69a6028ca77332e69fab5e0df96e78c9de2dfe46",
+      "bytes": 7535,
+      "sha256": "9029e33ee13ff7d753e231f9bb034dd0ffa2bd251380560835df5ad4a1742708"
+    },
+    {
+      "path": "rust/baseline/tools/profile_versions.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0f9efb45a70a21ee8dd4a0ef5454eb7f6c61712a",
+      "bytes": 16863,
+      "sha256": "d140a06b4581b6d5184209958ca0611a794b9497486ba7a49ceb69330406228f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dd43bf3154ef34139193bce4fcaed58d5c014ab2",
+      "bytes": 7581,
+      "sha256": "c7c6544249e0cdabd9271fe3da02bbc634a3b31244fec62163a25abe37b85046"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "08085c5fa714eaaeb156ce73a2013ffcc21d4018",
+      "bytes": 10699,
+      "sha256": "609884382937b5761214ce510f5d138c20c5bc9cab658606534d3e75f986f571"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_audio_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "805dbfff07c5aeefbab33ff4131f2aaa52bb3611",
+      "bytes": 6212,
+      "sha256": "e50c47180e0e099081088678bbe0935b2bbe5f4dbfb12343945473c268060f9d"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_corpus_freeze.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f56490f4d7e7ee673d52a387e3131bed83e592a9",
+      "bytes": 11011,
+      "sha256": "a8c4ebc3248bfc0731374fbe4dcf21e01a2915e4b8a4a3f026f5054870c22048"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_input_efficiency.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2e2968c7c9f2ce5b69bfc760372c398ec1a7fcdd",
+      "bytes": 9054,
+      "sha256": "2e81031aed5e3569674627b0f49ed92fdce85fd79bd87f17eae103a893a2b7fb"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_link_live.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "396f557f61637e28a6aebddc8ea3c6c6b69744bc",
+      "bytes": 8615,
+      "sha256": "eca0ffa59542232bb6a625bc806f5aaaa6e65ad33fc30fbb4aa63d1f1ec85238"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_long_queue.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "596f491c3286e18d4858fd988bbdb5850540938b",
+      "bytes": 18343,
+      "sha256": "7ed606cd0d8b1ce31c0cfca79bb840568f96f274dcd4222fe67e7926c43f4c01"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_media_containers.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d570c0f9662eb6961ca14c78423e239969c0f35c",
+      "bytes": 8384,
+      "sha256": "a6635bdcb998584aec25ca0513b688979ef47723899ec4c84554f80d157bbc13"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_native_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cdfc4501cbe9f1fcaab684828d00d027d01c46d3",
+      "bytes": 42201,
+      "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_oracle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "641b4eae7efb1f8a1c8f03a6af75775faef5e4c6",
+      "bytes": 7558,
+      "sha256": "4561879c9c78e81a03a5a46e2fe8e8bd0d2268da61afe163e885bd2e18d62439"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c7f62e167f045dfed3e15a1e39946de693161283",
+      "bytes": 2849,
+      "sha256": "c5b45de6a7a27836425793cbcfab86f024b8ca7e2c0dac2c309b85d527a5b92f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "697301f800c89a79504ec36801e66da8e7a244e7",
+      "bytes": 18948,
+      "sha256": "4b5244a9efeb8cadbf0a9784d6173a80dab568509958b2ebba354c0480e5ae02"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "24dd57c05e859ba7c1b7b5b610fa6c4324c05186",
+      "bytes": 27822,
+      "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_output_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "092a454bed14f15e05d6436fb3006edefe4be3bb",
+      "bytes": 56040,
+      "sha256": "bbd5a49a5d3dbfe40bf8157b733b14ad41d7851cd780fe13a8c4040fd893bb89"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_output_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4cd5969217db846d0d53c6cf69981b7cac95bfd9",
+      "bytes": 24334,
+      "sha256": "13fffd4bd4f9bf6a4c543d39145e71ee7e248d8b3cb25f161414efc5ef7d6a4a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_quality.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "47f5a396b0969768143070007da9986cd2d08fc8",
+      "bytes": 14721,
+      "sha256": "ee9c99e5a30f66586e99d03b44f862fdca5507b1ab0eceff3b8c942418d452ea"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_queue_disk.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0c41c61d2936074fe59b00501b48e73cb81b0b5c",
+      "bytes": 48068,
+      "sha256": "e59cc7b3848e57f76defa727039d52ede1c849c8d417a22786c6808c9f90fdf5"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6e89b66ee3e4c7c7e9342f0d8a7b37021b947dd3",
+      "bytes": 5542,
+      "sha256": "b0dba8919848e9dd943208bc529b56758fca39e4e229adbcdcf90052b97d929a"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_selection_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a35499613cafa589ad31065857a716900f41b243",
+      "bytes": 7522,
+      "sha256": "0ba5da1276bab786f22ae481488a0a089fef657b433938a8e018b30196ee713f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_source_compatibility.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f23c3c20ea92f2e20de83e81a567eb73fff0e615",
+      "bytes": 7953,
+      "sha256": "b23df0e8571f287a9ff32d244f1fc9c57f6d31cc024406df63233c085d73eae1"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_streamed_queue.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e4f97f5faf1eade673cc288562218b578f0df72b",
+      "bytes": 5523,
+      "sha256": "4cd1daa29553150b57a596deef3256cbfcda75aca21a7fb5204ba29457e20e89"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_streaming_plan_ab.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "12262e5b9d4d677c3e077c6af8e5372535f0d748",
+      "bytes": 7962,
+      "sha256": "2957cfe0f48c3ae5ae89cf4bdcc27e20f51ee2cf52bf9a40151ba18a36a84df7"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_streaming_progress.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e2018091b706cc40308581d140a0748df87eec5d",
+      "bytes": 3952,
+      "sha256": "38773a82b4057e64d5abaff4ed51acbdd752f180dceafc617211af5b010ea1e1"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_studio_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "428d19146e97290651f59c2d86401cb0c84f11e2",
+      "bytes": 18598,
+      "sha256": "937333c606c4c516b9db6700e7bb048207afc2fdc1ab9233283f51634cffa84f"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_transkun_study.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f3b8cf04dacd488ac18961ec8df855ce3732eac1",
+      "bytes": 17316,
+      "sha256": "df9e8fe32385f2d59592f53888894ec22528f05efb66b73a6014b53657c526fc"
+    },
+    {
+      "path": "rust/baseline/tools/recognition_wav_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a52a3e0a3e67d959b3f25fa59867ffe589769d33",
+      "bytes": 10474,
+      "sha256": "0014bbeb0c4cc1e9ef648cea0df4c2233ad0c6de46d3eb7327fa14acc591e781"
+    },
+    {
+      "path": "rust/baseline/tools/reference_render.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "53a4827f0c55e8a478b49f3315e219b1178edfda",
+      "bytes": 4602,
+      "sha256": "ee4a2eac0635a302611bdcfb5cdc8f36d24987d92907b115ea0d0e2120452b3d"
+    },
+    {
+      "path": "rust/baseline/tools/reference_render_oracle.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ff1bc3294324f151d44c908b121482cb2f66dbcf",
+      "bytes": 6905,
+      "sha256": "83b805b8f1d2f6694056dcb2a406d2f9494a5c259299c49e310af3b050c7a4fa"
+    },
+    {
+      "path": "rust/baseline/tools/release_status.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3a6c7baffc27eae14a5411b874c1ab4193bd6237",
+      "bytes": 4687,
+      "sha256": "3acd43748dec7835ee12871bf595cde987c0f4695e26e9200828e82e2f47fbce"
+    },
+    {
+      "path": "rust/baseline/tools/saved_draft_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "72880fd14fdeada4af369ff95ef223c246ab218b",
+      "bytes": 20373,
+      "sha256": "4aea15b2c153c3d95f98fa14b08feb68eb36bb3a79f0542c287dbb3cef286c56"
+    },
+    {
+      "path": "rust/baseline/tools/saved_draft_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dd52e61a76f601da05dbba8ed109546400202cf7",
+      "bytes": 15546,
+      "sha256": "6d16e1e44f8ca17a997fa43588c511fc7d8cb053a0305d2930fc09f9f17c0266"
+    },
+    {
+      "path": "rust/baseline/tools/selection_tracks_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7b187a1ed08a83a445ac70833946905eb1a54c11",
+      "bytes": 30278,
+      "sha256": "fa01b0a6494159ab58723d0f26cd901e204ba6cb96a92a836ad574b12c11a9cb"
+    },
+    {
+      "path": "rust/baseline/tools/selection_tracks_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "845c7a836eabeb023ea042232b25c2e2c6719a1e",
+      "bytes": 18059,
+      "sha256": "97295beb453ad75181e18b923a88b274f90c7ce0f6531a20dc3a15fdee0a427f"
+    },
+    {
+      "path": "rust/baseline/tools/settings_search_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "94044ea709d38f29e80e2448ccfe71a804a3a84b",
+      "bytes": 26359,
+      "sha256": "1be06ad12903e8e8bcff7c864686a20c5f7272a29358c340522e6542fcb2f89e"
+    },
+    {
+      "path": "rust/baseline/tools/settings_search_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6d126deeb002356539320fa09cab2d36bc2bd44d",
+      "bytes": 6246,
+      "sha256": "264dea176e1dfaa8dbd9bbf08eda577bfe008a0b00f0dc80aa6ef76a1461d75b"
+    },
+    {
+      "path": "rust/baseline/tools/settings_search_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "65fb242664d4c4b2854e32b3ebf6d170a7caed2d",
+      "bytes": 20697,
+      "sha256": "da05d7e1696392409eadf1ed75361e4ce4f90b5098425f1834f5416429bd59f0"
+    },
+    {
+      "path": "rust/baseline/tools/studio_owner_workflow_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "327fe41e7787960e77cc86a67e4ee31bfe104322",
+      "bytes": 39166,
+      "sha256": "04e7715aa3460c86ba6f32316687f6876ae6f1b32638f4d38e6a4617f73cf72d"
+    },
+    {
+      "path": "rust/baseline/tools/t08_source_contract.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b757cdadf33f5428c9b59f7877cdd1fd8fb6c9b7",
+      "bytes": 5859,
+      "sha256": "131b2b3c22930f1bd4f9b572ae69cb375d1c8a90e2a71be2588f0580c0f8417b"
+    },
+    {
+      "path": "rust/baseline/tools/test_continuation_contracts.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7fc9bf72a5eed2e9bee042384d3c7742f3e1c27c",
+      "bytes": 5199,
+      "sha256": "309d0879ea039a49dc933869896040926ab5e380c3d0b68e8ac2b38855503973"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_acoustic_clock.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "151864a3103faf23ea48b886b0319ba7d6854da0",
+      "bytes": 2807,
+      "sha256": "5a1db5064cfef71501fd3b647ba475f31a9e4b4cb6bee211b4ed3347c7f26632"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_arithmetic_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "19779cb968248380cd7737e0a658f85346c71d24",
+      "bytes": 3753,
+      "sha256": "2b2051e6d0de72b65d99bded0e8af9005e1201bb8fdf87ee0e9a23a687015a91"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_build_comparison.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "698ac638120392bdab88da7f75d96add76c69c49",
+      "bytes": 3528,
+      "sha256": "e478e313241fa33c31a36617195e08eefb4bd190a8e887f6b54e52c5359c24a6"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_clock_diagnostic.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7cf912b81280c186aba98ce295b61abe4ef0013b",
+      "bytes": 1774,
+      "sha256": "3f56979e0305a574ec001377ed73257450656cb4d5cff79d69009528fedca68a"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_context_parity.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c9c1995b74d8606a9c6a0f8986a37ffb1684e787",
+      "bytes": 19965,
+      "sha256": "2876534d76a694a3e8b4388fc669ce6526db8f4e0d02cf447d0b00212a1b9817"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_cpu_admission.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "2bca58c04e5372b5dd298f0a3117519ff749682c",
+      "bytes": 11629,
+      "sha256": "0f0bb251960db14c48668cbfce28483c415704e530008906c7308751b2d87acc"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_cross_os_proof.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "fd4742503b97bc6d44ee7791424957267484e479",
+      "bytes": 1117,
+      "sha256": "971aad0786aecf57e73c9c413bb6d86becaa27cacefd1ec1d3c9e9646571e4d4"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_cross_platform.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ae0d350bae09e86c022469be50c43044289d45f9",
+      "bytes": 6505,
+      "sha256": "f2226396699b81437b968b9845931a0c92233c8fa519ac075de216c594f420f6"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_fifo_archive_export.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7bce03cded97e050149e5110f3e641a3a1932975",
+      "bytes": 2012,
+      "sha256": "11e55089e88fd1bea6c4c221b6680afe833c38e74a116136fd75d2cc71e5485d"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_fifo_recorded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "dd6fb953e64eb9587efba46e1a3be640debd6102",
+      "bytes": 3380,
+      "sha256": "480164214abd96d133755d5a67adf5f513ece78cb8336637145c9d1f525008ac"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_frontend_extension.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c51667947365c248138a718513fd3406aced9907",
+      "bytes": 3397,
+      "sha256": "9caea5296ce7c651586102b04a5a2ad5f5f5d5b35debeb950f52c03ab9f049c3"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_frontend_inference_study.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "11e8260b76612ac5635b8ac03dec81b8b715b646",
+      "bytes": 13251,
+      "sha256": "6abf1b0051fe66db8c4253562155a0b09d88ab8cf40644fa5dbc3eb833cca15c"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_frontend_math_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e8ee85a7d50f92b1b9d24516b8e0afba3a1c6828",
+      "bytes": 2479,
+      "sha256": "4d763cc67cc722056b6723e11169d258fa822f186043d71590a3f92236c65407"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_historical_conflict.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4731b700cfab4d30f92018d52da1ee4c5723797d",
+      "bytes": 4784,
+      "sha256": "aa0b8ab68940bc24f5008a2ba64522e7a32bbbaad96ac7b9c42df381cfeee7d0"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_historical_expanded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a721fffff94ef4cc82d4ce130311a37419b26399",
+      "bytes": 11325,
+      "sha256": "ecc3f72efe487ec18cd3f30ee760eaffab09c9435644ffe3582c44eb4cc9d92c"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_historical_localization.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cf88b6b68a11e5e346502fa981b1cf58bb27cbaa",
+      "bytes": 3953,
+      "sha256": "3c3988610038a75325aa42747b22fc580e066a670b1fca98e3e5043f0b9cbd45"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_instrument_scope.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8fd2a4d2221c0fa157d68ab70e9a9592c0e4fef9",
+      "bytes": 24596,
+      "sha256": "bc9492ad2477b05f76613b0be55e4464353255f798f82344daee4db6fca8d35c"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_instrument_scope_recorded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "6048eee05551fea4a92a9befdf7b85b3fc114f5a",
+      "bytes": 33947,
+      "sha256": "eb1e8c010aa2e4f233a49e2ea14886939a92fe9d88c6b934f2d98d2d0eb19de5"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_lane_profile.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ccf9a878abf4d3a1555c93af2c681a527fe96f56",
+      "bytes": 5413,
+      "sha256": "3ae9d16431065ac87dc257d50689e858dc4065beed49a74eb99af6a48b8724d9"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_linkage_probe.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e0eeb3efac8527f2e44add312246d3721e420706",
+      "bytes": 1894,
+      "sha256": "e8728365cbd2bbac18789a422ae93abe46f56e9121d7d680599c23439b0f82e4"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_linkage_replay.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "243605a878de94ebaebe7e0ff4031717b9e2495c",
+      "bytes": 2479,
+      "sha256": "cbbe7b636bfd4e63567d638638b1836c2fece076f17b7af44f732f84f151a93e"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_musicnet_expanded.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cf704f43ecee1802551a10e132f00ca4d21a2829",
+      "bytes": 1305,
+      "sha256": "f4a33d86853b273389038e3ec3e680e180a50dde231f438442ba1f902eb5f6a8"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_musicnet_mirror.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1a6f8f61555ddb7e439b2ea4b40cdccccb85599b",
+      "bytes": 6267,
+      "sha256": "e4de70164dcb1c0e23d1cfe63ce7ed66d5eecefbce4d80fca32a0a31c2dce9f6"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_musicnet_verified.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "38faf07a7c342591e4c99726fc1013ceb890dcdc",
+      "bytes": 7439,
+      "sha256": "9c9511e55c47a8dbde325944ee2882464bc1e4f3c22a5defdb8d4760202d985d"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_numeric_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7a851ddce09d8b7f81002b1952a0b167bbe32337",
+      "bytes": 4731,
+      "sha256": "819b48ef25a1f291cca60eb5362efcda1926c2bbcb8998d584571ca061944b65"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_original_gm42_cutset.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "04aa5ec882c7f03b4d169501617dfcf660fb3f07",
+      "bytes": 4195,
+      "sha256": "5c851de66af183eafb2a985157c5966c5e2380dd2d6c7898e9c5cb8f3217b44e"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_pairing_witness.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3701319892487e385246d59f92ff2338caabb7b2",
+      "bytes": 3006,
+      "sha256": "76dcc8a8ffac9c93736bb19c7f104b0539671c1cd10f67d9ed4876d7ccdcd69b"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_partition_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e331b68961f0aaec0443c9a11c8c75548bc4be48",
+      "bytes": 939,
+      "sha256": "240a73b65aa96d8e69b70e71beca18ad18df7d012b3703706cacc36cedbe39fd"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_partition_report.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e49e71701908d558e7abdb186f592b0bf55432fa",
+      "bytes": 5831,
+      "sha256": "2ba99c3e6b056670a52f74cfbccdcfb7c6a9048f49e054ccb716e32106598505"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_policy_audit.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "8053866460432430806067635fba6d433a1eaff8",
+      "bytes": 4188,
+      "sha256": "5ff8cd69e35a958e585a33ac000f04827cf8ebdcc282577163162376ec48277b"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_real_context_localization.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e564eb2a751882202a5a5ce5112427041cad1458",
+      "bytes": 1764,
+      "sha256": "8aef8b257f7cccfcfd8f53c5b9b5810e0be0a2d86079d50d803f22505ae9fc46"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_real_context_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1321013179fbba396d4495f9ca7845e44aa7b595",
+      "bytes": 3924,
+      "sha256": "a9af3effc955fa5eaa0bcc2f17dbbdfa32d5a8570b93fdd1e64a9a688b286165"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_real_context_three_way.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e61770d79ecf5d943a4888e602155a414a33388f",
+      "bytes": 2247,
+      "sha256": "94b529fb3aae50fe0dda369e040ca783739d2475302d053a93fd12ce39b05ebf"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_recording_summary.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a0971a38d14e884dc24587b66680e0aadba289b6",
+      "bytes": 4471,
+      "sha256": "545b902edb1c69ef26a2a4fc9637616064f408544ccee6baf7a0ce17a0a0bbc0"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_reference_repeat.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "76469d92a7e390bf5bcb7e44e45609fb31f2df89",
+      "bytes": 1371,
+      "sha256": "935eafd5bd1265276e842f71506216b15930062f22da4f3349df16b1b8b5d6b7"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_route_attribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1a056343a2c64236fbf63d9cc5bd2362876a5c95",
+      "bytes": 6299,
+      "sha256": "e4b1bd6c8ee6aba8784111c4c660d6b32215c8e96a008ee63371222c01979333"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_routes.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "aa7b84a986b529591ea9b43e4f86d39b113841e9",
+      "bytes": 3298,
+      "sha256": "009bb42f78b2479479a463373fc91f268a4ddbc85a89cd1eb4a3b6803c2ae681"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_segment_trace.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "5cd4aeaae625dbbf7a4e7452f04ceb4a89103b11",
+      "bytes": 9879,
+      "sha256": "37e4d23ffb08d2bcd39b9a8ff67030d0c0ecbcb277863e67141f00e4be23b921"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_specialized_queue.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "983a5655e191b732c592827636f0ea5ad6dc0ff0",
+      "bytes": 2952,
+      "sha256": "2f7bce3ecdd6d40083bc96881c2703811a54d9d23485a327ac178f3d22a1ced4"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_t18_research_ledger.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "f8e76deb392fd1f0ca1a491ede9d49061d786a20",
+      "bytes": 6448,
+      "sha256": "b7a0934c5296f72c5c421679315009672eae63e3cb55afee9b37bd4204f944b6"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_temporal_propagation.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4a98be135a750fd057910423b0d06ab7b46f8ec6",
+      "bytes": 3362,
+      "sha256": "3e2b8437b1cac554b8437115b69c84ef636e89f3f14adff2f6b3348a9d815cca"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_threshold_boundary_matrix.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b065d8afcbb283d46e871661a512a09bfd84509f",
+      "bytes": 4699,
+      "sha256": "bf80a1cb17dc9a596536ff83e8480fdfa3066a6d5be06c21b31f831da12bd6e3"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_threshold_original.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "976980ec7e4f431a4bb6e49f73ba153233e0d813",
+      "bytes": 6876,
+      "sha256": "17ca35f2de2daa6f95e59f785b94f9132b748f57cf9b013316d94691bae21cd7"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_threshold_sensitivity.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b983da74f1cbe3d19c063c565a3b506753d8c8cc",
+      "bytes": 2793,
+      "sha256": "4dc6b94fdc632c854a906224f5ce639437d1c5e55669ded4380d08cfaec45892"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_tick_risk_original.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "808b1de4dc0a889432c2dd41abd6b26701e1e4ad",
+      "bytes": 4761,
+      "sha256": "845b438dc741e382b17c59fa9a36a4e68278a7fc7028c51399660ec7ade2490f"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_tick_risk_t18.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9be4c899da5aeab6a1d13c8fc21116d195457ee7",
+      "bytes": 6404,
+      "sha256": "574ffbaa56ae0c97283b518a97bc255d7fe635a977fe6d301d24a27a604c94f2"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_tuning_calibration.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1fe3fea0d509db95ac46dc927b41094b07593243",
+      "bytes": 3397,
+      "sha256": "57ef17e39f6d51141333ae2b13bed6bb36a3d49e1538131dabf8e2c4e78d609e"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_tuning_recordings.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "d55639a197c83017ba162033c45b96c9516fc5ef",
+      "bytes": 5685,
+      "sha256": "7a0d854d937d90b5adc6a2c736e18109255d9499b8adeb1670fb4e628164f947"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_tuning_review.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "fea7aa30caf8f7a9196fac51ea15e03148569f9f",
+      "bytes": 2702,
+      "sha256": "ee2abe9de90de0b3c3a7d9bce596793b35a23fdf2626df022d79b7d3ccac9e66"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_urmp_diverse.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ea5497b0dab750f97662c3bd57821f38928e3970",
+      "bytes": 2356,
+      "sha256": "4eba9f60373af282dc576e4cef3b67fc533f984f5208dfc3c4bfedc837cf5621"
+    },
+    {
+      "path": "rust/baseline/tools/test_dettato_urmp_sample.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "de5bd2b366ee0d1368d4030b102e9461e35df6b0",
+      "bytes": 6558,
+      "sha256": "11cf8731ecceb5e66a7468f6da1c10dacbf1cc6b9a737d1db90465cff4bb830a"
+    },
+    {
+      "path": "rust/baseline/tools/test_diagnostic_cycle_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c14491ec8458f42225d12764cc5325d158d7dde5",
+      "bytes": 3351,
+      "sha256": "874c587def8ce5a3403de8bd854b9c83744f388e71e05d237ab88ea17619b397"
+    },
+    {
+      "path": "rust/baseline/tools/test_diagnostic_route_attribution.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "0ad7bfad406344169f6f3a6d493e4eea896b29ef",
+      "bytes": 4974,
+      "sha256": "5502f0f7f34db07caf84e0d9e6da7e4c397347f08cd5a2db45d3fd1547fe8e0a"
+    },
+    {
+      "path": "rust/baseline/tools/test_draft_profile_snapshots.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "9552a258648ae596728bd7b40437bdc50c88750c",
+      "bytes": 2546,
+      "sha256": "e9ce47f7686568e7aef0649799b5c0045d38f4320f8d0db2c04b8a84c27880ba"
+    },
+    {
+      "path": "rust/baseline/tools/test_import_ui_barrier.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "da1e48d517c4baf5d4bd5c45080e37168a6dfce9",
+      "bytes": 3389,
+      "sha256": "4cedc5d37e1d7ed8247335e053fa5156714fa45fc07f9eb75755d8eb1c1947a4"
+    },
+    {
+      "path": "rust/baseline/tools/test_p09_focused_readback.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "b0891b86749a244c00d54f78a2a648ce1d19e57f",
+      "bytes": 3627,
+      "sha256": "6ffc644a12f2d1ff2d13e83da2a8bda95a25b0036c76cb7dab6921bd4e9af047"
+    },
+    {
+      "path": "rust/baseline/tools/test_portable_eight_hour_soak_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "c8fe5e947e69fa3acf864ce0db2ff901507709b0",
+      "bytes": 2571,
+      "sha256": "3b1eec8ea8c82aacfc76491f0515826966d521d52219605c4b70fab01f5c772e"
+    },
+    {
+      "path": "rust/baseline/tools/test_portable_hosted_long_soak_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "557264eb202e1ccf206b4a218648741aedbbe6cb",
+      "bytes": 1437,
+      "sha256": "bde324339209e2119b7d2d2c769db4f770095080891f937641cd2b642effd33e"
+    },
+    {
+      "path": "rust/baseline/tools/test_portable_hour_soak_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "01e0da36a6e1de1e577c804e0ea61fdd8b14f74f",
+      "bytes": 2899,
+      "sha256": "14ac5e94fd7d0243db308fdef7f0f5719c2f510e13c98d1f4810a58f1211edee"
+    },
+    {
+      "path": "rust/baseline/tools/test_portable_soak_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "e780c975fa1e1ba73fb2b4a7cd738acc6ec01c42",
+      "bytes": 1444,
+      "sha256": "60789ffc9a028745cc2b6c74f97b19e839f750a6b816a9b8ed6f3c00a5f18d97"
+    },
+    {
+      "path": "rust/baseline/tools/test_recognition_corpus_freeze.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "1cb010498777de5e6de1b5cb982c05a6de3cb505",
+      "bytes": 6144,
+      "sha256": "58717e2371d9bdc80ae4b54a03dd719d701d6cc6edcc74f98353f8ea5c6b5bdb"
+    },
+    {
+      "path": "rust/baseline/tools/test_recognition_long_queue.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "749cf636ee19f176dedc7f2c6ff9f759c703b805",
+      "bytes": 1571,
+      "sha256": "2b5027b5a02a63e31b1c89fb8538a0a931d68e9924943c3b7ca5e3655407ae5b"
+    },
+    {
+      "path": "rust/baseline/tools/test_recognition_quality.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4dbf13a7417121393ed29df1dcfd5be85668e1b7",
+      "bytes": 6876,
+      "sha256": "4b0f51cacd520b99cc7062c75e0c4383fb1aaafdf559e1f8acdf049aa3a4b174"
+    },
+    {
+      "path": "rust/baseline/tools/test_release_status.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "79b7a56c59a5e6d6411312abda5eb94e80434c25",
+      "bytes": 2893,
+      "sha256": "03c5ea1a81075b796226c8d09501c400193ddbbbde2766f4a8992e9359454bef"
+    },
+    {
+      "path": "rust/baseline/tools/text_scale_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "a0f669d407df11127b7101ef585d3ba689207c19",
+      "bytes": 29889,
+      "sha256": "0623b2c7db15ba1afda65545edd01e2471281c9886ac8376ce280294d3a4081c"
+    },
+    {
+      "path": "rust/baseline/tools/text_scale_tests.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "06fa44c0fe0727d9db759ceab436720baeeea58a",
+      "bytes": 10415,
+      "sha256": "071314128c300b2cedc784505faee7d20015b02fe65556675645e3455eb99f86"
+    },
+    {
+      "path": "rust/baseline/tools/text_scale_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "538da581f7c528310772a208e9852ce3ac7dd528",
+      "bytes": 15588,
+      "sha256": "47358a599b94ba3f7ebdf15fe395cfae9b88eab80fa60d3d696f325fafe631b4"
+    },
+    {
+      "path": "rust/baseline/tools/update_neon_dropdown_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "3f6859e410de70df83fe6c5aec0d1c245af7b44d",
+      "bytes": 4449,
+      "sha256": "eb1cee14aca44586ad56b42a88547e6b22701a41de991fc31010dbbad6a12b2b"
+    },
+    {
+      "path": "rust/baseline/tools/update_neon_dropdown_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "cfc62732309b740b0a8db8d7e9e6c198d3a27f65",
+      "bytes": 3282,
+      "sha256": "5a4d113f50b9de094b3feaa9222b0736cae67a2af995280e46eca859c38649bd"
+    },
+    {
+      "path": "rust/baseline/tools/update_settings_receipt.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "75eeda652865fb33affbf4ee51777f03bcbee57b",
+      "bytes": 40580,
+      "sha256": "90a5a17e17f690ac82306e772f69341be8e1f75b54b1a2702ad2713d4a7ef4ab"
+    },
+    {
+      "path": "rust/baseline/tools/update_settings_window.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "4d5bf3fa8f2256e098d84236ffd86677b8fb0b55",
+      "bytes": 27264,
+      "sha256": "06309e17255e0b970999ec9c8f0433d10b47bcdd5dc6bba91715c59c875d8e59"
+    },
+    {
+      "path": "rust/baseline/tools/verify.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "da3af116f2cacd432a143bff008a1750e9d8ce86",
+      "bytes": 12673,
+      "sha256": "ba0addb9d5265f240de797b32f67abac6acf82394da062d5fb1a3daabcd94366"
+    },
+    {
+      "path": "rust/baseline/tools/visual_menu_inventory.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "7b08b9b9cbf30e8556be847ee8e999154cb59aba",
+      "bytes": 12724,
+      "sha256": "5392e12479119a83abd9d096884418007411fbd7329b9d675fed7d1529cc203a"
+    },
+    {
+      "path": "rust/baseline/tools/webview2_loader.py",
+      "origin": "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "mode": "100644",
+      "git_blob": "ae9df0c080406338ddd5550aaa54a1e5b4e082b5",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "path": ".github/workflows/pianino-t23-retained-update.yml",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "645b4f49fac7e1661cb17a77c322e300deb83016",
+      "bytes": 15173,
+      "sha256": "b52b39f58a093b22fb2c895aa7d06385de671bdeee47eeffecc017d54f1d2c18"
+    },
+    {
+      "path": "rust/progress/t23_retained/input.json",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c01a4ef9909141a935a42fc218434655e68f8bd2",
+      "bytes": 2726,
+      "sha256": "5d28ba945570720372104e60879ba6310f1908316863e0aa59238d1d771bb4cf"
+    },
+    {
+      "path": "rust/progress/t23_retained/retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "451b273a56c224e8f873f8d2c87c55119ec44ab3",
+      "bytes": 17492,
+      "sha256": "ba1411cf25f76dfbc262f487af8c57fe909131685b301fd7c9c8e6cc349ea7f6"
+    },
+    {
+      "path": "rust/progress/t23_retained/test_retained.py",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "c99cea50243ef63e2e3586f89e16829dc9791503",
+      "bytes": 14665,
+      "sha256": "1bacb911298321a97d1cd3fe679ec1353ddb3d4feb3fba399a1340bca2a61b07"
+    },
+    {
+      "path": "rust/progress/t23_retained/README.md",
+      "origin": "new-staged-file",
+      "mode": "100644",
+      "git_blob": "9f5cd574847d06602fd03202714b10dafe28c836",
+      "bytes": 3551,
+      "sha256": "fb037b444d3911a3c8253a3742566c5af561d7e3c1aacb9c93d365159e478d58"
+    }
+  ],
+  "closure_counts": {
+    "legacy_native": 45,
+    "old_python_import_superset": 407,
+    "new_ci": 5,
+    "total": 457
+  },
+  "legacy_native_bytes_equal_product934": true,
+  "control_source_bytes_equal_base1fd9": true,
+  "application_rebuilt": false,
+  "local_validation": {
+    "unit_tests": 67,
+    "selected_suites": [
+      21,
+      27,
+      9,
+      10
+    ],
+    "unit_failures": 0,
+    "unit_ignored": 0,
+    "existing_reader_negative_controls": 56,
+    "actual_retained_package_readback": {
+      "bytes": 4032,
+      "sha256": "43058a10b118787a8d1dfc0ccb48535537ddb40ba569f6503819b032cb456461"
+    },
+    "final_controls_log": {
+      "bytes": 11560,
+      "sha256": "9e85659df54e24b8442a323c87b72d8be25a7063ed6c8100704c20f402fed094"
+    },
+    "ast_pass": true,
+    "yaml_pass": true,
+    "github_script_syntax_pass": true,
+    "git_diff_check_pass": true,
+    "unpublished_preflight_refused": true,
+    "powershell_available_locally": false,
+    "native_execution": false,
+    "full_source_gate_pending_published_commit": true
+  },
+  "workflow_selection": {
+    "branch": "verification/retained-t23-continuation2-20261225",
+    "changed_paths": [
+      ".github/workflows/pianino-t23-retained-update.yml",
+      "rust/progress/t23_retained/input.json",
+      "rust/progress/t23_retained/retained.py",
+      "rust/progress/t23_retained/test_retained.py",
+      "rust/progress/t23_retained/README.md"
+    ],
+    "selected_push_workflows": [
+      ".github/workflows/pianino-t23-retained-update.yml"
+    ],
+    "checkout_fetch_depth": 4,
+    "required_parent_history": [
+      "1fd9b831237d701647808b6e73ddc881663e1d22",
+      "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+      "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093"
+    ],
+    "actual_native_run": false
+  },
+  "patch": {
+    "bytes": 55645,
+    "sha256": "385a0c2a6fa6973f2ed1850e75c3daf2e9b5fa22aaeb01248471d868aa4f60d5"
+  },
+  "limits": {
+    "native_13_trials_verified": false,
+    "production_acceptance": false,
+    "publisher_key_used": false,
+    "private_key_exported": false,
+    "physical_acceptance": false,
+    "full_tz_accepted": false
+  }
+}

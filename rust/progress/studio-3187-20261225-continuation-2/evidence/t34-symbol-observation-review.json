@@ -1,0 +1,182 @@
+{
+  "schema": "pianino.t34-symbol-independent-observation-review.v1",
+  "verdict": "READY",
+  "blockers": [],
+  "parent_commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+  "staged_tree": "06fafeebc2c0dca4c41e7e1492942c10cd6669ce",
+  "freeze": {
+    "path": "/workspace/scratch/16093ea8c65a/t34-symbol-observation-evidence/final-source-freeze-v2.json",
+    "bytes": 2908,
+    "sha256": "f33dbadf18af938370beda5e39605baff6a4d13cb62e785488fa9e7b611b8532"
+  },
+  "changed_files": [
+    "rust/progress/t34_symbols/resolve.py",
+    "rust/progress/t34_symbols/symbol_receipt.py",
+    "rust/progress/t34_symbols/test_symbols.py"
+  ],
+  "exact_source_files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "906aec295c5fce3aef71519b32c413123656d4f1",
+      "bytes": 20142,
+      "sha256": "d6a9d5e15417ff25ffc2fda7245b5007972728e2fa06c1186af603ff4d880fc8"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "7cf7b4b4ad62467bc55269143dfba26ab03804c4",
+      "bytes": 32129,
+      "sha256": "6a7d0fecc32204e275c3e350cfb1ca3572b5019b5fa79c9e20ae8c34cc076e63"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "5f1967bee2d0a5d0c29f1213f9eee339f5bc674f",
+      "bytes": 31115,
+      "sha256": "042f191253c65e95c026cc3d4882d3d0cf16f4c74a8c37f70a97db2510b62cb8"
+    }
+  ],
+  "exact_index_blobs_and_tree_verified": true,
+  "unstaged_or_untracked_files": false,
+  "independent_controls": {
+    "passed": 37,
+    "failed": 0,
+    "ignored": 0,
+    "original30_test_function_AST_unchanged": true,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_sha256": "22fc8c1169529cde56701d267f2e4084a712cf2ff27379c3509f58ba6d6f5709",
+    "derived_bool_numeric_substitutions_refused": [
+      {
+        "field": "accepted",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "accepted",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "symbol_lookup_performed",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "symbol_lookup_performed",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "ownership_proven",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "ownership_proven",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.guid",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.guid",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.age",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.age",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.base",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.base",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.size",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.size",
+        "type": "float",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.pdb_sha256",
+        "type": "int",
+        "refused": true
+      },
+      {
+        "field": "loaded_comparisons.pdb_sha256",
+        "type": "float",
+        "refused": true
+      }
+    ],
+    "old_actual_v1_receipt_not_silently_accepted_as_v2": true
+  },
+  "protected_AST_unchanged": [
+    "accept_module",
+    "accept_symbol",
+    "source_binding",
+    "producer",
+    "collect",
+    "derive",
+    "prepare_input",
+    "layouts",
+    "cached_file",
+    "cache_usage",
+    "sanitized_environment",
+    "supervise",
+    "Native.__init__",
+    "Native._bind",
+    "Native.find",
+    "Native.symbol",
+    "Native.unload",
+    "Native.close"
+  ],
+  "reviewed_invariants": [
+    "Rejected metadata is captured before the existing unload, with copied values instead of live native pointers.",
+    "Only unmatched-symbols adds observations; every such v2 rejection requires exact typed fields and recomputed canonical derived values.",
+    "File-index GUID/age/MSF7/hash and loaded base/size/GUID/age/SymPdb/raw BOOLs are retained without promoting a rejected module or calling a PC lookup.",
+    "Image observations contain bounded basenames or explicit empty/unavailable values, not private full paths.",
+    "Both unmatched guards, SDK/options, ABI/signatures, path/cache bounds, timeouts, cleanup and source/capture bindings remain unchanged.",
+    "Output versions explicitly distinguish v2 diagnostics from retained v1 evidence; old failures and unavailable results remain pinned."
+  ],
+  "resolved_finding": {
+    "original": "Python structural equality accepted0/1 for derived boolean fields",
+    "change": "Canonical JSON comparison now distinguishes boolean and numeric JSON types",
+    "independent_negative_mutations": 16,
+    "acceptance_bypass_was_observed": false
+  },
+  "native_PDB_lookup_performed_by_reviewer": false,
+  "native_Windows_controls": "pending exact publication",
+  "target_executed": false,
+  "product_or_baseline_changed": false,
+  "strict_T34_acceptance": false,
+  "source_modified_by_reviewer": false
+}

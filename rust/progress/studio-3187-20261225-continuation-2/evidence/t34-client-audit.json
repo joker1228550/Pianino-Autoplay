@@ -1,0 +1,577 @@
+{
+  "schema": "pianino.t34.client-lifecycle-audit.v2",
+  "read_only": true,
+  "actual_runs": [
+    51550944666,
+    51755793783,
+    51758806970
+  ],
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "artifacts": [
+    {
+      "label": "stage-replace",
+      "raw_file": "t34-stage-51755793783/raw/capture/replace/diagnostic-export/htrace-arm.json",
+      "raw_bytes": 339337,
+      "raw_sha256": "4814ffe161445fb9037bcf705ab8c920b7d4f7a0d14651be9b5d95fbf5326db1",
+      "clients": [
+        {
+          "commands": 153,
+          "operations": {
+            "bind": 25,
+            "bind-native-settings": 25,
+            "invoke": 76,
+            "quit": 1,
+            "set-value": 25,
+            "snapshot": 1
+          },
+          "quit_reply_received": true,
+          "process_exit": 0
+        },
+        {
+          "commands": 151,
+          "operations": {
+            "bind": 25,
+            "bind-native-settings": 25,
+            "invoke": 75,
+            "quit": 1,
+            "set-value": 25
+          },
+          "quit_reply_received": true,
+          "process_exit": 0
+        }
+      ],
+      "transition": {
+        "replaced": true,
+        "exit_ms": 63,
+        "ready_ms": 360
+      },
+      "checkpoints": {
+        "settled_50": {
+          "handles": 277,
+          "user_objects": 15,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "after_final_exit": {
+          "handles": 273,
+          "user_objects": 15,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      },
+      "final_exit_delta": {
+        "handles": -4,
+        "user_objects": 0,
+        "gdi": 0
+      },
+      "provider_counters_unchanged_across_final_exit": true
+    },
+    {
+      "label": "stage-reuse",
+      "raw_file": "t34-stage-51755793783/raw/capture/reuse/diagnostic-export/htrace-arm.json",
+      "raw_bytes": 334186,
+      "raw_sha256": "4fdbf2c16a5d216b8d7f3dcbf587099826fe501a2e5a061dfcabbdb6fca82893",
+      "clients": [
+        {
+          "commands": 303,
+          "operations": {
+            "bind": 50,
+            "bind-native-settings": 50,
+            "invoke": 151,
+            "quit": 1,
+            "set-value": 50,
+            "snapshot": 1
+          },
+          "quit_reply_received": true,
+          "process_exit": 0
+        }
+      ],
+      "transition": {
+        "replaced": false,
+        "exit_ms": 63,
+        "ready_ms": 360
+      },
+      "checkpoints": {
+        "settled_50": {
+          "handles": 267,
+          "user_objects": 15,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "after_final_exit": {
+          "handles": 274,
+          "user_objects": 16,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      },
+      "final_exit_delta": {
+        "handles": 7,
+        "user_objects": 1,
+        "gdi": 0
+      },
+      "provider_counters_unchanged_across_final_exit": true
+    },
+    {
+      "label": "idle-reuse",
+      "raw_file": "t34-idle-51758806970/raw/capture/reuse/diagnostic-export/htrace-arm.json",
+      "raw_bytes": 513719,
+      "raw_sha256": "8e7f42cf2672a696b816bfdcfc85b769350aaaaf6a4015a37464395b74182c20",
+      "clients": [
+        {
+          "commands": 303,
+          "operations": {
+            "bind": 50,
+            "bind-native-settings": 50,
+            "invoke": 151,
+            "quit": 1,
+            "set-value": 50,
+            "snapshot": 1
+          },
+          "quit_reply_received": true,
+          "process_exit": 0
+        }
+      ],
+      "transition": {
+        "replaced": false,
+        "exit_ms": 0,
+        "ready_ms": 0,
+        "reason": "single-client idle counterfactual"
+      },
+      "checkpoints": {
+        "settled_50": {
+          "handles": 266,
+          "user_objects": 14,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "after_final_exit": {
+          "handles": 272,
+          "user_objects": 15,
+          "gdi": 47,
+          "providers": {
+            "created": 1666,
+            "dropped": 1653,
+            "disconnected": 1653,
+            "disconnect_failed": 0,
+            "registry": 13,
+            "retired": 0,
+            "last_error": 0
+          }
+        }
+      },
+      "final_exit_delta": {
+        "handles": 6,
+        "user_objects": 1,
+        "gdi": 0
+      },
+      "provider_counters_unchanged_across_final_exit": true
+    }
+  ],
+  "source_inputs": {
+    "Pianino-T34-Idle/rust/progress/t34_htrace/capture.py": {
+      "bytes": 15482,
+      "sha256": "75da113df2cfb58fbcb74a8be591224eb401593eaf4f612c006da0b7e50fb035"
+    },
+    "Pianino-T34-Idle/rust/progress/t34_htrace/idle_capture.py": {
+      "bytes": 11761,
+      "sha256": "7825b750296886eb5656a9c21a007229f4b4c67cf8abb2a6f057cce465b704f2"
+    },
+    "Pianino-T34-Idle/rust/progress/t34_htrace/stage_client.py": {
+      "bytes": 8213,
+      "sha256": "f0b149525f6f105e1adf3a83853160271c0567bd2db637df3c59da8d5c73ac6c"
+    },
+    "Pianino-Contracts-Continuation-2/rust/baseline/tools/accessibility_window.py": {
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    "t34-stage-51755793783/raw/capture/reuse/diagnostic-export/stage-client-source/accessibility_client.cs": {
+      "bytes": 30704,
+      "sha256": "7825a4927186f17887f4ac4384f23858497306a18afea19b34da7fa8f9f6e05e"
+    },
+    "t34-stage-51755793783/raw/capture/reuse/diagnostic-export/stage-client-source/accessibility_client.ps1": {
+      "bytes": 5375,
+      "sha256": "52d1df33c3306f724c69e5e4b5a524c22adf373896df3bac53fa715bc20b7852"
+    }
+  },
+  "findings": [
+    "The retained commands never enter the test client explicit Watch/WatchValues, Keep/retained pattern stores, or native COM Add-selection route.",
+    "No test-defined UIA handler registrations or explicit retained-map growth is exercised in these traces. This does not exclude implicit framework/UIAutomationCore subscriptions, proxies or caches.",
+    "Bind/BindNativeSettings replace one static AutomationElement root; native-panel closure precedes the next root bind. Managed proxy reclamation is not directly measured.",
+    "Client.finish sends quit, waits for code zero and only then cleanup. Python pipe/reader ownership belongs to the controller process, while T34 resource counters belong to Studio.",
+    "Client replacement/reuse and a twelve-second pre-final-exit idle window have already been observed; another identical run would repeat the known boundary.",
+    "Stage661/idle2b7 themselves end after a single final-exit checkpoint. This does not mean the T34 history lacks a post-exit time series: the earlier 51550944666 supplies an actual 20-second tail with native controls."
+  ],
+  "new_control_boundary": {
+    "new_discriminating_control_established": false,
+    "post_exit_tail_already_executed": true,
+    "repeat_not_justified_by_this_audit": true,
+    "code_or_ci_change_prepared": false,
+    "remaining_gap": "Ownership and allocation lifetime of observed native resources remain unproven; neither static client paths nor same-value handle signatures identify a kernel object. The older 07d4 run is not an exact d780 matched experiment, but merely repeating its tail without a new differentiating question is not justified."
+  },
+  "no_safe_product_fix_proven": true,
+  "root_cause_proven": false,
+  "full_T34_accepted": false,
+  "new_ci_launched": false,
+  "com_or_gc_reset": false,
+  "production_or_harness_source_changed": false,
+  "supersedes": {
+    "file": "t34-client-lifecycle-continuation-2.json",
+    "bytes": 8393,
+    "sha256": "be222146a998c8b44bca12f24326aabb455e8e38f1335d7696bb8ecfd2be0e24"
+  },
+  "correction": "The earlier v1 is limited to stage661/idle2b7. Its proposal that a post-client-exit quiescent tail is a new control is withdrawn: run 51550944666 already executed that class of observation.",
+  "historical_tail": {
+    "run": 51550944666,
+    "proof_commit": "308e33e9f193edbad09e43f88e94c8a92015239e",
+    "product_commit": "07d4bd694baec4ade4a461f04a79b9ce5c1cc6b5",
+    "native_job": 159322731789,
+    "source_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51550944666",
+    "observation_targets_ms": [
+      0,
+      250,
+      1000,
+      3000,
+      10000,
+      20000
+    ],
+    "evidence_scope": "Fetched existing terminal native job log and its one complete JSON tail-reader output; no artifact ZIP or musical input was downloaded and no native process was rerun. Historical producer/reader source inspected through exact Git objects.",
+    "receipt": {
+      "file": "t34-client-lifecycle-continuation-2/historical-tail-receipt.json",
+      "bytes": 13910,
+      "sha256": "c0be5f428ce333f556fe65f4404dad404086c8d761e8ba43cd7c2ef50d57c6d5"
+    },
+    "decoded_job_log": {
+      "file": "t34-client-lifecycle-continuation-2/historical-native-job.log",
+      "bytes": 103340,
+      "sha256": "137342779c68a1ac79eebaa0776422b7d4b23f7c0e9e9c955c0785140fefee1b"
+    },
+    "results": [
+      {
+        "arm": "native",
+        "round": 1,
+        "original_strict_screen_passed": true,
+        "tail_sha256": "c032e40b452ff5c1f551a4603c52460c34caa7c92750c29603d2fdf3a033aa35",
+        "snapshots": [
+          {
+            "phase": "before-quit",
+            "after_ms": null,
+            "handles": 241,
+            "user_objects": 12,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-0ms",
+            "after_ms": 0,
+            "handles": 241,
+            "user_objects": 12,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-250ms",
+            "after_ms": 264,
+            "handles": 241,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-1000ms",
+            "after_ms": 1000,
+            "handles": 241,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-3000ms",
+            "after_ms": 3000,
+            "handles": 241,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-10000ms",
+            "after_ms": 10000,
+            "handles": 241,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-20000ms",
+            "after_ms": 20000,
+            "handles": 241,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          }
+        ]
+      },
+      {
+        "arm": "full-uia",
+        "round": 1,
+        "original_strict_screen_passed": false,
+        "tail_sha256": "ba94f90e2d76fbfe1a69a55d22561fecfe71e895258694009835acd4500431ff",
+        "snapshots": [
+          {
+            "phase": "before-quit",
+            "after_ms": null,
+            "handles": 267,
+            "user_objects": 15,
+            "event_present": 60,
+            "client_exit": null
+          },
+          {
+            "phase": "after-0ms",
+            "after_ms": 0,
+            "handles": 274,
+            "user_objects": 16,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-250ms",
+            "after_ms": 264,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-1000ms",
+            "after_ms": 1000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-3000ms",
+            "after_ms": 3000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-10000ms",
+            "after_ms": 10000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-20000ms",
+            "after_ms": 20014,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          }
+        ]
+      },
+      {
+        "arm": "full-uia",
+        "round": 2,
+        "original_strict_screen_passed": false,
+        "tail_sha256": "7406c12765df5ccdd81a7473069b53576dc14a55fa699436312e51e685de2a81",
+        "snapshots": [
+          {
+            "phase": "before-quit",
+            "after_ms": null,
+            "handles": 268,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": null
+          },
+          {
+            "phase": "after-0ms",
+            "after_ms": 0,
+            "handles": 274,
+            "user_objects": 16,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-250ms",
+            "after_ms": 250,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-1000ms",
+            "after_ms": 1014,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-3000ms",
+            "after_ms": 3000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-10000ms",
+            "after_ms": 10000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          },
+          {
+            "phase": "after-20000ms",
+            "after_ms": 20000,
+            "handles": 274,
+            "user_objects": 15,
+            "event_present": 61,
+            "client_exit": 0
+          }
+        ]
+      },
+      {
+        "arm": "native",
+        "round": 2,
+        "original_strict_screen_passed": true,
+        "tail_sha256": "21d6427529754eef363e68bc66659210b9dd4719d19b1ce080756403435c1306",
+        "snapshots": [
+          {
+            "phase": "before-quit",
+            "after_ms": null,
+            "handles": 235,
+            "user_objects": 12,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-0ms",
+            "after_ms": 0,
+            "handles": 235,
+            "user_objects": 12,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-250ms",
+            "after_ms": 250,
+            "handles": 235,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-1000ms",
+            "after_ms": 1000,
+            "handles": 235,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-3000ms",
+            "after_ms": 3000,
+            "handles": 235,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-10000ms",
+            "after_ms": 10015,
+            "handles": 235,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          },
+          {
+            "phase": "after-20000ms",
+            "after_ms": 20000,
+            "handles": 235,
+            "user_objects": 11,
+            "event_present": 42,
+            "client_exit": null
+          }
+        ]
+      }
+    ],
+    "source_files": [
+      {
+        "path": "rust/baseline/tools/diagnostic_client_lifetime.py",
+        "bytes": 2811,
+        "sha256": "9f4caff1233128c36add68081fe294e2f23296f2c5b90a5e6f6bf6f3904831fb"
+      },
+      {
+        "path": "rust/baseline/tools/diagnostic_client_lifetime_receipt.py",
+        "bytes": 2480,
+        "sha256": "bd600a25c86c35468b8928e68e8b99ef2d3019d9e6a62834c1c4f8de61c7ca89"
+      },
+      {
+        "path": "rust/baseline/tools/diagnostic_route_attribution_window.py",
+        "bytes": 12370,
+        "sha256": "e2f897c53ee38ce9089069fb414cd533f8912fe3530975d67e5cdf5f0afed8c0"
+      }
+    ]
+  },
+  "history_documents": [
+    {
+      "file": "Pianino-Continuation-Journal/rust/progress/Studio-3187-20261224-SEMANTIC-INTEGRATION-AND-COHORTS.md",
+      "bytes": 19427,
+      "sha256": "b5aea3900638f3ecee67fc20022590947104035e87c8750b1401813ae4243909"
+    },
+    {
+      "file": "Pianino-Continuation-Journal/rust/progress/CURRENT-OPEN-TZ-20261224.json",
+      "bytes": 643259,
+      "sha256": "98a30f3fea92bb613d49207239acac2af56bb3cd9bf69891841db5be85409da2"
+    }
+  ]
+}

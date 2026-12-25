@@ -1,0 +1,152 @@
+{
+  "schema": "pianino.t23-original-failure-readback.v1",
+  "status": "completed",
+  "proof_commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+  "proof_tree": "cc187a954f4becfdad69d9610ed5866de5e72e05",
+  "run_id": 51772484318,
+  "run_attempt": 1,
+  "overall_conclusion": "failure",
+  "jobs": [
+    {
+      "name": "prepare",
+      "id": 160052932102,
+      "conclusion": "success"
+    },
+    {
+      "name": "windows",
+      "id": 160053254281,
+      "conclusion": "failure"
+    },
+    {
+      "name": "delivery",
+      "id": 160054788425,
+      "conclusion": "skipped"
+    }
+  ],
+  "original_failure": {
+    "step": 9,
+    "stage": "new-wrapper-helper-test-summary",
+    "message": "ValueError: Empty or incomplete native helper tests",
+    "failure_class": "incorrect-zero-ignored-expectation",
+    "native_13_trials_failed": false,
+    "source_product_defect_proven": false,
+    "traceback_count": 1
+  },
+  "actual_native_summary": {
+    "schema": "pianino.rust-candidate.summary.v1",
+    "commit": "fb6607c18674e1bbe8c3e3641589d4082f574349",
+    "passed": true,
+    "candidate_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "previous_commit": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+    "candidate_portable_sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "native_commands": 82,
+    "native_trials": 13,
+    "observations": 21,
+    "native_frames": 3,
+    "raw_states": 37,
+    "profile_inventories": 9,
+    "profile_songs": 1,
+    "clean_exits": 10,
+    "protected_profile_files": 5,
+    "ordinary_runtime_journals": 1,
+    "job_crash_boundaries": 3,
+    "signed_envelopes": 22,
+    "staged_file_mutations": 17,
+    "actual_read_lease_denials": 16,
+    "ordinary_helper_verified": true,
+    "source_files": 45,
+    "internal_anchor_sha256": "af38c67e51fc1c7ecb587a38e3c58d8b52afa4d1a9b6c03c634ed2188ddda34b",
+    "inner_signature": "ephemeral-PNUP4-only",
+    "outer_packages_signed": false,
+    "production_installer": false,
+    "release_accepted": false,
+    "user_playlist_used": false,
+    "receipt_sha256": "62c2e88d623abecd0741fa428c8b2c147d354f0412db8cbb35851f974545ce5c",
+    "actual_directory_lease_denials": 2
+  },
+  "console_matches_raw_native_summary": true,
+  "helper_tests": {
+    "passed": 59,
+    "failed": 0,
+    "ignored": 1,
+    "unique_names": 60,
+    "ignored_name": "selector::tests::child",
+    "parent_passed": true,
+    "separate_child_stdout_retained": false,
+    "ignored_counted_as_pass": false,
+    "log": {
+      "bytes": 6070,
+      "sha256": "e265cfc276fc74ac634af2e03d0ab1287ffca95db0e8bfd3379df86cfd4954c2"
+    }
+  },
+  "artifacts": [
+    {
+      "role": "binding",
+      "id": 17842619486,
+      "name": "retained-t23-binding-51772484318-1",
+      "bytes": 2589254,
+      "sha256": "aad7ee28b396d2fe84f2a8b0f0d3b7508e504135a0bbb8921b7369de0bccc4cc",
+      "crc_verified": true,
+      "files": 461
+    },
+    {
+      "role": "packages",
+      "id": 17842983205,
+      "name": "retained-t23-packages-51772484318-1",
+      "bytes": 90974921,
+      "sha256": "6d51ef30d547cfd5f2819651742c17ec0c9adc25b5e112a806e8c910955496f2",
+      "crc_verified": true,
+      "files": 4
+    },
+    {
+      "role": "native",
+      "id": 17843911828,
+      "name": "retained-t23-native-51772484318-1",
+      "bytes": 5417051,
+      "sha256": "6e311565d2e4bddbeaa7302d61c468eff58cea15104f77097b637bed51bb21a8",
+      "crc_verified": true,
+      "files": 545
+    }
+  ],
+  "logs": {
+    "prepare": {
+      "bytes": 232542,
+      "sha256": "3a81e95364442bd76bc976046d039d8fa7ddcd216d16387bf0338f201c2691ff"
+    },
+    "windows": {
+      "bytes": 142563,
+      "sha256": "4b18b26602ac10f2608a8ea1a123ad367c6ec4b7ef175f44ae6f74836f6dc105"
+    }
+  },
+  "prepared_binding": {
+    "bytes": 1087,
+    "sha256": "74bbb50199c2ce79bade5ce12dbbb82cc09e9a2d66ec1702a395fc2a402c9334"
+  },
+  "independent_original_reader": {
+    "bytes": 1179,
+    "sha256": "6aa91d898450ea1672477e27b07ee8a4464e8f5a052d664e416bf59076fc384e"
+  },
+  "independent_root_envelope": {
+    "bytes": 3539,
+    "sha256": "9ff50634eadf0486725ba012f1154e2a4e10de9d960f1a6e314ec4ba7323b98c"
+  },
+  "independent_ignored_scope": {
+    "bytes": 2336,
+    "sha256": "a4ee8806b86559736fcb64f767545ebea3acf1f219e77856f41cbd5603158439"
+  },
+  "selected_visual": {
+    "bytes": 2083,
+    "sha256": "a5f034d4376b14b8c649755efdb51ddb9e0c6ae2e307a9cbe2dfc867001310fe"
+  },
+  "source_files_verified": 457,
+  "original_native_reader_files": 45,
+  "original_delivery_skipped": true,
+  "limits": {
+    "native_trials_repeated": 0,
+    "production_acceptance": false,
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "full_tz_accepted": false
+  },
+  "corrected_delivery_verified_here": false
+}

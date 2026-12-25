@@ -1,0 +1,88 @@
+{
+  "schema": "pianino.t34-owned-image.resolver-freeze.v2",
+  "base_commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "scope": "Two resolver-owned clock-correction files only",
+  "files": [
+    {
+      "path": "rust/progress/t34_owned_image/image_resolver.py",
+      "bytes": 33035,
+      "sha256": "705af8fe63302efefc1949e0b8a1230d5fd7ca0ca2fc72e081f769a1633b20fb"
+    },
+    {
+      "path": "rust/progress/t34_owned_image/test_image_resolver.py",
+      "bytes": 30797,
+      "sha256": "6e7e60c4f0c461aa6acd5dbefb03a6ed052e54c419c26e97b032c4860249049c"
+    }
+  ],
+  "legacy_admission_sources": [
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "bytes": 37358,
+      "sha256": "8d505e3a2182711cb5025f6b5c6f1a19ca94e606d6b691a90c2129d126af9a14",
+      "byte_identical_to_parent": true
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "bytes": 47614,
+      "sha256": "6b2b679b4d081d5356e395d99313910c589540a0f6cb98f7da81f74383850efd",
+      "byte_identical_to_parent": true
+    }
+  ],
+  "previous_freeze": {
+    "file": "resolver-source-freeze.json",
+    "bytes": 2061,
+    "sha256": "4e1f3a5fd44a4bde0769fffcbd396da9ab1248f3422a52944fccd6a828bb9cb7"
+  },
+  "cause": {
+    "actual_run": 51779996397,
+    "observed_equal_timestamp": 1900125000000,
+    "report": {
+      "file": "../t34-owned-image-51779996397/resolver-failure-boundary.json",
+      "bytes": 3686,
+      "sha256": "e124b225934e33eb50a1f097a5da51cefa6edfa6c504baf3f07b0e595f479b78"
+    }
+  },
+  "controls": {
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "rust/progress/t34_owned_image",
+      "-p",
+      "test_image_resolver.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "kind": "pure and synthetic Win32 backend only",
+    "log": {
+      "file": "clock-focused-controls.log",
+      "bytes": 4938,
+      "sha256": "ce3782b17ec98e8f1bb79755cc60e2c5c387efa943586d616d843496812433ff"
+    },
+    "before_after": {
+      "file": "clock-red-green.json",
+      "bytes": 1498,
+      "sha256": "da9d4c8df0692f1d235fe48a8b2983a1e280a9680b457b7164f6dedc8b17c7aa"
+    }
+  },
+  "changes": {
+    "runtime": "Typed lifecycle raw timestamps may be equal; decreasing readings still refused. Serialized lifecycle ordinal and causal prerequisites remain independently bound by collector.",
+    "old_test_functions_unchanged": 26,
+    "old_test_functions_changed": 1,
+    "new_test_functions": 2,
+    "native_loader_admission_cache_cleanup_unchanged": true,
+    "source_product_unchanged": true
+  },
+  "claims": {
+    "actual_target_or_symbol_rerun": false,
+    "native_identity_enforcement_proven": false,
+    "ownership_proven": false,
+    "full_T34_accepted": false
+  }
+}

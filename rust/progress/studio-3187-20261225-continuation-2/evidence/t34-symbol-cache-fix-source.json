@@ -1,0 +1,80 @@
+{
+  "schema": "pianino.t34-symbol-cache-fix-freeze.v1",
+  "parent": "348e9160fb665e28ecf663933dac4b16105a81cc",
+  "parent_tree": "19364b97f15833b7f1725bd23b7c60b4b96aa688",
+  "staged_tree": "9052bc408289d9d61fc91a951556b47a7d2abe7c",
+  "changed": [
+    "rust/progress/t34_symbols/resolve.py",
+    "rust/progress/t34_symbols/test_symbols.py"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "0e4130d77e74287e71996d0babe6dd236e89624b",
+      "bytes": 19176,
+      "sha256": "5f25d58d2bc27b29ce61b60ab3345ea4d30e1dd52fd018146f5a3b6957c37338"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "3217944ef88bf01f630209938fae7167abe75e4f",
+      "bytes": 27771,
+      "sha256": "1ecf3ba90a056d937eceb161cb45eb46006daa170cb882849213c9f20114c831"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "d7ac03b1211e45582209ce18edfbce718291cf42",
+      "bytes": 23737,
+      "sha256": "5ed3a3ba2acbf15fa8a9dfdae45e9782540098b60dd453d2e6e3affbc3f92064"
+    }
+  ],
+  "offline_controls_passed": 30,
+  "ignored": 0,
+  "original27_test_function_AST_unchanged": true,
+  "added_controls": 3,
+  "python_AST": true,
+  "git_diff_check": true,
+  "unstaged_changes": false,
+  "untracked_files": false,
+  "metadata_or_product_changed": false,
+  "symbols_downloaded": false,
+  "target_executed": false,
+  "original_failed_run": 51771502343,
+  "original_failed_job": 160049705106,
+  "original_tests": {
+    "total": 27,
+    "passed": 25,
+    "failures": 1,
+    "errors": 1
+  },
+  "original_log": {
+    "bytes": 120642,
+    "sha256": "7169cf9b6bdad2548aa3c2003e6b6daa1ae90fc843670f5a354c41958c484a2c"
+  },
+  "independent_red_green": {
+    "bytes": 1089,
+    "sha256": "65356a5eebca82c6c27df02af4445cb4782bc31c9abebe2384718b7fc74f3f02"
+  },
+  "gate_log": {
+    "bytes": 4189,
+    "sha256": "904e50319a43c2bde66635599c9835cd43f517de93af1310cf8821196cf06f0b"
+  },
+  "patch": {
+    "bytes": 5555,
+    "sha256": "803a446995de74c16890556826acb1fe41fe1ecef87131306b004c14a10ba06f"
+  },
+  "diagnosis": "Noncanonical file spelling compared with canonical root; exact Windows normalization subtype not retained.",
+  "boundary": "Canonical containment with original component symlink/reparse refusal; GUID/age/SymPdb/extent contracts unchanged.",
+  "published_head_preflight": "pending exact successor publication"
+}

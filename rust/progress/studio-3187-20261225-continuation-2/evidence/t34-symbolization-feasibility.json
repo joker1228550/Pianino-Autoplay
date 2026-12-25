@@ -1,0 +1,535 @@
+{
+  "schema": "pianino.t34-offline-symbolization-feasibility.v1",
+  "status": "blocked_missing_exact_system_module_identity",
+  "scope": "Read-only inspection of the existing cfc, stage and idle archives and immutable producer source; no debugger, application, CI or download was started.",
+  "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+  "product_exe_sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de",
+  "inputs": [
+    {
+      "label": "t34-htrace-51753278491",
+      "run_id": 51753278491,
+      "artifact_id": 17836067119,
+      "proof_commit": "cfc0df30ed6e6b9ce86b57be7f7f0a559c45af58",
+      "artifact_bytes": 31348272,
+      "artifact_sha256": "e9d89c2c593b3d9836a854580b1660aed8be1f9400d6e4f9390fd42e8fdcb11c",
+      "artifact_entries": 65,
+      "system_pe_pdb_or_dump_entries": [],
+      "nested_retained_zip_sha256": "75c1f970c49b9999bc51910bac74ed953023a96002e100e1896be41eb9aa2969",
+      "nested_native_files": [
+        {
+          "file": "bin/pianino-neon.exe",
+          "bytes": 12610048,
+          "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de"
+        },
+        {
+          "file": "bin/pianino-profile.exe",
+          "bytes": 7394304,
+          "sha256": "8394b1a796d21a8bd354fabd4dc0f26a2be03411fff3efc88d7745fdd2aea43a"
+        },
+        {
+          "file": "bin/WebView2Loader.dll",
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        }
+      ],
+      "debugger_identity_marker_matches": [],
+      "initial_scripts_only_version_lm_htrace": true,
+      "bound_debugger_inputs": [
+        {
+          "file": "capture/helper-debugger/01-attached.raw",
+          "bytes": 11542,
+          "sha256": "04b9f4d16ea3310353e94fdd184eb8c11acb6d67421ca240c42ad5820b58cbf8"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.log",
+          "bytes": 29852,
+          "sha256": "6ca07679c2636a99dde68236a24e4bafb8c5f8d6249fae8f6be572887029d1cc"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.stdout.raw",
+          "bytes": 26622,
+          "sha256": "0302c325890f3f2aabf1fb251aa46cec3c2f726137d842b93f56998ad5780010"
+        },
+        {
+          "file": "capture/helper-debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "68ced3bbc49d34c656fbbc6656ee502c3c656c2de1eee3066a8b14005a91938a"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/01-attached.raw",
+          "bytes": 14704,
+          "sha256": "27836c7e3d0a775d82a7ad22d8eea047d35c3256f7541c523adfd356dc1527bc"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/cdb.log",
+          "bytes": 204650,
+          "sha256": "9296c4b8a13bb6a52ca35c8fe9d52cd98efa2aef2bb4562a0782e69064620aa8"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/cdb.stdout.raw",
+          "bytes": 194549,
+          "sha256": "ca92ecdeff44f1de96b564038b71a3f133b0d2e43c00bb04d4ca45cb3cfaa9e2"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "816b9ad5abfcb068de960f4e2269e15729c8a5ce34be5ace7c4c73dd9c31f62b"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/01-attached.raw",
+          "bytes": 14541,
+          "sha256": "2a608d239992e1fb68b90497db70e532a3a52fb5e94e79f1db4edd221e997523"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.log",
+          "bytes": 86236,
+          "sha256": "4ce5a48fce9a2a7caf6c0a03be8531a3176405260f8c379eefcae71ea0c0b63f"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.stdout.raw",
+          "bytes": 79354,
+          "sha256": "d10796a97e94048a53a5a95001df3e78f933343da720f84fb00fbe5d81415f21"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "597947e7fd33c278d95168e858840074a5e4bfc736e350f3834dc0125977c2b4"
+        }
+      ],
+      "controller": {
+        "path": "rust/progress/t34_htrace/controller.py",
+        "bytes": 15292,
+        "sha256": "c28a85b09fbe22c97728b5b31634b243145c4dd841c6bfed8eb5ff4aab391968",
+        "explicit_local_symbol_directory": true,
+        "inherited_symbol_and_executable_paths_removed": true,
+        "public_symbol_server_configured": false
+      }
+    },
+    {
+      "label": "t34-stage-51755793783",
+      "run_id": 51755793783,
+      "artifact_id": 17837220354,
+      "proof_commit": "661cd645967020d233e67f4720621d0b66e4301b",
+      "artifact_bytes": 31398868,
+      "artifact_sha256": "c35113e7e2774d4f7c5989d9fe381c36cb7a89db874076924f1fee73c8c4acc2",
+      "artifact_entries": 74,
+      "system_pe_pdb_or_dump_entries": [],
+      "nested_retained_zip_sha256": "75c1f970c49b9999bc51910bac74ed953023a96002e100e1896be41eb9aa2969",
+      "nested_native_files": [
+        {
+          "file": "bin/pianino-neon.exe",
+          "bytes": 12610048,
+          "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de"
+        },
+        {
+          "file": "bin/pianino-profile.exe",
+          "bytes": 7394304,
+          "sha256": "8394b1a796d21a8bd354fabd4dc0f26a2be03411fff3efc88d7745fdd2aea43a"
+        },
+        {
+          "file": "bin/WebView2Loader.dll",
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        }
+      ],
+      "debugger_identity_marker_matches": [],
+      "initial_scripts_only_version_lm_htrace": true,
+      "bound_debugger_inputs": [
+        {
+          "file": "capture/helper-debugger/01-attached.raw",
+          "bytes": 12144,
+          "sha256": "70f0d47a2129c9bc0be8ce00d838f298785181a70096541b72dbd8f530d7566b"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.log",
+          "bytes": 30476,
+          "sha256": "2c3ea92c451c0a60b24ffe0ab19338835bef7ec1ac827bfdf1a04d327087386c"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.stdout.raw",
+          "bytes": 27236,
+          "sha256": "d78faa002b9049f6001729d194782cad99ee4755423f4daa28a40b1d7bf3861e"
+        },
+        {
+          "file": "capture/helper-debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "7c905ef860a7affea590a63bfccf772d1de385a1c73495b56a8024c444a284e7"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/01-attached.raw",
+          "bytes": 15305,
+          "sha256": "d738b27ab93c9a19f2c36390d406fd82ed75bed5d1b4373fa011ebb5dbf74221"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/cdb.log",
+          "bytes": 205717,
+          "sha256": "de25e12aaa536d31718fbae009d60d81153d1e68ece94284c96dbd2640fc0f4a"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/cdb.stdout.raw",
+          "bytes": 195587,
+          "sha256": "87160d43b51aa6f9c40e36486c78272320e851f2dacceb66bd57af2d83e19a67"
+        },
+        {
+          "file": "capture/replace/diagnostic-export/debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "d25ee092966d2b61c4a923f42dfb87e5e897b25b1360555abb7d50b16a8fd4a7"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/01-attached.raw",
+          "bytes": 15143,
+          "sha256": "4dcc1748e2b1530a0ffc821e468ce4c452dbaed22e832c555330129ae1af709c"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.stdout.raw",
+          "bytes": 117867,
+          "sha256": "159c452ddf37d27e524f9ad887430ab491dde7b266cb348036504e0291d438a0"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.log",
+          "bytes": 126688,
+          "sha256": "155dfc6c3652198492859104f392ab1f1e5f9a0440c2b4966e807709093de573"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "8fec77126465dcb6b1c20995aa869caf9125a3f9f68f9fc70b491ea3770bdca9"
+        }
+      ],
+      "controller": {
+        "path": "rust/progress/t34_htrace/controller.py",
+        "bytes": 15292,
+        "sha256": "e79f9fffe76f7a31ba69b0d7a64591972ce5d20a8ecf920019d7fba5c6b05ef5",
+        "explicit_local_symbol_directory": true,
+        "inherited_symbol_and_executable_paths_removed": true,
+        "public_symbol_server_configured": false
+      }
+    },
+    {
+      "label": "t34-idle-51758806970",
+      "run_id": 51758806970,
+      "artifact_id": 17837908815,
+      "proof_commit": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+      "artifact_bytes": 31262228,
+      "artifact_sha256": "ee44e06b1518c95a626ca6c458ea78d46db5ccaee9ef7860e94d4422ce6bdb05",
+      "artifact_entries": 42,
+      "system_pe_pdb_or_dump_entries": [],
+      "nested_retained_zip_sha256": "75c1f970c49b9999bc51910bac74ed953023a96002e100e1896be41eb9aa2969",
+      "nested_native_files": [
+        {
+          "file": "bin/pianino-neon.exe",
+          "bytes": 12610048,
+          "sha256": "978f90deeaa5f9cf7d3628696d8f2b6c04d6e58d662d97ff2fe7ad5f849666de"
+        },
+        {
+          "file": "bin/pianino-profile.exe",
+          "bytes": 7394304,
+          "sha256": "8394b1a796d21a8bd354fabd4dc0f26a2be03411fff3efc88d7745fdd2aea43a"
+        },
+        {
+          "file": "bin/WebView2Loader.dll",
+          "bytes": 195424,
+          "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+        }
+      ],
+      "debugger_identity_marker_matches": [],
+      "initial_scripts_only_version_lm_htrace": true,
+      "bound_debugger_inputs": [
+        {
+          "file": "capture/helper-debugger/01-attached.raw",
+          "bytes": 12135,
+          "sha256": "176cc76cce116a6885b1b2ace7b9b836288ee96881e8a80f1efe2f8e1c29c1cd"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.log",
+          "bytes": 30473,
+          "sha256": "50595a8212b1cd8dcc4f2ce3f708ba4e8adf3d12aac67c3a61a28eceb52fafec"
+        },
+        {
+          "file": "capture/helper-debugger/cdb.stdout.raw",
+          "bytes": 27235,
+          "sha256": "b70ef53563045e90bdd70fd368f4df78548d849fedcfbe832c28010239b74f3d"
+        },
+        {
+          "file": "capture/helper-debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "e0a2ee892095ac2cdb3fc960b16b7a40cdbdc522e67022c9e4d7f2d038fb2b65"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/01-attached.raw",
+          "bytes": 15282,
+          "sha256": "c4bd5fd2fe899d93438d0a1fe4c97e6bf5609a7eb8a8eca4ebf20857b807cd59"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.log",
+          "bytes": 121027,
+          "sha256": "1574cca187b4320f9cc3d4d86609cdaa8e79b25f3c96f1dbd493b2383a9273bd"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/cdb.stdout.raw",
+          "bytes": 112918,
+          "sha256": "949a78dba6d3494673d7a566f9759576e5c077b5ef5d856ffb974204d8eeae56"
+        },
+        {
+          "file": "capture/reuse/diagnostic-export/debugger/initial.cdb",
+          "bytes": 241,
+          "sha256": "c060959d2862154dadb0aa10f4d96a38a791e510450a3acbf3e36e69ba9272e1"
+        }
+      ],
+      "controller": {
+        "path": "rust/progress/t34_htrace/controller.py",
+        "bytes": 15292,
+        "sha256": "e79f9fffe76f7a31ba69b0d7a64591972ce5d20a8ecf920019d7fba5c6b05ef5",
+        "explicit_local_symbol_directory": true,
+        "inherited_symbol_and_executable_paths_removed": true,
+        "public_symbol_server_configured": false
+      }
+    }
+  ],
+  "idle_reference": {
+    "run_id": 51758806970,
+    "frame": "capture/reuse/diagnostic-export/debugger/09-settled_50.raw",
+    "frame_sha256": "cba19f97deb2f925e4682b05b6a4ba12daac6f875af29dd866153bc988d66f00",
+    "attached_sha256": "c4bd5fd2fe899d93438d0a1fe4c97e6bf5609a7eb8a8eca4ebf20857b807cd59",
+    "frames_json_sha256": "a7064beefd936f472ac570bd15937ad71cd2b8a9798752af0f351ffe867944bd",
+    "pid": 3464,
+    "event_handle_slots": [
+      "0x408",
+      "0x418",
+      "0x42c"
+    ],
+    "same_visible_stack_records": 3,
+    "module_ranges": [
+      {
+        "module": "ntdll.dll",
+        "recorded_path": "C:\\Windows\\SYSTEM32\\ntdll.dll",
+        "base": "0x7ffd3db20000",
+        "end": "0x7ffd3dd24000",
+        "mapped_span_bytes": 2113536,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      },
+      {
+        "module": "KERNELBASE.dll",
+        "recorded_path": "C:\\Windows\\System32\\KERNELBASE.dll",
+        "base": "0x7ffd3b630000",
+        "end": "0x7ffd3b9a1000",
+        "mapped_span_bytes": 3608576,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      },
+      {
+        "module": "combase.dll",
+        "recorded_path": "C:\\Windows\\System32\\combase.dll",
+        "base": "0x7ffd3bb70000",
+        "end": "0x7ffd3bee0000",
+        "mapped_span_bytes": 3604480,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      },
+      {
+        "module": "RPCRT4.dll",
+        "recorded_path": "C:\\Windows\\System32\\RPCRT4.dll",
+        "base": "0x7ffd3cd40000",
+        "end": "0x7ffd3ce60000",
+        "mapped_span_bytes": 1179648,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      },
+      {
+        "module": "OneCoreCommonProxyStub.dll",
+        "recorded_path": "C:\\Windows\\System32\\OneCoreCommonProxyStub.dll",
+        "base": "0x7ffd1ed90000",
+        "end": "0x7ffd1ee61000",
+        "mapped_span_bytes": 856064,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      },
+      {
+        "module": "UIAutomationCore.DLL",
+        "recorded_path": "C:\\Windows\\SYSTEM32\\UIAutomationCore.DLL",
+        "base": "0x7ffd12e40000",
+        "end": "0x7ffd1324c000",
+        "mapped_span_bytes": 4243456,
+        "module_sha256": null,
+        "module_file_version": null,
+        "pe_timestamp": null,
+        "pe_checksum": null,
+        "pdb_basename": null,
+        "pdb_guid": null,
+        "pdb_age": null,
+        "exact_system_module_bytes_retained": false
+      }
+    ],
+    "stack_rvas": [
+      {
+        "recorded_pc": "0x7ffd3dbc0c84",
+        "module": "ntdll.dll",
+        "rva": "0xa0c84",
+        "observed_export_relative_label": "ntdll!NtCreateEvent+0x0000000000000014",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3b69a1d2",
+        "module": "KERNELBASE.dll",
+        "rva": "0x6a1d2",
+        "observed_export_relative_label": "KERNELBASE!CreateEventW+0x0000000000000092",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3bb9fa72",
+        "module": "combase.dll",
+        "rva": "0x2fa72",
+        "observed_export_relative_label": "combase!WindowsStringHasEmbeddedNull+0x00000000000002f2",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3bb9f9cc",
+        "module": "combase.dll",
+        "rva": "0x2f9cc",
+        "observed_export_relative_label": "combase!WindowsStringHasEmbeddedNull+0x000000000000024c",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3bbc6328",
+        "module": "combase.dll",
+        "rva": "0x56328",
+        "observed_export_relative_label": "combase!RoGetApartmentIdentifier+0x00000000000071a8",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3bc27cd0",
+        "module": "combase.dll",
+        "rva": "0xb7cd0",
+        "observed_export_relative_label": "combase!PropVariantCopy+0x0000000000001d20",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3bbd4c13",
+        "module": "combase.dll",
+        "rva": "0x64c13",
+        "observed_export_relative_label": "combase!CoCreateFreeThreadedMarshaler+0x0000000000001233",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3ce1aa89",
+        "module": "RPCRT4.dll",
+        "rva": "0xdaa89",
+        "observed_export_relative_label": "RPCRT4!NdrClientCall3+0x0000000000001939",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd3ce19240",
+        "module": "RPCRT4.dll",
+        "rva": "0xd9240",
+        "observed_export_relative_label": "RPCRT4!NdrClientCall3+0x00000000000000f0",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd1ed948c2",
+        "module": "OneCoreCommonProxyStub.dll",
+        "rva": "0x48c2",
+        "observed_export_relative_label": "OneCoreCommonProxyStub+0x00000000000048c2",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd12e6d34f",
+        "module": "UIAutomationCore.DLL",
+        "rva": "0x2d34f",
+        "observed_export_relative_label": "UIAutomationCore+0x000000000002d34f",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd12ebeb1c",
+        "module": "UIAutomationCore.DLL",
+        "rva": "0x7eb1c",
+        "observed_export_relative_label": "UIAutomationCore!UiaRegisterProviderCallback+0x00000000000090fc",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd12ebfc79",
+        "module": "UIAutomationCore.DLL",
+        "rva": "0x7fc79",
+        "observed_export_relative_label": "UIAutomationCore!UiaRegisterProviderCallback+0x000000000000a259",
+        "resolved_with_matching_pdb": false
+      },
+      {
+        "recorded_pc": "0x7ffd12ebf980",
+        "module": "UIAutomationCore.DLL",
+        "rva": "0x7f980",
+        "observed_export_relative_label": "UIAutomationCore!UiaRegisterProviderCallback+0x0000000000009f60",
+        "resolved_with_matching_pdb": false
+      }
+    ]
+  },
+  "available": {
+    "absolute_program_counters": true,
+    "module_load_bases_and_ends": true,
+    "system_module_paths": true,
+    "os_build_layers": true,
+    "debugger_versions": true,
+    "exact_pianino_executable": true
+  },
+  "missing_inputs": [
+    "Exact identity of the six system modules represented by the Event stack, bound to the original capture.",
+    "For matching public PDB selection: module CodeView/RSDS PDB basename, GUID and age, or exact captured system PE bytes from which those fields can be read.",
+    "No original minidump or other captured module-image/CodeView inventory is retained.",
+    "Matching public PDB files are not retained; their availability was not queried."
+  ],
+  "existing_resolver": {
+    "kind": "CDB with local-only initially empty symbol directory; export-relative/module-offset output retained verbatim",
+    "public_symbol_lookup_performed": false,
+    "module_bases_enable_rva_recovery": true,
+    "os_build_or_cdb_version_not_used_as_dll_identity": true,
+    "nearest_export_not_function_ownership_proof": true
+  },
+  "prior_pe_audit": {
+    "file": "t34-htrace-51753278491/disconnect-callsite.txt",
+    "sha256": "0e2401ff9c2b45ea20d4e9577a1698c39d6290be5d75d7b84a18ed9f741f2e91",
+    "scope": "Static disassembly of the exact retained Pianino executable around its UiaDisconnectProvider import call; it does not identify or retain the system UIAutomationCore image."
+  },
+  "limits": {
+    "matching_module_identity_reconstructed": false,
+    "new_system_module_download": false,
+    "new_symbols_download": false,
+    "new_native_cycle": false,
+    "new_ci_launch": false,
+    "new_idle_or_client_exit_series": false,
+    "product_or_baseline_modified": false,
+    "root_cause_proven": false,
+    "ownership_proven": false,
+    "full_t34_accepted": false,
+    "full_tz_accepted": false
+  },
+  "conclusion": "The existing archives permit exact PC-to-module-RVA mapping. They do not permit an exact, provenance-bound public-PDB lookup for the system frames. A different machine image, current DLL, or guessed OS package would not establish identity with these captured modules. Better symbols could refine caller names if matching inputs become available, but would not by themselves prove ownership or a product defect."
+}

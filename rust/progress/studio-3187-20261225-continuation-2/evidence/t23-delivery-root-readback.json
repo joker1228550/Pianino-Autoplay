@@ -1,0 +1,60 @@
+{
+  "schema": "pianino.t23-root-delivery-readback.v1",
+  "run_id": 51774970374,
+  "reader_commit": "51253f24711e2eabcbc48f5e337a3236f2ed661c",
+  "conclusion": "success",
+  "jobs_success": 2,
+  "artifacts": [
+    {
+      "os": "linux",
+      "artifact_id": 17844592240,
+      "bytes": 94844,
+      "sha256": "b4f29fe1a09e594a0d69c03a10296d9917f5a751d874ecaa44eb35ec4a102326",
+      "files": 12,
+      "reader_git_files": 5,
+      "result_bytes": 10710,
+      "result_sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+    },
+    {
+      "os": "windows",
+      "artifact_id": 17843817978,
+      "bytes": 94853,
+      "sha256": "5226a6fb83d5b41854f009b40ba5e47fca1b4ad9632e22a8f489aed1a3b79056",
+      "files": 12,
+      "reader_git_files": 5,
+      "result_bytes": 10710,
+      "result_sha256": "e077a99636cbd014dea9467b8c7b7f9147a551f03336b38c8b7f17b2f03348c0"
+    }
+  ],
+  "result_json_byte_equal": true,
+  "original_binding_and_native_match_independent_original_root_readback": true,
+  "stdout_comparisons": [
+    {
+      "file": "original-binding.stdout",
+      "linux_bytes": 99141,
+      "linux_sha256": "499a77aa4d8d0280fe8651b4a4474e45c50e31c9d8a45326921fe6e170b35029",
+      "windows_bytes": 99142,
+      "windows_sha256": "dd71f355d7f875f715ddcc826b880ddf1f6a14b02c254a1e18a2689b990f912c",
+      "raw_bytes_equal": false,
+      "parsed_json_equal": true,
+      "difference_only_crlf": true,
+      "raw_files_normalized": false
+    },
+    {
+      "file": "original-native.stdout",
+      "linux_bytes": 1179,
+      "linux_sha256": "6aa91d898450ea1672477e27b07ee8a4464e8f5a052d664e416bf59076fc384e",
+      "windows_bytes": 1211,
+      "windows_sha256": "6d49dc1fd4f85854d5f08a8dbdb1ddae5c0950cfaa3d8841ef16c280d2352f6a",
+      "raw_bytes_equal": false,
+      "parsed_json_equal": true,
+      "difference_only_crlf": true,
+      "raw_files_normalized": false
+    }
+  ],
+  "native_trials_repeated": 0,
+  "helper_pe_repeated": 0,
+  "original_failure_preserved": true,
+  "original_delivery_skipped_preserved": true,
+  "full_tz_accepted": false
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "pianino.t34-cvmisc.primary-contract-boundary.v1",
+  "verdict": "DO_NOT_LAUNCH_SPECULATIVE_CVMISC_CI",
+  "note": {
+    "bytes": 8032,
+    "sha256": "f701ba002c624b2e893d1dc8ef915e4974e938b1322cc2d72568619098253620"
+  },
+  "documentation_gaps": [
+    "Explicit offset origin absent in inspected Microsoft documentation/header.",
+    "Missing logical image plus contiguous CVMISC/RSDS buffer behavior not established by inspected primary sources."
+  ],
+  "provisional_x64_layout": {
+    "bytes": 40,
+    "offsets": {
+      "oCV": 0,
+      "cCV": 8,
+      "oMisc": 16,
+      "cMisc": 24,
+      "dtImage": 32,
+      "cImage": 36
+    }
+  },
+  "layout_is_local_model_not_native_sdk": true,
+  "rsds_owner_receipt": {
+    "bytes": 7019,
+    "sha256": "70f2de9df486caf2a627dac1d6cec20ef38e5d5b668423204204c6e625e500ea"
+  },
+  "source_edits": false,
+  "native_calls": false,
+  "pdb_queries": false,
+  "ci_launched": false,
+  "next_input_scope": "Separate same-run owned mapped/disk image correspondence; no current-host substitution for old capture and no DLL/PDB uploads."
+}

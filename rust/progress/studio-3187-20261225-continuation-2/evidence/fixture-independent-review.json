@@ -1,0 +1,21 @@
+{
+  "reviewed_against": "f08afa89a4e0721afde9e2f4a824d9fa8cfd5093",
+  "changed_paths": [
+    "rust/baseline/continuation_contracts/cases.json",
+    "rust/baseline/continuation_contracts/review-binding.patch",
+    "rust/crates/neon/src/runtime.rs",
+    "rust/crates/neon/src/training/review_binding_tests.rs"
+  ],
+  "test_only_patch_sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be",
+  "patch_applied_in_memory_to_21cb": true,
+  "runtime_and_p03_test_file_match_candidate": true,
+  "assertions_unchanged": true,
+  "only_new_runtime_item_cfg_test_windows": true,
+  "production_semantics_changed": false,
+  "real_constructor_contract_sources": [
+    "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/win/lesson.rs",
+    "rust/crates/neon/src/runtime.rs"
+  ],
+  "verdict": "No blocker: fixtures now carry the training part mask and duration required by existing configure()/configure_range()."
+}

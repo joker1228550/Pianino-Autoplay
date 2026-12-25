@@ -1,0 +1,154 @@
+{
+  "schema": "pianino.t34-owned-image.independent-initial-failure.v1",
+  "run_id": 51779996397,
+  "commit": "2e5932b5684a92ef3e76872eabfab3e49b61cd66",
+  "tree": "893a225bd34cf772c1515cd70266403408ca6448",
+  "verdict": "PRESERVED_HARNESS_FAILURE_BEFORE_STUDIO",
+  "jobs": [
+    {
+      "id": 160076975538,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160077049242,
+      "name": "native",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160077401459,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": 17845299232,
+      "file": "raw.zip",
+      "bytes": 31127220,
+      "sha256": "bc9e010cca56cb1a18ca0bc3ada537454117a3c96a564baa3565d2f4da708697",
+      "entries": 21,
+      "expanded_bytes": 31238824,
+      "crc_verified": true
+    },
+    {
+      "artifact_id": 17845609577,
+      "file": "readback.zip",
+      "bytes": 166,
+      "sha256": "58077e4cadcf6de506286adf480ff060b3f0b65d811c690ba11a97594ab3ad86",
+      "entries": 1,
+      "expanded_bytes": 0,
+      "crc_verified": true
+    }
+  ],
+  "terminal_metadata": [
+    {
+      "file": "terminal-run.json",
+      "bytes": 14829,
+      "sha256": "53d3581a8ee5d4f4d55a79c4dc6f955bce65ac4df4a30eb2c30f3f52bf2a5750"
+    },
+    {
+      "file": "terminal-jobs.json",
+      "bytes": 4466,
+      "sha256": "4ff1d3031ae019d98bfe7e2741d9ccedd5511846cb82d35ece6053f60a44d252"
+    },
+    {
+      "file": "artifact-metadata.json",
+      "bytes": 1760,
+      "sha256": "446ca113f7079369cae80754256f05ef69353a38fda73ec2d9357e192bfe61a4"
+    }
+  ],
+  "source": {
+    "harness_files_exact": 40,
+    "baseline_helpers": {
+      "files": 340,
+      "sha256": "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857",
+      "product_commit": "d780abf8f0649897f15066525c6dd5f758de0cf0"
+    },
+    "retained_input_sha256": "75c1f970c49b9999bc51910bac74ed953023a96002e100e1896be41eb9aa2969",
+    "product_source_object_preflight_not_present_in_initial_wrapper": true
+  },
+  "controls": {
+    "linux_suites": [
+      107,
+      54,
+      52
+    ],
+    "windows_exact_named": 52,
+    "windows_seconds": 1.065,
+    "skipped": 0,
+    "native_names_match_exact_committed_ast": true
+  },
+  "native_sdk": {
+    "actual_values": 120,
+    "validated": true,
+    "native_probe_executed": true,
+    "target_app_executed": false,
+    "receipt": {
+      "file": "sdk-abi.json",
+      "bytes": 5811,
+      "sha256": "6e09fbf4820865a43b0d190eea8547cf3b97e6165e2b316cb97d839e79df1858"
+    }
+  },
+  "synthetic_helper": {
+    "pid": 4500,
+    "handle": 336,
+    "frames": 5,
+    "transcript_rows": 7,
+    "owned_open_and_close_stacks_verified": true,
+    "normal_detach": true,
+    "clean_exit": 0
+  },
+  "primary_failure": {
+    "exact_error": "ValueError: diagnostics uncommitted source: rust/crates/assist/src/adaptive.rs",
+    "source_location": "rust/baseline/tools/diagnostic_export_window.py Proof.__init__: git cat-file --batch header guard, before launch",
+    "checkout_depth_actual": 2,
+    "target_Studio_started": false,
+    "reuse_cycles_executed": 0,
+    "held_image_collection_started": false,
+    "symbol_lookup_started": false,
+    "unavailable_not_pass": true
+  },
+  "additional_observed_clock_defect": {
+    "job_assigned_ns": 1900125000000,
+    "bootstrap_sent_ns": 1900125000000,
+    "equal_adjacent_clock_ticks": true,
+    "initial_reader_strict_less_than_would_reject": true,
+    "required_correction": "Preserve raw nondecreasing clocks and strict event ordinals/causal guards; do not manufacture elapsed time.",
+    "resource_threshold_change_required": false
+  },
+  "cleanup": {
+    "worker_exit": 1,
+    "job_closed": true,
+    "cache_deleted": true,
+    "held_handles_closed": true
+  },
+  "readback_failure": {
+    "message": "owned artifact top-level scope differs",
+    "artifact_is_single_empty_json": true,
+    "result_promoted_to_pass": false
+  },
+  "logs": [
+    {
+      "file": "controls-job.log",
+      "bytes": 49907,
+      "sha256": "c1dc89783f81e955e9eb74ae410e293f0a4a80139223c79fb8c13da6b6b55a8d"
+    },
+    {
+      "file": "native-job.log",
+      "bytes": 36263,
+      "sha256": "c27d5d5eec4b4d1d4ddfb90c04a10173b5a18db597429a175c010ca9c77660d2"
+    },
+    {
+      "file": "readback-job.log",
+      "bytes": 18017,
+      "sha256": "8362b3aab7233b0a6c13a734cc1f5ae3624b1307d391d0d9f770515cb9896a13"
+    }
+  ],
+  "full_T34_accepted": false,
+  "root_cause_of_product_resource_failure_proven": false,
+  "new_native_execution_or_download_performed": false
+}

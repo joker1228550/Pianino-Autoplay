@@ -1,0 +1,76 @@
+{
+  "schema": "pianino.t34-symbol-observation-freeze.v1",
+  "parent_commit": "43701ff8a42883fc9e3f259b604f364c971dda76",
+  "parent_tree": "9052bc408289d9d61fc91a951556b47a7d2abe7c",
+  "staged_tree": "06fafeebc2c0dca4c41e7e1492942c10cd6669ce",
+  "changed": [
+    "rust/progress/t34_symbols/resolve.py",
+    "rust/progress/t34_symbols/symbol_receipt.py",
+    "rust/progress/t34_symbols/test_symbols.py"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/pianino-t34-symbol-lookup.yml",
+      "git_blob": "19ab01cf4f151af8ddffebcd0f8c1c769bcf2842",
+      "bytes": 6916,
+      "sha256": "4c918b5effb8591365581cc0e40a6dc4cb8170b2da0bd44a462e704b80f4461d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/input.json",
+      "git_blob": "0ebd597d8f2c3b485608bc011cf06df40ea134cb",
+      "bytes": 599,
+      "sha256": "f02b793f17b3d19fc850cdc3e74cc53cb35da401d79b8153434bc21a5b37f97d"
+    },
+    {
+      "path": "rust/progress/t34_symbols/resolve.py",
+      "git_blob": "906aec295c5fce3aef71519b32c413123656d4f1",
+      "bytes": 20142,
+      "sha256": "d6a9d5e15417ff25ffc2fda7245b5007972728e2fa06c1186af603ff4d880fc8"
+    },
+    {
+      "path": "rust/progress/t34_symbols/symbol_receipt.py",
+      "git_blob": "7cf7b4b4ad62467bc55269143dfba26ab03804c4",
+      "bytes": 32129,
+      "sha256": "6a7d0fecc32204e275c3e350cfb1ca3572b5019b5fa79c9e20ae8c34cc076e63"
+    },
+    {
+      "path": "rust/progress/t34_symbols/test_symbols.py",
+      "git_blob": "5f1967bee2d0a5d0c29f1213f9eee339f5bc674f",
+      "bytes": 31115,
+      "sha256": "042f191253c65e95c026cc3d4882d3d0cf16f4c74a8c37f70a97db2510b62cb8"
+    }
+  ],
+  "controls_passed": 37,
+  "ignored": 0,
+  "original30_test_function_AST_unchanged": true,
+  "accept_module_and_accept_symbol_AST_unchanged": true,
+  "native_signatures_ABI_cache_guard_find_symbol_supervisor_AST_unchanged": true,
+  "python_AST": true,
+  "git_diff_check": true,
+  "unstaged_changes": false,
+  "untracked_files": false,
+  "workflow_capture_pins_metadata_product_changed": false,
+  "pdb_download_performed": false,
+  "target_executed": false,
+  "output_schema": "pianino.t34-symbol-lookup.v2",
+  "observation_scope": "Typed rejected metadata only; no matching symbols, function or ownership acceptance follows from an observation.",
+  "prior_actual_run": 51772220958,
+  "prior_readback": {
+    "bytes": 4773,
+    "sha256": "28f248a94356014bc80216c896239f5d6a60bc78f7c652e66a67c7b9f4fa1897"
+  },
+  "gate_log": {
+    "bytes": 5239,
+    "sha256": "8ee123a7c422e75db3fd0b2be54b5472f0d14ea9354503da1e32acc0070e1233"
+  },
+  "patch": {
+    "bytes": 21963,
+    "sha256": "49975b03e545bdcd820093f8ef845bc10de2995750574e15c41480ad3daf9d7f"
+  },
+  "published_head_preflight": "pending exact publication",
+  "derived_JSON_boolean_types_exact": true,
+  "supersedes_unpublished_freeze": {
+    "bytes": 2722,
+    "sha256": "1edac7d58f637e18cfb78f9cd51c331e6f4a39b471e5bf0e6675c7e8ff68151f"
+  }
+}
