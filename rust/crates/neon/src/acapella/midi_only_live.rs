@@ -528,7 +528,7 @@ fn run(
             if control.stopped() {
                 return Ok(());
             }
-            transport.tick(nanos(origin), || millis(origin))?;
+            transport.tick(|| nanos(origin))?;
             snapshot.frame = transport.frame();
             snapshot.timing = Some(transport.stats());
             if transport.state() == State::Closed {

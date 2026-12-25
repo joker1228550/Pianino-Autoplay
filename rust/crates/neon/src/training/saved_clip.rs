@@ -54,6 +54,7 @@ struct LiveTake {
     session: Session,
     desk: Option<Desk>,
     review_candidate: Option<ReviewDetail>,
+    review_binding: Option<super::ReviewBinding>,
     attempt_binding: Option<super::attempt_plan::Binding>,
     hints: bool,
     piano: usize,
@@ -227,6 +228,7 @@ impl Training {
             session: std::mem::replace(&mut self.session, session),
             desk: self.desk.replace(desk),
             review_candidate: self.review_candidate.take(),
+            review_binding: self.review_binding.take(),
             attempt_binding: self.attempt_binding.take(),
             hints: std::mem::replace(&mut self.hints, hints),
             piano: self.piano,
@@ -283,6 +285,7 @@ impl Training {
         self.session = live.session;
         self.desk = live.desk;
         self.review_candidate = live.review_candidate;
+        self.review_binding = live.review_binding;
         self.attempt_binding = live.attempt_binding;
         self.hints = live.hints;
         self.piano = live.piano;

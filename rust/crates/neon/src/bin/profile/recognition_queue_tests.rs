@@ -2,6 +2,8 @@
 //! stand-in for slow inference. The full Windows reference test separately
 //! runs the pinned model and compares the musical result byte for byte.
 use super::*;
+#[path = "recognition_dettato_tests.rs"]
+mod dettato_recovery;
 #[path = "recognition_result_tests.rs"]
 mod dual_result;
 #[path = "recognition_options_tests.rs"]

@@ -89,24 +89,36 @@ impl<B: InputBackend> Transport<B> {
         Ok(())
     }
 
-    pub fn tick(&mut self, now_ns: u64, acknowledged_ms: impl Fn() -> u64) -> Result<(), String> {
+    pub fn tick(&mut self, now_ns: impl Fn() -> u64) -> Result<(), String> {
         if !matches!(self.state, State::Playing | State::Paused) {
             return Ok(());
         }
-        self.current(now_ns)?;
+        self.current(now_ns())?;
         if self.state == State::Paused {
             return Ok(());
         }
-        self.frame = self.position_at(now_ns).0;
+        let anchor = (self.anchor_ns, self.anchor_frame, self.anchor_fraction);
+        let duration = self.duration();
         let session = self.ledger.session();
         let ledger = &mut self.ledger;
-        if let Err(error) = self
-            .driver
-            .advance(self.frame, acknowledged_ms, |key, edge| match edge {
+        let last_ns = &mut self.last_ns;
+        let frame = &mut self.frame;
+        if let Err(error) = self.driver.advance_clocked(
+            || {
+                let now = now_ns();
+                if now < *last_ns {
+                    return Err("Обратное движение часов MIDI.".into());
+                }
+                *last_ns = now;
+                *frame = Self::position_from(anchor, duration, now).0;
+                Ok(*frame)
+            },
+            || now_ns() / 1_000_000,
+            |key, edge| match edge {
                 Edge::Down => ledger.music_down(session, key),
                 Edge::Up => ledger.music_up(session, key),
-            })
-        {
+            },
+        ) {
             return self.fail(error);
         }
         if self.frame == self.duration() && self.driver.finished() {
@@ -116,13 +128,20 @@ impl<B: InputBackend> Transport<B> {
     }
 
     fn position_at(&self, now_ns: u64) -> (u64, u32) {
+        Self::position_from(
+            (self.anchor_ns, self.anchor_frame, self.anchor_fraction),
+            self.duration(),
+            now_ns,
+        )
+    }
+
+    fn position_from(anchor: (u64, u64, u32), duration: u64, now_ns: u64) -> (u64, u32) {
         // current() has already validated monotonicity. Keep the same
         // rational clock across ticks and every pause/resume boundary.
-        let scaled = u128::from(now_ns - self.anchor_ns) * u128::from(RATE)
-            + u128::from(self.anchor_fraction);
-        let frame = u128::from(self.anchor_frame) + scaled / 1_000_000_000;
-        if frame >= u128::from(self.duration()) {
-            (self.duration(), 0)
+        let scaled = u128::from(now_ns - anchor.0) * u128::from(RATE) + u128::from(anchor.2);
+        let frame = u128::from(anchor.1) + scaled / 1_000_000_000;
+        if frame >= u128::from(duration) {
+            (duration, 0)
         } else {
             (frame as u64, (scaled % 1_000_000_000) as u32)
         }
@@ -211,6 +230,7 @@ mod tests {
         edges: Vec<(PhysicalKey, Edge)>,
         now_ms: u64,
         release_delay_ms: u64,
+        attack_delay_ms: u64,
     }
     #[derive(Clone)]
     struct Backend(Rc<RefCell<Mock>>);
@@ -226,6 +246,8 @@ mod tests {
             state.edges.push((key, edge));
             if edge == Edge::Up {
                 state.now_ms += state.release_delay_ms;
+            } else {
+                state.now_ms += state.attack_delay_ms;
             }
             Ok(())
         }
@@ -258,6 +280,10 @@ mod tests {
             code: 30,
             shift: false,
         });
+        layout[62] = Some(Key {
+            code: 31,
+            shift: false,
+        });
         let timing = Timing {
             hold_ms: 20,
             key_gap_ms: 8,
@@ -281,7 +307,7 @@ mod tests {
         let (mut t, state) = fixture();
         t.start(0, true).unwrap();
         assert!(t.seek(1, 4410).is_err());
-        t.tick(100_000_000, || 100).unwrap();
+        t.tick(|| 100_000_000).unwrap();
         t.pause(110_000_000, || 110).unwrap();
         let released = state.borrow().edges.clone();
         assert_eq!(
@@ -290,23 +316,61 @@ mod tests {
         );
         let sustain = 5292;
         t.seek(200_000_000, sustain).unwrap();
-        t.tick(500_000_000, || 500).unwrap();
+        t.tick(|| 500_000_000).unwrap();
         assert_eq!(t.frame(), sustain);
         assert_eq!(state.borrow().edges, released);
         assert!(t.seek(500_000_001, t.duration() + 1).is_err());
         t.resume(600_000_000).unwrap();
-        t.tick(600_000_000, || 600).unwrap();
+        t.tick(|| 600_000_000).unwrap();
         assert_eq!(
             state.borrow().edges.last(),
             Some(&(PhysicalKey(30), Edge::Down))
         );
-        t.tick(630_000_000, || 630).unwrap();
+        t.tick(|| 630_000_000).unwrap();
         assert_eq!(
             state.borrow().edges.last(),
             Some(&(PhysicalKey(30), Edge::Up))
         );
         assert_eq!(state.borrow().edges.len(), 4);
         t.stop().unwrap();
+    }
+
+    #[test]
+    fn delayed_ack_cannot_send_the_rest_of_a_late_midi_chord() {
+        let (mut t, state) = fixture_with_deadlines(&[
+            KeyDeadline {
+                at_us: 100_000,
+                code: 30,
+                down: true,
+            },
+            KeyDeadline {
+                at_us: 100_000,
+                code: 31,
+                down: true,
+            },
+            KeyDeadline {
+                at_us: 200_000,
+                code: 30,
+                down: false,
+            },
+            KeyDeadline {
+                at_us: 200_000,
+                code: 31,
+                down: false,
+            },
+        ]);
+        state.borrow_mut().now_ms = 100;
+        state.borrow_mut().attack_delay_ms = 60;
+        t.start(0, true).unwrap();
+        assert!(t.tick(|| state.borrow().now_ms * 1_000_000).is_err());
+        assert_eq!(t.state(), State::Faulted);
+        assert!(t.cleanup_confirmed());
+        assert_eq!(
+            state.borrow().edges,
+            [(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
+        );
+        assert_eq!(t.stats().delivered, 1);
+        assert!(t.stats().deadline_failed);
     }
 
     #[test]
@@ -330,20 +394,20 @@ mod tests {
         assert!(t.start(0, false).is_err());
         assert!(state.borrow().edges.is_empty());
         t.start(0, true).unwrap();
-        t.tick(100_000_000, || 100).unwrap();
+        t.tick(|| 100_000_000).unwrap();
         assert_eq!(state.borrow().edges, vec![(PhysicalKey(30), Edge::Down)]);
         t.pause(110_000_000, || 110).unwrap();
         assert_eq!(t.frame(), 4851);
-        t.tick(500_000_000, || 500).unwrap();
+        t.tick(|| 500_000_000).unwrap();
         assert_eq!(t.frame(), 4851);
         t.resume(510_000_000).unwrap();
-        t.tick(560_000_000, || 560).unwrap();
+        t.tick(|| 560_000_000).unwrap();
         assert_eq!(
             state.borrow().edges,
             vec![(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
         );
         state.borrow_mut().focus = false;
-        assert!(t.tick(570_000_000, || 570).is_err());
+        assert!(t.tick(|| 570_000_000).is_err());
         assert!(t.cleanup_confirmed());
         assert_eq!(t.state(), State::Faulted);
     }
@@ -351,17 +415,17 @@ mod tests {
     fn pause_freezes_current_frame_without_sending_due_attacks() {
         let (mut t, state) = fixture();
         t.start(0, true).unwrap();
-        t.tick(90_000_000, || 90).unwrap();
+        t.tick(|| 90_000_000).unwrap();
         t.pause(110_000_000, || 110).unwrap();
         assert_eq!(t.frame(), 4851);
         assert!(state.borrow().edges.is_empty());
         assert_eq!(t.stats().processed, 0);
-        t.tick(400_000_000, || 400).unwrap();
+        t.tick(|| 400_000_000).unwrap();
         assert_eq!(t.frame(), 4851);
         t.resume(500_000_000).unwrap();
-        t.tick(500_000_000, || 500).unwrap();
+        t.tick(|| 500_000_000).unwrap();
         assert_eq!(state.borrow().edges, [(PhysicalKey(30), Edge::Down)]);
-        t.tick(540_000_000, || 540).unwrap();
+        t.tick(|| 540_000_000).unwrap();
         assert_eq!(
             state.borrow().edges,
             [(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
@@ -381,7 +445,7 @@ mod tests {
             now += 1_000_000;
             t.resume(now).unwrap();
         }
-        t.tick(now, || now / 1_000_000).unwrap();
+        t.tick(|| now).unwrap();
         assert_eq!(t.frame(), 441);
         assert!(state.borrow().edges.is_empty());
         assert_eq!(t.stats().processed, 0);
@@ -413,7 +477,7 @@ mod tests {
         ]);
         t.start(0, true).unwrap();
         state.borrow_mut().now_ms = 100;
-        t.tick(100_000_000, || state.borrow().now_ms).unwrap();
+        t.tick(|| state.borrow().now_ms * 1_000_000).unwrap();
         {
             let mut mock = state.borrow_mut();
             mock.now_ms = 101;
@@ -425,14 +489,14 @@ mod tests {
         t.seek(121_000_000, 5733).unwrap();
         state.borrow_mut().now_ms = 122;
         t.resume(122_000_000).unwrap();
-        t.tick(122_000_000, || state.borrow().now_ms).unwrap();
+        t.tick(|| state.borrow().now_ms * 1_000_000).unwrap();
         assert_eq!(
             state.borrow().edges.len(),
             2,
             "one millisecond since actual Up must not satisfy the eight millisecond gap"
         );
         state.borrow_mut().now_ms = 129;
-        t.tick(129_000_000, || state.borrow().now_ms).unwrap();
+        t.tick(|| state.borrow().now_ms * 1_000_000).unwrap();
         assert_eq!(state.borrow().edges.len(), 3);
         assert_eq!(
             state.borrow().edges.last(),

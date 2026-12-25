@@ -1,0 +1,68 @@
+name: Pianino continuation source clock checkpoint and take identity
+
+on:
+  push:
+    branches: ['verification/current-retirement-transfer-combined-continuation2-*']
+    paths:
+      - '.github/workflows/pianino-continuation-contracts.yml'
+      - 'rust/**'
+      - '!rust/progress/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-continuation-contracts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  same-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_NET_OFFLINE: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 4
+          persist-credentials: false
+      - name: Reject empty filters and unrelated baseline failures
+        working-directory: rust/baseline/tools
+        shell: bash
+        run: python -B -m unittest test_continuation_contracts -v
+      - name: Verify the exact candidate formatting
+        working-directory: rust
+        shell: bash
+        run: cargo fmt --all --check
+      - name: Run identical tests before and after the production changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e 21cb13ea543411e351dcfab65e0a6be684020e4c^{commit}
+          python -B rust/baseline/tools/continuation_contracts.py \
+            --root "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/continuation-contracts" \
+            --commit "$GITHUB_SHA"
+      - name: Retain actual native logs and complete source identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: continuation-contracts-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/continuation-contracts/

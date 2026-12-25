@@ -14,10 +14,12 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;
 use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
 use pianino_preview::practice::ReviewOutcome;
+pub(crate) use review_binding::ReviewBinding;
 #[cfg(test)]
 pub(crate) use saved_clip::tests::opened as saved_clip_fixture;
 
@@ -104,6 +106,7 @@ pub struct Training {
     pub reviews: reviews::Panel,
     pub review_candidate: Option<ReviewDetail>,
     review_project: Option<[u8; 32]>,
+    review_binding: Option<ReviewBinding>,
     attempt_binding: Option<attempt_plan::Binding>,
     saved_clip: Option<saved_clip::Visit>,
 }
@@ -154,6 +157,7 @@ impl Training {
             reviews: reviews::Panel::default(),
             review_candidate: None,
             review_project: None,
+            review_binding: None,
             attempt_binding: None,
             saved_clip: None,
         })
@@ -165,6 +169,14 @@ impl Training {
                 d.ladder = Default::default();
             }
             self.timing = timing;
+            // Endpoint validation may reject the selected calibration before
+            // the first frame. Once scoring starts, this only stages the next
+            // take; it cannot relabel retained events with a different input.
+            if self.session.applied_timing().is_none()
+                && let Some(binding) = &mut self.review_binding
+            {
+                binding.calibrate(timing);
+            }
         }
     }
     pub fn panel(&self) -> Option<&Desk> {
@@ -200,6 +212,8 @@ impl Training {
             player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
             d.backup = Some(std::mem::replace(&mut self.session, clip));
             d.review_candidate = self.review_candidate.take().map(Box::new);
+            d.review_binding = self.review_binding.take();
+            d.attempt_binding = self.attempt_binding.take();
             d.ladder = Default::default();
         } else {
             self.session.restart(d.speed)?;
@@ -229,6 +243,8 @@ impl Training {
         player.rehearse = d.old_count;
         self.session = d.backup.take().unwrap();
         self.review_candidate = d.review_candidate.take().map(|detail| *detail);
+        let review_binding = d.review_binding.take();
+        let attempt_binding = d.attempt_binding.take();
         self.restored = d.finished;
         d.page = if d.finished {
             Page::Review
@@ -237,7 +253,12 @@ impl Training {
         };
         d.cursor = if d.finished { d.review_cursor } else { 0 };
         d.ladder = Default::default();
-        Ok(self.reset_chart(chart, 0..self.length))
+        let duration = self.reset_chart(chart, 0..self.length);
+        // reset_chart prepares a future attempt, but this Session and its
+        // captured detail still belong to the moved original take.
+        self.review_binding = review_binding;
+        self.attempt_binding = attempt_binding;
+        Ok(duration)
     }
     pub fn apply(&mut self, chart: &mut Chart, player: &mut Player) -> Result<u64, &'static str> {
         if self.is_saved_clip_active() {
@@ -271,6 +292,7 @@ impl Training {
     }
 
     fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {
+        self.review_binding = ReviewBinding::capture(self);
         self.attempt_binding =
             self.review_project
                 .filter(|_| self.source != [0; 32])
@@ -563,44 +585,23 @@ impl Training {
         }
         let bytes = pianino_midi::project_file::encode_layers(project, [None, None], 0, "review")?;
         self.review_project = Some(pianino_midi::project_file::sha256(&bytes));
+        if self.review_binding.is_none() && self.session.applied_timing().is_none() {
+            self.review_binding = ReviewBinding::capture(self);
+        }
         Ok(())
     }
 
     pub fn review_context(&self) -> ReviewContext {
-        let mut input = b"Pianino.AttemptInput.v1\0".to_vec();
-        input.push(match self.layout {
-            keys::Mapping::Studio => 0,
-            keys::Mapping::Virtual => 1,
-        });
-        for key in self.layout.record_keys() {
-            input.push(u8::from(key.is_some()));
-            if let Some((code, modifier, position)) = key {
-                input.extend(code.to_le_bytes());
-                input.extend(modifier.to_le_bytes());
-                input.extend(position.to_le_bytes());
-            }
-        }
-        input.extend(self.timing.0.to_le_bytes());
-        input.extend(self.timing.1.to_le_bytes());
-        input.push(u8::from(self.skill.is_some()));
-        if let Some(skill) = &self.skill {
-            let skill = skill.identity_bytes();
-            input.extend((skill.len() as u32).to_le_bytes());
-            input.extend(skill);
-        }
-        ReviewContext {
-            source_digest: self.source,
-            project_digest: self.review_project.unwrap_or([0; 32]),
-            input_digest: pianino_midi::project_file::sha256(&input),
-        }
+        ReviewBinding::current(self).context()
     }
 
     fn capture_review(&mut self, complete: bool) {
         self.review_candidate = None;
-        if self.review_project.is_none() {
+        let Some(binding) = &self.review_binding else {
             self.reviews.status = "Для разбора недоступна точная версия партии".into();
             return;
-        }
+        };
+        let context = binding.context();
         let outcome = if complete {
             ReviewOutcome::Completed
         } else {
@@ -613,7 +614,7 @@ impl Training {
                     id: now,
                     created_ms: (now / 1_000_000).min(u128::from(u64::MAX)) as u64,
                     title: self.title.clone(),
-                    context: self.review_context(),
+                    context,
                     snapshot,
                 });
                 self.reviews.saved = None;
@@ -927,6 +928,10 @@ impl Training {
         self.reviews.finish();
     }
 }
+
+#[cfg(test)]
+#[path = "training/review_binding_tests.rs"]
+mod review_binding_tests;
 
 #[cfg(test)]
 mod tests {

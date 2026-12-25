@@ -20,6 +20,7 @@ pub struct Identity {
     manifest: Vec<u8>,
     digest: [u8; 32],
     chunks: Vec<Chunk>,
+    source: (usize, u32, Option<u32>),
     drums_allowed: bool,
 }
 
@@ -118,6 +119,7 @@ impl Identity {
             digest: sha256(&manifest),
             manifest,
             chunks,
+            source: (samples, rate, original_rate),
             drums_allowed: rate >= 40_000 && original_rate.is_some_and(|r| r >= 40_000),
         })
     }
@@ -128,6 +130,22 @@ impl Identity {
 
     pub fn segments(&self) -> usize {
         self.chunks.len()
+    }
+
+    /// Check the complete source clock before reading a reusable prefix.
+    /// A matching early PCM context does not prove the selected tail or
+    /// rate, and an empty prefix must retain the same identity guarantees.
+    /// This adds no field to the historical checkpoint wire format.
+    pub fn validate_source(
+        &self,
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+    ) -> Result<(), String> {
+        if self.source != (samples, rate, original_rate) {
+            return Err(BAD.into());
+        }
+        Ok(())
     }
 
     // Validate bounded metadata and compute the exact wire size before
