@@ -763,7 +763,7 @@ mod tests {
         let (bridge, o, r) = fixture(&pad);
         pad.select_all();
         pad.replace("new").unwrap();
-        let mut next = bridge.lock().scene.clone();
+        let mut next = bridge.lock().scene().clone();
         next.nodes[1] = node("source.text", &pad);
         bridge.lock().publish(next);
         let mut fresh = null_mut();
@@ -820,7 +820,7 @@ mod tests {
         );
         assert_eq!(move_by_range(ra, 0, rb, 1), INVALID_ARGUMENT);
         let second = node("source.other", &pad);
-        let mut scene = a.lock().scene.clone();
+        let mut scene = a.lock().scene().clone();
         scene.nodes.push(second.clone());
         a.lock().publish(scene);
         let ticket = a.lock().ticket(&second.id).unwrap();
@@ -834,7 +834,7 @@ mod tests {
             compare(ra, interface(oa, SIMPLE_SLOT), &mut equal),
             INVALID_ARGUMENT
         );
-        let mut scene = a.lock().scene.clone();
+        let mut scene = a.lock().scene().clone();
         scene.context = "replacement".into();
         a.lock().publish(scene);
         assert_eq!(compare(ra, ra, &mut equal), UNAVAILABLE);
@@ -852,7 +852,7 @@ mod tests {
         assert_eq!(attribute(r, 40015, &mut value), OK);
         assert_eq!(value.vt, 11);
         assert_eq!(unsafe { value.data.boolean }, 0);
-        let mut next = bridge.lock().scene.clone();
+        let mut next = bridge.lock().scene().clone();
         next.nodes[1].enabled = false;
         bridge.lock().publish(next);
         assert_eq!(select(r), NOT_ENABLED);

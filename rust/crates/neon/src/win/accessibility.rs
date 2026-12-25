@@ -336,7 +336,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.frame = frame;
             return;
         };
-        let next = &state.scene;
+        let next = state.scene();
         let structural = old.context != next.context
             || old.nodes.len() != next.nodes.len()
             || old.nodes.iter().zip(&next.nodes).any(|(a, b)| {
@@ -736,7 +736,7 @@ pub fn focus_rect() -> Option<Rect> {
         if !n.focused || n.offscreen || !n.enabled {
             return None;
         }
-        let root = state.scene.nodes.first()?;
+        let root = state.scene().nodes.first()?;
         Some(Rect {
             l: (n.bounds.x - root.bounds.x) as i32,
             t: (n.bounds.y - root.bounds.y) as i32,
@@ -818,7 +818,7 @@ pub fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Opt
                     let r = owner.as_ref()?;
                     let state = r.bridge.lock();
                     let list: Vec<_> = state
-                        .scene
+                        .scene()
                         .nodes
                         .iter()
                         .filter(|n| n.focusable && n.tab_stop && n.enabled && !n.offscreen)

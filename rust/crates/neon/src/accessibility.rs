@@ -334,14 +334,33 @@ impl Scene {
     pub fn node(&self, id: &str) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == id)
     }
-    pub fn valid(&self) -> bool {
-        if self.nodes.len() > 12_288
-            || self.context.len() > 32_768
-            || !self
+    fn valid_header(&self) -> bool {
+        self.nodes.len() <= 12_288
+            && self.context.len() <= 32_768
+            && self
                 .nodes
                 .first()
                 .is_some_and(|n| n.id == "pianino.studio" && n.parent.is_empty())
-        {
+    }
+
+    fn valid_fields(n: &Node) -> bool {
+        !n.id.is_empty()
+            && n.id.len() <= 256
+            && !n.name.is_empty()
+            && n.name.len() <= 16_384
+            && n.help.len() <= 32_768
+            && n.identity.len() <= 32_768
+            && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
+                .into_iter()
+                .all(f64::is_finite)
+            && n.bounds.width >= 0.0
+            && n.bounds.height >= 0.0
+            && n.scroll
+                .is_none_or(|s| s.visible > 0 && s.first <= s.total.saturating_sub(s.visible))
+    }
+
+    pub fn valid(&self) -> bool {
+        if !self.valid_header() {
             return false;
         }
         // The set is membership-only; scene order and exact string equality
@@ -350,19 +369,7 @@ impl Scene {
         self.nodes.iter().all(|n| {
             (n.id == "pianino.studio" || ids.contains(n.parent.as_str()))
                 && ids.insert(n.id.as_str())
-                && !n.id.is_empty()
-                && n.id.len() <= 256
-                && !n.name.is_empty()
-                && n.name.len() <= 16_384
-                && n.help.len() <= 32_768
-                && n.identity.len() <= 32_768
-                && [n.bounds.x, n.bounds.y, n.bounds.width, n.bounds.height]
-                    .into_iter()
-                    .all(f64::is_finite)
-                && n.bounds.width >= 0.0
-                && n.bounds.height >= 0.0
-                && n.scroll
-                    .is_none_or(|s| s.visible > 0 && s.first <= s.total.saturating_sub(s.visible))
+                && Self::valid_fields(n)
         })
     }
     pub fn focus(&self) -> Option<&str> {
@@ -390,7 +397,8 @@ const NO_LINK: usize = usize::MAX;
 
 #[derive(Default)]
 pub struct Published {
-    pub scene: Scene,
+    // Only a validated replacement may mutate this authority snapshot.
+    scene: Scene,
     pub live: bool,
     serial: u32,
     entries: BTreeMap<String, Entry>,
@@ -403,19 +411,33 @@ impl Published {
         self.replace_scene(next).is_some()
     }
 
+    #[cfg(any(windows, test))]
+    pub(crate) fn scene(&self) -> &Scene {
+        &self.scene
+    }
+
     /// Own one scene and return the exact previous scene for event comparison.
-    /// Value-only changes reuse the authority map after full validation.
+    /// Value-only changes reuse the already validated topology and authority.
     pub(crate) fn replace_scene(&mut self, next: Scene) -> Option<Scene> {
         self.replace_scene_inner(next, true)
     }
 
     fn replace_scene_inner(&mut self, next: Scene, reuse_index: bool) -> Option<Scene> {
-        if !next.valid() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
+        self.replace_scene_checked(next, reuse_index, true)
+    }
+
+    fn replace_scene_checked(
+        &mut self,
+        next: Scene,
+        reuse_index: bool,
+        reuse_membership: bool,
+    ) -> Option<Scene> {
+        if !next.valid_header() || self.serial.checked_add(next.nodes.len() as u32).is_none() {
             self.close();
             return None;
         }
         let same = self.live && self.scene.context == next.context;
-        if reuse_index
+        let stable = reuse_index
             && same
             && self.scene.nodes.len() == next.nodes.len()
             && self.scene.nodes.iter().zip(&next.nodes).all(|(a, b)| {
@@ -424,8 +446,22 @@ impl Published {
                     && a.identity == b.identity
                     && a.role == b.role
                     && a.provider_mask() == b.provider_mask()
-            })
-        {
+            });
+        // The current scene is private and could only have been published
+        // after validation. Exact ordered IDs and parents imply the same
+        // unique membership and parent precedence; nevertheless recheck
+        // *all* scalar/text/geometry/scroll limits. Structural changes still
+        // take the complete independent HashSet path. No probabilistic hash.
+        let valid = if stable && reuse_membership {
+            next.nodes.iter().all(Scene::valid_fields)
+        } else {
+            next.valid()
+        };
+        if !valid {
+            self.close();
+            return None;
+        }
+        if stable {
             return Some(std::mem::replace(&mut self.scene, next));
         }
         let mut entries = BTreeMap::<String, Entry>::new();
@@ -714,6 +750,104 @@ mod tests {
         candidate.serial = u32::MAX;
         assert!(candidate.replace_scene(first).is_none());
         assert!(candidate.scene.nodes.is_empty() && !candidate.live);
+    }
+
+    #[test]
+    fn stable_membership_reuse_matches_current_full_validation() {
+        let initial = selection_scene();
+        assert!(initial.valid());
+        for kind in 0..15 {
+            let mut next = initial.clone();
+            match kind {
+                0 => next.nodes[2].name = "Новое название".into(),
+                1 => next.nodes[2].help = "Новая подсказка".into(),
+                2 => next.nodes[2].bounds.x = -200.,
+                3 => next.nodes[2].name.clear(),
+                4 => next.nodes[2].name = "x".repeat(16_385),
+                5 => next.nodes[2].help = "x".repeat(32_769),
+                6 => next.nodes[2].bounds.width = f64::NAN,
+                7 => next.nodes[2].bounds.height = -1.,
+                8 => next.nodes[2].bounds.y = f64::INFINITY,
+                9 => {
+                    next.nodes[2].scroll = Some(Scroll {
+                        first: 2,
+                        visible: 0,
+                        total: 10,
+                    });
+                }
+                10 => next.nodes[3].id = next.nodes[2].id.clone(),
+                11 => next.nodes[2].parent = next.nodes[3].id.clone(),
+                12 => next.nodes[2].identity = "new owner".into(),
+                13 => next.context = "x".repeat(32_769),
+                _ => next.nodes[2].enabled = false,
+            }
+            let mut reference = Published::default();
+            let mut candidate = Published::default();
+            assert!(reference.publish(initial.clone()));
+            assert!(candidate.publish(initial.clone()));
+            let held = candidate.ticket("selection.0").unwrap();
+            let expected = next.valid();
+            assert_eq!(
+                reference.replace_scene_checked(next.clone(), true, false),
+                candidate.replace_scene(next)
+            );
+            assert_eq!(candidate.live, expected);
+            assert_eq!(reference.scene(), candidate.scene());
+            assert_eq!(reference.entries, candidate.entries);
+            assert_eq!(reference.links, candidate.links);
+            assert_eq!(reference.serial, candidate.serial);
+            assert_eq!(reference.resolve(&held), candidate.resolve(&held));
+        }
+    }
+
+    #[test]
+    #[ignore = "explicit paired comparison against the current membership validator"]
+    fn measured_stable_membership_reuse() {
+        use std::{hint::black_box, time::Instant};
+        let initial = selection_scene();
+        let mut reference = Published::default();
+        let mut candidate = Published::default();
+        assert!(reference.publish(initial.clone()));
+        assert!(candidate.publish(initial.clone()));
+        for pair in 0..7 {
+            let mut old_ns = 0;
+            let mut new_ns = 0;
+            for round in 0..20 {
+                let mut next = initial.clone();
+                next.nodes[2 + 97 * round].name = format!("Changed {pair}-{round}");
+                let a = next.clone();
+                let b = next;
+                let run_reference = || {
+                    let start = Instant::now();
+                    let old = reference
+                        .replace_scene_checked(black_box(a), true, false)
+                        .unwrap();
+                    old_ns += start.elapsed().as_nanos();
+                    old
+                };
+                let run_candidate = || {
+                    let start = Instant::now();
+                    let old = candidate.replace_scene(black_box(b)).unwrap();
+                    new_ns += start.elapsed().as_nanos();
+                    old
+                };
+                let (old, new) = if (pair + round) % 2 == 0 {
+                    (run_reference(), run_candidate())
+                } else {
+                    let new = run_candidate();
+                    (run_reference(), new)
+                };
+                assert_eq!(old, new);
+                assert_eq!(reference.scene(), candidate.scene());
+                assert_eq!(reference.entries, candidate.entries);
+                assert_eq!(reference.links, candidate.links);
+                assert_eq!(reference.serial, candidate.serial);
+            }
+            eprintln!(
+                "PN_STABLE_MEMBERSHIP_PAIR pair={pair} nodes={} rounds=20 full_ns={old_ns} reused_ns={new_ns} exact=true",
+                initial.nodes.len()
+            );
+        }
     }
 
     fn ordered_validation_reference(scene: &Scene) -> bool {
