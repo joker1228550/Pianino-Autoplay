@@ -243,7 +243,9 @@ impl Segments for Store {
         if index != self.complete {
             return Err(INVALID.into());
         }
-        let data = self.identity.encode_cancellable(index, pcm, tracks, info, stop)?;
+        let data = self
+            .identity
+            .encode_cancellable(index, pcm, tracks, info, stop)?;
         let bytes = self
             .bytes
             .checked_add(data.len() as u64)

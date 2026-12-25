@@ -649,7 +649,8 @@ mod cpu_tests {
         let bytes = legacy_bytes(&id, pcm, &tracks, &info);
         let stop = AtomicBool::new(false);
         assert_eq!(
-            id.encode_cancellable(0, pcm, &tracks, &info, &stop).unwrap(),
+            id.encode_cancellable(0, pcm, &tracks, &info, &stop)
+                .unwrap(),
             bytes
         );
         let (rows, restored) = id.decode_cancellable(0, pcm, &bytes, &stop).unwrap();
@@ -695,7 +696,10 @@ mod cpu_tests {
             assert_eq!(at, boundary);
         }
         stop.store(true, std::sync::atomic::Ordering::Release);
-        assert!(id.encode_cancellable(0, pcm, &tracks, &info, &stop).is_err());
+        assert!(
+            id.encode_cancellable(0, pcm, &tracks, &info, &stop)
+                .is_err()
+        );
         assert!(id.decode_cancellable(0, pcm, &bytes, &stop).is_err());
     }
 
