@@ -627,9 +627,10 @@ class LifecycleControls(unittest.TestCase):
             output = Path(name)
             (output / "capture").mkdir()
             for name in ("sdk-abi.json", "worker.stdout.log", "worker.stderr.log", "owned-lifecycle.jsonl",
-                         "owned-manifest.json", "image-symbols.json", "owned-result.json", "supervisor.json"):
+                         "owned-manifest.json", "image-symbols.json", "owned-result.json", "supervisor.json",
+                         "image-observations.jsonl"):
                 (output / name).write_bytes(b"{}\n")
-            self.assertEqual(receipt.artifact_scope(output)["files"], 8)
+            self.assertEqual(receipt.artifact_scope(output)["files"], 9)
             for name, contents in (("module.dll", b"content"), ("symbols.pdb", b"content"),
                                    ("renamed.raw", b"MZbinary"), ("renamed.json", b"Microsoft C/C++ MSF 7.00\r\n")):
                 path = output / "capture" / name
@@ -685,6 +686,347 @@ class LifecycleControls(unittest.TestCase):
             path.write_bytes(path.read_bytes().replace(b'{"details":', b'{"ordinal":999,"details":', 1))
             manifest["capture_refs"]["lifecycle"] = receipt.file_record(path)
             with self.assertRaises(ValueError): receipt.lifecycle(output, manifest, supervisor, expected)
+
+
+def run_observation_pool_fixture(mode="normal"):
+    """Execute the real collector/journal with two synthetic, owned file APIs."""
+    first_raw, first = imagebase_fixture(); first["path"] = PATH
+    if mode == "all-held": first_raw, first = disk_fixture()
+    second_raw, second = disk_fixture()
+    second.update(base=BASE + SIZE * 2, path="C:\\Windows\\System32\\second.dll")
+    modules, raw_files = [first, second], [first_raw, second_raw]
+    clock = [0.0]
+    class Api:
+        windows = "C:\\Windows"
+        application_path = TARGET_PATH
+        application_sha256 = d.EXE_SHA
+        def __init__(self):
+            self.opened = []; self.closed = []; self.reads = []; self.memory_reads = []
+            self.rewinds = [0, 0]; self.last_map = False
+            self.memory = bytearray(SIZE)
+            self.memory[:0x400], self.memory[0x1000:0x2000] = first_raw[:0x400], first_raw[0x400:0x1400]
+            struct.pack_into("<Q", self.memory, 0xb0, BASE)
+            self.snapshots = [Files(raw).snapshot(77) for raw in raw_files]
+            self.snapshots[1].update(file_id="02" * 16, final_path_nt=NT_PATH.replace("system.dll", "second.dll"))
+        def open(self, path):
+            self.opened.append(path)
+            return 77 + next(i for i, module in enumerate(modules) if module["path"] == path)
+        def close(self, handle): self.closed.append(handle)
+        def mapped(self, base):
+            index = next(i for i, module in enumerate(modules) if module["base"] == base)
+            if index == 1 and self.rewinds[1] >= 2: self.last_map = True
+            return self.snapshots[index]["final_path_nt"]
+        def snapshot(self, handle):
+            result = copy.deepcopy(self.snapshots[handle - 77])
+            if mode == "file-state" and handle == 77 and self.rewinds[0] >= 2:
+                result["change_time"] += 1
+            return result
+        def rewind(self, handle):
+            self.rewinds[handle - 77] += 1
+            if handle == 77 and self.rewinds[0] == 1:
+                if mode == "time": clock[0] = 31.0
+                if mode == "file-content": raw_files[0][0x900] ^= 1
+        def read(self, handle, offset, count):
+            self.reads.append((handle, offset, count))
+            data = bytes(raw_files[handle - 77][offset:offset + count])
+            if mode == "short-fresh-disk" and handle == 77 and self.rewinds[0] >= 1 and not self.memory_reads:
+                return data[:-1]
+            return data
+        def read_metadata(self, base, size, rva, count):
+            self.memory_reads.append((base + rva, count))
+            if mode == "second-mapped-read" and len(self.memory_reads) == 6: return b""
+            return bytes(self.memory[rva:rva + count])
+        def read_imagebase(self, base, rva):
+            self.memory_reads.append((base + rva, 8))
+            return bytes(self.memory[rva:rva + 8])
+    api = Api()
+    def verify():
+        if mode == "ownership" and api.rewinds[0] >= 1: raise ValueError("synthetic owned PID lost")
+        if mode == "terminal-guard" and api.last_map: raise ValueError("synthetic final paused guard failed")
+    requests = [{"id": d.request_id(module), "base": module["base"], "size": SIZE,
+        "pdb": {k: module["codeview"][k] for k in ("guid", "age", "pdb_name")}, "pcs": [module["base"] + 0x2000]}
+        for module in modules]
+    expected = dict(pid=30, capture_nonce="c" * 32, exe_sha256=d.EXE_SHA,
+        owned_target_image={"path": TARGET_PATH, "sha256": d.EXE_SHA}, modules=modules, requests=requests,
+        references=[{"request_id": request["id"], "pc": request["pcs"][0]} for request in requests],
+        terminal_frame=dict(ordinal=12, phase="detach", file="12-detach.raw", bytes=374, sha256="1" * 64),
+        terminal_sidecar=dict(bytes=4096, sha256="2" * 64))
+    budget = d.Budget(lambda: clock[0])
+    if mode == "byte-budget": budget.bytes = d.MAX_HASH_BYTES - 1
+    if mode == "file-budget": budget.file_bytes = d.MAX_TOTAL_FILE_BYTES - len(first_raw) + 1
+    tick, flushes, order = [1000], [0], []
+    original_emit = capture.ObservationJournal.emit
+    def instant(): tick[0] += 1; return tick[0]
+    def emit(journal, event, fields):
+        order.append((event, fields.get("index"), tuple(api.closed)))
+        return original_emit(journal, event, fields)
+    def flush(_):
+        flushes[0] += 1
+        if mode == "sink" and flushes[0] == 2: raise OSError("synthetic journal flush failed")
+    with tempfile.TemporaryDirectory() as name:
+        output = Path(name)
+        pool = capture.Pool(output, 10)
+        pool.pid = 30; pool.client_exited = True
+        pool.proof_context = dict(proof_commit="4" * 40, product_commit=capture.PRODUCT, run_id=50001, run_attempt=1)
+        pool.source = {"schema": "synthetic-source", "files": []}
+        with patch.object(capture, "NativeFiles", return_value=api), patch.object(capture, "plan", return_value=expected), \
+             patch.object(capture, "Budget", return_value=budget), patch.object(capture.time, "monotonic_ns", side_effect=instant), \
+             patch.object(capture.os, "getpid", return_value=20), patch.object(capture.os, "fsync", side_effect=flush), \
+             patch.object(capture.ObservationJournal, "emit", emit):
+            pool.mark("resources_completed_ns", {"cycle_count": 50, "synthetic": True})
+            pool.collect(SimpleNamespace(output=output, owned=object(), verify_paused=verify))
+            pool.mark("qd_completed_ns", {"debugger_exit": 0, "detached": True})
+            pool.mark("target_exit_ns", {"target_exit_code": 0, "normal_detach": True})
+            failure = None
+            try: pool.close()
+            except ValueError as error: failure = str(error)
+        rows = [json.loads(line) for line in (output / "image-observations.jsonl").read_bytes().splitlines()]
+        context = dict(header=rows[0]["context"], terminal_identity_ns=pool.terminal_identity_ns,
+            qd_completed_ns=pool.qd_completed_ns, target_exit_ns=pool.target_exit_ns,
+            held_records_sha256=receipt.digest(receipt.canonical([held.record for held in pool.held])))
+        return dict(rows=rows, plan=expected, context=context, opened=api.opened, closed=api.closed,
+            memory_reads=api.memory_reads, file_reads=api.reads, order=order, errors=pool.errors,
+            close_failure=failure, held_count=len(pool.held))
+
+
+class ObservationPoolControls(unittest.TestCase):
+    def test_classified_refusal_is_durable_before_close_and_later_image_is_held(self):
+        from observation_receipt import validate_journal
+        value = run_observation_pool_fixture()
+        self.assertEqual(value["opened"], [PATH, "C:\\Windows\\System32\\second.dll"])
+        self.assertEqual(value["closed"], [77, 78])
+        self.assertIsNone(value["close_failure"])
+        attempts = [row for row in value["rows"] if row["event"] == "attempt"]
+        self.assertEqual([row["status"] for row in attempts], ["refused", "held"])
+        self.assertIs(attempts[0]["comparison"]["imagebase"]["comparison_matches_mapped"], True)
+        self.assertIsNone(attempts[0]["held_record"])
+        self.assertIn(("attempt", 0, ()), value["order"])
+        self.assertIn(("release", 0, (77,)), value["order"])
+        self.assertEqual(value["errors"], ["ValueError: disk and mapped metadata differ"])
+        result = validate_journal(value["rows"], value["plan"], value["context"])
+        self.assertEqual((result["held"], result["refused"], result["remaining"]), (1, 1, 0))
+        self.assertIs(result["full_T34_accepted"], False)
+
+    def test_fatal_guards_preserve_original_refusal_and_stop_all_later_images(self):
+        from observation_receipt import validate_journal
+        for mode in ("short-fresh-disk", "second-mapped-read", "ownership", "time", "file-state",
+                     "file-content", "byte-budget", "file-budget"):
+            with self.subTest(mode=mode):
+                value = run_observation_pool_fixture(mode)
+                self.assertEqual(value["opened"], [PATH])
+                self.assertEqual(value["closed"], [77])
+                self.assertIsNone(value["close_failure"])
+                result = validate_journal(value["rows"], value["plan"], value["context"])
+                self.assertEqual((result["aborted"], result["remaining"]), (1, 1))
+                self.assertEqual(value["held_count"], 0)
+
+    def test_terminal_guard_error_has_no_invented_extra_image_attempt(self):
+        from observation_receipt import validate_journal
+        value = run_observation_pool_fixture("terminal-guard")
+        attempts = [row for row in value["rows"] if row["event"] == "attempt"]
+        self.assertEqual([row["status"] for row in attempts], ["refused", "held"])
+        result = validate_journal(value["rows"], value["plan"], value["context"])
+        self.assertEqual(result["attempted"], 2)
+        self.assertIs(result["full_T34_accepted"], False)
+
+    def test_journal_sink_failure_closes_open_handle_and_never_reads_tail(self):
+        from observation_receipt import validate_journal
+        value = run_observation_pool_fixture("sink")
+        self.assertEqual(value["opened"], [PATH])
+        self.assertEqual(value["closed"], [77])
+        self.assertIsNotNone(value["close_failure"])
+        with self.assertRaises(ValueError): validate_journal(value["rows"], value["plan"], value["context"])
+
+
+def observation_envelope_fixture(output, mode="normal"):
+    value = run_observation_pool_fixture(mode)
+    debug = output / "capture/reuse/diagnostic-export/debugger"
+    debug.mkdir(parents=True)
+    arm = {"checkpoints": [{"phase": "after_final_exit", "before": {}, "after": {}}]}
+    write_json(debug.parent / "htrace-arm.json", arm)
+    (debug.parent / "cycle-progress.jsonl").write_bytes(b'{"synthetic":"original-cycles"}\n')
+    write_json(output / "capture/result.json", {"synthetic": "original-capture"})
+    write_json(output / "sdk-abi.json", {"synthetic": "abi"})
+    (output / "worker.stdout.log").write_bytes(b"synthetic worker output\n")
+    (output / "worker.stderr.log").write_bytes(b"")
+    header = value["rows"][0]["context"]
+    source = {"schema": "synthetic-source", "commit": header["proof_commit"], "files": []}
+    header["source_sha256"] = receipt.digest(receipt.canonical(source))
+    names = ("resources_completed_ns", "terminal_identity_ns", "qd_completed_ns", "target_exit_ns")
+    times = {names[0]: header[names[0]], **{key: value["context"][key] for key in names[1:]}}
+    resource = {"cycle_count": 50, "checkpoints_sha256": receipt.digest(receipt.canonical(arm["checkpoints"])),
+        "cycles_sha256": receipt.file_record(debug.parent / "cycle-progress.jsonl")["sha256"],
+        "last_phase": "after_final_exit", "client_exited": True}
+    details = [resource, {"available": not value["errors"], "terminal_frame": value["plan"]["terminal_frame"],
+        "terminal_sidecar": value["plan"]["terminal_sidecar"], "held_records_sha256": value["context"]["held_records_sha256"]},
+        {"debugger_exit": 0, "detached": True}, {"target_exit_code": 0, "normal_detach": True}]
+    phases = [{"ordinal": index, "event": name, "monotonic_ns": times[name], "worker_pid": header["worker_pid"],
+        "supervisor_pid": header["supervisor_pid"], "target_pid": header["pid"], "details": detail}
+        for index, (name, detail) in enumerate(zip(names, details), 1)]
+    header["resource_anchor_sha256"] = receipt.digest(receipt.canonical(phases[0]))
+    journal = output / "image-observations.jsonl"
+    journal.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in value["rows"]))
+    (output / "owned-lifecycle.jsonl").write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in phases))
+    overall = {"schema": "pianino.t34-owned-image.capture.v1", "status": "unavailable",
+        "source": source, **{key: header[key] for key in ("proof_commit", "product_commit", "run_id", "run_attempt")},
+        "held_handles_closed": True, "cache_deleted": True, "root_cause_proven": False, "full_T34_accepted": False,
+        "full_mapped_image_byte_match": False, "allocation_time_module_generation_proven": False,
+        "zero_instrumentation_influence_claimed": False, "image_files_saved": False, "pdb_files_saved": False,
+        "disk_errors": value["errors"], "disk_images_observed": value["held_count"],
+        "original_module_readback_status": "complete", "observations": receipt.file_record(journal),
+        "error": "ValueError: held image metadata unavailable"}
+    supervisor = {"schema": "pianino.t34-owned-image.supervisor.v1", **{key: overall[key] for key in
+        ("proof_commit", "product_commit", "run_id", "run_attempt", "source")},
+        **{key: header[key] for key in ("worker_pid", "supervisor_pid")}, "status": "unavailable", "reason": None,
+        "exit_code": 2, "assigned_before_start": True, "kill_on_close": True, "job_closed": True,
+        "cache_deleted": True, "job_membership_observed": True, "job_limit_flags_observed": 8192,
+        "zero_instrumentation_influence_claimed": False, "capture_seconds_limit": 720, "resolve_seconds_limit": 300,
+        "job_assigned_ns": 100, "bootstrap_sent_ns": 100, "elapsed_ms": 1}
+    if not value["errors"]:
+        release = next(row for row in value["rows"] if row["event"] == "release")
+        phases.append({"ordinal": 5, "event": "resolver_begin_ns", "monotonic_ns": release["monotonic_ns"],
+            "worker_pid": header["worker_pid"], "supervisor_pid": header["supervisor_pid"], "target_pid": header["pid"],
+            "details": {"held_count": value["held_count"],
+                        "requests_sha256": receipt.digest(receipt.canonical(value["plan"]["requests"]))}})
+        (output / "owned-lifecycle.jsonl").write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in phases))
+        write_json(output / "owned-manifest.json", {"synthetic": "manifest only; symbol admission is not tested"})
+        write_json(output / "image-symbols.json", {"synthetic": "symbol outcome not validated by this fixture"})
+        overall.update(status="complete", lookup=receipt.file_record(output / "image-symbols.json"), lookup_status="partial")
+        overall.pop("error")
+        supervisor.update(status="complete", exit_code=0)
+    write_json(output / "owned-result.json", overall)
+    write_json(output / "supervisor.json", supervisor)
+    return dict(value=value, source=source, overall=overall, supervisor=supervisor, phases=phases,
+                capture={"status": "complete", "synthetic_resource_screen": {"accepted": False}})
+
+
+class ObservationEnvelopeControls(unittest.TestCase):
+    @staticmethod
+    def verify(output, value):
+        with patch.object(receipt, "source_guard", return_value=value["source"]), \
+             patch.object(receipt.module_receipt, "verify", return_value=value["capture"]), \
+             patch.object(receipt, "plan", return_value=value["value"]["plan"]):
+            return receipt.verify_observations(output, output / "retained", output / "repo", value["source"]["commit"])
+
+    def test_actual_collector_journal_retains_native_refusal_without_full_admission(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output)
+            result = self.verify(output, value)
+            self.assertEqual((result["status"], result["native_status"], result["worker_exit_code"]),
+                             ("verified-observations", "unavailable", 2))
+            self.assertEqual((result["observations"]["held"], result["observations"]["refused"]), (1, 1))
+            self.assertIs(result["capture"]["synthetic_resource_screen"]["accepted"], False)
+            self.assertIs(result["native_symbol_result_proven"], False)
+            self.assertEqual(result["disk_errors"], ["ValueError: disk and mapped metadata differ"])
+            self.assertEqual(result["observation_journal"], receipt.file_record(output / "image-observations.jsonl"))
+            with self.assertRaisesRegex(ValueError, "top-level scope"):
+                receipt.artifact_scope(output)
+
+    def test_partial_fatal_and_collection_level_fatal_are_preserved_as_unavailable(self):
+        for mode in ("short-fresh-disk", "second-mapped-read", "terminal-guard"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as name:
+                output = Path(name); value = observation_envelope_fixture(output, mode)
+                result = self.verify(output, value)
+                self.assertEqual(result["worker_exit_code"], 2)
+                self.assertIsNotNone(result["observations"]["fatal_error"])
+                self.assertIs(result["full_T34_accepted"], False)
+
+    def test_held_releases_and_manifest_require_the_actual_resolver_anchor(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output, "all-held")
+            result = self.verify(output, value)
+            self.assertEqual(result["observations"]["held"], 2)
+            self.assertIs(result["native_symbol_result_proven"], False)
+            lifecycle = output / "owned-lifecycle.jsonl"
+            lifecycle.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in value["phases"][:4]))
+            overall, supervisor = copy.deepcopy(value["overall"]), copy.deepcopy(value["supervisor"])
+            overall.update(status="failed", error="ValueError: synthetic resolver precondition failure")
+            for key in ("lookup", "lookup_status"): overall.pop(key)
+            supervisor.update(status="unavailable", exit_code=1)
+            (output / "image-symbols.json").unlink()
+            write_json(output / "owned-result.json", overall); write_json(output / "supervisor.json", supervisor)
+            with self.assertRaisesRegex(ValueError, "manifest before resolver"):
+                self.verify(output, value)
+            lifecycle.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in value["phases"]))
+            rows = copy.deepcopy(value["value"]["rows"])
+            first_release = next(row for row in rows if row["event"] == "release")
+            first_release["monotonic_ns"] = value["value"]["context"]["target_exit_ns"]
+            journal = output / "image-observations.jsonl"
+            journal.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in rows))
+            overall["observations"] = receipt.file_record(journal); write_json(output / "owned-result.json", overall)
+            with self.assertRaisesRegex(ValueError, "released before resolver"):
+                self.verify(output, value)
+
+    def test_reported_errors_counts_context_cleanup_and_native_status_cannot_drift(self):
+        mutations = [lambda o, s: o.update(disk_errors=["ValueError: different failure"]),
+            lambda o, s: o.update(disk_images_observed=2), lambda o, s: o.update(disk_images_observed=True),
+            lambda o, s: o.update(status="complete"), lambda o, s: o.update(error="replacement error"),
+            lambda o, s: o.update(held_handles_closed=False), lambda o, s: o.update(full_T34_accepted=True),
+            lambda o, s: o.update(original_module_readback_status="unavailable"),
+            lambda o, s: s.update(worker_pid=30), lambda o, s: s.update(run_id=True),
+            lambda o, s: s.update(exit_code=0), lambda o, s: s.update(job_closed=False),
+            lambda o, s: s.update(job_limit_flags_observed=0), lambda o, s: s.update(reason="time-bound")]
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output)
+            for mutate in mutations:
+                overall, supervisor = copy.deepcopy(value["overall"]), copy.deepcopy(value["supervisor"])
+                mutate(overall, supervisor)
+                write_json(output / "owned-result.json", overall); write_json(output / "supervisor.json", supervisor)
+                with self.assertRaises(ValueError): self.verify(output, value)
+
+    def test_raw_resource_pid_order_and_forbidden_resolver_anchors_are_bound(self):
+        mutations = [lambda rows: rows[0]["details"].update(cycle_count=49),
+            lambda rows: rows[0]["details"].update(checkpoints_sha256="0" * 64),
+            lambda rows: rows[1]["details"].update(available=True),
+            lambda rows: rows[1]["details"].update(held_records_sha256="0" * 64),
+            lambda rows: rows[2].update(target_pid=999), lambda rows: rows[2]["details"].update(detached=False),
+            lambda rows: rows.reverse(), lambda rows: rows.pop(2),
+            lambda rows: rows.append(dict(ordinal=5, event="resolver_begin_ns", monotonic_ns=9999,
+                worker_pid=20, supervisor_pid=10, target_pid=30, details={}))]
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output)
+            path = output / "owned-lifecycle.jsonl"
+            for mutate in mutations:
+                rows = copy.deepcopy(value["phases"]); mutate(rows)
+                path.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in rows))
+                with self.assertRaises(ValueError): self.verify(output, value)
+
+    def test_journal_raw_digest_duplicates_truncation_and_context_substitution_refused(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output)
+            path = output / "image-observations.jsonl"; original = path.read_bytes()
+            changed_context = copy.deepcopy(value["value"]["rows"])
+            changed_context[0]["context"]["source_sha256"] = "f" * 64
+            cases = [(original.replace(b'"ordinal":1,', b'"ordinal":1,"ordinal":1,', 1), True),
+                     (original[:-1], True), (original + b" ", False),
+                     (b"".join(receipt.canonical(row) + b"\n" for row in changed_context), True)]
+            for raw, refresh_hash in cases:
+                path.write_bytes(raw)
+                overall = copy.deepcopy(value["overall"])
+                if refresh_hash: overall["observations"] = receipt.file_record(path)
+                write_json(output / "owned-result.json", overall)
+                with self.assertRaises(ValueError): self.verify(output, value)
+
+    def test_refusal_cannot_hide_a_manifest_symbol_output_or_extra_payload(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); value = observation_envelope_fixture(output)
+            for filename in ("owned-manifest.json", "image-symbols.json", "unbound-report.json"):
+                path = output / filename; path.write_bytes(b"{}\n")
+                with self.assertRaises(ValueError): self.verify(output, value)
+                path.unlink()
+            value["capture"]["status"] = "unavailable"
+            with self.assertRaisesRegex(ValueError, "original mapped-module"):
+                self.verify(output, value)
+
+    def test_cli_failure_creates_no_empty_or_unverified_receipt(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); path = output / "receipt.json"
+            result = subprocess.run([sys.executable, "-B", str(Path(receipt.__file__)), str(output), str(output),
+                str(output), "a" * 40, "--observations-only", "--receipt", str(path)],
+                capture_output=True, timeout=30, check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(path.exists())
+            self.assertEqual(result.stdout, b"")
 
 
 class ProductSourceControls(unittest.TestCase):

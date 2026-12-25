@@ -25,6 +25,30 @@ MAX_SECONDS = 30
 SCHEMA = "pianino.t34-owned-image.file.v1"
 IMAGEBASE_SCHEMA = "pianino.t34-owned-image.imagebase.v1"
 METADATA_KEYS = ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")
+OBSERVATION_LIMITS = dict(images=MAX_FILES, file_bytes=MAX_FILE_BYTES, total_file_bytes=MAX_TOTAL_FILE_BYTES,
+    file_read_bytes=MAX_HASH_BYTES, operation_seconds=MAX_SECONDS, metadata_read_bytes=4 << 20,
+    metadata_read_calls=4096, diff_spans=32, diff_bytes=256, journal_bytes=2 << 20)
+
+
+def error_record(error):
+    return {"type": type(error).__name__, "message": str(error)[:512]}
+
+
+class CorrespondenceRefusal(ValueError):
+    """The sole local refusal that may continue to the next selected image."""
+
+
+class MetadataBudget:
+    def __init__(self):
+        self.calls = self.bytes = 0
+
+    def guard(self, count):
+        integer(count, 1, 4096, "observation metadata read bound")
+        require(self.calls < OBSERVATION_LIMITS["metadata_read_calls"]
+                and self.bytes + count <= OBSERVATION_LIMITS["metadata_read_bytes"],
+                "observation global metadata budget exceeded")
+        self.calls += 1
+        self.bytes += count
 
 
 def request_id(module):
@@ -173,14 +197,14 @@ class FilePe:
                     require(entry[7] == self.offset(entry[6], entry[5]), "CodeView file pointer/RVA differ")
         return value
 
-    def imagebase_comparison(self, base):
+    def imagebase_comparison(self, base, *, sampled_read=None):
         """Compare one validated PE32+ field; never modify the held file."""
         integer(base, 1, (1 << 63) - 1, "comparison image base")
         require(0 < self.preferred_base < 1 << 63 and self.preferred_base % 65536 == 0
                 and self.preferred_base != base, "preferred and observed image bases must differ")
         changed = []
         def read(rva, count):
-            raw = self.rva(rva, count)
+            raw = self.rva(rva, count) if sampled_read is None else sampled_read(rva, count)
             start, end = self.imagebase_rva, self.imagebase_rva + 8
             if rva < end and start < rva + count:
                 require(rva <= start and end <= rva + count and not changed,
@@ -232,6 +256,7 @@ class Budget:
     def __init__(self, monotonic=time.monotonic):
         self.monotonic = monotonic
         self.bytes = 0
+        self.file_bytes = 0
         self.reset()
 
     def reset(self):
@@ -241,6 +266,11 @@ class Budget:
         require(0 <= self.monotonic() - self.start <= MAX_SECONDS, "image file operation time bound")
         self.bytes += count
         require(self.bytes <= MAX_HASH_BYTES, "image file total read bound")
+
+    def file(self, size):
+        integer(size, 64, MAX_FILE_BYTES, "image file size bound")
+        require(self.file_bytes + size <= MAX_TOTAL_FILE_BYTES, "selected image total file size bound")
+        self.file_bytes += size
 
 
 def hash_file(api, handle, size, budget):
@@ -256,6 +286,110 @@ def hash_file(api, handle, size, budget):
     return value.hexdigest()
 
 
+def observe_difference(pe, module, api, verify, budget, metadata_budget, value, disk_metadata):
+    """Observe bounded metadata differences. This never grants admission."""
+    start_calls, start_bytes = metadata_budget.calls, metadata_budget.bytes
+    value.update(status="incomplete", reason="comparison-aborted", disk_fragments=[], mapped_fragments=[],
+        fresh_mapped_metadata=None, pairs=[], diff_bytes=0, diff_spans=0, diff_exhaustive=False,
+        mapped_read_passes=0, imagebase=None, metadata_read_calls=0, metadata_read_bytes=0)
+    disk_raw, mapped_raw, second_raw = [], [], []
+    def read(rva, count, *, disk, raw_rows, public_rows):
+        verify(); budget.guard(); metadata_budget.guard(count)
+        if disk:
+            raw = pe.rva(rva, count)
+        else:
+            budget.guard(count)
+            raw = api.read_metadata(module["base"], module["size"], rva, count)
+        verify(); budget.guard()
+        require(type(raw) is bytes and len(raw) == count, "short observation metadata read")
+        raw_rows.append((rva, raw))
+        if public_rows is not None:
+            public_rows.append({"rva": rva, "bytes": count, "sha256": hashlib.sha256(raw).hexdigest()})
+        return raw
+    try:
+        fresh_disk = parse_mapped(lambda r, n: read(r, n, disk=True, raw_rows=disk_raw,
+            public_rows=value["disk_fragments"]), pe.image_size)
+        require(same(fresh_disk, disk_metadata), "disk metadata changed during refusal observation")
+        fresh = parse_mapped(lambda r, n: read(r, n, disk=False, raw_rows=mapped_raw,
+            public_rows=value["mapped_fragments"]), module["size"])
+        value.update(fresh_mapped_metadata=fresh, mapped_read_passes=1)
+        second = parse_mapped(lambda r, n: read(r, n, disk=False, raw_rows=second_raw,
+            public_rows=None), module["size"])
+        value["mapped_read_passes"] = 2
+        require(same(fresh, second) and mapped_raw == second_raw,
+                "mapped samples changed during refusal observation")
+        require(same(fresh, {key: module[key] for key in METADATA_KEYS}),
+                "fresh paused mapped metadata differs from terminal checkpoint")
+        disk_keys = [(rva, len(raw)) for rva, raw in disk_raw]
+        mapped_keys = [(rva, len(raw)) for rva, raw in mapped_raw]
+        require(len(set(disk_keys)) == len(disk_keys) and len(set(mapped_keys)) == len(mapped_keys),
+                "ambiguous repeated metadata fragment")
+        mapped_by_key = {key: raw for key, (_, raw) in zip(mapped_keys, mapped_raw)}
+        saved_bytes = saved_spans = 0
+        for key, (_, left) in zip(disk_keys, disk_raw):
+            if key not in mapped_by_key:
+                continue
+            right = mapped_by_key[key]
+            pair = {"rva": key[0], "bytes": key[1], "disk_sha256": hashlib.sha256(left).hexdigest(),
+                    "mapped_sha256": hashlib.sha256(right).hexdigest(), "differing_bytes": 0, "spans": []}
+            position = 0
+            while position < len(left):
+                if left[position] == right[position]:
+                    position += 1
+                    continue
+                begin = position
+                while position < len(left) and left[position] != right[position]:
+                    position += 1
+                count = position - begin
+                pair["differing_bytes"] += count
+                value["diff_bytes"] += count
+                value["diff_spans"] += 1
+                take = min(count, OBSERVATION_LIMITS["diff_bytes"] - saved_bytes)
+                if take and saved_spans < OBSERVATION_LIMITS["diff_spans"]:
+                    pair["spans"].append({"offset": begin, "bytes": take,
+                        "disk_hex": left[begin:begin + take].hex(), "mapped_hex": right[begin:begin + take].hex()})
+                    saved_bytes += take; saved_spans += 1
+            value["pairs"].append(pair)
+        if value["diff_bytes"] > OBSERVATION_LIMITS["diff_bytes"] or value["diff_spans"] > OBSERVATION_LIMITS["diff_spans"]:
+            value.update(status="bounded-refusal", reason="diff-bounds-exceeded")
+            raise ValueError("observation differing metadata span budget exceeded")
+        mapped_field = mapped_raw[1][0] + 48
+        direct = []
+        for _ in range(2):
+            verify(); metadata_budget.guard(8); budget.guard(8)
+            raw = api.read_imagebase(module["base"], mapped_field)
+            verify(); budget.guard()
+            require(type(raw) is bytes and len(raw) == 8, "short observation ImageBase read")
+            direct.append(raw)
+        values = [struct.unpack("<Q", raw)[0] for raw in direct]
+        field = dict(disk_field_rva=pe.imagebase_rva, mapped_field_rva=mapped_field, field_bytes=8,
+            disk_preferred_base=pe.preferred_base, disk_bytes_le=pe.imagebase_bytes.hex(),
+            mapped_address=module["base"] + mapped_field, mapped_bytes_le=[raw.hex() for raw in direct],
+            mapped_values=values, equal_values=values[0] == values[1],
+            equals_module_base=all(item == module["base"] for item in values),
+            same_field_rva=pe.imagebase_rva == mapped_field, comparison_metadata=None,
+            comparison_matches_mapped=None, comparison_error=None)
+        value["imagebase"] = field
+        require(direct[0] == direct[1] == mapped_raw[2][1][24:32],
+                "direct ImageBase changed after paused metadata samples")
+        try:
+            require(field["same_field_rva"], "ImageBase field RVA differs")
+            if values[0] == pe.preferred_base:
+                compared = fresh_disk
+            else:
+                cached = {key: raw for key, (_, raw) in zip(disk_keys, disk_raw)}
+                compared = pe.imagebase_comparison(values[0], sampled_read=lambda r, n: cached[(r, n)])
+            field.update(comparison_metadata=compared, comparison_matches_mapped=same(compared, fresh))
+        except ValueError as error:
+            field["comparison_error"] = error_record(error)
+        layout_equal = disk_keys == mapped_keys
+        value.update(status="complete" if layout_equal else "incomplete",
+                     reason=None if layout_equal else "fragment-layout-differs", diff_exhaustive=layout_equal)
+    finally:
+        value["metadata_read_calls"] = metadata_budget.calls - start_calls
+        value["metadata_read_bytes"] = metadata_budget.bytes - start_bytes
+
+
 @dataclass
 class HeldImage:
     handle: int
@@ -264,6 +398,7 @@ class HeldImage:
     api: object
     budget: Budget
     closed: bool = False
+    observe: object = None
 
     def recheck(self):
         require(not self.closed, "held image already closed")
@@ -277,58 +412,112 @@ class HeldImage:
 
     def close(self):
         if not self.closed:
-            self.api.close(self.handle)
-            self.closed = True
+            try:
+                self.api.close(self.handle)
+                self.closed = True
+            except BaseException as error:
+                if self.observe is not None:
+                    self.observe("release", dict(success=False, error=error_record(error), phase="held-cleanup"))
+                raise
+            if self.observe is not None:
+                self.observe("release", dict(success=True, error=None, phase="held-cleanup"))
 
 
-def hold_image(api, module, verify, budget):
+def hold_image(api, module, verify, budget, *, observe=None, metadata_budget=None):
     """verify is the fresh owned paused guard; hFile never changes owner."""
-    verify()
-    path = local_path(module["path"])
-    owned = target_image({"path": api.application_path, "sha256": api.application_sha256})
-    role = "pinned-target-exe" if path.casefold() == owned["path"].casefold() else "system-dll"
-    if role == "system-dll":
-        system_path(path, api.windows)
-    require(module["status"] == "observed" and module["codeview"]["status"] == "rsds",
-            "mapped native RSDS unavailable")
-    mapped_path = api.mapped(module["base"])
-    handle = api.open(path)
+    handle = None
+    emitted = False
+    refusal = None
+    attempt = dict(status="aborted", stage="path", error=None, probe_error=None, handle_open=False,
+        file_before=None, file_after=None, file_sha256=None, file_sha256_after=None, disk_metadata=None,
+        mapped_metadata={key: module[key] for key in METADATA_KEYS}, held_record=None, comparison=None)
+    def release():
+        nonlocal handle
+        current, handle = handle, None
+        if current is not None:
+            try:
+                api.close(current)
+            except BaseException as error:
+                if observe is not None:
+                    observe("release", dict(success=False, error=error_record(error), phase="refusal-cleanup"))
+                raise
+            if observe is not None:
+                observe("release", dict(success=True, error=None, phase="refusal-cleanup"))
     try:
+        budget.guard()
+        verify()
+        path = local_path(module["path"])
+        owned = target_image({"path": api.application_path, "sha256": api.application_sha256})
+        role = "pinned-target-exe" if path.casefold() == owned["path"].casefold() else "system-dll"
+        if role == "system-dll":
+            system_path(path, api.windows)
+        require(module["status"] == "observed" and module["codeview"]["status"] == "rsds",
+                "mapped native RSDS unavailable")
+        mapped_path = api.mapped(module["base"])
+        attempt["stage"] = "open"
+        handle = api.open(path)
+        attempt.update(handle_open=True, stage="file-snapshot")
         verify()
         before = snapshot_valid(api.snapshot(handle))
         require(before["final_path_nt"].casefold() == mapped_path.casefold(), "mapped path and opened file differ")
+        budget.file(before["file_bytes"])
+        attempt["file_before"] = before
         def read(offset, count):
             verify(); budget.guard(count)
             return api.read(handle, offset, count)
+        attempt["stage"] = "disk-metadata"
         pe = FilePe(read, before["file_bytes"])
-        first, second = pe.metadata(), pe.metadata()
+        first = pe.metadata()
+        attempt["disk_metadata"] = first
+        second = pe.metadata()
         expected = {key: module[key] for key in METADATA_KEYS}
         require(same(first, second), "disk metadata changed between reads")
+        attempt["stage"] = "file-hash"
         digest = hash_file(api, handle, before["file_bytes"], budget)
+        attempt["file_sha256"] = digest
         require(role != "pinned-target-exe" or digest == EXE_SHA, "pinned owned EXE bytes differ")
+        attempt["stage"] = "correspondence"
         correspondence, observation = "exact-sampled-rva-bytes", None
         if not same(first, expected):
-            require(role == "pinned-target-exe", "disk and mapped metadata differ")
-            direct = []
-            for _ in range(2):
-                verify(); budget.guard(8)
-                raw = api.read_imagebase(module["base"], pe.imagebase_rva)
-                verify(); budget.guard()
-                require(type(raw) is bytes and len(raw) == 8, "short direct ImageBase read")
-                require(struct.unpack("<Q", raw)[0] == module["base"], "observed ImageBase differs from loaded base")
-                direct.append(raw.hex())
-            reconstructed = pe.imagebase_comparison(module["base"])
-            require(same(reconstructed, expected), "one ImageBase field does not explain mapped metadata")
-            correspondence = "sampled-rva-except-observed-exe-imagebase"
-            observation = {"schema": IMAGEBASE_SCHEMA, "field": "IMAGE_OPTIONAL_HEADER64.ImageBase",
-                "field_rva": pe.imagebase_rva, "field_bytes": 8, "disk_preferred_base": pe.preferred_base,
-                "disk_bytes_le": pe.imagebase_bytes.hex(), "mapped_address": module["base"] + pe.imagebase_rva,
-                "mapped_bytes_le": direct, "mapped_value": module["base"], "owned_paused_reads": 2,
-                "reconstructed_metadata": reconstructed}
+            if role != "pinned-target-exe":
+                require(observe is not None, "disk and mapped metadata differ")
+                refusal = ValueError("disk and mapped metadata differ")
+                attempt.update(error=error_record(refusal), stage="observation", comparison={})
+                require(metadata_budget is not None, "observation budget unavailable")
+                observe_difference(pe, module, api, verify, budget, metadata_budget, attempt["comparison"], first)
+            else:
+                direct = []
+                for _ in range(2):
+                    verify(); budget.guard(8)
+                    raw = api.read_imagebase(module["base"], pe.imagebase_rva)
+                    verify(); budget.guard()
+                    require(type(raw) is bytes and len(raw) == 8, "short direct ImageBase read")
+                    require(struct.unpack("<Q", raw)[0] == module["base"], "observed ImageBase differs from loaded base")
+                    direct.append(raw.hex())
+                reconstructed = pe.imagebase_comparison(module["base"])
+                require(same(reconstructed, expected), "one ImageBase field does not explain mapped metadata")
+                correspondence = "sampled-rva-except-observed-exe-imagebase"
+                observation = {"schema": IMAGEBASE_SCHEMA, "field": "IMAGE_OPTIONAL_HEADER64.ImageBase",
+                    "field_rva": pe.imagebase_rva, "field_bytes": 8, "disk_preferred_base": pe.preferred_base,
+                    "disk_bytes_le": pe.imagebase_bytes.hex(), "mapped_address": module["base"] + pe.imagebase_rva,
+                    "mapped_bytes_le": direct, "mapped_value": module["base"], "owned_paused_reads": 2,
+                    "reconstructed_metadata": reconstructed}
+        attempt["stage"] = "stable-file"
+        if observe is not None:
+            after_digest = hash_file(api, handle, before["file_bytes"], budget)
+            attempt["file_sha256_after"] = after_digest
+            require(after_digest == digest, "image file bytes changed during observation")
         after = snapshot_valid(api.snapshot(handle))
+        attempt["file_after"] = after
         verify()
         require(same(before, after) and api.mapped(module["base"]) == mapped_path,
                 "file or mapped path changed during capture")
+        if refusal is not None:
+            attempt.update(status="refused", stage="correspondence")
+            observe("attempt", attempt)
+            emitted = True
+            release()
+            raise CorrespondenceRefusal(str(refusal))
         record = {"schema": SCHEMA, "status": "observed", "request_id": request_id(module), "module": module,
                   "image_role": role,
                   "file": after, "file_sha256": digest, "mapped_path_nt": mapped_path,
@@ -340,9 +529,24 @@ def hold_image(api, module, verify, budget):
                   "mapped_backing_file_id_proven": False, "allocation_time_module_generation_proven": False,
                   "image_file_copied": False}
         validate_correspondence(record, module)
-        return HeldImage(handle, path, record, api, budget)
-    except BaseException:
-        api.close(handle)
+        if observe is not None:
+            attempt.update(status="held", held_record=record)
+            observe("attempt", attempt)
+            emitted = True
+        return HeldImage(handle, path, record, api, budget, observe=observe)
+    except BaseException as error:
+        if observe is not None and not emitted:
+            attempt["status"] = "aborted"
+            if refusal is None:
+                attempt["error"] = error_record(error)
+            else:
+                attempt["probe_error"] = error_record(error)
+            try:
+                observe("attempt", attempt)
+            finally:
+                release()
+        else:
+            release()
         raise
 
 
@@ -408,6 +612,15 @@ class NativeFiles:
         # The caller derives this one PE32+ field and brackets both reads with
         # verify_paused. NativeModules retains the existing owned handle.
         return self.memory.read(base + rva, 8)
+
+    def read_metadata(self, base, image_size, rva, count):
+        integer(base, 1, (1 << 63) - 1, "observation module base")
+        integer(image_size, 64, 1 << 31, "observation module span")
+        integer(rva, 0, image_size, "observation metadata RVA")
+        integer(count, 1, 4096, "observation metadata length")
+        require(rva + count <= image_size and base + rva + count < 1 << 63,
+                "observation outside owned module range")
+        return self.memory.read(base + rva, count)
 
     def rewind(self, handle):
         require(bool(self.seek(handle, 0, None, 0)), "image file rewind failed")

@@ -114,16 +114,27 @@ jobs:
         with:
           name: t34-owned-image-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/owned-proof
-      - name: Verify original capture plus held-file source and actual same-process symbol receipts
+      - name: Recover exact retained input for detached readers
         shell: bash
         run: |
           set -euo pipefail
           python -B rust/progress/t34_htrace/prepare.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/owned-retained" --archive "$RUNNER_TEMP/owned-proof/input/retained.zip"
-          python -B rust/progress/t34_owned_image/disk_receipt.py "$RUNNER_TEMP/owned-proof/owned" "$RUNNER_TEMP/owned-retained/retained" "$GITHUB_WORKSPACE" "$GITHUB_SHA" | tee "$RUNNER_TEMP/owned-image-readback.json"
+      - name: Preserve independently verified image observations including native refusals
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/progress/t34_owned_image/disk_receipt.py "$RUNNER_TEMP/owned-proof/owned" "$RUNNER_TEMP/owned-retained/retained" "$GITHUB_WORKSPACE" "$GITHUB_SHA" --observations-only --receipt "$RUNNER_TEMP/owned-image-observation-readback.json"
+      - name: Require complete file admission and actual same-process symbol receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/progress/t34_owned_image/disk_receipt.py "$RUNNER_TEMP/owned-proof/owned" "$RUNNER_TEMP/owned-retained/retained" "$GITHUB_WORKSPACE" "$GITHUB_SHA" --receipt "$RUNNER_TEMP/owned-image-readback.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: t34-owned-image-readback-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/owned-image-readback.json
+          path: |
+            ${{ runner.temp }}/owned-image-observation-readback.json
+            ${{ runner.temp }}/owned-image-readback.json
           retention-days: 14
           if-no-files-found: warn

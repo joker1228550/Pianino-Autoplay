@@ -30,6 +30,8 @@ OWN_FILES = (
     "rust/progress/t34_owned_image/test_disk_identity.py",
     "rust/progress/t34_owned_image/image_resolver.py",
     "rust/progress/t34_owned_image/test_image_resolver.py",
+    "rust/progress/t34_owned_image/observation_receipt.py",
+    "rust/progress/t34_owned_image/test_observation_receipt.py",
 )
 
 
@@ -65,11 +67,14 @@ def file_record(path):
     return {"bytes": len(raw), "sha256": digest(raw)}
 
 
-def artifact_scope(output):
+def artifact_scope(output, *, observations_only=False):
     """The artifact contains reports and original capture, never DLL/PDB payloads."""
     top = {"sdk-abi.json", "worker.stdout.log", "worker.stderr.log", "owned-lifecycle.jsonl",
-           "owned-manifest.json", "image-symbols.json", "owned-result.json", "supervisor.json", "capture"}
-    require({p.name for p in output.iterdir()} == top and (output / "capture").is_dir(),
+           "image-observations.jsonl", "owned-result.json", "supervisor.json", "capture"}
+    symbols = {"owned-manifest.json", "image-symbols.json"}
+    observed = {p.name for p in output.iterdir()}
+    require((top <= observed <= top | symbols if observations_only else observed == top | symbols)
+            and (output / "capture").is_dir(),
             "owned artifact top-level scope differs")
     total = files = 0
     for path in output.rglob("*"):
@@ -391,17 +396,171 @@ def lifecycle(output, manifest, supervisor, expected):
         "lifecycle": file_record(output / "owned-lifecycle.jsonl")}), "capture file hashes differ")
 
 
-def verify(output, retained, repo, commit):
-    payload = artifact_scope(output)
+def observed_envelope(output, overall, supervisor, source, expected):
+    """Bind post-resource observations even when file admission was refused.
+
+    This does not relax ``lifecycle`` or the full symbol reader. A normal Job
+    exit with code 2 remains unavailable; missing cleanup, watchdog termination
+    and incomplete original captures cannot become validated observations.
+    """
+    common = {"schema", "status", "held_handles_closed", "cache_deleted", "root_cause_proven",
+        "full_T34_accepted", "full_mapped_image_byte_match", "allocation_time_module_generation_proven",
+        "zero_instrumentation_influence_claimed", "image_files_saved", "pdb_files_saved", "source", "proof_commit",
+        "product_commit", "run_id", "run_attempt", "disk_errors", "disk_images_observed",
+        "original_module_readback_status", "observations"}
+    require(type(overall) is dict and common <= set(overall) <= common | {"lookup", "lookup_status", "error"}
+            and overall["schema"] == "pianino.t34-owned-image.capture.v1", "observation overall fields differ")
+    require(same(overall["source"], source) and overall["proof_commit"] == source["commit"]
+            and overall["product_commit"] == PRODUCT, "observation source context differs")
+    require(overall["original_module_readback_status"] == "complete"
+            and overall["held_handles_closed"] is True and overall["cache_deleted"] is True,
+            "original capture or observed handle/cache cleanup incomplete")
+    require(all(overall[key] is False for key in ("root_cause_proven", "full_T34_accepted", "full_mapped_image_byte_match",
+            "allocation_time_module_generation_proven", "zero_instrumentation_influence_claimed", "image_files_saved", "pdb_files_saved")),
+            "observation acceptance or payload claim differs")
+    integer(overall["disk_images_observed"], 0, MAX_FILES, "observed held file count")
+    require(type(overall["disk_errors"]) is list and len(overall["disk_errors"]) <= MAX_FILES + 1
+            and all(type(value) is str and 0 < len(value) <= 512 for value in overall["disk_errors"]),
+            "observed disk error bound")
+    has_errors = bool(overall["disk_errors"])
+    if has_errors:
+        require(set(overall) == common | {"error"} and overall["status"] == "unavailable"
+                and overall["error"] == "ValueError: held image metadata unavailable", "original file refusal promoted or replaced")
+        expected_exit, expected_status = 2, "unavailable"
+    elif overall["status"] == "complete":
+        require(set(overall) == common | {"lookup", "lookup_status"}, "complete observation fields differ")
+        expected_exit, expected_status = 0, "complete"
+    else:
+        require(set(overall) == common | {"error"} and overall["status"] == "failed"
+                and type(overall["error"]) is str and 0 < len(overall["error"]) <= 1024,
+                "post-collection failure fields differ")
+        expected_exit, expected_status = 1, "unavailable"
+    require(type(supervisor) is dict and set(supervisor) == {"schema", "proof_commit", "product_commit", "run_id", "run_attempt", "source",
+        "supervisor_pid", "worker_pid", "assigned_before_start", "kill_on_close", "job_closed", "status", "reason",
+        "job_membership_observed", "job_limit_flags_observed", "capture_seconds_limit", "resolve_seconds_limit",
+        "zero_instrumentation_influence_claimed", "cache_deleted", "job_assigned_ns", "bootstrap_sent_ns",
+        "exit_code", "elapsed_ms"} and supervisor["schema"] == "pianino.t34-owned-image.supervisor.v1",
+        "observation supervisor fields differ")
+    for key in ("proof_commit", "product_commit", "run_id", "run_attempt", "source"):
+        require(same(supervisor[key], overall[key]), "observation supervisor context differs: " + key)
+    for key in ("run_id", "run_attempt"):
+        integer(overall[key], 1, (1 << 63) - 1, "observation run identifier")
+    for key in ("worker_pid", "supervisor_pid"):
+        integer(supervisor[key], 1, 0xffffffff, "observation process identifier")
+    require(len({supervisor["worker_pid"], supervisor["supervisor_pid"], expected["pid"]}) == 3,
+            "observation process roles overlap")
+    integer(supervisor["elapsed_ms"], 0, 1_080_000, "observation supervisor elapsed bound")
+    require(supervisor["status"] == expected_status and same(supervisor["exit_code"], expected_exit)
+            and supervisor["reason"] is None and all(supervisor[key] is True for key in
+                ("assigned_before_start", "kill_on_close", "job_closed", "cache_deleted", "job_membership_observed"))
+            and same(supervisor["job_limit_flags_observed"], 0x2000)
+            and same(supervisor["capture_seconds_limit"], 720) and same(supervisor["resolve_seconds_limit"], 300)
+            and supervisor["zero_instrumentation_influence_claimed"] is False, "observation Job lifetime incomplete")
+    for name in ("job_assigned_ns", "bootstrap_sent_ns"):
+        integer(supervisor[name], 1, (1 << 63) - 1, "observation supervisor timestamp")
+    raw = module_receipt.raw_file(output, "owned-lifecycle.jsonl", 64 << 10)
+    require(raw.endswith(b"\n"), "observation lifecycle is truncated")
+    rows = [strict_parse(line) for line in raw.splitlines()]
+    names = ("resources_completed_ns", "terminal_identity_ns", "qd_completed_ns", "target_exit_ns", "resolver_begin_ns")
+    require(len(rows) in (4, 5) and (not has_errors or len(rows) == 4)
+            and (overall["status"] != "complete" or len(rows) == 5), "observation lifecycle count or resolver boundary")
+    times = {}
+    for index, (name, row) in enumerate(zip(names, rows), 1):
+        require(type(row) is dict and set(row) == {"ordinal", "event", "monotonic_ns", "worker_pid", "supervisor_pid",
+            "target_pid", "details"} and same(row["ordinal"], index) and row["event"] == name,
+            "observation lifecycle order differs")
+        times[name] = integer(row["monotonic_ns"], 1, (1 << 63) - 1, "observation lifecycle timestamp")
+        require(same(row["worker_pid"], supervisor["worker_pid"])
+                and same(row["supervisor_pid"], supervisor["supervisor_pid"])
+                and same(row["target_pid"], expected["pid"]), "observation lifecycle PID differs")
+    ordered = [supervisor["job_assigned_ns"], supervisor["bootstrap_sent_ns"], *times.values()]
+    require(all(a <= b for a, b in zip(ordered, ordered[1:])), "observation lifecycle clock order")
+    arm = read(output / "capture/reuse/diagnostic-export/htrace-arm.json")
+    resource = {"cycle_count": 50, "checkpoints_sha256": digest(canonical(arm["checkpoints"])),
+        "cycles_sha256": file_record(output / "capture/reuse/diagnostic-export/cycle-progress.jsonl")["sha256"],
+        "last_phase": "after_final_exit", "client_exited": True}
+    require(same(rows[0]["details"], resource) and same(rows[2]["details"], {"debugger_exit": 0, "detached": True})
+            and same(rows[3]["details"], {"target_exit_code": 0, "normal_detach": True}),
+            "observation resource, detach or target-exit anchor differs")
+    terminal = rows[1]["details"]
+    require(type(terminal) is dict and set(terminal) == {"available", "terminal_frame", "terminal_sidecar", "held_records_sha256"}
+            and terminal["available"] is (not has_errors)
+            and same(terminal["terminal_frame"], expected["terminal_frame"])
+            and same(terminal["terminal_sidecar"], expected["terminal_sidecar"])
+            and type(terminal["held_records_sha256"]) is str
+            and re.fullmatch(r"[0-9a-f]{64}", terminal["held_records_sha256"]), "observation terminal identity anchor differs")
+    if len(rows) == 5:
+        require(same(rows[4]["details"], {"held_count": overall["disk_images_observed"],
+                "requests_sha256": digest(canonical(expected["requests"]))}), "observation resolver anchor differs")
+    symbols = {name for name in ("owned-manifest.json", "image-symbols.json") if (output / name).exists()}
+    require(not has_errors or not symbols, "file refusal unexpectedly reached manifest or resolver")
+    require(len(rows) != 5 or "owned-manifest.json" in symbols, "resolver anchor without manifest")
+    require("owned-manifest.json" not in symbols or len(rows) == 5, "manifest before resolver anchor")
+    require("image-symbols.json" not in symbols or len(rows) == 5, "symbol output before resolver anchor")
+    header = {key: overall[key] for key in ("proof_commit", "product_commit", "run_id", "run_attempt")}
+    header.update({key: supervisor[key] for key in ("worker_pid", "supervisor_pid")})
+    header.update({key: expected[key] for key in ("pid", "capture_nonce", "exe_sha256", "owned_target_image",
+                                                  "terminal_frame", "terminal_sidecar")})
+    header.update(source_sha256=digest(canonical(source)), resources_completed_ns=times[names[0]],
+                  resource_anchor_sha256=digest(canonical(rows[0])))
+    return {"header": header, **{key: times[key] for key in names[1:4]},
+            "held_records_sha256": terminal["held_records_sha256"]}, rows
+
+
+def verify_observations(output, retained, repo, commit):
+    """A verified refusal journal is useful evidence, never native admission."""
+    from observation_receipt import LIMITS, validate_journal
+    payload = artifact_scope(output, observations_only=True)
     capture = module_receipt.verify(output / "capture", retained, repo, commit)
     require(capture["status"] == "complete", "original mapped-module receipt unavailable")
     source = source_guard(repo, commit)
+    overall, supervisor = read(output / "owned-result.json"), read(output / "supervisor.json")
+    expected = plan(output / "capture/reuse/diagnostic-export/debugger", detached=True)
+    context, phases = observed_envelope(output, overall, supervisor, source, expected)
+    path = output / "image-observations.jsonl"
+    raw = module_receipt.raw_file(output, path.name, LIMITS["journal_bytes"])
+    require(raw.endswith(b"\n") and same(overall["observations"], file_record(path)), "observation journal raw binding differs")
+    rows = [strict_parse(line) for line in raw.splitlines()]
+    summary = validate_journal(rows, expected, context)
+    if len(phases) == 5:
+        require(all(row["monotonic_ns"] >= phases[4]["monotonic_ns"] for row in rows
+                    if row["event"] == "release" and row["phase"] == "held-cleanup"),
+                "held image released before resolver anchor")
+    attempts = [row for row in rows if row["event"] == "attempt"]
+    errors = ["ValueError: disk and mapped metadata differ" for row in attempts if row["status"] == "refused"]
+    if summary["fatal_error"] is not None:
+        error = summary["fatal_error"]
+        errors.append((error["type"] + ": " + error["message"])[:512])
+    require(same(overall["disk_errors"], errors) and same(overall["disk_images_observed"], summary["held"]),
+            "original collector errors or held count differ from journal")
+    if not errors:
+        require(summary["all_image_leases_observed"] is True, "missing file lease without refusal")
+    for row in attempts:
+        if row["status"] == "held" and row["held_record"]["image_role"] == "pinned-target-exe":
+            replay_target_file(row["held_record"], retained)
+    return {"schema": "pianino.t34-owned-image.observation-envelope.v1", "status": "verified-observations",
+            "proof_commit": commit, "product_commit": PRODUCT, "source": source, "capture": capture,
+            "native_status": overall["status"], "worker_exit_code": supervisor["exit_code"],
+            "native_error": overall.get("error"), "disk_errors": overall["disk_errors"],
+            "observation_journal": file_record(path), "observations": summary,
+            "lifecycle": {"file": file_record(output / "owned-lifecycle.jsonl"), "events": phases},
+            "artifact_scope": payload, "fragment_hash_byte_replay_proven": False,
+            "native_symbol_result_proven": False, "native_identity_enforcement_proven": False,
+            "full_mapped_image_byte_match": False, "allocation_time_module_generation_proven": False,
+            "root_cause_proven": False, "full_T34_accepted": False,
+            "zero_instrumentation_influence_claimed": False}
+
+
+def verify(output, retained, repo, commit):
+    observation = verify_observations(output, retained, repo, commit)
+    payload = artifact_scope(output)
+    capture, source = observation["capture"], observation["source"]
     overall = read(output / "owned-result.json")
     require(set(overall) == {"schema", "status", "held_handles_closed", "cache_deleted", "root_cause_proven",
         "full_T34_accepted", "full_mapped_image_byte_match", "allocation_time_module_generation_proven",
         "zero_instrumentation_influence_claimed", "image_files_saved", "pdb_files_saved", "source", "proof_commit",
         "product_commit", "run_id", "run_attempt", "disk_errors", "disk_images_observed",
-        "original_module_readback_status", "lookup", "lookup_status"}
+        "original_module_readback_status", "lookup", "lookup_status", "observations"}
         and overall["schema"] == "pianino.t34-owned-image.capture.v1", "overall fields differ")
     require(same(overall["source"], source) and overall["status"] == "complete", "owned image capture not complete")
     manifest = read(output / "owned-manifest.json")
@@ -439,7 +598,8 @@ def verify(output, retained, repo, commit):
             "proof_commit": commit, "product_commit": PRODUCT, "source": source,
             "capture": capture, "disk_images": len(manifest["images"]),
             "requests": len(manifest["requests"]), "references": len(manifest["references"]),
-            "symbols": lookup, "artifact_scope": payload, "full_mapped_image_byte_match": False,
+            "symbols": lookup, "artifact_scope": payload, "observations": observation["observations"],
+            "observation_journal": observation["observation_journal"], "full_mapped_image_byte_match": False,
             "allocation_time_module_generation_proven": False, "root_cause_proven": False,
             "full_T34_accepted": False, "zero_instrumentation_influence_claimed": False}
 
@@ -450,5 +610,12 @@ if __name__ == "__main__":
     parser.add_argument("retained", type=Path)
     parser.add_argument("repo", type=Path)
     parser.add_argument("commit")
+    parser.add_argument("--observations-only", action="store_true",
+                        help="Verify the observation journal while preserving any native refusal")
+    parser.add_argument("--receipt", type=Path, help="Create this JSON only after verification succeeds")
     args = parser.parse_args()
-    print(json.dumps(verify(args.output, args.retained, args.repo, args.commit), indent=2))
+    value = (verify_observations if args.observations_only else verify)(args.output, args.retained, args.repo, args.commit)
+    if args.receipt is not None:
+        write(args.receipt, value)
+    else:
+        print(json.dumps(value, indent=2))

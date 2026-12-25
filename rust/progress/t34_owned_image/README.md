@@ -63,13 +63,57 @@ These bounded observations claim neither loader causality, full mapped-memory
 equality nor allocation-time module generation. New files or identities never
 reattribute any older capture.
 
+## Refused images remain observable
+
+The post-resource collector also writes a separate bounded JSONL journal. Each
+attempt records its exact request and stage, the original refusal, validated
+file snapshots and full-file hashes, original disk and mapped metadata, and any
+completed held record. A row is flushed and synchronized before the image handle
+is closed. A separate release row follows the actual close; accepted handles
+remain open until the normal debugger detach and target exit. A missing row,
+failed release, incomplete tail or failed journal sink cannot pass the detached
+observation reader.
+
+Only the dedicated stable system-DLL metadata correspondence refusal allows
+the next selected image to be observed. The current image must still have the
+same file identity, bytes and paused mapped metadata as its terminal capture.
+Ownership, time, byte-budget, read, file-stability and output failures stop all
+later image reads. The remaining full-plan entries stay explicitly unattempted.
+Any refusal blocks the manifest and resolver, even if later images can be held.
+The DLL admission rule and the original resource screen remain unchanged.
+
+For a refused correspondence, the original bounded PE parser reads disk metadata
+and performs two fresh mapped-metadata passes. The journal retains the ordered
+RVA/length/SHA256 fragments and at most 32 spans containing 256 differing bytes.
+Those spans are diagnostic observations, not complete PE or DLL payloads. A
+different fragment layout remains explicitly incomplete; an exceeded difference
+budget records a bounded refusal and stops further reads. Partial failed reads
+retain their actual completed prefix and pass count. Whole-fragment hashes
+cannot be replayed from this partial payload alone, and the reader makes no such
+claim.
+
+When within those bounds, two further direct eight-byte ImageBase observations
+and a comparison against cached disk samples may help identify a differing
+field. A matching comparison for a DLL is still only a diagnostic observation:
+it never permits normalization, changes the disk file, or grants symbol
+admission. The existing EXE-only admission variant is unchanged.
+
+Readback first writes `owned-image-observation-readback.json` after validating
+the raw journal, source, full current plan, resource anchors, four or five actual
+lifecycle events, Job exit and releases. This scoped result preserves the native
+status, exit code and original errors. The full file-and-symbol reader then runs
+as a separate required step and continues to fail when admission was refused.
+A scoped verified-observations result is not a successful native capture or T34
+acceptance. Output JSON is created only after its reader succeeds; a failed
+reader does not leave an empty substitute receipt.
+
 ## Source and evidence boundary
 
 The new closed import set lives solely in `rust/progress/t34_owned_image` and
 its separate workflow. The original import allowlists and readers remain exact.
-Both runtime and detached readback bind Git HEAD, all new files, the unchanged
-legacy closures, the raw CDB frames, File ID records, five observed lifecycle
-anchors and actual module/PC outcomes. Boolean-for-integer substitutions are
+Both runtime and detached readback bind Git HEAD, the explicit 42-file closure,
+the unchanged legacy sources, raw CDB frames, File ID records, the observed
+lifecycle anchors and actual module/PC outcomes. Boolean-for-integer substitutions are
 refused by typed comparison.
 
 The checkout retains the pinned application's history. A preflight reads all

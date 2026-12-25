@@ -22,13 +22,55 @@ for folder in ("t34_htrace", "t34_symbols"):
 
 from binding import EXE_SHA, PRODUCT, require
 import module_capture
-from disk_identity import Budget, MAX_FILES, MAX_TOTAL_FILE_BYTES, NativeFiles, hold_image, same
+from disk_identity import (Budget, MAX_FILES, MAX_TOTAL_FILE_BYTES, NativeFiles, hold_image, same,
+                           CorrespondenceRefusal, MetadataBudget, OBSERVATION_LIMITS, error_record, request_id)
 from disk_receipt import SCHEMA, digest, file_record, plan, read, source_guard, validate_target_binding, write
 from symbol_receipt import canonical
 
 MAX_CAPTURE_SECONDS = 720
 MAX_RESOLVE_SECONDS = 300
 MAX_LOG_BYTES = 8 << 20
+
+
+class ObservationJournal:
+    """Append and flush each bounded observation while its hFile is still open."""
+    def __init__(self, path, context):
+        self.path = path
+        require(not path.exists(), "fresh image observation journal required")
+        self.rows = []
+        self.bytes = 0
+        self.failed = False
+        self.emit("start", dict(schema="pianino.t34-owned-image.observations.v1",
+                                context=context, limits=OBSERVATION_LIMITS))
+
+    def emit(self, event, fields):
+        require(not self.failed, "image observation journal failed previously")
+        try:
+            instant = time.monotonic_ns()
+            require(not self.rows or self.rows[-1]["monotonic_ns"] <= instant, "image observation clock order")
+            row = dict(event=event, ordinal=len(self.rows) + 1, monotonic_ns=instant, **fields)
+            raw = canonical(row) + b"\n"
+            require(self.bytes + len(raw) <= OBSERVATION_LIMITS["journal_bytes"], "image observation journal byte bound")
+            with self.path.open("ab") as stream:
+                require(stream.write(raw) == len(raw), "short image observation journal write")
+                stream.flush()
+                os.fsync(stream.fileno())
+            self.bytes += len(raw)
+            self.rows.append(json.loads(raw))
+        except BaseException:
+            self.failed = True
+            raise
+
+    def attempts(self):
+        return [row for row in self.rows if row["event"] == "attempt"]
+
+    def finish(self):
+        opened = {row["index"] for row in self.attempts() if row["handle_open"]}
+        releases = [row for row in self.rows if row["event"] == "release"]
+        closed = len(releases) == len(opened) and {row["index"] for row in releases} == opened
+        closed = closed and all(row["success"] is True for row in releases)
+        self.emit("end", dict(handles_closed=closed, release_count=len(releases)))
+        require(closed, "observed image handle release incomplete")
 
 
 class Pool:
@@ -44,6 +86,8 @@ class Pool:
         self.output = output
         self.supervisor_pid = supervisor_pid
         self.events = []
+        self.journal = None
+        self.proof_context = self.source = None
 
     def mark(self, name, details):
         instant = time.monotonic_ns()
@@ -65,23 +109,53 @@ class Pool:
         require(self.resources_completed_ns > 0 and self.client_exited and self.plan is None,
                 "image collection before final resource completion or repeated")
         controller.verify_paused()
+        fatal = None
         try:
             self.plan = plan(controller.output, detached=False)
             require(self.pid == self.plan["pid"], "post-measurement owned PID differs")
             api = NativeFiles(controller.owned)
             self.owned_target_image = {"path": api.application_path, "sha256": api.application_sha256}
             validate_target_binding(self.owned_target_image, self.plan["owned_target_image"])
+            require(self.proof_context is not None and self.source is not None and self.output is not None,
+                    "image observation source context absent")
+            header = {**self.proof_context, "worker_pid": os.getpid(), "supervisor_pid": self.supervisor_pid,
+                **{key: self.plan[key] for key in ("pid", "capture_nonce", "exe_sha256", "owned_target_image",
+                                                  "terminal_frame", "terminal_sidecar")},
+                "source_sha256": digest(canonical(self.source)), "resources_completed_ns": self.resources_completed_ns,
+                "resource_anchor_sha256": digest(canonical(self.events[0]))}
+            self.journal = ObservationJournal(self.output / "image-observations.jsonl", header)
             budget = Budget()
+            metadata_budget = MetadataBudget()
             total = 0
-            for module in self.plan["modules"]:
+            for index, module in enumerate(self.plan["modules"]):
                 require(len(self.held) < MAX_FILES, "held image count bound")
-                held = hold_image(api, module, controller.verify_paused, budget)
+                def observe(event, fields, index=index, module=module):
+                    data = dict(index=index, request_id=request_id(module), **fields)
+                    if event == "attempt":
+                        data["module"] = module
+                    self.journal.emit(event, data)
+                try:
+                    held = hold_image(api, module, controller.verify_paused, budget,
+                                      observe=observe, metadata_budget=metadata_budget)
+                except CorrespondenceRefusal as error:
+                    self.errors.append("ValueError: " + str(error))
+                    continue
                 self.held.append(held)
                 total += held.record["file"]["file_bytes"]
                 require(total <= MAX_TOTAL_FILE_BYTES, "held file total size bound")
             controller.verify_paused()
         except BaseException as error:
+            fatal = error_record(error)
             self.errors.append(f"{type(error).__name__}: {error}"[:512])
+        if self.journal is not None:
+            try:
+                attempts = self.journal.attempts()
+                counts = {status: sum(row["status"] == status for row in attempts)
+                          for status in ("held", "refused", "aborted")}
+                self.journal.emit("collection-finished", dict(attempted=len(attempts), **counts,
+                    remaining=len(self.plan["modules"]) - len(attempts), error=fatal))
+            except BaseException as error:
+                self.errors.append(f"{type(error).__name__}: {error}"[:512])
         self.mark("terminal_identity_ns", {"available": not self.errors,
             "terminal_frame": self.plan["terminal_frame"] if self.plan else None,
             "terminal_sidecar": self.plan["terminal_sidecar"] if self.plan else None,
@@ -92,6 +166,11 @@ class Pool:
         for held in reversed(self.held):
             try:
                 held.close()
+            except BaseException as error:
+                errors.append(f"{type(error).__name__}: {error}"[:256])
+        if self.journal is not None:
+            try:
+                self.journal.finish()
             except BaseException as error:
                 errors.append(f"{type(error).__name__}: {error}"[:256])
         require(not errors, "held image cleanup failed: " + "; ".join(errors))
@@ -200,6 +279,7 @@ def worker(args):
     try:
         source = source_guard(args.repo, args.commit)
         result.update(source=source, **context(args))
+        pool.source, pool.proof_context = source, context(args)
         abi = read(args.output / "sdk-abi.json", 64 << 10)
         original_factory = module_capture.workload
         original_argv = sys.argv
@@ -250,6 +330,9 @@ def worker(args):
         except BaseException as error:
             result.update(status="failed", cache_cleanup_error=f"{type(error).__name__}: {error}"[:512])
             code = 1
+        journal = args.output / "image-observations.jsonl"
+        if journal.is_file():
+            result["observations"] = file_record(journal)
         write(args.output / "owned-result.json", result)
     return code
 
