@@ -1,4 +1,5 @@
 """Pure refusal controls; these fixtures are never reported as native evidence."""
+import ast
 from copy import deepcopy
 import json
 from pathlib import Path
@@ -54,6 +55,71 @@ def transcript_fixture(folder):
     (folder / "transcript.jsonl").write_bytes(raw)
     return dict(commands=commands, processes=[process], client=rows[0], client_exit=0,
                 transcript=dict(file="transcript.jsonl", bytes=len(raw), sha256=digest(raw)))
+
+
+class ObservationWaits(unittest.TestCase):
+    """Exercise the actual wait predicate without importing Windows libraries."""
+
+    @classmethod
+    def setUpClass(cls):
+        source = Path(__file__).with_name("assist_owner_window.py")
+        module = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+        proof = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == "Proof")
+        observe = next(node for node in proof.body if isinstance(node, ast.FunctionDef) and node.name == "observe")
+        call = observe.body[0].value
+        if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                and call.func.attr == "wait" and isinstance(call.args[0], ast.Lambda)):
+            raise AssertionError("Ordinary Assist observation lost its bounded readiness wait")
+        cls.predicate = compile(ast.Expression(call.args[0].body), str(source), "eval")
+        helpers = [node for node in module.body
+                   if isinstance(node, ast.FunctionDef) and node.name == "review_ready"]
+        cls.namespace = {}
+        exec(compile(ast.Module(body=helpers, type_ignores=[]), str(source), "exec"), cls.namespace)
+
+    def ready(self, training, review_page, review_busy, *, page=None, actual_phase="Ready", phase=None):
+        class State:
+            def metric(self, key):
+                if key != 981:
+                    raise AssertionError("Readiness queried another metric")
+                return training
+
+            def review(self, key):
+                return {0: review_page, 1: review_busy}[key]
+
+            def phase(self):
+                return actual_phase
+
+        return eval(self.predicate, self.namespace, dict(self=State(), page=page, phase=phase))
+
+    def test_observed_home_without_training_is_ready_for_ordinary_entry(self):
+        # Run 51853010079 stopped at guard-home before any snapshot: the
+        # real Home had no Training, so both review telemetry values are -1.
+        self.assertTrue(self.ready(0, -1, -1))
+
+    def test_absent_training_cannot_satisfy_a_requested_review_page(self):
+        for page in range(5):
+            with self.subTest(page=page):
+                self.assertFalse(self.ready(0, -1, -1, page=page))
+        for review_page, review_busy in ((-1, 0), (0, -1), (0, 0), (-1, 1)):
+            with self.subTest(review_page=review_page, review_busy=review_busy):
+                self.assertFalse(self.ready(0, review_page, review_busy))
+
+    def test_existing_training_still_requires_idle_review_and_exact_page(self):
+        for page in range(5):
+            with self.subTest(page=page):
+                self.assertTrue(self.ready(1, page, 0, page=page))
+                self.assertFalse(self.ready(1, page, 1, page=page))
+                self.assertFalse(self.ready(1, page, -1, page=page))
+                self.assertFalse(self.ready(1, page, 0, page=(page+1) % 5))
+        for training in (-1, 2):
+            with self.subTest(training=training):
+                self.assertFalse(self.ready(training, 0, 0))
+
+    def test_phase_wait_remains_required_before_and_after_training(self):
+        for training, review_page, review_busy in ((0, -1, -1), (1, 0, 0)):
+            with self.subTest(training=training):
+                self.assertTrue(self.ready(training, review_page, review_busy, phase="Ready"))
+                self.assertFalse(self.ready(training, review_page, review_busy, phase="Playing"))
 
 
 class Refusals(unittest.TestCase):

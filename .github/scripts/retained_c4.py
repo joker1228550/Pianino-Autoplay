@@ -1,9 +1,10 @@
 """Shared retained C4 input binding; no rebuild, activation, model or music fetch.
 
 This narrows the existing retained-lessons artifact/source/Portable guards for
-multiple consumer proofs. Producer and strict application readers stay unchanged.
+multiple consumer proofs. Producer and strict native assertions stay unchanged.
 """
 import argparse
+import ast
 from hashlib import sha256
 import json
 import os
@@ -38,6 +39,22 @@ SOURCE_FILES = (
     ".github/scripts/rust_candidate_receipt.py",
 )
 IMPORT_DIRS = (".github/scripts", "Release3187Package", "rust/baseline/tools")
+
+# Explicit successor to the failed ordinary-Assist capture. The original
+# pin-only contract remains the default. This amendment has one source and
+# one failed proof ancestor; it never changes the package or native assertions.
+HOME_OBSERVATION_SOURCE = "7aa6df9a2e019d92c2da4829b996759d257d6737"
+HOME_OBSERVATION_TREE = "bb843050286480d9034ab9c9a9184d1a3bcfc06a"
+HOME_OBSERVATION_FAILED_PROOF = "591628392bd2fd5522038181df40509ceb208dd1"
+HOME_OBSERVATION_FAILED_RUN = 51853010079
+HOME_OBSERVATION_READER = "rust/baseline/tools/assist_owner_receipt.py"
+HOME_OBSERVATION_FILES = (
+    ".github/scripts/retained_c4.py",
+    ".github/scripts/test_retained_c4.py",
+    "rust/baseline/tools/assist_owner_window.py",
+    "rust/baseline/tools/test_assist_owner_receipt.py",
+    HOME_OBSERVATION_READER,
+)
 
 def need(ok, message):
     if not ok:
@@ -133,6 +150,68 @@ def clean_inputs(root):
          "Ignored untracked import input may shadow a bound helper")
 
 
+def reader_provenance_only(previous, current):
+    """Allow only source_binding's body/docstring to differ in the reader."""
+    trees = [ast.parse(raw, filename=HOME_OBSERVATION_READER, type_comments=True)
+             for raw in (previous, current)]
+    for tree in trees:
+        matches = [node for node in tree.body
+                   if isinstance(node, ast.FunctionDef) and node.name == "source_binding"]
+        need(len(matches) == 1, "Home-observation reader must retain exactly one source_binding function")
+        # Arguments, annotations, decorators, imports, constants, every other
+        # function and every native assertion still participate in comparison.
+        matches[0].body = []
+    need(ast.dump(trees[0], include_attributes=False) == ast.dump(trees[1], include_attributes=False),
+         "Home-observation reader changed outside source_binding provenance")
+
+
+def home_observation_amendment(root, proof_commit, pin, changed):
+    """Record the bounded harness successor without relabelling its failure.
+
+    Home has no Training state and observes review_busy=-1. The capture's
+    original unconditional expectation of zero therefore rejected Home before
+    ordinary Assist admission. Training's busy checks and independent native
+    assertions remain unchanged; the reader records the explicit harness
+    provenance separately from the product source.
+    """
+    need(changed == {PIN_FILE, *HOME_OBSERVATION_FILES},
+         "Retained proof must change only the final input pin after M0, or the exact Home-observation amendment files")
+    need(pin["source_commit"] == HOME_OBSERVATION_SOURCE
+         and pin["source_tree"] == HOME_OBSERVATION_TREE,
+         "Home-observation amendment belongs to another product source")
+    failed = HOME_OBSERVATION_FAILED_PROOF
+    git(root, "merge-base", "--is-ancestor", failed, proof_commit)
+    need(set(git(root, "diff", "--name-only", pin["source_commit"], failed).decode().splitlines()) == {PIN_FILE},
+         "Home-observation failed proof did not use the original pin-only contract")
+    old_pin = git(root, "show", failed + ":" + PIN_FILE)
+    current_pin = git(root, "show", proof_commit + ":" + PIN_FILE)
+    need(current_pin == old_pin and (root / PIN_FILE).read_bytes() == old_pin
+         and parse(old_pin) == pin,
+         "Home-observation amendment must retain the failed proof's literal input pin")
+    changes = []
+    for current in source_files(root, proof_commit, HOME_OBSERVATION_FILES):
+        name = current["path"]
+        old = git(root, "show", failed + ":" + name)
+        previous = dict(git_blob=git(root, "rev-parse", failed + ":" + name).decode().strip(),
+                        bytes=len(old), sha256=digest(old))
+        if name == HOME_OBSERVATION_READER:
+            reader_provenance_only(old, git(root, "show", proof_commit + ":" + name))
+        now = {key: current[key] for key in ("git_blob", "bytes", "sha256")}
+        need(previous != now, "Home-observation amendment lacks a declared harness change: " + name)
+        changes.append(dict(path=name, previous=previous, current=now))
+    return dict(schema="pianino.retained-c4.home-observation-amendment.v1",
+                reason="Home has no Training state: review_busy=-1; retain Training busy checks and native assertions; bind amended harness provenance separately",
+                previous_contract="pianino.retained-c4.pin-only.v1",
+                failed_proof_commit=failed, failed_run_id=HOME_OBSERVATION_FAILED_RUN,
+                failed_run_attempt=1, failed_run_conclusion="failure",
+                original_failure_preserved=True, literal_input_pin_sha256=digest(old_pin),
+                product_runtime_unchanged=True, workflows_unchanged=True,
+                independent_native_assertions_unchanged=True, resource_thresholds_unchanged=True,
+                reader_provenance=dict(path=HOME_OBSERVATION_READER, allowed_function="source_binding",
+                                       ast_outside_function_identical=True),
+                harness_changes=changes)
+
+
 def source_binding(root, proof_commit, pin):
     identity(proof_commit, 40)
     need(git(root, "rev-parse", "HEAD").decode().strip() == proof_commit, "Proof HEAD differs")
@@ -141,15 +220,19 @@ def source_binding(root, proof_commit, pin):
     need(git(root, "rev-parse", source + "^{tree}").decode().strip() == tree, "Producer source tree differs")
     git(root, "merge-base", "--is-ancestor", source, proof_commit)
     changed = set(git(root, "diff", "--name-only", source, proof_commit).decode().splitlines())
-    # All code and workflows enter the product before M0. Only the subsequent
-    # exact input pin may differ; not even a CI helper can drift after build.
-    need(changed == {PIN_FILE}, "Retained proof must change only the final input pin after M0")
+    # Preserve the original pin-only contract. The one explicit successor
+    # records the failed proof and every changed harness blob; runtime,
+    # workflow, native assertion, resource and package changes remain forbidden.
+    amendment = None if changed == {PIN_FILE} else home_observation_amendment(root, proof_commit, pin, changed)
     frozen = source_files(root, source, SOURCE_FILES)
     need(source_files(root, proof_commit, SOURCE_FILES) == frozen, "Helpers differ in proof HEAD")
-    return dict(source_commit=source, source_tree=tree, proof_commit=proof_commit,
-                proof_tree=git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
-                clean_inputs=True, ignored_import_directories=list(IMPORT_DIRS),
-                frozen_helpers=frozen, proof_files=source_files(root, proof_commit, CI_FILES))
+    result = dict(source_commit=source, source_tree=tree, proof_commit=proof_commit,
+                  proof_tree=git(root, "rev-parse", "HEAD^{tree}").decode().strip(),
+                  clean_inputs=True, ignored_import_directories=list(IMPORT_DIRS),
+                  frozen_helpers=frozen, proof_files=source_files(root, proof_commit, CI_FILES))
+    if amendment is not None:
+        result.update(source_contract="pianino.retained-c4.home-observation.v2", amendment=amendment)
+    return result
 
 
 def producer(value, pin, proof_commit):

@@ -32,6 +32,15 @@ from assist_owner_receipt import (CAPTURES, FALSE_FLAGS, METRICS, PANEL_CLASS, S
 window_owner = api("GetWindow", W.HWND, W.HWND, W.UINT)
 
 
+def review_ready(training_present, review_page, review_busy, expected_page):
+    # The ordinary Home/Library/Studio route has no Training until Start.
+    # Its review telemetry is absent (-1), not an idle existing review (0).
+    if training_present == 0:
+        return expected_page is None and review_page == -1 and review_busy == -1
+    return (training_present == 1 and review_busy == 0
+            and (expected_page is None or review_page == expected_page))
+
+
 class AssistPanel(NativePanel):
     def __init__(self, process, hwnd, owner):
         # Reuse the existing owned-HWND PrintWindow reader, without launching
@@ -103,7 +112,7 @@ class Proof(ReviewProof):
         self.kind, self.panel = "studio", None
 
     def observe(self, step, *, page=None, check=None, phase=None):
-        self.wait(lambda: (page is None or self.review(0) == page) and self.review(1) == 0
+        self.wait(lambda: review_ready(self.metric(981), self.review(0), self.review(1), page)
                   and (phase is None or self.phase() == phase), step, 20)
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()

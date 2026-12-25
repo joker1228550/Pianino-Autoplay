@@ -1,5 +1,7 @@
 """Refusal controls for actual artifact/source boundaries of retained C4."""
+import ast
 import copy
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -167,12 +169,14 @@ class GitBinding(unittest.TestCase):
     def git(self, root, *args):
         return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True).stdout.decode().strip()
 
-    def fixture(self, root):
+    def fixture(self, root, extra_files=()):
         self.git(root, "init", "-q")
-        for name in (*retained.CI_FILES, *retained.SOURCE_FILES):
+        for name in (*retained.CI_FILES, *retained.SOURCE_FILES, *extra_files):
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("source:" + name + "\n")
+            path.write_text("import json\nNATIVE_LIMIT = 1\n\ndef source_binding(commit):\n    return commit\n\n"
+                            "def verify(value):\n    assert value == NATIVE_LIMIT\n"
+                            if name == retained.HOME_OBSERVATION_READER else "source:" + name + "\n")
         (root / ".gitignore").write_text("__pycache__/\n")
         self.commit(root, "product")
         p = pin()
@@ -223,6 +227,205 @@ class GitBinding(unittest.TestCase):
             p["source_tree"] = "a" * 40
             with self.assertRaisesRegex(ValueError, "source tree"):
                 retained.source_binding(root, proof, p)
+
+
+class HomeObservationAmendment(unittest.TestCase):
+    git = GitBinding.git
+    commit = GitBinding.commit
+
+    def fixture(self, root):
+        p, _ = GitBinding.fixture(self, root, retained.HOME_OBSERVATION_FILES)
+        (root / retained.PIN_FILE).write_text(json.dumps(p, indent=2) + "\n")
+        self.commit(root, "actual failed pin-only proof")
+        failed = self.git(root, "rev-parse", "HEAD")
+        for name in retained.HOME_OBSERVATION_FILES:
+            path = root / name
+            path.write_text(path.read_text().replace("    return commit\n", "    return ('bound', commit)\n")
+                            if name == retained.HOME_OBSERVATION_READER
+                            else path.read_text() + "bounded Home-observation amendment\n")
+        self.commit(root, "explicit bounded harness successor")
+        return p, failed, self.git(root, "rev-parse", "HEAD")
+
+    def admission(self, root, p, failed, proof):
+        with patch.object(retained, "HOME_OBSERVATION_SOURCE", p["source_commit"]), \
+             patch.object(retained, "HOME_OBSERVATION_TREE", p["source_tree"]), \
+             patch.object(retained, "HOME_OBSERVATION_FAILED_PROOF", failed):
+            return retained.source_binding(root, proof, p)
+
+    def test_explicit_successor_records_failure_and_every_old_and_new_harness_blob(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, proof = self.fixture(root)
+            result = self.admission(root, p, failed, proof)
+            self.assertEqual(result["source_contract"], "pianino.retained-c4.home-observation.v2")
+            amendment = result["amendment"]
+            self.assertEqual(amendment["failed_proof_commit"], failed)
+            self.assertEqual(amendment["failed_run_id"], 51853010079)
+            self.assertEqual(amendment["failed_run_conclusion"], "failure")
+            self.assertTrue(amendment["original_failure_preserved"])
+            self.assertTrue(amendment["independent_native_assertions_unchanged"])
+            self.assertEqual(amendment["reader_provenance"], dict(
+                path=retained.HOME_OBSERVATION_READER, allowed_function="source_binding",
+                ast_outside_function_identical=True))
+            self.assertEqual(amendment["literal_input_pin_sha256"],
+                             retained.digest((root / retained.PIN_FILE).read_bytes()))
+            self.assertEqual({row["path"] for row in amendment["harness_changes"]},
+                             set(retained.HOME_OBSERVATION_FILES))
+            for row in amendment["harness_changes"]:
+                for field, commit in (("previous", failed), ("current", proof)):
+                    expected = retained.git(root, "show", commit + ":" + row["path"])
+                    self.assertEqual(row[field]["bytes"], len(expected))
+                    self.assertEqual(row[field]["sha256"], retained.digest(expected))
+                    self.assertEqual(row[field]["git_blob"],
+                                     self.git(root, "rev-parse", commit + ":" + row["path"]))
+            self.assertEqual(len(result["frozen_helpers"]), len(retained.SOURCE_FILES))
+
+    def test_wrong_product_source_is_refused_even_with_the_declared_file_set(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, proof = self.fixture(root)
+            with patch.object(retained, "HOME_OBSERVATION_SOURCE", "a" * 40), \
+                 patch.object(retained, "HOME_OBSERVATION_TREE", p["source_tree"]), \
+                 patch.object(retained, "HOME_OBSERVATION_FAILED_PROOF", failed), \
+                 self.assertRaisesRegex(ValueError, "another product source"):
+                retained.source_binding(root, proof, p)
+
+    def test_successor_must_descend_from_the_exact_failed_proof(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, proof = self.fixture(root)
+            files = {name: (root / name).read_bytes()
+                     for name in (retained.PIN_FILE, *retained.HOME_OBSERVATION_FILES)}
+            self.git(root, "reset", "--hard", p["source_commit"])
+            for name, raw in files.items():
+                (root / name).write_bytes(raw)
+            self.commit(root, "same tree but unrelated to failed proof")
+            unrelated = self.git(root, "rev-parse", "HEAD")
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.admission(root, p, failed, unrelated)
+
+    def test_literal_pin_reformat_or_producer_or_portable_drift_is_refused(self):
+        for drift in ("format", "producer", "portable"):
+            with self.subTest(drift=drift), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                p, failed, _ = self.fixture(root)
+                changed = copy.deepcopy(p)
+                if drift == "producer":
+                    changed["producer"]["run_id"] += 1
+                elif drift == "portable":
+                    changed["portable"]["sha256"] = "c" * 64
+                path = root / retained.PIN_FILE
+                path.write_text(json.dumps(changed, sort_keys=True) + "\n")
+                self.commit(root, "forbidden pin drift")
+                with self.assertRaisesRegex(ValueError, "literal input pin"):
+                    self.admission(root, changed, failed, self.git(root, "rev-parse", "HEAD"))
+
+    def test_runtime_independent_reader_workflow_and_resource_changes_are_refused(self):
+        forbidden = (
+            "rust/crates/neon/src/win/main.rs",
+            "rust/baseline/tools/attempt_review_receipt.py",
+            ".github/workflows/pianino-assist-owner-retained.yml",
+            ".github/scripts/assist_owner_retained.py",
+            "rust/baseline/tools/diagnostic_cycle_receipt.py",
+            ".github/scripts/portable_resources_retained.py",
+        )
+        for name in forbidden:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                p, failed, _ = self.fixture(root)
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("forbidden drift\n")
+                self.commit(root, "forbidden runtime reader workflow or resource drift")
+                with self.assertRaisesRegex(ValueError, "exact Home-observation amendment files"):
+                    self.admission(root, p, failed, self.git(root, "rev-parse", "HEAD"))
+
+    def test_reader_native_assertion_constant_import_or_signature_changes_are_refused(self):
+        changes = (
+            ("assert value == NATIVE_LIMIT", "assert value <= NATIVE_LIMIT"),
+            ("NATIVE_LIMIT = 1", "NATIVE_LIMIT = 2"),
+            ("import json", "import json\nimport os"),
+            ("def source_binding(commit):", "def source_binding(commit, override=False):"),
+            ("def verify(value):", "def extra():\n    return True\n\ndef verify(value):"),
+        )
+        for before, after in changes:
+            with self.subTest(change=before), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                p, failed, _ = self.fixture(root)
+                path = root / retained.HOME_OBSERVATION_READER
+                path.write_text(path.read_text().replace(before, after))
+                self.commit(root, "forbidden reader change outside provenance body")
+                with self.assertRaisesRegex(ValueError, "reader changed outside source_binding"):
+                    self.admission(root, p, failed, self.git(root, "rev-parse", "HEAD"))
+
+    def test_actual_reader_provenance_binds_three_harness_rows_to_real_git_head(self):
+        # Execute the actual source_binding function against a real temporary
+        # Git history. Its importlib path loads the real retained module; no
+        # load_binding mock or source-check bypass is used.
+        reader_path = retained.ROOT / retained.HOME_OBSERVATION_READER
+        actual_source = reader_path.read_text(encoding="utf-8")
+        actual_tree = ast.parse(actual_source)
+        function = next(node for node in actual_tree.body
+                        if isinstance(node, ast.FunctionDef) and node.name == "source_binding")
+        function_source = ast.get_source_segment(actual_source, function)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, _ = self.fixture(root)
+            path = root / retained.HOME_OBSERVATION_READER
+            fixture_source = path.read_text()
+            fixture_function = next(node for node in ast.parse(fixture_source).body
+                                    if isinstance(node, ast.FunctionDef) and node.name == "source_binding")
+            lines = fixture_source.splitlines(keepends=True)
+            path.write_text("".join(lines[:fixture_function.lineno-1]) + function_source + "\n"
+                            + "".join(lines[fixture_function.end_lineno:]))
+            helper = Path(retained.__file__).read_text(encoding="utf-8")
+            for name, old, new in (
+                ("HOME_OBSERVATION_SOURCE", retained.HOME_OBSERVATION_SOURCE, p["source_commit"]),
+                ("HOME_OBSERVATION_TREE", retained.HOME_OBSERVATION_TREE, p["source_tree"]),
+                ("HOME_OBSERVATION_FAILED_PROOF", retained.HOME_OBSERVATION_FAILED_PROOF, failed),
+            ):
+                helper = helper.replace(name + ' = "' + old + '"', name + ' = "' + new + '"')
+            (root / ".github/scripts/retained_c4.py").write_text(helper)
+            self.commit(root, "actual bounded provenance implementation")
+            proof = self.git(root, "rev-parse", "HEAD")
+            harness = ("rust/baseline/tools/assist_owner_window.py", retained.HOME_OBSERVATION_READER,
+                       "rust/baseline/tools/test_assist_owner_receipt.py")
+            names = (*harness, retained.SOURCE_FILES[0])
+            namespace = dict(ROOT=root, sources=lambda: names, require=retained.need,
+                             digest=retained.digest, subprocess=subprocess, re=retained.re)
+            exec(compile(ast.Module(body=[function], type_ignores=[]), str(reader_path), "exec"), namespace)
+            rows = namespace["source_binding"](p["source_commit"])
+            self.assertEqual(len(rows), len(names))
+            for row in rows[:3]:
+                self.assertEqual(row["proof_commit"], proof)
+                self.assertEqual(row["product_commit"], p["source_commit"])
+                self.assertEqual(row["sha256"], retained.digest((root / row["file"]).read_bytes()))
+                self.assertEqual(row["product_sha256"], retained.digest(
+                    retained.git(root, "show", p["source_commit"] + ":" + row["file"])))
+            self.assertEqual(set(rows[3]), {"file", "bytes", "sha256"})
+            # The unchanged product-only route preserves its original rows.
+            self.git(root, "reset", "--hard", p["source_commit"])
+            self.assertTrue(all(set(row) == {"file", "bytes", "sha256"}
+                                for row in namespace["source_binding"](p["source_commit"])))
+
+    def test_partial_amendment_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, _ = self.fixture(root)
+            name = retained.HOME_OBSERVATION_FILES[-1]
+            (root / name).write_bytes(retained.git(root, "show", p["source_commit"] + ":" + name))
+            self.commit(root, "missing declared harness change")
+            with self.assertRaisesRegex(ValueError, "exact Home-observation amendment files"):
+                self.admission(root, p, failed, self.git(root, "rev-parse", "HEAD"))
+
+    def test_original_pin_only_result_keeps_its_original_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            p, failed, _ = self.fixture(root)
+            self.git(root, "reset", "--hard", failed)
+            result = retained.source_binding(root, failed, p)
+            self.assertNotIn("amendment", result)
+            self.assertNotIn("source_contract", result)
 
 
 class OriginalReaderBoundary(unittest.TestCase):

@@ -47,11 +47,14 @@ def sources():
 
 
 def source_binding(commit):
+    """Bind product sources and explicitly amended harness sources separately."""
     require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact Assist source commit required")
     names = sources()
     stream = subprocess.check_output(["git", "cat-file", "--batch"],
         input="".join(commit + ":" + name + "\n" for name in names).encode(), cwd=ROOT)
-    rows, cursor = [], 0
+    rows, cursor, amended = [], 0, None
+    harness = {"rust/baseline/tools/" + name for name in (
+        "assist_owner_window.py", "assist_owner_receipt.py", "test_assist_owner_receipt.py")}
     for name in names:
         end = stream.index(b"\n", cursor)
         header = stream[cursor:end].split()
@@ -61,8 +64,47 @@ def source_binding(commit):
         pinned = stream[cursor:cursor+size]
         cursor += size + 1
         raw = (ROOT / name).read_bytes()
-        require(raw == pinned, "Assist proof differs from product source: " + name)
-        rows.append(dict(file=name, bytes=len(raw), sha256=digest(raw)))
+        row = dict(file=name, bytes=len(raw), sha256=digest(raw))
+        if raw != pinned:
+            require(name in harness, "Assist proof differs from product source: " + name)
+            if amended is None:
+                import importlib.util
+                proof = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+                require(re.fullmatch(r"[0-9a-f]{40}", proof), "Exact amended Assist proof HEAD required")
+                helper_name = ".github/scripts/retained_c4.py"
+                helper = ROOT / helper_name
+                helper_raw = subprocess.check_output(["git", "show", proof + ":" + helper_name], cwd=ROOT)
+                require(helper.is_file() and not helper.is_symlink() and helper.read_bytes() == helper_raw,
+                        "Amended Assist binding helper differs from actual proof HEAD")
+                spec = importlib.util.spec_from_file_location("_pianino_retained_home_binding", helper)
+                require(spec is not None and spec.loader is not None, "Amended Assist binding helper unavailable")
+                retained = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(retained)
+                pin, closure = retained.load_binding(proof)
+                amendment = closure.get("amendment", {})
+                require(pin["source_commit"] == commit and closure["source_commit"] == commit
+                        and closure["proof_commit"] == proof
+                        and closure.get("source_contract") == "pianino.retained-c4.home-observation.v2"
+                        and amendment.get("schema") == "pianino.retained-c4.home-observation-amendment.v1"
+                        and amendment.get("independent_native_assertions_unchanged") is True
+                        and amendment.get("reader_provenance") == dict(
+                            path="rust/baseline/tools/assist_owner_receipt.py",
+                            allowed_function="source_binding", ast_outside_function_identical=True),
+                        "Assist harness lacks its explicit bounded source-provenance amendment")
+                amended = proof, {change["path"]: change for change in amendment["harness_changes"]}
+            proof, changes = amended
+            head_raw = subprocess.check_output(["git", "show", proof + ":" + name], cwd=ROOT)
+            head_blob = subprocess.check_output(["git", "rev-parse", proof + ":" + name], cwd=ROOT).decode().strip()
+            require(raw == head_raw and name in changes
+                    and changes[name]["previous"] == dict(
+                        git_blob=header[0].decode(), bytes=len(pinned), sha256=digest(pinned))
+                    and changes[name]["current"] == dict(
+                        git_blob=head_blob, bytes=len(raw), sha256=digest(raw)),
+                    "Amended Assist harness bytes differ from product/proof provenance: " + name)
+            row.update(source_kind="explicit_harness_amendment", proof_commit=proof, proof_git_blob=head_blob,
+                       product_commit=commit, product_git_blob=header[0].decode(),
+                       product_bytes=len(pinned), product_sha256=digest(pinned))
+        rows.append(row)
     require(cursor == len(stream), "Assist source stream bound")
     return rows
 
