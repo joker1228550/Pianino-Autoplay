@@ -23,6 +23,15 @@ run/attempt/readback identities, and the separately verified complete source ZIP
 User smoke remains `not_run`; physical and full acceptance flags remain false.
 The guide must contain the actual commit and original Portable SHA.
 
+Once those inputs are ready, generate the self-contained HTML guide with
+`python -B manual-kit/build_manual_guide.py --stage PATH_TO_FRESH_STAGING`.
+The builder uses the local Pandoc installation and embeds the supplied CSS.
+The page has twelve optional user-observation fields, all initially marked
+`not_run`, local browser persistence keyed to the exact commit and Portable SHA,
+and an explicit JSON export. It makes no network requests. User-entered results
+never change a CI result, the source binding or full-TZ acceptance. The Markdown
+guide remains available alongside the HTML. Pending bindings are refused.
+
 ```text
 python -B manual-kit/assemble_candidate.py --stage PATH_TO_FRESH_STAGING \
   --portable PATH_TO_ORIGINAL_PORTABLE --source PATH_TO_COMPLETE_SOURCE_ZIP \
