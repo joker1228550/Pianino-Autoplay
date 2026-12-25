@@ -293,6 +293,11 @@ impl Owner {
         assert!(controller.child.try_wait().unwrap().is_none());
         assert!(controller.identity(controller.hwnd) && controller.identity(controller.other));
         let foreground = unsafe { GetForegroundWindow() };
+        if foreground == controller.hwnd {
+            // A redundant queued ACTIVATE could run after confirm opens
+            // its dialog and steal focus back to the already-active child.
+            return;
+        }
         if foreground == self.0 {
             let mut pid = 0;
             assert_ne!(unsafe { GetWindowThreadProcessId(self.0, &mut pid) }, 0);
