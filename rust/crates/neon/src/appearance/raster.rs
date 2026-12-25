@@ -337,15 +337,7 @@ mod tests {
     fn halo_composites_instead_of_replacing_the_destination() {
         let base = 0x68ffdf;
         let mut pixels = [base; 32 * 16];
-        rounded_halo(
-            &mut pixels,
-            (32, 16),
-            [8., 6., 24., 10.],
-            2.,
-            3.,
-            INK,
-            64,
-        );
+        rounded_halo(&mut pixels, (32, 16), [8., 6., 24., 10.], 2., 3., INK, 64);
         assert_eq!(pixels[0], base);
         assert_eq!(pixels[15 * 32 + 31], base);
         assert_eq!(pixels[8 * 32 + 16], mix(base, INK, 64, 255));
