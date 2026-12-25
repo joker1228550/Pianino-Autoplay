@@ -232,3 +232,197 @@ pub(super) fn coverage(
     }
     Ok(report)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::majestic::{self, Key, Profile, Tempo, TimingChoice, projection};
+    use pianino_midi::{Project, parse};
+
+    fn keys() -> Layout {
+        std::array::from_fn(|i| {
+            Some(Key {
+                code: i as u8,
+                shift: false,
+            })
+        })
+    }
+
+    // Independent SMF builder: 500 PPQ. Default tempo 500000 gives 1 ms
+    // per tick; 750000 and changes exercise nonintegral real-time positions.
+    fn midi(notes: &[(u32, u32, u8)], end: u32, changes: &[(u32, u32)]) -> Vec<u8> {
+        let mut events = Vec::new();
+        for &(a, b, p) in notes {
+            events.push((a, vec![0x90, p, 90]));
+            events.push((b, vec![0x80, p, 0]));
+        }
+        for &(at, tempo) in changes {
+            let mut event = vec![0xff, 0x51, 3];
+            event.extend(&tempo.to_be_bytes()[1..]);
+            events.push((at, event));
+        }
+        events.sort_unstable();
+        events.push((end, vec![0xff, 0x2f, 0]));
+        let mut body = Vec::new();
+        let mut last = 0;
+        for (tick, bytes) in events {
+            let span = tick - last;
+            last = tick;
+            for shift in [21, 14, 7] {
+                if span >> shift != 0 {
+                    body.push(((span >> shift) as u8 & 127) | 128);
+                }
+            }
+            body.push(span as u8 & 127);
+            body.extend(bytes);
+        }
+        let mut out = b"MThd\0\0\0\x06\0\0\0\x01\x01\xf4MTrk".to_vec();
+        out.extend((body.len() as u32).to_be_bytes());
+        out.extend(body);
+        out
+    }
+
+    fn review(bytes: &[u8]) -> majestic::Review {
+        let project = Project::new(bytes).unwrap();
+        let result = majestic::prepare_measured_with_timing(
+            &project,
+            &keys(),
+            Tempo::Keep,
+            Profile::Preparation,
+            None,
+            TimingChoice::Automatic,
+        )
+        .unwrap();
+        assert_eq!(project.bytes(), bytes);
+        assert!(project.edits().is_empty());
+        assert_eq!(result.report.speed, 100);
+        assert!(result.report.playable());
+        assert_eq!(parse(result.midi().unwrap()).unwrap(), result.song);
+        result
+    }
+
+    #[test]
+    fn measured_exact_two_second_boundaries_and_no_extra_tail() {
+        for (duration, expected, missing) in [
+            (1, 0, 0),
+            (1999, 0, 0),
+            (2000, 0, 0),
+            (2001, 0, 1000),
+            (3999, 0, 1_999_000),
+            (4000, 1, 0),
+            (4250, 1, 250_000),
+            (5000, 1, 1_000_000),
+            (6000, 2, 0),
+            (8000, 3, 0),
+        ] {
+            let bytes = midi(&[(17, 17 + duration, 60)], 17 + duration, &[]);
+            let r = review(&bytes);
+            assert_eq!(r.report.added, expected);
+            let stats = r.report.acoustic.unwrap();
+            assert_eq!(stats.short_notes, usize::from(duration < 2000));
+            assert_eq!(stats.uncovered_notes, usize::from(missing > 0));
+            assert_eq!(stats.max_uncovered_us, missing);
+            for (i, note) in r.song.notes.iter().enumerate() {
+                assert_eq!(note.start_us, 17_000 + i as u64 * SOUND_US);
+                assert_eq!(r.generated[i], i != 0);
+                assert!(note.start_us < note.end_us);
+            }
+            assert_eq!(r.song.notes.last().unwrap().end_us, u64::from(17 + duration) * 1000);
+            let again = review(r.midi().unwrap());
+            assert_eq!(again.report.restored, expected);
+            assert_eq!(again.midi().unwrap(), r.midi().unwrap());
+            assert_eq!(again.report.acoustic, r.report.acoustic);
+        }
+    }
+
+    #[test]
+    fn measured_uses_real_clock_at_80_bpm_and_after_tempo_change() {
+        let bytes = midi(&[(0, 4500, 60)], 4500, &[(0, 750_000)]);
+        let r = review(&bytes);
+        assert_eq!(r.report.added, 2);
+        assert_eq!(
+            r.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(),
+            [0, 2_001_000, 4_002_000]
+        );
+        assert_eq!(r.report.acoustic.unwrap().max_uncovered_us, 750_000);
+        let old = majestic::prepare(&Project::new(&bytes).unwrap(), &keys(), Tempo::Keep).unwrap();
+        assert!(old.report.acoustic.is_none());
+        assert_eq!(old.song.notes[1].start_us, 3_000_000);
+
+        let bytes = midi(&[(0, 6000, 60)], 6000, &[(0, 500_000), (1000, 1_000_000)]);
+        let r = review(&bytes);
+        assert_eq!(
+            r.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(),
+            [0, 2_000_000, 4_000_000, 6_000_000, 8_000_000]
+        );
+        assert_eq!(r.report.acoustic.unwrap().max_uncovered_us, 1_000_000);
+    }
+
+    #[test]
+    fn measured_rechecks_actual_encoded_slow_clock_before_serialization() {
+        let bytes = midi(&[(0, 3000, 60)], 3000, &[]);
+        let source = parse(&bytes).unwrap();
+        let layout = keys();
+        let projection = projection::group_only(&source, &layout, 100).unwrap();
+        let base = super::super::file::encode(
+            &source,
+            &projection,
+            &[],
+            50,
+            majestic::Clock::Beats,
+        )
+        .unwrap();
+        let (plan, _) = evaluate(&source, &base, &layout).unwrap();
+        assert_eq!(plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(), [1_000_000, 2_000_000]);
+        let actual = super::super::file::encode(
+            &source,
+            &projection,
+            &plan.repeats,
+            50,
+            majestic::Clock::Beats,
+        )
+        .unwrap();
+        assert!(actual.safe_repeats(&layout, true));
+        assert_eq!(
+            actual.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(),
+            [0, 2_000_000, 4_000_000]
+        );
+        assert_eq!(coverage(&base, &actual, &layout).unwrap().uncovered_notes, 0);
+    }
+
+    #[test]
+    fn measured_keeps_authored_repeats_and_checks_chords_and_density() {
+        let bytes = midi(&[(0, 6500, 60), (4000, 4100, 60)], 6500, &[]);
+        let r = review(&bytes);
+        assert_eq!(r.report.added, 1);
+        assert_eq!(r.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(), [0, 2_000_000, 4_000_000]);
+        assert_eq!(r.generated, [false, true, false]);
+
+        let bytes = midi(&[(0, 6000, 60), (0, 3000, 64)], 6000, &[]);
+        let r = review(&bytes);
+        assert_eq!(r.report.added, 1);
+        assert!(r.report.skipped_conflict > 0);
+        assert_eq!(r.song.notes.last().unwrap().start_us, 4_000_000);
+        assert_eq!(r.report.acoustic.unwrap().max_uncovered_us, 2_000_000);
+
+        let bytes = midi(&[(0, 6000, 60), (50, 6050, 64)], 6050, &[]);
+        let r = review(&bytes);
+        assert_eq!(r.report.added, 4);
+        for pitch in [60, 64] {
+            let starts = r.song.notes.iter().filter(|n| n.pitch == pitch).map(|n| n.start_us).collect::<Vec<_>>();
+            assert_eq!(starts[1] - starts[0], SOUND_US);
+            assert_eq!(starts[2] - starts[1], SOUND_US);
+        }
+        // Six authored attacks in a nearby window leave no extra capacity.
+        let mut notes = vec![(0, 6000, 60)];
+        notes.extend((0..6).map(|i| (1940 + i * 20, 1950 + i * 20, 70 + i as u8)));
+        let bytes = midi(&notes, 6000, &[]);
+        let song = parse(&bytes).unwrap();
+        let layout = keys();
+        let p = projection::group_only(&song, &layout, 100).unwrap();
+        let base = super::super::file::encode(&song, &p, &[], 100, majestic::Clock::Beats).unwrap();
+        let (plan, _) = evaluate(&song, &base, &layout).unwrap();
+        assert!(plan.skipped_dense > 0);
+        assert_eq!(plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(), [4_000_000]);
+    }
+}
