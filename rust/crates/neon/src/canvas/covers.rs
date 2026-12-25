@@ -10,6 +10,7 @@ use crate::{
     },
 };
 use Button::*;
+use pianino_neon::appearance::raster::{rounded_coverage, stroke};
 mod online;
 
 type Control = (Button, i32, i32, i32, &'static str);
@@ -70,8 +71,21 @@ impl Canvas<'_> {
             let r = (side / 10).max(3);
             let (cx, cy) = (x + side / 2, y + side / 2);
             self.circle(cx - r, cy + r, r, PURPLE);
-            self.bar(cx - 1, cy - r * 2, (r * 2 / 3).max(2), 3 * r + 1, PURPLE);
-            self.bar(cx, cy - r * 2, r * 2, r, PURPLE);
+            let scale = self.layout.scale;
+            let points = [
+                [cx, cy + r],
+                [cx, cy - 2 * r],
+                [cx + r, cy - 2 * r + 1],
+                [cx + 2 * r, cy - r],
+            ]
+            .map(|point| point.map(|v| v as f32 * scale));
+            stroke(
+                self.bitmap.pixels_mut(),
+                (self.layout.width, self.layout.height),
+                &points,
+                (r as f32 * 0.28 * scale).max(0.65),
+                self.palette.color(Role::Accent, PURPLE),
+            );
             return;
         };
         let (w, h, pixels) = image.data();
@@ -89,26 +103,30 @@ impl Canvas<'_> {
         };
         let get = |a, b| pixels[(b * w + a) as usize];
         let out = self.bitmap.pixels_mut();
-        let radius = self.layout.px(4).min(dw / 2).min(dh / 2);
+        let radius = (4. * self.layout.scale).min(dw.min(dh) as f32 * 0.5);
         for j in 0..dh {
             let (t, b, fy) = axis(j, h, dh);
-            let dy = (radius - j.min(dh - j - 1) - 1).max(0);
             for i in 0..dw {
-                let dx = (radius - i.min(dw - i - 1) - 1).max(0);
-                if dx * dx + dy * dy > radius * radius
-                    || !(0..self.layout.width).contains(&(ox + i))
+                if !(0..self.layout.width).contains(&(ox + i))
                     || !(0..self.layout.height).contains(&(oy + j))
                 {
                     continue;
                 }
+                let alpha = rounded_coverage(
+                    i as f32 + 0.5,
+                    j as f32 + 0.5,
+                    dw as f32,
+                    dh as f32,
+                    radius,
+                );
+                if alpha == 0 {
+                    continue;
+                }
                 let (l, r, fx) = axis(i, w, dw);
                 let index = ((oy + j) * self.layout.width + ox + i) as usize;
-                out[index] = blend(
-                    [get(l, t), get(r, t), get(l, b), get(r, b)],
-                    fx,
-                    fy,
-                    out[index],
-                );
+                let background = out[index];
+                let image = blend([get(l, t), get(r, t), get(l, b), get(r, b)], fx, fy, background);
+                out[index] = mix(background, image, i32::from(alpha), 255);
             }
         }
     }

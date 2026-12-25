@@ -168,6 +168,23 @@ fn triangle(pixels: &mut [u32], (width, height): (i32, i32), points: [[f32; 2]; 
     }
 }
 
+/// Coverage at a physical pixel centre of a clipped, rounded content image.
+/// The caller composites the original premultiplied image over its backing.
+pub fn rounded_coverage(x: f32, y: f32, width: f32, height: f32, radius: f32) -> u8 {
+    if ![x, y, width, height, radius].into_iter().all(f32::is_finite)
+        || width <= 0.
+        || height <= 0.
+        || radius < 0.
+    {
+        return 0;
+    }
+    let radius = radius.min(width.min(height) * 0.5);
+    let dx = (x - width * 0.5).abs() - (width * 0.5 - radius);
+    let dy = (y - height * 0.5).abs() - (height * 0.5 - radius);
+    let distance = dx.max(0.).hypot(dy.max(0.)) + dx.max(dy).min(0.) - radius;
+    ((0.5 - distance).clamp(0., 1.) * 255.).round() as u8
+}
+
 /// Round-capped polyline, for small native check marks. Geometry is supplied
 /// in physical pixels; the caller owns the already drawn opaque backing.
 pub fn stroke(
@@ -276,6 +293,24 @@ mod tests {
         assert!(pixels.contains(&INK));
         assert!(pixels.iter().any(|&p| p != BG && p != INK));
         assert_eq!(pixels[24 * 24 - 1], BG);
+    }
+
+    #[test]
+    fn rounded_image_mask_is_symmetric_and_retains_the_opaque_centre() {
+        for size in [16, 31, 39, 62, 194, 388] {
+            let size = size as f32;
+            let radius = size / 4.;
+            assert_eq!(rounded_coverage(size / 2., size / 2., size, size, radius), 255);
+            assert_eq!(rounded_coverage(0.5, 0.5, size, size, radius), 0);
+            let mut partial = 0;
+            for x in 0..size as i32 {
+                let x = x as f32 + 0.5;
+                let a = rounded_coverage(x, 0.5, size, size, radius);
+                assert_eq!(a, rounded_coverage(size - x, 0.5, size, size, radius));
+                partial += usize::from(a != 0 && a != 255);
+            }
+            assert!(partial > 0);
+        }
     }
 
     #[test]

@@ -739,6 +739,14 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/manual_feedback_window.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/manual-feedback" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Manual feedback Windows acceptance failed' }
+      - name: Inventory all real menu, submenu and settings frames
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/visual_menu_inventory.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Visual inventory refusal controls failed' }
+          python -B rust/baseline/tools/visual_menu_inventory.py --proof "$root/proof" --commit $env:GITHUB_SHA --output "$root/proof/neon-menu-inventory.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Visual menu inventory incomplete' }
       - name: Bind this exact verified Portable for dependent acceptance jobs
         id: batch-pin
         if: ${{ success() }}
