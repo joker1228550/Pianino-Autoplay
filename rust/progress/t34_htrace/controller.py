@@ -201,7 +201,7 @@ class Controller:
         return frame
 
     def _save(self):
-        receipt = {"schema": "pianino.htrace-frames.v1", "nonce": self.nonce,
+        receipt = {"schema": "pianino.htrace-frames.v2", "nonce": self.nonce,
                    "pid": self.owned.process.pid, "image_sha256": self.owned.image_sha256,
                    "frames": self.frames, "detached": self.closed,
                    "root_cause_proven": False, "strict_gate_unchanged": True}

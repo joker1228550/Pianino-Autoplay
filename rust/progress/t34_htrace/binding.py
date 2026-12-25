@@ -18,6 +18,24 @@ INPUTS_SHA = "258d5e156de5f7cb0b05b2767f29478c9f0aef6c2f9a676334be3fef3cd486ee"
 TOOLS_COUNT = 340
 TOOLS_SHA = "ebd410e8d90cacbe5af28b4eb1d6f1334d921b41eeaeba3d2db4e775c0b76857"
 MAX_ARCHIVE_EXPANDED = 256 * 1024 * 1024
+HARNESS_FILES = (
+    ".github/workflows/pianino-t34-htrace.yml",
+    "rust/progress/t34_htrace/.gitattributes",
+    "rust/progress/t34_htrace/README.md",
+    "rust/progress/t34_htrace/binding.py",
+    "rust/progress/t34_htrace/capture.py",
+    "rust/progress/t34_htrace/controller.py",
+    "rust/progress/t34_htrace/failure.py",
+    "rust/progress/t34_htrace/fixtures/after_client_exit.json",
+    "rust/progress/t34_htrace/fixtures/after_client_exit.raw",
+    "rust/progress/t34_htrace/prepare.py",
+    "rust/progress/t34_htrace/protocol.py",
+    "rust/progress/t34_htrace/receipt.py",
+    "rust/progress/t34_htrace/stage_client.py",
+    "rust/progress/t34_htrace/synthetic_helper.py",
+    "rust/progress/t34_htrace/test_protocol.py",
+    "rust/progress/t34_htrace/test_stage.py",
+)
 
 
 def require(condition, message):
@@ -31,6 +49,20 @@ def sha(path):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             value.update(block)
     return value.hexdigest()
+
+
+def harness_binding(repo):
+    root = Path(repo)
+    folder = root / "rust/progress/t34_htrace"
+    observed = {p.relative_to(root).as_posix() for p in folder.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts}
+    require(observed == set(HARNESS_FILES[1:]), "diagnostic harness file inventory differs")
+    files = []
+    for name in HARNESS_FILES:
+        path = root / name
+        require(path.is_file() and not path.is_symlink(), "linked or missing diagnostic source")
+        files.append({"file": name, "bytes": path.stat().st_size, "sha256": sha(path)})
+    return {"schema": "pianino.t34-htrace-source.v2", "files": files}
 
 
 def source_binding(repo):

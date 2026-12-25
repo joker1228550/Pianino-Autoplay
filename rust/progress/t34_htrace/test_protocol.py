@@ -1,5 +1,6 @@
 """Deterministic negative controls; these do not stand in for Windows CDB."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -56,6 +57,22 @@ class Frames(unittest.TestCase):
         self.assertEqual(data["records"][0]["stack"][0]["address"], 0x7ff970000123)
         self.assertEqual(data["records"][0]["operation"], "OPEN")
         self.assertFalse(data["root_cause_proven"])
+
+    def test_retained_native_multiword_types_preserve_every_existing_stack_and_handle(self):
+        folder = Path(__file__).with_name("fixtures")
+        expected = json.loads((folder / "after_client_exit.json").read_text())
+        raw = (folder / "after_client_exit.raw").read_bytes()
+        self.assertEqual(len(raw), expected["raw_bytes"])
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), expected["raw_sha256"])
+        data = parse_frame(raw, expected["nonce"], expected["ordinal"], expected["phase"], expected["pid"])
+        self.assertEqual(len(data["records"]), expected["record_count"])
+        self.assertEqual(hashlib.sha256(json.dumps(data["records"], sort_keys=True,
+            separators=(",", ":")).encode()).hexdigest(), expected["records_sha256"])
+        for handle, kind in expected["prior_handle_types"].items():
+            self.assertEqual(data["handle_types"][handle], kind)
+        added = {k: v for k, v in data["handle_types"].items() if k not in expected["prior_handle_types"]}
+        self.assertEqual(added, {str(h): expected["added_type"] for h in expected["added_handles"]})
+        self.assertEqual(len(data["handle_types"]), expected["full_handle_count"])
 
     def test_redirected_prompt_without_command_echo_is_supported(self):
         raw = frame(OPEN)
@@ -129,6 +146,14 @@ class Frames(unittest.TestCase):
     def test_duplicate_current_handle_is_not_merged(self):
         with self.assertRaisesRegex(ValueError, "duplicate current handle"):
             self.parse(frame(OPEN + "\r\nHandle a0\r\nType Thread"))
+
+    def test_missing_and_unbounded_types_cannot_be_silently_omitted(self):
+        for body in ("Handle a0\r\nHandle b0\r\nType Event", "Handle a0"):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "type is missing"):
+                self.parse(frame(body))
+        for kind in ("A" * 65, "ALPC\tPort", "Event\x00", ""):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "invalid current handle type"):
+                self.parse(frame("Handle a0\r\nType " + kind))
 
     def test_phase_and_stack_bounds(self):
         with self.assertRaisesRegex(ValueError, "byte bound"):
@@ -216,7 +241,7 @@ class Bindings(unittest.TestCase):
     def test_unavailable_cannot_pass_independent_reader(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            (root / "result.json").write_text(json.dumps({"schema": "pianino.t34-htrace.v1",
+            (root / "result.json").write_text(json.dumps({"schema": "pianino.t34-htrace.v2",
                                                         "status": "unavailable"}))
             with self.assertRaisesRegex(ValueError, "unavailable"):
                 verify(root, root, root, PRODUCT)

@@ -12,7 +12,7 @@ PHASE = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
 HEX = r"(?:0x)?[0-9A-Fa-f`]+"
 TRACE = re.compile(r"^\s*(?:##\s*)?Handle\s*(?:=\s*)?(" + HEX + r")\s*-\s*(OPEN|CLOSE|BAD REFERENCE)\s*:?\s*$")
 HANDLE = re.compile(r"^\s*Handle\s+(" + HEX + r")\s*$")
-TYPE = re.compile(r"^\s*Type\s+(\S+)\s*$")
+TYPE = re.compile(r"^\s*Type\s+(\S(?:[^\r\n]{0,62}\S)?)\s*$")
 STACK = re.compile(r"^\s*(?:##\s*)?((?:0x)?[0-9A-Fa-f`]{8,20})(?::|\s+)\s*(.+)$")
 FATAL = re.compile(r"(?im)(?:No export\s+htrace|not a valid extension|"
                    r"handle tracing (?:is )?not enabled|unable to (?:read|query) handle trac|"
@@ -73,6 +73,7 @@ def parse_frame(raw, nonce, ordinal, phase, expected_pid):
     for line in body:
         match = TRACE.fullmatch(line)
         if match:
+            require(current_handle is None, "current handle type is missing")
             require(len(records) < MAX_RECORDS, "handle trace record bound")
             active = {"handle": number(match[1]), "operation": match[2], "stack": []}
             require(0 < active["handle"] <= 2**64 - 1, "invalid traced handle")
@@ -81,20 +82,25 @@ def parse_frame(raw, nonce, ordinal, phase, expected_pid):
             continue
         match = HANDLE.fullmatch(line)
         if match:
+            require(current_handle is None, "current handle type is missing")
             current_handle = number(match[1])
             require(0 < current_handle <= 2**64 - 1, "invalid current handle")
             active = None
             continue
         match = TYPE.fullmatch(line)
         if match and current_handle is not None:
+            require(all(32 <= ord(char) <= 126 for char in match[1]), "invalid current handle type")
             require(current_handle not in types, "duplicate current handle listing")
             types[current_handle] = match[1]
             current_handle = None
             continue
+        if current_handle is not None and line.startswith("Type"):
+            require(False, "invalid current handle type")
         match = STACK.fullmatch(line)
         if match and active is not None:
             require(len(active["stack"]) < 64, "handle stack depth bound")
             active["stack"].append({"address": number(match[1]), "text": match[2]})
+    require(current_handle is None, "current handle type is missing")
     require(len(types) <= MAX_RECORDS, "current handle bound")
     return {"ordinal": ordinal, "phase": phase, "pid": expected_pid,
             "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),

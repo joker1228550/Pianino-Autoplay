@@ -1,0 +1,594 @@
+(1e70.18f4): Break instruction exception - code 80000003 (first chance)
+ntdll!DbgBreakPoint:
+00007fff`14ee3f30 cc              int     3
+0:013> PN_HTRACE_d64df9ebbafafc8daeb8727cbb8c40e9_05_after_client_exit_BEGIN
+0:013> PN_HTRACE_d64df9ebbafafc8daeb8727cbb8c40e9_05_after_client_exit_PID 1e70
+0:013> Handle tracing information snapshot successfully taken.
+0x5438 new stack traces since the previous snapshot.
+Ignoring handles that were already closed...
+Outstanding handles opened since the previous snapshot:
+--------------------------------------
+Handle = 0x0000000000000470 - OPEN
+Thread ID = 0x0000000000000c9c, Process ID = 0x0000000000001e70
+
+0x00007fff12421224: win32u!NtUserPostMessage+0x0000000000000014
+0x00007fff132e6274: USER32!PostMessageW+0x0000000000000054
+0x00007fff138b2002: combase!CoGetCurrentLogicalThreadId+0x0000000000002e12
+0x00007fff138b1d6a: combase!CoGetCurrentLogicalThreadId+0x0000000000002b7a
+0x00007fff138b15b6: combase!CoGetCurrentLogicalThreadId+0x00000000000023c6
+0x00007fff138a9c3c: combase!CoWaitForMultipleHandles+0x000000000000110c
+0x00007fff138b4c2e: combase!Ordinal87+0x00000000000017ee
+--------------------------------------
+Handle = 0x000000000000046c - OPEN
+Thread ID = 0x0000000000000c9c, Process ID = 0x0000000000001e70
+
+0x00007fff12421224: win32u!NtUserPostMessage+0x0000000000000014
+0x00007fff132e6274: USER32!PostMessageW+0x0000000000000054
+0x00007fff138b2002: combase!CoGetCurrentLogicalThreadId+0x0000000000002e12
+0x00007fff138b1d6a: combase!CoGetCurrentLogicalThreadId+0x0000000000002b7a
+--------------------------------------
+Handle = 0x00000000000003bc - OPEN
+Thread ID = 0x0000000000000c9c, Process ID = 0x0000000000001e70
+
+0x00007fff14ee0b04: ntdll!ZwDuplicateObject+0x0000000000000014
+0x00007fff12a24aec: KERNELBASE!DuplicateHandle+0x000000000000004c
+0x00007fff145b1eef: RPCRT4!RpcStringBindingParseW+0x000000000000062f
+0x00007fff1464b593: RPCRT4!NdrClientCall3+0x0000000000002443
+0x00007fff14649240: RPCRT4!NdrClientCall3+0x00000000000000f0
+0x00007ffef65548c2: OneCoreCommonProxyStub+0x00000000000048c2
+0x00007ffee8d2d34f: UIAutomationCore+0x000000000002d34f
+0x00007ffee8d36dca: UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a
+0x00007ffee8d36c8f: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f
+0x00007ffee8d36bbe: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e
+0x00007fff14e45522: ntdll!RtlQueueWorkItem+0x00000000000005d2
+0x00007fff14e4bb26: ntdll!RtlInitializeResource+0x0000000000000d16
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+0x00007fff14ebeddb: ntdll!RtlUserThreadStart+0x000000000000002b
+--------------------------------------
+Handle = 0x00000000000003c8 - OPEN
+Thread ID = 0x0000000000000c9c, Process ID = 0x0000000000001e70
+
+0x00007fff14ee0c84: ntdll!NtCreateEvent+0x0000000000000014
+0x00007fff12a3a1d2: KERNELBASE!CreateEventW+0x0000000000000092
+0x00007fff145b2079: RPCRT4!RpcStringBindingParseW+0x00000000000007b9
+0x00007fff145b1e92: RPCRT4!RpcStringBindingParseW+0x00000000000005d2
+0x00007fff1464b593: RPCRT4!NdrClientCall3+0x0000000000002443
+0x00007fff14649240: RPCRT4!NdrClientCall3+0x00000000000000f0
+0x00007ffef65548c2: OneCoreCommonProxyStub+0x00000000000048c2
+0x00007ffee8d2d34f: UIAutomationCore+0x000000000002d34f
+0x00007ffee8d36dca: UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a
+0x00007ffee8d36c8f: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f
+0x00007ffee8d36bbe: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e
+0x00007fff14e45522: ntdll!RtlQueueWorkItem+0x00000000000005d2
+0x00007fff14e4bb26: ntdll!RtlInitializeResource+0x0000000000000d16
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+--------------------------------------
+Handle = 0x00000000000003c4 - OPEN
+Thread ID = 0x0000000000000c9c, Process ID = 0x0000000000001e70
+
+0x00007fff14ee0c84: ntdll!NtCreateEvent+0x0000000000000014
+0x00007fff12a3a1d2: KERNELBASE!CreateEventW+0x0000000000000092
+0x00007fff1383fa72: combase!WindowsStringHasEmbeddedNull+0x00000000000002f2
+0x00007fff1383f9cc: combase!WindowsStringHasEmbeddedNull+0x000000000000024c
+0x00007fff13866328: combase!RoGetApartmentIdentifier+0x00000000000071a8
+0x00007fff138c7cd0: combase!PropVariantCopy+0x0000000000001d20
+0x00007fff13874c13: combase!CoCreateFreeThreadedMarshaler+0x0000000000001233
+0x00007fff1464aa89: RPCRT4!NdrClientCall3+0x0000000000001939
+0x00007fff14649240: RPCRT4!NdrClientCall3+0x00000000000000f0
+0x00007ffef65548c2: OneCoreCommonProxyStub+0x00000000000048c2
+0x00007ffee8d2d34f: UIAutomationCore+0x000000000002d34f
+0x00007ffee8d36dca: UIAutomationCore!UiaReturnRawElementProvider+0x000000000000508a
+0x00007ffee8d36c8f: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004f4f
+0x00007ffee8d36bbe: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004e7e
+--------------------------------------
+Handle = 0x0000000000000448 - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1d34: ntdll!ZwCreateWaitCompletionPacket+0x0000000000000014
+0x00007fff14e456de: ntdll!RtlQueueWorkItem+0x000000000000078e
+0x00007fff14e4564d: ntdll!RtlQueueWorkItem+0x00000000000006fd
+0x00007fff14e4432e: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x000000000000067e
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+--------------------------------------
+Handle = 0x0000000000000468 - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1c74: ntdll!ZwCreateTimer2+0x0000000000000014
+0x00007fff14e456c6: ntdll!RtlQueueWorkItem+0x0000000000000776
+0x00007fff14e4564d: ntdll!RtlQueueWorkItem+0x00000000000006fd
+0x00007fff14e4432e: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x000000000000067e
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+--------------------------------------
+Handle = 0x000000000000042c - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1d34: ntdll!ZwCreateWaitCompletionPacket+0x0000000000000014
+0x00007fff14e456de: ntdll!RtlQueueWorkItem+0x000000000000078e
+0x00007fff14e45635: ntdll!RtlQueueWorkItem+0x00000000000006e5
+0x00007fff14e4432e: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x000000000000067e
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+--------------------------------------
+Handle = 0x000000000000044c - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1c74: ntdll!ZwCreateTimer2+0x0000000000000014
+0x00007fff14e456c6: ntdll!RtlQueueWorkItem+0x0000000000000776
+0x00007fff14e45635: ntdll!RtlQueueWorkItem+0x00000000000006e5
+0x00007fff14e4432e: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x000000000000067e
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+--------------------------------------
+Handle = 0x0000000000000450 - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1d94: ntdll!NtCreateWorkerFactory+0x0000000000000014
+0x00007fff14e442a6: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x00000000000005f6
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+0x00007fff14ebeddb: ntdll!RtlUserThreadStart+0x000000000000002b
+--------------------------------------
+Handle = 0x0000000000000464 - OPEN
+Thread ID = 0x0000000000000da0, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1954: ntdll!NtCreateIoCompletion+0x0000000000000014
+0x00007fff14e44235: ntdll!RtlUnsubscribeWnfNotificationWaitForCompletion+0x0000000000000585
+0x00007fff14e480b4: ntdll!TpAllocWork+0x00000000000002d4
+0x00007fff14e47fc9: ntdll!TpAllocWork+0x00000000000001e9
+0x00007fff14e45151: ntdll!RtlQueueWorkItem+0x0000000000000201
+0x00007fff12a577eb: KERNELBASE!QueueUserWorkItem+0x000000000000000b
+0x00007ffee8d367c8: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a88
+0x00007ffee8d36767: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000004a27
+0x00007ffee8d34403: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000026c3
+0x00007ffee8d34614: UIAutomationCore!UiaReturnRawElementProvider+0x00000000000028d4
+0x00007ffee8d34549: UIAutomationCore!UiaReturnRawElementProvider+0x0000000000002809
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+0x00007fff14ebeddb: ntdll!RtlUserThreadStart+0x000000000000002b
+--------------------------------------
+Handle = 0x000000000000045c - OPEN
+Thread ID = 0x00000000000018f8, Process ID = 0x0000000000001e70
+
+0x00007fff14ee1c54: ntdll!ZwCreateTimer+0x0000000000000014
+0x00007fff12a1d0f1: KERNELBASE!CreateWaitableTimerExW+0x0000000000000071
+0x00007fff138e6255: combase!Ordinal177+0x0000000000000835
+0x00007fff138e6149: combase!Ordinal177+0x0000000000000729
+0x00007fff13504f80: KERNEL32!BaseThreadInitThunk+0x0000000000000010
+0x00007fff14ebeddb: ntdll!RtlUserThreadStart+0x000000000000002b
+--------------------------------------
+Handle = 0x0000000000000454 - OPEN
+Thread ID = 0x0000000000000ed4, Process ID = 0x0000000000001e70
+
+0x00007fff14ee0c84: ntdll!NtCreateEvent+0x0000000000000014
+0x00007fff12a3a1d2: KERNELBASE!CreateEventW+0x0000000000000092
+0x00007fff1383fa72: combase!WindowsStringHasEmbeddedNull+0x00000000000002f2
+0x00007fff1383f9cc: combase!WindowsStringHasEmbeddedNull+0x000000000000024c
+0x00007fff13866328: combase!RoGetApartmentIdentifier+0x00000000000071a8
+0x00007fff138d9364: combase!NdrCStdStubBuffer_Release+0x0000000000000094
+0x00007fff13874d1b: combase!CoCreateFreeThreadedMarshaler+0x000000000000133b
+0x00007fff145714e3: RPCRT4!NdrpClientCall2+0x00000000000004a3
+0x00007fff138cef56: combase!CoGetApartmentType+0x00000000000006b6
+0x00007fff139531b2: combase!ObjectStublessClient32+0x0000000000007e62
+0x00007ffee8d6e765: UIAutomationCore!DllGetClassObject+0x0000000000000c25
+0x00007ffee8d62bd8: UIAutomationCore!UiaDisconnectProvider+0x0000000000000238
+0x00007ff7ef7b2198: pianino_neon+0x00000000004a2198
+0x00007ff7ef9aa0ab: pianino_neon+0x000000000069a0ab
+--------------------------------------
+Displayed 0xd stack traces for outstanding handles opened since the previous snapshot.
+0:013> Handle 4
+  Type         	Event
+Handle 8
+  Type         	Event
+Handle c
+  Type         	Event
+Handle 10
+  Type         	WaitCompletionPacket
+Handle 14
+  Type         	IoCompletion
+Handle 18
+  Type         	TpWorkerFactory
+Handle 1c
+  Type         	IRTimer
+Handle 20
+  Type         	WaitCompletionPacket
+Handle 24
+  Type         	IRTimer
+Handle 28
+  Type         	WaitCompletionPacket
+Handle 3c
+  Type         	Directory
+Handle 40
+  Type         	Event
+Handle 44
+  Type         	Event
+Handle 48
+  Type         	File
+Handle 50
+  Type         	Mutant
+Handle 54
+  Type         	ALPC Port
+Handle 58
+  Type         	Directory
+Handle 5c
+  Type         	Semaphore
+Handle 60
+  Type         	Semaphore
+Handle 64
+  Type         	Event
+Handle 68
+  Type         	WaitCompletionPacket
+Handle 8c
+  Type         	TpWorkerFactory
+Handle 90
+  Type         	IoCompletion
+Handle 94
+  Type         	IRTimer
+Handle 98
+  Type         	WaitCompletionPacket
+Handle 9c
+  Type         	IRTimer
+Handle a0
+  Type         	WaitCompletionPacket
+Handle a4
+  Type         	Key
+Handle b0
+  Type         	File
+Handle b4
+  Type         	Key
+Handle b8
+  Type         	Key
+Handle bc
+  Type         	Event
+Handle cc
+  Type         	IoCompletion
+Handle d0
+  Type         	WindowStation
+Handle d4
+  Type         	Desktop
+Handle d8
+  Type         	WindowStation
+Handle dc
+  Type         	Key
+Handle e8
+  Type         	Event
+Handle 108
+  Type         	Key
+Handle 10c
+  Type         	Key
+Handle 110
+  Type         	Event
+Handle 114
+  Type         	Key
+Handle 118
+  Type         	Key
+Handle 11c
+  Type         	Event
+Handle 12c
+  Type         	Event
+Handle 130
+  Type         	Event
+Handle 134
+  Type         	Event
+Handle 138
+  Type         	Event
+Handle 13c
+  Type         	Event
+Handle 140
+  Type         	Event
+Handle 174
+  Type         	Semaphore
+Handle 178
+  Type         	Semaphore
+Handle 17c
+  Type         	Event
+Handle 180
+  Type         	File
+Handle 184
+  Type         	Semaphore
+Handle 188
+  Type         	Semaphore
+Handle 1e8
+  Type         	File
+Handle 208
+  Type         	File
+Handle 20c
+  Type         	Semaphore
+Handle 210
+  Type         	Semaphore
+Handle 214
+  Type         	Semaphore
+Handle 218
+  Type         	Semaphore
+Handle 21c
+  Type         	Semaphore
+Handle 220
+  Type         	Semaphore
+Handle 224
+  Type         	Semaphore
+Handle 228
+  Type         	Semaphore
+Handle 22c
+  Type         	Event
+Handle 230
+  Type         	Event
+Handle 234
+  Type         	Event
+Handle 23c
+  Type         	ALPC Port
+Handle 244
+  Type         	Thread
+Handle 248
+  Type         	Thread
+Handle 24c
+  Type         	File
+Handle 254
+  Type         	File
+Handle 258
+  Type         	IoCompletion
+Handle 264
+  Type         	Section
+Handle 26c
+  Type         	Section
+Handle 274
+  Type         	Event
+Handle 27c
+  Type         	File
+Handle 284
+  Type         	Event
+Handle 288
+  Type         	Thread
+Handle 28c
+  Type         	ALPC Port
+Handle 290
+  Type         	TpWorkerFactory
+Handle 294
+  Type         	IRTimer
+Handle 298
+  Type         	WaitCompletionPacket
+Handle 29c
+  Type         	IRTimer
+Handle 2a0
+  Type         	WaitCompletionPacket
+Handle 2a4
+  Type         	ALPC Port
+Handle 2b4
+  Type         	Key
+Handle 2b8
+  Type         	File
+Handle 2c0
+  Type         	ALPC Port
+Handle 2c4
+  Type         	Event
+Handle 2c8
+  Type         	Timer
+Handle 2cc
+  Type         	Timer
+Handle 2d0
+  Type         	Event
+Handle 2d4
+  Type         	WaitCompletionPacket
+Handle 2d8
+  Type         	Event
+Handle 2dc
+  Type         	File
+Handle 2e0
+  Type         	WaitCompletionPacket
+Handle 2e4
+  Type         	WaitCompletionPacket
+Handle 2e8
+  Type         	WaitCompletionPacket
+Handle 2ec
+  Type         	Thread
+Handle 2f0
+  Type         	WaitCompletionPacket
+Handle 2f4
+  Type         	Event
+Handle 2f8
+  Type         	IoCompletionReserve
+Handle 304
+  Type         	Thread
+Handle 308
+  Type         	ALPC Port
+Handle 30c
+  Type         	WaitCompletionPacket
+Handle 310
+  Type         	ALPC Port
+Handle 314
+  Type         	WaitCompletionPacket
+Handle 31c
+  Type         	Section
+Handle 320
+  Type         	Event
+Handle 324
+  Type         	Section
+Handle 328
+  Type         	Key
+Handle 32c
+  Type         	ALPC Port
+Handle 330
+  Type         	Section
+Handle 334
+  Type         	Key
+Handle 33c
+  Type         	Event
+Handle 340
+  Type         	File
+Handle 344
+  Type         	ALPC Port
+Handle 348
+  Type         	Event
+Handle 34c
+  Type         	ALPC Port
+Handle 350
+  Type         	Event
+Handle 354
+  Type         	Event
+Handle 358
+  Type         	Event
+Handle 35c
+  Type         	Event
+Handle 360
+  Type         	Event
+Handle 364
+  Type         	Event
+Handle 368
+  Type         	Timer
+Handle 36c
+  Type         	Event
+Handle 370
+  Type         	Thread
+Handle 374
+  Type         	ALPC Port
+Handle 37c
+  Type         	Event
+Handle 380
+  Type         	Event
+Handle 384
+  Type         	Thread
+Handle 388
+  Type         	Semaphore
+Handle 38c
+  Type         	Mutant
+Handle 390
+  Type         	Semaphore
+Handle 394
+  Type         	Mutant
+Handle 398
+  Type         	Event
+Handle 39c
+  Type         	Event
+Handle 3a0
+  Type         	Mutant
+Handle 3a4
+  Type         	Mutant
+Handle 3a8
+  Type         	Event
+Handle 3ac
+  Type         	Mutant
+Handle 3b0
+  Type         	Thread
+Handle 3b4
+  Type         	Event
+Handle 3bc
+  Type         	Thread
+Handle 3c4
+  Type         	Event
+Handle 3c8
+  Type         	Event
+Handle 3cc
+  Type         	Event
+Handle 3d0
+  Type         	Thread
+Handle 3d4
+  Type         	Event
+Handle 3d8
+  Type         	IoCompletion
+Handle 3dc
+  Type         	Section
+Handle 3e0
+  Type         	Event
+Handle 3e4
+  Type         	Key
+Handle 3e8
+  Type         	Event
+Handle 3ec
+  Type         	Mutant
+Handle 3f0
+  Type         	Event
+Handle 3f4
+  Type         	Event
+Handle 3f8
+  Type         	Thread
+Handle 408
+  Type         	Event
+Handle 410
+  Type         	File
+Handle 42c
+  Type         	WaitCompletionPacket
+Handle 434
+  Type         	IoCompletion
+Handle 438
+  Type         	Event
+Handle 448
+  Type         	WaitCompletionPacket
+Handle 44c
+  Type         	IRTimer
+Handle 450
+  Type         	TpWorkerFactory
+Handle 454
+  Type         	Event
+Handle 458
+  Type         	File
+Handle 45c
+  Type         	Timer
+Handle 460
+  Type         	Event
+Handle 464
+  Type         	IoCompletion
+Handle 468
+  Type         	IRTimer
+Handle 46c
+  Type         	Event
+Handle 470
+  Type         	IoCompletion
+178 Handles
+Type           	Count
+None           	9
+Event          	55
+Section        	6
+File           	13
+Directory      	2
+Mutant         	7
+WindowStation  	2
+Semaphore      	16
+Key            	12
+Thread         	11
+Desktop        	1
+IoCompletion   	8
+Timer          	4
+TpWorkerFactory	4
+ALPC Port      	11
+WaitCompletionPacket	17
+0:013> PN_HTRACE_d64df9ebbafafc8daeb8727cbb8c40e9_05_after_client_exit_END
+0:013> 

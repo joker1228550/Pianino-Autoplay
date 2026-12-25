@@ -6,9 +6,11 @@ import re
 import sys
 import time
 
-from binding import (EXE_SHA, PRODUCT, RUN, require, retained_binding,
+from binding import (EXE_SHA, PRODUCT, RUN, harness_binding, require, retained_binding,
                      sha, source_binding)
 from controller import Controller, OwnedProcess, inventory, self_test
+from failure import observe_failure
+from stage_client import client_class
 
 PHASES = ("warmup_3", "baseline_6", "before_client_exit", "after_client_exit",
           "new_client_ready", "owner_rebound", "panel_rebound", "settled_26",
@@ -17,11 +19,18 @@ PHASES = ("warmup_3", "baseline_6", "before_client_exit", "after_client_exit",
 
 def make_workload(repo):
     sys.path.insert(0, str(Path(repo) / "rust/baseline/tools"))
-    from accessibility_window import Client
+    from accessibility_window import Client as BaselineClient
+    import diagnostic_export_window as ordinary
     from diagnostic_export_window import Proof, Panel, CLASS, IDS
     from diagnostic_handle_types import OwnedHandleTypes
     from portable_mixed_soak import Resources, resource_summary
     import recognition_window as native
+
+    Client = client_class(BaselineClient, Path(repo) / "rust/baseline/tools")
+    # Select only the Client dependency of the inherited ordinary launch in
+    # this diagnostic process. The original source file stays byte-identical;
+    # its launch/call behavior and all actual UIA commands remain unchanged.
+    ordinary.Client = Client
 
     class TraceCycles(Proof):
         def __init__(self, retained, output, cdb, arm, proof_commit, delays=None):
@@ -30,7 +39,7 @@ def make_workload(repo):
                              output, PRODUCT)
             self.cdb, self.arm, self.delays = cdb, arm, delays
             self.debug_target = self.debugger = None
-            self.evidence.update(trace_schema="pianino.t34-htrace-arm.v1", trace_status="incomplete",
+            self.evidence.update(trace_schema="pianino.t34-htrace-arm.v2", trace_status="incomplete",
                                  proof_commit=proof_commit, arm=arm, checkpoints=[], cycles=[],
                                  diagnostic_only=True, full_T34_accepted=False,
                                  original_strict_run=RUN, root_cause_proven=False)
@@ -194,6 +203,11 @@ def make_workload(repo):
             except BaseException as error:
                 self.evidence["trace_status"] = "failed"
                 self.evidence["trace_error"] = f"{type(error).__name__}: {error}"
+                try:
+                    observe_failure(self)
+                except BaseException as observation_error:
+                    self.evidence["failure_observation_error"] = (
+                        f"{type(observation_error).__name__}: {observation_error}")[:1024]
                 raise
             finally:
                 def cleanup(label, operation):
@@ -227,7 +241,7 @@ def main():
     require(re.fullmatch(r"[0-9a-f]{40}", args.proof_commit), "exact proof commit required")
     args.output.mkdir(parents=True, exist_ok=True)
     require(not (args.output / "result.json").exists(), "diagnostic output already used")
-    result = {"schema": "pianino.t34-htrace.v1", "status": "incomplete",
+    result = {"schema": "pianino.t34-htrace.v2", "status": "incomplete",
               "proof_commit": args.proof_commit, "product_commit": PRODUCT,
               "diagnostic_only": True, "root_cause_proven": False,
               "full_T34_accepted": False, "strict_gate_unchanged": True,
@@ -235,6 +249,7 @@ def main():
     exit_code = 1
     try:
         result["source"] = source_binding(args.repo)
+        result["harness_manifest"] = harness_binding(args.repo)
         result["retained"] = retained_binding(args.retained)
         result["harness_files"] = {p.name: sha(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
         cdb, debugger = inventory(args.output)

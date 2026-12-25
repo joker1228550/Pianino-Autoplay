@@ -6,8 +6,9 @@ from pathlib import Path, PurePosixPath
 import re
 import sys
 
-from binding import (EXE_SHA, PRODUCT, RUN, require, retained_binding, sha, source_binding)
+from binding import (EXE_SHA, PRODUCT, RUN, harness_binding, require, retained_binding, sha, source_binding)
 from protocol import MAX_LOG_BYTES, MAX_PHASE_BYTES, parse_frame, require_helper_trace
+from stage_client import render_sources, source_receipt
 
 PHASES = ("warmup_3", "baseline_6", "before_client_exit", "after_client_exit",
           "new_client_ready", "owner_rebound", "panel_rebound", "settled_26",
@@ -31,7 +32,7 @@ def read_json(root, name, limit=32 * 1024 * 1024):
 
 def frames(folder, pid, image, phases):
     data = read_json(folder, "frames.json")
-    require(data["schema"] == "pianino.htrace-frames.v1" and data["pid"] == pid
+    require(data["schema"] == "pianino.htrace-frames.v2" and data["pid"] == pid
             and data["image_sha256"] == image and data["detached"] is True
             and data["root_cause_proven"] is False and data["strict_gate_unchanged"] is True,
             "incomplete or wrong debugger target")
@@ -72,7 +73,12 @@ def expected_labels(replaced):
     return sessions
 
 
-def transcript(root, evidence, expected, bound):
+def transcript(root, evidence, expected, bound, repo):
+    generated = render_sources(Path(repo) / "rust/baseline/tools")
+    require(evidence["stage_client"] == source_receipt(generated), "diagnostic client source receipt differs")
+    for name, raw in generated.items():
+        require(raw_file(root, "stage-client-source/" + name, 128 * 1024) == raw,
+                "actual generated diagnostic client differs")
     commands = evidence["commands"]
     require(len(commands) < bound and [row["label"] for row in commands] == expected
             and evidence["client_exit"] == 0, "actual UIA request sequence or exit differs")
@@ -96,7 +102,7 @@ def verify_arm(folder, arm, proof_commit, repo):
     from diagnostic_export_receipt import sources
 
     data = read_json(folder, "htrace-arm.json")
-    require(data["trace_schema"] == "pianino.t34-htrace-arm.v1"
+    require(data["trace_schema"] == "pianino.t34-htrace-arm.v2"
             and data["trace_status"] == "complete" and data["arm"] == arm
             and data["commit"] == PRODUCT and data["proof_commit"] == proof_commit
             and data["exe_sha256"] == EXE_SHA == data["process"]["image_sha256"]
@@ -124,7 +130,7 @@ def verify_arm(folder, arm, proof_commit, repo):
         require("second_client" not in data, "matched control replaced its client")
     require(data["client_pids"] == [item["client_startup"]["pid"] for item, _ in sessions]
             and len(set(data["client_pids"])) == len(sessions), "actual client PID changed or reused")
-    responses = sum(transcript(path, item, labels, 256 if replaced else 8192)
+    responses = sum(transcript(path, item, labels, 256 if replaced else 8192, repo)
                     for (item, path), labels in zip(sessions, expected_labels(replaced)))
     all_commands = {row["label"]: row for item, _ in sessions for row in item["commands"]
                     if row["label"] != "client_quit"}
@@ -168,7 +174,7 @@ def verify_arm(folder, arm, proof_commit, repo):
 def verify(output, retained, repo, proof_commit):
     root = Path(output)
     result = read_json(root, "result.json")
-    require(result["schema"] == "pianino.t34-htrace.v1" and result["status"] == "complete",
+    require(result["schema"] == "pianino.t34-htrace.v2" and result["status"] == "complete",
             "diagnostic unavailable, incomplete or failed")
     require(result["product_commit"] == PRODUCT and result["proof_commit"] == proof_commit
             and result["diagnostic_only"] is True and result["strict_gate_unchanged"] is True
@@ -176,6 +182,7 @@ def verify(output, retained, repo, proof_commit):
                     "build_performed", "installation_performed")), "diagnostic acceptance flags differ")
     require(result["retained"] == retained_binding(retained)
             and result["source"] == source_binding(repo), "retained or baseline source differs")
+    require(result["harness_manifest"] == harness_binding(repo), "diagnostic source closure differs")
     require(result["harness_files"] == {p.name: sha(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
             "diagnostic harness bytes differ")
     debugger = read_json(root, "debugger-availability.json")
@@ -206,7 +213,7 @@ def verify(output, retained, repo, proof_commit):
     require(arms[0]["pid"] != arms[1]["pid"], "matched arms reused Studio PID")
     require(all(arms[0]["transition"][key] == arms[1]["transition"][key]
                 for key in ("exit_ms", "ready_ms")), "control idle timing differs from actual replacement")
-    return {"schema": "pianino.t34-htrace.readback.v1", "status": "complete",
+    return {"schema": "pianino.t34-htrace.readback.v2", "status": "complete",
             "product_commit": PRODUCT, "proof_commit": proof_commit,
             "arms": arms, "root_cause_proven": False, "full_T34_accepted": False,
             "original_strict_run": RUN, "strict_gate_unchanged": True,

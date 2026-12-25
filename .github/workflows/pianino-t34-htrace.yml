@@ -1,4 +1,4 @@
-name: Pianino diagnostic-only retained T34 handle allocation traces
+name: Pianino diagnostic-only retained T34 UIA stages and handle traces
 on:
   push:
     branches: ['verification/t34-htrace-*']
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: CDB framing, stale identities and guarded break controls
+      - name: CDB framing, retained raw types and stage source controls
         run: python -B -m unittest discover -s rust/progress/t34_htrace -p 'test_*.py' -v
 
   native:
@@ -46,7 +46,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 't34-htrace'
           python -B rust/progress/t34_htrace/prepare.py $env:GITHUB_WORKSPACE "$root/input"
           if ($LASTEXITCODE -ne 0) { throw 'Exact retained input binding failed' }
-      - name: Actual helper then replacement and matched debugger control
+      - name: Actual helper then stage-observed replacement and matched control
         shell: pwsh
         timeout-minutes: 20
         run: |
