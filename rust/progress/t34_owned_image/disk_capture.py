@@ -88,6 +88,8 @@ class Pool:
         self.events = []
         self.journal = None
         self.proof_context = self.source = None
+        self.owner_thread = None
+        self.owner_thread_failure = None
 
     def mark(self, name, details):
         instant = time.monotonic_ns()
@@ -173,26 +175,64 @@ class Pool:
                 self.journal.finish()
             except BaseException as error:
                 errors.append(f"{type(error).__name__}: {error}"[:256])
+        try:
+            self.close_owner_thread()
+        except BaseException as error:
+            errors.append(f"{type(error).__name__}: {error}"[:256])
         require(not errors, "held image cleanup failed: " + "; ".join(errors))
+
+    def close_owner_thread(self):
+        if self.owner_thread is not None:
+            self.owner_thread.close()
+
+    def owner_thread_report(self):
+        observation = self.owner_thread.report() if self.owner_thread is not None else self.owner_thread_failure
+        return {"schema": "pianino.t34-owned-image.owner-thread-envelope.v1",
+                **(self.proof_context or {}), "source_sha256": digest(canonical(self.source)),
+                "worker_pid": os.getpid(), "supervisor_pid": self.supervisor_pid,
+                "target_pid": self.pid, "exe_sha256": EXE_SHA,
+                "capture_nonce": self.plan["capture_nonce"] if self.plan is not None else None,
+                "observation": observation}
 
 
 def workload(repo, pool):
+    from owner_thread import OwnerThread
     Base = module_capture.workload(repo)
 
     class ImageController(module_capture.MetadataController):
         def _collect(self, start, phase, seconds=30):
             frame = super()._collect(start, phase, seconds)
+            require(pool.owner_thread is not None, "owner thread was not held before debugger attachment")
+            pool.owner_thread.sample(frame, self.verify_paused, nonce=self.nonce)
             if phase == "detach":
                 pool.collect(self)
             return frame
 
         def finish(self):
-            super().finish()
-            pool.mark("qd_completed_ns", {"debugger_exit": self.process.returncode, "detached": self.closed})
+            try:
+                super().finish()
+                pool.mark("qd_completed_ns", {"debugger_exit": self.process.returncode, "detached": self.closed})
+            except BaseException:
+                # Retain the original detach exception. Pool.close separately
+                # retries the idempotent observation of any failed cleanup.
+                try:
+                    pool.close_owner_thread()
+                except BaseException:
+                    pass
+                raise
+            pool.close_owner_thread()
 
     class ImageCycles(Base):
         def open_debugger(self):
             pool.pid = self.debug_target.process.pid
+            require(pool.owner_thread is None and pool.owner_thread_failure is None,
+                    "owner thread capture cannot restart")
+            try:
+                # The held thread generation exists before !htrace is enabled.
+                pool.owner_thread = OwnerThread(self.debug_target, int(self.host.main))
+            except BaseException as error:
+                pool.owner_thread_failure = getattr(error, "report", None)
+                raise
             return ImageController(self.cdb, self.debug_target, self.output / "debugger")
 
         def checkpoint(self, phase, *, snapshot=False):
@@ -303,6 +343,12 @@ def worker(args):
         if original_readback["status"] != "complete":
             pool.errors.append("original-module-metadata-unavailable")
         require(not pool.errors and pool.plan is not None, "held image metadata unavailable")
+        from owner_thread import validate as validate_owner_thread
+        debug = args.output / "capture/reuse/diagnostic-export/debugger"
+        frames = read(debug / "frames.json")
+        arm = read(debug.parent / "htrace-arm.json")
+        validate_owner_thread(pool.owner_thread.report(), pid=pool.pid, hwnd=arm["process"]["hwnd"],
+                              image_sha256=EXE_SHA, nonce=frames["nonce"], frames=frames["frames"])
         proof = manifest(args, source, pool, {"assigned_before_start": True, "kill_on_close": True})
         write(args.output / "owned-manifest.json", proof)
         from image_resolver import resolve_owned_images
@@ -333,6 +379,13 @@ def worker(args):
         journal = args.output / "image-observations.jsonl"
         if journal.is_file():
             result["observations"] = file_record(journal)
+        try:
+            owner_path = args.output / "owner-thread.json"
+            write(owner_path, pool.owner_thread_report())
+            result["owner_thread"] = file_record(owner_path)
+        except BaseException as error:
+            result.update(status="failed", owner_thread_evidence_error=f"{type(error).__name__}: {error}"[:512])
+            code = 1
         write(args.output / "owned-result.json", result)
     return code
 

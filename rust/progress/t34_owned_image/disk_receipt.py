@@ -34,6 +34,9 @@ OWN_FILES = (
     "rust/progress/t34_owned_image/test_observation_receipt.py",
     "rust/progress/t34_owned_image/system_imagebase.py",
     "rust/progress/t34_owned_image/test_system_imagebase.py",
+    "rust/progress/t34_owned_image/owner_thread.py",
+    "rust/progress/t34_owned_image/test_owner_thread.py",
+    "rust/progress/t34_owned_image/test_owner_integration.py",
 )
 
 
@@ -72,7 +75,7 @@ def file_record(path):
 def artifact_scope(output, *, observations_only=False):
     """The artifact contains reports and original capture, never DLL/PDB payloads."""
     top = {"sdk-abi.json", "worker.stdout.log", "worker.stderr.log", "owned-lifecycle.jsonl",
-           "image-observations.jsonl", "owned-result.json", "supervisor.json", "capture"}
+           "image-observations.jsonl", "owned-result.json", "supervisor.json", "capture", "owner-thread.json"}
     symbols = {"owned-manifest.json", "image-symbols.json"}
     observed = {p.name for p in output.iterdir()}
     require((top <= observed <= top | symbols if observations_only else observed == top | symbols)
@@ -409,7 +412,7 @@ def observed_envelope(output, overall, supervisor, source, expected):
         "full_T34_accepted", "full_mapped_image_byte_match", "allocation_time_module_generation_proven",
         "zero_instrumentation_influence_claimed", "image_files_saved", "pdb_files_saved", "source", "proof_commit",
         "product_commit", "run_id", "run_attempt", "disk_errors", "disk_images_observed",
-        "original_module_readback_status", "observations"}
+        "original_module_readback_status", "observations", "owner_thread"}
     require(type(overall) is dict and common <= set(overall) <= common | {"lookup", "lookup_status", "error"}
             and overall["schema"] == "pianino.t34-owned-image.capture.v1", "observation overall fields differ")
     require(same(overall["source"], source) and overall["proof_commit"] == source["commit"]
@@ -509,6 +512,59 @@ def observed_envelope(output, overall, supervisor, source, expected):
             "held_records_sha256": terminal["held_records_sha256"]}, rows
 
 
+def owner_thread_readback(output, overall, supervisor, source, expected, phases):
+    """Join current raw allocation TIDs to one continuously held owner thread."""
+    from owner_thread import validate as validate_owner_thread
+    path = output / "owner-thread.json"
+    require(same(overall["owner_thread"], file_record(path)), "owner thread evidence bytes differ")
+    value = read(path, 1 << 20)
+    fields = {"schema", "proof_commit", "product_commit", "run_id", "run_attempt", "source_sha256",
+              "worker_pid", "supervisor_pid", "target_pid", "exe_sha256", "capture_nonce", "observation"}
+    require(type(value) is dict and set(value) == fields and
+            value["schema"] == "pianino.t34-owned-image.owner-thread-envelope.v1", "owner thread envelope fields")
+    for key in ("proof_commit", "product_commit", "run_id", "run_attempt"):
+        require(same(value[key], overall[key]), "owner thread run/source context differs")
+    require(value["source_sha256"] == digest(canonical(source)) and
+            same(value["target_pid"], expected["pid"]) and value["exe_sha256"] == EXE_SHA and
+            value["capture_nonce"] == expected["capture_nonce"], "owner thread captured target/source differs")
+    require(all(same(value[key], supervisor[key]) for key in ("worker_pid", "supervisor_pid")),
+            "owner thread observer process differs")
+    debug = output / "capture/reuse/diagnostic-export/debugger"
+    frames = read(debug / "frames.json")
+    arm = read(debug.parent / "htrace-arm.json")
+    observation = value["observation"]
+    measured = validate_owner_thread(observation, pid=expected["pid"], hwnd=arm["process"]["hwnd"],
+                                     image_sha256=EXE_SHA, nonce=frames["nonce"], frames=frames["frames"])
+    times = {row["event"]: row["monotonic_ns"] for row in phases}
+    require(supervisor["job_assigned_ns"] <= observation["initial"]["started"]["monotonic_ns"]
+            and times["qd_completed_ns"] <= observation["close"]["started"]["monotonic_ns"]
+            and observation["close"]["finished"]["monotonic_ns"] <= times["target_exit_ns"],
+            "owner thread lifetime lies outside the actual Job/detach/exit interval")
+    tid = observation["initial"]["tid"]
+    references = expected["references"]
+    owner = [row for row in references if row["allocation_context"]["thread_id"] == tid]
+    others = [row for row in references if row["allocation_context"]["thread_id"] != tid]
+    # A group names a recorded slot in one snapshot, not an allocation generation.
+    groups = {}
+    for row in references:
+        allocation = row["allocation_context"]
+        require(same(allocation["process_id"], expected["pid"]), "allocation process differs from held owner")
+        key = (row["ordinal"], row["handle_slot"], allocation["thread_id"])
+        if key not in groups:
+            groups[key] = {"ordinal": row["ordinal"], "phase": row["phase"],
+                "frame_sha256": row["frame_sha256"], "handle_slot": row["handle_slot"],
+                "allocation_thread_id": allocation["thread_id"], "owner_gui_thread": allocation["thread_id"] == tid,
+                "references": 0}
+        groups[key]["references"] += 1
+    return {"evidence": file_record(path), "native": measured, "owner_thread_id": tid,
+            "references": len(references), "owner_thread_references": len(owner),
+            "other_thread_references": len(others), "snapshot_handle_groups": list(groups.values()),
+            "owner_thread_generation_held_across_capture": True,
+            "other_thread_generations_proven": False, "apartment_measured": False,
+            "event_ownership_proven": False, "cache_policy_proven": False,
+            "root_cause_proven": False, "full_T34_accepted": False}
+
+
 def verify_observations(output, retained, repo, commit):
     """A verified refusal journal is useful evidence, never native admission."""
     from observation_receipt import LIMITS, validate_journal
@@ -519,6 +575,7 @@ def verify_observations(output, retained, repo, commit):
     overall, supervisor = read(output / "owned-result.json"), read(output / "supervisor.json")
     expected = plan(output / "capture/reuse/diagnostic-export/debugger", detached=True)
     context, phases = observed_envelope(output, overall, supervisor, source, expected)
+    owner = owner_thread_readback(output, overall, supervisor, source, expected, phases)
     path = output / "image-observations.jsonl"
     raw = module_receipt.raw_file(output, path.name, LIMITS["journal_bytes"])
     require(raw.endswith(b"\n") and same(overall["observations"], file_record(path)), "observation journal raw binding differs")
@@ -545,6 +602,7 @@ def verify_observations(output, retained, repo, commit):
             "native_status": overall["status"], "worker_exit_code": supervisor["exit_code"],
             "native_error": overall.get("error"), "disk_errors": overall["disk_errors"],
             "observation_journal": file_record(path), "observations": summary,
+            "owner_thread": owner,
             "lifecycle": {"file": file_record(output / "owned-lifecycle.jsonl"), "events": phases},
             "artifact_scope": payload, "fragment_hash_byte_replay_proven": False,
             "native_symbol_result_proven": False, "native_identity_enforcement_proven": False,
@@ -562,7 +620,7 @@ def verify(output, retained, repo, commit):
         "full_T34_accepted", "full_mapped_image_byte_match", "allocation_time_module_generation_proven",
         "zero_instrumentation_influence_claimed", "image_files_saved", "pdb_files_saved", "source", "proof_commit",
         "product_commit", "run_id", "run_attempt", "disk_errors", "disk_images_observed",
-        "original_module_readback_status", "lookup", "lookup_status", "observations"}
+        "original_module_readback_status", "lookup", "lookup_status", "observations", "owner_thread"}
         and overall["schema"] == "pianino.t34-owned-image.capture.v1", "overall fields differ")
     require(same(overall["source"], source) and overall["status"] == "complete", "owned image capture not complete")
     manifest = read(output / "owned-manifest.json")
@@ -601,6 +659,7 @@ def verify(output, retained, repo, commit):
             "capture": capture, "disk_images": len(manifest["images"]),
             "requests": len(manifest["requests"]), "references": len(manifest["references"]),
             "symbols": lookup, "artifact_scope": payload, "observations": observation["observations"],
+            "owner_thread": observation["owner_thread"],
             "observation_journal": observation["observation_journal"], "full_mapped_image_byte_match": False,
             "allocation_time_module_generation_proven": False, "root_cause_proven": False,
             "full_T34_accepted": False, "zero_instrumentation_influence_claimed": False}

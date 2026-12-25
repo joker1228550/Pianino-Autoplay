@@ -171,3 +171,40 @@ result and its failed resource screen remain preserved.
 This proves a new diagnostic input and its observed resolution outcome. It does
 not establish application ownership of the remaining Event allocations, fix the
 original ElementNotAvailable failure, or pass strict T34/full-TZ acceptance.
+# Owner GUI thread identity
+
+The owner-thread successor records the return value of
+`GetWindowThreadProcessId` for the existing owned main HWND before the debugger
+constructor enables handle tracing. It opens only that thread with
+`THREAD_QUERY_LIMITED_INFORMATION | SYNCHRONIZE`, without inheritance, and holds
+the observer's thread handle until the normal detach finishes. The existing
+owned process handle, process and thread creation FILETIMEs, queried PID/TID,
+handle flags, two immediate wait results, and both window queries are checked.
+Creation times are immutable identity observations; only the monotonic clock
+orders operations. A live thread's undefined exit time is ignored.
+
+Every original raw frame receives one observation while the same owned debugger
+is paused. The frame filename, ordinal, phase, PID, bytes, SHA256 and debugger
+nonce are retained. The old twelve-frame sequence, resource samples, fifty
+cycles, image guards, symbol resolver and retained product are unchanged. The
+new observer does not send target messages, call UIA/COM, suspend threads, open
+Event handles, or alter the strict resource thresholds.
+
+`owner-thread.json` is mandatory in this successor's artifact and bound to the
+exact source, run, Job, process, capture nonce and overall result. Both detached
+readers validate the closed observation and join the current raw allocation
+TIDs to the continuously held owner thread. A matching TID identifies an
+allocation on the owner GUI thread during this capture; a different TID names
+another thread. Other thread generations, COM apartment state, cache policy,
+Event ownership, allocation-slot generation and the cause of the outstanding
+resource change remain separate questions. This observation does not accept
+the full T34 resource requirement.
+
+The observer closes only its own query handle, including on constructor,
+debugger, sampling and detach failures. Initial and secondary cleanup failures
+remain distinguishable in the retained report. Windows native verification is
+required; fake-API and offline controls alone do not establish these API results.
+
+API contracts: [window thread](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowthreadprocessid),
+[OpenThread](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-openthread),
+[GetThreadTimes](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getthreadtimes).

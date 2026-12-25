@@ -630,7 +630,8 @@ class LifecycleControls(unittest.TestCase):
                          "owned-manifest.json", "image-symbols.json", "owned-result.json", "supervisor.json",
                          "image-observations.jsonl"):
                 (output / name).write_bytes(b"{}\n")
-            self.assertEqual(receipt.artifact_scope(output)["files"], 9)
+            (output / "owner-thread.json").write_bytes(b"{}\n")
+            self.assertEqual(receipt.artifact_scope(output)["files"], 10)
             for name, contents in (("module.dll", b"content"), ("symbols.pdb", b"content"),
                                    ("renamed.raw", b"MZbinary"), ("renamed.json", b"Microsoft C/C++ MSF 7.00\r\n")):
                 path = output / "capture" / name
@@ -847,7 +848,8 @@ def observation_envelope_fixture(output, mode="normal"):
     value = run_observation_pool_fixture(mode)
     debug = output / "capture/reuse/diagnostic-export/debugger"
     debug.mkdir(parents=True)
-    arm = {"checkpoints": [{"phase": "after_final_exit", "before": {}, "after": {}}]}
+    arm = {"checkpoints": [{"phase": "after_final_exit", "before": {}, "after": {}}],
+           "process": {"pid": value["plan"]["pid"], "hwnd": 363}}
     write_json(debug.parent / "htrace-arm.json", arm)
     (debug.parent / "cycle-progress.jsonl").write_bytes(b'{"synthetic":"original-cycles"}\n')
     write_json(output / "capture/result.json", {"synthetic": "original-capture"})
@@ -899,6 +901,40 @@ def observation_envelope_fixture(output, mode="normal"):
         overall.update(status="complete", lookup=receipt.file_record(output / "image-symbols.json"), lookup_status="partial")
         overall.pop("error")
         supervisor.update(status="complete", exit_code=0)
+    # The new owner observer is an additional required component. Exercise its
+    # actual pure reader here instead of bypassing it in the existing image
+    # journal controls. These remain entirely synthetic paused-frame fixtures.
+    from owner_thread import OwnerThread
+    from test_owner_thread import FakeApi, FakeClock, FakeOwned, TID
+    class Api(FakeApi):
+        def window(self, hwnd):
+            self.call("window", hwnd)
+            return {"pid": header["pid"], "tid": TID}
+    owned, api, clock = FakeOwned(), Api(), FakeClock(step=0)
+    owned.process.pid = header["pid"]
+    owned.image_sha256 = receipt.EXE_SHA
+    api.info["pid"] = header["pid"]
+    clock.mono = supervisor["job_assigned_ns"]
+    owner = OwnerThread(owned, arm["process"]["hwnd"], api=api, clock=clock)
+    frames = []
+    for ordinal, phase in enumerate(["attached", *receipt.module_receipt.PHASES, "detach"], 1):
+        frame = dict(ordinal=ordinal, phase=phase, pid=header["pid"], file=f"{ordinal:02d}-{phase}.raw",
+                     bytes=123, sha256=f"{ordinal:064x}")
+        if phase == "detach":
+            frame.update(value["plan"]["terminal_frame"])
+        frames.append(frame)
+        owner.sample(frame, lambda: None, nonce=header["capture_nonce"])
+    clock.mono = times["qd_completed_ns"]
+    owner.close()
+    write_json(debug / "frames.json", {"nonce": header["capture_nonce"], "frames": frames})
+    for index, row in enumerate(value["plan"]["references"]):
+        row.update(phase="settled_50", ordinal=10, frame_sha256=frames[9]["sha256"], handle_slot=128 + index,
+                   allocation_context={"process_id": header["pid"], "thread_id": TID + index})
+    write_json(output / "owner-thread.json", {"schema": "pianino.t34-owned-image.owner-thread-envelope.v1",
+        **{key: header[key] for key in ("proof_commit", "product_commit", "run_id", "run_attempt", "worker_pid", "supervisor_pid")},
+        "source_sha256": receipt.digest(receipt.canonical(source)), "target_pid": header["pid"],
+        "exe_sha256": receipt.EXE_SHA, "capture_nonce": header["capture_nonce"], "observation": owner.report()})
+    overall["owner_thread"] = receipt.file_record(output / "owner-thread.json")
     write_json(output / "owned-result.json", overall)
     write_json(output / "supervisor.json", supervisor)
     return dict(value=value, source=source, overall=overall, supervisor=supervisor, phases=phases,
