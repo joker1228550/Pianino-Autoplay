@@ -5136,14 +5136,14 @@
         {
           "id": 51699954483,
           "name": "Pianino Rust checks",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51699954369,
           "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51699954395,
@@ -5204,8 +5204,72 @@
         {
           "id": 51701933667,
           "name": "Pianino Neon focus and glow regression",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "e211051f466710011894ce2c03121b79192becc1",
+      "runs": [
+        {
+          "id": 51703764902,
+          "name": "Majestic measured core",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51703765032,
+          "name": "Majestic measured native and independent",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+      "runs": [
+        {
+          "id": 51704344954,
+          "name": "Pianino 3.18.7 Rust development checks",
           "status": "in_progress",
           "conclusion": null
+        },
+        {
+          "id": 51704344948,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51704344970,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344987,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344953,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344984,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344955,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     }
@@ -9031,14 +9095,14 @@
         {
           "id": 51699954483,
           "name": "Pianino Rust checks",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51699954369,
           "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51699954395,
@@ -9063,7 +9127,7 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Owner native 5/5 and owned UIA 3/3, four supplementary routes pass; full Rust/M0 incomplete."
+      "status": "Rust 6/6 and M0 verify PASS; 570 PNG and exact Portable independently verified; 6 closure jobs skipped; no owner acceptance."
     },
     {
       "commit": "d53b458f661d21dc26a2d17d06fe2cea170a6987",
@@ -9127,15 +9191,104 @@
         {
           "id": 51701933667,
           "name": "Pianino Neon focus and glow regression",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Focused native screenshot regression pending."
+      "status": "Focused native and pixel-regression PASS, exact artifacts verified; integrated in a0e10913."
+    },
+    {
+      "commit": "e211051f466710011894ce2c03121b79192becc1",
+      "branch": "verification/majestic-measured-native-20261225",
+      "scope": "Owner measured 2 s Majestic policy + exact native export/reopen + independent MIDI decoder",
+      "runs": [
+        {
+          "id": 51703764902,
+          "name": "Majestic measured core",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51703765032,
+          "name": "Majestic measured native and independent",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Focused Windows/Linux and native/independent PASS; no physical game claim."
+    },
+    {
+      "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-measured-20261225-neon-menu-final",
+      "scope": "Exact two-second + focused halo, independent parents; nine native routes",
+      "runs": [
+        {
+          "id": 51704344954,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51704344948,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51704344970,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344987,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344953,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344984,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344955,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Native 5/5, supplemental four, UIA and migration success; remaining exact CI gates retained; no promotion."
+    },
+    {
+      "commit": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
+      "branch": "verification/ci-isolation-measured-neon-20261225",
+      "scope": "Workflow-only isolation, no product changes",
+      "runs": [],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Separate CI fix not yet run; exact a0e10913 ongoing runs preserved."
     }
   ],
   "blockers": [
@@ -9195,7 +9348,8 @@
     "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged.",
     "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open.",
     "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact.",
-    "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed."
+    "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed.",
+    "Read exact a0e10913 full Rust/M0 and the rerun of measured native/independent 51704344955 after owner workflow completed; inspect genuine failures and exact artifacts before integration. Keep f838 570 PNG/128 stock/Portable and ad64 focus proof bound to their own commits. Carry CI-only concurrency isolation 4930e3007 into the next integrated candidate without cancelling existing gates. Preserve physical, owner, T18/T34, private corpus, signer and release blockers. No final EXE."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -13845,14 +13999,14 @@
           {
             "id": 51699954483,
             "name": "Pianino Rust checks",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51699954369,
             "name": "Pianino Rust M0 source recovery and Windows render",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51699954395,
@@ -13967,10 +14121,32 @@
         "combined_locally_verified_commands": 589,
         "combined_locally_verified_frames": 40,
         "visual_review_current_representative_frames": 20,
-        "full_M0_verified": false,
+        "full_M0_verified": true,
         "physical_dpi": false,
         "owner_acceptance": false,
-        "release_accepted": false
+        "release_accepted": false,
+        "visual_m0": {
+          "artifact": 17815924398,
+          "bytes": 84947345,
+          "sha256": "d391b7bb050792a7efc20a867159eb3c8048831b6b4996def2927deb799bddcf",
+          "entries": 2325,
+          "png_verified": 570,
+          "required_frames": 104,
+          "groups": 19,
+          "reviewed_overview_frames": 104,
+          "canvas_modules": 48,
+          "native_theme_modules": 5,
+          "portable_sha256": "4f064809de2394061dc1e7c823d66e173bfaebfe2afaeacad3268f6a9695c0b6",
+          "portable_bytes": 30272590,
+          "portable_files": 15,
+          "portable_manifest_sha_verified": 14,
+          "stock": 128,
+          "verify": "success",
+          "skipped_closure_jobs": 6,
+          "local_crc_sha_png_checks": true,
+          "manual_visual_acceptance": false,
+          "physical_dpi": false
+        }
       },
       "raster_measurement": {
         "source_commit": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
@@ -14027,7 +14203,7 @@
         "readback_artifact_sha256": "9e33fb591a5b717f7fbd611997fe4255f435339a3b79898b25a3943c3e534918"
       },
       "remaining": [
-        "Full exact Rust Windows + independent release profile and M0 including 104 named frames + actual Portable readback; do not use c835 archive as final proof.",
+        "f838 full exact Rust and M0 passed; the integrated two-second/halo candidate a0e10913 must pass its own remaining gates, not inherit old Portable.",
         "Native system scrollbars/comboboxes keep OS semantics and appearance; external WebView/model-manager separate; physical DPI and owner visual acceptance not established.",
         "New raster component costs more CPU time than old hard-edge GDI; optimize only with retained geometry and measured quality; no strict T34 acceptance.",
         "T18 annotated quality, T34 strict 50/1000, physical T24/T43, private corpus, signer, historical conditions unchanged."
@@ -14073,12 +14249,219 @@
         },
         "change": "Alpha-composite fading halo into destination. Dark CTA focus retains only narrow 2px core, not opaque halo. LED uses bounded fading halo instead of opaque concentric surface rings. System/HC fallback retained.",
         "test": "Exact fresh binary audio-profile native route and 880x520 actual screenshot pixel guard at x700, rows 485/486/489/490 bright; 487/488 dark narrow focus core.",
-        "source_only_until_ci": true,
+        "source_only_until_ci": false,
         "initial_run_conclusion": "failure",
         "initial_failure": "rustfmt only: exact one-line test invocation; no native result",
         "formatted_commit": "ad64c4fb3be69c9daeb9f9e0d0a35fe5bdabfdf0",
         "formatted_tree": "491fc0719e1eb951d71b7f2aa1b9c6a8b1151683",
-        "formatted_run": 51701933667
+        "formatted_run": 51701933667,
+        "formatted_run_status": "completed",
+        "formatted_run_conclusion": "success",
+        "artifact": 17814899220,
+        "artifact_sha256": "2cdcfdb4a4aca384868d1f941ad50447f0c3a7f46df0e0e4d7e835986a5c1c7a",
+        "artifact_entries": 32,
+        "exe_sha256": "eb9c5c6cc715d622ea7491ddf52aaacdb03bfde8d4de9234a789e072543394e4",
+        "locally_verified_commands": 58,
+        "locally_verified_frames": 5,
+        "locally_verified_files": 10,
+        "clean_exits": 3,
+        "actual_after_rgb": {
+          "485": [
+            54,
+            226,
+            234
+          ],
+          "486": [
+            52,
+            225,
+            234
+          ],
+          "487": [
+            8,
+            9,
+            20
+          ],
+          "488": [
+            8,
+            9,
+            20
+          ],
+          "489": [
+            48,
+            223,
+            235
+          ],
+          "490": [
+            148,
+            255,
+            240
+          ]
+        },
+        "integrated_candidate": "a0e109135e87174a918fb44fef7c1926d78683ea"
+      }
+    },
+    "measured_majestic_neon_20261225": {
+      "user_measured_acoustic_note_us": 2000000,
+      "scope": "Fixed acoustic envelope for current Studio Majestic preparation, not keyboard-hold duration or independent physical proof.",
+      "legacy_compatibility": "3.17.9 original algorithms and public API unchanged; visible explicit mode for historical fixtures.",
+      "policy": "Fresh review defaults to measured real-time; generated full-envelope repetitions constrained by effective release, next key, chord and density guards. Actual encoded tempo, <=10 ms ceil rounding, no partial extension; report uncovered and short notes. Source and repeat provenance preserved.",
+      "core": {
+        "commit": "e211051f466710011894ce2c03121b79192becc1",
+        "tree": "1110dcdd197084daeee5bcb2b680903e2c581737",
+        "run": 51703764902,
+        "conclusion": "success",
+        "tests_passed_each_os": 95,
+        "ignored_each_os": 2,
+        "clippy": true,
+        "artifacts": [
+          {
+            "os": "ubuntu-24.04",
+            "id": 17815914357,
+            "sha256": "46f028f6c60be7cfd7083f56c1bcf48adc61fca338bcf370804baf979d3547f8"
+          },
+          {
+            "os": "windows-2022",
+            "id": 17815248752,
+            "sha256": "9059387ec04d0c7fb33f58c6f23494c4529fa52aad3b1c577b0e81c39e078f11"
+          }
+        ],
+        "local_crc_sha_verified": true
+      },
+      "native": {
+        "commit": "e211051f466710011894ce2c03121b79192becc1",
+        "run": 51703765032,
+        "jobs_passed": 2,
+        "artifact": 17816208251,
+        "sha256": "c982ade11cedb7f8dc21670661658c605fecbd5734b3e90cd996800aeddb3aa6",
+        "exe_sha256": "6f295133467f2571d0cb525306ce417430a92f6b5e3152552f61891185c47589",
+        "commands": 38,
+        "frames": 4,
+        "files": 3,
+        "clean_exits": 2,
+        "tempo_bpm": 80,
+        "source_notes": 3,
+        "measured_notes": 6,
+        "generated": 3,
+        "legacy_generated": 2,
+        "uncovered_count": 1,
+        "max_uncovered_us": 1000000,
+        "short_notes": 1,
+        "source_sha256": "f767947fc020136550a92b641fc107787e8e93b5f5d00ab026fbd350dd095076",
+        "saved_and_reopened_sha256": "51d275823f9b28b151fd0ad6e8a972b55759d8a52b6dac70e642e1c802e16bf1",
+        "local_crc_sha_response_frame_verified": true,
+        "physical_game": false,
+        "owner_acceptance": false
+      },
+      "initial_format_failures": [
+        51702934135,
+        51703046384,
+        51703240566,
+        51703437887
+      ],
+      "previous_ui_migration": {
+        "commit": "be8f06a262b53f8bbb8a62c8d40d8ad645e63fa0",
+        "run": 51703437619,
+        "jobs_passed": 2
+      },
+      "integrated": {
+        "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+        "tree": "e849df0b391d65d484d1179b2ea935c4e7288ab3",
+        "branch": "verification/current-retirement-transfer-combined-owner-workflow-measured-20261225-neon-menu-final",
+        "parents": [
+          "e211051f466710011894ce2c03121b79192becc1",
+          "ad64c4fb3be69c9daeb9f9e0d0a35fe5bdabfdf0"
+        ],
+        "nonoverlapping_blobs_verified": true,
+        "runs": [
+          {
+            "id": 51704344954,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51704344948,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51704344970,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51704344987,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51704344953,
+            "name": "Pianino owner first-use native workflow",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51704344984,
+            "name": "Pianino migration diagnostics focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51704344955,
+            "name": "Pianino measured Majestic default and native MIDI export",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "exe_sha256": "6bfb7f558dfbc9b11e04d32052ec88982e48877fabd56c9b79f94727196bc9f0",
+        "native_artifacts": [
+          {
+            "route": "pickers",
+            "id": 17817055428,
+            "sha256": "1101d2575df95c4a0befc97ac6b697bb5a78f61d369557da0354cb6b283b72a7"
+          },
+          {
+            "route": "collections",
+            "id": 17816701471,
+            "sha256": "a7351c58e7b1c4ee78300fc2e57aec1020f05d5ad10cbbdf5bd680ede0dba1b1"
+          },
+          {
+            "route": "performance",
+            "id": 17816272183,
+            "sha256": "22ce736e2d44b1fc5407da35e8606614503aaadb5e36d652f05f615934288314"
+          },
+          {
+            "route": "assist",
+            "id": 17816139448,
+            "sha256": "c499bb64eece66cae3d3a6b8c9c1a10ad17a50c337268353769ec6675d2ea0b2"
+          },
+          {
+            "route": "vocal-library",
+            "id": 17815942853,
+            "sha256": "4c7dda16dd255f3e6dd189387b26d874db4f1d7f28e6baaa77706d905417582b"
+          }
+        ],
+        "supplement_artifact": 17816820838,
+        "supplement_sha256": "a30cff68eaf24aa11b0ca49f627b3f6af30d5f2699b43d6290e26b0b09aea497",
+        "verified_commands": 589,
+        "verified_frames": 40,
+        "clean_exits": 15,
+        "local_crc_sha_response_frame_verified": true,
+        "exact_focus_pixels_match": true,
+        "original_measured_run_cancelled_by_shared_concurrency": true,
+        "rerun_job_159833056714": true,
+        "ci_only_fix": {
+          "commit": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
+          "tree": "3965b6222e3606abed1e055e9f93ff13de7f1001",
+          "branch": "verification/ci-isolation-measured-neon-20261225",
+          "changes": "Unique measured Majestic concurrency group; product Rust and test scripts unchanged; separate branch to preserve exact ongoing runs.",
+          "new_workflow_executed": false
+        },
+        "physical_game": false,
+        "release_accepted": false
       }
     }
   },
