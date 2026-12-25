@@ -1,0 +1,534 @@
+{
+  "schema": "pianino.c4.manual-handoff.v1",
+  "date_moscow": "2026-12-26",
+  "status": "ready_for_initial_manual_test",
+  "product": {
+    "commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "tree": "bb843050286480d9034ab9c9a9184d1a3bcfc06a"
+  },
+  "proof_commit": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+  "manual_kit": {
+    "schema": "pianino.manual-test-kit.assembly.v1",
+    "product": {
+      "commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+      "tree": "bb843050286480d9034ab9c9a9184d1a3bcfc06a"
+    },
+    "archive": "Pianino_Studio_3.18.7_C4_Manual_Test_7aa6df9a.zip",
+    "bytes": 30404962,
+    "sha256": "13fd9f938848116fa853b4b84e134ceff0580ace9febf38b3bfa8c5cce30929a",
+    "app_files": 15,
+    "app_bytes_unchanged": true,
+    "crc_verified": true,
+    "all_kit_bytes_read_back": true,
+    "empty_profile_folders_retained": true,
+    "source": {
+      "filename": "Pianino_Studio_3.18.7_C4_Source_7aa6df9a.zip",
+      "bytes": 97525152,
+      "sha256": "4031e0b277f71b5ac2da629d4c6541b492d9696706fcd8e0e2b9053865fe7fc6",
+      "git_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737"
+    },
+    "acceptance": {
+      "manual_smoke": "not_run",
+      "physical_keyboard_verified": false,
+      "physical_game_verified": false,
+      "physical_audio_verified": false,
+      "t18_accepted": false,
+      "t34_accepted": false,
+      "t43_accepted": false,
+      "full_tz_accepted": false
+    }
+  },
+  "baseline_ci": {
+    "source_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "repository": "joker1228550/Pianino-Autoplay",
+    "runs": [
+      {
+        "run_id": 51849102782,
+        "name": "Pianino 3.18.7 Rust development checks",
+        "attempt": 1,
+        "sha": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51849102782",
+        "jobs": [
+          {
+            "id": 160297490962,
+            "name": "format",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160297491239,
+            "name": "rust (windows-2022)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160297491240,
+            "name": "historical-controls (ubuntu-24.04)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160297491258,
+            "name": "rust (ubuntu-24.04)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160297491305,
+            "name": "historical-controls (windows-2022)",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160303646666,
+            "name": "numeric-review",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "id": 17874351034,
+            "name": "pianino-rust-windows-2022-51849102782-1",
+            "bytes": 12542260,
+            "digest": "sha256:5be421b0c1272ba5a610ac9143bc36c149b7486356edba367ab2369add9bb266",
+            "expired": false
+          },
+          {
+            "id": 17873675404,
+            "name": "pianino-historical-ubuntu-24.04-51849102782-1",
+            "bytes": 4017,
+            "digest": "sha256:a805fa9573c16637fe88cdf4d363db0c5bca8ece2646cbca72a1b607481a3ab4",
+            "expired": false
+          },
+          {
+            "id": 17873641061,
+            "name": "pianino-historical-windows-2022-51849102782-1",
+            "bytes": 3985,
+            "digest": "sha256:608ee14367245828b6030eafb674a0fbe447a628b62e3379844ebced6fb47b89",
+            "expired": false
+          },
+          {
+            "id": 17873461939,
+            "name": "pianino-rust-ubuntu-24.04-51849102782-1",
+            "bytes": 7082788,
+            "digest": "sha256:a9659cfc44278b2859517a1efb2deb01f523a2b0accfc03e4b229b02ccca3994",
+            "expired": false
+          },
+          {
+            "id": 17873248065,
+            "name": "dettato-numeric-review-51849102782-1",
+            "bytes": 3841,
+            "digest": "sha256:77d249c43a4245d22636af25d361614a36354326381074c75fb021ddc6ab9fd7",
+            "expired": false
+          },
+          {
+            "id": 17872578933,
+            "name": "pianino-format-51849102782-1",
+            "bytes": 3741489,
+            "digest": "sha256:616e694e0406e2bddca3c18c3e746b8cff76b8d2f9bbcdf3e6159e4b56828bb7",
+            "expired": false
+          }
+        ]
+      },
+      {
+        "run_id": 51849102807,
+        "name": "Pianino Rust M0 source recovery and Windows render",
+        "attempt": 1,
+        "sha": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51849102807",
+        "jobs": [
+          {
+            "id": 160297491158,
+            "name": "verify",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160309667977,
+            "name": "current-pin",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 160309668586,
+            "name": "current-lessons",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 160309669368,
+            "name": "current-unsigned-update",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 160309669398,
+            "name": "current-soak",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 160309669752,
+            "name": "current-native-update",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 160309669876,
+            "name": "current-soak-readback",
+            "status": "completed",
+            "conclusion": "skipped"
+          }
+        ],
+        "artifacts": [
+          {
+            "id": 17874293206,
+            "name": "windows-piano-proof-51849102807-1",
+            "bytes": 85258427,
+            "digest": "sha256:8d221c1bd9529e8f4e538ce025e5ccfb85d1d5b800c0db72ef246225fb24424b",
+            "expired": false
+          }
+        ]
+      },
+      {
+        "run_id": 51849102810,
+        "name": "Pianino migration diagnostics focused",
+        "attempt": 1,
+        "sha": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51849102810",
+        "jobs": [
+          {
+            "id": 160297490808,
+            "name": "focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160299711402,
+            "name": "readback",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "id": 17873217646,
+            "name": "pianino-migration-diagnostics-readback-51849102810-1",
+            "bytes": 459,
+            "digest": "sha256:ad9e1ca702ae9a0f04855e13f1e986fc39617abb04bab1e52066e52e5149267f",
+            "expired": false
+          },
+          {
+            "id": 17873033223,
+            "name": "pianino-migration-diagnostics-51849102810-1",
+            "bytes": 31271651,
+            "digest": "sha256:a1bbb2f8612e78d3b542678ba938e0380a36ccd77c1679625d47caec598d49cf",
+            "expired": false
+          }
+        ]
+      },
+      {
+        "run_id": 51849102790,
+        "name": "Pianino signed models focused",
+        "attempt": 1,
+        "sha": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51849102790",
+        "jobs": [
+          {
+            "id": 160297490480,
+            "name": "focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160300378925,
+            "name": "readback",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "id": 17873562631,
+            "name": "pianino-models-51849102790-1",
+            "bytes": 36178950,
+            "digest": "sha256:eb0430b7e1725fc7442cf732dcb5b77492dbbfa63f31ac5eedf239c97e5cf213",
+            "expired": false
+          },
+          {
+            "id": 17873259242,
+            "name": "pinned-model-input-status-51849102790-1",
+            "bytes": 703,
+            "digest": "sha256:5e1e62885068a2299a9dc324bda40e7cbd9318bd0007abad0ef9c1395a2e0d76",
+            "expired": false
+          },
+          {
+            "id": 17873174576,
+            "name": "pianino-models-readback-51849102790-1",
+            "bytes": 386,
+            "digest": "sha256:a408da0b7900a099e086ddb1388e3a5e4ccf62bed2b42898a36f2927e1e2c18b",
+            "expired": false
+          }
+        ]
+      },
+      {
+        "run_id": 51849102784,
+        "name": "Pianino current bundle focused",
+        "attempt": 1,
+        "sha": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51849102784",
+        "jobs": [
+          {
+            "id": 160297491123,
+            "name": "focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 160300505031,
+            "name": "readback",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "artifacts": [
+          {
+            "id": 17873468106,
+            "name": "pianino-current-bundle-readback-51849102784-1",
+            "bytes": 871,
+            "digest": "sha256:b3f49dd0a4d823a0bd0c637d3f35d61a724ab0a7c25479d20f09d41a5603d457",
+            "expired": false
+          },
+          {
+            "id": 17872643600,
+            "name": "pianino-current-bundle-51849102784-1",
+            "bytes": 34680493,
+            "digest": "sha256:3802b66c741baa986c287413b0fdc1b396d7c37022e91ec7ff4000fe6aa964d2",
+            "expired": false
+          }
+        ]
+      }
+    ],
+    "workspace_test_profiles": {
+      "linux": [
+        {
+          "step": "Run mkdir -p evidence",
+          "passed": 2792,
+          "failed": 0,
+          "ignored": 83
+        },
+        {
+          "step": "Run cargo build --workspace --release --frozen",
+          "passed": 2792,
+          "failed": 0,
+          "ignored": 83
+        }
+      ],
+      "windows": [
+        {
+          "step": "Run mkdir -p evidence",
+          "passed": 3126,
+          "failed": 0,
+          "ignored": 105
+        },
+        {
+          "step": "Run cargo build --workspace --release --frozen",
+          "passed": 3126,
+          "failed": 0,
+          "ignored": 105
+        }
+      ]
+    },
+    "limitations": [
+      "Debug and release totals are repeated profiles, not distinct tests.",
+      "Ignored workspace tests are not counted as executed.",
+      "M0 closure jobs were skipped; no current continuous 21000-second soak performed.",
+      "This evidence does not establish owner/manual, physical keyboard/audio/game acceptance or full specification closure."
+    ]
+  },
+  "assist_consumer": {
+    "id": 51854192727,
+    "head_sha": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51854192727"
+  },
+  "native_assist": {
+    "schema": "pianino.retained-c4.assist-owner.v1",
+    "passed": true,
+    "source_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "source_tree": "bb843050286480d9034ab9c9a9184d1a3bcfc06a",
+    "proof_commit": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+    "producer": {
+      "run_id": 51849102807,
+      "run_attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+      "native_job_id": 160297491158,
+      "artifact_id": 17874293206,
+      "artifact_name": "windows-piano-proof-51849102807-1",
+      "artifact_bytes": 85258427,
+      "artifact_sha256": "8d221c1bd9529e8f4e538ce025e5ccfb85d1d5b800c0db72ef246225fb24424b"
+    },
+    "portable": {
+      "bytes": 30361818,
+      "sha256": "7d73d3e1166c5d0d36a65cc086e05b038f44428a1c03662573913934914e63d5",
+      "exe_sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18",
+      "inventory_sha256": "a548ab812f305e0d3c2f9a65a06cd3c41195ec15b26f6c1116cc7c60ac2236ba"
+    },
+    "portable_files": 15,
+    "normal_studio_entry": true,
+    "retained_portable": true,
+    "rebuilt": false,
+    "production_changed": false,
+    "fixture_clocked_output": true,
+    "native_readback": {
+      "schema": "pianino.assist-owner.readback.v1",
+      "passed": true,
+      "commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+      "normal_studio_entry": true,
+      "active_change_refused": true,
+      "cancelled_choice_preserved_take": true,
+      "actual_processes": 2,
+      "native_fixed_choices": 5,
+      "native_adaptive_ceilings": 5,
+      "local_speed_choices": 4,
+      "saved_review_return_exercised": true,
+      "preserved_source": true,
+      "preserved_ranking": true,
+      "native_captures": 9,
+      "physical_input": false,
+      "physical_sound": false,
+      "physical_game": false,
+      "full_tz_accepted": false,
+      "production_acceptance": false,
+      "forced_completion": false
+    },
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "full_tz_accepted": false,
+    "production_acceptance": false,
+    "forced_completion": false,
+    "evidence": {
+      "source-binding.json": {
+        "bytes": 7581,
+        "sha256": "4390694f9cf24b2c5b5b81d4f0cf32a60e7e84565036549c9ce90dd29f7aa2bb"
+      },
+      "producer-api.json": {
+        "bytes": 1853,
+        "sha256": "c8dbbf58f9570e4db20a16919ffd7f2384b9221c5175cd1845a1eb0152e79d3c"
+      },
+      "inventory-before.json": {
+        "bytes": 2014,
+        "sha256": "87c4fed27aac2d201760d08ea5c7aec0efab537f0de0deaf771ec90a11ecad04"
+      },
+      "inventory-after.json": {
+        "bytes": 2014,
+        "sha256": "87c4fed27aac2d201760d08ea5c7aec0efab537f0de0deaf771ec90a11ecad04"
+      },
+      "stdout.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stderr.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exit.json": {
+        "bytes": 39,
+        "sha256": "58c30bb5795847bc20f7d9894dfef3d9e1ce17e6899c457d31d5d28622388af2"
+      },
+      "native/check.json": {
+        "bytes": 244386,
+        "sha256": "0381798c0fcb43c3cf55293a6fa4ce037595945a5ca4f57393769809f06f3fb4"
+      },
+      "native/accessibility-client-transcript.jsonl": {
+        "bytes": 315710,
+        "sha256": "ab7a8be7991d45dbe32c57d5aea9187275bacf6ddfcef7df0dcd623ed37a8cfe"
+      }
+    }
+  },
+  "verification_history": {
+    "initial_assist": {
+      "run_id": 51853010079,
+      "conclusion": "failure",
+      "proof_commit": "591628392bd2fd5522038181df40509ceb208dd1",
+      "cause": "Harness incorrectly expected an idle Training review on empty Home, before any Training existed."
+    },
+    "corrected_assist": {
+      "run_id": 51854192727,
+      "conclusion": "success",
+      "proof_commit": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+      "amendment_contract": "pianino.retained-c4.home-observation.v2",
+      "product_rebuilt": false,
+      "product_bytes_changed": false
+    }
+  },
+  "resource_screens": {
+    "status": "failed_strict_resource_limits",
+    "run_id": 51853010173,
+    "run_attempt": 1,
+    "proof_commit": "591628392bd2fd5522038181df40509ceb208dd1",
+    "short_50": {
+      "result": "failed",
+      "cycles": 50,
+      "handles_before": 263,
+      "handles_after": 277,
+      "gdi_before": 47,
+      "gdi_after": 47,
+      "user_objects_before": 14,
+      "user_objects_after": 15,
+      "private_growth_percent": 0.6514657980456026
+    },
+    "steady_1000": {
+      "result": "failed",
+      "cycles": 1000,
+      "handles_before": 262,
+      "handles_after": 275,
+      "gdi_before": 47,
+      "gdi_after": 47,
+      "user_objects_before": 14,
+      "user_objects_after": 15,
+      "private_growth_percent": 7.021622878400371
+    },
+    "thresholds_changed": false,
+    "t34_historical_cause_proven": false,
+    "full_t34_accepted": false
+  },
+  "source_archive_verification": {
+    "schema": "pianino.source-archive.git-readback.v1",
+    "passed": true,
+    "commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "files": 13140,
+    "source_bytes": 257567762,
+    "filename": "Pianino_Studio_3.18.7_C4_Source_7aa6df9a.zip",
+    "bytes": 97525152,
+    "sha256": "4031e0b277f71b5ac2da629d4c6541b492d9696706fcd8e0e2b9053865fe7fc6",
+    "exact_git_blobs": true,
+    "crc_verified": true
+  },
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  },
+  "production_acceptance": false,
+  "in_app_update_released": false
+}

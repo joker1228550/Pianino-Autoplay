@@ -1,0 +1,217 @@
+{
+  "schema": "pianino.manual-test-kit.binding.v2",
+  "binding_state": "ready_for_manual_test",
+  "scope": "development-candidate-manual-smoke",
+  "product": {
+    "commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "tree": "bb843050286480d9034ab9c9a9184d1a3bcfc06a"
+  },
+  "verified_m0": {
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "run_id": 51849102807,
+    "run_attempt": 1,
+    "native_job_id": 160297491158,
+    "artifact_id": 17874293206,
+    "artifact_name": "windows-piano-proof-51849102807-1",
+    "artifact_bytes": 85258427,
+    "artifact_sha256": "8d221c1bd9529e8f4e538ce025e5ccfb85d1d5b800c0db72ef246225fb24424b",
+    "result_file": "M0_Portable_Readback_C4.json",
+    "result_sha256": "5d212c70e911182751d3e52fd6f66664ec7bada409aea1082635d3105a728fc4",
+    "product_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "exe_sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18",
+    "passed": true
+  },
+  "native_assist": {
+    "workflow_path": ".github/workflows/pianino-assist-owner-retained.yml",
+    "run_id": 51854192727,
+    "run_attempt": 1,
+    "native_job_id": 160313972387,
+    "proof_commit": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+    "artifact_id": 17874193873,
+    "artifact_name": "retained-c4-assist-owner-51854192727-1",
+    "artifact_bytes": 30999480,
+    "artifact_sha256": "c5df7f60e1ae2bce3d0cb2be4e81de88a93ae4dab0fae9f6abe9ffc5772588fe",
+    "result_file": "Native_Assist_Readback_C4.json",
+    "result_sha256": "9c3b6bc99e38a04b14393b47c85cffa92ffe31aa5ba1847e3fffcd89317eba0e",
+    "product_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "exe_sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18",
+    "normal_studio_entry": true,
+    "retained_portable": true,
+    "passed": true
+  },
+  "original_portable": {
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 30361818,
+    "sha256": "7d73d3e1166c5d0d36a65cc086e05b038f44428a1c03662573913934914e63d5",
+    "studio_exe_sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18",
+    "inventory_sha256": "a548ab812f305e0d3c2f9a65a06cd3c41195ec15b26f6c1116cc7c60ac2236ba",
+    "artifact_member": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "expires_at": "2027-01-08T21:48:07Z"
+  },
+  "complete_source": {
+    "filename": "Pianino_Studio_3.18.7_C4_Source_7aa6df9a.zip",
+    "bytes": 97525152,
+    "sha256": "4031e0b277f71b5ac2da629d4c6541b492d9696706fcd8e0e2b9053865fe7fc6",
+    "git_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737"
+  },
+  "kit": {
+    "suggested_root": "D:\\Pianino_Test_C4",
+    "launcher": "Start_Test.cmd",
+    "guide": "Pianino_Manual_Test_C4_RU.md",
+    "html_guide": "Pianino_Manual_Test_C4_RU.html",
+    "app_directory": "App",
+    "profile_directory": "Profile\\PianinoStudio\\NeonPreview",
+    "imported_directory": "Imported",
+    "evidence_directory": "Evidence",
+    "runtime_journal": "Profile\\PianinoStudio\\NeonPreview\\Diagnostics\\runtime",
+    "archive_filename": "Pianino_Studio_3.18.7_C4_Manual_Test_7aa6df9a.zip"
+  },
+  "resource_screens": {
+    "status": "failed_strict_resource_limits",
+    "run_id": 51853010173,
+    "run_attempt": 1,
+    "proof_commit": "591628392bd2fd5522038181df40509ceb208dd1",
+    "short_50": {
+      "result": "failed",
+      "cycles": 50,
+      "handles_before": 263,
+      "handles_after": 277,
+      "gdi_before": 47,
+      "gdi_after": 47,
+      "user_objects_before": 14,
+      "user_objects_after": 15,
+      "private_growth_percent": 0.6514657980456026
+    },
+    "steady_1000": {
+      "result": "failed",
+      "cycles": 1000,
+      "handles_before": 262,
+      "handles_after": 275,
+      "gdi_before": 47,
+      "gdi_after": 47,
+      "user_objects_before": 14,
+      "user_objects_after": 15,
+      "private_growth_percent": 7.021622878400371
+    },
+    "thresholds_changed": false,
+    "t34_historical_cause_proven": false,
+    "full_t34_accepted": false
+  },
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  },
+  "limitations": [
+    "Native CI results are separate from user observations. Physical keyboard, game and VAC acceptance remain open.",
+    "The launcher preserves the native-proven C3 CMD logic; only the guide filename changed. No new launcher native run is implied.",
+    "The manual no-MP3 route has no vocal performance receipt; retain screenshots and the general diagnostic journal.",
+    "C4 Assist choices are retained within the active window, not promised across separate application launches.",
+    "T34 strict 50/1000-cycle resource gates failed on this exact Portable; handle/USER growth cause remains unproven. This candidate is for an initial manual test, not final acceptance."
+  ],
+  "verification_history": {
+    "initial_assist": {
+      "run_id": 51853010079,
+      "conclusion": "failure",
+      "proof_commit": "591628392bd2fd5522038181df40509ceb208dd1",
+      "cause": "Harness incorrectly expected an idle Training review on empty Home, before any Training existed."
+    },
+    "corrected_assist": {
+      "run_id": 51854192727,
+      "conclusion": "success",
+      "proof_commit": "10aa8378b82d8f3bfb14dbe573ef67674a47cfc2",
+      "amendment_contract": "pianino.retained-c4.home-observation.v2",
+      "product_rebuilt": false,
+      "product_bytes_changed": false
+    }
+  },
+  "app_manifest": {
+    "expected_file_count": 15,
+    "filename": "App_Manifest_C4.json",
+    "bytes": 2655,
+    "sha256": "7156ea1d882de1ccd24deb5ed900e3462b923aa0b67ca71557bcd40b3acee01a",
+    "files": [
+      {
+        "path": "Pianino_Studio.exe",
+        "bytes": 12783104,
+        "sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18"
+      },
+      {
+        "path": "pianino-profile.exe",
+        "bytes": 7397376,
+        "sha256": "fe28dd9e4ee1a2c4f6ab910dbad70c4ee2779e95e907b8317676a22da8142720"
+      },
+      {
+        "path": "bank.bin",
+        "bytes": 28681288,
+        "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+      },
+      {
+        "path": "WebView2Loader.dll",
+        "bytes": 195424,
+        "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+      },
+      {
+        "path": "README_RU.txt",
+        "bytes": 29515,
+        "sha256": "62f6d4ab4fdddc469abb213747850e8c0686585a295656af00a28e1713ec6b63"
+      },
+      {
+        "path": "build.json",
+        "bytes": 53793,
+        "sha256": "52061fcdd9b0892654b68ac44cae697edf22bd6d9a3137e9ee7490ec42b18ce9"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 49292,
+        "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+      },
+      {
+        "path": "fonts/Manrope-Bold.ttf",
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      {
+        "path": "fonts/Manrope-OFL.txt",
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      {
+        "path": "fonts/Manrope-Regular.ttf",
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      {
+        "path": "fonts/Manrope-SemiBold.ttf",
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      {
+        "path": "fonts/Unbounded-Medium.ttf",
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      {
+        "path": "fonts/Unbounded-OFL.txt",
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      {
+        "path": "fonts/font-provenance.json",
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      },
+      {
+        "path": "SHA256SUMS.txt",
+        "bytes": 1216,
+        "sha256": "ad454d516a0a5035dfbaabc3266a765a125723279ec2486377fe3eca54be64c2"
+      }
+    ],
+    "app_bytes_changed": false
+  }
+}
