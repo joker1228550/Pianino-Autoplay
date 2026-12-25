@@ -13,6 +13,7 @@ use std::cell::RefCell;
 
 type Subclass = extern "system" fn(Handle, u32, usize, isize, usize, usize) -> isize;
 const SUBCLASS_ID: usize = 0x504e4342;
+const COMBO_SUBCLASS_ID: usize = 0x504e434d;
 
 #[link(name = "comctl32")]
 unsafe extern "system" {
@@ -31,6 +32,7 @@ unsafe extern "system" {
     fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
+    fn GetComboBoxInfo(hwnd: Handle, info: *mut ComboInfo) -> i32;
     fn FillRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn FrameRect(dc: Handle, rect: *const Rect, brush: Handle) -> i32;
     fn DrawFocusRect(dc: Handle, rect: *const Rect) -> i32;
@@ -65,6 +67,17 @@ unsafe extern "system" {
         info: *const u32,
         mode: u32,
     ) -> i32;
+}
+
+#[repr(C)]
+struct ComboInfo {
+    bytes: u32,
+    item: Rect,
+    button: Rect,
+    button_state: u32,
+    combo: Handle,
+    edit: Handle,
+    list: Handle,
 }
 
 #[derive(Default)]
@@ -111,6 +124,17 @@ pub(super) fn refresh(parent: Handle, high_contrast: bool) {
                 // If Windows refuses attachment, leave the fully functioning
                 // native control in place. No state is moved into the theme.
                 SetWindowSubclass(hwnd, checkbox_proc, SUBCLASS_ID, data as usize);
+                InvalidateRect(hwnd, std::ptr::null(), 1);
+            } else if len == 8
+                && name[..8]
+                    .iter()
+                    .zip(b"COMBOBOX")
+                    .all(|(a, b)| *a == u16::from(*b) || *a == u16::from(b.to_ascii_lowercase()))
+                && GetWindowLongPtrW(hwnd, -16) as u32 & 0x33 == 3
+            {
+                // Only stock string DROPDOWNLIST controls. Never take over
+                // an editable combo, an owner-drawn list, or its popup HWND.
+                SetWindowSubclass(hwnd, combo_proc, COMBO_SUBCLASS_ID, data as usize);
                 InvalidateRect(hwnd, std::ptr::null(), 1);
             }
         }
@@ -415,6 +439,163 @@ extern "system" fn checkbox_proc(
     let result = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
     if high_contrast == 0 && matches!(msg, 0x6..=0x8 | 0xa | 0xc | 0x30 | 0xf1 | 0xf3 | 0x128) {
         unsafe { InvalidateRect(hwnd, std::ptr::null(), 1) };
+    }
+    result
+}
+
+// Only the closed native list field is painted. The real ComboBox keeps
+// its value, drop-down list, keyboard, accessibility and popup ownership.
+fn combo_pixels(
+    pixels: &mut [u32],
+    size: (i32, i32),
+    button: Rect,
+    enabled: bool,
+    focused: bool,
+    expanded: bool,
+) {
+    let (width, height) = size;
+    let edge = if enabled && (focused || expanded) {
+        CYAN
+    } else {
+        BORDER
+    };
+    button_pixels(pixels, size, [BG, SURFACE, edge], false);
+    let x = (button.l + button.r) as f32 * 0.5;
+    let y = (button.t + button.b) as f32 * 0.5;
+    let half = ((button.r - button.l).min(button.b - button.t) as f32 * 0.21).clamp(2., 7.);
+    let rise = if expanded { -half * 0.65 } else { half * 0.65 };
+    stroke(
+        pixels,
+        (width, height),
+        &[[x - half, y - rise], [x, y + rise], [x + half, y - rise]],
+        (half * 0.22).max(0.75),
+        if enabled { CYAN } else { MUTED },
+    );
+}
+
+fn combo_geometry(hwnd: Handle) -> Option<(Rect, ComboInfo)> {
+    let mut rect = Rect::default();
+    // SAFETY: initialized C ABI storage for a synchronous query of a
+    // standard control on its owning thread. No popup pointer is retained.
+    unsafe {
+        let mut info: ComboInfo = std::mem::zeroed();
+        info.bytes = std::mem::size_of::<ComboInfo>() as u32;
+        if GetClientRect(hwnd, &mut rect) == 0
+            || GetComboBoxInfo(hwnd, &mut info) == 0
+            || info.combo != hwnd
+            || rect.l != 0
+            || rect.t != 0
+            || rect.r < 20
+            || rect.b < 8
+            || info.button.l < 0
+            || info.button.t < 0
+            || info.button.r > rect.r
+            || info.button.b > rect.b
+            || info.button.r - info.button.l < 6
+            || info.button.b - info.button.t < 6
+            || info.item.l < 0
+            || info.item.t < 0
+            || info.item.r > rect.r
+            || info.item.b > rect.b
+            || info.item.r <= info.item.l
+            || info.item.b <= info.item.t
+            || info.item.r > info.button.l
+        {
+            return None;
+        }
+        Some((rect, info))
+    }
+}
+
+fn draw_combo(hwnd: Handle, dc: Handle, rect: Rect, info: &ComboInfo) -> bool {
+    // SAFETY: native control owns selection and font; read only. The bounded
+    // GetWindowTextW call cannot overrun the stack caption. Restore all
+    // borrowed HDC state even when the software tile cannot be submitted.
+    unsafe {
+        if dc == 0 {
+            return false;
+        }
+        let saved = SaveDC(dc);
+        if saved == 0 {
+            return false;
+        }
+        let enabled = IsWindowEnabled(hwnd) != 0;
+        let focused = enabled && super::GetFocus() == hwnd;
+        let expanded = SendMessageW(hwnd, 0x157, 0, 0) != 0;
+        let drawn = tile(dc, rect, BG, |pixels, size| {
+            combo_pixels(pixels, size, info.button, enabled, focused, expanded);
+        });
+        if drawn {
+            let font = SendMessageW(hwnd, 0x31, 0, 0) as Handle;
+            if font != 0 {
+                SelectObject(dc, font);
+            }
+            let mut caption = [0u16; 1024];
+            let count = if SendMessageW(hwnd, 0x147, 0, 0) < 0 {
+                0
+            } else {
+                GetWindowTextW(hwnd, caption.as_mut_ptr(), caption.len() as i32)
+            };
+            let mut text = info.item;
+            text.l += 3;
+            text.r = (text.r - 2).max(text.l);
+            SetTextColor(dc, bgr(if enabled { WHITE } else { MUTED }));
+            SetBkMode(dc, 1);
+            // SINGLELINE | VCENTER | END_ELLIPSIS | NOPREFIX.
+            DrawTextW(dc, caption.as_ptr(), count, &mut text, 0x8824);
+        }
+        RestoreDC(dc, saved);
+        drawn
+    }
+}
+
+extern "system" fn combo_proc(
+    hwnd: Handle,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    id: usize,
+    high_contrast: usize,
+) -> isize {
+    if msg == 0x82 {
+        // SAFETY: remove only this owned subclass at native destruction.
+        unsafe { RemoveWindowSubclass(hwnd, combo_proc, id) };
+    } else if high_contrast == 0 {
+        match msg {
+            0xf => {
+                if let Some((rect, info)) = combo_geometry(hwnd) {
+                    let mut paint: Paint = unsafe { std::mem::zeroed() };
+                    let dc = unsafe { BeginPaint(hwnd, &mut paint) };
+                    if !draw_combo(hwnd, dc, rect, &info) {
+                        // Preserve native paint if allocation or HDC fails.
+                        unsafe { DefSubclassProc(hwnd, 0x318, dc, 4) };
+                    }
+                    unsafe { EndPaint(hwnd, &paint) };
+                    return 0;
+                }
+            }
+            0x318 if lp & 1 == 0 || unsafe { IsWindowVisible(hwnd) } != 0 => {
+                if let Some((rect, info)) = combo_geometry(hwnd)
+                    && draw_combo(hwnd, wp, rect, &info)
+                {
+                    return 0;
+                }
+            }
+            _ => {}
+        }
+    }
+    // All input, notifications, WM_GETOBJECT and native list actions are
+    // delegated unchanged. Repaint only after native state has settled.
+    let result = unsafe { DefSubclassProc(hwnd, msg, wp, lp) };
+    if high_contrast == 0
+        && matches!(
+            msg,
+            0x5..=0x8 | 0xa | 0xc | 0x30 | 0x100..=0x102 | 0x111 | 0x128
+                | 0x143 | 0x144 | 0x14a | 0x14b | 0x14d | 0x14e | 0x14f
+                | 0x152 | 0x153 | 0x201 | 0x202
+        )
+    {
+        unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
     }
     result
 }

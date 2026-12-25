@@ -296,3 +296,96 @@ fn shared_native_button_keeps_neon_palette_and_smooth_corners() {
         assert_eq!(ordinary[(width * height - 1) as usize], BG);
     }
 }
+
+#[test]
+fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
+    for scale in [96, 120, 144, 192] {
+        let controls = Controls::new(scale);
+        let px = |v: i32| v * scale / 96;
+        let combo = unsafe {
+            ShowWindow(controls.checkbox, 0);
+            CreateWindowExW(
+                0,
+                wide("COMBOBOX").as_ptr(),
+                wide("").as_ptr(),
+                0x50210003,
+                0,
+                0,
+                px(160),
+                px(180),
+                controls.parent,
+                1003,
+                GetModuleHandleW(std::ptr::null()),
+                0,
+            )
+        };
+        assert_ne!(combo, 0);
+        unsafe {
+            SendMessageW(combo, 0x30, controls.font, 1);
+            for label in ["-1 октава", "Без переноса", "+1 октава"] {
+                assert!(SendMessageW(combo, 0x143, 0, wide(label).as_ptr() as isize) >= 0);
+            }
+            assert_eq!(SendMessageW(combo, 0x14e, 1, 0), 1);
+        }
+        refresh(controls.parent, false);
+        let mut data = usize::MAX;
+        unsafe {
+            assert_eq!(GetWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID, &mut data), 1);
+            assert_eq!(data, 0);
+        }
+        let (rect, info) = combo_geometry(combo).expect("actual dropdown geometry");
+        let render = || {
+            let mut dib = Dib::new([rect.r, rect.b]).unwrap();
+            let dc = dib.context();
+            unsafe {
+                SetTextColor(dc, 0x123456);
+                SetBkMode(dc, 2);
+                SendMessageW(combo, 0x318, dc, 0);
+            }
+            assert_eq!(unsafe { GetTextColor(dc) }, 0x123456);
+            assert_eq!(unsafe { GetBkMode(dc) }, 2);
+            dib.pixels_mut().iter().map(|v| v & 0xffffff).collect::<Vec<_>>()
+        };
+        let normal = render();
+        let arrow = |image: &[u32]| {
+            (info.button.t..info.button.b).flat_map(|y| {
+                let left = (y * rect.r + info.button.l) as usize;
+                let right = (y * rect.r + info.button.r) as usize;
+                image[left..right].iter().copied()
+            }).collect::<Vec<_>>()
+        };
+        let icon = arrow(&normal);
+        assert!(icon.contains(&CYAN));
+        assert!(icon.contains(&SURFACE));
+        assert!(!icon.contains(&0xffffff));
+        assert!(icon.iter().any(|v| ![BG, BORDER, SURFACE, CYAN].contains(v)));
+        unsafe {
+            SetFocus(combo);
+            SendMessageW(combo, 0x100, 0x28, 1);
+            SendMessageW(combo, 0x101, 0x28, 1);
+        }
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 2);
+        assert_ne!(render(), normal);
+        unsafe { SendMessageW(combo, 0x14f, 1, 0) };
+        assert_ne!(unsafe { SendMessageW(combo, 0x157, 0, 0) }, 0);
+        assert_ne!(arrow(&render()), icon);
+        unsafe {
+            SendMessageW(combo, 0x14f, 0, 0);
+            EnableWindow(combo, 0);
+        }
+        assert_eq!(unsafe { SendMessageW(combo, 0x157, 0, 0) }, 0);
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 2);
+        let disabled = render();
+        assert!(!arrow(&disabled).contains(&CYAN));
+        assert!(arrow(&disabled).contains(&MUTED));
+        refresh(controls.parent, true);
+        let system = || {
+            let mut dib = Dib::new([rect.r, rect.b]).unwrap();
+            unsafe { SendMessageW(combo, 0x318, dib.context(), 0) };
+            dib.pixels_mut().iter().map(|v| v & 0xffffff).collect::<Vec<_>>()
+        };
+        let delegated = system();
+        unsafe { assert_ne!(RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID), 0) };
+        assert_eq!(system(), delegated);
+    }
+}
