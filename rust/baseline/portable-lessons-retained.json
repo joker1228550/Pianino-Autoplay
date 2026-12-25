@@ -1,0 +1,21 @@
+{
+  "schema": "pianino.retained-lessons.inputs.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "source_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "producer": {
+    "run_id": 51764298577,
+    "run_attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "artifact_id": 17841756583,
+    "artifact_name": "windows-piano-proof-51764298577-1",
+    "artifact_bytes": 85060400,
+    "artifact_sha256": "e782a0c3b23ad5e2bbeadfaeb54c4a739445d4f3adec9a9c23fbcaab856169e8"
+  },
+  "portable": {
+    "bytes": 30327625,
+    "sha256": "1baa7dd8f472fd32f730af6331d4c7cf462b18be2e6f8669edac21dac33a3ff2",
+    "exe_sha256": "b1abdcf1ea58e19223b2ec21e6827ac62be6830cd35444c0789cf5e1345a26d4",
+    "inventory_sha256": "e983ea95ab6deb8efc9b76fa0137a7e562f07a2ef74343bdf7d108b750de1302"
+  }
+}
