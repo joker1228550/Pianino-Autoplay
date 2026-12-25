@@ -693,7 +693,12 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
         );
         cancel.store(false, Ordering::Release);
         assert_eq!(
-            cache.read_cancellable(0, digest, &cancel).unwrap().unwrap().0[0].notes,
+            cache
+                .read_cancellable(0, digest, &cancel)
+                .unwrap()
+                .unwrap()
+                .0[0]
+                .notes,
             tracks[0].notes
         );
         cache
