@@ -18,6 +18,8 @@ CLASS = "Pianino.Neon.Help"
 CI = 0x8186
 IDS = (101, 102, 103, 104, 110, 111, 112, 113, 114, 115)
 BUTTONS = (101, 102, 103, 104, 111, 112, 113, 114)
+SEARCH_READY_LIMIT = 16
+STALE_READ = "System.Windows.Automation.ElementNotAvailableException"
 HOME = ("home.open", "home.new", "home.music", "home.versions", "home.controls", "home.recognition", "home.import")
 FLAGS = ("physical_input", "physical_sound", "physical_game", "narrator_manual", "physical_monitor_dpi", "production_acceptance")
 STEPS = (
@@ -153,6 +155,55 @@ def accessible(result, controls, pid):
             require(10000 in found[0].get("patterns", []) and found[0].get("name") == controls[str(ident)]["text"], "Help native button accessibility")
 
 
+def search_edit_ready(node, pid):
+    return (isinstance(node, dict) and node.get("automation_id") == "controls.find"
+            and node.get("process_id") == pid and node.get("control_type") == 50004
+            and node.get("enabled") is True and node.get("focused") is True
+            and node.get("offscreen") is False and node.get("value_readonly") is False
+            and isinstance(node.get("value"), str) and isinstance(node.get("patterns"), list)
+            and 10002 in node["patterns"] and 10000 not in node["patterns"])
+
+
+def verify_search_commands(commands, responses, pids):
+    # Only these bounded read-only readiness observations may be stale.
+    # Every mutation must succeed once; never permit retry of Invoke/SetValue.
+    require(len(commands) == len(responses), "Help command/response mismatch")
+    permitted = set()
+    for prefix, query, pid in (("home_search", "help_query", pids[0]),
+                               ("hidden_search", "hidden_search_query", pids[1])):
+        indices = [i for i, command in enumerate(commands) if command.get("label") == query]
+        require(len(indices) == 1, "Help search must mutate exactly once: " + query)
+        at = indices[0]
+        request = commands[at].get("request", {})
+        require(request.get("op") == "set-value" and request.get("id") == "controls.find"
+                and request.get("text") == "первые шаги"
+                and responses[at].get("ok") is True, "Help actual search mutation")
+        reads = [i for i, command in enumerate(commands)
+                 if str(command.get("label", "")).startswith(prefix + "_ready_")]
+        require(1 <= len(reads) <= SEARCH_READY_LIMIT
+                and reads == list(range(at - len(reads), at)), "Help readiness sequence")
+        for number, i in enumerate(reads, 1):
+            command, response = commands[i], responses[i]
+            require(command["label"] == f"{prefix}_ready_{number}"
+                    and command.get("request") == {"op": "node", "id": "controls.find"},
+                    "Help readiness must be read-only")
+            if response.get("ok") is not True:
+                require(i != reads[-1] and response.get("ok") is False
+                        and response.get("error") == STALE_READ, "Help unexpected readiness failure")
+                permitted.add(i)
+            elif i == reads[-1]:
+                require(search_edit_ready(response.get("result"), pid), "Help final editable provider not ready")
+            else:
+                require(not search_edit_ready(response.get("result"), pid),
+                        "Help readiness continued after a valid provider")
+    for i, (command, response) in enumerate(zip(commands, responses)):
+        require(response.get("ok") is True or i in permitted, "Help real UIA command failed")
+    mutations = [c for c in commands if c.get("request", {}).get("op") == "set-value"
+                 and c["request"].get("id") == "controls.find"]
+    require([c.get("label") for c in mutations] == ["help_query", "hidden_search_query"],
+            "Help extra search mutation or retry")
+
+
 def verify(root, exe, bank, commit):
     root = Path(root)
     data = parse_json((root / "check.json").read_bytes())
@@ -184,8 +235,8 @@ def verify(root, exe, bank, commit):
         require(command.get("ordinal") == ordinal and command.get("response_bytes") == len(line)
                 and command.get("response_sha256") == digest(line), "Help UIA response binding")
         response = parse_json(line)
-        require(response.get("ok") is True, "Help real UIA command failed")
         responses.append(response)
+    verify_search_commands(commands, responses, pids)
     observations = data.get("observations", [])
     require(len(observations) == len(STEPS), "Help native scenarios missing")
     for item, expected in zip(observations, STEPS):

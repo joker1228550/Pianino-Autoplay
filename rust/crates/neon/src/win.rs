@@ -2307,6 +2307,7 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            diagnostic_export::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,

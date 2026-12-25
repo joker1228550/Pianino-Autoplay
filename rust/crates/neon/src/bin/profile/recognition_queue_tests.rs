@@ -546,6 +546,11 @@ fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
     let pcm = audio::read_wav_bytes(&job.input().unwrap(), &stop).unwrap();
     let identity = || Identity::new(job.hash, job.spec.input, &pcm, &stop).unwrap();
     let mut cache = recognition_checkpoint::Store::open(&job, 1, false, identity()).unwrap();
+    let cancelled = AtomicBool::new(true);
+    assert!(matches!(
+        cache.validate_all(&cancelled),
+        Err(error) if error == CANCELLED
+    ));
     let map = |n| Activations {
         notes: vec![[0.25; 88]; n],
         onsets: vec![[0.5; 88]; n],
@@ -564,7 +569,25 @@ fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
     cache.validate_all(&stop).unwrap();
     assert_eq!(cache.read(0).unwrap().unwrap().notes, map(142).notes);
     assert!(cache.read(1).unwrap().is_none());
-    cache.save(1, &map(1)).unwrap();
+    let bytes = cache.bytes();
+    let current_pending = dir.join("window-000001-attempt-00000002.pending");
+    let next = dir.join("window-000001.pchk");
+    for index in [0, 1] {
+        assert!(matches!(
+            cache.read_cancellable(index, &cancelled),
+            Err(error) if error == CANCELLED
+        ));
+    }
+    assert!(matches!(
+        cache.save_cancellable(1, &map(1), &cancelled),
+        Err(error) if error == CANCELLED
+    ));
+    assert_eq!(cache.completed(), 1);
+    assert_eq!(cache.bytes(), bytes);
+    assert!(!current_pending.exists() && !next.exists());
+    assert_eq!(fs::read(&pending).unwrap(), b"partial");
+    assert_eq!(fs::read(dir.join("window-000000.pchk")).unwrap(), first);
+    cache.save_cancellable(1, &map(1), &stop).unwrap();
     assert_eq!(cache.completed(), 2);
     assert_eq!(fs::read(&pending).unwrap(), b"partial");
     assert_eq!(fs::read(dir.join("window-000000.pchk")).unwrap(), first);
@@ -587,6 +610,56 @@ fn native_checkpoint_store_preserves_pending_and_refuses_corruption() {
         )
         .is_err()
     );
+}
+
+#[test]
+fn basic_checkpoint_rejects_wrong_engine_attempt_and_inspection_write_without_mutation() {
+    use pianino_recognition::{
+        Activations, HOP,
+        checkpoint::{Identity, Windows},
+    };
+    let f = Fixture::with_samples(HOP + 1);
+    let q = Queue::open(&f.queue).unwrap();
+    let _lease = q.lock().unwrap();
+    let job = q.job(ID).unwrap();
+    let stop = AtomicBool::new(false);
+    let pcm = audio::read_wav_bytes(&job.input().unwrap(), &stop).unwrap();
+    let identity = || Identity::new(job.hash, job.spec.input, &pcm, &stop).unwrap();
+    let dir = job.path.join("basic-pitch-checkpoints");
+    for attempt in [0, MAX_ATTEMPTS + 1, MAX_ATTEMPTS + 2, u32::MAX] {
+        assert!(recognition_checkpoint::Store::open(&job, attempt, false, identity()).is_err());
+        assert!(!dir.exists());
+    }
+    let mut cache = recognition_checkpoint::Store::open(&job, 1, false, identity()).unwrap();
+    let map = |frames| Activations {
+        notes: vec![[0.25; 88]; frames],
+        onsets: vec![[0.5; 88]; frames],
+    };
+    let manifest_path = dir.join("basic-pitch-checkpoints.manifest");
+    let manifest = fs::read(&manifest_path).unwrap();
+    fs::write(&manifest_path, b"changed empty cache").unwrap();
+    assert!(cache.validate_all(&stop).is_err());
+    assert_eq!(fs::read(&manifest_path).unwrap(), b"changed empty cache");
+    fs::write(&manifest_path, manifest).unwrap();
+    cache.save(0, &map(142)).unwrap();
+    drop(cache);
+    let first = fs::read(dir.join("window-000000.pchk")).unwrap();
+    let mut inspect =
+        recognition_checkpoint::Store::open(&job, MAX_ATTEMPTS + 1, true, identity()).unwrap();
+    inspect.validate_all(&stop).unwrap();
+    assert!(inspect.save(1, &map(1)).is_err());
+    assert_eq!(inspect.completed(), 1);
+    assert_eq!(fs::read(dir.join("window-000000.pchk")).unwrap(), first);
+    assert!(!dir.join("window-000001.pchk").exists());
+    assert!(!dir.join("window-000001-attempt-00000065.pending").exists());
+
+    let other = f.root.join("DettatoQueue");
+    init_kind(&other, EngineKind::Dettato).unwrap();
+    add(&other, ID, &f.wav, &hex(&sha256(&f.bytes))).unwrap();
+    let other_queue = Queue::open(&other).unwrap();
+    let other_job = other_queue.job(ID).unwrap();
+    assert!(recognition_checkpoint::Store::open(&other_job, 1, false, identity()).is_err());
+    assert!(!other_job.path.join("basic-pitch-checkpoints").exists());
 }
 
 #[test]

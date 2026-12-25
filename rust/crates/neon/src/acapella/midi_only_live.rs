@@ -493,7 +493,7 @@ fn run(
             };
             match command {
                 Some(UiCommand::Pause) if transport.state() == State::Playing => {
-                    transport.pause(nanos(origin), millis(origin))?;
+                    transport.pause(nanos(origin), || millis(origin))?;
                     snapshot.phase = Phase::Paused;
                     changed = true;
                 }
