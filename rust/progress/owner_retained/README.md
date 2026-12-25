@@ -4,8 +4,9 @@
 
 Независимый consumer использует те же проверенные A/B Portable, что retained T23,
 и проверяет существующие native Full/Setup/owner маршруты текущего EXE.
-Приложение не пересобирается. Исходные controllers, readers, resource identity
-и thresholds сохранены.
+Приложение не пересобирается. Исходные native controllers, resource identity
+и thresholds сохранены. Ниже явно перечислены три proof-файла, исправляющие
+точные устаревшие ожидания reader для проверенных A/B.
 
 `input.json` имеет `binding_state: "bound"`. Он привязан к actual M0 B3:
 product `31200a25d22203023a32f539ea68419c6e5d81ca`,
@@ -21,8 +22,11 @@ attempt `1`, native job `160219048361`, artifact `17865172368`.
 Internal sequences A=1/B=2 и все source/producer/Portable поля совпадают с
 retained T23. Три fixture pins вычислены из исходного B artifact и сверены с
 его независимым readback. Три legacy JSON получены штатной projection;
-Handoff C=B. После локальной привязки actual native Full/Handoff/Return и
-независимые Linux readbacks ещё pending; их успех здесь не заявлен.
+Handoff C=B. Первый native run `51840375169` на proof
+`2bb6ade45573d10037ebc1eb5d47f8bc028cc378` сохранён как FAILURE:
+Full и Return отказали в final readback. Handoff и его Windows/Linux/local
+readbacks прошли. Исправленный successor требует нового actual native run;
+старые два FAIL не переименовываются в PASS.
 
 M0 B3 step 33 и шесть closure jobs сохранены как ожидаемые skipped по точным
 исходным условиям. Они не считаются выполненными tests. Все прежние отказы
@@ -30,7 +34,7 @@ UNBOUND/source/API/archive/native reader сохраняются.
 
 Это отдельная proof-ветка `verification/retained-owner-c3-b3-20261225`, строго от
 финального product B. Её нельзя объединять с девятью файлами retained T23:
-разрешённый diff здесь — ровно восемь файлов.
+разрешённый diff здесь — ровно одиннадцать явно перечисленных файлов.
 
 ## Точная цепочка
 
@@ -57,7 +61,7 @@ contract tests. Handoff/Return компилируют только Setup helper 
 `current_setup`, `current_setup_test`, `current_native_proof`. Приватный
 ephemeral key не экспортируется. Ни publisher key, ни внешний канал не меняются.
 
-## Восемь файлов
+## Явная область одиннадцати файлов
 
 Новые:
 
@@ -73,17 +77,54 @@ ephemeral key не экспортируется. Ни publisher key, ни вне
 - `Release3187Package/rust_owner_handoff_inputs.json`
 - `Release3187Package/rust_owner_return_inputs.json`
 
+Три source-bound исправления проверяющего кода:
+
+- `.github/scripts/rust_full_music.py` — обязательный точный пустой
+  `Music/music.pnlib.lease` в обоих post-save профилях; исходный exact inventory
+  сохраняется, отсутствие/непустое содержимое/посторонние пути отвергаются.
+- `.github/scripts/test_rust_full_receipt.py` — текущая fixture сохраняет
+  тот же lease; отдельные controls проверяют оба профиля и отказы.
+- `.github/scripts/rust_owner_return_receipt.py` — точный текущий текст
+  prepared page A944, требующий явного Restart; прежний implicit-close текст,
+  пустая строка и no-offer сообщение обязательно отвергаются.
+
 Старые readers требуют совпадения полученных pins со своим source-frozen
 `PIN_SOURCE`. Поэтому эти три JSON явно публикуются в proof commit; runtime
 переназначения module constants или обхода reader guards нет.
 
 Outer source guard проверяет product B ancestor, полное совпадение diff с этими
-восемью путями, чистые index/worktree и отсутствие untracked/ignored import
-shadows. Полный transitive closure старых readers/controllers и всех application
-Rust bytes остаётся идентичен B. Для 1 299 исходных файлов используется bounded
+одиннадцатью путями, чистые index/worktree и отсутствие untracked/ignored import
+shadows. Только три `READER_FIX_FILES` входят в `ci_sources`; их полные bytes,
+SHA256 и Git blob identity связаны с proof HEAD. Остальные 1 296 исходных
+reader/controller/import/application файлов остаются идентичны B. Используется bounded
 `git cat-file --batch` через stdin: длинные списки путей не попадают в Windows
 command line. В каждом источнике сравниваются Git blob identity, length и SHA256
 с реально читаемым checkout.
+
+## Сохранённые исходные отказы и точные исправления
+
+Full job `160269678463`, artifact `17869473564`, 254 657 293 bytes,
+SHA256 `a13c6649b78c1b927260550b30452aa7bd631dc32bff860cdd4be4a71fd93378`:
+`rust-full-failed.json` 302 270 bytes,
+SHA256 `370319b1d0269fc8ccb10325eb7bf989e3c035b748891babec59aab24f730e4e`.
+Original profile reader ожидал 18/22 файла, actual post-save профили содержали
+19/23. Единственное добавление в каждом — пустой `music.pnlib.lease`, прямо
+предусмотренный B3 `Library::publish` и `Scope::Library`; никаких пропавших
+файлов или добавленных queue/settings/native migration не обнаружено.
+Это coordination inode, сохраняемый после закрытия writer handle.
+
+Return job `160269678477`, artifact `17869408607`, 129 415 546 bytes,
+SHA256 `28961d4fd5f8f765cf25632cc78b53d77b4d5cbd970f82c18f1fed04aeb2f841`:
+неизменённый `panel_evidence` отказал по exact text control `1014`.
+Actual A944 показывает «Обновление проверено. Для установки нажмите
+«Перезапустить и обновить».», что совпадает с его `updates.rs`; reader ещё
+ожидал старое сообщение об установке после закрытия Studio.
+
+Результаты `passed=false`, logs, raw JSON и исходные ZIP сохранены. Локальная
+регрессия исполняет исправленные компоненты на тех же исходных bytes, а не
+заменяет поля aggregate receipt. Шесть завершённых Full trials, семь wizard
+exit 0 и поздние Return observations сами по себе не являются native PASS.
+Агрегатный успех должен появиться только в новом полном CI с теми же A/B.
 
 ## Привязка после финального M0
 
@@ -143,7 +184,7 @@ Full/owner results не принимают production installer, publisher relea
 
 `python -B rust/progress/owner_retained/test_retained.py -v` проверяет exact
 producer/source/artifact bindings, common B, старые pin/provenance schemas,
-CRC/paths/link refusals, реальный восьмифайловый Git successor, import drift,
+CRC/paths/link refusals, реальный одиннадцатифайловый Git successor, import drift,
 Windows-compatible batch blob reads, закрытый input inventory, неизменность
 подготовленных bytes, сохранение отказа старого native reader и независимую
 проверку API origin.

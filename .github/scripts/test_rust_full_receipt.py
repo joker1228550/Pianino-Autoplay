@@ -268,6 +268,7 @@ class PublicMusicReaderControls(unittest.TestCase):
         marker = ("PNINITIAL2\n" + s["manifest_sha256"] + "\n" + s["archive_sha256"] + "\n"
             + s["package_manifest_sha256"] + "\n1\n2\n" + reader.digest(initial) + "\nEND PNINITIAL2\n").encode()
         files = {**reader.SENTINELS, m.MUSIC + "music.pnlib": index(rows),
+            m.MUSIC + "music.pnlib.lease": b"",
             m.MUSIC + "initial-full.v2": marker, m.ORIGIN + "music-transfer.mapping": mapping,
             m.ORIGIN + "music-transfer.receipt": receipt, m.ORIGIN + "music-transfer.initial.pnlib": initial,
             m.MUSIC + paths[0].removesuffix(".autoplay") + ".info": self.active["library.json"],
@@ -290,6 +291,24 @@ class PublicMusicReaderControls(unittest.TestCase):
         for restored in (False, True):
             checked = self.music.profile(self.profile(restored), self.summary, parsed, reader.SENTINELS, restored)
             self.assertEqual([row["id"] for row in checked["rows"]], [1, 2, 3] if restored else [1])
+
+    def test_current_library_writer_requires_its_exact_empty_retained_lease(self):
+        m = self.music
+        lease = m.MUSIC + "music.pnlib.lease"
+        for restored in (False, True):
+            original = self.profile(restored)
+            m.profile(original, self.summary, self.package, reader.SENTINELS, restored)
+            mutations = [lambda f: f.pop(lease),
+                lambda f: f.update({lease: b"foreign writer content"}),
+                lambda f: f.update({lease: b"\0"}),
+                lambda f: f.update({lease + ".old": b""}),
+                lambda f: f.update({m.MUSIC + "queue.pnq.lease": b""}),
+                lambda f: f.update({reader.common.PROFILE + "/playback-settings.v1": b"settings"})]
+            for mutate in mutations:
+                changed = dict(original)
+                mutate(changed)
+                with self.subTest(restored=restored, mutate=mutate), self.assertRaises((ValueError, KeyError)):
+                    m.profile(changed, self.summary, self.package, reader.SENTINELS, restored)
 
     def test_resealed_fixture_cannot_drop_or_replace_raw_metadata_queue_or_trash_identity(self):
         backup = next(name for name in self.package if name.endswith(".json.bak"))

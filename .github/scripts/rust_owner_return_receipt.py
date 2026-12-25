@@ -557,7 +557,9 @@ def panel_evidence(value, processes):
         for key, text in {"1005": "Открыть мастер…", "1007": "Перезапустить и обновить",
             "1011": "Сохранённый режим: недоступен", "1012": handoff.NO_PROFILE,
             "1013": "Канал обновлений не настроен.\nПроверка и загрузка из сети сейчас недоступны.",
-            "1014": "Мастер подготовил проверенное обновление. Оно будет применено после закрытия Studio.",
+            # The prepared page belongs to retained A944, which already names
+            # the explicit Restart action. Old implicit-close wording is not valid.
+            "1014": "Обновление проверено. Для установки нажмите «Перезапустить и обновить».",
             "1015": handoff.NO_PROFILE}.items():
             exact(controls[key]["text"], text, "actual prepared page explanation " + key)
         window = row["setup"]
@@ -1050,6 +1052,10 @@ def negative_controls(path, commit):
         ("second-Restart-action", lambda v: v["native_actions"].append(copy.deepcopy(v["native_actions"][0]))),
         ("wrong-live-owner", lambda v: v["panels"][0]["bridge"].update({"2": 999})),
         ("foreign-Updates-HWND", lambda v: v["panels"][0]["panel"].update(owner_hwnd=v["setup_hwnd"])),
+        ("prepared-owner-old-implicit-close", lambda v: v["panels"][0]["panel"]["controls"]["1014"].update(
+            text="Мастер подготовил проверенное обновление. Оно будет применено после закрытия Studio.")),
+        ("prepared-owner-empty-explanation", lambda v: v["panels"][0]["panel"]["controls"]["1014"].update(text="")),
+        ("prepared-owner-no-offer-explanation", lambda v: v["panels"][0]["panel"]["controls"]["1014"].update(text=handoff.OWNER_AVAILABLE)),
         ("wrong-search-destination", lambda v: v["openings"][0]["search_values"].update({"137": 6})),
         ("B-write-before-helper-exit", lambda v: v["B_creation_times"][0].update(created_100ns=v["processes"][3]["exited_100ns"] - 1)),
         ("missing-B-object-time", lambda v: v["B_creation_times"].pop()),

@@ -162,7 +162,10 @@ def profile(files, summary, retained, sentinels, restored=False):
         + "\ninitial.sha256=" + digest(initial) + "\ntracks=1\ntrash=2\nEND-PIANINO-MUSIC-WORKING-1\n").encode()
     exact(files[ORIGIN + "music-transfer.receipt"], receipt, "explicit embedded music-only origin")
     exact(files[MUSIC + "initial-full.v2"], initial_marker(summary, initial), "atomic Full v2 marker")
-    expected = set(sentinels) | {MUSIC + "music.pnlib", MUSIC + "initial-full.v2", MUSIC + first["path"],
+    # The current library publisher retains this exact empty writer lease.
+    exact(files.get(MUSIC + "music.pnlib.lease"), b"", "empty retained native library lease")
+    expected = set(sentinels) | {MUSIC + "music.pnlib", MUSIC + "music.pnlib.lease",
+        MUSIC + "initial-full.v2", MUSIC + first["path"],
         MUSIC + info, ORIGIN + "music-transfer.mapping", ORIGIN + "music-transfer.receipt",
         ORIGIN + "music-transfer.initial.pnlib"} | {ORIGIN + "MusicTransferSource/" + name for name in retained}
     rows = library(files[MUSIC + "music.pnlib"])

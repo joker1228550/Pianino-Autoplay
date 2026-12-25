@@ -10,6 +10,9 @@ name: Pianino retained Full fixture and owner routes
     - Release3187Package/rust_full_inputs.json
     - Release3187Package/rust_owner_handoff_inputs.json
     - Release3187Package/rust_owner_return_inputs.json
+    - .github/scripts/rust_full_music.py
+    - .github/scripts/test_rust_full_receipt.py
+    - .github/scripts/rust_owner_return_receipt.py
   workflow_dispatch: null
 permissions:
   contents: read

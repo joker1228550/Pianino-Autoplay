@@ -1,4 +1,4 @@
-"""Bind unchanged Full/Setup/owner routes to exact retained M0 Portables.
+"""Bind Full/Setup/owner routes to exact retained M0 Portables.
 
 This adapter prepares and rereads bytes. Existing native controllers/readers
 remain authoritative. Fixture Full is unconfigured; no personal installer,
@@ -26,10 +26,17 @@ need, exact, parse = common.require, common.exact, common.parse_json
 REPOSITORY = "joker1228550/Pianino-Autoplay"
 PIN_FILE = "rust/progress/owner_retained/input.json"
 WORKFLOW = ".github/workflows/pianino-retained-owner.yml"
+# Exact proof corrections for the pinned current library/Updates contracts.
+# Their complete committed bytes are bound as CI sources, never import shadows.
+READER_FIX_FILES = (
+    ".github/scripts/rust_full_music.py",
+    ".github/scripts/test_rust_full_receipt.py",
+    ".github/scripts/rust_owner_return_receipt.py",
+)
 CI_FILES = (
     WORKFLOW, PIN_FILE, "rust/progress/owner_retained/retained.py",
     "rust/progress/owner_retained/test_retained.py", "rust/progress/owner_retained/README.md",
-    full.PIN_SOURCE, handoff.PIN_SOURCE, returning.PIN_SOURCE,
+    full.PIN_SOURCE, handoff.PIN_SOURCE, returning.PIN_SOURCE, *READER_FIX_FILES,
 )
 IMPORT_DIRS = (".github/scripts", "Release3187Package", "rust/baseline/tools",
                "rust/progress/owner_retained")
@@ -197,7 +204,7 @@ def source_binding(root, commit, pin):
     product = pin["product_commit"]
     git(root, "merge-base", "--is-ancestor", product, commit)
     exact(set(git(root, "diff", "--name-only", product, commit).decode().splitlines()), set(CI_FILES),
-          "exact eight-file proof successor")
+          "exact eleven-file proof successor")
     for slot, row in pin["slots"].items():
         exact(git(root, "rev-parse", row["source_commit"] + "^{tree}").decode().strip(),
               row["source_tree"], "actual source tree " + slot)

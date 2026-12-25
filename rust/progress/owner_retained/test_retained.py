@@ -88,7 +88,7 @@ class InputControls(unittest.TestCase):
         returning = retained.returning.pins_value(documents[retained.returning.PIN_SOURCE])
         self.assertEqual(full, returning)
         self.assertEqual(owner, full["B"])
-        self.assertEqual(len(retained.CI_FILES), 8)
+        self.assertEqual(len(retained.CI_FILES), 11)
 
     def test_old_or_extra_pin_fields_scope_and_current_source_refused(self):
         actions = (lambda p: p.update(schema="old"), lambda p: p.update(extra=True),
@@ -263,18 +263,23 @@ class SourceAndStageControls(unittest.TestCase):
         for path, value in retained.legacy_pins(pin).items():
             (root / path).write_text(json.dumps(value))
         (root / retained.PIN_FILE).write_text(json.dumps(pin))
-        self.git(root, "add", "."); self.git(root, "commit", "-qm", "Exact eight-file proof")
+        self.git(root, "add", "."); self.git(root, "commit", "-qm", "Exact eleven-file proof")
         return pin, self.git(root, "rev-parse", "HEAD")
 
-    def test_actual_git_admission_accepts_only_eight_ci_paths(self):
+    def test_actual_git_admission_accepts_only_eleven_ci_paths(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(retained, "LEGACY_FILES", ("helper.py",)):
             root = Path(temp); pin, head = self.repository(root)
             source = retained.source_binding(root, head, pin)
-            self.assertEqual(len(source["ci_sources"]), 8)
+            self.assertEqual(len(source["ci_sources"]), 11)
             self.assertEqual(source["product_commit"], pin["product_commit"])
+            bound = {row["path"]: row for row in source["ci_sources"]}
+            for name in retained.READER_FIX_FILES:
+                raw = (root / name).read_bytes()
+                self.assertEqual(bound[name]["sha256"], retained.digest(raw))
+                self.assertEqual(bound[name]["git_blob"], self.git(root, "rev-parse", head + ":" + name))
             (root / "product.rs").write_text("forbidden product change\n")
             self.git(root, "add", "."); self.git(root, "commit", "-qm", "Not a CI-only successor")
-            with self.assertRaisesRegex(ValueError, "eight-file"):
+            with self.assertRaisesRegex(ValueError, "eleven-file"):
                 retained.source_binding(root, self.git(root, "rev-parse", "HEAD"), pin)
 
     def test_dirty_staged_untracked_and_ignored_imports_refused(self):
@@ -422,9 +427,14 @@ class SourceAndStageControls(unittest.TestCase):
 
     def test_existing_readers_and_native_sources_are_not_exempt_from_binding(self):
         for name in (".github/scripts/rust_full_receipt.py", ".github/scripts/rust_full_trial.py",
-                     ".github/scripts/rust_owner_handoff_receipt.py", ".github/scripts/rust_owner_return_receipt.py",
+                     ".github/scripts/rust_owner_handoff_receipt.py", ".github/scripts/rust_owner_return_trial.py",
                      "Release3187Upgrade/Current/supervisor.rs", "rust/crates/neon/src/main.rs"):
             self.assertIn(name, retained.LEGACY_FILES)
+        self.assertEqual(set(retained.READER_FIX_FILES), {
+            ".github/scripts/rust_full_music.py", ".github/scripts/test_rust_full_receipt.py",
+            ".github/scripts/rust_owner_return_receipt.py"})
+        for name in retained.READER_FIX_FILES:
+            self.assertIn(name, retained.CI_FILES)
         self.assertEqual(set(retained.LEGACY_FILES).intersection(retained.CI_FILES), set())
 
 
