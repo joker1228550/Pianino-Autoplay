@@ -46,7 +46,9 @@ class Pool:
 
     def mark(self, name, details):
         instant = time.monotonic_ns()
-        require(not self.events or self.events[-1]["monotonic_ns"] < instant, "lifecycle clock order")
+        # A monotonic clock may return the same Windows tick twice. The raw
+        # ordinal and this serialized callback preserve causal order.
+        require(not self.events or self.events[-1]["monotonic_ns"] <= instant, "lifecycle clock order")
         row = {"ordinal": len(self.events) + 1, "event": name, "monotonic_ns": instant,
                "worker_pid": os.getpid(), "supervisor_pid": self.supervisor_pid,
                "target_pid": self.pid, "details": details}
@@ -159,7 +161,7 @@ def manifest(args, source, pool, job):
              "terminal_identity_ns": pool.terminal_identity_ns, "qd_completed_ns": pool.qd_completed_ns,
              "target_exit_ns": pool.target_exit_ns, "resolver_begin_ns": pool.resolver_begin_ns}
     require(all(type(t) is int and t > 0 for t in times.values())
-            and all(a < b for a, b in zip(times.values(), list(times.values())[1:])), "phase timing order")
+            and all(a <= b for a, b in zip(times.values(), list(times.values())[1:])), "phase timing order")
     return {"schema": SCHEMA, **context(args), **{key: current[key] for key in
             ("pid", "capture_nonce", "exe_sha256", "requests", "references")},
             "worker_pid": os.getpid(), "supervisor_pid": args.supervisor_pid, "job": job,

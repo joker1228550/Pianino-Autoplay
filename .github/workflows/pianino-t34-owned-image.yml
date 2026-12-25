@@ -48,7 +48,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # The unchanged diagnostics constructor reads PRODUCT:path for all
+          # 831 retained application sources, not only this proof's parent.
+          fetch-depth: 0
       - name: Require nonempty new ownership controls on Windows before native work
         shell: pwsh
         run: |
@@ -107,7 +109,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: t34-owned-image-${{ github.run_id }}-${{ github.run_attempt }}

@@ -236,9 +236,27 @@ class Preconditions(unittest.TestCase):
                 with self.assertRaises(ValueError): f.run()
                 f.factory.assert_not_called()
         with Fixture() as f:
-            f.manifest["phase_timestamps"]["qd_completed_ns"] = f.manifest["phase_timestamps"]["target_exit_ns"]
+            f.manifest["phase_timestamps"]["qd_completed_ns"] = f.manifest["phase_timestamps"]["target_exit_ns"] + 1
             with self.assertRaises(ValueError): f.run()
             f.factory.assert_not_called()
+
+    def test_equal_raw_phase_ticks_are_preserved_through_fake_lookup(self):
+        with Fixture() as f:
+            tick = f.manifest["phase_timestamps"]["resolver_begin_ns"]
+            f.manifest["phase_timestamps"] = dict.fromkeys(r.PHASE_KEYS, tick)
+            before = copy.deepcopy(f.manifest["phase_timestamps"])
+            value = f.run()
+            self.assertEqual(f.manifest["phase_timestamps"], before)
+            self.assertEqual(value["manifest_sha256"], r.digest(f.manifest))
+            self.assertEqual(value["summary"]["matching_pdb_symbols"], 1)
+            self.assertFalse(value["summary"]["native_identity_enforcement_proven"])
+
+    def test_backwards_raw_phase_ticks_refused_before_native(self):
+        for earlier, later in zip(r.PHASE_KEYS, r.PHASE_KEYS[1:]):
+            with self.subTest(boundary=(earlier, later)), Fixture() as f:
+                f.manifest["phase_timestamps"][later] = f.manifest["phase_timestamps"][earlier] - 1
+                with self.assertRaises(ValueError): f.run()
+                f.factory.assert_not_called()
 
     def test_other_process_thread_run_or_commit_cannot_reuse_handle(self):
         for field, value in (("GITHUB_RUN_ID", "102"), ("GITHUB_RUN_ATTEMPT", "2"), ("GITHUB_SHA", "f" * 40)):

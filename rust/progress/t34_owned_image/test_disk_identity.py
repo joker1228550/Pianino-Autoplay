@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -205,6 +206,16 @@ class HeldControls(unittest.TestCase):
 
 
 class CaptureControls(unittest.TestCase):
+    def test_raw_clock_equal_ticks_preserve_ordinals_and_backward_tick_refused(self):
+        pool = capture.Pool()
+        with patch.object(capture.time, "monotonic_ns", side_effect=(1900125000000, 1900125000000, 1900124999999)):
+            pool.mark("first", {})
+            pool.mark("second", {})
+            with self.assertRaisesRegex(ValueError, "clock order"):
+                pool.mark("third", {})
+        self.assertEqual([row["ordinal"] for row in pool.events], [1, 2])
+        self.assertEqual([row["monotonic_ns"] for row in pool.events], [1900125000000] * 2)
+
     def test_collection_never_starts_before_final_resource_boundary(self):
         pool = capture.Pool()
         with self.assertRaisesRegex(ValueError, "before final resource"):
@@ -346,6 +357,34 @@ def lifecycle_fixture(output):
 
 
 class LifecycleControls(unittest.TestCase):
+    def test_same_tick_lifecycle_still_refuses_reordering_and_missing_events(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); manifest, supervisor, expected = lifecycle_fixture(output)
+            moment = 1900125000000
+            supervisor["job_assigned_ns"] = supervisor["bootstrap_sent_ns"] = moment
+            manifest["phase_timestamps"] = dict.fromkeys(manifest["phase_timestamps"], moment)
+            path = output / "owned-lifecycle.jsonl"
+            rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+            for row in rows: row["monotonic_ns"] = moment
+            def store(changed):
+                path.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in changed))
+                manifest["capture_refs"]["lifecycle"] = receipt.file_record(path)
+            store(rows)
+            receipt.lifecycle(output, manifest, supervisor, expected)
+            reordered = copy.deepcopy(rows)
+            reordered[0], reordered[1] = reordered[1], reordered[0]
+            for index, row in enumerate(reordered, 1): row["ordinal"] = index
+            store(reordered)
+            with self.assertRaisesRegex(ValueError, "lifecycle observation"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+            store(rows[:-1])
+            with self.assertRaisesRegex(ValueError, "observation count"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+            store(rows)
+            supervisor["bootstrap_sent_ns"] = moment - 1
+            with self.assertRaisesRegex(ValueError, "timestamp order"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+
     def test_artifact_payload_scope_refuses_binary_and_extra_inputs(self):
         with tempfile.TemporaryDirectory() as name:
             output = Path(name)
@@ -409,6 +448,62 @@ class LifecycleControls(unittest.TestCase):
             path.write_bytes(path.read_bytes().replace(b'{"details":', b'{"ordinal":999,"details":', 1))
             manifest["capture_refs"]["lifecycle"] = receipt.file_record(path)
             with self.assertRaises(ValueError): receipt.lifecycle(output, manifest, supervisor, expected)
+
+
+class ProductSourceControls(unittest.TestCase):
+    @staticmethod
+    def git(repo, *args, data=None):
+        return subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+            "-c", "protocol.file.allow=always", "-C", str(repo), *args], input=data,
+            capture_output=True, check=True, timeout=30).stdout
+
+    def fixture(self, root):
+        repo = root / "origin"; repo.mkdir()
+        self.git(repo, "init")
+        self.git(repo, "config", "core.autocrlf", "false")
+        self.git(repo, "config", "core.eol", "lf")
+        name = "rust/crates/fixture/src/lib.rs"
+        path = repo / name; path.parent.mkdir(parents=True)
+        path.write_bytes(b"pub const RETAINED: u32 = 1;\n")
+        self.git(repo, "add", "--", name)
+        def commit(message):
+            self.git(repo, "-c", "user.name=PianinoSourceControl", "-c", "user.email=fixture@invalid",
+                     "-c", "commit.gpgsign=false", "commit", "--no-verify", "-m", message)
+        commit("retained product")
+        product = self.git(repo, "rev-parse", "HEAD").decode().strip()
+        for index in (1, 2):
+            (repo / "proof.txt").write_bytes(f"proof {index}\n".encode())
+            self.git(repo, "add", "--", "proof.txt"); commit(f"proof {index}")
+        return repo, product, (name,)
+
+    def test_actual_shallow_git_refuses_then_full_history_binds_exact_bytes(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); origin, product, names = self.fixture(root)
+            shallow = root / "shallow"
+            self.git(root, "clone", "--depth=2", origin.as_uri(), str(shallow))
+            self.assertTrue((shallow / ".git/shallow").is_file())
+            legacy = self.git(shallow, "cat-file", "--batch", data=f"{product}:{names[0]}\n".encode())
+            self.assertEqual(legacy, f"{product}:{names[0]} missing\n".encode())
+            with self.assertRaisesRegex(ValueError, "product commit object unavailable before native work"):
+                receipt.committed_sources(shallow, product, names)
+            self.git(shallow, "fetch", "--unshallow", "origin")
+            rows = receipt.committed_sources(shallow, product, names)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["sha256"], hashlib.sha256((origin / names[0]).read_bytes()).hexdigest())
+            self.assertEqual(rows[0]["git_blob"], self.git(origin, "rev-parse", product + ":" + names[0]).decode().strip())
+
+    def test_present_commit_does_not_permit_missing_blob_or_changed_checkout(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); repo, product, names = self.fixture(root)
+            with self.assertRaisesRegex(ValueError, "product source absent"):
+                receipt.committed_sources(repo, product, (*names, "missing.rs"))
+            path = repo / names[0]
+            path.write_bytes(path.read_bytes().replace(b"= 1", b"= 2"))
+            with self.assertRaisesRegex(ValueError, "product checkout differs"):
+                receipt.committed_sources(repo, product, names)
+            tree = self.git(repo, "rev-parse", product + "^{tree}").decode().strip()
+            with self.assertRaisesRegex(ValueError, "not a commit"):
+                receipt.committed_sources(repo, tree, names)
 
 
 if __name__ == "__main__":

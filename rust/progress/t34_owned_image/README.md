@@ -49,6 +49,15 @@ legacy closures, the raw CDB frames, File ID records, five observed lifecycle
 anchors and actual module/PC outcomes. Boolean-for-integer substitutions are
 refused by typed comparison.
 
+The checkout retains the pinned application's history. A preflight reads all
+831 original diagnostics `PRODUCT:path` blobs and binds their hashes and current
+checkout bytes before the SDK, helper or application is started. The first
+owned-image attempt lacked that older commit in a shallow checkout and stopped
+in the diagnostics constructor, before any Studio/UIA cycle; that failure remains
+retained. Real monotonic timestamps may share a Windows clock tick. They must not
+go backward, while the exact serialized event ordinals and callback details keep
+their required causal order; no timestamp is incremented or delayed artificially.
+
 New outputs contain JSON and logs, beside the unchanged capture's synthetic
 fixtures and original retained application input. The system DLLs are never
 copied. A bounded artifact inventory also refuses executable, PDB and dump

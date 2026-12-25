@@ -70,9 +70,12 @@ def validate_manifest(value, *, live=False):
          and type(value["target_exit_code"]) is int and value["target_exit_code"] == 0
          and value["client_exited"] is True, "Resource samples/detach/normal exit incomplete")
     times = value["phase_timestamps"]
+    # Consecutive real Windows clock readings can share one tick. The collector
+    # source and hash-bound lifecycle JSONL retain strict event ordinals; do not
+    # manufacture elapsed time or reject their otherwise valid causal order.
     need(type(times) is dict and set(times) == set(PHASE_KEYS)
          and all(contract.integer(times[k], 1, (1 << 63) - 1) for k in PHASE_KEYS)
-         and all(times[a] < times[b] for a, b in zip(PHASE_KEYS, PHASE_KEYS[1:])),
+         and all(times[a] <= times[b] for a, b in zip(PHASE_KEYS, PHASE_KEYS[1:])),
          "Resource, identity, qd, exit and resolver ordering differs")
     need(same(value["invocation"], dict(adapter="module_capture.workload-subclass", worker_job_added=True,
                                       zero_instrumentation_influence_claimed=False)), "Capture adapter scope differs")

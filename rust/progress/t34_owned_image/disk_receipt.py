@@ -94,6 +94,65 @@ def git(repo, *args):
                           capture_output=True, timeout=30).stdout
 
 
+def committed_sources(repo, commit, names):
+    """Preflight the unchanged constructor's PRODUCT:path batch, without Win32."""
+    require(re.fullmatch(r"[0-9a-f]{40}", commit or "") is not None, "exact retained product commit")
+    try:
+        kind = git(repo, "cat-file", "-t", commit).strip()
+    except subprocess.CalledProcessError as error:
+        raise ValueError("retained product commit object unavailable before native work") from error
+    require(kind == b"commit", "retained product object is not a commit")
+    require(type(names) is tuple and 0 < len(names) <= 4096 and len(names) == len(set(names))
+            and all(type(name) is str and re.fullmatch(r"[A-Za-z0-9_./-]{1,256}", name)
+                    and all(part not in ("", ".", "..") for part in name.split("/")) for name in names),
+            "retained product source names differ")
+    arguments = "".join(f"{commit}:{name}\n" for name in names).encode()
+    def batch(option):
+        return subprocess.run(["git", "-C", str(repo), "cat-file", option], input=arguments,
+                              check=True, capture_output=True, timeout=30).stdout
+    checks = batch("--batch-check").splitlines()
+    require(len(checks) == len(names), "retained product source count differs")
+    total = 0
+    headers = []
+    for name, line in zip(names, checks):
+        fields = line.split()
+        require(len(fields) == 3 and re.fullmatch(rb"[0-9a-f]{40}", fields[0]) is not None
+                and fields[1] == b"blob" and fields[2].isdigit(), "retained product source absent: " + name)
+        size = int(fields[2])
+        total += size
+        require(0 <= size <= 16 << 20 and total <= 64 << 20, "retained product source byte bound")
+        path = repo / name
+        require(path.is_file() and not path.is_symlink() and path.stat().st_size == size,
+                "retained product checkout differs: " + name)
+        headers.append((fields[0].decode(), size, line))
+    stream = batch("--batch")
+    require(len(stream) == total + sum(len(line) + 2 for _, _, line in headers),
+            "retained product source stream bound")
+    cursor, rows = 0, []
+    for name, (blob, size, line) in zip(names, headers):
+        end = stream.index(b"\n", cursor)
+        require(stream[cursor:end] == line, "retained product source header differs")
+        start = end + 1
+        raw = stream[start:start + size]
+        require(stream[start + size:start + size + 1] == b"\n" and raw == (repo / name).read_bytes(),
+                "retained product checkout differs: " + name)
+        cursor = start + size + 1
+        rows.append({"file": name, "bytes": size, "sha256": digest(raw), "git_blob": blob})
+    require(cursor == len(stream), "retained product trailing source bytes")
+    return rows
+
+
+def product_sources(repo):
+    # Import only after the unchanged baseline and closure have been checked.
+    sys.path.insert(0, str(repo / "rust/baseline/tools"))
+    import diagnostic_export_receipt as original
+    require(Path(original.__file__).resolve() == (repo / "rust/baseline/tools/diagnostic_export_receipt.py").resolve()
+            and original.ROOT.resolve() == repo.resolve(), "original diagnostics source provider differs")
+    rows = committed_sources(repo, PRODUCT, original.sources())
+    return {"product_commit": PRODUCT, "tree": git(repo, "rev-parse", PRODUCT + "^{tree}").decode().strip(),
+            "files": len(rows), "sha256": digest(canonical(rows)), "entries": rows}
+
+
 def source_guard(repo, commit):
     require(re.fullmatch(r"[0-9a-f]{40}", commit or "") is not None, "exact owned image proof commit")
     require(git(repo, "rev-parse", "HEAD").decode().strip() == commit
@@ -120,9 +179,11 @@ def source_guard(repo, commit):
     observed = {p.relative_to(repo).as_posix() for p in (repo / "rust/progress/t34_owned_image").rglob("*")
                 if p.is_file()}
     require(observed == {name for name in OWN_FILES if name.startswith("rust/")}, "owned image import closure")
+    baseline = source_binding(repo)
     return {"schema": "pianino.t34-owned-image.source.v1", "commit": commit,
             "tree": git(repo, "rev-parse", "HEAD^{tree}").decode().strip(), "base": BASE,
-            "files": files, "legacy_baseline": source_binding(repo), "legacy_harness": harness_binding(repo)}
+            "files": files, "legacy_baseline": baseline, "legacy_harness": harness_binding(repo),
+            "legacy_product_sources": product_sources(repo)}
 
 
 def plan(folder, *, detached):
@@ -250,8 +311,8 @@ def lifecycle(output, manifest, supervisor, expected):
     for value in times.values(): integer(value, 1, (1 << 63) - 1, "lifecycle timestamp")
     for name in ("job_assigned_ns", "bootstrap_sent_ns"):
         integer(supervisor[name], 1, (1 << 63) - 1, "supervisor timestamp")
-    require(supervisor["job_assigned_ns"] < supervisor["bootstrap_sent_ns"] < times[names[0]]
-            and all(times[a] < times[b] for a, b in zip(names, names[1:])), "actual lifecycle timestamp order")
+    require(supervisor["job_assigned_ns"] <= supervisor["bootstrap_sent_ns"] <= times[names[0]]
+            and all(times[a] <= times[b] for a, b in zip(names, names[1:])), "actual lifecycle timestamp order")
     raw = module_receipt.raw_file(output, "owned-lifecycle.jsonl", 64 << 10)
     require(0 < len(raw) <= 64 << 10 and raw.endswith(b"\n"), "lifecycle log bound")
     rows = [strict_parse(line) for line in raw.splitlines()]
