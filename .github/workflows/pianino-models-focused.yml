@@ -1,4 +1,5 @@
 name: Pianino signed models focused
+# Exact current Neon audit proof: use the original native signed-fixture and independent reader routes.
 
 on:
   push:
