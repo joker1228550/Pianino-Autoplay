@@ -10,7 +10,23 @@ use std::time::Instant;
 
 #[link(name = "gdi32")]
 unsafe extern "system" {
-    fn GetObjectType(object: Handle) -> u32;
+    fn GetObjectW(object: Handle, bytes: i32, value: *mut std::ffi::c_void) -> i32;
+}
+
+fn font_object_bytes(font: Handle) -> i32 {
+    // LOGFONTW is 92 bytes with four-byte alignment. The native observation
+    // proved GetObjectType still reports OBJ_FONT after a successful delete,
+    // while GetObjectW stops reading the object and the GDI count drops.
+    let mut logfont = [0u32; 23];
+    // SAFETY: initialized storage has the exact size and alignment of the
+    // LOGFONTW output. A released handle is a supported failure query.
+    unsafe {
+        GetObjectW(
+            font,
+            std::mem::size_of_val(&logfont) as i32,
+            logfont.as_mut_ptr().cast(),
+        )
+    }
 }
 
 struct Owner(Handle);
@@ -98,7 +114,7 @@ fn forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner() {
             (panel.hwnd, panel.font, panel.serial)
         });
         assert_ne!(font, 0);
-        assert_eq!(unsafe { GetObjectType(font) }, 6); // OBJ_FONT
+        assert_eq!(font_object_bytes(font), 92);
         std::thread::sleep(Duration::from_millis(100));
         assert!(!joined.load(Ordering::Acquire));
         PANEL.with(|slot| {
@@ -110,7 +126,7 @@ fn forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner() {
             assert_eq!(unsafe { IsWindow(hwnd) }, 0);
             assert!(held.as_ref().unwrap().pending.is_some());
             assert!(!joined.load(Ordering::Acquire));
-            assert_eq!(unsafe { GetObjectType(font) }, 6);
+            assert_eq!(font_object_bytes(font), 92);
             assert!(!close_guard());
         });
         let started = Instant::now();
@@ -124,7 +140,7 @@ fn forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner() {
             "owned worker was not joined"
         );
         assert!(started.elapsed() < Duration::from_secs(10));
-        assert_eq!(unsafe { GetObjectType(font) }, 0, "owned font leaked");
+        assert_eq!(font_object_bytes(font), 0, "owned font leaked");
         assert_eq!(MODAL_OWNER.get(), 0);
         assert_ne!(unsafe { IsWindowEnabled(owner.0) }, 0);
         assert!(close_guard());
