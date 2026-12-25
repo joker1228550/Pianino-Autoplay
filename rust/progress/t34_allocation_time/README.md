@@ -54,6 +54,9 @@ close and duplicate calls are filtered to currently observed handle values.
 Slot 3 is the current invocation's caller return address. The return condition
 requires the exact PID, TID and post-return stack pointer. It persists until a
 matching stop; a different thread must not consume a one-shot breakpoint.
+Each arm receipt explicitly selects the MASM evaluator. Guard comparisons
+produce zero or one and use MASM `and`/`or`, including the tracked-handle union;
+the C++ `&&`/`||` syntax is not mixed into the MASM condition.
 
 At an admitted entry, the original register values and return address are
 preserved. `.inline 0` selects physical frames before `knL 0x40` requests up to
@@ -153,6 +156,25 @@ unreliable or truncated stacks and missing terminal returns. No captured row is
 silently removed, renumbered or promoted to a physical frame. Native hardware
 return and lifecycle qualification still require a new successful run.
 
+The fourth run, `51832719923` at `e823c8f2`, retained a complete 26-frame physical
+unwind after CDB acknowledged that inline queries were disabled. It stopped at
+the first negative return case: CDB reported `Numeric expression missing`
+because the generated guard used C++ `&&` with the default MASM evaluator.
+The fixture could not produce its reply while stopped at that failed command;
+the old outer symptom was an empty reply-queue timeout. Artifact `17867320886`
+is 85,832 bytes, SHA256
+`fd87a9a4c5c7c3f8099bc22b76566cb424519264546dbda6cce2cc3fbb144564`.
+It remains unsupported; cleanup completed without errors and no returned HANDLE
+was admitted.
+
+The successor selects MASM explicitly in every recorded arm and corrects both
+the PID/TID/RSP conjunction and the multi-handle union. The independent
+reader still requires exactly generated hardware commands. Expression errors
+are now refused directly during CDB waits and the negative case's bounded
+fixture-reply wait, preserving the raw diagnostic and pending operation. Native
+success, handle lifetime and application capture remain unqualified until the
+full actual calibration succeeds.
+
 After actual native qualification, the next adapter can reuse the unchanged
 owned reuse50 route and the exact retained product
 `d780abf8f0649897f15066525c6dd5f758de0cf0` (EXE SHA256
@@ -166,6 +188,8 @@ API contracts:
 
 - [Hardware breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/ba--break-on-access-)
 - [Printf format and arguments](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-printf)
+- [MASM comparison and boolean-expression operators](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/masm-numbers-and-operators)
+- [Conditional command evaluator](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-if)
 - [Processor versus software breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/processor-breakpoints---ba-breakpoints-)
 - [Live stack frame count](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/k--kb--kc--kd--kp--kp--kv--display-stack-backtrace-)
 - [Inline versus physical function frames](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/debugging-optimized-code-and-inline-functions-external)

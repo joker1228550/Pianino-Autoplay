@@ -110,8 +110,20 @@ class Fixture:
         for name in ("pid", "tid", "foreign_tid"):
             protocol.integer(self.ready[name], 1, 0xffffffff, "fixture " + name)
 
-    def receive(self):
-        raw = self.lines.get(timeout=20)
+    def receive(self, check=None):
+        deadline = time.monotonic() + 20
+        while True:
+            if check is not None:
+                check()
+            remaining = deadline - time.monotonic()
+            protocol.require(remaining > 0, "fixture response deadline")
+            try:
+                raw = self.lines.get(timeout=remaining if check is None else min(.05, remaining))
+                break
+            except queue.Empty:
+                continue
+        if check is not None:
+            check()
         protocol.require(type(raw) is bytes and 0 < len(raw) <= 4096 and raw.endswith(b"\n"),
                          "fixture response bound")
         self.transcript.append(raw)
@@ -126,8 +138,8 @@ class Fixture:
         self.process.stdin.write((op + "\n").encode("ascii"))
         self.process.stdin.flush()
 
-    def answer(self):
-        row = self.receive()
+    def answer(self, check=None):
+        row = self.receive(check)
         protocol.require(row.get("ordinal") == self.ordinal and row.get("ok") is True, "fixture reply ordinal")
         return row
 
@@ -176,6 +188,7 @@ class Debugger:
                 protocol.require(self.control.reader_error is None, self.control.reader_error or "CDB reader failed")
                 raw = bytes(self.control.buffer[start:])
                 protocol.require(len(raw) <= protocol.MAX_FRAME_BYTES, "calibration frame byte bound")
+                protocol.check_native(raw)
                 if predicate(raw):
                     return raw
                 protocol.require(not self.control.eof and self.control.process.poll() is None,
@@ -210,8 +223,7 @@ class Debugger:
         return row, raw
 
     def arm(self, owner_tid, handles):
-        return self.command(["bc *", *(protocol.entry_command(self.nonce, api, owner_tid, handles)
-                                       for api in protocol.APIS), "bl"])[0]
+        return self.command(protocol.arm_commands(self.nonce, owner_tid, handles))[0]
 
     def go(self):
         self.control.resume()
@@ -257,7 +269,7 @@ class Debugger:
         result = {"ordinal": self.events, "operation": op, "entry": entry_record, "stack_command": command,
                   "arm_command": arm, "return_arm_command": return_arm, "negative": negative}
         if negative is not None:
-            answer = fixture.answer()
+            answer = fixture.answer(check=lambda: protocol.check_native(self.raw(resume)))
             self.command(["bc *"])
             raw = self.raw(resume)
             protocol.require(not any(line.startswith(protocol.tag(self.nonce, "RETURN") + " ")
@@ -619,8 +631,7 @@ def readback(args):
         entered = protocol.parse_entry(entry_raw, nonce, ledger.pid)
         require_entries.extend(line for line in Debugger.output_lines(entry_raw) if line.startswith(protocol.tag(nonce, "ENTRY") + " "))
         live = protocol.parse_stack(raw(case["stack_command"]["observed"]), nonce, entered)
-        command_matches(case["arm_command"], ["bc *", *(protocol.entry_command(nonce, api, ledger.owner_tid, sorted(ledger.active))
-                                                       for api in protocol.APIS), "bl"])
+        command_matches(case["arm_command"], protocol.arm_commands(nonce, ledger.owner_tid, sorted(ledger.active)))
         command_matches(case["stack_command"], protocol.stack_commands(nonce))
         override = {"guard_tid": report["fixture_bootstrap"]["foreign_tid"]} if case["negative"] == "wrong-tid" else \
                    {"guard_rsp": entered["rsp"] + 16} if case["negative"] == "wrong-rsp" else {}
@@ -650,8 +661,7 @@ def readback(args):
                      "raw debugger call count/order differs from complete ledger")
     handles = [row["handle"] for row in ledger.generations]
     protocol.require(len(set(handles)) < len(handles), "actual repeated handle slot absent")
-    command_matches(report["foreign_arm"], ["bc *", *(protocol.entry_command(nonce, api, ledger.owner_tid, [])
-                                                   for api in protocol.APIS), "bl"])
+    command_matches(report["foreign_arm"], protocol.arm_commands(nonce, ledger.owner_tid, []))
     foreign = raw(report["foreign"]["raw"])
     fixture_present(report["foreign"]["fixture"])
     protocol.require(used_fixture_rows == set(range(1, len(transcript) - 1)), "fixture calls omitted from readback")

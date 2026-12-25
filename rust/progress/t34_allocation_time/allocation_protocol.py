@@ -20,6 +20,7 @@ NONCE = re.compile(r"[0-9a-f]{32}\Z")
 HEX = r"(?:0x)?[0-9a-fA-F`]+"
 PROMPT = re.compile(r"^\s*[0-9]+:[0-9a-fA-F]+>\s*")
 BAD = re.compile(r"(?im)(?:syntax error|unrecognized command|unknown command|"
+                 r"numeric expression missing|operand error|"
                  r"could not (?:resolve|insert)|unable to (?:resolve|insert|read)|"
                  r"couldn't resolve|no runnable debuggees|too many data breakpoints|"
                  r"warning:.*(?:stack|unwind)|following frames may be wrong)")
@@ -85,6 +86,19 @@ def quoted_breakpoint_body(body):
     return '"' + body.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def check_native(raw):
+    require(type(raw) is bytes and len(raw) <= MAX_FRAME_BYTES, "native diagnostic byte bound")
+    error = BAD.search(raw.decode("latin-1"))
+    require(error is None, "native CDB command unsupported: " + (error.group(0) if error else ""))
+
+
+def arm_commands(nonce, owner_tid, handles):
+    # Both .if and .printf arguments use the chosen evaluator. Bind MASM in
+    # each exact arm receipt, including the tracked-handle boolean union.
+    return [".expr /s masm", "bc *",
+            *(entry_command(nonce, api, owner_tid, handles) for api in APIS), "bl"]
+
+
 def entry_command(nonce, api, owner_tid, handles=()):
     """Three hardware slots; only selected calls stop the owned process."""
     require(api in APIS, "unknown entry API")
@@ -97,7 +111,7 @@ def entry_command(nonce, api, owner_tid, handles=()):
         condition = f"(@$tid == 0x{owner_tid:x})"
     else:
         register = "@rcx" if api == "NtClose" else "@rdx"
-        condition = " || ".join(f"({register} == 0x{value:x})" for value in handles) or "0"
+        condition = " or ".join(f"({register} == 0x{value:x})" for value in handles) or "0"
     extra = ("poi(@rsp+0x28)", "poi(@rsp+0x30)", "poi(@rsp+0x38)") \
         if api == "NtDuplicateObject" else (("poi(@rsp+0x28)", "0", "0")
                                              if api == "NtCreateEvent" else ("0", "0", "0"))
@@ -140,7 +154,7 @@ def return_command(nonce, entry, *, guard_tid=None, guard_rsp=None):
     rsp = entry["rsp"] + 8 if guard_rsp is None else guard_rsp
     integer(tid, 1, 0xffffffff, "invalid return TID")
     integer(rsp, 1, (1 << 63) - 1, "invalid return stack")
-    condition = f'(@$tpid == 0x{entry["pid"]:x}) && (@$tid == 0x{tid:x}) && (@rsp == 0x{rsp:x})'
+    condition = f'(@$tpid == 0x{entry["pid"]:x}) and (@$tid == 0x{tid:x}) and (@rsp == 0x{rsp:x})'
     prefix = tag(nonce, "RETURN") + " " + api
     common = ' @$tpid, @$tid, @rsp, @rip, @eax'
     pointer = entry["out_pointer"]

@@ -131,6 +131,54 @@ class IndependentFixtureReadback(unittest.TestCase):
 
 
 class ObservedRuntimeBoundary(unittest.TestCase):
+    def test_masm_guard_predicates_do_not_use_cpp_boolean_operators(self):
+        commands = [p.return_command(NONCE, entry()),
+                    p.entry_command(NONCE, "NtClose", 20, (0x44, 0x48)),
+                    p.entry_command(NONCE, "NtDuplicateObject", 20, (0x44, 0x48))]
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertNotIn("&&", command)
+                self.assertNotIn("||", command)
+        self.assertIn(") and (", commands[0])
+        self.assertTrue(all(") or (" in command for command in commands[1:]))
+
+    def test_every_hardware_arm_binds_the_masm_evaluator(self):
+        for handles in ((), (0x44, 0x48)):
+            commands = p.arm_commands(NONCE, 20, handles)
+            self.assertEqual(commands[:2], [".expr /s masm", "bc *"])
+            self.assertEqual(commands[2:-1], [p.entry_command(NONCE, api, 20, handles) for api in p.APIS])
+            self.assertEqual(commands[-1], "bl")
+
+    def test_actual_numeric_expression_error_is_not_command_completion(self):
+        actual = b"0:000> Numeric expression missing from '& (@$tid == 0x1198) && (@rsp == 0x647553f300))'\n"
+        raw = (p.tag(NONCE, "BEGIN") + " 1\n").encode() + actual + (p.tag(NONCE, "END") + " 1\n").encode()
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            p.command_frame(raw, NONCE, 1)
+
+    def test_fixture_wait_reports_native_error_before_waiting_for_output(self):
+        from calibrate import Fixture
+        from unittest.mock import Mock
+        fixture = Fixture.__new__(Fixture)
+        fixture.lines = Mock()
+        actual = b"0:000> Numeric expression missing from '& (@$tid == 0x1198)'\n"
+        with self.assertRaisesRegex(ValueError, "Numeric expression missing"):
+            fixture.receive(check=lambda: p.check_native(actual))
+        fixture.lines.get.assert_not_called()
+
+    def test_native_stop_wait_reports_expression_error_without_a_deadline(self):
+        from calibrate import Debugger
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        import threading
+        debugger = Debugger.__new__(Debugger)
+        condition = threading.Condition()
+        condition.wait = Mock(side_effect=AssertionError("must fail before waiting"))
+        debugger.control = SimpleNamespace(condition=condition, reader_error=None,
+            buffer=bytearray(b"0:000> Numeric expression missing from '& (@$tid == 0x1198)'\n"))
+        with self.assertRaisesRegex(ValueError, "Numeric expression missing"):
+            debugger.wait(0, lambda raw: False, "native return")
+        condition.wait.assert_not_called()
+
     def test_live_stack_requests_physical_frames_before_the_stack_marker(self):
         commands = p.stack_commands(NONCE)
         self.assertEqual(commands, [".inline 0", ".echo " + p.tag(NONCE, "STACK"), "knL 0x40"])
