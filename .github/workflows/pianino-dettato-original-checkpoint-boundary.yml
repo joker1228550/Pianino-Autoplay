@@ -1,0 +1,44 @@
+name: Pianino T18 original Dettato durable boundary after cancellable codec
+on:
+  push:
+    branches: ['verification/dettato-original-checkpoint-boundary-20261225']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-dettato:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Actual original four-graph interrupted and fresh MIDI equivalence at the context seam
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/baseline/tools/dettato_queue_acceptance.py self-test
+          (cd rust && cargo build --release --frozen -p pianino-neon --bin pianino-profile -p pianino-recognition --bin pianino-recognize)
+          python -B rust/baseline/tools/dettato_queue_acceptance.py prepare --work "$RUNNER_TEMP/dettato-boundary"
+          python -B rust/baseline/tools/dettato_queue_acceptance.py probe --work "$RUNNER_TEMP/dettato-boundary" --worker rust/target/release/pianino-profile.exe --host rust/target/release/pianino-recognize.exe
+          python -B -c 'import json,pathlib,sys; d=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")); assert d["passed"] and d["previous_exact_midi_match"] and d["restored_segments"]==1 and d["computed_after_resume"]==1; print("EXACT_HISTORICAL_DETTATO_QUEUE_PASS")' "$RUNNER_TEMP/dettato-boundary/evidence/queue-acceptance.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: original-boundary-proof
+          path: ${{ runner.temp }}/dettato-boundary/evidence/
+          retention-days: 14
