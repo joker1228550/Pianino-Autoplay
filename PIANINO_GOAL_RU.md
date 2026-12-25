@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · 25 декабря 2026 · оптимизация сглаживания и нативные списки
+
+[Журнал](rust/progress/Studio-3187-20261225-NEON-RASTER-DROPDOWN-FOLLOWUP.md). Точный a0e10913 Rust 6/6 PASS, 627 UIA replies/44 PNG/23 files/17 exits, M0 ещё отдельно. `3a0a60fa` [Windows/Linux](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51706752246) pixel-exact 1280 shapes + 42 paired samples: Windows −23–28%, Linux −25–35% component time, no GDI resources, no T34 closure. Нативный светлый combobox: альтернативные ветки не объединять; c79 actual proof missing original window-check.json, d30c63a9 native contract, 8ee9e996 actual octave separate proof. Model manager signed-fixture visual audit 089f2ce1. No final release or product promotion.
+
 ## Дополнение · native Neon dropdown
 
 [Журнал](rust/progress/Studio-3187-20261225-NEON-NATIVE-COMBO-RESULTS.md). `a0e10913`: Rust 6/6, остальные пять software workflows PASS, M0 pending. 627 response hashes/44 PNG. `c79dd9af` устраняет обнаруженную белую стрелку нативного dropdown; [focused CI](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51706131654) format/native controls/strict lint PASS, actual screenshots pending. Все 104 обязательные миниатюры просмотрены; системные popup/scrollbars, внешние WebView, физический DPI и финальные gates остаются открытыми.

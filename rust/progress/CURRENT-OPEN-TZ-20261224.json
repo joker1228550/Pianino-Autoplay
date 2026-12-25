@@ -2734,6 +2734,13 @@
       "run": 51706131654,
       "status": "Exact format, native controls and strict Windows lint step success; full real screenshot route pending.",
       "claim": "Native dropdown subclass retains selection/keyboard and high contrast in focused fixture; no full-menu visual acceptance."
+    },
+    {
+      "area": "Pixel-exact Neon rounded shape component optimization",
+      "commit": "3a0a60fa90db3e5a876094b453585d02a4630eb2",
+      "run": 51706752246,
+      "status": "Windows/Linux 2/2 success; 1280 shapes, 42 paired cases, strict Clippy",
+      "claim": "All sampled exact pixels preserved; median component improvements Windows 28.15/23.14/27.90%, Linux 34.58/25.32/28.54%. No app-wide speedup claim, no T34 closure."
     }
   ],
   "active_runs": [
@@ -5286,6 +5293,50 @@
         {
           "id": 51706131654,
           "name": "Pianino native Neon dropdown appearance and unchanged octave selection",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "3a0a60fa90db3e5a876094b453585d02a4630eb2",
+      "runs": [
+        {
+          "id": 51706752246,
+          "name": "Pianino exact optimized Neon raster coverage",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "d30c63a9d6e285d1161019f1c9cccb445153f27b",
+      "runs": [
+        {
+          "id": 51706935784,
+          "name": "Pianino native Neon dropdown visual and semantic contract",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "8ee9e9965eccaf6b67835effd33b4f7e46cb8e2b",
+      "runs": [
+        {
+          "id": 51707135793,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
+      "runs": [
+        {
+          "id": 51706690412,
+          "name": "Pianino signed models focused",
           "status": "in_progress",
           "conclusion": null
         }
@@ -9316,15 +9367,87 @@
         {
           "id": 51706131654,
           "name": "Pianino native Neon dropdown appearance and unchanged octave selection",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "failure"
         }
       ],
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Formatting, native controls, strict Windows lint success; exact executable and actual screenshots pending."
+      "status": "Native controls and lint passed; actual panel proof missing required window-check.json. Original failed run retained."
+    },
+    {
+      "commit": "3a0a60fa90db3e5a876094b453585d02a4630eb2",
+      "branch": "verification/neon-exact-raster-formatted-20261225",
+      "scope": "Pixel-exact common rounded shape optimization",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51706752246,
+          "name": "Pianino exact optimized Neon raster coverage",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "status": "Both OS PASS, exact retained log CRC/SHA and all 42 paired samples checked. Not integrated."
+    },
+    {
+      "commit": "d30c63a9d6e285d1161019f1c9cccb445153f27b",
+      "branch": "verification/neon-native-dropdown-focus-abi-20261225",
+      "scope": "Alternative closed native dropdown and 4-scale native fixture",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51706935784,
+          "name": "Pianino native Neon dropdown visual and semantic contract",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "status": "Exact formatting and missing GetFocus declaration corrected; native fixture must pass before selection."
+    },
+    {
+      "commit": "8ee9e9965eccaf6b67835effd33b4f7e46cb8e2b",
+      "branch": "verification/neon-actual-octave-20261225",
+      "scope": "Independent actual octave panel receipt with UIA and pixel verification",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51707135793,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "status": "Actual native proof requested, no fabricated historical witness."
+    },
+    {
+      "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
+      "branch": "verification/neon-model-menu-audit-20261225",
+      "scope": "Proof-only model manager visual and signed local fixture",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51706690412,
+          "name": "Pianino signed models focused",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "status": "Native manager and independent receipt not yet completed."
     }
   ],
   "blockers": [
@@ -9386,7 +9509,8 @@
     "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact.",
     "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed.",
     "Read exact a0e10913 full Rust/M0 and the rerun of measured native/independent 51704344955 after owner workflow completed; inspect genuine failures and exact artifacts before integration. Keep f838 570 PNG/128 stock/Portable and ad64 focus proof bound to their own commits. Carry CI-only concurrency isolation 4930e3007 into the next integrated candidate without cancelling existing gates. Preserve physical, owner, T18/T34, private corpus, signer and release blockers. No final EXE.",
-    "Read exact c79dd9af native dropdown 51706131654, inspect screenshot and verify update policy actual dropdown too. Merge only proven changes with CI group isolation 4930e3007; do not overwrite concurrent journal or candidate branches. Read a0e10913 M0 51704344948, preserve T18/T34 and physical/owner/private corpus gates."
+    "Read exact c79dd9af native dropdown 51706131654, inspect screenshot and verify update policy actual dropdown too. Merge only proven changes with CI group isolation 4930e3007; do not overwrite concurrent journal or candidate branches. Read a0e10913 M0 51704344948, preserve T18/T34 and physical/owner/private corpus gates.",
+    "Read exact a0e10913 M0 (51704344948) and actual ZIP; full Rust 6/6 already passed. Read d30c63a9 native fixture and 8ee9e996 actual octave panel proof, plus 089f2ce1 model manager. Do not merge two competing dropdown sources. c79dd9af original actual panel failure was missing required window-check.json; never synthesize this receipt. Combine verified nonoverlapping raster 3a0a60fa with whichever single native dropdown source passes actual native proofs, on CI-isolated parent 4930e300. Keep original failures and independent proof artifacts. No final EXE/release until remaining gates."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -14536,7 +14660,16 @@
         "all_locally_verified_commands": 627,
         "all_locally_verified_frames": 44,
         "all_clean_exits": 17,
-        "local_verified_file_hashes": 23
+        "local_verified_file_hashes": 23,
+        "latest_m0_jobs": [
+          {
+            "id": 159833057581,
+            "name": "verify",
+            "status": "in_progress",
+            "conclusion": null,
+            "step": "Reopen saved archives on the exact Portable executables"
+          }
+        ]
       },
       "conservative_alternative": {
         "commit": "3705be6cd6563a46b26027f79cd704cab4da27e2",
@@ -14546,6 +14679,144 @@
         "migration_status": "success",
         "decision": "Superseded by stronger existing encoded-clock candidate e211051f; branch collision prevented overwriting existing tested work."
       }
+    },
+    "neon_native_raster_followup_20261225": {
+      "source": "a0e109135e87174a918fb44fef7c1926d78683ea",
+      "source_rust_passed": true,
+      "source_native_passed": true,
+      "source_m0_jobs": [
+        {
+          "id": 159833057581,
+          "name": "verify",
+          "status": "in_progress",
+          "conclusion": null,
+          "step": "Reopen saved archives on the exact Portable executables"
+        }
+      ],
+      "exact_raster": {
+        "commit": "3a0a60fa90db3e5a876094b453585d02a4630eb2",
+        "tree": "8aaa11f6305749df3bfe6e126ce3344911ae3c43",
+        "parent_source": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
+        "initial_commit": "64b4a7f4aaf0e09e70b6ecb8443dab9d8572f635",
+        "initial_run": 51706517922,
+        "initial_failure": "rustfmt exact patch only",
+        "run": 51706752246,
+        "conclusion": "success",
+        "tests": "1280 exact deterministic shapes, 3 scales ×7 pairs ×40 renders per OS, release tests and strict Clippy both",
+        "production_path": "flat full-coverage rows only for bounded integral horizontal edges and RGB, exact opaque edge writes; no new buffers, no AA/gradient change",
+        "artifacts": [
+          {
+            "os": "windows-2022",
+            "id": 17817229075,
+            "sha256": "2e29936d79c4da6839f1e112cc956c5c0987979428ece2770c6fd05337e28472",
+            "pairs": [
+              [
+                880,
+                520,
+                31246500,
+                22449900
+              ],
+              [
+                1320,
+                780,
+                69067800,
+                53086300
+              ],
+              [
+                1760,
+                1040,
+                102187900,
+                73677900
+              ]
+            ]
+          },
+          {
+            "os": "ubuntu-24.04",
+            "id": 17817029525,
+            "sha256": "a0c4239b324b0f67aeec14c37a346c61b508872eaa41c35555afa2d257474065",
+            "pairs": [
+              [
+                880,
+                520,
+                18722418,
+                12248756
+              ],
+              [
+                1320,
+                780,
+                45443475,
+                33935666
+              ],
+              [
+                1760,
+                1040,
+                71312356,
+                50957102
+              ]
+            ]
+          }
+        ],
+        "local_crc_sha_and_pair_counts_verified": true,
+        "whole_app_benchmark": false,
+        "t34_accepted": false,
+        "integrated": false
+      },
+      "dropdown": {
+        "existing_candidate": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
+        "existing_run": 51706131654,
+        "existing_native_tests_and_clippy": "success",
+        "existing_native_app_proof_failure": "Missing original window-check.json required by full historical MIDI import receipt; cannot invent main-window proof.",
+        "existing_artifact": 17817254104,
+        "existing_sha256": "f6c442d26ac7fc4515b7804098c05ec349438a06651c281e52529173ac4021b8",
+        "alternative_initial": "b57f2c85a1789bbf8c7ff0ed2d5f15709d6a7c6c",
+        "alternative_initial_run": 51706370466,
+        "alternative_initial_failure": "rustfmt only",
+        "formatted": "9b740916ecd9be4f567fe3db6b95550dd5e839cd",
+        "formatted_run": 51706593468,
+        "formatted_failure": "E0425 GetFocus not declared in parent",
+        "corrected": "d30c63a9d6e285d1161019f1c9cccb445153f27b",
+        "corrected_tree": "af47b5075d57a05aa1c8ee1222e2fecf40f31ee5",
+        "corrected_run": 51706935784,
+        "corrected_jobs": [
+          {
+            "id": 159841505563,
+            "name": "native",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "actual_proof": "8ee9e9965eccaf6b67835effd33b4f7e46cb8e2b",
+        "actual_tree": "6d45dea427135b438ce24cd4118cfb3a1abe8f20",
+        "actual_run": 51707135793,
+        "actual_jobs": [
+          {
+            "id": 159842185881,
+            "name": "native",
+            "status": "in_progress",
+            "conclusion": null,
+            "step": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+          }
+        ],
+        "scope": "Actual stock closed noneditable ComboBox, native vector chevron, actual selection/keyboard/focus/native popup and HC fallback. System popup not custom-replaced. Alternative proof starts ordinary owned Studio, uses independent original transcript and actual pixel checks without requiring or fabricating an unrelated main window-check.json.",
+        "both_production_variants_must_not_be_merged": true,
+        "integrated": false
+      },
+      "model_menu": {
+        "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
+        "tree": "256fd1ca4c43c48409cea27bbfb3f0244ad6676f",
+        "run": 51706690412,
+        "jobs": [
+          {
+            "id": 159840679802,
+            "name": "focused",
+            "status": "in_progress",
+            "conclusion": null,
+            "step": "Retain ordinary companion and build separate fixture trust"
+          }
+        ],
+        "scope": "Proof-only branch on exact current two-second + halo source with CI isolation. Reuse signed model fixture workflow, native model manager screenshots and independent reader; no production signing."
+      },
+      "release_accepted": false
     }
   },
   "t34_b9_retained": {
