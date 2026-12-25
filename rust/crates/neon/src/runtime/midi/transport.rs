@@ -172,7 +172,10 @@ pub(super) fn run<S: Sink, C: Clock>(
                 // The pause can arrive after the previous wait's last atomic
                 // read. Always derive the reconstruction from the delivered
                 // event cursor at this transition, including same-tick groups.
-                seed = plan.seed_before(next)?;
+                let Some(prepared) = plan.seed_before_if(next, || gate.is_current(run.id))? else {
+                    return Ok(Outcome::Cancelled);
+                };
+                seed = prepared;
                 paused = true;
             }
             running = false;
@@ -238,8 +241,9 @@ pub(super) fn run<S: Sink, C: Clock>(
             return Ok(Outcome::Cancelled);
         }
         if run.toggles.load(Acquire) != token {
-            // Exact delivered-prefix state, including partial same-tick groups.
-            seed = plan.seed_before(next)?;
+            // Process the new command at the top of the loop. A pause
+            // must silence the endpoint before reconstructing its prefix.
+            // Coalesced pause/resume commands need no reconstruction.
             continue;
         }
         if cursor == plan.duration_us() && next == plan.events().len() {
@@ -267,9 +271,6 @@ pub(super) fn run<S: Sink, C: Clock>(
             .get(next)
             .map_or(plan.duration_us(), |event| event.at_us);
         clock.wait(due.saturating_sub(cursor).min(3_000), false);
-        if run.toggles.load(Acquire) != token {
-            seed = plan.seed_before(next)?;
-        }
     }
     Ok(Outcome::Cancelled)
 }

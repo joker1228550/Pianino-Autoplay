@@ -1,0 +1,52 @@
+name: Pianino external MIDI pause authority and dense release exactness
+on:
+  push:
+    branches: ['verification/midi-output-pause-seed-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact source formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Output plan, exact paired component and owner transport regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-output --lib midi_output:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-plan.log"
+          grep -F 'cancellable_seed_keeps_exact_prefix_and_never_returns_partial_messages ... ok' "$RUNNER_TEMP/midi-plan.log"
+          grep -F 'indexed_note_release_matches_full_sweep_with_pedals_and_channel_modes ... ok' "$RUNNER_TEMP/midi-plan.log"
+          cargo test --release --frozen -p pianino-output --lib measure_dense_release_pairs -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/midi-pairs.log"
+          test "$(grep -cE 'PN_MIDI_RELEASE_PAIR .*exact=true' "$RUNNER_TEMP/midi-pairs.log")" = 5
+          cargo test --release --frozen -p pianino-neon --lib runtime::midi:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-owner.log"
+          grep -F 'partial_same_tick_pause_does_not_repeat_a_finished_zero_note ... ok' "$RUNNER_TEMP/midi-owner.log"
+          cargo clippy --frozen -p pianino-output -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: midi-pause-seed-${{ matrix.os }}
+          path: ${{ runner.temp }}/midi-*.log
+          retention-days: 14

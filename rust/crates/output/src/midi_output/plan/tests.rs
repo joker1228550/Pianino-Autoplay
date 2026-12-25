@@ -115,3 +115,157 @@ fn all_notes_off_preserves_sustain_until_pedal_release_and_modes_are_refused_bef
     assert!(Plan::prepare(&reset, 0, Channels::new(1).unwrap(), 100).is_err());
     assert_eq!(reset, unchanged);
 }
+
+#[test]
+fn cancellable_seed_keeps_exact_prefix_and_never_returns_partial_messages() {
+    use std::cell::Cell;
+
+    let mut bytes = vec![0, 0x90, 60, 90];
+    for i in 0..2048 {
+        bytes.extend([0, 0xb0, 7, (i % 128) as u8]);
+    }
+    bytes.extend([1, 0x80, 60, 0]);
+    let p = plan(&song(&bytes));
+    let next = p.events().len() - 1;
+    let exact = p.seed_before(next).unwrap();
+    assert_eq!(exact.len(), 2049);
+    let checks = Cell::new(0);
+    for limit in [1, 4, 12, 18] {
+        checks.set(0);
+        assert!(
+            p.seed_before_if(next, || {
+                checks.set(checks.get() + 1);
+                checks.get() < limit
+            })
+            .unwrap()
+            .is_none()
+        );
+        assert_eq!(checks.get(), limit);
+    }
+    assert_eq!(p.seed_before_if(next, || true).unwrap().unwrap(), exact);
+    assert!(p.seed_before_if(next + 2, || true).is_err());
+}
+
+fn old_release(state: &mut Voices, event: Event) -> Result<(), String> {
+    if let Kind::Release(id) = event.kind {
+        if let Some(voice) = state.voices.get_mut(&id) {
+            voice.held = false;
+        }
+        state.release_dead(usize::from(event.message.channel()));
+        Ok(())
+    } else {
+        state.apply(event)
+    }
+}
+
+fn equal_voices(a: &Voices, b: &Voices) {
+    assert_eq!(a.sustain, b.sustain);
+    assert_eq!(a.sostenuto, b.sostenuto);
+    assert_eq!(a.voices.len(), b.voices.len());
+    for (id, v) in &a.voices {
+        let other = &b.voices[id];
+        assert_eq!(
+            (v.channel, v.held, v.captured),
+            (other.channel, other.held, other.captured)
+        );
+    }
+}
+
+fn event(kind: Kind, channel: u8, first: u8, second: u8) -> Event {
+    let status = match kind {
+        Kind::Attack(_) => 0x90,
+        Kind::Release(_) => 0x80,
+        Kind::Control => 0xb0,
+    };
+    Event {
+        at_us: 0,
+        message: Message::new([status | channel, first, second]).unwrap(),
+        order: 0,
+        kind,
+    }
+}
+
+#[test]
+fn indexed_note_release_matches_full_sweep_with_pedals_and_channel_modes() {
+    let mut a = Voices::default();
+    let mut b = Voices::default();
+    let mut random = 0x09f7_8243u64;
+    let mut id = 0u32;
+    for i in 0..32768 {
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        let channel = (random % 4) as u8;
+        let e = match random % 11 {
+            0..=4 => {
+                id += 1;
+                event(Kind::Attack(id), channel, (id % 128) as u8, 90)
+            }
+            5..=6 => {
+                let old = (random >> 12) as u32 % id.max(1) + 1;
+                let c = a.voices.get(&old).map_or(channel, |v| v.channel as u8);
+                event(Kind::Release(old), c, (old % 128) as u8, 0)
+            }
+            _ => {
+                let cc = [64, 66, 120, 121, 123][i % 5];
+                event(Kind::Control, channel, cc, ((random >> 8) % 128) as u8)
+            }
+        };
+        a.apply(e).unwrap();
+        old_release(&mut b, e).unwrap();
+        equal_voices(&a, &b);
+    }
+}
+
+#[test]
+#[ignore = "paired component measurement; not a physical MIDI latency test"]
+fn measure_dense_release_pairs() {
+    use std::{hint::black_box, time::Instant};
+
+    let mut events = Vec::new();
+    for round in 0..4u32 {
+        for i in 0..4096u32 {
+            events.push(event(
+                Kind::Attack(round * 4096 + i),
+                (i % 16) as u8,
+                (i % 128) as u8,
+                90,
+            ));
+        }
+        for i in 0..4096u32 {
+            events.push(event(
+                Kind::Release(round * 4096 + i),
+                (i % 16) as u8,
+                (i % 128) as u8,
+                0,
+            ));
+        }
+    }
+    let run = |old| {
+        let mut state = Voices::default();
+        let start = Instant::now();
+        for &e in black_box(&events) {
+            if old {
+                old_release(&mut state, e).unwrap();
+            } else {
+                state.apply(e).unwrap();
+            }
+            black_box(&state);
+        }
+        (start.elapsed().as_nanos(), state)
+    };
+    for pair in 0..5 {
+        let (old, new) = if pair % 2 == 0 {
+            (run(true), run(false))
+        } else {
+            let new = run(false);
+            (run(true), new)
+        };
+        equal_voices(&old.1, &new.1);
+        assert!(new.1.voices.is_empty());
+        println!(
+            "PN_MIDI_RELEASE_PAIR pair={pair} events={} old_ns={} new_ns={} exact=true",
+            events.len(), old.0, new.0
+        );
+    }
+}

@@ -7,7 +7,7 @@
 //! with new NoteOns. Internal PCM seeking has its own exact-phase renderer.
 use super::{Channels, MAX_HELD, Message};
 use pianino_midi::{ControlMessage, MAX_EVENTS, MAX_NOTES, Song};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -182,23 +182,44 @@ impl Plan {
     /// the actual next-event cursor rather than replaying an already emitted
     /// zero-length note or moving a controller across a pending attack.
     pub fn seed_before(&self, next_event: usize) -> Result<Vec<Message>, String> {
+        self.seed_before_if(next_event, || true)?
+            .ok_or_else(|| "Подготовка MIDI-выхода отменена".into())
+    }
+
+    /// Cancellation of a stopped generation must never yield a partial
+    /// controller/voice reconstruction. The actual event cursor is retained.
+    pub fn seed_before_if(
+        &self,
+        next_event: usize,
+        mut allowed: impl FnMut() -> bool,
+    ) -> Result<Option<Vec<Message>>, String> {
         let prefix = self
             .events
             .get(..next_event)
             .ok_or("Неверный курсор событий MIDI-выхода")?;
+        if !allowed() {
+            return Ok(None);
+        }
         let mut state = Voices::default();
-        for &event in prefix {
+        for (i, &event) in prefix.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             state.apply(event)?;
         }
-        let alive: BTreeSet<_> = state.voices.keys().copied().collect();
-        Ok(prefix
-            .iter()
-            .filter(|event| match event.kind {
+        let mut messages = Vec::new();
+        for (i, event) in prefix.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
+            if match event.kind {
                 Kind::Control => true,
-                Kind::Attack(id) | Kind::Release(id) => alive.contains(&id),
-            })
-            .map(|event| event.message)
-            .collect())
+                Kind::Attack(id) | Kind::Release(id) => state.voices.contains_key(&id),
+            } {
+                messages.push(event.message);
+            }
+        }
+        Ok(allowed().then_some(messages))
     }
 }
 
@@ -246,10 +267,17 @@ impl Voices {
                 }
             }
             Kind::Release(id) => {
+                // Every other voice already satisfies the retention
+                // invariant; only this release can change eligibility.
+                // Pedal and channel-mode changes still sweep the channel.
                 if let Some(voice) = self.voices.get_mut(&id) {
                     voice.held = false;
+                    if !(self.sustain[voice.channel]
+                        || voice.captured && self.sostenuto[voice.channel])
+                    {
+                        self.voices.remove(&id);
+                    }
                 }
-                self.release_dead(channel);
             }
             Kind::Control => {
                 let [status, control, value] = event.message.bytes();
