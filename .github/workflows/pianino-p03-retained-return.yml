@@ -1,0 +1,176 @@
+name: Pianino retained P03 profile and Return boundary
+on:
+  push:
+    branches: ['verification/retained-p03-return-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Nonempty original retained and new Return controls
+        shell: bash
+        run: |
+          python -B - <<'CONTROLS'
+          import sys, unittest
+          sys.path.insert(0, '.github/scripts')
+          suites = (unittest.TestLoader().loadTestsFromName('test_portable_lessons_retained'),
+                    unittest.TestLoader().discover('rust/progress/p03_retained_return', pattern='test_*.py'))
+          for suite in suites:
+              count = suite.countTestCases()
+              if count == 0: raise SystemExit('Empty retained Return controls')
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+                  raise SystemExit('Incomplete retained Return controls')
+          CONTROLS
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require Windows controls and exact source before native work
+        run: |
+          @'
+          import sys, unittest
+          sys.path.insert(0, '.github/scripts')
+          suites = (unittest.TestLoader().loadTestsFromName('test_portable_lessons_retained'),
+                    unittest.TestLoader().discover('rust/progress/p03_retained_return', pattern='test_*.py'))
+          for suite in suites:
+              count = suite.countTestCases()
+              if count == 0: raise SystemExit('Empty Windows Return controls')
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+                  raise SystemExit('Incomplete Windows Return controls')
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Windows Return controls failed' }
+          python -B rust/progress/p03_retained_return/retained.py preflight --proof-commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Published Return source or retained input pins differ' }
+      - name: Recover only the exact successful 934 M0 artifact
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            const fs = require('fs'), path = require('path'), crypto = require('crypto');
+            const pin = JSON.parse(fs.readFileSync('rust/baseline/portable-lessons-retained.json', 'utf8'));
+            const p = pin.producer, {owner, repo} = context.repo;
+            if (`${owner}/${repo}` !== pin.repository) throw Error('Wrong proof repository');
+            const {data: run} = await github.request('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}', {
+              owner, repo, run_id: p.run_id, attempt_number: p.run_attempt
+            });
+            if (run.id !== p.run_id || run.run_attempt !== p.run_attempt || run.head_sha !== pin.source_commit ||
+                run.head_commit?.tree_id !== pin.source_tree || run.path !== p.workflow_path ||
+                run.status !== 'completed' || run.conclusion !== 'success' ||
+                run.repository?.full_name !== pin.repository || run.head_repository?.full_name !== pin.repository) {
+              throw Error('Pinned producer is not the exact successful M0 run');
+            }
+            const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs', {
+              owner, repo, run_id: p.run_id, attempt_number: p.run_attempt, per_page: 100
+            });
+            const native = jobs.filter(j => j.name === 'verify');
+            if (jobs.length > 100 || native.length !== 1 || native[0].status !== 'completed' || native[0].conclusion !== 'success') {
+              throw Error('Actual successful native M0 job absent or ambiguous');
+            }
+            const {data: listing} = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id: p.run_id, per_page: 100});
+            const found = listing.artifacts.filter(a => a.name === p.artifact_name);
+            if (listing.total_count > 100 || found.length !== 1) throw Error('Exact artifact absent or ambiguous');
+            const a = found[0];
+            if (a.id !== p.artifact_id || a.size_in_bytes !== p.artifact_bytes || a.digest !== `sha256:${p.artifact_sha256}` ||
+                a.expired !== false || a.workflow_run?.id !== p.run_id || a.workflow_run?.head_sha !== pin.source_commit) {
+              throw Error('Pinned artifact metadata changed');
+            }
+            const response = await github.rest.actions.downloadArtifact({owner, repo, artifact_id: a.id, archive_format: 'zip'});
+            const bytes = Buffer.from(response.data);
+            if (bytes.length !== p.artifact_bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== p.artifact_sha256) {
+              throw Error('Downloaded original artifact bytes changed');
+            }
+            const root = path.join(process.env.RUNNER_TEMP, 'p03-retained', 'work');
+            fs.mkdirSync(root, {recursive: true});
+            fs.writeFileSync(path.join(root, 'source-artifact.zip'), bytes, {flag: 'wx'});
+            const metadata = {
+              schema: 'pianino.retained-lessons.producer.v1', repository: pin.repository, proof_commit: context.sha,
+              run: {id: run.id, run_attempt: run.run_attempt, head_sha: run.head_sha, tree_id: run.head_commit.tree_id,
+                path: run.path, status: run.status, conclusion: run.conclusion,
+                repository: run.repository.full_name, head_repository: run.head_repository.full_name},
+              jobs: jobs.map(j => ({id: j.id, name: j.name, status: j.status, conclusion: j.conclusion})),
+              artifact: {id: a.id, name: a.name, size_in_bytes: a.size_in_bytes, digest: a.digest, expired: a.expired,
+                workflow_run: {id: a.workflow_run.id, head_sha: a.workflow_run.head_sha}}
+            };
+            fs.writeFileSync(path.join(root, 'producer-api.json'), JSON.stringify(metadata, null, 2) + '\n', {flag: 'wx'});
+            core.info(`Bound producer ${run.id}, artifact ${a.id}, source ${run.head_sha}; no rebuild.`);
+      - name: One retained process with calibration and both Return routes
+        timeout-minutes: 8
+        run: |
+          python -B rust/progress/p03_retained_return/retained.py run --proof-commit $env:GITHUB_SHA `
+            --work "$env:RUNNER_TEMP/p03-retained/work" --output "$env:RUNNER_TEMP/p03-retained/proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual retained Return proof failed; original boundary retained' }
+      - name: Reread actual Windows source native evidence and immutable Portable
+        run: |
+          python -B rust/progress/p03_retained_return/retained.py verify --proof-commit $env:GITHUB_SHA `
+            --work "$env:RUNNER_TEMP/p03-retained/work" --output "$env:RUNNER_TEMP/p03-retained/proof" `
+            --receipt "$env:RUNNER_TEMP/p03-retained/windows-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual retained Return Windows readback failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-p03-return-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          path: |
+            ${{ runner.temp }}/p03-retained/work/source-artifact.zip
+            ${{ runner.temp }}/p03-retained/proof/**
+            ${{ runner.temp }}/p03-retained/windows-readback.json
+          if-no-files-found: error
+          retention-days: 14
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-p03-return-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p03-retained
+      - name: Offline delivery readback without any PE or UIA execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/progress/p03_retained_return/retained.py verify --proof-commit "$GITHUB_SHA" \
+            --work "$RUNNER_TEMP/p03-retained/work" --output "$RUNNER_TEMP/p03-retained/proof" \
+            --receipt "$RUNNER_TEMP/p03-return-linux-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-p03-return-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p03-return-linux-readback.json
+          if-no-files-found: warn
+          retention-days: 14
