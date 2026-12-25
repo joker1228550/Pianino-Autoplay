@@ -31,7 +31,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Assets unavailable' }
       - name: Verify exact native controls before actual application proof
         working-directory: rust
-        run: cargo test --release --frozen -p pianino-neon --bin pianino-neon win::native_checkboxes:: -- --test-threads=1
+        run: |
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::native_checkboxes:: -- --test-threads=1
       - name: Build exact Studio and companion
         working-directory: rust
         run: cargo build --release --frozen --bin pianino-neon --bin pianino-profile
