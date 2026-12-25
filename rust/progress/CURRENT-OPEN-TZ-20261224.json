@@ -2664,6 +2664,41 @@
       "run": 51692253701,
       "status": "Native performance, contracts, build success; downloaded 107 raw responses, 9 frames, 2 saved files, CRC/SHA.",
       "claim": "Actual separate UIA readiness, idle indicators and saved MP3/profile; no physical acceptance."
+    },
+    {
+      "area": "c835 integrated software",
+      "commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+      "run": 51692907112,
+      "status": "5/5 workflows success; 6 M0 extra jobs skipped; exact retained software checks only.",
+      "claim": "Outer 2324 and nested 15 ZIP entries CRC, 14 manifest digests, 379 native raw response hashes, 25 frame hashes, 5 persisted files, 5 exits, 128 stock; no owner/physical acceptance."
+    },
+    {
+      "area": "T23/T35 retained c835 internal closure",
+      "commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
+      "run": 51697081411,
+      "status": "5/5; 100 native synthetic lessons, 13 actual internal update trials, detached Linux delivery.",
+      "claim": "Full and Update contain exact retained c835 Portable, 3 interrupted helper cases, 16 lease refusals, 2 directory lease refusals; no production signature."
+    },
+    {
+      "area": "T34 client lifecycle isolated diagnostic",
+      "commit": "0b1f0cadaafc544754b5ed5600667d6c16b893bd",
+      "run": 51697564711,
+      "status": "Native + independent 2/2; 256 samples, 106 response hashes, 8 processes.",
+      "claim": "Unbound startup stable; binding adds transient handles, retained small Event increments without provider churn. No strict handle or root cause closure."
+    },
+    {
+      "area": "T18 frozen FIFO recording-disjoint validation",
+      "commit": "25ae1ce8d0db5d87f79ab08a0c13ed5221ecf6c1",
+      "run": 51691470684,
+      "status": "Retry 2628 and aggregate success; five exact baseline/reference and zero changes.",
+      "claim": "All five strict before/after pass, no musical improvement, no independent holdout claim."
+    },
+    {
+      "area": "Notification bell visual correction",
+      "commit": "57b5b0601a3ee401ac07bf9c3afb4a89d888a3b2",
+      "run": 51697181558,
+      "status": "Coverage and 3 notification tests plus native performance pass, raw 107 responses, 9 frames and 2 files verified.",
+      "claim": "Actual screenshot shows separate smooth outline and badge over original header; no raster scaling; hit target unchanged. Integrated gate still pending."
     }
   ],
   "active_runs": [
@@ -4971,8 +5006,8 @@
         {
           "id": 51691470684,
           "name": "Pianino T18 recording-disjoint frozen FIFO policy validation",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -4980,34 +5015,79 @@
       "commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
       "runs": [
         {
+          "id": 51692907040,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
           "id": 51692907073,
           "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51692907098,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51692907112,
           "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
-          "id": 51692907098,
+          "id": 51692907158,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "57b5b0601a3ee401ac07bf9c3afb4a89d888a3b2",
+      "runs": [
+        {
+          "id": 51697181558,
+          "name": "Pianino native smooth notification icon",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51697997818,
           "name": "Pianino owner first-use native workflow",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51692907158,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51692907040,
+          "id": 51697997834,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "in_progress",
           "conclusion": null
+        }
+      ]
+    },
+    {
+      "commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
+      "runs": [
+        {
+          "id": 51697081411,
+          "name": "Pianino c835 retained exact native Full Update and 100 lessons",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "0b1f0cadaafc544754b5ed5600667d6c16b893bd",
+      "runs": [
+        {
+          "id": 51697564711,
+          "name": "Pianino T34 exact c835 UIA client lifecycle isolation",
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     }
@@ -8689,15 +8769,15 @@
         {
           "id": 51691470684,
           "name": "Pianino T18 recording-disjoint frozen FIFO policy validation",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Four unchanged exact cases; fifth initial download HTTP 503; retry failed jobs only."
+      "status": "5/5 exact unchanged outputs, no improvement or holdout claim."
     },
     {
       "commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
@@ -8705,31 +8785,61 @@
       "scope": "Compose exact nonoverlapping checked blobs of membership and preflight.",
       "runs": [
         {
+          "id": 51692907040,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
           "id": 51692907073,
           "name": "Pianino migration diagnostics focused",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51692907098,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51692907112,
           "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
-          "id": 51692907098,
+          "id": 51692907158,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "All five software contours and separate retained internal closure pass; no physical/production acceptance."
+    },
+    {
+      "commit": "57b5b0601a3ee401ac07bf9c3afb4a89d888a3b2",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-notification-icon",
+      "scope": "Correct pixelated notification bell with cached exact native-size coverage, separate badge and focus.",
+      "runs": [
+        {
+          "id": 51697181558,
+          "name": "Pianino native smooth notification icon",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51697997818,
           "name": "Pianino owner first-use native workflow",
           "status": "in_progress",
           "conclusion": null
         },
         {
-          "id": 51692907158,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
-          "id": 51692907040,
+          "id": 51697997834,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "in_progress",
           "conclusion": null
@@ -8739,7 +8849,43 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Integrated checks pending; no promotion."
+      "status": "Focused native and unit tests pass; full integrated checks pending."
+    },
+    {
+      "commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
+      "branch": "verification/retained-current-closure-c835-20261225",
+      "scope": "Exact retained binary Full/Update and rollback, 100 synthetic lessons.",
+      "runs": [
+        {
+          "id": 51697081411,
+          "name": "Pianino c835 retained exact native Full Update and 100 lessons",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "5/5 test-only gates pass, no production signing."
+    },
+    {
+      "commit": "0b1f0cadaafc544754b5ed5600667d6c16b893bd",
+      "branch": "verification/t34-client-lifecycle-c835-20261225",
+      "scope": "Four arms, two rounds stable-tree client lifecycle attribution.",
+      "runs": [
+        {
+          "id": 51697564711,
+          "name": "Pianino T34 exact c835 UIA client lifecycle isolation",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "2/2 diagnostic and independent readback; original strict T34 still fails."
     }
   ],
   "blockers": [
@@ -8795,7 +8941,8 @@
     "Combined 5431e75e native route failed only at unsupported InvokePattern on library.sort; downloaded raw evidence verifies TogglePattern 10015. Read corrected focused exact-parent proof c5491d5e/51682757715, require actual before/after order and persisted library. Do not rerun unrelated exact native routes or mark original failure green.",
     "Read dd3feaf7/51684501611 actual native vocal list, cancel, stale row and stale bind, target settings and saved file checksum. Both OS catalog candidate 0163d425 accepted only as independent source. Read 514afd44 Windows exact contracts and valid cached-authority comparison. Compose exact nonconflicting blobs with previous test-only child only after focused gates; full M0/owner/UIA/Rust and exact package remain required.",
     "All three focused source blocks pass. Combined 8417eb36 staged exact three-parent tree b94fd82c with five native routes, without promotion. Read full Rust, owned UIA, migration, M0, native 5 routes and exact new archive; fix actual failures. Keep T18/T34, physical and owner gates open; no identical soak or strict reruns.",
-    "Read combined c835d2cd exact five workflows and archive/native evidence; fix actual failures, no stable promotion. Read failed-only retry of 2628 and aggregate, no threshold fitting or research promotion. T34 50/1000 strict handle gates still fail; pursue causal evidence, not identical rerun."
+    "Read combined c835d2cd exact five workflows and archive/native evidence; fix actual failures, no stable promotion. Read failed-only retry of 2628 and aggregate, no threshold fitting or research promotion. T34 50/1000 strict handle gates still fail; pursue causal evidence, not identical rerun.",
+    "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -12865,8 +13012,8 @@
           {
             "id": 51691470684,
             "name": "Pianino T18 recording-disjoint frozen FIFO policy validation",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "records": [
@@ -12925,6 +13072,22 @@
             "strict_after": true,
             "nonregression": true,
             "eligible": false
+          },
+          {
+            "track": "2628",
+            "artifact": 17812530355,
+            "sha256": "6c6788f348fa6a6bbd22d637d2b310eaf2a4187ad0f16245ba14b354d783da5f",
+            "crc_verified": true,
+            "baseline_exact": true,
+            "reference_metrics_exact": true,
+            "midi_bytes_identical": true,
+            "changed_notes": 0,
+            "strict_before": true,
+            "strict_after": true,
+            "nonregression": true,
+            "eligible": false,
+            "notes": 272,
+            "midi_sha256": "dc989d45aa81247327a3b26adfdbd0a869413cc579192e837179b83db665f412"
           }
         ],
         "initial_failed_track": "2628",
@@ -12934,7 +13097,24 @@
         "training_exposure": "unverified",
         "independent_heldout": false,
         "production_default_changed": false,
-        "full_T18_accepted": false
+        "full_T18_accepted": false,
+        "completed": true,
+        "aggregate_success": true,
+        "aggregate_artifact": 17812670073,
+        "aggregate_sha256": "910e1de6d79fa28bc69d94312edadab5ec96c5853f965b1e338984af79b7dc30",
+        "final_result": {
+          "cases": 5,
+          "baseline_exact": 5,
+          "reference_exact": 5,
+          "nonregression": 5,
+          "strict_before": 5,
+          "strict_after": 5,
+          "eligible": 0,
+          "changed_notes": 0,
+          "independent_heldout": false,
+          "production_default_changed": false,
+          "full_T18_accepted": false
+        }
       },
       "combined": {
         "commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
@@ -12946,38 +13126,401 @@
         "exact_disjoint_blobs": true,
         "runs": [
           {
+            "id": 51692907040,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
             "id": 51692907073,
             "name": "Pianino migration diagnostics focused",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51692907098,
+            "name": "Pianino owner first-use native workflow",
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51692907112,
             "name": "Pianino Rust M0 source recovery and Windows render",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
-            "id": 51692907098,
+            "id": 51692907158,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "promoted": false,
+        "software_gates_passed": true,
+        "full_gate_passed": false,
+        "native_artifacts": [
+          {
+            "route": "vocal-library",
+            "id": 17812196045,
+            "sha256": "643cfa20a4405a69d8addcbef01a5e413706cf9d1fdd5570a9120351e0d0b70d",
+            "responses": 60,
+            "frames": 3,
+            "files": 1,
+            "crc_verified": true,
+            "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6"
+          },
+          {
+            "route": "collections",
+            "id": 17811923194,
+            "sha256": "a082deec92b929ba483e20d5d63cff61fdd523d5f03e46a4a5b30ba1f7516073",
+            "responses": 92,
+            "frames": 3,
+            "files": 1,
+            "crc_verified": true,
+            "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6"
+          },
+          {
+            "route": "performance",
+            "id": 17811791661,
+            "sha256": "c790f35b3f2968865bdd6b9e6025166b9c9e99e9ef6094e05cb866528e5580b0",
+            "responses": 107,
+            "frames": 9,
+            "files": 2,
+            "crc_verified": true,
+            "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6"
+          },
+          {
+            "route": "assist",
+            "id": 17811722420,
+            "sha256": "090033065d4333251ab8cc9e819b7e29824269dd6aa8ae1bbc524e9e3ad6b6c3",
+            "responses": 42,
+            "frames": 5,
+            "files": 0,
+            "crc_verified": true,
+            "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6"
+          },
+          {
+            "route": "pickers",
+            "id": 17811333389,
+            "sha256": "37d25de936acdd470416914976149a85c0dcc6d41dd9b65476228615083bfd75",
+            "responses": 78,
+            "frames": 5,
+            "files": 1,
+            "crc_verified": true,
+            "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6"
+          }
+        ],
+        "native_response_hashes": 379,
+        "native_frame_hashes": 25,
+        "native_file_hashes": 5,
+        "clean_exits": 5,
+        "portable": {
+          "id": 17812788909,
+          "sha256": "127d1a67ff05d3bfb1a919e3c194278179897e98248fd51b3a87e16047ca0cca",
+          "bytes": 83919389,
+          "crc_entries": 2324,
+          "portable_sha256": "3efcfc7745d6d3b15f34c6063de82de441af20de8148115abfd0e3ef9921e296",
+          "portable_bytes": 30273152,
+          "portable_entries": 15,
+          "inventory_sha256_verified": 14,
+          "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6",
+          "worker_sha256": "880d3fa536df83e2221448ec8e8095212ee3b395d2e068cc44678eeaec60352f",
+          "stock": 128,
+          "manual_feedback_passed": true,
+          "closure_jobs_initial_skipped": 6
+        },
+        "retained_internal_closure": {
+          "proof_commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
+          "product_commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+          "run": 51697081411,
+          "runs": [
+            {
+              "id": 51697081411,
+              "name": "Pianino c835 retained exact native Full Update and 100 lessons",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "jobs_success": 5,
+          "lesson_cases": 100,
+          "lesson_artifact": 17813765682,
+          "lesson_sha256": "3a16313140b854e7d9d4ebe324614a33c2553d2cd89bff2be0fa4d2e57e02bd8",
+          "packages_artifact": 17812748458,
+          "packages_sha256": "1ae83a329e4f84e8febc8ddb9d42ab67b26c12a4e8cda796d920112fc09466db",
+          "proof_artifact": 17812169832,
+          "proof_sha256": "87d07b26b75270c34fcbc347c5864d0923acab5b45a0de66e1895cb2fb8a93d2",
+          "pins_artifact": 17813576407,
+          "pins_sha256": "3bba4db2b0b9faba9bf63c67ad155887bfefb7088c0c2f67ad1a8bed5340e2c6",
+          "trials": 13,
+          "observations": 21,
+          "commands": 82,
+          "helper_crashes": 3,
+          "lease_denials": 16,
+          "directory_lease_denials": 2,
+          "clean_exits": 10,
+          "captures": 3,
+          "full": {
+            "bytes": 30277860,
+            "sha256": "a9d40dfd72dfa45f55e8c54c1acd8b03f418aab63ddb4aa57e134fb3f3299586"
+          },
+          "update": {
+            "bytes": 30278263,
+            "sha256": "89e868ccda39c1804a796802e38a1be383dbfd8518d98a4d768c7f54ca0dc961"
+          },
+          "local_outer_and_inner_crc_verified": true,
+          "full_update_nested_portable_exact": true,
+          "internal_test_only": true,
+          "production_publisher_signature": false,
+          "physical_acceptance": false,
+          "release_accepted": false
+        }
+      }
+    },
+    "notification_c835_closure_lifecycle_20261225": {
+      "base": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+      "exact_software_candidate_verified": true,
+      "portable": {
+        "id": 17812788909,
+        "sha256": "127d1a67ff05d3bfb1a919e3c194278179897e98248fd51b3a87e16047ca0cca",
+        "bytes": 83919389,
+        "crc_entries": 2324,
+        "portable_sha256": "3efcfc7745d6d3b15f34c6063de82de441af20de8148115abfd0e3ef9921e296",
+        "portable_bytes": 30273152,
+        "portable_entries": 15,
+        "inventory_sha256_verified": 14,
+        "exe_sha256": "472de9f5734bbf5ea6e522c1a68dd8caf2126a401f82f1fe05929f4d46f11db6",
+        "worker_sha256": "880d3fa536df83e2221448ec8e8095212ee3b395d2e068cc44678eeaec60352f",
+        "stock": 128,
+        "manual_feedback_passed": true,
+        "closure_jobs_initial_skipped": 6
+      },
+      "internal_closure": {
+        "proof_commit": "7765240ce0f93575796d42bb9d78c71ec97ab6bb",
+        "product_commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+        "run": 51697081411,
+        "runs": [
+          {
+            "id": 51697081411,
+            "name": "Pianino c835 retained exact native Full Update and 100 lessons",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "jobs_success": 5,
+        "lesson_cases": 100,
+        "lesson_artifact": 17813765682,
+        "lesson_sha256": "3a16313140b854e7d9d4ebe324614a33c2553d2cd89bff2be0fa4d2e57e02bd8",
+        "packages_artifact": 17812748458,
+        "packages_sha256": "1ae83a329e4f84e8febc8ddb9d42ab67b26c12a4e8cda796d920112fc09466db",
+        "proof_artifact": 17812169832,
+        "proof_sha256": "87d07b26b75270c34fcbc347c5864d0923acab5b45a0de66e1895cb2fb8a93d2",
+        "pins_artifact": 17813576407,
+        "pins_sha256": "3bba4db2b0b9faba9bf63c67ad155887bfefb7088c0c2f67ad1a8bed5340e2c6",
+        "trials": 13,
+        "observations": 21,
+        "commands": 82,
+        "helper_crashes": 3,
+        "lease_denials": 16,
+        "directory_lease_denials": 2,
+        "clean_exits": 10,
+        "captures": 3,
+        "full": {
+          "bytes": 30277860,
+          "sha256": "a9d40dfd72dfa45f55e8c54c1acd8b03f418aab63ddb4aa57e134fb3f3299586"
+        },
+        "update": {
+          "bytes": 30278263,
+          "sha256": "89e868ccda39c1804a796802e38a1be383dbfd8518d98a4d768c7f54ca0dc961"
+        },
+        "local_outer_and_inner_crc_verified": true,
+        "full_update_nested_portable_exact": true,
+        "internal_test_only": true,
+        "production_publisher_signature": false,
+        "physical_acceptance": false,
+        "release_accepted": false
+      },
+      "client_lifecycle": {
+        "proof_commit": "0b1f0cadaafc544754b5ed5600667d6c16b893bd",
+        "product_commit": "c835d2cd67910bec3d52ea1f858699866e7ba86c",
+        "run": 51697564711,
+        "runs": [
+          {
+            "id": 51697564711,
+            "name": "Pianino T34 exact c835 UIA client lifecycle isolation",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ],
+        "native_artifact": 17814155373,
+        "native_sha256": "d888501fc0157da66b6f8f3a8feac743538029835183c938a232c27e2f1f6673",
+        "independent_artifact": 17814165939,
+        "independent_sha256": "3dd879c5d3f6310b723d205e6108e34cb848745a16e2f52507a50306b3f3095f",
+        "jobs_success": 2,
+        "rounds": 2,
+        "arms": 4,
+        "processes": 8,
+        "cycles": 48,
+        "samples": 256,
+        "responses": 106,
+        "local_crc_and_response_hashes_verified": true,
+        "local_independent_json_exact": true,
+        "handles": [
+          {
+            "arm": "idle",
+            "pairs": [
+              [
+                260,
+                260
+              ],
+              [
+                254,
+                254
+              ]
+            ],
+            "events": [
+              [
+                53,
+                53
+              ],
+              [
+                53,
+                53
+              ]
+            ]
+          },
+          {
+            "arm": "unbound",
+            "pairs": [
+              [
+                255,
+                255
+              ],
+              [
+                254,
+                254
+              ]
+            ],
+            "events": [
+              [
+                54,
+                54
+              ],
+              [
+                53,
+                53
+              ]
+            ]
+          },
+          {
+            "arm": "reuse-bound",
+            "pairs": [
+              [
+                254,
+                256
+              ],
+              [
+                254,
+                256
+              ]
+            ],
+            "events": [
+              [
+                53,
+                55
+              ],
+              [
+                53,
+                55
+              ]
+            ]
+          },
+          {
+            "arm": "recreate-bound",
+            "pairs": [
+              [
+                254,
+                255
+              ],
+              [
+                256,
+                256
+              ]
+            ],
+            "events": [
+              [
+                53,
+                54
+              ],
+              [
+                55,
+                55
+              ]
+            ]
+          }
+        ],
+        "provider_created_delta": 0,
+        "provider_dropped_delta": 0,
+        "interpretation": "Fresh unbound client ready/quit changes no target counters; bound snapshots temporarily add 4–5 handles, 4 usually removed on quit; persistent +1/+2 Event deltas remain despite stable provider generations. Not allocation stack or causal leak proof; original strict T34 fail remains.",
+        "root_cause_proven": false,
+        "diagnostic_only": true,
+        "full_T34_accepted": false
+      },
+      "icon": {
+        "initial": "78005e69ad6f49be58fdded2b5a494aa82271f8c",
+        "initial_run": 51696839989,
+        "initial_failure": "rustfmt only; fixed before native rerun",
+        "commit": "57b5b0601a3ee401ac07bf9c3afb4a89d888a3b2",
+        "tree": "5865d5f2bb83df2e68bc06bd9f861bd57c68cdc7",
+        "focused_run": 51697181558,
+        "focused_success": true,
+        "artifact": 17812399701,
+        "archive_sha256": "5b3c918bc9544291e29ebf1a7c67c87512118d82c2c6773de511020328391ef9",
+        "exe_sha256": "7799f3806c8b37308807d527abe05e5a87797e19b07b03ee7124cbac690015bc",
+        "crc_verified": true,
+        "raw_response_hashes": 107,
+        "frame_hashes": 9,
+        "file_hashes": 2,
+        "clean_exits": 1,
+        "unit_coverage_scales": [
+          100,
+          125,
+          150,
+          175,
+          200,
+          250,
+          300,
+          400
+        ],
+        "notification_geometry_tests": 3,
+        "actual_visual_before_after_reviewed": true,
+        "integrated_branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-notification-icon",
+        "integrated_runs": [
+          {
+            "id": 51697181558,
+            "name": "Pianino native smooth notification icon",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51697997818,
             "name": "Pianino owner first-use native workflow",
             "status": "in_progress",
             "conclusion": null
           },
           {
-            "id": 51692907158,
-            "name": "Pianino 3.18.7 Rust development checks",
-            "status": "in_progress",
-            "conclusion": null
-          },
-          {
-            "id": 51692907040,
+            "id": 51697997834,
             "name": "Pianino exact owned UIA publication and rejected wake",
             "status": "in_progress",
             "conclusion": null
           }
         ],
-        "promoted": false
-      }
+        "product_changes_only": "cached native coverage glyph, badge, focus ring; preserve hit rectangle, header, notification semantics",
+        "physical_acceptance": false,
+        "release_accepted": false
+      },
+      "release_accepted": false,
+      "published": false
     }
   },
   "t34_b9_retained": {
