@@ -673,15 +673,15 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
         };
         assert!(matches!(
             cache.read_cancellable(0, digest, &cancel),
-            Err(error) if error.to_string() == CANCELLED
+            Err(error) if error == CANCELLED
         ));
         assert!(matches!(
             cache.read_cancellable(1, next, &cancel),
-            Err(error) if error.to_string() == CANCELLED
+            Err(error) if error == CANCELLED
         ));
         assert!(matches!(
             cache.save_cancellable(1, next, &[], &info, &cancel),
-            Err(error) if error.to_string() == CANCELLED
+            Err(error) if error == CANCELLED
         ));
         assert_eq!(cache.completed(), 1);
         assert_eq!(cache.bytes(), bytes);
