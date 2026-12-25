@@ -72,6 +72,11 @@ pub fn rounded_gradient(
     let x1 = (right.ceil() as i32).clamp(x0, width);
     let y0 = (top.floor() as i32).clamp(0, height);
     let y1 = (bottom.ceil() as i32).clamp(y0, height);
+    // At these bounded, exact integer horizontal edges all physical pixel
+    // centres in the flat middle have full coverage. Fractional coordinates,
+    // clipping and unusual colours still use the unchanged edge path.
+    let integer_edges =
+        left.fract() == 0. && right.fract() == 0. && left.abs().max(right.abs()) <= 32_768.;
     for y in y0..y1 {
         let py = y as f32 + 0.5;
         let dy = (py - centre_y).abs() - half_h;
@@ -85,11 +90,19 @@ pub fn rounded_gradient(
         let solid_end = ((right - inset).floor() as i32).clamp(solid_start, x1);
         let row_start = (y * width) as usize;
         let row = &mut pixels[row_start..row_start + width as usize];
+        if integer_edges && dy <= 0. && dy <= radius - 0.5 && color <= 0xffffff {
+            row[x0 as usize..x1 as usize].fill(color);
+            continue;
+        }
         let mut apply = |x: i32, coverage: f32| {
             let alpha = (coverage.clamp(0., 1.) * 255.).round() as i32;
             if alpha > 0 {
                 let pixel = &mut row[x as usize];
-                *pixel = mix(*pixel, color, alpha, 255);
+                *pixel = if alpha == 255 {
+                    color & 0xffffff
+                } else {
+                    mix(*pixel, color, alpha, 255)
+                };
             }
         };
         let coverage_at = |x: i32| {
@@ -301,6 +314,178 @@ mod tests {
     use super::*;
     const BG: u32 = 0x080914;
     const INK: u32 = 0x44ffdf;
+
+    // Exact source of the preceding raster; preserve its f32 order and
+    // full-alpha edge behavior rather than comparing an approximate image.
+    fn previous_rounded_gradient(
+        pixels: &mut [u32],
+        (width, height): (i32, i32),
+        [left, top, right, bottom]: [f32; 4],
+        radius: f32,
+        (from, to): (u32, u32),
+    ) {
+        if !valid_target(pixels, width, height)
+            || ![left, top, right, bottom, radius]
+                .into_iter()
+                .all(f32::is_finite)
+            || right <= left
+            || bottom <= top
+            || radius < 0.
+        {
+            return;
+        }
+        let radius = radius.min(0.5 * (right - left).min(bottom - top));
+        let centre_x = (left + right) * 0.5;
+        let centre_y = (top + bottom) * 0.5;
+        let half_w = (right - left) * 0.5 - radius;
+        let half_h = (bottom - top) * 0.5 - radius;
+        let x0 = (left.floor() as i32).clamp(0, width);
+        let x1 = (right.ceil() as i32).clamp(x0, width);
+        let y0 = (top.floor() as i32).clamp(0, height);
+        let y1 = (bottom.ceil() as i32).clamp(y0, height);
+        for y in y0..y1 {
+            let py = y as f32 + 0.5;
+            let dy = (py - centre_y).abs() - half_h;
+            let color = if from == to {
+                from
+            } else {
+                fade(from, to, (py - top) / (bottom - top))
+            };
+            let inset = if dy > 0. { radius + 1. } else { 1. };
+            let solid_start = ((left + inset).ceil() as i32).clamp(x0, x1);
+            let solid_end = ((right - inset).floor() as i32).clamp(solid_start, x1);
+            let row_start = (y * width) as usize;
+            let row = &mut pixels[row_start..row_start + width as usize];
+            let mut apply = |x: i32, coverage: f32| {
+                let alpha = (coverage.clamp(0., 1.) * 255.).round() as i32;
+                if alpha > 0 {
+                    let pixel = &mut row[x as usize];
+                    *pixel = mix(*pixel, color, alpha, 255);
+                }
+            };
+            let coverage_at = |x: i32| {
+                let dx = (x as f32 + 0.5 - centre_x).abs() - half_w;
+                let distance = if dx > 0. && dy > 0. {
+                    (dx * dx + dy * dy).sqrt()
+                } else {
+                    dx.max(dy)
+                } - radius;
+                0.5 - distance
+            };
+            for x in (x0..solid_start).chain(solid_end..x1) {
+                apply(x, coverage_at(x));
+            }
+            if dy > radius - 0.5 {
+                for x in solid_start..solid_end {
+                    apply(x, 0.5 - (dy - radius));
+                }
+            } else {
+                row[solid_start as usize..solid_end as usize].fill(color);
+            }
+        }
+    }
+
+    #[test]
+    fn optimized_rounding_matches_previous_pixels_including_fractional_and_clipped_shapes() {
+        let mut seed = 0x19f3_aabb_u32;
+        let mut random = || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            seed
+        };
+        let (width, height) = (97, 83);
+        for scale in [0.75_f32, 1., 1.25, 1.5, 1.75, 2., 3., 4.] {
+            for case in 0..160 {
+                let pos = [(random() % 120) as f32 - 20., (random() % 108) as f32 - 15.];
+                let extent = [(random() % 83 + 1) as f32, (random() % 71 + 1) as f32];
+                let mut bounds =
+                    [pos[0], pos[1], pos[0] + extent[0], pos[1] + extent[1]].map(|v| v * scale);
+                if case % 2 == 0 {
+                    bounds = bounds.map(f32::round);
+                }
+                let radius = (random() % 50) as f32 * 0.5 * scale;
+                let from = if case % 7 == 0 {
+                    random()
+                } else {
+                    random() & 0xffffff
+                };
+                let to = if case % 3 == 0 {
+                    from
+                } else {
+                    random() & 0xffffff
+                };
+                let background: Vec<_> = (0..width * height).map(|_| random()).collect();
+                let mut old = background.clone();
+                let mut new = background;
+                previous_rounded_gradient(&mut old, (width, height), bounds, radius, (from, to));
+                rounded_gradient(&mut new, (width, height), bounds, radius, (from, to));
+                assert_eq!(
+                    new, old,
+                    "scale {scale}, case {case}, bounds {bounds:?}, radius {radius}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "explicit paired exact raster comparison"]
+    fn measured_exact_rounding_component() {
+        use std::{hint::black_box, time::Instant};
+
+        type Draw = fn(&mut [u32], (i32, i32), [f32; 4], f32, (u32, u32));
+        for scale in [1.0_f32, 1.5, 2.0] {
+            let (width, height) = ((880. * scale) as i32, (520. * scale) as i32);
+            let size = (width, height);
+            let mut shapes = Vec::new();
+            shapes.push((
+                [12., 65., 868., 485.].map(|v| v * scale),
+                14. * scale,
+                (0x2b304b, 0x14162b),
+            ));
+            for y in 0..10 {
+                for x in 0..6 {
+                    let (left, top) = (24. + x as f32 * 140., 74. + y as f32 * 39.);
+                    let bounds = [left, top, left + 128., top + 33.].map(|v| (v * scale).round());
+                    shapes.push((bounds, 7. * scale, (0x374061, 0x374061)));
+                    let inner = [left + 1., top + 1., left + 127., top + 32.].map(|v| v * scale);
+                    shapes.push((inner, 6. * scale, (0x232942, 0x171c32)));
+                }
+            }
+            let render = |draw: Draw, pixels: &mut [u32]| {
+                pixels.fill(BG);
+                for &(bounds, radius, colors) in &shapes {
+                    draw(pixels, size, bounds, radius, colors);
+                }
+            };
+            let mut old = vec![0; (width * height) as usize];
+            let mut new = old.clone();
+            render(previous_rounded_gradient, &mut old);
+            render(rounded_gradient, &mut new);
+            assert_eq!(old, new);
+            for pair in 0..7 {
+                let run = |draw: Draw, pixels: &mut [u32]| {
+                    let start = Instant::now();
+                    for _ in 0..40 {
+                        render(draw, pixels);
+                        black_box(&*pixels);
+                    }
+                    start.elapsed().as_nanos()
+                };
+                let (a, b) = if pair % 2 == 0 {
+                    (
+                        run(previous_rounded_gradient, &mut old),
+                        run(rounded_gradient, &mut new),
+                    )
+                } else {
+                    let b = run(rounded_gradient, &mut new);
+                    (run(previous_rounded_gradient, &mut old), b)
+                };
+                assert_eq!(old, new);
+                eprintln!(
+                    "PN_EXACT_ROUND_PAIR width={width} height={height} pair={pair} iterations=40 old_ns={a} new_ns={b} exact=true"
+                );
+            }
+        }
+    }
 
     #[test]
     fn common_shapes_preserve_backing_and_have_partial_coverage_at_fractional_scales() {

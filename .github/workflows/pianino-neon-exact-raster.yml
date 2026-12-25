@@ -1,0 +1,49 @@
+name: Pianino exact optimized Neon raster coverage
+on:
+  push:
+    branches: ['verification/neon-exact-raster-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Format exact source
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Pixel exact regression and native-scale paired measurement
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --lib appearance::raster:: -- --test-threads=1
+          cargo test --release --frozen -p pianino-neon --lib measured_exact_rounding_component -- --ignored --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/exact-rounding.log"
+          test "$(grep -cE 'PN_EXACT_ROUND_PAIR .*exact=true' "$RUNNER_TEMP/exact-rounding.log")" = 21
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exact-rounding-${{ matrix.os }}
+          path: ${{ runner.temp }}/exact-rounding.log
+          retention-days: 14
