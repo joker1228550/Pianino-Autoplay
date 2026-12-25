@@ -351,6 +351,14 @@ def cleanup_temporary(temporary, *, attempts=20, delay=.1):
     return result
 
 
+def journal_ledger(report, ledger):
+    # A refused/unfinished run must retain the actual queried process creation
+    # time and the entered/returned state, without requiring complete().
+    if ledger is not None:
+        report["process_creation_filetime"] = ledger.process_created
+        report["ledger"] = ledger.report()
+
+
 def worker(args):
     context = json.loads(sys.stdin.buffer.readline(4097))
     protocol.require(context == {"token": args.token, "supervisor_pid": os.getppid(), "job_assigned": True},
@@ -360,7 +368,7 @@ def worker(args):
     report = {"schema": "pianino.t34-allocation-time.calibration.v1", "status": "incomplete", "source": bound,
               "product_executed": False, "product_built": False, "strict_T34_accepted": False,
               "release_acceptance": False, "instrumented": True, "cases": [], "cleanup_errors": []}
-    fixture = owned = debugger = thread_api = None
+    fixture = owned = debugger = thread_api = ledger = None
     held = []
     code = 1
     try:
@@ -382,9 +390,14 @@ def worker(args):
             report["threads"].append(observed)
         created = thread_api.process_creation(owned.handle)
         ledger = Ledger(fixture.process.pid, created, fixture.ready["tid"])
+        journal_ledger(report, ledger)
         debugger = Debugger(cdb, owned, args.output)
         report["nonce"] = debugger.nonce
         debugger.command([f".sympath {args.temporary}", ".reload /f allocation_fixture.exe"])
+        disabled, raw = debugger.command(["!htrace -disable"])
+        report["htrace_control"] = {"mode": "disabled-during-hardware-calibration",
+            "disabled": disabled, "restored": None, "reuse_effect_claimed": False}
+        protocol.htrace_acknowledged(raw, False)
         # A real call on the other held thread must not trigger the owner filter.
         report["foreign_arm"] = debugger.arm(fixture.ready["tid"], [])
         start = debugger.position()
@@ -407,9 +420,12 @@ def worker(args):
             if len(set(slots)) < len(slots):
                 break
         slots = [row["handle"] for row in ledger.generations]
-        protocol.require(len(set(slots)) < len(slots), "actual handle-slot reuse was not observed within the bound")
+        reused = len(set(slots)) < len(slots)
         protocol.require(not ledger.active, "fixture retained an observed Event generation")
         report["ledger"] = ledger.complete()
+        restored, raw = debugger.command(["!htrace -enable"])
+        report["htrace_control"]["restored"] = restored
+        protocol.htrace_acknowledged(raw, True)
         debugger.finish()
         report["threads_before_close"] = []
         for handle, before in zip(held, report["threads"]):
@@ -423,14 +439,17 @@ def worker(args):
         fixture.call("quit")
         protocol.require(fixture.process.wait(timeout=10) == 0, "native fixture did not exit cleanly")
         protocol.require(source.guard(args.repo, args.commit) == bound, "source changed during native calibration")
-        report.update(status="calibrated", normal_detach=True, fixture_exit=0,
+        report.update(normal_detach=True, fixture_exit=0,
                       held_threads_closed=True, hardware_slots=4, native_owner_filter_proven=True,
-                      native_conditional_return_proven=True, actual_reuse_observed=True)
+                      native_conditional_return_proven=True, actual_reuse_observed=reused)
+        protocol.require(reused, "actual handle-slot reuse was not observed within the bound")
+        report["status"] = "calibrated"
         code = 0
     except BaseException as error:
         report.update(status="unsupported", error=f"{type(error).__name__}: {error}"[:1024])
         report["cleanup_errors"].extend(getattr(error, "observer_cleanup_errors", []))
     finally:
+        journal_ledger(report, ledger)
         if debugger is not None:
             report["commands"] = debugger.commands
             report["pending_observation"] = debugger.current
@@ -551,6 +570,8 @@ def readback(args):
                      and report["instrumented"] is True and supervisor["product_executed"] is False,
                      "calibration scope/acceptance claim differs")
     nonce, observed_ledger = report["nonce"], report["ledger"]
+    protocol.require(report["process_creation_filetime"] == observed_ledger["process_creation_filetime"],
+                     "queried process generation differs from retained ledger")
     ledger = Ledger(observed_ledger["pid"], observed_ledger["process_creation_filetime"], observed_ledger["owner_tid"])
     protocol.require(report["build"]["source"] == source.record(args.repo / "rust/progress/t34_allocation_time/native_helper.c"),
                      "compiled fixture source differs")
@@ -608,6 +629,17 @@ def readback(args):
         expected = (".echo " + protocol.tag(nonce, "BEGIN") + f' {item["ordinal"]}\n' + "\n".join(body)
                     + "\n.echo " + protocol.tag(nonce, "END") + f' {item["ordinal"]}\n').encode()
         protocol.require(raw(item["commands"]) == expected, "native hardware command differs")
+    tracing = report["htrace_control"]
+    protocol.require(set(tracing) == {"mode", "disabled", "restored", "reuse_effect_claimed"}
+                     and tracing["mode"] == "disabled-during-hardware-calibration"
+                     and tracing["reuse_effect_claimed"] is False, "controlled handle-tracing scope differs")
+    command_matches(tracing["disabled"], ["!htrace -disable"])
+    command_matches(tracing["restored"], ["!htrace -enable"])
+    protocol.htrace_acknowledged(raw(tracing["disabled"]["observed"]), False)
+    protocol.htrace_acknowledged(raw(tracing["restored"]["observed"]), True)
+    protocol.require([item["ordinal"] for item in report["commands"] if b"!htrace" in raw(item["commands"])]
+                     == [tracing["disabled"]["ordinal"], tracing["restored"]["ordinal"]],
+                     "unexpected handle-tracing transition")
     used_fixture_rows = set()
     def fixture_present(row):
         protocol.require(type(row["ordinal"]) is int and 1 <= row["ordinal"] < len(transcript)
@@ -616,6 +648,8 @@ def readback(args):
         used_fixture_rows.add(row["ordinal"])
     protocol.require(len(report["cases"]) >= 10 and [c["negative"] for c in report["cases"][:2]] == ["wrong-tid", "wrong-rsp"],
                      "native conditional-return controls absent")
+    protocol.require(tracing["disabled"]["ordinal"] < report["foreign_arm"]["ordinal"]
+                     < report["cases"][0]["arm_command"]["ordinal"], "handle-tracing disable order differs")
     operations = [case["operation"] for case in report["cases"]]
     protocol.require(operations[:8] == ["create", "create", "create_fail", "create", "duplicate", "close_duplicate", "close_source", "close_duplicate"]
                      and operations[8:] in [["create", "close"] * n for n in range(1, 9)], "native operation sequence differs")
@@ -626,6 +660,9 @@ def readback(args):
     require_entries, require_returns = [], []
     for ordinal, case in enumerate(report["cases"], 1):
         protocol.require(type(case["ordinal"]) is int and case["ordinal"] == ordinal, "native case order")
+        protocol.require(tracing["disabled"]["ordinal"] < case["arm_command"]["ordinal"]
+                         < case["stack_command"]["ordinal"] < case["return_arm_command"]["ordinal"]
+                         < tracing["restored"]["ordinal"], "hardware case outside controlled trace window")
         entry_raw = raw(case["entry"])
         protocol.require(entry_raw in full_raw, "entry excerpt absent from original debugger stream")
         entered = protocol.parse_entry(entry_raw, nonce, ledger.pid)

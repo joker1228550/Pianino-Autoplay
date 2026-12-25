@@ -99,6 +99,16 @@ def arm_commands(nonce, owner_tid, handles):
             *(entry_command(nonce, api, owner_tid, handles) for api in APIS), "bl"]
 
 
+def htrace_acknowledged(raw, enabled):
+    require(type(enabled) is bool, "explicit handle-tracing state required")
+    check_native(raw)
+    observed = lines(raw)
+    expected = "Handle tracing " + ("enabled." if enabled else "disabled.")
+    opposite = "Handle tracing " + ("disabled." if enabled else "enabled.")
+    require(observed.count(expected) == 1 and opposite not in observed,
+            "handle-tracing state acknowledgement absent, repeated or conflicting")
+
+
 def entry_command(nonce, api, owner_tid, handles=()):
     """Three hardware slots; only selected calls stop the owned process."""
     require(api in APIS, "unknown entry API")

@@ -131,6 +131,35 @@ class IndependentFixtureReadback(unittest.TestCase):
 
 
 class ObservedRuntimeBoundary(unittest.TestCase):
+    def test_refused_pending_invocation_keeps_actual_generation_and_live_ledger(self):
+        from calibrate import journal_ledger
+        from ledger import Ledger
+        ledger = Ledger(10, 0x123456789, 20)
+        observed = entry()
+        ledger.begin(observed, p.parse_stack(stack(), NONCE, observed))
+        report = {"status": "unsupported", "strict_T34_accepted": False}
+        journal_ledger(report, ledger)
+        self.assertEqual(report["process_creation_filetime"], 0x123456789)
+        self.assertEqual(report["ledger"]["pending_ordinal"], 1)
+        self.assertEqual(report["ledger"]["events"][0]["state"], "entered")
+        self.assertEqual(report["status"], "unsupported")
+        self.assertFalse(report["strict_T34_accepted"])
+        ledger.finish(p.parse_return(raw_return(), NONCE, observed))
+        self.assertIsNone(report["ledger"]["events"][0]["return"])
+        self.assertFalse(report["ledger"]["strict_T34_accepted"])
+
+    def test_explicit_handle_trace_state_requires_its_actual_acknowledgement(self):
+        p.htrace_acknowledged(b"0:000> Handle tracing disabled.\n", False)
+        p.htrace_acknowledged(b"0:000> Handle tracing enabled.\nHandle tracing information snapshot successfully taken.\n", True)
+
+    def test_echoed_missing_repeated_or_conflicting_trace_ack_is_refused(self):
+        for raw in (b".echo Handle tracing disabled.\n", b"command completed\n",
+                    b"Handle tracing disabled.\nHandle tracing disabled.\n",
+                    b"Handle tracing disabled.\nHandle tracing enabled.\n",
+                    b"Handle tracing enabled.\n"):
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, "acknowledgement"):
+                p.htrace_acknowledged(raw, False)
+
     def test_masm_guard_predicates_do_not_use_cpp_boolean_operators(self):
         commands = [p.return_command(NONCE, entry()),
                     p.entry_command(NONCE, "NtClose", 20, (0x44, 0x48)),

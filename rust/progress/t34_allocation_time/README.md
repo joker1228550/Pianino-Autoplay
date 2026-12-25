@@ -44,6 +44,8 @@ process verifier, installed x64 CDB discovery, persistent bounded raw stream,
 normal `qd` detach and thread-query API. Both fixture thread generations are
 held until detach. Time, commands, native calls and output have hard bounds;
 primary and cleanup failures remain separate.
+The live ledger and queried process creation FILETIME are retained even after a
+refused or unfinished invocation; an incomplete ledger is never marked complete.
 
 ## Hardware stops and exact returns
 
@@ -175,6 +177,25 @@ fixture-reply wait, preserving the raw diagnostic and pending operation. Native
 success, handle lifetime and application capture remain unqualified until the
 full actual calibration succeeds.
 
+The fifth run, `51833386556` at `f7b05844`, completed 24 hardware cases, including
+both wrong-context return controls, failed creation and successful create,
+duplicate, close and close-source returns matched to the fixture. It still
+refused qualification because none of the eight bounded create/close pairs
+reused a numeric handle slot. Observed slots increased from 196 through 244;
+this does not establish why Windows selected those values. Artifact `17867381031`
+is 192,567 bytes, SHA256
+`c70fbdbd5fe90ff3dec467c308261221740a0e7eb434ea927fc1750c6a4798ed`.
+No application was run; the original resource FAIL is unchanged.
+
+One controlled successor disables the legacy controller's handle tracing during
+the same hardware cases and restores it before normal detach. Both exact commands,
+their state acknowledgements and their ordering around all cases are independently
+bound. The eight-pair limit and actual-reuse requirement remain unchanged. The
+handle-tracing documentation does not guarantee allocation order, so no effect
+on reuse is claimed in advance or inferred from the command alone. If reuse is
+again absent, that is a retained qualification blocker, not permission to expand
+the loop. Normal teardown and the live ledger are retained before that refusal.
+
 After actual native qualification, the next adapter can reuse the unchanged
 owned reuse50 route and the exact retained product
 `d780abf8f0649897f15066525c6dd5f758de0cf0` (EXE SHA256
@@ -190,6 +211,7 @@ API contracts:
 - [Printf format and arguments](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-printf)
 - [MASM comparison and boolean-expression operators](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/masm-numbers-and-operators)
 - [Conditional command evaluator](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-if)
+- [Handle-tracing control commands](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-htrace)
 - [Processor versus software breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/processor-breakpoints---ba-breakpoints-)
 - [Live stack frame count](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/k--kb--kc--kd--kp--kp--kv--display-stack-backtrace-)
 - [Inline versus physical function frames](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/debugging-optimized-code-and-inline-functions-external)
