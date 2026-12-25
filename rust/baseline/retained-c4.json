@@ -1,5 +1,23 @@
 {
   "schema": "pianino.retained-c4.inputs.v1",
-  "binding_state": "unbound",
-  "reason": "Awaiting the final C4 M0 source, exact successful run, artifact and Portable identities. No native run is authorized by this placeholder."
+  "binding_state": "bound",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+  "source_tree": "bb843050286480d9034ab9c9a9184d1a3bcfc06a",
+  "producer": {
+    "run_id": 51849102807,
+    "run_attempt": 1,
+    "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+    "native_job_id": 160297491158,
+    "artifact_id": 17874293206,
+    "artifact_name": "windows-piano-proof-51849102807-1",
+    "artifact_bytes": 85258427,
+    "artifact_sha256": "8d221c1bd9529e8f4e538ce025e5ccfb85d1d5b800c0db72ef246225fb24424b"
+  },
+  "portable": {
+    "bytes": 30361818,
+    "sha256": "7d73d3e1166c5d0d36a65cc086e05b038f44428a1c03662573913934914e63d5",
+    "exe_sha256": "f1c88958ff81f0c147d270ad4f94630914107ddf94c1f289dc98044fe7b3ba18",
+    "inventory_sha256": "a548ab812f305e0d3c2f9a65a06cd3c41195ec15b26f6c1116cc7c60ac2236ba"
+  }
 }
