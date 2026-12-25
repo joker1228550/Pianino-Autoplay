@@ -104,10 +104,10 @@ fn valid(baseline: &Export) -> bool {
     // The encoded unextended projection must contain every projected
     // attack exactly once. A duplicate order index cannot own two notes.
     let mut seen = vec![false; notes.len()];
-    baseline.order.iter().all(|&i| {
-        seen.get_mut(i)
-            .is_some_and(|v| !std::mem::replace(v, true))
-    })
+    baseline
+        .order
+        .iter()
+        .all(|&i| seen.get_mut(i).is_some_and(|v| !std::mem::replace(v, true)))
 }
 
 pub(super) fn evaluate(
@@ -529,9 +529,8 @@ mod tests {
         let song = parse(&bytes).unwrap();
         let layout = keys();
         let p = projection::group_only(&song, &layout, 100).unwrap();
-        let baseline = || {
-            super::super::file::encode(&song, &p, &[], 100, majestic::Clock::Beats).unwrap()
-        };
+        let baseline =
+            || super::super::file::encode(&song, &p, &[], 100, majestic::Clock::Beats).unwrap();
         let base = baseline();
         let (plan, _) = evaluate(&song, &base, &layout).unwrap();
         assert_eq!(plan.repeats.len(), 2);
@@ -539,7 +538,10 @@ mod tests {
             super::super::file::encode(&song, &p, &plan.repeats, 100, majestic::Clock::Beats)
                 .unwrap()
         };
-        assert_eq!(coverage(&base, &actual(), &layout).unwrap().uncovered_notes, 0);
+        assert_eq!(
+            coverage(&base, &actual(), &layout).unwrap().uncovered_notes,
+            0
+        );
 
         let mut bad = baseline();
         bad.generated.pop();
