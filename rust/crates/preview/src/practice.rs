@@ -89,12 +89,11 @@ fn note_identity(song: &Song) -> Result<[u8; 32], &'static str> {
         ]) {
             slot.copy_from_slice(&value.to_le_bytes());
         }
-        for (slot, value) in row[23..].chunks_exact_mut(8).zip([
-            n.start_tick,
-            n.end_tick,
-            n.start_us,
-            n.end_us,
-        ]) {
+        for (slot, value) in
+            row[23..]
+                .chunks_exact_mut(8)
+                .zip([n.start_tick, n.end_tick, n.start_us, n.end_us])
+        {
             slot.copy_from_slice(&value.to_le_bytes());
         }
         append(&row)?;
