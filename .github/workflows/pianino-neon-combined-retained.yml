@@ -1,0 +1,128 @@
+name: Pianino retained exact combined Portable archive readback
+on:
+  push:
+    branches: [verification/neon-combined-retained-7a0-20261225]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 7a0b653b815f44c82baffd44df0089553087ba77
+          persist-credentials: false
+      - name: Download only the pinned original M0 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/17826068398" > "$RUNNER_TEMP/pinned-meta.json"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/17826068398/zip" > "$RUNNER_TEMP/pinned-proof.zip"
+      - name: Independently verify retained archive and exact Portable receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path, PurePosixPath
+          import stat
+          import struct
+          import sys
+          import zipfile
+          import zlib
+
+          commit = "7a0b653b815f44c82baffd44df0089553087ba77"
+          artifact_id = 17826068398
+          archive_digest = "e53fb19ef416cdb13e97af747c2b3796bd9eaa5233e311a95b25231747ab1ab4"
+          portable_digest = "cacf328c99fb9851d1aa9df0949b96f7d7ba91cbd7cc287d5a9b462760b3c1f0"
+          root = Path(os.environ["RUNNER_TEMP"])
+          meta = json.loads((root / "pinned-meta.json").read_bytes())
+          assert meta["id"] == artifact_id and meta["workflow_run"]["id"] == 51725399114
+          assert meta["workflow_run"]["head_sha"] == commit and not meta["expired"]
+          raw = root / "pinned-proof.zip"
+          assert raw.stat().st_size == 84988880
+          assert hashlib.sha256(raw.read_bytes()).hexdigest() == archive_digest
+          assert meta["digest"] == "sha256:" + archive_digest
+          proof = root / "retained-proof"
+          proof.mkdir()
+          with zipfile.ZipFile(raw) as archive:
+              members = archive.infolist()
+              assert 0 < len(members) <= 10000
+              assert len({m.filename for m in members}) == len(members)
+              assert sum(m.file_size for m in members) <= 2 * 1024**3
+              for member in members:
+                  path = PurePosixPath(member.filename)
+                  assert not path.is_absolute() and ".." not in path.parts
+                  assert "\\" not in member.filename and ":" not in member.filename
+                  assert not stat.S_ISLNK(member.external_attr >> 16)
+                  assert member.file_size <= 256 * 1024**2
+              assert archive.testzip() is None
+              archive.extractall(proof)
+
+          sys.path.insert(0, "rust/baseline/tools")
+          import visual_menu_inventory as visual
+          import portable_zip_receipt as portable
+          old = json.loads((proof / "neon-menu-inventory.json").read_bytes())
+          fresh = visual.inventory(proof, commit)
+          fresh["source_inventory"] = visual.source_inventory(Path("."))
+          assert fresh == old
+          assert fresh["captured_frames"] == 570 and len(fresh["groups"]) == 19
+          assert fresh["required_frames"] == 104
+          assert fresh["product"]["sha256"] == portable_digest
+
+          # Verify compressed scanline lengths and filter bytes for each PNG.
+          # This is a structural image readback, not aesthetic inspection.
+          for name, info in fresh["frames"].items():
+              image = (proof / name).read_bytes()
+              w, h, depth, color, compression, filtering, interlace = struct.unpack(">IIBBBBB", image[16:29])
+              assert compression == filtering == 0 and interlace in (0, 1)
+              channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color]
+              assert depth in {0: (1,2,4,8,16), 2: (8,16), 3: (1,2,4,8), 4: (8,16), 6: (8,16)}[color]
+              assert (w, h) == (info["width"], info["height"])
+              passes = [(0,0,1,1)] if interlace == 0 else [(0,0,8,8),(4,0,8,8),(0,4,4,8),(2,0,4,4),(0,2,2,4),(1,0,2,2),(0,1,1,2)]
+              rows = []
+              for x,y,dx,dy in passes:
+                  pw, ph = max(0,(w-x+dx-1)//dx), max(0,(h-y+dy-1)//dy)
+                  if pw and ph:
+                      rows += [1+(pw*channels*depth+7)//8]*ph
+              size = sum(rows)
+              assert 0 < size <= 140 * 1024**2
+              parts = []
+              pos = 8
+              while pos < len(image):
+                  n = struct.unpack_from(">I", image, pos)[0]
+                  if image[pos+4:pos+8] == b"IDAT":
+                      parts.append(image[pos+8:pos+8+n])
+                  pos += n+12
+              dec = zlib.decompressobj()
+              pixels = dec.decompress(b"".join(parts), size+1)
+              assert len(pixels) == size and dec.eof and not dec.unused_data and not dec.unconsumed_tail, name
+              pos = 0
+              for stride in rows:
+                  assert pixels[pos] <= 4, name
+                  pos += stride
+              assert pos == size
+          archive = proof / visual.PORTABLE
+          receipt = portable.verify(proof / "portable-zip", archive, commit)
+          controls = portable.negative_controls(proof / "portable-zip", archive, commit)
+          result = dict(commit=commit, artifact_id=artifact_id, archive_sha256=archive_digest,
+                        archive_members=len(members), portable_sha256=portable_digest,
+                        png_scanlines_verified=len(fresh["frames"]), required_frames=fresh["required_frames"],
+                        groups=len(fresh["groups"]), portable_receipt=receipt, negative_controls=controls,
+                        independent_retained_readback=True, manual_visual_acceptance=False,
+                        physical_acceptance=False, release_accepted=False)
+          (root / "retained-readback.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("RETAINED_COMBINED_READBACK",json.dumps(result,separators=(",",":")))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: combined-retained-readback
+          path: ${{ runner.temp }}/retained-readback.json
+          retention-days: 14
