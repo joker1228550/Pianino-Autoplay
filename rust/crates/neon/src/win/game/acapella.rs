@@ -780,7 +780,7 @@ impl Panel {
                 outputs: self.outputs.as_deref(),
                 vocal_gate: recovered.and_then(|()| self.readiness()),
                 midi_gate: recovered.and_then(|()| self.midi_readiness()),
-                midi_start: self.midi_commands.label(0).to_owned(),
+                midi_start: self.midi_commands.label(0),
             }
             .lines(),
         )

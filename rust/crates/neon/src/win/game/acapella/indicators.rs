@@ -92,10 +92,11 @@ impl Preflight<'_> {
                 }
             }
         };
-        let start = self.profile.commands.start.map_or_else(
-            || "кнопкой".into(),
-            |key| command_label(Some(key)),
-        );
+        let start = self
+            .profile
+            .commands
+            .start
+            .map_or_else(|| "кнопкой".into(), |key| command_label(Some(key)));
         [
             line("vocal", "С вокалом", start, self.vocal_gate),
             line("midi", "Только MIDI", self.midi_start, self.midi_gate),
@@ -252,7 +253,14 @@ mod tests {
     #[test]
     fn preflight_separates_midi_from_missing_vocal_settings_and_never_claims_audio() {
         let mut profile = Profile::default();
-        let prepare = |profile, outputs, access, dirty, vocal_gate, midi_gate| {
+        fn prepare(
+            profile: &Profile,
+            outputs: Option<&[(String, String)]>,
+            access: Access,
+            dirty: bool,
+            vocal_gate: Result<(), &'static str>,
+            midi_gate: Result<(), &'static str>,
+        ) -> [PreflightLine; 3] {
             Preflight {
                 access,
                 binding: None,
@@ -265,7 +273,7 @@ mod tests {
                 midi_start: "F3".into(),
             }
             .lines()
-        };
+        }
         let lines = prepare(
             &profile,
             None,
@@ -277,7 +285,11 @@ mod tests {
         assert_eq!(lines[0].tone, Tone::Error);
         assert_eq!(lines[1].tone, Tone::Neutral);
         assert!(lines[1].text.starts_with("Только MIDI · старт F3:"));
-        assert!(lines[2].text.contains("MP3: не выбран · Профиль: не сохранён"));
+        assert!(
+            lines[2]
+                .text
+                .contains("MP3: не выбран · Профиль: не сохранён")
+        );
         profile.set_vocal(Some("cable".into())).unwrap();
         let rows = vec![("cable".into(), "Cable".into())];
         let lines = prepare(
@@ -290,14 +302,7 @@ mod tests {
         );
         assert!(lines[2].text.contains("Выход: найден"));
         assert!(lines[0].text.contains("проверка при запуске"));
-        let lines = prepare(
-            &profile,
-            None,
-            Access::default(),
-            false,
-            Ok(()),
-            Ok(()),
-        );
+        let lines = prepare(&profile, None, Access::default(), false, Ok(()), Ok(()));
         assert!(lines[2].text.contains("Выход: не проверен"));
         let lines = prepare(
             &profile,
