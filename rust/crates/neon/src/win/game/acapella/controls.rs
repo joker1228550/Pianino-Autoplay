@@ -18,7 +18,7 @@ use pianino_neon::acapella::{
     },
     launch::Stage,
     live::{Phase, Snapshot, UiHandle},
-    midi_only_live as notes,
+    manual_only_live as manual, midi_only_live as notes,
     profile::Mode,
 };
 use pianino_neon::keys::Mapping;
@@ -88,6 +88,7 @@ impl Press {
 enum TransportUi {
     Vocal(UiHandle),
     Midi(notes::UiHandle),
+    Manual(manual::UiHandle),
 }
 
 impl TransportUi {
@@ -95,6 +96,7 @@ impl TransportUi {
         match self {
             Self::Vocal(h) => h.state(),
             Self::Midi(h) => h.state(),
+            Self::Manual(h) => h.state(),
         }
     }
 
@@ -102,6 +104,7 @@ impl TransportUi {
         match self {
             Self::Vocal(h) => h.request(ticket, command),
             Self::Midi(h) => h.request(ticket, command),
+            Self::Manual(h) => h.request(ticket, command),
         }
     }
 
@@ -109,6 +112,7 @@ impl TransportUi {
         match self {
             Self::Vocal(h) => h.stopping(),
             Self::Midi(h) => h.stopping(),
+            Self::Manual(h) => h.stopping(),
         }
     }
 
@@ -116,6 +120,7 @@ impl TransportUi {
         match self {
             Self::Vocal(h) => h.stop(),
             Self::Midi(h) => h.stop(),
+            Self::Manual(h) => h.stop(),
         }
     }
 
@@ -123,6 +128,7 @@ impl TransportUi {
         match self {
             Self::Vocal(h) => h.fail(reason),
             Self::Midi(h) => h.fail(reason),
+            Self::Manual(h) => h.fail(reason),
         }
     }
 }
@@ -498,6 +504,12 @@ impl Strip {
         state.handle = Some(TransportUi::Midi(handle));
     }
 
+    pub(super) fn attach_manual(&mut self, handle: manual::UiHandle) {
+        let mut state = self.state.borrow_mut();
+        state.attached_at = Some(unsafe { GetTickCount() });
+        state.handle = Some(TransportUi::Manual(handle));
+    }
+
     pub(super) fn sync(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
         let hwnd = self.popup.hwnd;
         if state(hwnd).is_none() {
@@ -574,6 +586,41 @@ impl Strip {
             controls,
             stopping,
             None,
+            status,
+        )
+    }
+
+    pub(super) fn sync_manual(&mut self, snapshot: &manual::Snapshot) -> Result<(), &'static str> {
+        let (controls, stopping, chord) = {
+            let state = self.state.borrow();
+            let controls = state.handle.as_ref().map(TransportUi::state);
+            let stopping = state.handle.as_ref().is_some_and(TransportUi::stopping);
+            let phase = controls.map_or(ControlPhase::Unavailable, |c| c.phase);
+            let chord = ChordHint::from_guide(
+                state.mapping,
+                phase,
+                snapshot.progress.map(|p| p.chord),
+                snapshot.progress.and_then(|p| p.chord_keys),
+                true,
+            )?;
+            (controls, stopping, chord)
+        };
+        let status = if stopping {
+            "Ручная игра · завершаем наблюдение"
+        } else {
+            match snapshot.phase {
+                manual::Phase::AwaitingStart => "Вручную · сядьте и нажмите Старт",
+                manual::Phase::Playing => "Вручную · играйте аккорд сами",
+                manual::Phase::Paused => "Вручную · пауза, прогресс сохранён",
+                manual::Phase::Seeking => "Вручную · выбор аккорда",
+                _ => "Ручная игра · подготовка",
+            }
+        };
+        self.sync_surface(
+            snapshot.phase == manual::Phase::Closed,
+            controls,
+            stopping,
+            chord,
             status,
         )
     }
@@ -694,6 +741,10 @@ impl Drop for Strip {
 
 #[cfg(test)]
 mod chord_tests;
+
+#[cfg(test)]
+#[path = "manual_target_tests.rs"]
+mod manual_target_tests;
 
 #[cfg(test)]
 mod tests {

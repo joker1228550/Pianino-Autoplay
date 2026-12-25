@@ -258,14 +258,15 @@ impl Layout {
         ]
     }
 
-    fn live_buttons(&self) -> [Button; 6] {
+    fn live_buttons(&self) -> [Button; 7] {
         [
             Button(p09::TARGET, 48, 144, self.w - 96, 40),
-            Button(p09::BACK, 34, self.h - 54, 130, 36),
-            Button(p09::EXPORT_REPORT, 176, self.h - 54, 146, 36),
-            Button(p09::ARM, self.w - 490, self.h - 54, 154, 36),
-            Button(p09::ARM_MIDI, self.w - 326, self.h - 54, 136, 36),
-            Button(p09::LIVE_STOP, self.w - 180, self.h - 54, 146, 36),
+            Button(p09::BACK, 34, self.h - 54, 120, 36),
+            Button(p09::EXPORT_REPORT, 164, self.h - 54, 110, 36),
+            Button(p09::ARM, self.w - 554, self.h - 54, 130, 36),
+            Button(p09::ARM_MIDI, self.w - 414, self.h - 54, 126, 36),
+            Button(p09::ARM_MANUAL, self.w - 278, self.h - 54, 146, 36),
+            Button(p09::LIVE_STOP, self.w - 122, self.h - 54, 88, 36),
         ]
     }
 
@@ -814,6 +815,9 @@ impl Canvas<'_> {
     fn acapella_live(&mut self, p: &p09::Panel) {
         use pianino_neon::acapella::{launch::Stage, live::Phase};
         let w = self.layout.w;
+        if p.manual_status.is_some() {
+            return self.acapella_manual(p);
+        }
         if p.midi_status.is_some() {
             return self.acapella_midi(p);
         }
@@ -827,7 +831,7 @@ impl Canvas<'_> {
             if p.has_target() {
                 "Окно выбрано. Оно будет повторно проверено при подготовке."
             } else {
-                "Выберите игровое окно для обоих способов исполнения."
+                "Выберите игровое окно и способ исполнения."
             }
         } else {
             p.readiness_hint()
@@ -1162,6 +1166,105 @@ impl Canvas<'_> {
         self.live_actions(p);
     }
 
+    fn acapella_manual(&mut self, p: &p09::Panel) {
+        use pianino_neon::acapella::manual_only_live::Phase;
+        let s = p.manual_status.as_ref().expect("manual snapshot");
+        let w = self.layout.w;
+        self.p09_label(Slot::Title, "Игра · Вручную без MP3", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
+        self.round(34, 104, w - 68, 98, 12, 0x171932);
+        self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
+        self.p09_label(Slot::TargetHint, p.manual_readiness_hint(), 600, MUTED, 0);
+        self.round(34, 214, w - 68, 138, 12, 0x171932);
+        let phase = match s.phase {
+            Phase::Preparing => "Подготовка подсказки",
+            Phase::AwaitingStart => "Ожидание старта",
+            Phase::Playing => "Ждём ваши ноты",
+            Phase::Paused => "Пауза",
+            Phase::Seeking => "Выбор аккорда",
+            Phase::Cleaning => "Завершение",
+            Phase::Closed if s.completed => "Партия сыграна",
+            Phase::Closed if s.error.is_some() => "Ошибка",
+            Phase::Closed => "Остановлено",
+        };
+        self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
+        for (i, (label, value)) in [
+            ("MIC", "Не используется"),
+            ("ИГРА", "Ваши клавиши"),
+            ("VOCAL", "Без MP3"),
+            ("AUDIO", "Не открыт"),
+            ("АВТОВВОД", "Отключён"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
+            self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
+        }
+        if let Some(progress) = s.progress {
+            self.p09_label(
+                Slot::Stats,
+                &format!(
+                    "Ноты {}/{} · лишние {}",
+                    progress.hits, progress.total_notes, progress.extras
+                ),
+                600,
+                MUTED,
+                2,
+            );
+            self.p09_label(
+                Slot::Time,
+                &format!(
+                    "{} / {}",
+                    crate::desk::time(progress.frame),
+                    crate::desk::time(progress.duration)
+                ),
+                600,
+                WHITE,
+                0,
+            );
+            self.p09_label(
+                Slot::Chord,
+                &format!("Аккорды {} / {}", progress.chord.0, progress.chord.1),
+                600,
+                CYAN,
+                2,
+            );
+            let hint = progress.chord_keys.map_or_else(
+                || "Все аккорды сыграны".into(),
+                |keys| format!("Ожидаемые клавиши: {}", p.chord_labels(keys)),
+            );
+            self.p09_label(Slot::LiveKeys, &hint, 600, CYAN, 0);
+        }
+        self.p09_label(
+            Slot::LiveHint,
+            &format!(
+                "Старт {} · пауза {} · стоп {}. Подсказка видна над выбранным окном.",
+                p.midi_commands.label(0),
+                p.midi_commands.label(1),
+                p.midi_commands.label(2)
+            ),
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::LiveTiming,
+            "Без автоматических нажатий, голоса и посадки. Потеря фокуса останавливает сеанс.",
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
+        self.live_actions(p);
+    }
+
     fn live_actions(&mut self, p: &p09::Panel) {
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
@@ -1189,6 +1292,7 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::ARM_MIDI => "Только MIDI".into(),
+                p09::ARM_MANUAL => "Вручную без MP3".into(),
                 p09::LIVE_STOP => "Стоп".into(),
                 p09::EXPORT_REPORT => "Отчёт".into(),
                 _ => String::new(),
@@ -1197,7 +1301,7 @@ impl Canvas<'_> {
                 p,
                 Button(key, x, y, bw, bh),
                 &label,
-                matches!(key, p09::ARM | p09::ARM_MIDI),
+                matches!(key, p09::ARM | p09::ARM_MIDI | p09::ARM_MANUAL),
             );
         }
     }

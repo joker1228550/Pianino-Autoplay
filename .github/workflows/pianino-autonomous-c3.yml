@@ -1,4 +1,4 @@
-name: Pianino native dialog keyboard and lifetime before and after
+name: Pianino native dialogs and manual owned target
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - 'rust/baseline/tools/autonomous_audio_lifetime.py'
       - 'rust/baseline/tools/autonomous_model_lifetime.py'
       - 'rust/baseline/tools/autonomous_options_lifetime.py'
+      - 'rust/baseline/tools/autonomous_manual_target.py'
   workflow_dispatch:
 
 permissions:
@@ -130,5 +131,40 @@ jobs:
         with:
           name: pianino-options-lifetime-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pianino-options-lifetime/
+          if-no-files-found: error
+          retention-days: 14
+
+  native-manual-target:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_NET_OFFLINE: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 16
+          persist-credentials: false
+      - name: Execute the manual Guide against an isolated owned target
+        shell: pwsh
+        run: |
+          python -B rust/baseline/tools/autonomous_manual_target.py --root "$env:GITHUB_WORKSPACE" --output "$env:RUNNER_TEMP/pianino-manual-owned-target"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual manual owned-target regression failed' }
+      - name: Retain real input boundaries, overlay pixels and executable identity
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-manual-owned-target-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pianino-manual-owned-target/
           if-no-files-found: error
           retention-days: 14

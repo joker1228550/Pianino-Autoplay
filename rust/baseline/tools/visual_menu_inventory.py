@@ -61,6 +61,8 @@ GROUPS = {
         "window/p09-calibration.png",
         "window/p09-vocal-library.png",
         "window/p09-live-blocked.png",
+        "window/p09-manual-blocked.png",
+        "window/p09-manual-compact.png",
         "window/game-review.png",
         "window/p09-report-exported.png"
     ],

@@ -12,6 +12,9 @@ pub mod launch;
 #[cfg(windows)]
 pub mod live;
 pub mod live_input;
+pub mod manual_only;
+#[cfg(windows)]
+pub mod manual_only_live;
 pub mod manual_sync;
 pub(crate) mod metadata_writer;
 pub mod midi_only;
@@ -22,6 +25,7 @@ pub mod profile;
 pub mod receipt;
 #[cfg(windows)]
 pub mod recovery;
+pub mod routes;
 pub mod scheduler;
 pub mod session_plan;
 pub mod voice_key;

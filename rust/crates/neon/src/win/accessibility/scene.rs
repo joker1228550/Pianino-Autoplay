@@ -537,11 +537,11 @@ impl Builder<'_> {
                             track.path().to_string_lossy().into_owned()
                         });
                 }
-                if key == p09::ARM || key == p09::ARM_MIDI {
-                    n.help = if key == p09::ARM_MIDI {
-                        p.midi_readiness_hint()
-                    } else {
-                        p.readiness_hint()
+                if matches!(key, p09::ARM | p09::ARM_MIDI | p09::ARM_MANUAL) {
+                    n.help = match key {
+                        p09::ARM_MIDI => p.midi_readiness_hint(),
+                        p09::ARM_MANUAL => p.manual_readiness_hint(),
+                        _ => p.readiness_hint(),
                     }
                     .into();
                     n.identity = p.target_label();
@@ -556,7 +556,7 @@ impl Builder<'_> {
                     }),
                 );
             }
-            if p.page == p09::Page::Live && p.midi_status.is_none() {
+            if p.page == p09::Page::Live && p.midi_status.is_none() && p.manual_status.is_none() {
                 for (i, cell) in p.live_indicators().into_iter().enumerate() {
                     self.add(
                         Node::new(
@@ -1677,6 +1677,7 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TARGET => return ("target", p.target_label()),
         ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
         ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),
+        ARM_MANUAL => ("arm-manual", "Ручная игра без вокала и автоматических нот"),
         LIVE_STOP => ("live-stop", "Остановить сеанс"),
         SHOW_CALIBRATION => ("calibration", "Калибровка"),
         CORRECTION_DOWN => ("correction-down", "Уменьшить поправку"),

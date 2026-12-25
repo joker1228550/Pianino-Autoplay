@@ -11,11 +11,13 @@ use pianino_neon::acapella::{
     configuration::{self, Access, SavedVocal},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
+    manual_only_live as manual,
     midi_only::MidiCommands,
     midi_only_live as notes,
     profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
+    routes::StartRoute,
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -45,7 +47,7 @@ pub const SEEK_BACK: usize = 0x934;
 pub const SEEK_FORWARD: usize = 0x935;
 pub const SHOW_LIVE: usize = crate::shortcuts::P09_PERFORMANCE;
 pub const TARGET: usize = 0x937;
-pub const ARM: usize = 0x938;
+pub const ARM: usize = StartRoute::Vocal.command();
 pub const LIVE_STOP: usize = 0x939;
 pub const OFFSET_STEP: usize = 0x93a;
 pub const SHOW_CALIBRATION: usize = crate::shortcuts::P09_CALIBRATION;
@@ -69,10 +71,11 @@ pub const TRACK_NEXT: usize = 0x94c;
 pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
-pub const ARM_MIDI: usize = 0x950;
+pub const ARM_MIDI: usize = StartRoute::Automatic.command();
 pub const MODE_MANUAL: usize = 0x951;
 pub const MODE_CHORDS: usize = 0x952;
 pub const TRACK_CHOOSE: usize = 0x953;
+pub const ARM_MANUAL: usize = StartRoute::Manual.command();
 
 /// Explicit mode buttons never silently advance to the next mode.
 pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
@@ -135,7 +138,15 @@ const FOCUS: &[usize] = &[
     SHOW_LIVE,
     BACK,
 ];
-const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
+const LIVE_FOCUS: &[usize] = &[
+    TARGET,
+    ARM,
+    ARM_MIDI,
+    ARM_MANUAL,
+    LIVE_STOP,
+    BACK,
+    EXPORT_REPORT,
+];
 const TRACK_FOCUS: &[usize] = &[
     TRACK_PREV,
     TRACK_NEXT,
@@ -238,7 +249,7 @@ impl Controls {
             ControlMode::Live => matches!(key, BACK | LIVE_STOP),
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
-                ARM_MIDI => true,
+                ARM_MIDI | ARM_MANUAL => true,
                 SHOW_CALIBRATION | MODE | MODE_MANUAL | MODE_CHORDS | VOCAL | MONITOR | REFRESH
                 | VOICE | INTERACTION | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP
                 | SAVE_PROFILE | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP
@@ -363,6 +374,8 @@ pub struct Panel {
     pub live_status: Option<Snapshot>,
     pub midi_status: Option<notes::Snapshot>,
     midi_job: Option<notes::Job>,
+    pub manual_status: Option<manual::Snapshot>,
+    manual_job: Option<manual::Job>,
     pub(crate) midi_commands: MidiCommands,
     target: Option<Selection>,
     review: Arc<pianino_assist::majestic::Review>,
@@ -440,6 +453,8 @@ impl Panel {
             live_status: None,
             midi_status: None,
             midi_job: None,
+            manual_status: None,
+            manual_job: None,
             midi_commands: MidiCommands::from_shortcuts(ordinary_shortcuts),
             target: None,
             review,
@@ -541,7 +556,7 @@ impl Panel {
             track: self.binding.is_some(),
             cue: self.report.is_some() || self.preview_status.is_some(),
             tracks: self.catalog.tracks.len(),
-            saved_receipt: self.saved_receipt,
+            saved_receipt: self.saved_receipt && self.manual_status.is_none(),
             access: self.vocal_access,
             recovery_attention: self.recovery_state != RecoveryState::Ready,
         }
@@ -655,12 +670,13 @@ impl Panel {
     }
 
     pub fn live_active(&self) -> bool {
-        self.live_job.is_some() || self.midi_job.is_some()
+        self.live_job.is_some() || self.midi_job.is_some() || self.manual_job.is_some()
     }
 
     pub fn live_stopping(&self) -> bool {
         self.live_job.as_ref().is_some_and(live::Job::stopping)
             || self.midi_job.as_ref().is_some_and(notes::Job::stopping)
+            || self.manual_job.as_ref().is_some_and(manual::Job::stopping)
     }
 
     pub fn mode_hint(&self) -> &'static str {
@@ -761,11 +777,44 @@ impl Panel {
         }
     }
 
+    pub(crate) fn manual_readiness(&self) -> Result<(), &'static str> {
+        if self.window_close.waiting {
+            return Err("Ожидаем завершения сеанса перед закрытием.");
+        }
+        if self.uncertain_cleanup {
+            return Err("Очистка прошлого сеанса не подтверждена.");
+        }
+        if self.target.is_none() {
+            return Err("Сначала выберите игровое окно.");
+        }
+        if self.review.song.notes.is_empty() {
+            return Err("В партии нет нот для ручной игры.");
+        }
+        // No vocal/profile/export admission: observing a dense manual
+        // chord does not require a valid automatic-key timing plan.
+        self.midi_commands.validate(&self.mapping.preparation())
+    }
+
+    pub(crate) fn manual_readiness_hint(&self) -> &'static str {
+        if self.window_close.waiting {
+            "Ожидаем завершения сеанса перед закрытием."
+        } else if self.live_active() {
+            "Завершите текущий сеанс."
+        } else if let Some(message) = self.recovery_state.message() {
+            message
+        } else {
+            self.manual_readiness().err().unwrap_or(
+                "Играйте по подсказке сами. Без автоматических нот, MP3, микрофона и посадки.",
+            )
+        }
+    }
+
     pub(crate) fn preflight_lines(&self) -> Option<[indicators::PreflightLine; 3]> {
         if self.page != Page::Live
             || self.live_active()
             || self.live_status.is_some()
             || self.midi_status.is_some()
+            || self.manual_status.is_some()
         {
             return None;
         }
@@ -818,6 +867,14 @@ impl Panel {
     }
 
     pub(in crate::win) fn guard_close(&mut self) -> bool {
+        if let Some(job) = &self.manual_job {
+            job.stop();
+            self.notice(
+                "Останавливаем ручную игру · ожидаем завершения наблюдения.",
+                false,
+            );
+            return true;
+        }
         if let Some(job) = &self.midi_job {
             job.stop();
             self.notice("Останавливаем MIDI · ожидаем освобождения клавиш.", false);
@@ -866,7 +923,7 @@ impl Panel {
             .map_or(Ok(()), |s| Err(s.into()))
     }
 
-    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool, midi_only: bool) -> Result<(), String> {
+    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool, route: StartRoute) -> Result<(), String> {
         self.recovery_state = recovery::status(&self.diagnostic_root);
         if self.recovery_state == RecoveryState::Interrupted {
             if ci || self.uncertain_cleanup {
@@ -893,10 +950,10 @@ impl Panel {
             return Ok(());
         }
         self.require_recovered()?;
-        if midi_only {
-            self.arm_midi(hwnd, ci)
-        } else {
-            self.arm(hwnd, ci)
+        match route {
+            StartRoute::Vocal => self.arm(hwnd, ci),
+            StartRoute::Automatic => self.arm_midi(hwnd, ci),
+            StartRoute::Manual => self.arm_manual(hwnd, ci),
         }
     }
 
@@ -944,6 +1001,7 @@ impl Panel {
         live_controls.attach(job.ui_handle());
         self.live_status = Some(job.snapshot());
         self.midi_status = None;
+        self.manual_status = None;
         self.scan_display = None;
         self.live_controls = Some(live_controls);
         self.live_job = Some(job);
@@ -994,11 +1052,65 @@ impl Panel {
         })?;
         live_controls.attach_midi(job.ui_handle());
         self.live_status = None;
+        self.manual_status = None;
         self.midi_status = Some(job.snapshot());
         self.live_controls = Some(live_controls);
         self.midi_job = Some(job);
         self.notice(
             "Готовим только MIDI, без микрофона и аудиоустройств.",
+            false,
+        );
+        Ok(())
+    }
+
+    fn arm_manual(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if ci || self.busy() || self.uncertain_cleanup {
+            return Err("Ручной игровой старт недоступен в тестовом или активном сеансе.".into());
+        }
+        self.require_recovered()?;
+        self.manual_readiness()?;
+        let target = self
+            .target
+            .clone()
+            .ok_or("Сначала выберите игровое окно.")?;
+        let prompt = format!(
+            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nСядьте за пианино самостоятельно, затем нажмите {}. Играйте ноты своими клавишами: подсказка ждёт полного аккорда. Pianino не отправляет нажатия, не включает микрофон, MP3 или посадку. При потере фокуса сеанс остановится. Разрешить только этот сеанс?",
+            target.label(),
+            self.midi_commands.start_hint(),
+        );
+        // SAFETY: explicit observer-only consent, default No. No target
+        // activation, keyboard read or playback starts in this dialog.
+        let approved = unsafe {
+            MessageBoxW(
+                hwnd,
+                wide(&prompt).as_ptr(),
+                wide("Игра · Вручную без MP3").as_ptr(),
+                0x124,
+            )
+        } == 6;
+        if !approved {
+            return Ok(());
+        }
+        let mut live_controls = controls::Strip::new(&target, self.mapping, Mode::Chords)?;
+        let job = manual::Job::start(manual::Request {
+            diagnostic_root: self.diagnostic_root.clone(),
+            review: Arc::clone(&self.review),
+            mapping: self.mapping,
+            target,
+            commands: self.midi_commands,
+            authorized: approved,
+        })?;
+        live_controls.attach_manual(job.ui_handle());
+        self.live_status = None;
+        self.midi_status = None;
+        self.manual_status = Some(job.snapshot());
+        // A manual observer does not write a vocal-performance receipt.
+        // Keep the previous file intact, but never offer it as this run.
+        self.saved_receipt = false;
+        self.live_controls = Some(live_controls);
+        self.manual_job = Some(job);
+        self.notice(
+            "Готовим ручную подсказку · без автоматических нот, MP3 и микрофона.",
             false,
         );
         Ok(())
@@ -1100,6 +1212,71 @@ impl Panel {
     }
 
     pub(super) fn poll(&mut self) -> bool {
+        if let Some(job) = &self.manual_job {
+            let finished = job.finished();
+            let snapshot = job.snapshot();
+            if let Some(controls) = &mut self.live_controls
+                && let Err(error) = controls.sync_manual(&snapshot)
+            {
+                job.fail(error);
+                self.status = error.into();
+                self.error = true;
+            }
+            let changed = self.manual_status.as_ref() != Some(&snapshot);
+            self.manual_status = Some(snapshot.clone());
+            if finished {
+                self.live_controls = None;
+                let (state, result) = self
+                    .manual_job
+                    .take()
+                    .expect("finished manual")
+                    .finish_with_snapshot();
+                self.recovery_state = recovery::status(&self.diagnostic_root);
+                self.manual_status = Some(state.clone());
+                if !state.cleanup_confirmed {
+                    self.uncertain_cleanup = true;
+                    self.notice(
+                        "Завершение ручного сеанса не подтверждено. Перезапустите приложение.",
+                        true,
+                    );
+                } else {
+                    match result {
+                        Ok(()) => self.notice(
+                            if state.completed {
+                                "Ручная партия завершена. Наблюдение остановлено."
+                            } else {
+                                "Ручная игра остановлена."
+                            },
+                            false,
+                        ),
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+                return true;
+            }
+            if changed {
+                let text = match snapshot.phase {
+                    manual::Phase::Preparing => "Готовим подсказку ручной партии.",
+                    manual::Phase::AwaitingStart => {
+                        "Сядьте самостоятельно. Старт — на панели или назначенной клавишей."
+                    }
+                    manual::Phase::Playing => {
+                        "Играйте сами: подсказка в игре ждёт все ноты аккорда."
+                    }
+                    manual::Phase::Paused => {
+                        "Ручная игра на паузе. Сыгранная часть аккорда сохранена."
+                    }
+                    manual::Phase::Seeking => "Выбираем аккорд на паузе.",
+                    manual::Phase::Cleaning => "Завершаем наблюдение ручной игры.",
+                    manual::Phase::Closed => "Ручной сеанс завершён.",
+                };
+                self.notice(
+                    snapshot.error.as_deref().unwrap_or(text),
+                    snapshot.error.is_some(),
+                );
+            }
+            return changed;
+        }
         if let Some(job) = &self.midi_job {
             let finished = job.finished();
             let snapshot = job.snapshot();
@@ -1661,7 +1838,7 @@ impl Panel {
     }
 
     fn export_report(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
-        if self.busy() || !self.saved_receipt {
+        if !self.controls().enabled(EXPORT_REPORT) {
             return Err("Завершите сеанс и дождитесь сохранения отчёта P09.".into());
         }
         let summary = receipt::load_summary(&self.diagnostic_root)?;
@@ -1687,12 +1864,13 @@ impl Panel {
             SHOW_LIVE => {
                 self.page = Page::Live;
                 self.focus = TARGET;
-                self.saved_receipt = receipt::load_summary(&self.diagnostic_root).is_ok();
+                self.saved_receipt = self.manual_status.is_none()
+                    && receipt::load_summary(&self.diagnostic_root).is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
                     self.recovery_state
                         .message()
-                        .unwrap_or("Выберите окно игры, затем «С вокалом» или «Только MIDI»."),
+                        .unwrap_or("Выберите окно игры и явный запуск: с вокалом, автоматический MIDI или вручную без MP3."),
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
@@ -2067,8 +2245,11 @@ impl Panel {
                     Ok(())
                 }
                 TARGET => self.select_target(ci),
-                ARM => self.recover_or_arm(hwnd, ci, false),
-                ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
+                ARM | ARM_MIDI | ARM_MANUAL => self.recover_or_arm(
+                    hwnd,
+                    ci,
+                    StartRoute::from_command(command).expect("explicit launch command"),
+                ),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
                 _ => Ok(()),
             };
@@ -2232,6 +2413,7 @@ mod control_tests {
         assert!(!c.enabled(EXPORT_REPORT));
         assert!(!c.enabled(ARM));
         assert!(!c.enabled(ARM_MIDI));
+        assert!(!c.enabled(ARM_MANUAL));
         assert!(c.enabled(LIVE_STOP));
         c.mode = ControlMode::Locked;
         assert!(c.enabled(EXPORT_REPORT));
@@ -2242,6 +2424,9 @@ mod control_tests {
         c.mode = ControlMode::Idle;
         assert!(c.enabled(EXPORT_REPORT));
         assert!(c.enabled(ARM_MIDI));
+        assert!(c.enabled(ARM_MANUAL));
+        assert_eq!(c.next(ARM_MIDI, false), Some(ARM_MANUAL));
+        assert_eq!(c.next(ARM_MANUAL, true), Some(ARM_MIDI));
         c.page = Page::Calibration;
         c.mode = ControlMode::CableTest;
         assert!(c.enabled(CABLE_TEST));
@@ -2287,12 +2472,15 @@ mod control_tests {
         controls.page = Page::Live;
         assert!(!controls.enabled(ARM));
         assert!(controls.enabled(ARM_MIDI));
+        assert!(controls.enabled(ARM_MANUAL));
         controls.recovery_attention = true;
         assert!(controls.enabled(ARM)); // recovery only, no vocal admission
         assert!(controls.enabled(ARM_MIDI));
+        assert!(controls.enabled(ARM_MANUAL));
         controls.mode = ControlMode::Locked;
         assert!(!controls.enabled(ARM));
         assert!(!controls.enabled(ARM_MIDI));
+        assert!(!controls.enabled(ARM_MANUAL));
     }
 
     #[test]

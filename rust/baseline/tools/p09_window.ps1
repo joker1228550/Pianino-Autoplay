@@ -192,10 +192,34 @@ function Test-P09Window {
     Wait-P09Metric 'P09 CI explicitly rejects live start' 142 1
     Wait-P09Metric 'P09 no live worker in CI' 141 0
     Save-PianinoFrame p09-live-blocked Ready 880 520
+    $window.Tap(27)
+    Wait-P09Metric 'P09 manual preparation back' 129 0
+    $window.ClickSync(750,32)
+    Wait-P09Metric 'P09 manual preparation live' 129 2
+    Wait-P09Metric 'P09 manual preparation fresh focus' 147 2359
+    Wait-P09Metric 'P09 manual preparation clears old error' 142 0
+    $window.ClickSync(675,484)
+    Wait-P09Metric 'P09 manual button receives focus' 147 2388
+    Wait-P09Metric 'P09 CI explicitly rejects manual start' 142 1
+    Wait-P09Metric 'P09 manual button opens no live worker in CI' 141 0
+    Wait-P09Metric 'P09 manual button opens no audio worker in CI' 140 0
+    Save-PianinoFrame p09-manual-blocked Ready 880 520
     Set-PianinoClientSize 864 515
     Wait-P09Metric 'P09 compact live page' 129 2
     Wait-P09Metric 'P09 compact live still blocked' 141 0
     Save-PianinoFrame p09-live-compact Ready 864 515
+    $window.Tap(27)
+    Wait-P09Metric 'P09 compact manual preparation back' 129 0
+    $window.ClickSync(750,32)
+    Wait-P09Metric 'P09 compact manual preparation live' 129 2
+    Wait-P09Metric 'P09 compact manual preparation fresh focus' 147 2359
+    Wait-P09Metric 'P09 compact manual preparation clears old error' 142 0
+    $window.ClickSync(659,479)
+    Wait-P09Metric 'P09 compact manual button receives focus' 147 2388
+    Wait-P09Metric 'P09 compact manual start stays blocked in CI' 142 1
+    Wait-P09Metric 'P09 compact manual opens no live worker in CI' 141 0
+    Wait-P09Metric 'P09 compact manual opens no audio worker in CI' 140 0
+    Save-PianinoFrame p09-manual-compact Ready 864 515
     Set-PianinoClientSize 880 520
     $window.Tap(27)
     Wait-P09Metric 'P09 live back' 129 0

@@ -176,6 +176,16 @@ impl ManualPlan {
         self.guide.progress()
     }
 
+    pub(super) fn counts(&self) -> (usize, usize, usize) {
+        self.guide.counts()
+    }
+
+    /// A manual-only pause drops observation holds, never physical keys.
+    /// Already accepted notes in the partial chord remain accepted.
+    pub(super) fn release(&mut self) {
+        self.guide.release();
+    }
+
     pub fn chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
         self.guide.chord()
     }
