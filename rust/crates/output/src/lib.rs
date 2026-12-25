@@ -542,6 +542,21 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.start_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
     }
 
+    /// A cancellable start can be superseded during source rendering.
+    /// The caller reconstructs a stopped source before a subsequent start.
+    pub fn play_cancellable_while(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, String> {
+        self.start_when(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            ready,
+        )
+    }
+
     fn start_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
         self.start_when(allowed, || true)
     }

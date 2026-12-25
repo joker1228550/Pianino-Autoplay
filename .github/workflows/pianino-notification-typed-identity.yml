@@ -1,7 +1,7 @@
 name: Pianino T21 typed notification identity and progress isolation
 on:
   push:
-    branches: ['verification/notification-typed-identity-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight']
+    branches: ['verification/notification-typed-identity-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint']
   workflow_dispatch:
 permissions:
   contents: read

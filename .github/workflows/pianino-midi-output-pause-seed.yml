@@ -1,7 +1,7 @@
 name: Pianino external MIDI pause authority and dense release exactness
 on:
   push:
-    branches: ['verification/midi-output-pause-seed-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight']
+    branches: ['verification/midi-output-pause-seed-*', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-preflight', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-vocal-checkpoint']
   workflow_dispatch:
 permissions:
   contents: read
