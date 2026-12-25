@@ -2720,6 +2720,13 @@
       "run": 51700413070,
       "status": "Native test passed; workflow grep failed; local CRC/SHA and all 21 paired results verified.",
       "claim": "Median component draw time 0.300→0.733 / 0.539→1.529 / 0.829→2.461 ms. GUI counts unchanged in bounded test; not T34 strict."
+    },
+    {
+      "area": "Neon raster retained independent readback",
+      "commit": "b0b40b06524c7cbbb4b53625123fa091d2225502",
+      "run": 51701183582,
+      "status": "1/1 success; artifact 17815026638",
+      "claim": "21 original paired samples and 3 GUI count checks from exact archive; no rebuild, original failed workflow retained, no whole-app or T34 claim."
     }
   ],
   "active_runs": [
@@ -5175,6 +5182,17 @@
         {
           "id": 51701183582,
           "name": "Retained native Neon raster measurement readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "8e11d0a77acdaee57921b0e2850c815cb2526ef5",
+      "runs": [
+        {
+          "id": 51701733731,
+          "name": "Pianino Neon focus and glow regression",
           "status": "in_progress",
           "conclusion": null
         }
@@ -9062,6 +9080,24 @@
         {
           "id": 51701183582,
           "name": "Retained native Neon raster measurement readback",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Independent retained exact benchmark readback PASS. Original failed log parser preserved."
+    },
+    {
+      "commit": "8e11d0a77acdaee57921b0e2850c815cb2526ef5",
+      "branch": "verification/neon-focus-glow-20261225",
+      "scope": "Focused fix for actual bright CTA focus halo and blended LED/beam",
+      "runs": [
+        {
+          "id": 51701733731,
+          "name": "Pianino Neon focus and glow regression",
           "status": "in_progress",
           "conclusion": null
         }
@@ -9070,7 +9106,7 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Readback started; local evidence independently verified."
+      "status": "Source implemented; native visual regression and raster checks running."
     }
   ],
   "blockers": [
@@ -9128,7 +9164,8 @@
     "All three focused source blocks pass. Combined 8417eb36 staged exact three-parent tree b94fd82c with five native routes, without promotion. Read full Rust, owned UIA, migration, M0, native 5 routes and exact new archive; fix actual failures. Keep T18/T34, physical and owner gates open; no identical soak or strict reruns.",
     "Read combined c835d2cd exact five workflows and archive/native evidence; fix actual failures, no stable promotion. Read failed-only retry of 2628 and aggregate, no threshold fitting or research promotion. T34 50/1000 strict handle gates still fail; pursue causal evidence, not identical rerun.",
     "Read exact 57b5b060 integrated branch Rust, owned UIA, native routes, M0 and diagnostics; inspect any actual visual regressions and package only after exact gates. Keep c835 internal closure attached only to c835. T34 client lifecycle result points to binding rather than mere client creation, not root cause; no identical rerun. T18 frozen FIFO v2 five new windows unchanged; no default promotion. Product registry and physical/owner acceptance unchanged.",
-    "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open."
+    "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open.",
+    "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -13954,14 +13991,60 @@
         "t34_accepted": false,
         "readback_commit": "b0b40b06524c7cbbb4b53625123fa091d2225502",
         "readback_run": 51701183582,
-        "readback_status": "in_progress"
+        "readback_status": "completed",
+        "readback_conclusion": "success",
+        "readback_artifact": 17815026638,
+        "readback_artifact_sha256": "9e33fb591a5b717f7fbd611997fe4255f435339a3b79898b25a3943c3e534918"
       },
       "remaining": [
         "Full exact Rust Windows + independent release profile and M0 including 104 named frames + actual Portable readback; do not use c835 archive as final proof.",
         "Native system scrollbars/comboboxes keep OS semantics and appearance; external WebView/model-manager separate; physical DPI and owner visual acceptance not established.",
         "New raster component costs more CPU time than old hard-edge GDI; optimize only with retained geometry and measured quality; no strict T34 acceptance.",
         "T18 annotated quality, T34 strict 50/1000, physical T24/T43, private corpus, signer, historical conditions unchanged."
-      ]
+      ],
+      "focus_glow": {
+        "commit": "8e11d0a77acdaee57921b0e2850c815cb2526ef5",
+        "tree": "e848cb9915c78d6973d40271c7b2177ccd32384a",
+        "parent": "f838b6e02f7f37e998c27cfd423e9a1df6e2a40a",
+        "branch": "verification/neon-focus-glow-20261225",
+        "run": 51701733731,
+        "source_issue": "Actual f838 audio-profiles stable_picker.png at x700: y485..490 dark opaque halo on selected bright CTA; old beam uses SURFACE-colored opaque rectangle.",
+        "actual_before_rgb": {
+          "485": [
+            17,
+            19,
+            38
+          ],
+          "486": [
+            17,
+            19,
+            39
+          ],
+          "487": [
+            8,
+            9,
+            20
+          ],
+          "488": [
+            8,
+            9,
+            20
+          ],
+          "489": [
+            19,
+            21,
+            41
+          ],
+          "490": [
+            19,
+            21,
+            42
+          ]
+        },
+        "change": "Alpha-composite fading halo into destination. Dark CTA focus retains only narrow 2px core, not opaque halo. LED uses bounded fading halo instead of opaque concentric surface rings. System/HC fallback retained.",
+        "test": "Exact fresh binary audio-profile native route and 880x520 actual screenshot pixel guard at x700, rows 485/486/489/490 bright; 487/488 dark narrow focus core.",
+        "source_only_until_ci": true
+      }
     }
   },
   "t34_b9_retained": {
