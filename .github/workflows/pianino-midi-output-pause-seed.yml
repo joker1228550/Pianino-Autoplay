@@ -41,7 +41,7 @@ jobs:
           grep -F 'indexed_note_release_matches_full_sweep_with_pedals_and_channel_modes ... ok' "$RUNNER_TEMP/midi-plan.log"
           cargo test --release --frozen -p pianino-output --lib measure_dense_release_pairs -- --ignored --nocapture --test-threads=1 | tee "$RUNNER_TEMP/midi-pairs.log"
           test "$(grep -cE 'PN_MIDI_RELEASE_PAIR .*exact=true' "$RUNNER_TEMP/midi-pairs.log")" = 5
-          cargo test --release --frozen -p pianino-neon --lib runtime::midi:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-owner.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon runtime::midi:: -- --test-threads=1 | tee "$RUNNER_TEMP/midi-owner.log"
           grep -F 'partial_same_tick_pause_does_not_repeat_a_finished_zero_note ... ok' "$RUNNER_TEMP/midi-owner.log"
           cargo clippy --frozen -p pianino-output -p pianino-neon --all-targets -- -D warnings
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
