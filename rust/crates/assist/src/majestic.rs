@@ -379,7 +379,8 @@ fn render(
     } else {
         None
     };
-    let (mut repeats, reasons) = if let Some(base) = baseline.as_ref().filter(|_| report.playable()) {
+    let (mut repeats, reasons) = if let Some(base) = baseline.as_ref().filter(|_| report.playable())
+    {
         let (plan, reasons) = measured::evaluate(source, base, layout)?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;

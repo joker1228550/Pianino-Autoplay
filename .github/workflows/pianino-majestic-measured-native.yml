@@ -1,0 +1,80 @@
+name: Pianino measured Majestic default and native MIDI export
+on:
+  push:
+    branches: ['verification/majestic-measured-native-*','verification/current-retirement-transfer-combined-*-measured-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-owner-workflow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [measured]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owner-workflow'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+      - name: Build exact native Studio and companion
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Run first-use route by actual accessible actions and inspect native frames
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owner-workflow'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          python -B rust/baseline/tools/majestic_measured_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/owner-nav" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Actual first-use route failed' }
+      - name: Retain actual screenshots and invocation receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-measured-majestic-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/owner-workflow/proof/owner-nav/**
+            ${{ runner.temp }}/owner-workflow/proof/inputs.json
+
+  independent:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-measured-majestic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently check native MIDI bytes and actual frames
+        run: |
+          python -B rust/baseline/tools/majestic_measured_receipt.py proof/owner-nav "$GITHUB_SHA" --exe-sha256 "$(python -c 'import json; print(json.load(open("proof/inputs.json"))["exe_sha256"])')"

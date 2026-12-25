@@ -206,9 +206,15 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
             .map_or(-1, |v| v.report.after.hold_ms as isize),
         359 => r.map_or(-1, |v| isize::from(v.report.after.choice.automatic())),
         360 => r.map_or(-1, |v| isize::from(v.report.acoustic.is_some())),
-        361 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.uncovered_notes as isize),
-        362 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.short_notes as isize),
-        363 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.max_uncovered_us as isize),
+        361 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.uncovered_notes as isize),
+        362 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.short_notes as isize),
+        363 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.max_uncovered_us as isize),
         _ => -1,
     }
 }
@@ -416,7 +422,10 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
-    p.measured = p.active.as_ref().is_none_or(|r| r.report.acoustic.is_some());
+    p.measured = p
+        .active
+        .as_ref()
+        .is_none_or(|r| r.report.acoustic.is_some());
     p.tails = p
         .active
         .as_ref()
@@ -676,10 +685,9 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     if k == 9 && p.confirm == 0 && p.draft.is_some() {
-        let show = p
-            .draft
-            .as_ref()
-            .is_some_and(|r| r.report.acoustic.is_none() && r.report.clock != majestic::Clock::Beats);
+        let show = p.draft.as_ref().is_some_and(|r| {
+            r.report.acoustic.is_none() && r.report.clock != majestic::Clock::Beats
+        });
         let next = if p.steps_focus {
             2
         } else if p.inspect_focus && show {

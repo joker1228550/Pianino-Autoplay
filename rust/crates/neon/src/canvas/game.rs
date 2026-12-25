@@ -183,7 +183,9 @@ impl Layout {
                         }
                         0x54 if p.slower => ("tempo", "Сохранить темп"),
                         0x54 => ("tempo", "Разрешить замедление"),
-                        SUSTAIN if p.measured => ("sustain", "Звучание 2 секунды · замер владельца"),
+                        SUSTAIN if p.measured => {
+                            ("sustain", "Звучание 2 секунды · замер владельца")
+                        }
                         SUSTAIN => ("sustain", "Совместимость 3.17.9"),
                         TAILS => ("tails", "Повторы в паузах"),
                         p09::ENTRY => ("acapella", "Настроить игру и акапеллу"),
@@ -212,12 +214,10 @@ impl Layout {
     pub(crate) fn accessible_game_status(&self, app: &App) -> crate::accessibility::Bounds {
         let center = if app.game.inspecting {
             self.h - 101
-        } else if app
-            .game
-            .draft
-            .as_ref()
-            .is_some_and(|r| r.report.acoustic.is_some() || repeat_note(&app.book.project, r.report.restored).is_some())
-        {
+        } else if app.game.draft.as_ref().is_some_and(|r| {
+            r.report.acoustic.is_some()
+                || repeat_note(&app.book.project, r.report.restored).is_some()
+        }) {
             self.h - 95
         } else {
             self.h - 103
@@ -265,7 +265,13 @@ impl Layout {
         v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
         if let Some(r) = &p.draft {
             let legacy_tails = r.report.acoustic.is_none() && r.report.clock != Clock::Beats;
-            v.push(Button(SUSTAIN, w - 746, 80, if legacy_tails { 92 } else { 228 }, 38));
+            v.push(Button(
+                SUSTAIN,
+                w - 746,
+                80,
+                if legacy_tails { 92 } else { 228 },
+                38,
+            ));
             if legacy_tails {
                 v.push(Button(TAILS, w - 644, 80, 126, 38));
             }
@@ -687,7 +693,11 @@ impl Canvas<'_> {
                     &acoustic.label(),
                     13,
                     600,
-                    if acoustic.uncovered_notes == 0 { CYAN } else { GOLD },
+                    if acoustic.uncovered_notes == 0 {
+                        CYAN
+                    } else {
+                        GOLD
+                    },
                     0,
                 );
                 status_y = h - 95;
@@ -762,7 +772,10 @@ impl Canvas<'_> {
                 status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
             } else if r.acoustic.is_some() {
                 status = note.map_or_else(
-                    || "Повторы по 2 с в реальном времени. Неполные остатки не продлеваются.".into(),
+                    || {
+                        "Повторы по 2 с в реальном времени. Неполные остатки не продлеваются."
+                            .into()
+                    },
                     |(text, _)| text,
                 );
             } else if r.clock == Clock::Tails {
