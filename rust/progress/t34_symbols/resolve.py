@@ -23,7 +23,8 @@ import uuid
 
 from symbol_receipt import (MAX_CACHE_BYTES, MAX_CACHE_FILES, MAX_OUTPUT_BYTES, MAX_PDB_BYTES,
                             MAX_SECONDS, SERVER, Unavailable, accept_module, accept_symbol,
-                            canonical, digest, need, read, record, requests, unavailable, write)
+                            canonical, digest, image_basename, need, read, record, rejection_observation,
+                            requests, unavailable, write)
 
 U16, U32, U64, BOOL = C.c_uint16, C.c_uint32, C.c_uint64, C.c_int32
 OPTIONS = 0x400 | 0x200 | 0x80000 | 0x1000 | 0x20000 | 0x40000
@@ -64,6 +65,24 @@ def guid(value):
 
 def wide(value):
     return bytes(value).decode("utf-16-le", "strict").split("\0", 1)[0]
+
+
+def image_names(info):
+    result = {}
+    for name, field in (("module", "ModuleName"), ("image", "ImageName"),
+                        ("loaded_image", "LoadedImageName"), ("loaded_pdb", "LoadedPdbName")):
+        try:
+            result[name] = image_basename(wide(getattr(info, field)))
+        except UnicodeError:
+            result[name] = None
+    return result
+
+
+def module_failure(request, error):
+    result = unavailable(error.reason, error.error, id=request["id"])
+    if hasattr(error, "observation"):
+        result["observation"] = error.observation
+    return result
 
 
 def layouts():
@@ -229,7 +248,13 @@ class Native:
             value = dict(base=info.BaseOfImage, size=info.ImageSize, guid=guid(info.PdbSig70), age=info.PdbAge,
                          sym_type=info.SymType, pdb_unmatched=bool(info.PdbUnmatched),
                          dbg_unmatched=bool(info.DbgUnmatched), pdb_sha256=actual["sha256"])
-            accept_module(request, file, value)
+            try:
+                accept_module(request, file, value)
+            except Unavailable as error:
+                if error.reason == "unmatched-symbols":
+                    error.observation = rejection_observation(request, file, value, image_names(info),
+                        dict(pdb_unmatched=info.PdbUnmatched, dbg_unmatched=info.DbgUnmatched))
+                raise
             return value
         except BaseException:
             self.unload(request)
@@ -287,7 +312,7 @@ def child(wanted, cache, output):
             except Unavailable as error:
                 if error.reason == "cleanup-unavailable":
                     raise
-                modules.append(unavailable(error.reason, error.error, id=request["id"]))
+                modules.append(module_failure(request, error))
             except OSError as error:
                 modules.append(unavailable("file-unavailable", getattr(error, "winerror", 0) or 0,
                                            id=request["id"]))
@@ -301,7 +326,7 @@ def child(wanted, cache, output):
     finally:
         if native is not None:
             native.close()
-    write(output, dict(schema="pianino.t34-symbol-child.v1", requests_sha256=digest(canonical(wanted)),
+    write(output, dict(schema="pianino.t34-symbol-child.v2", requests_sha256=digest(canonical(wanted)),
                        engine=engine, modules=modules))
 
 
@@ -363,7 +388,7 @@ def run(request_path, output):
         if monitor["reason"] is None:
             try:
                 value = read(child_path)
-                need(value["schema"] == "pianino.t34-symbol-child.v1"
+                need(value["schema"] == "pianino.t34-symbol-child.v2"
                      and value["requests_sha256"] == digest(canonical(wanted)), "Child request binding differs")
                 modules, engine = value["modules"], value["engine"]
             except (OSError, ValueError, KeyError):
@@ -372,7 +397,7 @@ def run(request_path, output):
             modules = [unavailable(monitor["reason"], id=r["id"]) for r in rows]
             engine = unavailable(monitor["reason"])
     need(not temp.exists() and before == record(request_path), "Cache cleanup or request identity failed")
-    result = dict(schema="pianino.t34-symbol-lookup.v1", requests_sha256=digest(canonical(wanted)),
+    result = dict(schema="pianino.t34-symbol-lookup.v2", requests_sha256=digest(canonical(wanted)),
                   server=SERVER, invade_process=False, load_anything=False, app_executed=False,
                   cache_deleted=True, limits=dict(seconds=MAX_SECONDS, cache_bytes=MAX_CACHE_BYTES,
                       cache_files=MAX_CACHE_FILES, pdb_bytes=MAX_PDB_BYTES),

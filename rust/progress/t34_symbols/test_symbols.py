@@ -44,7 +44,7 @@ def wanted():
 
 def lookup():
     req = request()
-    return dict(schema="pianino.t34-symbol-lookup.v1", requests_sha256=r.digest(r.canonical(wanted())),
+    return dict(schema="pianino.t34-symbol-lookup.v2", requests_sha256=r.digest(r.canonical(wanted())),
                 server=r.SERVER, invade_process=False, load_anything=False, app_executed=False, cache_deleted=True,
                 limits=dict(seconds=r.MAX_SECONDS, cache_bytes=r.MAX_CACHE_BYTES,
                             cache_files=r.MAX_CACHE_FILES, pdb_bytes=r.MAX_PDB_BYTES),
@@ -54,6 +54,27 @@ def lookup():
                 monitor=dict(reason=None, exit_code=0, elapsed_ms=10, cache_peak_observed=dict(bytes=64, files=1)),
                 modules=[dict(id=req["id"], status="matching-PDB", file=file_index(), module=loaded(),
                     symbols=[r.accept_symbol(req, req["pcs"][0], symbol())])])
+
+
+def observed_rejection(pdb=True, dbg=False, **changes):
+    module = dict(loaded(), pdb_unmatched=pdb, dbg_unmatched=dbg, **changes)
+    return r.rejection_observation(request(), file_index(), module,
+        dict(module="demo", image="demo.pdb", loaded_image="", loaded_pdb="demo.pdb"),
+        dict(pdb_unmatched=int(pdb), dbg_unmatched=int(dbg)))
+
+
+def rejected_lookup(observation):
+    value = lookup()
+    value["modules"] = [dict(r.unavailable("unmatched-symbols", id=request()["id"]), observation=observation)]
+    return value
+
+
+def set_wide(info, field, value):
+    buffer = getattr(info, field)
+    raw = value.encode("utf-16-le") + b"\0\0"
+    if len(raw) > C.sizeof(buffer):
+        raise ValueError("Fixture string exceeds ABI field")
+    C.memmove(C.addressof(buffer), raw, len(raw))
 
 
 class Contracts(unittest.TestCase):
@@ -363,6 +384,105 @@ class Contracts(unittest.TestCase):
             for value in ([], [dict(request(), pcs=[])], [dict(request(), id="0" * 64)]):
                 with self.assertRaises(ValueError):
                     r.requests(value)
+
+    def test_unmatched_observation_keeps_each_flag_without_acceptance(self):
+        for pdb, dbg, expected in ((True, False, "PdbUnmatched"), (False, True, "DbgUnmatched"),
+                                   (True, True, "PdbUnmatched+DbgUnmatched")):
+            observation = observed_rejection(pdb, dbg)
+            result = r.validate_lookup(wanted(), rejected_lookup(observation))
+            self.assertEqual(result["unmatched_subtypes"], {expected: 1})
+            self.assertEqual((result["matching_pdb_symbols"], result["unavailable_pcs"], result["rejected_module_observations"]),
+                             (0, 1, 1))
+            self.assertEqual(observation["unmatched_subtype"], expected)
+            self.assertFalse(observation["accepted"])
+            self.assertFalse(observation["symbol_lookup_performed"])
+            with self.assertRaisesRegex(r.Unavailable, "unmatched-symbols"):
+                r.accept_module(request(), file_index(), observation["loaded_module"])
+
+    def test_rejected_loaded_identity_differences_are_observed_not_promoted(self):
+        observation = observed_rejection(guid="00000000-0000-0000-0000-000000000000", age=0,
+                                          base=0, size=0, pdb_sha256="b" * 64)
+        self.assertTrue(all(value is False for value in observation["loaded_comparisons"].values()))
+        result = r.validate_lookup(wanted(), rejected_lookup(observation))
+        self.assertEqual(result["lookup_status"], "unavailable")
+        self.assertEqual(result["matching_pdb_modules"], 0)
+        self.assertFalse(result["ownership_proven"])
+
+    def test_unmatched_observation_missing_extra_or_claim_drift_refused(self):
+        value = lookup(); value["modules"] = [r.unavailable("unmatched-symbols", id=request()["id"])]
+        with self.assertRaises(ValueError):
+            r.validate_lookup(wanted(), value)
+        for mutation in (lambda v: v.update(accepted=True), lambda v: v.update(symbol_lookup_performed=True),
+                         lambda v: v.update(unmatched_subtype="DbgUnmatched"),
+                         lambda v: v["loaded_comparisons"].update(guid=False),
+                         lambda v: v["image_names"].update(loaded_image=r"C:\private\demo.dll"),
+                         lambda v: v.update(symbols=[]), lambda v: v.pop("raw_bool_flags")):
+            observation = observed_rejection(); mutation(observation)
+            with self.subTest(observation=observation), self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), rejected_lookup(observation))
+
+    def test_rejection_raw_bool_and_numeric_types_are_strict(self):
+        original = observed_rejection()
+        for change in (("raw_bool_flags", "pdb_unmatched", True), ("raw_bool_flags", "pdb_unmatched", 0),
+                       ("loaded_module", "age", 1.0), ("loaded_module", "base", True),
+                       ("loaded_module", "sym_type", 4), ("file_index", "age", 2),
+                       ("file_index", "bytes", 64.0)):
+            observation = copy.deepcopy(original); observation[change[0]][change[1]] = change[2]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), rejected_lookup(observation))
+
+    def test_rejected_derived_fields_preserve_json_boolean_types(self):
+        for key in ("accepted", "symbol_lookup_performed", "ownership_proven"):
+            observation = observed_rejection(); observation[key] = 0
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                r.validate_lookup(wanted(), rejected_lookup(observation))
+        for key in ("guid", "age", "base", "size", "pdb_sha256"):
+            for number in (1, 1.0):
+                observation = observed_rejection(); observation["loaded_comparisons"][key] = number
+                with self.subTest(key=key, number=number), self.assertRaises(ValueError):
+                    r.validate_lookup(wanted(), rejected_lookup(observation))
+
+    def test_module_info_image_fields_are_basename_only(self):
+        info = resolve.ModuleInfo()
+        set_wide(info, "ModuleName", "demo")
+        set_wide(info, "ImageName", r"C:\cache\GUID1\demo.pdb")
+        set_wide(info, "LoadedPdbName", r"C:\private-folder\demo.pdb")
+        self.assertEqual(resolve.image_names(info), dict(module="demo", image="demo.pdb", loaded_image="", loaded_pdb="demo.pdb"))
+        set_wide(info, "LoadedImageName", "bad\nname.dll")
+        self.assertIsNone(resolve.image_names(info)["loaded_image"])
+
+    def test_actual_ctypes_unmatched_observation_saved_before_unload(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder); path = cache / "demo.pdb"; path.write_bytes(resolve.MSF7 + bytes(32))
+            req = request()
+            class Api:
+                def SymLoadModuleExW(self, *args): return req["base"]
+                def SymGetModuleInfoW64(self, handle, base, info):
+                    value = info._obj
+                    value.BaseOfImage, value.ImageSize, value.SymType = req["base"], req["size"], 3
+                    value.PdbSig70 = resolve.GUID.from_buffer_copy(uuid.UUID(req["pdb"]["guid"]).bytes_le)
+                    value.PdbAge, value.PdbUnmatched, value.DbgUnmatched = 1, 1, 0
+                    set_wide(value, "ModuleName", "demo")
+                    set_wide(value, "ImageName", str(path))
+                    set_wide(value, "LoadedPdbName", str(path))
+                    return 1
+                def SymUnloadModule64(self, handle, base):
+                    self.unloaded = base
+                    return 1
+            native = resolve.Native.__new__(resolve.Native)
+            native.handle, native.dll, native.cache = None, Api(), cache
+            file = dict(file_index(), **r.record(path))
+            with self.assertRaisesRegex(r.Unavailable, "unmatched-symbols") as caught:
+                native.load(path, req, file)
+            self.assertEqual(native.dll.unloaded, req["base"])
+            failure = resolve.module_failure(req, caught.exception)
+            observed = failure["observation"]
+            self.assertEqual(observed["file_index"], file)
+            self.assertEqual(observed["raw_bool_flags"], dict(pdb_unmatched=1, dbg_unmatched=0))
+            self.assertEqual(observed["image_names"]["loaded_pdb"], "demo.pdb")
+            self.assertTrue(all(observed["loaded_comparisons"].values()))
+            value = lookup(); value["modules"] = [failure]
+            self.assertEqual(r.validate_lookup(wanted(), value)["matching_pdb_symbols"], 0)
 
 
 class SourceBinding(unittest.TestCase):

@@ -133,6 +133,50 @@ def unavailable(reason, error=0, **fields):
     return dict(status="unavailable", reason=value.reason, win32_error=value.error, **fields)
 
 
+def image_basename(value):
+    """Retain only a bounded image basename, including an observed empty name."""
+    if not value:
+        return ""
+    name = PureWindowsPath(value).name
+    if (not 0 < len(name) <= 255 or name in (".", "..") or not name.isprintable()
+            or any(char in name for char in "\\/:")):
+        return None
+    return name
+
+
+def rejection_observation(request, file, module, image_names, raw_flags):
+    """Validate rejected observations without accepting any module or PC."""
+    need(type(file) is dict and set(file) == {"guid", "age", "sha256", "bytes", "format"}
+         and identity(dict(guid=file["guid"], age=file["age"], pdb_name=request["pdb"]["pdb_name"]))
+         and file["guid"] == request["pdb"]["guid"] and file["age"] == request["pdb"]["age"]
+         and file["format"] == "MSF7" and integer(file["bytes"], 32, MAX_PDB_BYTES)
+         and type(file["sha256"]) is str and SHA.fullmatch(file["sha256"]), "Rejected file-index observation differs")
+    need(type(module) is dict and set(module) == {"base", "size", "guid", "age", "sym_type",
+         "pdb_unmatched", "dbg_unmatched", "pdb_sha256"}
+         and integer(module["base"], 0, (1 << 64) - 1) and integer(module["size"], 0, 0xffffffff)
+         and integer(module["age"], 0, 0xffffffff) and type(module["sym_type"]) is int and module["sym_type"] == 3
+         and type(module["guid"]) is str
+         and re.fullmatch(r"[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}", module["guid"]) is not None
+         and type(module["pdb_unmatched"]) is bool and type(module["dbg_unmatched"]) is bool
+         and type(module["pdb_sha256"]) is str and SHA.fullmatch(module["pdb_sha256"]),
+         "Rejected loaded-module observation differs")
+    need(type(raw_flags) is dict and set(raw_flags) == {"pdb_unmatched", "dbg_unmatched"}
+         and all(integer(raw_flags[key], -(1 << 31), (1 << 31) - 1)
+                 and bool(raw_flags[key]) == module[key] for key in raw_flags), "Rejected raw BOOL observation differs")
+    need(module["pdb_unmatched"] or module["dbg_unmatched"], "Unmatched rejection lacks an observed unmatched flag")
+    need(type(image_names) is dict and set(image_names) == {"module", "image", "loaded_image", "loaded_pdb"}
+         and all(name is None or (type(name) is str and image_basename(name) == name) for name in image_names.values()),
+         "Rejected image fields must be basename-only")
+    subtype = "+".join(name for name, key in (("PdbUnmatched", "pdb_unmatched"), ("DbgUnmatched", "dbg_unmatched"))
+                       if module[key])
+    return dict(schema="pianino.t34-symbol-rejection-observation.v1", file_index=file, loaded_module=module,
+                image_names=image_names, raw_bool_flags=raw_flags, unmatched_subtype=subtype,
+                loaded_comparisons=dict(guid=module["guid"] == request["pdb"]["guid"],
+                    age=module["age"] == request["pdb"]["age"], base=module["base"] == request["base"],
+                    size=module["size"] == request["size"], pdb_sha256=module["pdb_sha256"] == file["sha256"]),
+                accepted=False, symbol_lookup_performed=False, ownership_proven=False)
+
+
 def accept_module(request, index, loaded):
     """Reject identity/type differences before performing any address lookup."""
     if (type(index["guid"]) is not str or not integer(index["age"], 1, 0xffffffff)
@@ -220,7 +264,7 @@ def validate_lookup(wanted, value):
     rows = requests(wanted["requests"])
     need(set(value) == {"schema", "requests_sha256", "server", "invade_process", "load_anything", "app_executed",
                         "cache_deleted", "limits", "engine", "monitor", "modules"}
-         and value["schema"] == "pianino.t34-symbol-lookup.v1" and value["requests_sha256"] == digest(canonical(wanted))
+         and value["schema"] == "pianino.t34-symbol-lookup.v2" and value["requests_sha256"] == digest(canonical(wanted))
          and value["server"] == SERVER and value["invade_process"] is False
          and value["load_anything"] is False and value["app_executed"] is False
          and value["cache_deleted"] is True, "Lookup source, options or cleanup differs")
@@ -262,11 +306,27 @@ def validate_lookup(wanted, value):
              "Unavailable session/module reasons differ")
     need(len(value["modules"]) == len(rows), "Missing or extra module lookup")
     matched = extent = available_modules = 0
+    rejected = 0
+    subtypes = {}
     for request, result in zip(rows, value["modules"], strict=True):
         need(result["id"] == request["id"], "Lookup module identity differs")
         if result["status"] == "unavailable":
-            need(set(result) == {"id", "status", "reason", "win32_error"}, "Unavailable module invented symbols")
+            expected = {"id", "status", "reason", "win32_error"}
+            if result["reason"] == "unmatched-symbols":
+                expected.add("observation")
+            need(set(result) == expected, "Unavailable module invented symbols or omitted rejection observation")
             Unavailable(result["reason"], result["win32_error"])
+            if result["reason"] == "unmatched-symbols":
+                observed = result["observation"]
+                need(type(observed) is dict and set(observed) == {"schema", "file_index", "loaded_module",
+                     "image_names", "raw_bool_flags", "unmatched_subtype", "loaded_comparisons", "accepted",
+                     "symbol_lookup_performed", "ownership_proven"}, "Rejected observation fields differ")
+                rebuilt = rejection_observation(request, observed["file_index"], observed["loaded_module"],
+                                                 observed["image_names"], observed["raw_bool_flags"])
+                need(canonical(observed) == canonical(rebuilt), "Rejected observation/derived classification drift")
+                rejected += 1
+                subtype = observed["unmatched_subtype"]
+                subtypes[subtype] = subtypes.get(subtype, 0) + 1
             continue
         need(set(result) == {"id", "status", "file", "module", "symbols"}
              and result["status"] == "matching-PDB", "Unexpected module lookup status")
@@ -295,6 +355,7 @@ def validate_lookup(wanted, value):
     status = "complete" if matched == count and unavailable_refs == 0 else "partial" if matched else "unavailable"
     return dict(lookup_status=status, matching_pdb_modules=available_modules, requested_modules=len(rows), requested_pcs=count,
                 matching_pdb_symbols=matched, unavailable_pcs=count - matched, function_extents_proven=extent,
+                rejected_module_observations=rejected, unmatched_subtypes=subtypes,
                 actual_event_pc_references=len(wanted["references"]),
                 metadata_unavailable_references=unavailable_refs,
                 allocation_time_module_generation_proven=False, function_causality_proven=False,
@@ -437,7 +498,7 @@ def verify_output(root, work, output, pin, proof_commit):
          and read(output / "producer-api.json") == read(work / "producer-api.json"), "Lookup input evidence drift")
     lookup = read(output / "lookup.json")
     summary = validate_lookup(wanted, lookup)
-    result = dict(schema="pianino.t34-symbol-readback.v1", input_and_lookup_verified=True,
+    result = dict(schema="pianino.t34-symbol-readback.v2", input_and_lookup_verified=True,
                   capture_commit=pin["capture"]["commit"], proof_commit=proof_commit,
                   product_commit=binding["product_commit"], **summary,
                   scope="Matching-PDB symbol lookup; a nearest label is not automatically a calling function.",
