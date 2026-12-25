@@ -21,3 +21,7 @@ Base `7a0b653b815f44c82baffd44df0089553087ba77`, tree `d94342ebdf448f40f521ea5c8
 ## Scope and next work
 
 Three source branches compared with common base: 14 disjoint paths, 11 Rust source/test blobs plus 3 workflows. Exact composition after passing focused controls; no replacing previous M0 proof with a stale archive. No claims for owner private corpus, actual MIDI/voice cable and Majestic, physical DPI/Windows 10/11, T18 strict held-out quality, T34 strict resource gate, signing or publication. Keep actual previous failures and in-progress evidence. P07/T31 excluded as before.
+
+## Exact source composition
+
+All three focused workflows completed 2/2 SUCCESS (writer 15/15 Windows and Linux, Clippy; 2 formatter-only failures preserved). GitHub compare confirms 11 Rust source/test blobs byte-identical to the focused branches, no source conflicts, five workflow changes only to add exact branch filters. Composition [`32f763a59cd42e2b5c11e87b562c2f7dc8e64939`](https://github.com/joker1228550/Pianino-Autoplay/commit/32f763a59cd42e2b5c11e87b562c2f7dc8e64939), tree `020b9943bf6cad17f538ff78e7c7c0382deea3ac`, branch `verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer`. 12 actual workflows observed; combined results remain separate. Previous M0 still in progress at last check. Registry, acceptance and publishing remain unchanged.

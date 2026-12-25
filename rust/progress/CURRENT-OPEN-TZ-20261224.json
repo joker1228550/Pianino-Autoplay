@@ -9695,7 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Complete exact independent writer Windows gate; compose three nonconflicting source branches only if all gates succeed. Read full combined and previous M0 results; pin retained artifact only after actual success. Preserve physical/owner/T18/T34/private/signing conditions and product registry.",
+    "Read 32f763a5 exact combined 12 workflows and previous 7a0b653b M0, resolve actual failures without relaxing assertions; independently reread each exact successful retained archive by ID before claims. Physical/owner/T18/T34/private/signing still open; product registry unchanged.",
     "Read exact combined 7a0b653b native/Rust/M0/owner/UIA/menu/update and related gates, preserve separate success for all three independent sources and prior retained M0. Resolve actual failures without relaxing checks, independently reread new Portable only after successful M0. Physical/owner/T18/T34/private/signing gates remain open, no production promotion.",
     "Priority owner navigation: confirm exact native first-use proof with visible controls and screenshots at compact/large layouts; fix any actual failed route; verify actual loose MIDI attachment/save and target/audio selection on permitted physical Windows. Do not deliver stale UI as updated EXE. No full game semi-auto claim from local Assist.",
     "After 22c52245 and 5380ad1c exact current gates, compose latest queue disposal with accepted combined sources and do one final integrated gate; no cancellation of ongoing jobs.",
@@ -15841,7 +15841,141 @@
       },
       "writer_linux_tests": 15,
       "writer_windows_tests": 15,
-      "combined": null,
+      "combined": {
+        "commit": "32f763a59cd42e2b5c11e87b562c2f7dc8e64939",
+        "tree": "020b9943bf6cad17f538ff78e7c7c0382deea3ac",
+        "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-typed-onset-writer",
+        "base": "7a0b653b815f44c82baffd44df0089553087ba77",
+        "parents": [
+          "687b7df30aadfb95aae7c407c950b298c1f75dde",
+          "eaf2c3657dc094f9b5f35769ea05d78bc1a98bb7",
+          "d8b1043e0d7c2eaad013fc9f49c2cf197ab56e8b"
+        ],
+        "source_blobs": [
+          {
+            "path": "rust/crates/neon/src/acapella/continuous_cue.rs",
+            "sha": "8b7e103685ced3f2a22bbcd00b7f545ae5d2dfa6"
+          },
+          {
+            "path": "rust/crates/neon/src/acapella/manual_sync.rs",
+            "sha": "177a95772da527c02c019df6e377865ed7f56767"
+          },
+          {
+            "path": "rust/crates/neon/src/bin/profile/recognition_dettato.rs",
+            "sha": "5007832b5d04231082ba1ca90ae692468edb0fac"
+          },
+          {
+            "path": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+            "sha": "9105d107923b3593284508ea8f4f9c7b92890e23"
+          },
+          {
+            "path": "rust/crates/neon/src/manual.rs",
+            "sha": "027fee1b3934cff480f8c967f5132c3866e64f55"
+          },
+          {
+            "path": "rust/crates/neon/src/notifications/policy.rs",
+            "sha": "79c93bbebcc48028199908197e6531115f6afc2e"
+          },
+          {
+            "path": "rust/crates/neon/src/notifications/tests.rs",
+            "sha": "04cac20c5765d8f15f60a95591a4971f91db26e2"
+          },
+          {
+            "path": "rust/crates/recognition/src/dettato.rs",
+            "sha": "d22de764812cc479c30561af708dd15a3c1ab5e4"
+          },
+          {
+            "path": "rust/crates/recognition/src/main.rs",
+            "sha": "577072232c92b17050e5e82eed721d32f581fda9"
+          },
+          {
+            "path": "rust/crates/recognition/src/writer.rs",
+            "sha": "70f49778a28bdfe30695a88a91573af87d4b9e41"
+          },
+          {
+            "path": "rust/crates/recognition/tests/writer.rs",
+            "sha": "aa81cffca8d11e1f32fc56b2c340298350ac9101"
+          }
+        ],
+        "exact_source_blobs": 11,
+        "ci_branch_filters_only": 5,
+        "runs": [
+          {
+            "id": 51728003278,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51728003304,
+            "name": "Pianino actual update policy Neon dropdown and preference authority",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003290,
+            "name": "Pianino exact native Neon tile reuse",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003351,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003300,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003239,
+            "name": "Pianino owner first-use native workflow",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003221,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51728003241,
+            "name": "Pianino measured Majestic default and native MIDI export",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003252,
+            "name": "Pianino actual Neon native octave settings proof",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003210,
+            "name": "Pianino T21 typed notification identity and progress isolation",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003251,
+            "name": "Pianino recognition writer source clock and cancellation",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51728003236,
+            "name": "Pianino T43 cancellable manual and continuous onset validation",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "nonconflicting": true,
+        "release_accepted": false
+      },
       "physical_acceptance": false,
       "release_accepted": false,
       "production_registry_unchanged": true
