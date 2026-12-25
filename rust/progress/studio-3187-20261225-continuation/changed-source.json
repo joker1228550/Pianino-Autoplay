@@ -1,0 +1,112 @@
+{
+  "schema": "pianino.continuation.changed-source.v1",
+  "base": "860754a595b3ec8fbd7dfe01351c9d5778e9617a",
+  "source": "0a43ddfb091603b657160e6c3cfbd7a95edf0138",
+  "tree": "8214c582024f3ac120d5b050f17b91ee97f0c08a",
+  "files": [
+    {
+      "path": ".github/workflows/pianino-continuation-lifecycle.yml",
+      "bytes": 23531,
+      "sha256": "31dd059413c6f628d7c43745007c70a2fea574a0473b2c3406a5ede96be0d974",
+      "blob": "d1bfbcd08e04cc4c79b0e4f4954098790b173f2c"
+    },
+    {
+      "path": "rust/baseline/tools/help_receipt.py",
+      "bytes": 18335,
+      "sha256": "b66fd94f6d108c3aa3ea7f99bb41333d1473eeb4195e9043c9e251b460838201",
+      "blob": "4427e85518c1f257d29913fea696a6a303fe0af6"
+    },
+    {
+      "path": "rust/baseline/tools/help_tests.py",
+      "bytes": 7523,
+      "sha256": "136301c3440359d4945eac70e500ef774c7097b90202f0ccb079ecbf43c2cb4c",
+      "blob": "d552bfc35450f80783b0535829cc66cf08884398"
+    },
+    {
+      "path": "rust/baseline/tools/help_window.py",
+      "bytes": 24865,
+      "sha256": "bc4e7c861ecb1416e93390629442f99b7efca859991670e8c67e90395a824992",
+      "blob": "bfc8c5871ba1bffba4ce55edb1238580437ce452"
+    },
+    {
+      "path": "rust/baseline/tools/portable_zip_receipt.py",
+      "bytes": 28647,
+      "sha256": "9bc5bd9281a2c8b858f241d42638c7218201470bc154f3c51bbe22a920c33d81",
+      "blob": "19d3fe2ec363e60d66eb271eef80653ca19a7a70"
+    },
+    {
+      "path": "rust/baseline/tools/text_scale_receipt.py",
+      "bytes": 29889,
+      "sha256": "0623b2c7db15ba1afda65545edd01e2471281c9886ac8376ce280294d3a4081c",
+      "blob": "a0f669d407df11127b7101ef585d3ba689207c19"
+    },
+    {
+      "path": "rust/baseline/tools/text_scale_tests.py",
+      "bytes": 10415,
+      "sha256": "071314128c300b2cedc784505faee7d20015b02fe65556675645e3455eb99f86",
+      "blob": "06fa44c0fe0727d9db759ceab436720baeeea58a"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only.rs",
+      "bytes": 15185,
+      "sha256": "918c53062d41c79188c196f87571d72d7c24f56f4c7e39164e91e71cab6b99e1",
+      "blob": "b002f408b3c41faccbda12a068c054e8d88642e1"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/midi_only_live.rs",
+      "bytes": 23728,
+      "sha256": "fd904f4994dc50997344150f54ea910b9384407915b946cb9e314a73d53ffcdd",
+      "blob": "4da0c929f1671143708dbc758e09f23c62dd591f"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_checkpoint.rs",
+      "bytes": 11292,
+      "sha256": "ac923caf2f24bdd4b0cdce0f78f2ed0326960bb18ab6327ade3810a92745d4d7",
+      "blob": "87c3f749b5c1da788734228c81be5154ccac6498"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+      "bytes": 57794,
+      "sha256": "3d3fa7d07aa994290e6e587b59e8d6da07b9f602a359f50cf2aac67941dc5333",
+      "blob": "8521fddc0f5e066da198c01306072b0e5fd077aa"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas.rs",
+      "bytes": 54461,
+      "sha256": "45e6c26b215fffd95a19bd4c2234bd865174611aba6c844c841c9e88f1455549",
+      "blob": "2ad8122980dad6976b6681ce7440c2dd526697f5"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "bytes": 84554,
+      "sha256": "9a388bb3a558703728556161356d1ead56202a1a3fe00f9d0d983f996010f825",
+      "blob": "03b6838e95567f613f463ffabdb55162cbf4b68b"
+    },
+    {
+      "path": "rust/crates/neon/src/win/diagnostic_export.rs",
+      "bytes": 46611,
+      "sha256": "659e715abbf3f554da583de6fc82ad71385fd41d5aa46b4629d9921654321395",
+      "blob": "5f87bb0089090315431233d5357792bcb4ff7dee"
+    },
+    {
+      "path": "rust/crates/neon/src/win/diagnostic_export/lifetime_tests.rs",
+      "bytes": 5950,
+      "sha256": "8d0dee506914bf33b091cc859edd51b5ea43098ab0e1bf64ab53ee8490a74aea",
+      "blob": "bfbb85d212f1563ff55bb586811fa4224e8d0efa"
+    },
+    {
+      "path": "rust/crates/recognition/src/checkpoint.rs",
+      "bytes": 21035,
+      "sha256": "f63cfe4007a4d84966243f40f12f338f2135d47c6bd326162a756f16911ca8e4",
+      "blob": "7aa7d62cfd61ca543f2883a8a18f4100d9116879"
+    },
+    {
+      "path": "rust/crates/recognition/src/checkpoint/parallel.rs",
+      "bytes": 13296,
+      "sha256": "3ad86f4e97cff93776b036ed67ad32d8dd79d95110b58015814f070285d721dd",
+      "blob": "669fd2cbe144458e27dcd890f8b7cc02f59ae42f"
+    }
+  ],
+  "source_files": 17,
+  "ci_only_successor": "21cb13ea543411e351dcfab65e0a6be684020e4c"
+}
