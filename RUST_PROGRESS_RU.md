@@ -3,6 +3,8 @@
 ## Рабочая точка · 25 декабря 2026 · MIDI pause/preflight, T27 и сохранённый M0
 
 [Журнал](rust/progress/Studio-3187-20261225-MIDI-PAUSE-REVIEW-RESULTS.md). `7a0b653b` 9/9 software workflows SUCCESS; [retained readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51729657126) exact 2325 ZIP CRC, 570 PNG scanlines, 19 groups/104 mandatory, 128 stock, 9 refusal controls. `32f763a5` 11/12 success. [MIDI](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51729602341): 2/2 SUCCESS; core (ubuntu-24.04) 55.423→1.377 ms exact component; core (windows-2022) 58.386→1.994 ms exact component. [T27](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51729613307) 2/2 PASS, 88 tests/OS, exact original note identity. [Preflight child](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51730125552): core (ubuntu-24.04): in_progress; core (windows-2022): in_progress. Preserve failures, actual pending jobs and no physical/T18/T34/owner/private/signing/release acceptance.
+**Объединение:** [`6a9fa76c`](https://github.com/joker1228550/Pianino-Autoplay/commit/6a9fa76c367f704092f0b17422979765039c7d2f) — семь точных проверенных Rust blobs (MIDI pause + T27), 7 CI filters only; новое объединённое тестирование. `32f763a5` Rust 6/6 SUCCESS, 11/12 workflows. Preflight child отдельно: core (ubuntu-24.04): success; core (windows-2022): in_progress.
+
 
 ## Рабочая точка · 25 декабря 2026 · T21 typed notice, T43 onset, recognition writer
 

@@ -9695,6 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
+    "Read exact 6a9fa76c integrated workflows and 32f763a5 full M0; verify fresh exact Portable archive only after M0 passes. MIDI preflight e4e5ab8b is separate until its Windows gate passes; it supersedes the four MIDI blobs, not a disjoint third parent. Do not merge incompatible overlapping MIDI revisions or promote before integrated gates. Physical and owner usability, strict T18/T34, private corpus/signing remain open.",
     "Read exact 51729602341 Windows transport and 51730125552 preflight child; preserve failed formatter and wrong lib-filter results. Compose passing latest MIDI child and T27 a1379096 only after both exact focused gates and no overlapping source changes; keep 32f763a5 full Rust/M0 pending until actual results. 7a0b653b all 9 software workflows and retained independent archive readback passed; keep it exact and separate. No physical T24/T43, owner, T18 quality, T34 strict, private/signing acceptance or release claim.",
     "Read 32f763a5 exact combined 12 workflows and previous 7a0b653b M0, resolve actual failures without relaxing assertions; independently reread each exact successful retained archive by ID before claims. Physical/owner/T18/T34/private/signing still open; product registry unchanged.",
     "Read exact combined 7a0b653b native/Rust/M0/owner/UIA/menu/update and related gates, preserve separate success for all three independent sources and prior retained M0. Resolve actual failures without relaxing checks, independently reread new Portable only after successful M0. Physical/owner/T18/T34/private/signing gates remain open, no production promotion.",
@@ -16394,7 +16395,59 @@
           }
         ],
         "scope": "silence before prefix reconstruction, cancellable 256-event checkpoints, indexed release, exact same-tick cursor, retained pedal/mode semantics",
-        "success": true
+        "success": true,
+        "tests": {
+          "ubuntu": {
+            "output": 13,
+            "owner": 11,
+            "paired_measurement": 1
+          },
+          "windows": {
+            "output": 14,
+            "owner": 11,
+            "paired_measurement": 1
+          }
+        },
+        "side_workflows": [
+          {
+            "id": 51729251838,
+            "jobs": [
+              {
+                "id": 159914192736,
+                "name": "focused",
+                "status": "completed",
+                "conclusion": "success",
+                "failed": []
+              },
+              {
+                "id": 159916926012,
+                "name": "readback",
+                "status": "completed",
+                "conclusion": "success",
+                "failed": []
+              }
+            ]
+          },
+          {
+            "id": 51729251784,
+            "jobs": [
+              {
+                "id": 159914201426,
+                "name": "focused",
+                "status": "completed",
+                "conclusion": "success",
+                "failed": []
+              },
+              {
+                "id": 159918056526,
+                "name": "readback",
+                "status": "completed",
+                "conclusion": "success",
+                "failed": []
+              }
+            ]
+          }
+        ]
       },
       "practice_review": {
         "sha": "a137909624cd15c4143a7e37ecb5b7e0231b8f63",
@@ -16453,8 +16506,8 @@
           {
             "id": 159916963664,
             "name": "core (ubuntu-24.04)",
-            "status": "in_progress",
-            "conclusion": null,
+            "status": "completed",
+            "conclusion": "success",
             "failed": []
           },
           {
@@ -16470,9 +16523,159 @@
           51730125589
         ],
         "scope": "check generation during note/control/validation scans, before/after bounded sort, exact used-channel cache, no partial schedule; cancellation before physical open",
-        "success": false
+        "success": false,
+        "artifacts": [
+          {
+            "id": 17826008706,
+            "name": "midi-pause-seed-ubuntu-24.04",
+            "bytes": 1862,
+            "digest": "sha256:6aca6d894ac5293d5159bd29508cf76b3ed2b64d50c79d76db1241f3aa76e048"
+          }
+        ]
       },
-      "combined": null,
+      "combined": {
+        "commit": "6a9fa76c367f704092f0b17422979765039c7d2f",
+        "tree": "1b8bf52a3ebc97489fab8183ae720fa1eae5edbb",
+        "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-midi-review",
+        "base": "32f763a59cd42e2b5c11e87b562c2f7dc8e64939",
+        "parents": [
+          "0053ced037a57f9c726b9f4a8b3cf1e10c7ecb8b",
+          "a137909624cd15c4143a7e37ecb5b7e0231b8f63"
+        ],
+        "source_blobs": [
+          {
+            "path": "rust/crates/neon/src/runtime/midi.rs",
+            "sha": "0a67325b93a556e73e7fa916c6b4c28d8649e71d"
+          },
+          {
+            "path": "rust/crates/neon/src/runtime/midi/transport.rs",
+            "sha": "52c05db12935b41a24f8a09398533714d58a596f"
+          },
+          {
+            "path": "rust/crates/output/src/midi_output/plan.rs",
+            "sha": "3aed24063adced679023bb4a6315bb67a1a3f503"
+          },
+          {
+            "path": "rust/crates/output/src/midi_output/plan/tests.rs",
+            "sha": "6587fc670046016296b1bff2b7e617b3512c7191"
+          },
+          {
+            "path": "rust/crates/preview/src/practice.rs",
+            "sha": "ce5c565505d5ad395f8c398a37fbfd9844435f7d"
+          },
+          {
+            "path": "rust/crates/preview/src/practice/session/archive.rs",
+            "sha": "49d49a6c47dadf75e2dce981a24268fbcd9df847"
+          },
+          {
+            "path": "rust/crates/preview/src/practice/session/review.rs",
+            "sha": "58038f3766009ca44603547a08516d7941df8ff8"
+          }
+        ],
+        "exact_source_blobs": 7,
+        "ci_branch_filters_only": 7,
+        "nonconflicting": true,
+        "preflight_included": false,
+        "runs": [
+          {
+            "id": 51730629709,
+            "name": "Pianino external MIDI pause authority and dense release exactness",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629760,
+            "name": "Pianino current bundle focused",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629740,
+            "name": "Pianino actual Neon native octave settings proof",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629816,
+            "name": "Pianino recognition writer source clock and cancellation",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629803,
+            "name": "Pianino T43 cancellable manual and continuous onset validation",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629824,
+            "name": "Pianino actual update policy Neon dropdown and preference authority",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629710,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629754,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629705,
+            "name": "Pianino exact native Neon tile reuse",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629734,
+            "name": "Pianino signed models focused",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629741,
+            "name": "Pianino T21 typed notification identity and progress isolation",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629738,
+            "name": "Pianino measured Majestic default and native MIDI export",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629716,
+            "name": "Pianino owner first-use native workflow",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51730629794,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629798,
+            "name": "Pianino T27 exact original practice take identity",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51730629708,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "queued",
+            "conclusion": null
+          }
+        ],
+        "release_accepted": false
+      },
       "production_registry_unchanged": true,
       "release_accepted": false,
       "physical_acceptance": false
