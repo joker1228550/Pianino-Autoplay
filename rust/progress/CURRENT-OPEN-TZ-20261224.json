@@ -2727,6 +2727,13 @@
       "run": 51701183582,
       "status": "1/1 success; artifact 17815026638",
       "claim": "21 original paired samples and 3 GUI count checks from exact archive; no rebuild, original failed workflow retained, no whole-app or T34 claim."
+    },
+    {
+      "area": "Native Neon dropdown focused controls",
+      "commit": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
+      "run": 51706131654,
+      "status": "Exact format, native controls and strict Windows lint step success; full real screenshot route pending.",
+      "claim": "Native dropdown subclass retains selection/keyboard and high contrast in focused fixture; no full-menu visual acceptance."
     }
   ],
   "active_runs": [
@@ -5232,8 +5239,8 @@
         {
           "id": 51704344954,
           "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51704344948,
@@ -5270,6 +5277,17 @@
           "name": "Pianino measured Majestic default and native MIDI export",
           "status": "completed",
           "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
+      "runs": [
+        {
+          "id": 51706131654,
+          "name": "Pianino native Neon dropdown appearance and unchanged octave selection",
+          "status": "in_progress",
+          "conclusion": null
         }
       ]
     }
@@ -9233,8 +9251,8 @@
         {
           "id": 51704344954,
           "name": "Pianino 3.18.7 Rust development checks",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         },
         {
           "id": 51704344948,
@@ -9277,7 +9295,7 @@
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Native 5/5, supplemental four, UIA and migration success; remaining exact CI gates retained; no promotion."
+      "status": "Six software workflows pass including full Rust and measured rerun; exact M0 still running. Local 627 raw responses, 44 frames, 23 file hashes. No owner/physical/release acceptance."
     },
     {
       "commit": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
@@ -9289,6 +9307,24 @@
       "physical_sound": false,
       "release_accepted": false,
       "status": "Separate CI fix not yet run; exact a0e10913 ongoing runs preserved."
+    },
+    {
+      "commit": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
+      "branch": "verification/neon-native-combo-owner-formatted-v2-20261225",
+      "scope": "Native Neon dropdown + exact format correction, four native scales and actual octave screenshot route",
+      "runs": [
+        {
+          "id": 51706131654,
+          "name": "Pianino native Neon dropdown appearance and unchanged octave selection",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ],
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "status": "Formatting, native controls, strict Windows lint success; exact executable and actual screenshots pending."
     }
   ],
   "blockers": [
@@ -9349,7 +9385,8 @@
     "Read f838b6e0 exact M0 51699954369 visual inventory (19 groups/104 mandatory files, all real PNG CRC/SHA), stock 128 and Portable checks, plus full Rust 51699954483. Inspect any actual failures before modification. No promotion before exact integrated gates. Inspect all retained actual visual routes, distinguish OS-native scrollbar/combo, accessibility focus and WebView from app-owned vector surfaces. Read retained raster measurement 51701183582, preserve original failed grep and measured overhead; optimize only with exact geometry + anti-aliasing and new measured evidence. T18/T34 strict and physical owner/private corpus remain open.",
     "Read 8e11d0a7 exact focused halo regression 51701733731; verify actual new audio-picker screenshot and original gradient around focus. Do not merge unverified focus source or relabel f838 artifacts as this child. Keep ongoing f838 Rust and M0 jobs, native screenshots and release gates intact.",
     "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed.",
-    "Read exact a0e10913 full Rust/M0 and the rerun of measured native/independent 51704344955 after owner workflow completed; inspect genuine failures and exact artifacts before integration. Keep f838 570 PNG/128 stock/Portable and ad64 focus proof bound to their own commits. Carry CI-only concurrency isolation 4930e3007 into the next integrated candidate without cancelling existing gates. Preserve physical, owner, T18/T34, private corpus, signer and release blockers. No final EXE."
+    "Read exact a0e10913 full Rust/M0 and the rerun of measured native/independent 51704344955 after owner workflow completed; inspect genuine failures and exact artifacts before integration. Keep f838 570 PNG/128 stock/Portable and ad64 focus proof bound to their own commits. Carry CI-only concurrency isolation 4930e3007 into the next integrated candidate without cancelling existing gates. Preserve physical, owner, T18/T34, private corpus, signer and release blockers. No final EXE.",
+    "Read exact c79dd9af native dropdown 51706131654, inspect screenshot and verify update policy actual dropdown too. Merge only proven changes with CI group isolation 4930e3007; do not overwrite concurrent journal or candidate branches. Read a0e10913 M0 51704344948, preserve T18/T34 and physical/owner/private corpus gates."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -14298,6 +14335,26 @@
           ]
         },
         "integrated_candidate": "a0e109135e87174a918fb44fef7c1926d78683ea"
+      },
+      "native_dropdown": {
+        "first_commit": "0887a17cedaa46eb8216cd41f394de207372dcef",
+        "first_run": 51705772889,
+        "first_failure": "rustfmt exact diff; tests skipped",
+        "formatted_commit": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
+        "branch": "verification/neon-native-combo-owner-formatted-v2-20261225",
+        "runs": [
+          {
+            "id": 51706131654,
+            "name": "Pianino native Neon dropdown appearance and unchanged octave selection",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "focused_native_tests_and_strict_clippy": "success",
+        "actual_screenshot": "pending",
+        "observed": "White arrow and border in MIDI octave and update policy on retained f838 screenshots",
+        "implementation": "Paint actual noneditable non-owner-drawn COMBOBOX face using native resolution smooth Neon vector, preserving HWND, keyboard, selection, UIA and Windows high contrast. OS list selection and scrollbars remain native.",
+        "accepted": false
       }
     },
     "measured_majestic_neon_20261225": {
@@ -14376,8 +14433,8 @@
           {
             "id": 51704344954,
             "name": "Pianino 3.18.7 Rust development checks",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51704344948,
@@ -14478,7 +14535,16 @@
         },
         "all_locally_verified_commands": 627,
         "all_locally_verified_frames": 44,
-        "all_clean_exits": 17
+        "all_clean_exits": 17,
+        "local_verified_file_hashes": 23
+      },
+      "conservative_alternative": {
+        "commit": "3705be6cd6563a46b26027f79cd704cab4da27e2",
+        "core_run": 51704985979,
+        "core_status": "failure (rustfmt only)",
+        "migration_run": 51704985867,
+        "migration_status": "success",
+        "decision": "Superseded by stronger existing encoded-clock candidate e211051f; branch collision prevented overwriting existing tested work."
       }
     }
   },

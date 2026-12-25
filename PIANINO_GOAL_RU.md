@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Дополнение · native Neon dropdown
+
+[Журнал](rust/progress/Studio-3187-20261225-NEON-NATIVE-COMBO-RESULTS.md). `a0e10913`: Rust 6/6, остальные пять software workflows PASS, M0 pending. 627 response hashes/44 PNG. `c79dd9af` устраняет обнаруженную белую стрелку нативного dropdown; [focused CI](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51706131654) format/native controls/strict lint PASS, actual screenshots pending. Все 104 обязательные миниатюры просмотрены; системные popup/scrollbars, внешние WebView, физический DPI и финальные gates остаются открытыми.
+
 ## Рабочая точка · 25 декабря 2026 · замер Majestic 2000 мс и Neon
 
 [Журнал](rust/progress/Studio-3187-20261225-MAJESTIC-MEASURED-NEON-RESULTS.md) · [реестр](rust/progress/CURRENT-OPEN-TZ-20261224.json). Владелец измерил 2 с звучания ноты; `e211051f` текущая подготовка в реальном времени, полный безопасный повтор, отчёт хвостов/коротких нот, legacy отдельный. [Core Windows/Linux](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51703764902) 2/2, 95 тестов на OS, [actual native/independent](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51703765032) 2/2, 38 response SHA/4 PNG, 3->6 notes at 80 BPM, повторный экспорт byte-identical. `f838b6e0` Rust 6/6, M0 verify PASS (6 closure skipped), 570 PNG CRC/SHA/104 кадра/19 групп, 128 stock и 14 Portable SHA. `ad64c4fb` реальный focus glow PASS; новый `a0e10913` объединяет обе ветки, owner 5/5 + supplement 4/4 + UIA/migration PASS, 589 raw responses/40 PNG локально verified, оставшиеся проверки в JSON. Отменённая measured job повторена после owner; отдельный CI-only `4930e3007` исправляет group без прерывания текущих задач. Системные виджеты, WebView, физические и owner acceptance остаются отдельными. Production registry не изменён; EXE не финальный.
