@@ -99,7 +99,7 @@ class ReaderTests(unittest.TestCase):
                 dict(ok=False, error=STALE_READ),
                 dict(ok=True, result=dict(automation_id="controls.find", process_id=pid,
                     control_type=50004, enabled=True, focused=True, offscreen=False,
-                    value_readonly=False, value="", patterns=[10004])),
+                    value_readonly=False, value="", patterns=[10002])),
                 dict(ok=True),
             ])
         verify_search_commands(commands, responses, [11, 12])

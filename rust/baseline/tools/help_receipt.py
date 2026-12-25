@@ -161,7 +161,7 @@ def search_edit_ready(node, pid):
             and node.get("enabled") is True and node.get("focused") is True
             and node.get("offscreen") is False and node.get("value_readonly") is False
             and isinstance(node.get("value"), str) and isinstance(node.get("patterns"), list)
-            and 10004 in node["patterns"] and 10000 not in node["patterns"])
+            and 10002 in node["patterns"] and 10000 not in node["patterns"])
 
 
 def verify_search_commands(commands, responses, pids):
