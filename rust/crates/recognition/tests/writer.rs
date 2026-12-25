@@ -5,7 +5,9 @@
 use pianino_midi::{parse, project_file::sha256};
 use pianino_recognition::{
     Note,
-    writer::{InstrumentNote, basic, basic_cancellable, dettato, dettato_cancellable, dettato_lossless},
+    writer::{
+        InstrumentNote, basic, basic_cancellable, dettato, dettato_cancellable, dettato_lossless,
+    },
 };
 use std::{collections::BTreeMap, fmt::Write, sync::atomic::AtomicBool};
 

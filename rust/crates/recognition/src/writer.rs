@@ -194,11 +194,7 @@ pub fn basic_cancellable(
 
 type Groups<'a> = BTreeMap<(bool, u8), (Option<&'a str>, Events)>;
 
-fn smf1(
-    groups: Groups<'_>,
-    end: u32,
-    stop: &AtomicBool,
-) -> Result<(Vec<u8>, Vec<u16>), String> {
+fn smf1(groups: Groups<'_>, end: u32, stop: &AtomicBool) -> Result<(Vec<u8>, Vec<u16>), String> {
     smf1_routes(groups.into_iter(), end, stop)
 }
 
