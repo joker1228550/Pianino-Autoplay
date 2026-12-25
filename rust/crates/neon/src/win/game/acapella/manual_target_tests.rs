@@ -2,6 +2,9 @@
 //! Only the controller sends tagged synthetic input. The product uses its
 //! ordinary Selection, retained WindowInput, manual Job, lease and Strip.
 //! No game, profile helper, voice, PCM, endpoint or production CI bypass.
+#[path = "manual_admission_tests.rs"]
+mod manual_admission_tests;
+
 use super::*;
 use crate::win::{DispatchMessageW, IsWindowVisible, Msg, SendMessageW, TranslateMessage};
 use pianino_assist::majestic::{self, Tempo};
