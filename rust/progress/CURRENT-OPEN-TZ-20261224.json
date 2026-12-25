@@ -9695,6 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
+    "Reconcile exact native tile result (51724750409), preserve failed formatter runs and negative controls, compose compatible proven source blobs from 3e1d2c44 without touching production. Re-run combined software gates on exact composition. Do not reuse older Portable as new candidate.",
     "Priority owner navigation: confirm exact native first-use proof with visible controls and screenshots at compact/large layouts; fix any actual failed route; verify actual loose MIDI attachment/save and target/audio selection on permitted physical Windows. Do not deliver stale UI as updated EXE. No full game semi-auto claim from local Assist.",
     "After 22c52245 and 5380ad1c exact current gates, compose latest queue disposal with accepted combined sources and do one final integrated gate; no cancellation of ongoing jobs.",
     "Reject posterior-split-v1: zero actual splits; three historical upstream metric reconstructions differed. No further identical six-case run. Need new causal learned partition evidence.",
@@ -15168,26 +15169,26 @@
           {
             "id": 51707895136,
             "name": "Pianino 3.18.7 Rust development checks",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51707895392,
             "name": "Pianino current bundle focused",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51707895233,
             "name": "Pianino signed models focused",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51707895155,
             "name": "Pianino Rust M0 source recovery and Windows render",
-            "status": "in_progress",
-            "conclusion": null
+            "status": "completed",
+            "conclusion": "success"
           },
           {
             "id": 51707895119,
@@ -15262,8 +15263,187 @@
           "octave": 1,
           "settings_unwritten": true,
           "clean_exits": 1
+        },
+        "m0_retained": {
+          "commit": "adc94f0968196cd0e4419d30649715dcb5632416",
+          "run": 51707895155,
+          "verify": "success",
+          "closure_skipped": 6,
+          "artifact_id": 17819476254,
+          "artifact_bytes": 84988246,
+          "artifact_sha256": "d3328f5db9a36ffaa2c9f0b8617e79789f3c96bbe06ba2962f7194d072e0dd17",
+          "portable_bytes": 30284403,
+          "portable_sha256": "ccc221a65b968e841e32aea1023f05b948ff0a7ccc7fba21b4392604dc9a7e2c",
+          "inventory_sha256": "5b546ac1d22f2baa476b6c3e452a6fd8d92429e4f4d8016416330b945ec46b32",
+          "exe_sha256": "57d4ed6d97a8c1e755533282dd1ef8544546630e745d180298ff51e829e786e1",
+          "receipt_sha256": "6dd181a063da4167a4f6071cf98b4dca06fd3c3381f566b1d45a43652a9c9810",
+          "stock_imports": 128,
+          "readback_commit": "2a7518a6bd26837ec8242f0ea285583ba39670ee",
+          "readback_run": 51724955683,
+          "readback_job": 159900279089,
+          "readback_result": "success",
+          "readback_artifact_id": 17824722806,
+          "readback_artifact_sha256": "2ca54b561460393386cb4909207d24c36dffa2b1802b5bf3910bd852eb8f7e41",
+          "outer_crc_entries": 2325,
+          "portable_members": 15,
+          "manifest_sha256_verified": 14,
+          "all_png_crc_sha_dimensions_scanlines": 570,
+          "required_frames": 104,
+          "groups": 19,
+          "portable_native_processes": 2,
+          "portable_clean_exits": 2,
+          "portable_frames": 3,
+          "portable_commands": 22,
+          "negative_controls": 9,
+          "manual_visual_acceptance": false,
+          "physical_acceptance": false,
+          "release_accepted": false,
+          "readback_branch_inherited_invalid_octave_yaml_run": 51724953839
         }
       }
+    },
+    "neon_update_provenance_tile_20261225": {
+      "source": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+      "source_tree": "265631009dfa0b11fb517ed3c62e61ff3cdc6d13",
+      "original_combined_software_workflows_success": 10,
+      "octave_corrected_workflow_success": true,
+      "retained_m0": {
+        "commit": "adc94f0968196cd0e4419d30649715dcb5632416",
+        "run": 51707895155,
+        "verify": "success",
+        "closure_skipped": 6,
+        "artifact_id": 17819476254,
+        "artifact_bytes": 84988246,
+        "artifact_sha256": "d3328f5db9a36ffaa2c9f0b8617e79789f3c96bbe06ba2962f7194d072e0dd17",
+        "portable_bytes": 30284403,
+        "portable_sha256": "ccc221a65b968e841e32aea1023f05b948ff0a7ccc7fba21b4392604dc9a7e2c",
+        "inventory_sha256": "5b546ac1d22f2baa476b6c3e452a6fd8d92429e4f4d8016416330b945ec46b32",
+        "exe_sha256": "57d4ed6d97a8c1e755533282dd1ef8544546630e745d180298ff51e829e786e1",
+        "receipt_sha256": "6dd181a063da4167a4f6071cf98b4dca06fd3c3381f566b1d45a43652a9c9810",
+        "stock_imports": 128,
+        "readback_commit": "2a7518a6bd26837ec8242f0ea285583ba39670ee",
+        "readback_run": 51724955683,
+        "readback_job": 159900279089,
+        "readback_result": "success",
+        "readback_artifact_id": 17824722806,
+        "readback_artifact_sha256": "2ca54b561460393386cb4909207d24c36dffa2b1802b5bf3910bd852eb8f7e41",
+        "outer_crc_entries": 2325,
+        "portable_members": 15,
+        "manifest_sha256_verified": 14,
+        "all_png_crc_sha_dimensions_scanlines": 570,
+        "required_frames": 104,
+        "groups": 19,
+        "portable_native_processes": 2,
+        "portable_clean_exits": 2,
+        "portable_frames": 3,
+        "portable_commands": 22,
+        "negative_controls": 9,
+        "manual_visual_acceptance": false,
+        "physical_acceptance": false,
+        "release_accepted": false,
+        "readback_branch_inherited_invalid_octave_yaml_run": 51724953839
+      },
+      "update_dropdown": {
+        "commit": "e47a8ea47b31414e8a29f856778dba3436b3368e",
+        "tree": "3ae0eee7cbf16ce7cd4d90ec466ea433fbdc336e",
+        "run": 51724045942,
+        "native_job": 159897319244,
+        "independent_job": 159898966727,
+        "conclusion": "success",
+        "observations": 16,
+        "native_actions": 16,
+        "mode_restarts": 3,
+        "clean_exits": 4,
+        "frames": 5,
+        "white_arrow_pixels": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cyan_arrow_pixels": [
+          11,
+          11,
+          11,
+          0,
+          0
+        ],
+        "muted_arrow_pixels": [
+          0,
+          0,
+          0,
+          11,
+          11
+        ],
+        "distinct_arrow_pixels": [
+          18,
+          18,
+          18,
+          18,
+          18
+        ],
+        "popup_open_close": true,
+        "existing_negative_controls": 22,
+        "new_negative_controls": 5,
+        "exe_sha256": "377f80a65b89d09b1545e86dc4b46c8cf296de3b1838a4c7bb9311ee7f284d7e",
+        "artifact_id": 17823819771,
+        "artifact_sha256": "36b747f63b0fca22c475e451de45cbbdeb3f99573453482805c3c9dc950b343e",
+        "physical_dpi": false,
+        "production_acceptance": false
+      },
+      "measured_provenance": {
+        "initial_commit": "fa5c35d7e41449e90b5aba3475d3701b9a6de0bb",
+        "initial_core_runs": [
+          51724286347,
+          51724504322
+        ],
+        "initial_failure": "rustfmt exact patch only",
+        "commit": "93479868f6cb8bc369f4f714ca04abf1d82c7a50",
+        "tree": "24dd589b5fae215e9a68042c146394baa71d2c69",
+        "core_run": 51724513839,
+        "core_jobs": [
+          159898848063,
+          159898848304
+        ],
+        "core_conclusion": "success",
+        "ordinary_tests_per_os": 96,
+        "ignored_per_os": 2,
+        "scope": "Validate exact encoded attack provenance, reconstruct original intervals, check original note metadata and tempo map, no missing/duplicate identity; reject corrupted evidence. Legacy untouched. New test 10 corrupt variants plus valid input.",
+        "native_original_run": 51724286330,
+        "native_original_jobs": [
+          159898125282,
+          159899754285
+        ],
+        "native_original_conclusion": "success",
+        "native_code_equivalent_after_format_only": true,
+        "authored_notes": 3,
+        "measured_notes": 6,
+        "repeats": 3,
+        "max_uncovered_us": 1000000,
+        "commands": 38,
+        "frames": 4,
+        "clean_exits": 2,
+        "midi_sha256": "51d275823f9b28b151fd0ad6e8a972b55759d8a52b6dac70e642e1c802e16bf1",
+        "native_artifact_id": 17824782731,
+        "native_artifact_sha256": "748a95b1ea9475fa6dcbf02014ee94e7cda32b4fd621e82d958bc8069e806b71",
+        "physical_game_accepted": false
+      },
+      "native_tile": {
+        "initial_commit": "2ad7ee80895c50445e592a74a55ea2f78a18d1ab",
+        "initial_run": 51724451777,
+        "initial_failure": "rustfmt signatures only",
+        "commit": "c7e764c38af1dfaa6c30a74fc62b591965bcbf04",
+        "tree": "4b60e413a377e75b85e7cf7709a275c7e9f506f0",
+        "run": 51724750409,
+        "job": 159899632005,
+        "status": "in_progress",
+        "conclusion": null,
+        "scope": "Single initialization of retained CPU tile prefix and new bytes; remove duplicate full clears before button/ComboBox layers. Poisoned grow/shrink exactness; paired component timing only.",
+        "whole_app_speedup_claimed": false,
+        "t34_accepted": false
+      },
+      "release_accepted": false
     }
   },
   "t34_b9_retained": {
