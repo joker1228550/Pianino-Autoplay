@@ -23,3 +23,9 @@
 ## 5. Незакрытая приёмка
 
 Не менять 42 active routes, 46 P09 scenarios, 65 historical groups and 20 final conditions until actual gates. Exact software source composition and gates separate from product registry. System widgets/popups, external WebView, physical DPI, Narrator, physical Windows 10/11 8h, actual MIDI/audio cable and Majestic game, private corpus/owner acceptance, T18 26/30 strict, T34 50/1000 failed strict gates, real signing remain open. No repeat of same known-failed T34 experiment absent new causal evidence. New work preserved on verification branches and this journal; do not call old archive the final version.
+
+## 6. Завершение отдельной tile проверки и композиция
+
+[51724750409](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51724750409) SUCCESS: 5 обычных native tests, 1 измерительный test отдельно, strict Clippy, all 15 paired outputs pixel-exact. Медианы 120 renders на размере 160×28: 1.2555→1.2049 ms (4.0%); 440×32: 2.0552→1.8691 ms (9.1%); 880×64: 7.6798→6.8531 ms (10.8%). 13/15 faster; 2 slower. Это только paired component на hosted Windows, не latency gate и не ускорение всего приложения. Artifact 17824363249, SHA 2aecd40eb5f08a1057e5523b6b57c7cbaea8b60ae1798656cf80471461aa6096.
+
+Проверены GitHub compare относительно общего `3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404`: три независимые ветки ahead/behind=0, 7 nonconflicting paths. Собрана точная композиция [`7a0b653b815f44c82baffd44df0089553087ba77`](https://github.com/joker1228550/Pianino-Autoplay/commit/7a0b653b815f44c82baffd44df0089553087ba77), дерево `d94342ebdf448f40f521ea5c8136421bd57c36ed`. Пять проверенных source/test blobs неизменны (3f6859e4, cfc62732, 6174c8b1, 060a6cb1, 95fc7744); две workflow ветки получили только фильтр новой композиции. Три родителя сохранены; branch verification, не product registry. На момент записи видимых новых workflows: 9. Exact combined proof ещё не завершён; не привязывать старую ZIP к новому SHA.

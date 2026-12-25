@@ -9695,7 +9695,7 @@
     "Final 65 historical groups and 20 conditions must be linked to final exact candidate; no full acceptance or release authorization."
   ],
   "next_actions": [
-    "Reconcile exact native tile result (51724750409), preserve failed formatter runs and negative controls, compose compatible proven source blobs from 3e1d2c44 without touching production. Re-run combined software gates on exact composition. Do not reuse older Portable as new candidate.",
+    "Read exact combined 7a0b653b native/Rust/M0/owner/UIA/menu/update and related gates, preserve separate success for all three independent sources and prior retained M0. Resolve actual failures without relaxing checks, independently reread new Portable only after successful M0. Physical/owner/T18/T34/private/signing gates remain open, no production promotion.",
     "Priority owner navigation: confirm exact native first-use proof with visible controls and screenshots at compact/large layouts; fix any actual failed route; verify actual loose MIDI attachment/save and target/audio selection on permitted physical Windows. Do not deliver stale UI as updated EXE. No full game semi-auto claim from local Assist.",
     "After 22c52245 and 5380ad1c exact current gates, compose latest queue disposal with accepted combined sources and do one final integrated gate; no cancellation of ongoing jobs.",
     "Reject posterior-split-v1: zero actual splits; three historical upstream metric reconstructions differed. No further identical six-case run. Need new causal learned partition evidence.",
@@ -15437,13 +15437,220 @@
         "tree": "4b60e413a377e75b85e7cf7709a275c7e9f506f0",
         "run": 51724750409,
         "job": 159899632005,
-        "status": "in_progress",
-        "conclusion": null,
+        "status": "completed",
+        "conclusion": "success",
         "scope": "Single initialization of retained CPU tile prefix and new bytes; remove duplicate full clears before button/ComboBox layers. Poisoned grow/shrink exactness; paired component timing only.",
         "whole_app_speedup_claimed": false,
-        "t34_accepted": false
+        "t34_accepted": false,
+        "ordinary_tests": 5,
+        "ignored_benchmark_executed": 1,
+        "strict_clippy": "success",
+        "pairs": [
+          [
+            160,
+            28,
+            0,
+            1255500,
+            1147500
+          ],
+          [
+            160,
+            28,
+            1,
+            1198500,
+            1156100
+          ],
+          [
+            160,
+            28,
+            2,
+            1217300,
+            1204900
+          ],
+          [
+            160,
+            28,
+            3,
+            1894000,
+            1542500
+          ],
+          [
+            160,
+            28,
+            4,
+            1791900,
+            1595600
+          ],
+          [
+            440,
+            32,
+            0,
+            2019200,
+            1869100
+          ],
+          [
+            440,
+            32,
+            1,
+            2055200,
+            1853100
+          ],
+          [
+            440,
+            32,
+            2,
+            2118200,
+            1882100
+          ],
+          [
+            440,
+            32,
+            3,
+            2029800,
+            1867900
+          ],
+          [
+            440,
+            32,
+            4,
+            2075400,
+            1872200
+          ],
+          [
+            880,
+            64,
+            0,
+            7817800,
+            8250000
+          ],
+          [
+            880,
+            64,
+            1,
+            7874100,
+            6678400
+          ],
+          [
+            880,
+            64,
+            2,
+            7679800,
+            6682900
+          ],
+          [
+            880,
+            64,
+            3,
+            6884700,
+            6853100
+          ],
+          [
+            880,
+            64,
+            4,
+            6771400,
+            7281800
+          ]
+        ],
+        "medians": [
+          {
+            "width": 160,
+            "height": 28,
+            "old_ns": 1255500,
+            "new_ns": 1204900,
+            "median_reduction_percent": 4.03026682596575
+          },
+          {
+            "width": 440,
+            "height": 32,
+            "old_ns": 2055200,
+            "new_ns": 1869100,
+            "median_reduction_percent": 9.05507979758661
+          },
+          {
+            "width": 880,
+            "height": 64,
+            "old_ns": 7679800,
+            "new_ns": 6853100,
+            "median_reduction_percent": 10.764603244876168
+          }
+        ],
+        "faster_pairs": 13,
+        "artifact_id": 17824363249,
+        "artifact_sha256": "2aecd40eb5f08a1057e5523b6b57c7cbaea8b60ae1798656cf80471461aa6096"
       },
-      "release_accepted": false
+      "release_accepted": false,
+      "composition": {
+        "commit": "7a0b653b815f44c82baffd44df0089553087ba77",
+        "tree": "d94342ebdf448f40f521ea5c8136421bd57c36ed",
+        "branch": "verification/current-retirement-transfer-combined-owner-workflow-20261225-measured-neon-menu-final-provenance-tile",
+        "parents": [
+          "e47a8ea47b31414e8a29f856778dba3436b3368e",
+          "93479868f6cb8bc369f4f714ca04abf1d82c7a50",
+          "c7e764c38af1dfaa6c30a74fc62b591965bcbf04"
+        ],
+        "base": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+        "exact_source_blobs": 5,
+        "ci_branch_filters_only": 2,
+        "nonconflicting": true,
+        "runs": [
+          {
+            "id": 51725399097,
+            "name": "Pianino actual Neon native octave settings proof",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399133,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399114,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399144,
+            "name": "Pianino actual update policy Neon dropdown and preference authority",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399148,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399129,
+            "name": "Pianino exact native Neon tile reuse",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399111,
+            "name": "Pianino measured Majestic default and native MIDI export",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51725399102,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "queued",
+            "conclusion": null
+          },
+          {
+            "id": 51725399135,
+            "name": "Pianino owner first-use native workflow",
+            "status": "in_progress",
+            "conclusion": null
+          }
+        ],
+        "release_accepted": false
+      }
     }
   },
   "t34_b9_retained": {
