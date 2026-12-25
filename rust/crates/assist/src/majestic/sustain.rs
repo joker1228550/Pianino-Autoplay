@@ -36,6 +36,9 @@ pub struct Plan {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Reason {
     Short,
+    MeasuredShort,
+    MeasuredPending,
+    MeasuredClock,
     NextKey,
     NoBeat,
     NoOnset,
@@ -58,6 +61,9 @@ impl Reason {
     pub(super) fn label(self) -> &'static str {
         match self {
             Self::Short => "Для повтора нота должна звучать не меньше 4,25 с.",
+            Self::MeasuredShort => "Звук длится 2 с. Повтор требует ещё полные 2 с до конца ноты.",
+            Self::MeasuredPending => "Для этой ноты не добавлены безопасные двухсекундные повторы.",
+            Self::MeasuredClock => "Точный повтор не помещается в сетку MIDI с допуском 10 мс.",
             Self::NextKey => "До следующего нажатия той же клавиши не хватает времени.",
             Self::NoBeat => "Нет подходящей доли с запасом 2,25 с до конца ноты.",
             Self::NoOnset => "Нет подходящего нажатия, с которым можно совместить повтор.",
@@ -79,18 +85,18 @@ impl Reason {
 
     // Preserve the first concrete reason for skipping a position. If a
     // different position passes, report the partial result in either order.
-    fn skipped(&mut self, why: Self) {
+    pub(super) fn skipped(&mut self, why: Self) {
         *self = match *self {
             Self::Added => why.accepted(),
-            Self::NoBeat | Self::NoOnset | Self::GridEnd => why,
+            Self::NoBeat | Self::NoOnset | Self::GridEnd | Self::MeasuredPending => why,
             current => current,
         };
     }
 
-    fn accepted(self) -> Self {
+    pub(super) fn accepted(self) -> Self {
         match self {
             Self::Wide | Self::Dense | Self::PartDense => Self::PartDense,
-            Self::NextKey | Self::Chord | Self::PartConflict => Self::PartConflict,
+            Self::NextKey | Self::Chord | Self::MeasuredClock | Self::PartConflict => Self::PartConflict,
             _ => Self::Added,
         }
     }

@@ -12,7 +12,9 @@ pub struct Key {
 pub type Layout = [Option<Key>; 128];
 
 mod file;
+mod measured;
 mod timing;
+pub use measured::{AcousticReport, SOUND_US};
 use pianino_midi::{Project, Song, legacy::ExecutionProfile};
 use sustain::Reason;
 pub use timing::{
@@ -53,6 +55,8 @@ pub struct Report {
     pub grid_limited: bool,
     pub rejected: bool,
     pub speed: u16,
+    /// Fixed note life measured by the owner, not keyboard hold time.
+    pub acoustic: Option<AcousticReport>,
     pub before: Timing,
     pub after: Timing,
 }
@@ -169,6 +173,31 @@ pub fn prepare_with_timing(
     fill: Option<bool>,
     choice: TimingChoice,
 ) -> Result<Review, &'static str> {
+    prepare_policy(project, layout, tempo, profile, fill, choice, false)
+}
+
+/// Current Studio preparation using the owner's measured two-second note
+/// lifetime. Legacy public APIs remain exact compatibility references.
+pub fn prepare_measured_with_timing(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+    choice: TimingChoice,
+) -> Result<Review, &'static str> {
+    prepare_policy(project, layout, tempo, profile, fill, choice, true)
+}
+
+fn prepare_policy(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+    choice: TimingChoice,
+    measured: bool,
+) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
     // Clock provenance is authenticated against the immutable source, even
@@ -205,7 +234,7 @@ pub fn prepare_with_timing(
         Some((input, links)) => (input, Some(links)),
         None => (song, None),
     };
-    let mut review = review(base, layout, tempo, profile, clock, saved, choice)?;
+    let mut review = review(base, layout, tempo, profile, clock, saved, choice, measured)?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -234,9 +263,11 @@ pub fn review_song(
         Clock::Beats,
         None,
         TimingChoice::Automatic,
+        false,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn review(
     source: &Song,
     layout: &Layout,
@@ -245,6 +276,7 @@ fn review(
     clock: Clock,
     saved: Option<&ExecutionProfile>,
     choice: TimingChoice,
+    measured: bool,
 ) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
     let before = analyze_with_timing(&projection.notes, layout, 100, profile, saved, choice)?;
@@ -276,6 +308,7 @@ fn review(
         grid_limited: false,
         rejected: false,
         speed: 100,
+        acoustic: measured.then(AcousticReport::default),
         before,
         after: base,
     };
@@ -338,7 +371,25 @@ fn render(
     let notes = &projection.notes;
     let speed = report.speed;
     let profile = report.after.mode;
-    let (mut repeats, reasons) = if report.playable() {
+    // Use the encoded real-time tempo map, including rounding at an
+    // explicitly approved lower speed. The baseline contains only authored
+    // projection attacks and is never written to the source document.
+    let baseline = if report.acoustic.is_some() {
+        Some(file::encode(source, projection, &[], speed, report.clock)?)
+    } else {
+        None
+    };
+    let (mut repeats, reasons) = if report.playable() && baseline.is_some() {
+        let (plan, reasons) = measured::evaluate(
+            source,
+            baseline.as_ref().expect("measured baseline"),
+            layout,
+        )?;
+        report.dense = plan.skipped_dense;
+        report.skipped_conflict = plan.skipped_conflict;
+        report.grid_limited = plan.grid_limited;
+        (plan.repeats, reasons)
+    } else if report.playable() {
         let (plan, reasons) = sustain::evaluate_mode(
             notes,
             layout,
@@ -379,7 +430,7 @@ fn render(
             saved,
             report.after.choice,
         )?;
-        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
+        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout, report.acoustic.is_some())) {
             repeats.clear();
             rejected = Some(if after.fits() {
                 Reason::RejectedSpacing
@@ -392,6 +443,9 @@ fn render(
         report.after = after;
         report.added = repeats.len();
         report.clipped = export.clipped;
+        if let Some(baseline) = &baseline {
+            report.acoustic = Some(measured::coverage(baseline, &export, layout)?);
+        }
         // A global retry only removed proposed repetitions. Keep the
         // specific reason for unrelated notes (e.g. a short melody note).
         let repeat_reasons = export
