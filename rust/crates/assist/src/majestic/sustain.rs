@@ -1,8 +1,32 @@
 //! MajesticSustain3179. Plan optional re-attacks on an immutable, grouped
 //! keyboard projection. Times and identities always belong to that projection.
-//! These are conservative profile settings, not acoustic measurements.
+//! The historical 3.17.9 policy remains reproducible. Current Studio can
+//! explicitly select the owner's measured two-second game note model.
 use super::Layout;
 use pianino_midi::{MAX_NOTES, Note, Song};
+
+/// User-measured acoustic duration of one triggered Majestic note.
+pub const MEASURED_NOTE_US: u64 = 2_000_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Policy {
+    #[default]
+    Legacy3179,
+    MeasuredTwoSeconds,
+}
+
+impl Policy {
+    pub const fn tail_us(self) -> u64 {
+        match self {
+            Self::Legacy3179 => 2_250_000,
+            Self::MeasuredTwoSeconds => MEASURED_NOTE_US,
+        }
+    }
+
+    pub const fn gap_us(self) -> u64 {
+        MEASURED_NOTE_US
+    }
+}
 
 const GRID_LIMIT: u64 = 100_000;
 const REPEAT_LIMIT: usize = 500_000;
@@ -55,10 +79,16 @@ pub(super) enum Reason {
 }
 
 impl Reason {
-    pub(super) fn label(self) -> &'static str {
+    pub(super) fn label(self, policy: Policy) -> &'static str {
         match self {
+            Self::Short if policy == Policy::MeasuredTwoSeconds => {
+                "Автоповтор требует не менее 4 с: два полных звучания по 2 с."
+            }
             Self::Short => "Для повтора нота должна звучать не меньше 4,25 с.",
             Self::NextKey => "До следующего нажатия той же клавиши не хватает времени.",
+            Self::NoBeat if policy == Policy::MeasuredTwoSeconds => {
+                "Нет подходящей доли с запасом полного звучания 2 с до конца ноты."
+            }
             Self::NoBeat => "Нет подходящей доли с запасом 2,25 с до конца ноты.",
             Self::NoOnset => "Нет подходящего нажатия, с которым можно совместить повтор.",
             Self::GridEnd => "До конца ноты не удалось проверить всю сетку долей.",
@@ -106,11 +136,11 @@ struct Limits {
 }
 
 impl Limits {
-    fn at(speed: u16) -> Self {
+    fn at(speed: u16, policy: Policy) -> Self {
         let pct = u64::from(speed);
         Self {
-            gap: 20_000 * pct,
-            tail: 22_500 * pct,
+            gap: policy.gap_us() / 100 * pct,
+            tail: policy.tail_us() / 100 * pct,
             near: 1_200 * pct,
             snap: 100 * pct,
         }
@@ -275,6 +305,27 @@ pub(super) fn evaluate_mode(
     retained: Option<&[Repeat]>,
     fill_tails: bool,
 ) -> Result<(Plan, Vec<Reason>), &'static str> {
+    evaluate_policy(
+        notes,
+        layout,
+        source,
+        speed,
+        retained,
+        fill_tails,
+        Policy::Legacy3179,
+    )
+}
+
+/// Current Studio selects the measured tail without changing legacy calls.
+pub(super) fn evaluate_policy(
+    notes: &[Note],
+    layout: &Layout,
+    source: Option<&Song>,
+    speed: u16,
+    retained: Option<&[Repeat]>,
+    fill_tails: bool,
+    policy: Policy,
+) -> Result<(Plan, Vec<Reason>), &'static str> {
     if speed == 0 {
         return Err("Скорость должна быть больше нуля");
     }
@@ -292,7 +343,7 @@ pub(super) fn evaluate_mode(
     let Some(end) = notes.iter().map(|n| n.end_us).max() else {
         return Ok((out, Vec::new()));
     };
-    let limits = Limits::at(speed);
+    let limits = Limits::at(speed, policy);
     let until = bounds(notes, layout, &mut out);
     let mut reviewed = Vec::new();
     let points = if let Some(saved) = retained {

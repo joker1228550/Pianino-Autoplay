@@ -207,6 +207,11 @@ impl Layout {
             .collect()
     }
 
+    pub(crate) fn accessible_game_sound_model(&self) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, _) = self.game_cards()[1];
+        self.accessible_rect(x + 58, y + 12, w - 170, 26)
+    }
+
     pub(crate) fn accessible_game_status(&self, app: &App) -> crate::accessibility::Bounds {
         let center = if app.game.inspecting {
             self.h - 101
@@ -404,7 +409,9 @@ impl Canvas<'_> {
         );
         self.label(
             (x + 58, y + 25, w - 170),
-            if second {
+            if second && r.report.sound_model.is_some() {
+                "Majestic · 2 с"
+            } else if second {
                 "Для Majestic"
             } else {
                 "До подготовки"
@@ -749,6 +756,8 @@ impl Canvas<'_> {
                 status="Длинные ноты в паузах звучат повторно. Между нажатиями одной ноты не менее 2 с.".into();
             } else if r.clock == Clock::Onsets {
                 status="Для длинных нот используются начала других нот. В паузах можно добавить повторные нажатия.".into();
+            } else if let Some(model) = r.sound_model {
+                status = model.summary();
             } else {
                 status = format!(
                     "Темп сохранён   /   Конфликты клавиш: {}   /   Опоздание по плану: {late:.1} мс   /   Сдвинуто: {}",

@@ -243,7 +243,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
             .name("Majestic".into())
             .spawn(move || {
                 let review =
-                    majestic::prepare_with_timing(&project, &layout, tempo, policy, tails, timing)?;
+                    majestic::prepare_measured_with_timing(&project, &layout, tempo, policy, tails, timing)?;
                 let changes = Changes::new(project.song(), &review)?;
                 Ok((review, changes))
             })

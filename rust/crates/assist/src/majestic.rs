@@ -14,7 +14,7 @@ pub type Layout = [Option<Key>; 128];
 mod file;
 mod timing;
 use pianino_midi::{Project, Song, legacy::ExecutionProfile};
-use sustain::Reason;
+use sustain::{Policy as SustainPolicy, Reason};
 pub use timing::{
     KeyDeadline, ManualTiming, Profile, Timing, TimingChoice, analyze, analyze_with_profile,
     analyze_with_timing,
@@ -55,7 +55,58 @@ pub struct Report {
     pub speed: u16,
     pub before: Timing,
     pub after: Timing,
+    pub sustain_policy: sustain::Policy,
+    /// Diagnostic of encoded MIDI segments, not measured audio.
+    pub sound_model: Option<SoundModel>,
 }
+
+/// A fixed sound does not make a short authored MIDI note two seconds.
+/// Report segment mismatches without assuming how the game mixes samples.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SoundModel {
+    pub long_segments: usize,
+    pub short_segments: usize,
+    pub close_authored_attacks: usize,
+    pub uncovered_us: u64,
+    pub excess_us: u64,
+}
+
+impl SoundModel {
+    fn measure(notes: &[pianino_midi::Note], generated: &[bool], layout: &Layout) -> Self {
+        let mut out = Self::default();
+        let mut last = [None; 512];
+        for (note, &extra) in notes.iter().zip(generated) {
+            let duration = note.end_us - note.start_us;
+            if duration > sustain::MEASURED_NOTE_US {
+                out.long_segments += 1;
+                out.uncovered_us += duration - sustain::MEASURED_NOTE_US;
+            } else if duration < sustain::MEASURED_NOTE_US {
+                out.short_segments += 1;
+                out.excess_us += sustain::MEASURED_NOTE_US - duration;
+            }
+            if let Some(key) = layout[usize::from(note.pitch)] {
+                let slot = usize::from(key.code) * 2 + usize::from(key.shift);
+                if !extra
+                    && last[slot].is_some_and(|start: u64| {
+                        note.start_us.saturating_sub(start) < sustain::MEASURED_NOTE_US
+                    })
+                {
+                    out.close_authored_attacks += 1;
+                }
+                last[slot] = Some(note.start_us);
+            }
+        }
+        out
+    }
+
+    pub fn summary(self) -> String {
+        format!(
+            "Замер: 2 с · MIDI длиннее: {} · короче: {} · близких исходных нажатий: {}",
+            self.long_segments, self.short_segments, self.close_authored_attacks
+        )
+    }
+}
+
 impl Report {
     pub fn playable(&self) -> bool {
         self.unavailable == 0 && self.after.fits()
@@ -78,7 +129,9 @@ impl Review {
     pub fn repeat_reason(&self, index: usize) -> &'static str {
         self.repeat_reasons
             .get(index)
-            .map_or("Нота не найдена в игровой партии.", |r| r.label())
+            .map_or("Нота не найдена в игровой партии.", |r| {
+                r.label(self.report.sustain_policy)
+            })
     }
 
     pub fn midi(&self) -> Result<&[u8], &'static str> {
@@ -169,6 +222,35 @@ pub fn prepare_with_timing(
     fill: Option<bool>,
     choice: TimingChoice,
 ) -> Result<Review, &'static str> {
+    prepare_policy(
+        project, layout, tempo, profile, fill, choice, SustainPolicy::Legacy3179,
+    )
+}
+
+/// Explicit current Studio preparation, keeping authenticated source ownership
+/// but recalculating new repeats with the owner's 2000 ms sound measurement.
+pub fn prepare_measured_with_timing(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+    choice: TimingChoice,
+) -> Result<Review, &'static str> {
+    prepare_policy(
+        project, layout, tempo, profile, fill, choice, SustainPolicy::MeasuredTwoSeconds,
+    )
+}
+
+fn prepare_policy(
+    project: &Project,
+    layout: &Layout,
+    tempo: Tempo,
+    profile: Profile,
+    fill: Option<bool>,
+    choice: TimingChoice,
+    sustain_policy: SustainPolicy,
+) -> Result<Review, &'static str> {
     let saved = project.sheet().and_then(|s| s.profile.as_ref());
     let song = project.song();
     // Clock provenance is authenticated against the immutable source, even
@@ -205,7 +287,9 @@ pub fn prepare_with_timing(
         Some((input, links)) => (input, Some(links)),
         None => (song, None),
     };
-    let mut review = review(base, layout, tempo, profile, clock, saved, choice)?;
+    let mut review = review(
+        base, layout, tempo, profile, clock, saved, (choice, sustain_policy),
+    )?;
     if let Some(links) = links {
         // Reuse one immutable group for the whole span, even on very long holds.
         let mut expanded = vec![None; base.notes.len()];
@@ -233,7 +317,7 @@ pub fn review_song(
         profile,
         Clock::Beats,
         None,
-        TimingChoice::Automatic,
+        (TimingChoice::Automatic, SustainPolicy::Legacy3179),
     )
 }
 
@@ -244,7 +328,7 @@ fn review(
     profile: Profile,
     clock: Clock,
     saved: Option<&ExecutionProfile>,
-    choice: TimingChoice,
+    (choice, sustain_policy): (TimingChoice, SustainPolicy),
 ) -> Result<Review, &'static str> {
     let mut projection = projection::group_only(source, layout, 100)?;
     let before = analyze_with_timing(&projection.notes, layout, 100, profile, saved, choice)?;
@@ -278,6 +362,8 @@ fn review(
         speed: 100,
         before,
         after: base,
+        sustain_policy,
+        sound_model: None,
     };
     let mut upper = if choice.automatic()
         && tempo == Tempo::AllowSlower
@@ -339,13 +425,14 @@ fn render(
     let speed = report.speed;
     let profile = report.after.mode;
     let (mut repeats, reasons) = if report.playable() {
-        let (plan, reasons) = sustain::evaluate_mode(
+        let (plan, reasons) = sustain::evaluate_policy(
             notes,
             layout,
             (report.clock == Clock::Beats).then_some(source),
             speed,
             None,
             report.clock == Clock::Tails,
+            report.sustain_policy,
         )?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;
@@ -379,7 +466,7 @@ fn render(
             saved,
             report.after.choice,
         )?;
-        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout)) {
+        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout, report.sustain_policy)) {
             repeats.clear();
             rejected = Some(if after.fits() {
                 Reason::RejectedSpacing
@@ -392,6 +479,8 @@ fn render(
         report.after = after;
         report.added = repeats.len();
         report.clipped = export.clipped;
+        report.sound_model = (report.sustain_policy == SustainPolicy::MeasuredTwoSeconds)
+            .then(|| SoundModel::measure(&export.song.notes, &export.generated, layout));
         // A global retry only removed proposed repetitions. Keep the
         // specific reason for unrelated notes (e.g. a short melody note).
         let repeat_reasons = export

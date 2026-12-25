@@ -1,0 +1,3 @@
+# Current explicit Majestic preparation: measured 2000 ms
+
+Owner measurement: a triggered game note sounds exactly 2 seconds. The current Studio preparation including P09 review selects an explicit measured policy, replacing the conservative 2250 ms tail by the complete 2000 ms sound, keeping a 2000 ms generated-repeat gap. Exact 4/6/8-second holds can be supported where chord/grid/dispatch allow; authored fast repeats and source MIDI remain unchanged. Legacy APIs retain 3.17.9 exact behavior. Encoded MIDI revalidated, recovery ownership unchanged. Model diagnostics distinguish long/short segments and close authored attacks; no claim about physical mixing/retrigger behavior. The visible right comparison card and UIA expose 2 s. No release or physical acceptance.

@@ -632,6 +632,18 @@ impl Builder<'_> {
                 );
             } else {
                 let p = &self.app.game;
+                if !p.inspecting
+                    && let Some(model) = p.draft.as_ref().and_then(|r| r.report.sound_model)
+                {
+                    let mut node = Node::new(
+                        "game.sound-model",
+                        "Majestic · 2 с",
+                        Role::Text,
+                        self.layout.accessible_game_sound_model(),
+                    );
+                    node.help = model.summary();
+                    self.add(node, None);
+                }
                 let hint = if p.inspecting && !p.error {
                     p.changes
                         .as_ref()

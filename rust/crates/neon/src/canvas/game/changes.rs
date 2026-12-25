@@ -167,7 +167,7 @@ impl Canvas<'_> {
         self.label((w - 110, y, 55), key, 18, 700, CYAN, 1);
         let on = |a: &pianino_midi::Note| {
             format!(
-                "{}    ·    Длина {:.1} мс",
+                "{}    ·    MIDI {:.1} мс",
                 time(a.start_us),
                 (a.end_us - a.start_us) as f64 / 1000.
             )
