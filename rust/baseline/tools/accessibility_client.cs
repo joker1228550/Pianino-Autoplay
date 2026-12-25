@@ -89,6 +89,7 @@ public static class PianinoUiaClient
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
             (root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings" &&
+             root.Current.ClassName != "Pianino.Neon.Midi.Import.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Playback.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Legacy.Timing" &&
              root.Current.ClassName != "Pianino.Neon.Catalog.Transfer" &&

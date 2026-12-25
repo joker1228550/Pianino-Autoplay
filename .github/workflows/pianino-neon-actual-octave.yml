@@ -1,0 +1,69 @@
+name: Pianino actual Neon native octave settings proof
+on:
+  push:
+    branches: ['verification/neon-actual-octave-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Recover pinned native assets
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'octave'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Assets unavailable' }
+      - name: Build exact Studio and companion
+        working-directory: rust
+        run: cargo build --release --frozen --bin pianino-neon --bin pianino-profile
+      - name: Open actual octave settings and verify native selected value, popup and pixels
+        shell: pwsh
+        run: |
+          $root=Join-Path $env:RUNNER_TEMP 'octave'
+          $bin=(Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Inputs refused' }
+          Copy-Item "$root/piano.bin" "$root/proof/bin/piano.bin"
+          python -B rust/baseline/tools/neon_dropdown_window.py "$root/proof/bin/pianino-neon.exe" "$root/proof/bin/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/dropdown" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native dropdown proof failed' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-neon-octave
+          path: |
+            ${{ runner.temp }}/octave/proof/dropdown/**
+            ${{ runner.temp }}/octave/proof/bin/pianino-neon.exe
+            ${{ runner.temp }}/octave/proof/inputs.json
+          retention-days: 14
+  readback:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-neon-octave
+          path: proof
+      - name: Verify the retained actual native pixel and UIA evidence independently
+        run: python -B rust/baseline/tools/neon_dropdown_receipt.py proof/dropdown "$GITHUB_SHA" proof/bin/pianino-neon.exe
