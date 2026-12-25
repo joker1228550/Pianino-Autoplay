@@ -15,10 +15,12 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Release3187Package"))
 import rust_contract as contract
+from build_manual_guide import SCENARIOS
 
 LAUNCHER_SHA = "d65531ca57cdb97fa8de8e8db41dcbcfae403dd8f3a771f80b9953750bca0ebf"
 FOLDERS = ("App", "Profile", "Imported", "Evidence")
-DOCUMENTS = ("Start_Test.cmd", "Pianino_Manual_Test_C3_RU.md", "Candidate_Binding_C3.json")
+DOCUMENTS = ("Start_Test.cmd", "Pianino_Manual_Test_C3_RU.md", "Candidate_Binding_C3.json",
+             "Pianino_Manual_Test_C3_RU.html", "README_KIT_LAYOUT_C3.md")
 FALSE_FLAGS = ("physical_keyboard_verified", "physical_game_verified", "physical_audio_verified",
                "t18_accepted", "t34_accepted", "t43_accepted", "full_tz_accepted")
 
@@ -40,6 +42,9 @@ def read_json(path):
 
 def check(stage, archive, source_zip):
     need(stage.is_dir() and not stage.is_symlink(), "Kit staging directory is not ordinary")
+    need(all((stage / name).is_file() and not (stage / name).is_symlink()
+             and 0 < (stage / name).stat().st_size <= 2 << 20 for name in DOCUMENTS),
+         "Kit lacks a complete ordinary launcher, binding, Markdown/HTML guide or layout README")
     binding = read_json(stage / DOCUMENTS[2])
     need(binding.get("schema") == "pianino.manual-test-kit.binding.v1"
          and binding.get("binding_state") == "ready_for_manual_test", "Kit is still UNBOUND")
@@ -83,6 +88,12 @@ def check(stage, archive, source_zip):
     need(product["commit"] in guide and pin["sha256"] in guide
          and "НЕ ПРИВЯЗАНО" not in guide and "черновик будущей передачи" not in guide,
          "Guide is not bound to the verified candidate")
+    html_guide = (stage / DOCUMENTS[3]).read_text(encoding="utf-8")
+    need(product["commit"] in html_guide and pin["sha256"] in html_guide
+         and html_guide.count('data-case="') == len(SCENARIOS)
+         and all(html_guide.count(f'data-case="{name}"') == 1 for name, _ in SCENARIOS)
+         and html_guide.count('<option value="not_run">') == len(SCENARIOS),
+         "HTML guide lacks the bound candidate or its initial observation fields")
     need(source_zip.is_file() and not source_zip.is_symlink(), "Missing complete source ZIP")
     source_pin = binding["complete_source"]
     need(source_pin.get("git_commit") == product["commit"] and source_pin.get("filename") == source_zip.name

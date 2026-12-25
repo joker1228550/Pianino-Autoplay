@@ -14,9 +14,13 @@ Portable and native results have been read back. It uses the unchanged
 PE/member hashes, font provenance and original unsigned candidate flags.
 Run it from this complete repository checkout; it is not a standalone installer.
 
-The staging directory initially contains the final guide, the exact launcher,
-`Candidate_Binding_C3.json`, optional Markdown/HTML/JSON evidence documents,
-and four empty directories: `App`, `Profile`, `Imported`, `Evidence`.
+The staging directory initially contains the final Markdown guide, its generated
+self-contained HTML, `README_KIT_LAYOUT_C3.md`, the exact launcher and
+`Candidate_Binding_C3.json`. All five documents are required before assembly;
+the HTML must carry the same candidate identity and all twelve initially
+`not_run` observation fields. Optional Markdown/HTML/JSON evidence documents
+may accompany them. Four directories start empty: `App`, `Profile`, `Imported`,
+`Evidence`.
 The binding must be `ready_for_manual_test`, with exact source commit/tree,
 original Portable filename/size/SHA/EXE SHA, actual M0 and both native manual
 run/attempt/readback identities, and the separately verified complete source ZIP.
