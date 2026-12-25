@@ -1,5 +1,9 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · 25 декабря 2026 · подтверждённый Neon dropdown и объединение
+
+[Журнал](rust/progress/Studio-3187-20261225-NEON-RASTER-DROPDOWN-FOLLOWUP.md). `a0e10913` все 7 software workflows SUCCESS, [M0](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51704344948) exact ZIP CRC 2325, 570 PNG SHA/dimensions/decode, 104 кадра/19 групп визуально по обзорам, 128 stock, 14 Portable SHA. `3a0a60fa` dual OS pixel-exact −23–35% component. `8ee9e996` actual dropdown 2/2, 14 response SHA/3 PNG, 0 white arrow pixels, +1 octave and native popup, Cancel unwritten. `089f2ce1` model manager signed fixture 2/2, 31 CLI/9 observations/2 inspected PNG. `adc94f09` exact nonconflicting composition, [YAML-only correction](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51707967047) `3e1d2c44` native+independent PASS and locally verified 3 PNG/14 replies; remaining integrated gates in JSON. No whole-process speedup, pixelation-free or final release claim. System popup/scrollbars, external content, physical DPI and owner/physical/T18/T34/private/signing conditions open. Production registry unchanged.
+
 ## Рабочая точка · 25 декабря 2026 · оптимизация сглаживания и нативные списки
 
 [Журнал](rust/progress/Studio-3187-20261225-NEON-RASTER-DROPDOWN-FOLLOWUP.md). Точный a0e10913 Rust 6/6 PASS, 627 UIA replies/44 PNG/23 files/17 exits, M0 ещё отдельно. `3a0a60fa` [Windows/Linux](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51706752246) pixel-exact 1280 shapes + 42 paired samples: Windows −23–28%, Linux −25–35% component time, no GDI resources, no T34 closure. Нативный светлый combobox: альтернативные ветки не объединять; c79 actual proof missing original window-check.json, d30c63a9 native contract, 8ee9e996 actual octave separate proof. Model manager signed-fixture visual audit 089f2ce1. No final release or product promotion.

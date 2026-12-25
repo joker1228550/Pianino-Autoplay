@@ -2741,6 +2741,27 @@
       "run": 51706752246,
       "status": "Windows/Linux 2/2 success; 1280 shapes, 42 paired cases, strict Clippy",
       "claim": "All sampled exact pixels preserved; median component improvements Windows 28.15/23.14/27.90%, Linux 34.58/25.32/28.54%. No app-wide speedup claim, no T34 closure."
+    },
+    {
+      "area": "Measured Majestic and Neon exact M0",
+      "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+      "run": 51704344948,
+      "status": "Verify PASS; exact 2325 archive CRC, 570 PNG, 104 required frame overview review, 19 groups, 128 stock, 14 Portable hashes",
+      "claim": "Seven software workflows successful, no final physical/user/release acceptance."
+    },
+    {
+      "area": "Native closed dropdown on composed source",
+      "commit": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+      "run": 51707967047,
+      "status": "Native and independent PASS; 14 raw hashes, 3 actual screenshots, local CRC SHA",
+      "claim": "No white arrow pixels, native octave +1, popup open close, Cancel unwritten; system popup is native."
+    },
+    {
+      "area": "Native model manager",
+      "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
+      "run": 51706690412,
+      "status": "2/2 PASS; 31 CLI cases, 9 observations, 19 response hashes, 2 inspected frames",
+      "claim": "Signed fixture trust only; no production inference/signing."
     }
   ],
   "active_runs": [
@@ -5244,18 +5265,6 @@
       "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
       "runs": [
         {
-          "id": 51704344954,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51704344948,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51704344987,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -5282,6 +5291,18 @@
         {
           "id": 51704344955,
           "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344954,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344948,
+          "name": "Pianino Rust M0 source recovery and Windows render",
           "status": "completed",
           "conclusion": "success"
         }
@@ -5326,8 +5347,26 @@
         {
           "id": 51707135793,
           "name": "Pianino actual Neon native octave settings proof",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135707,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135608,
+          "name": "Pianino signed models focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135666,
+          "name": "Pianino current bundle focused",
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     },
@@ -5337,8 +5376,90 @@
         {
           "id": 51706690412,
           "name": "Pianino signed models focused",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "adc94f0968196cd0e4419d30649715dcb5632416",
+      "runs": [
+        {
+          "id": 51707895136,
+          "name": "Pianino 3.18.7 Rust development checks",
           "status": "in_progress",
           "conclusion": null
+        },
+        {
+          "id": 51707895392,
+          "name": "Pianino current bundle focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895233,
+          "name": "Pianino signed models focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895155,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895119,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895061,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895134,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707894999,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895069,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895196,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707893059,
+          "name": ".github/workflows/pianino-neon-actual-octave.yml",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "commit": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+      "runs": [
+        {
+          "id": 51707967047,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "completed",
+          "conclusion": "success"
         }
       ]
     }
@@ -9300,18 +9421,6 @@
       "scope": "Exact two-second + focused halo, independent parents; nine native routes",
       "runs": [
         {
-          "id": 51704344954,
-          "name": "Pianino 3.18.7 Rust development checks",
-          "status": "completed",
-          "conclusion": "success"
-        },
-        {
-          "id": 51704344948,
-          "name": "Pianino Rust M0 source recovery and Windows render",
-          "status": "in_progress",
-          "conclusion": null
-        },
-        {
           "id": 51704344987,
           "name": "Pianino exact owned UIA publication and rejected wake",
           "status": "completed",
@@ -9340,13 +9449,25 @@
           "name": "Pianino measured Majestic default and native MIDI export",
           "status": "completed",
           "conclusion": "success"
+        },
+        {
+          "id": 51704344954,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51704344948,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
       "owner_acceptance": false,
       "physical_game": false,
       "physical_sound": false,
       "release_accepted": false,
-      "status": "Six software workflows pass including full Rust and measured rerun; exact M0 still running. Local 627 raw responses, 44 frames, 23 file hashes. No owner/physical/release acceptance."
+      "status": "Seven software workflow successes; exact M0 Portable and native menu inventory downloaded and verified; no production acceptance."
     },
     {
       "commit": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
@@ -9425,11 +9546,29 @@
         {
           "id": 51707135793,
           "name": "Pianino actual Neon native octave settings proof",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135707,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135608,
+          "name": "Pianino signed models focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707135666,
+          "name": "Pianino current bundle focused",
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
-      "status": "Actual native proof requested, no fabricated historical witness."
+      "status": "Native and independent proof PASS, local PNG/response/selection readback; integrated into adc94f09."
     },
     {
       "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
@@ -9443,11 +9582,107 @@
         {
           "id": 51706690412,
           "name": "Pianino signed models focused",
-          "status": "in_progress",
-          "conclusion": null
+          "status": "completed",
+          "conclusion": "success"
         }
       ],
-      "status": "Native manager and independent receipt not yet completed."
+      "status": "Native and independent signed-fixture model manager proof PASS; two actual frames visually reviewed; fixture trust only."
+    },
+    {
+      "commit": "adc94f0968196cd0e4419d30649715dcb5632416",
+      "branch": "verification/current-retirement-transfer-combined-owner-workflow-measured-raster-dropdown-20261225-neon-menu-final",
+      "scope": "Measured Majestic 2s, Neon halo, exact raster optimization and native closed dropdown; exact nonoverlapping source composition",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51707895136,
+          "name": "Pianino 3.18.7 Rust development checks",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895392,
+          "name": "Pianino current bundle focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895233,
+          "name": "Pianino signed models focused",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895155,
+          "name": "Pianino Rust M0 source recovery and Windows render",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "id": 51707895119,
+          "name": "Pianino owner first-use native workflow",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895061,
+          "name": "Pianino measured Majestic default and native MIDI export",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895134,
+          "name": "Pianino supplementary native menu visual coverage",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707894999,
+          "name": "Pianino exact owned UIA publication and rejected wake",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895069,
+          "name": "Pianino draft archives and independent profile focused Windows proof",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707895196,
+          "name": "Pianino migration diagnostics focused",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 51707893059,
+          "name": ".github/workflows/pianino-neon-actual-octave.yml",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ],
+      "status": "Separate source gates pass; full combined workflows not all completed; original YAML failure retained."
+    },
+    {
+      "commit": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+      "branch": "verification/neon-actual-octave-combined-yaml-20261225",
+      "scope": "YAML scalar correction only on composed source; exact native octave proof",
+      "owner_acceptance": false,
+      "physical_game": false,
+      "physical_sound": false,
+      "release_accepted": false,
+      "runs": [
+        {
+          "id": 51707967047,
+          "name": "Pianino actual Neon native octave settings proof",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ],
+      "status": "Actual native + independent PASS, local archive readback."
     }
   ],
   "blockers": [
@@ -9510,7 +9745,8 @@
     "Read ad64c4fb corrected halo focused run 51701933667; initial 51701733731 format failure preserved. Require actual new screenshot pixel proof before integrating; no claim that all menu pixelation is closed.",
     "Read exact a0e10913 full Rust/M0 and the rerun of measured native/independent 51704344955 after owner workflow completed; inspect genuine failures and exact artifacts before integration. Keep f838 570 PNG/128 stock/Portable and ad64 focus proof bound to their own commits. Carry CI-only concurrency isolation 4930e3007 into the next integrated candidate without cancelling existing gates. Preserve physical, owner, T18/T34, private corpus, signer and release blockers. No final EXE.",
     "Read exact c79dd9af native dropdown 51706131654, inspect screenshot and verify update policy actual dropdown too. Merge only proven changes with CI group isolation 4930e3007; do not overwrite concurrent journal or candidate branches. Read a0e10913 M0 51704344948, preserve T18/T34 and physical/owner/private corpus gates.",
-    "Read exact a0e10913 M0 (51704344948) and actual ZIP; full Rust 6/6 already passed. Read d30c63a9 native fixture and 8ee9e996 actual octave panel proof, plus 089f2ce1 model manager. Do not merge two competing dropdown sources. c79dd9af original actual panel failure was missing required window-check.json; never synthesize this receipt. Combine verified nonoverlapping raster 3a0a60fa with whichever single native dropdown source passes actual native proofs, on CI-isolated parent 4930e300. Keep original failures and independent proof artifacts. No final EXE/release until remaining gates."
+    "Read exact a0e10913 M0 (51704344948) and actual ZIP; full Rust 6/6 already passed. Read d30c63a9 native fixture and 8ee9e996 actual octave panel proof, plus 089f2ce1 model manager. Do not merge two competing dropdown sources. c79dd9af original actual panel failure was missing required window-check.json; never synthesize this receipt. Combine verified nonoverlapping raster 3a0a60fa with whichever single native dropdown source passes actual native proofs, on CI-isolated parent 4930e300. Keep original failures and independent proof artifacts. No final EXE/release until remaining gates.",
+    "Read exact adc94f09 integrated Rust/M0/model/migration/bundle remaining jobs and independently verify new package/104 frames. Preserve original invalid YAML workflow and successful 3e1d2c44 test-only child; reconcile exact workflow blob before final integrated gate. Inspect native update policy dropdown on combined package. No system popup/scrollbar or external WebView redesign claim. Preserve T18/T34 strict and physical/owner/private corpus/signing gates."
   ],
   "full_acceptance_claimed": false,
   "publisher_authorized": false,
@@ -14688,9 +14924,44 @@
         {
           "id": 159833057581,
           "name": "verify",
-          "status": "in_progress",
-          "conclusion": null,
-          "step": "Reopen saved archives on the exact Portable executables"
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 159846175601,
+          "name": "current-unsigned-update",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 159846175623,
+          "name": "current-lessons",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 159846175756,
+          "name": "current-pin",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 159846176052,
+          "name": "current-soak",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 159846176214,
+          "name": "current-soak-readback",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 159846177456,
+          "name": "current-native-update",
+          "status": "completed",
+          "conclusion": "skipped"
         }
       ],
       "exact_raster": {
@@ -14759,7 +15030,7 @@
         "local_crc_sha_and_pair_counts_verified": true,
         "whole_app_benchmark": false,
         "t34_accepted": false,
-        "integrated": false
+        "integrated": "adc94f0968196cd0e4419d30649715dcb5632416"
       },
       "dropdown": {
         "existing_candidate": "c79dd9af4fb64d4155c73e4d0e12affb45015662",
@@ -14792,14 +15063,41 @@
           {
             "id": 159842185881,
             "name": "native",
-            "status": "in_progress",
-            "conclusion": null,
-            "step": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 159843891571,
+            "name": "readback",
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
         "scope": "Actual stock closed noneditable ComboBox, native vector chevron, actual selection/keyboard/focus/native popup and HC fallback. System popup not custom-replaced. Alternative proof starts ordinary owned Studio, uses independent original transcript and actual pixel checks without requiring or fabricating an unrelated main window-check.json.",
         "both_production_variants_must_not_be_merged": true,
-        "integrated": false
+        "integrated": "adc94f0968196cd0e4419d30649715dcb5632416",
+        "actual": {
+          "artifact_id": 17817098582,
+          "sha256": "1a13b4bdd95386f2c96c60c2ab69634ea78fd5769ecc6883b2a0e984872aee87",
+          "verified_response_hashes": 14,
+          "actual_frames": 3,
+          "white_arrow_pixels": [
+            0,
+            0,
+            0
+          ],
+          "selection_before": 3,
+          "selection_after": 4,
+          "octave": 1,
+          "popup_open_close": true,
+          "cancel_unwritten": true,
+          "local_readback": true
+        },
+        "native_contract_artifact": {
+          "id": 17817414198,
+          "sha256": "b19d11fceaab85a2b3d03435ee266fc32c6a55cbc557ab46775a7c757e4d8d0d",
+          "local_crc_sha_verified": true
+        }
       },
       "model_menu": {
         "commit": "089f2ce1fd77794aae8d554388576e952cfc0e74",
@@ -14809,14 +15107,163 @@
           {
             "id": 159840679802,
             "name": "focused",
-            "status": "in_progress",
-            "conclusion": null,
-            "step": "Retain ordinary companion and build separate fixture trust"
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 159844632237,
+            "name": "readback",
+            "status": "completed",
+            "conclusion": "success"
           }
         ],
-        "scope": "Proof-only branch on exact current two-second + halo source with CI isolation. Reuse signed model fixture workflow, native model manager screenshots and independent reader; no production signing."
+        "scope": "Proof-only branch on exact current two-second + halo source with CI isolation. Reuse signed model fixture workflow, native model manager screenshots and independent reader; no production signing.",
+        "result": {
+          "artifact_id": 17816873995,
+          "sha256": "eb2fe62ae5b806d90a2290bf831d5f0f3572caca152de062280734c624e4a388",
+          "crc_entries": 195,
+          "independent_artifact": 17818320244,
+          "independent_sha256": "8c53293f054128472f98320539345280f02c6aadb10790b796041baa7f51d2c4",
+          "cli_cases": 31,
+          "native_observations": 9,
+          "native_tests": 8,
+          "negative_controls": 9,
+          "response_hashes": 19,
+          "frames": 2,
+          "frames_visually_reviewed": 2,
+          "fixture_trust_only": true,
+          "production_acceptance": false
+        }
       },
-      "release_accepted": false
+      "release_accepted": false,
+      "source_m0": {
+        "commit": "a0e109135e87174a918fb44fef7c1926d78683ea",
+        "run": 51704344948,
+        "artifact_id": 17817524757,
+        "artifact_bytes": 84983648,
+        "artifact_sha256": "79e392a33ee4a8e77f4d54bffd778bb54424bac94c18ea50aefe5936f428e3e7",
+        "outer_crc_entries": 2325,
+        "portable_bytes": 30282398,
+        "portable_sha256": "0dbaa225fb0091241ae12d0e67c286aefa4fa1e942dcfbbce000317cc1508c4d",
+        "exe_sha256": "6bfb7f558dfbc9b11e04d32052ec88982e48877fabd56c9b79f94727196bc9f0",
+        "worker_sha256": "98a824674429b498f4906bb24603e9fba00794e105a141c7d21d219c2089f91a",
+        "inner_crc_entries": 15,
+        "manifest_sha256_verified": 14,
+        "stock_imports": 128,
+        "frames_verified_sha256_dimensions_and_decode": 570,
+        "required_visual_frames_reviewed_as_overviews": 104,
+        "groups": 19,
+        "production_acceptance": false
+      },
+      "combined": {
+        "commit": "adc94f0968196cd0e4419d30649715dcb5632416",
+        "tree": "2d59c1bd455e35a8fc14a8fc89761b98dc82c209",
+        "parents": [
+          "8ee9e9965eccaf6b67835effd33b4f7e46cb8e2b",
+          "3a0a60fa90db3e5a876094b453585d02a4630eb2"
+        ],
+        "base": "4930e3007fe80fb2dfb5df96cf8bba377c3bf083",
+        "nonconflicting_source_blobs": 11,
+        "runs": [
+          {
+            "id": 51707895136,
+            "name": "Pianino 3.18.7 Rust development checks",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51707895392,
+            "name": "Pianino current bundle focused",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51707895233,
+            "name": "Pianino signed models focused",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51707895155,
+            "name": "Pianino Rust M0 source recovery and Windows render",
+            "status": "in_progress",
+            "conclusion": null
+          },
+          {
+            "id": 51707895119,
+            "name": "Pianino owner first-use native workflow",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707895061,
+            "name": "Pianino measured Majestic default and native MIDI export",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707895134,
+            "name": "Pianino supplementary native menu visual coverage",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707894999,
+            "name": "Pianino exact owned UIA publication and rejected wake",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707895069,
+            "name": "Pianino draft archives and independent profile focused Windows proof",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707895196,
+            "name": "Pianino migration diagnostics focused",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "id": 51707893059,
+            "name": ".github/workflows/pianino-neon-actual-octave.yml",
+            "status": "completed",
+            "conclusion": "failure"
+          }
+        ],
+        "release_accepted": false,
+        "octave_ci_correction": {
+          "commit": "3e1d2c44b9d8ba12da5956d6ee17fd6cd14ad404",
+          "tree": "265631009dfa0b11fb517ed3c62e61ff3cdc6d13",
+          "scope": "YAML scalar only, no Rust change",
+          "original_failed_run": 51707893059,
+          "runs": [
+            {
+              "id": 51707967047,
+              "name": "Pianino actual Neon native octave settings proof",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "artifact_id": 17817303515,
+          "artifact_sha256": "4793ec1b502052309082c1bd80b1c2b6fa0c4dc085a3e9be665c19f733d583ee",
+          "exe_sha256": "38a3fe3c8b2ab60ccba3353214490a219b8924fc9374c8289281cbf13e0be0fb",
+          "local_crc_sha_verified": true,
+          "response_hashes": 14,
+          "frames": 3,
+          "white_arrow_pixels": [
+            0,
+            0,
+            0
+          ],
+          "selection_before": 3,
+          "selection_after": 4,
+          "octave": 1,
+          "settings_unwritten": true,
+          "clean_exits": 1
+        }
+      }
     }
   },
   "t34_b9_retained": {
