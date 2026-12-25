@@ -1,0 +1,61 @@
+name: Pianino exact failed Help search provider readback
+on:
+  push:
+    branches: ['verification/help-failed-provider-readback-20261225']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pin and compare both failed retained transcripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 17828563200 17830955666; do
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id" > "$RUNNER_TEMP/$id.json"
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$id.zip"
+          done
+          python -B - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          cases=[
+            (17828563200,51735812594,"820ec2b06dfc6e1c9502313b1926fdf4f2bb7bee",31666201,"274e17a5dc7a07474a34cf0c4f18704b591c5f762a583d602c1b9397935f0f91"),
+            (17830955666,51739379452,"591319288ff050087df41cef0a3283ef25e517f7",31114000,"f180f3b7a5fe994737b47364ba9344abce35a83f877c7d56b7685b735f3275ce")]
+          reports=[]
+          for aid,run,commit,size,digest in cases:
+              meta=json.loads((root/f"{aid}.json").read_bytes())
+              raw=(root/f"{aid}.zip").read_bytes()
+              assert meta["id"]==aid and meta["workflow_run"]["id"]==run
+              assert meta["workflow_run"]["head_sha"]==commit and not meta["expired"]
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==digest
+              assert meta["digest"]=="sha256:"+digest
+              with zipfile.ZipFile(root/f"{aid}.zip") as z:
+                  assert z.testzip() is None
+                  names=[n for n in z.namelist() if n.endswith("help/check.json")]
+                  assert len(names)==1
+                  name=names[0]
+                  check=json.loads(z.read(name))
+                  assert check["commit"]==commit and check["passed"] is False
+                  transcript=z.read(name.rsplit("/",1)[0]+"/"+check["transcript"]["file"])
+                  assert len(transcript)==check["transcript"]["bytes"] and hashlib.sha256(transcript).hexdigest()==check["transcript"]["sha256"]
+                  lines=transcript.splitlines(keepends=True)
+                  assert len(lines)==len(check["commands"])+1
+                  observed=[]
+                  for command,line in zip(check["commands"],lines[1:]):
+                      assert command["response_bytes"]==len(line) and command["response_sha256"]==hashlib.sha256(line).hexdigest()
+                      if command["request"].get("id")=="controls.find":
+                          observed.append({"label":command["label"],"request":command["request"],"response":json.loads(line)})
+                  result={"commit":commit,"artifact":aid,"failure":check["failure"],"pids":check["pids"],"commands":len(check["commands"]),"search_commands":observed}
+                  reports.append(result)
+                  print("HELP_FAILED_PROVIDER_READBACK",json.dumps(result,ensure_ascii=False))
+          (root/"failed-help-readback.json").write_text(json.dumps(reports,ensure_ascii=False,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: failed-help-readback
+          path: ${{ runner.temp }}/failed-help-readback.json
+          retention-days: 14
