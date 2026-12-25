@@ -178,15 +178,24 @@ fn draw_button(item: &DrawItem) {
         if saved == 0 {
             return;
         }
-        FillRect(item.dc, &item.rect, brush(item.dc, fill));
-        FrameRect(item.dc, &item.rect, brush(item.dc, edge));
-        let mut inner = item.rect;
-        if focus && !disabled {
-            inner.l += 2;
-            inner.t += 2;
-            inner.r -= 2;
-            inner.b -= 2;
-            FrameRect(item.dc, &inner, brush(item.dc, edge));
+        if high
+            || !crate::win::native_checkboxes::paint_neon_button(
+                item.dc,
+                item.rect,
+                [c.background, fill, edge],
+                focus && !disabled,
+            )
+        {
+            FillRect(item.dc, &item.rect, brush(item.dc, fill));
+            FrameRect(item.dc, &item.rect, brush(item.dc, edge));
+            let mut inner = item.rect;
+            if focus && !disabled {
+                inner.l += 2;
+                inner.t += 2;
+                inner.r -= 2;
+                inner.b -= 2;
+                FrameRect(item.dc, &inner, brush(item.dc, edge));
+            }
         }
         let font = SendMessageW(item.hwnd, 0x31, 0, 0) as Handle;
         if font != 0 {

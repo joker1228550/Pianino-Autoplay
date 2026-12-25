@@ -278,3 +278,21 @@ fn high_contrast_branch_delegates_to_the_unchanged_system_button_renderer() {
     assert_eq!(unsafe { SendMessageW(controls.checkbox, 0xf0, 0, 0) }, 1);
     assert_ne!(controls.render(), delegated);
 }
+
+#[test]
+fn shared_native_button_keeps_neon_palette_and_smooth_corners() {
+    for (width, height) in [(92, 26), (115, 33), (138, 39), (184, 52), (368, 104)] {
+        let mut ordinary = vec![0; (width * height) as usize];
+        let mut focused = ordinary.clone();
+        let colors = [BG, SURFACE, CYAN];
+        button_pixels(&mut ordinary, (width, height), colors, false);
+        button_pixels(&mut focused, (width, height), colors, true);
+        assert_eq!(ordinary[0], BG);
+        assert_eq!(ordinary[(height / 2 * width + width / 2) as usize], SURFACE);
+        assert_eq!(focused[(height / 2 * width + width / 2) as usize], SURFACE);
+        assert!(ordinary.iter().any(|p| !colors.contains(p)));
+        assert!(ordinary.contains(&CYAN));
+        assert_ne!(ordinary, focused);
+        assert_eq!(ordinary[(width * height - 1) as usize], BG);
+    }
+}

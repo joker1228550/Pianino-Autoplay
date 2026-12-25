@@ -8,6 +8,9 @@ use super::{
 };
 use crate::canvas::{BG, BORDER, CYAN, MUTED, SURFACE, WHITE, bgr};
 
+use pianino_neon::appearance::raster::{Shape, paint, stroke};
+use std::cell::RefCell;
+
 type Subclass = extern "system" fn(Handle, u32, usize, isize, usize, usize) -> isize;
 const SUBCLASS_ID: usize = 0x504e4342;
 
@@ -48,6 +51,20 @@ unsafe extern "system" {
     fn MoveToEx(dc: Handle, x: i32, y: i32, previous: *mut [i32; 2]) -> i32;
     fn LineTo(dc: Handle, x: i32, y: i32) -> i32;
     fn DeleteObject(object: Handle) -> i32;
+    fn SetDIBitsToDevice(
+        dc: Handle,
+        left: i32,
+        top: i32,
+        width: u32,
+        height: u32,
+        sx: i32,
+        sy: i32,
+        first: u32,
+        lines: u32,
+        pixels: *const u32,
+        info: *const u32,
+        mode: u32,
+    ) -> i32;
 }
 
 #[derive(Default)]
@@ -109,6 +126,117 @@ fn brush(dc: Handle, color: u32) -> Handle {
         SetDCBrushColor(dc, color);
         GetStockObject(18)
     }
+}
+
+thread_local! {
+    // One bounded CPU tile per UI thread, not one GDI bitmap per control.
+    static NEON_TILE: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+}
+
+fn tile(
+    dc: Handle,
+    rect: Rect,
+    background: u32,
+    draw: impl FnOnce(&mut [u32], (i32, i32)),
+) -> bool {
+    let (width, height) = (rect.r - rect.l, rect.b - rect.t);
+    if dc == 0 || width <= 0 || height <= 0 || i64::from(width) * i64::from(height) > 1_048_576 {
+        return false;
+    }
+    NEON_TILE.with(|slot| {
+        let Ok(mut pixels) = slot.try_borrow_mut() else {
+            return false;
+        };
+        let size = (width * height) as usize;
+        let additional = size.saturating_sub(pixels.len());
+        if pixels.try_reserve(additional).is_err() {
+            return false;
+        }
+        pixels.resize(size, background);
+        pixels.fill(background);
+        draw(&mut pixels, (width, height));
+        let mut info = [0_u32; 10];
+        info[..4].copy_from_slice(&[40, width as u32, (-height) as u32, 1 | (32 << 16)]);
+        // SAFETY: bounded top-down opaque BGRX tile, borrowed HDC, no new
+        // GDI resources. The synchronous call does not retain the pointer.
+        unsafe {
+            SetDIBitsToDevice(
+                dc,
+                rect.l,
+                rect.t,
+                width as u32,
+                height as u32,
+                0,
+                0,
+                0,
+                height as u32,
+                pixels.as_ptr(),
+                info.as_ptr(),
+                0,
+            ) == height
+        }
+    })
+}
+
+fn button_pixels(
+    pixels: &mut [u32],
+    (width, height): (i32, i32),
+    [background, fill, edge]: [u32; 3],
+    focus: bool,
+) {
+    pixels.fill(background);
+    let radius = (height as f32 * 0.24).clamp(2., 14.);
+    let mut layer = |inset: f32, color: u32| {
+        paint(
+            pixels,
+            (width, height),
+            Shape::Rounded {
+                bounds: [
+                    inset,
+                    inset,
+                    width as f32 - inset,
+                    height as f32 - inset,
+                ],
+                radius: (radius - inset).max(0.),
+                colors: (color, color),
+            },
+        );
+    };
+    layer(0., edge);
+    layer(1., fill);
+    if focus && width >= 8 && height >= 8 {
+        layer(2., edge);
+        layer(3., fill);
+    }
+}
+
+/// Shared ordinary Neon owner-draw push button. HWND state, caption, focus
+/// and native accessibility remain owned by the original control. Callers
+/// keep the original Windows/high-contrast and paint-failure fallback.
+pub(in crate::win) fn paint_neon_button(
+    dc: Handle,
+    rect: Rect,
+    colorrefs: [u32; 3],
+    focus: bool,
+) -> bool {
+    let colors = colorrefs.map(bgr);
+    tile(dc, rect, colors[0], |pixels, size| {
+        button_pixels(pixels, size, colors, focus);
+    })
+}
+
+fn paint_neon_check(dc: Handle, glyph: Rect, fill: u32, ink: u32) -> bool {
+    let interior = inset(glyph, 1);
+    tile(dc, interior, bgr(fill), |pixels, (w, h)| {
+        let (w, h) = (w as f32, h as f32);
+        stroke(
+            pixels,
+            (w as i32, h as i32),
+            &[[w * 0.18, h * 0.49], [w * 0.42, h * 0.76], [w * 0.82, h * 0.21]],
+            (h / 14.).max(0.7),
+            bgr(ink),
+        );
+    })
 }
 
 fn inset(mut rect: Rect, amount: i32) -> Rect {
@@ -204,7 +332,14 @@ fn draw(hwnd: Handle, dc: Handle) {
                 b: glyph.t + size / 2 + stroke,
             };
             FillRect(dc, &bar, brush(dc, accent));
-        } else if checked == 1 {
+        } else if checked == 1
+            && !paint_neon_check(
+                dc,
+                glyph,
+                bgr(if pressed { BORDER } else { SURFACE }),
+                accent,
+            )
+        {
             let pen = CreatePen(0, (size / 7).max(1), accent);
             if pen != 0 {
                 let old = SelectObject(dc, pen);
