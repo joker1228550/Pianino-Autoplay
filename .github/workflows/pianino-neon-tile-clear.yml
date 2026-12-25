@@ -1,0 +1,47 @@
+name: Pianino exact native Neon tile reuse
+on:
+  push:
+    branches: ['verification/neon-tile-clear-exact-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact source format
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Native controls and exact tile readback
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::native_checkboxes:: -- --test-threads=1 | tee "$RUNNER_TEMP/native-tile-tests.log"
+          grep -F 'native_tile_reuse_clears_every_pixel_and_keeps_exact_rounded_layers ... ok' "$RUNNER_TEMP/native-tile-tests.log"
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon measure_native_tile_clear_pairs -- --ignored --nocapture --test-threads=1 2>&1 | tee "$RUNNER_TEMP/native-tile-pairs.log"
+          test "$(grep -cE 'PN_NATIVE_TILE_PAIR .*exact=true' "$RUNNER_TEMP/native-tile-pairs.log")" = 15
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-tile-exact
+          path: ${{ runner.temp }}/native-tile-*.log
+          retention-days: 14
