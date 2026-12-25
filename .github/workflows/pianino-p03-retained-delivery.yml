@@ -1,0 +1,141 @@
+name: Pianino retained P03 delivery readback only
+
+on:
+  push:
+    branches: ['verification/retained-p03-delivery-20261225']
+    paths:
+      - '.github/workflows/pianino-p03-retained-delivery.yml'
+      - 'rust/progress/p03_retained_delivery/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  readback:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: bash
+        working-directory: reader
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: reader
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 620845487f9fd72e17284a052bbbb013c0fcff45
+          path: original
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require nonempty original-inventory adapter and delivery controls
+        run: |
+          python -B - <<'CONTROLS'
+          import unittest
+          suite = unittest.TestLoader().discover('rust/progress/p03_retained_delivery', pattern='test_*.py')
+          count = suite.countTestCases()
+          if count == 0: raise SystemExit('Empty P03 delivery controls')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+              raise SystemExit('Incomplete P03 delivery controls')
+          CONTROLS
+      - name: Bind separate original620 checkout and new readback source
+        run: |
+          python -B - <<'PREFLIGHT'
+          import os, pathlib, subprocess, sys
+          output = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p03-delivery'
+          output.mkdir()
+          subprocess.run([sys.executable, '-B', 'rust/progress/p03_retained_delivery/delivery.py',
+              'preflight', '--reader-commit', os.environ['GITHUB_SHA'],
+              '--original', str(pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'original'),
+              '--receipt', str(output / 'source-preflight.json')], check=True)
+          PREFLIGHT
+      - name: Retain exact original failed run and successful native artifact
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            const fs = require('fs'), path = require('path'), crypto = require('crypto');
+            const pin = JSON.parse(fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE,
+              'reader/rust/progress/p03_retained_delivery/input.json'), 'utf8'));
+            const owner = context.repo.owner, repo = context.repo.repo;
+            if (`${owner}/${repo}` !== pin.repository) throw new Error('Repository differs');
+            const run = (await github.rest.actions.getWorkflowRun({owner, repo, run_id:pin.original_run})).data;
+            if (run.head_sha !== pin.original_commit || run.run_attempt !== 1 || run.status !== 'completed' ||
+                run.conclusion !== 'failure' || run.path !== pin.original_workflow ||
+                run.repository.full_name !== pin.repository || run.head_repository.full_name !== pin.repository)
+              throw new Error('Original run source or outcome differs');
+            const commit = (await github.rest.git.getCommit({owner, repo, commit_sha:pin.original_commit})).data;
+            if (commit.tree.sha !== pin.original_tree) throw new Error('Original tree differs');
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun,
+              {owner, repo, run_id:pin.original_run, filter:'latest', per_page:100});
+            if (jobs.length !== 3 || new Set(jobs.map(j=>j.name)).size !== 3) throw new Error('Original jobs ambiguous');
+            for (const job of jobs) {
+              const expected = pin.jobs[job.name];
+              if (!expected || job.id !== expected.id || job.status !== 'completed' ||
+                  job.conclusion !== expected.conclusion || job.head_sha !== pin.original_commit)
+                throw new Error('Original job source/outcome differs');
+            }
+            const artifact = (await github.rest.actions.getArtifact({owner, repo, artifact_id:pin.artifact.id})).data;
+            const expected = pin.artifact;
+            if (artifact.id !== expected.id || artifact.name !== expected.name ||
+                artifact.size_in_bytes !== expected.size_in_bytes || artifact.digest !== expected.digest ||
+                artifact.expired !== false || artifact.workflow_run.id !== pin.original_run ||
+                artifact.workflow_run.head_sha !== pin.original_commit) throw new Error('Artifact metadata differs');
+            const response = await github.rest.actions.downloadArtifact({owner, repo,
+              artifact_id:expected.id, archive_format:'zip'});
+            const bytes = Buffer.from(response.data);
+            if (bytes.length !== expected.size_in_bytes ||
+                'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex') !== expected.digest)
+              throw new Error('Original artifact bytes differ');
+            const work = path.join(process.env.RUNNER_TEMP, 'p03-delivery', 'work');
+            fs.mkdirSync(work);
+            fs.writeFileSync(path.join(work, 'native.zip'), bytes, {flag:'wx'});
+            const value = {schema:'pianino.p03-delivery.producer.v1', reader_commit:context.sha,
+              repository:pin.repository,
+              run:{id:run.id,run_attempt:run.run_attempt,head_sha:run.head_sha,tree_id:commit.tree.sha,
+                path:run.path,status:run.status,conclusion:run.conclusion,
+                repository:run.repository.full_name,head_repository:run.head_repository.full_name},
+              artifact:{id:artifact.id,name:artifact.name,size_in_bytes:artifact.size_in_bytes,
+                digest:artifact.digest,expired:artifact.expired,
+                workflow_run:{id:artifact.workflow_run.id,head_sha:artifact.workflow_run.head_sha}},
+              jobs:jobs.map(j=>({id:j.id,name:j.name,status:j.status,conclusion:j.conclusion,
+                steps:j.steps.map(s=>({name:s.name,status:s.status,conclusion:s.conclusion}))}))};
+            fs.writeFileSync(path.join(work, 'producer-api.json'), JSON.stringify(value,null,2)+'\n', {flag:'wx'});
+      - name: Detached full delivery readback without PE or UIA execution
+        run: |
+          python -B - <<'READBACK'
+          import os, pathlib, subprocess, sys
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'p03-delivery'
+          subprocess.run([sys.executable, '-B', 'rust/progress/p03_retained_delivery/delivery.py',
+              'verify', '--reader-commit', os.environ['GITHUB_SHA'],
+              '--original', str(pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'original'),
+              '--work', str(root / 'work'), '--output', str(root / 'output')], check=True)
+          READBACK
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-p03-delivery-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p03-delivery/source-preflight.json
+            ${{ runner.temp }}/p03-delivery/output/**
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

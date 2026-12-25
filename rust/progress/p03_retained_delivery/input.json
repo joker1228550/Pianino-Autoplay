@@ -1,0 +1,78 @@
+{
+  "schema": "pianino.p03-delivery.inputs.v1",
+  "scope": "readback-only-no-native-replay",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "original_commit": "620845487f9fd72e17284a052bbbb013c0fcff45",
+  "original_tree": "94ef8ef768d1de2dd71e0684eb2223e9dc5e510f",
+  "original_run": 51790747324,
+  "original_attempt": 1,
+  "original_conclusion": "failure",
+  "original_workflow": ".github/workflows/pianino-p03-retained-return.yml",
+  "product_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "product_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058",
+  "jobs": {
+    "controls": {
+      "id": 160111297548,
+      "conclusion": "success"
+    },
+    "native": {
+      "id": 160111406329,
+      "conclusion": "success"
+    },
+    "readback": {
+      "id": 160112029099,
+      "conclusion": "failure"
+    }
+  },
+  "artifact": {
+    "id": 17850796271,
+    "name": "retained-p03-return-51790747324-1",
+    "size_in_bytes": 84952589,
+    "digest": "sha256:c4e0f35f33956b1bd3e334052cb1aa21634ecd9e33c0328ed6de5431ebe53633",
+    "expired": false,
+    "workflow_run": {
+      "id": 51790747324,
+      "head_sha": "620845487f9fd72e17284a052bbbb013c0fcff45"
+    }
+  },
+  "source_counts": {
+    "product": 835,
+    "old_unique": 846,
+    "original_proof": 6,
+    "original_unique": 852
+  },
+  "failure": {
+    "step": "Offline delivery readback without any PE or UIA execution",
+    "error": "Produced inventory drift/missing file",
+    "original_log": {
+      "bytes": 111804,
+      "sha256": "834114eb3d9be8c19dd3db9cba759fac75a371b3dfeb12d324278ee008cbeb38"
+    }
+  },
+  "native_json": {
+    "bytes": 101880,
+    "sha256": "c6e14d0b54b8289d8aaaa312eea15c0086c57ba015c2b3cc9ee5d46e19f2b41c"
+  },
+  "windows_result": {
+    "bytes": 3852,
+    "sha256": "b7f86879cf06ce741a266abd814589cbfe921d26ed4f4550e1e67aa6cae284d8"
+  },
+  "required_native": {
+    "processes": 1,
+    "clean_exits": 1,
+    "full_takes": 2,
+    "local_clips": 1,
+    "saved_clips": 1,
+    "completed_summaries": 4,
+    "preserved_detail_pairs": 2,
+    "csv_exports": 4,
+    "calibration_responses": 24,
+    "owned_strikes": 12,
+    "actual_profile_mismatch_refusals": 1,
+    "saved_event_cursor": 7,
+    "physical_input": false,
+    "physical_sound": false,
+    "full_acceptance": false,
+    "rebuilt": false
+  }
+}
