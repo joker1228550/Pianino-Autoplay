@@ -287,25 +287,22 @@ impl Center {
         // Legacy adjacent surfaces can report the same unkeyed completion
         // twice. Only collapse identical typed destinations from different
         // sources; never discard a distinct explicit identity or action.
-        let cross_source = if index.is_none()
-            && event.kind != Kind::Progress
-            && !update
-            && event.key.is_none()
-        {
-            index = self.entries.iter().position(|entry| {
-                !entry.update
-                    && entry.source != event.source
-                    && entry.key.is_none()
-                    && entry.category == event.category
-                    && entry.kind == event.kind
-                    && entry.action == event.action
-                    && entry.message == event.message
-                    && entry.recent(context.now_ms, 2000)
-            });
-            index.is_some()
-        } else {
-            false
-        };
+        let cross_source =
+            if index.is_none() && event.kind != Kind::Progress && !update && event.key.is_none() {
+                index = self.entries.iter().position(|entry| {
+                    !entry.update
+                        && entry.source != event.source
+                        && entry.key.is_none()
+                        && entry.category == event.category
+                        && entry.kind == event.kind
+                        && entry.action == event.action
+                        && entry.message == event.message
+                        && entry.recent(context.now_ms, 2000)
+                });
+                index.is_some()
+            } else {
+                false
+            };
         let prior = index
             .map(|i| self.entries[i].clone())
             .or_else(|| {
