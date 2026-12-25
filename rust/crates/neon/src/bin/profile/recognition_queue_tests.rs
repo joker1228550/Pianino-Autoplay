@@ -661,17 +661,46 @@ fn dettato_queue_has_separate_engine_and_durable_segment_receipts() {
         )
         .unwrap();
         assert!(cache.read(1, next).unwrap().is_none());
+        let cancel = AtomicBool::new(true);
+        let dir = job.path.join("dettato-checkpoints");
+        let first = fs::read(dir.join("segment-000000.pchk")).unwrap();
+        let pending = dir.join("segment-000001-attempt-00000002.pending");
+        let final_block = dir.join("segment-000001.pchk");
+        let bytes = cache.bytes();
+        let info = SegmentInfo {
+            transcribed: 0,
+            ..receipt(1)
+        };
+        assert!(matches!(
+            cache.read_cancellable(0, digest, &cancel),
+            Err(error) if error.to_string() == CANCELLED
+        ));
+        assert!(matches!(
+            cache.read_cancellable(1, next, &cancel),
+            Err(error) if error.to_string() == CANCELLED
+        ));
+        assert!(matches!(
+            cache.save_cancellable(1, next, &[], &info, &cancel),
+            Err(error) if error.to_string() == CANCELLED
+        ));
+        assert_eq!(cache.completed(), 1);
+        assert_eq!(cache.bytes(), bytes);
+        assert!(!pending.exists() && !final_block.exists());
+        assert_eq!(fs::read(dir.join("segment-000000.pchk")).unwrap(), first);
+        assert_eq!(
+            fs::read(dir.join("segment-000001-attempt-00000001.pending")).unwrap(),
+            b"partial"
+        );
+        cancel.store(false, Ordering::Release);
+        assert_eq!(
+            cache.read_cancellable(0, digest, &cancel).unwrap().unwrap().0[0].notes,
+            tracks[0].notes
+        );
         cache
-            .save(
-                1,
-                next,
-                &[],
-                &SegmentInfo {
-                    transcribed: 0,
-                    ..receipt(1)
-                },
-            )
+            .save_cancellable(1, next, &[], &info, &cancel)
             .unwrap();
+        assert_eq!(cache.completed(), 2);
+        assert!(!pending.exists() && final_block.is_file());
         let note = writer::InstrumentNote {
             note: pianino_recognition::Note {
                 start: 0.,
