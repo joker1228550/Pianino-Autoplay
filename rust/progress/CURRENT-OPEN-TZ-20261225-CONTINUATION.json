@@ -2371,14 +2371,38 @@
       ],
       "result": "Exact 0a43 M0 producer and independent readback passed: 15-file Portable, 9 negative controls, 25 browser snapshots, stock 128 receipt-only, 570 decoded PNGs, 837 Git-matched source files. Six conditional closure jobs skipped; physical and full visual acceptance remain false.",
       "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T34"
+      ],
+      "result": "Exact 2b7 idle diagnostic completed all 3 jobs and independent readback: 70 controls, 50 cycles, 303 responses, 25 idle samples with 38 commands at both boundaries. Idle growth absent; cycle median handles 264 to 266 still fails. Event +2 visible COM/RPC/UIAutomationCore stacks do not establish product ownership or a safe fix.",
+      "source_commit": "2b7ca5ec4d639a42cdc5644f617bc6cc7d2b7305",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T18"
+      ],
+      "result": "Separate opt-in stage identity observer published at d4f3457c on the old experimental 59fb: 259 package tests passed, 26 ignored; 15 Python checks and 11 actual Rust-to-Python cases passed. Retained 414 events differ by one release; unchanged NoteOn and changed NoteOff stream rule out pure FIFO-only reassociation. No inference, model/threshold/default promotion or change to strict 26/30.",
+      "source_commit": "d4f3457c36455373d817bd09cba66ebc2fc4aaad",
+      "full_route_accepted": false
+    },
+    {
+      "routes": [
+        "T33"
+      ],
+      "result": "Eight additional exact 0a compact screenshots manually reviewed. Current selected scope is 15 directly viewed frames plus 8 byte-identical prior frames; no full visual or physical DPI acceptance.",
+      "source_commit": "0a43ddfb091603b657160e6c3cfbd7a95edf0138",
+      "full_route_accepted": false
     }
   ],
   "blockers": [
-    "T34 strict resource growth remains failed. Stage-observed 2 x 50 diagnostic is complete; growth also occurs with a reused client. Original open_32 error was not reproduced and remains unfixed. A bounded idle observation with explicit time anchors is being prepared.",
-    "T18 retained annotated quality remains 26/30 strict; cross-OS numeric differences remain observed. Ordinary uninterrupted maximum run and final musical A/B open.",
+    "T34 original strict resource checks remain failed. Stage 2x50 and one idle diagnostic completed; no growth in the measured idle window, but continued cycle handles 264 to 266. Remaining Event stacks have no visible app frame; source ownership/causality and a safe product fix are not established. Original open_32 failure remains unfixed.",
+    "T18 annotated quality remains 26/30 strict. Instrumentation d4f3457c is locally verified and separately published; exact retained 2382 shows one release changed, but raw local/window/pre-stitch inputs were not retained. New native inference and final original-weight musical A/B are not claimed. Ordinary uninterrupted maximum-duration run and cross-OS numeric divergence remain open.",
     "Physical Windows 10/11, real MIDI/audio/cable/target game, owner MP3, Narrator/IME, physical multi-monitor DPI and eight-hour acceptance are not available from hosted Windows Server CI.",
     "Provided private corpus integrity was actually rechecked on d780; complete user settings and historical 3.18.4-3.18.6 profiles were not supplied.",
     "All 42 routes, 46 P09 scenarios, 65 historical groups and 20 final conditions require final exact-candidate closure; owner acceptance and publication authorization are not inferred from tests."
   ],
-  "checkpoint_status": "Verified continuation checkpoint; full acceptance remains open"
+  "checkpoint_status": "Completed continuation checkpoint with exact product tests, completed T34 idle readback and published instrument-only T18 source; full acceptance remains open"
 }

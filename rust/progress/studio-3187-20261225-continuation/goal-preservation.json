@@ -5,6 +5,9 @@
   "original_goal_sha256": "347e1937d41db5c3996f616e478da561a7b9a3194e964f6e07a726ae2b13dbfb",
   "original_body_sha256": "7fe3b3f5bc6abd5e10e6c9e86e21ffc775846e405b40a2f10fcf0664633d539f",
   "original_body_preserved": true,
-  "new_goal_bytes": 203543,
-  "new_goal_sha256": "d203c344d8e95ca2a7fbc331d16ee3ef0ed99b6454476615284a6f82faf61559"
+  "new_goal_bytes": 204386,
+  "new_goal_sha256": "b49d8b99dbbc211fd0f02bbd173d226135df84a9cef898bafef91e7f342b596a",
+  "previous_checkpoint_commit": "34d267a13e34c9fc6162a0d5981574bfa87d0de4",
+  "previous_goal_sha256": "d203c344d8e95ca2a7fbc331d16ee3ef0ed99b6454476615284a6f82faf61559",
+  "only_current_continuation_prefix_updated": true
 }
