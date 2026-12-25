@@ -13,7 +13,7 @@ from pathlib import Path
 import unittest
 
 from accessibility_receipt import tree
-from text_scale_receipt import geometry, glyph_contract, visible_action_label
+from text_scale_receipt import geometry, glyph_contract, ruler_contract, visible_action_label
 
 
 class StudioGlyphTests(unittest.TestCase):
@@ -141,6 +141,35 @@ class StudioGlyphTests(unittest.TestCase):
         layout["labels"].append(copy.deepcopy(next(row for row in layout["labels"] if row["text"] == "HUD")))
         with self.assertRaisesRegex(ValueError, "no unique drawn label.*studio.hud"):
             self.contract(layout=layout)
+
+    def test_retained_native_ruler_collision_is_rejected(self):
+        # The action witness remains valid for its original purpose. Its
+        # timestamps reproduce the separately discovered final-label overlap.
+        with self.assertRaisesRegex(ValueError, "ruler timestamps overlap"):
+            ruler_contract(json.dumps(self.layout).encode("utf-8"), self.observed, 125)
+
+    def test_ruler_reader_checks_actual_ink_coverage_and_spacing(self):
+        # Analytical reader controls only, never labelled native evidence.
+        layout = dict(format="pianino-text-layout-1", client=[880, 520], scope=2,
+                      text_scale=125, dpi_scale=1, labels=[
+                          dict(text=f"00:{second:02}", position=[79+50*second, 215, 44],
+                               font=[15,600], natural=[40,21]) for second in range(0,11,2)])
+        raw = lambda value: json.dumps(value).encode("utf-8")
+        result = ruler_contract(raw(layout), self.observed, 125)
+        self.assertEqual(result["interval_seconds"], 2)
+        self.assertEqual(len(result["labels"]), 6)
+        for mutation in ("missing-endpoint", "overlap", "clipped", "list-overlap",
+                         "irregular", "wrong-scale", "missing-labels"):
+            broken = copy.deepcopy(layout)
+            if mutation == "missing-endpoint": broken["labels"].pop()
+            elif mutation == "overlap": broken["labels"][-1]["position"][0] = 500
+            elif mutation == "clipped": broken["labels"][0]["natural"][0] = 45
+            elif mutation == "list-overlap": broken["labels"][-1]["position"][0] = 620
+            elif mutation == "irregular": broken["labels"][1]["text"] = "00:03"
+            elif mutation == "wrong-scale": broken["labels"][0]["font"] = [12,600]
+            else: broken["labels"] = []
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                ruler_contract(raw(broken), self.observed, 125)
 
 
 if __name__ == "__main__":

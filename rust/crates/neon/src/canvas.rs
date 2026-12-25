@@ -1125,6 +1125,7 @@ impl Canvas<'_> {
                 self.label((47, y, 39), &format!("C{}", p / 12 - 1), 13, 600, MUTED, 2);
             }
         }
+        let mut timestamps = Vec::new();
         for second in start.div_ceil(span)..=stop / span {
             let x = xp(second * span);
             self.bar(
@@ -1134,20 +1135,44 @@ impl Canvas<'_> {
                 y1 - y0,
                 if second % 2 == 0 { 0x292c47 } else { 0x171930 },
             );
-            // Keep the last timestamp clear of the compact panel's edge.
-            let label_left = if crate::win::music::quick::visible(app) {
-                (x - 25).min(x1 - 40)
-            } else {
-                x - 25
-            };
-            self.label(
-                (label_left, y0 - 16, 50),
-                &mmss(second * span),
-                12,
-                600,
-                MUTED,
-                1,
-            );
+            let text = mmss(second * span);
+            let width = self.measured(&text, 12, 600, y0 - 16).saturating_add(2);
+            timestamps.push((second, x, text, width));
+        }
+        // Keep the second grid exact, but choose a regular label interval
+        // using the actual scaled glyph advances. Clamping only the final
+        // fixed-width label used to move it over its neighbour at 125%.
+        let label_right = if crate::win::music::quick::visible(app) {
+            x1 + 10
+        } else {
+            w - 48
+        };
+        for stride in [1, 2, 5, 10] {
+            let mut labels = Vec::new();
+            let mut previous_right = 48;
+            let mut fits = true;
+            for (second, x, text, width) in &timestamps {
+                if second % stride != 0 {
+                    continue;
+                }
+                if *width > label_right - 54 {
+                    fits = false;
+                    break;
+                }
+                let left = (x - width / 2).clamp(54, label_right - width);
+                if left < previous_right + 6 {
+                    fits = false;
+                    break;
+                }
+                labels.push((left, *width, text));
+                previous_right = left + width;
+            }
+            if fits {
+                for (left, width, text) in labels {
+                    self.label((left, y0 - 16, width), text, 12, 600, MUTED, 1);
+                }
+                break;
+            }
         }
         let xplay = xp(app.frame);
         for step in 1..=if self.palette.decoration() { 14 } else { 0 } {
