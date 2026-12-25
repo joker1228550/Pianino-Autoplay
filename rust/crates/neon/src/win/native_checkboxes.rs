@@ -475,12 +475,7 @@ fn draw_combo(hwnd: Handle, dc: Handle) -> bool {
             if !(0..1024).contains(&len) {
                 return false;
             }
-            let copied = SendMessageW(
-                hwnd,
-                0x148,
-                selected as usize,
-                label.as_mut_ptr() as isize,
-            );
+            let copied = SendMessageW(hwnd, 0x148, selected as usize, label.as_mut_ptr() as isize);
             if copied != len {
                 return false;
             }
@@ -499,9 +494,9 @@ fn draw_combo(hwnd: Handle, dc: Handle) -> bool {
             button_pixels(pixels, size, [BG, SURFACE, edge], focus);
             let cx = (info.button.l + info.button.r) as f32 * 0.5;
             let cy = (info.button.t + info.button.b) as f32 * 0.5;
-            let radius = ((info.button.r - info.button.l).min(info.button.b - info.button.t)
-                as f32 * 0.22)
-                .clamp(2., 10.);
+            let radius =
+                ((info.button.r - info.button.l).min(info.button.b - info.button.t) as f32 * 0.22)
+                    .clamp(2., 10.);
             let direction = if dropped { -1. } else { 1. };
             stroke(
                 pixels,

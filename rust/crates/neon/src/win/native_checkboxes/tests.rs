@@ -339,7 +339,11 @@ fn native_neon_combo_preserves_selection_keyboard_and_system_renderer() {
         let initial = render();
         assert_eq!(initial[0], BG);
         assert!(initial.contains(&SURFACE));
-        assert!(initial.iter().any(|p| ![BG, SURFACE, BORDER, WHITE, MUTED].contains(p)));
+        assert!(
+            initial
+                .iter()
+                .any(|p| ![BG, SURFACE, BORDER, WHITE, MUTED].contains(p))
+        );
         assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 0);
         unsafe {
             SetFocus(combo);
@@ -356,7 +360,10 @@ fn native_neon_combo_preserves_selection_keyboard_and_system_renderer() {
         refresh(controls.parent, true);
         let system = render();
         unsafe {
-            assert_ne!(RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID), 0);
+            assert_ne!(
+                RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID),
+                0
+            );
         }
         assert_eq!(system, render());
         refresh(controls.parent, false);
