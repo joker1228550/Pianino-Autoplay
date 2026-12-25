@@ -130,5 +130,63 @@ class IndependentFixtureReadback(unittest.TestCase):
             validate_fixture({"ok": True, "ordinal": 2, "op": "close_source", "tid": 20, "status": 0, "handle": 0x48}, observed, returned)
 
 
+class ObservedRuntimeBoundary(unittest.TestCase):
+    def test_actual_double_prompt_end_from_first_windows_run(self):
+        from calibrate import Debugger
+        actual = b'0:002> 0:002> PN_ALLOC_83d87785cbdd866048f0a79d35f638df_END 3\n'
+        self.assertEqual(Debugger.output_lines(actual), ['PN_ALLOC_83d87785cbdd866048f0a79d35f638df_END 3'])
+        begin = b'PN_ALLOC_83d87785cbdd866048f0a79d35f638df_BEGIN 3\n'
+        p.command_frame(begin + actual, '83d87785cbdd866048f0a79d35f638df', 3)
+
+    def test_repeated_prompt_does_not_admit_echoed_end(self):
+        begin, end = p.tag(NONCE, 'BEGIN') + ' 3', p.tag(NONCE, 'END') + ' 3'
+        raw = (begin + '\n0:002> 0:002> .echo ' + end + '\n').encode()
+        with self.assertRaisesRegex(ValueError, 'markers'):
+            p.command_frame(raw, NONCE, 3)
+
+    def test_repeated_or_extra_native_markers_still_refuse(self):
+        begin, end = p.tag(NONCE, 'BEGIN') + ' 3', p.tag(NONCE, 'END') + ' 3'
+        for markers in ([begin, end, end], [begin, p.tag(NONCE, 'END') + ' 4', end],
+                        [begin, p.tag('34' * 16, 'BEGIN') + ' 3', end], [end, begin]):
+            with self.subTest(markers=markers), self.assertRaisesRegex(ValueError, 'markers'):
+                p.command_frame(('\n'.join('0:002> 0:002> ' + marker for marker in markers) + '\n').encode(), NONCE, 3)
+
+    def test_prompt_prefix_has_a_bound(self):
+        with self.assertRaisesRegex(ValueError, 'prefix bound'):
+            p.output_line('0:002> ' * 17 + 'message')
+
+    def test_cleanup_releases_debugger_before_waiting_for_paused_fixture(self):
+        from calibrate import abort_controller
+        from types import SimpleNamespace
+        actions = []
+        class Process:
+            def __init__(self, name):
+                self.name, self.stopped = name, False
+            def poll(self):
+                return 0 if self.stopped else None
+            def kill(self):
+                actions.append('kill-' + self.name)
+                self.stopped = True
+            def wait(self, timeout):
+                if self.name == 'fixture' and not debugger.stopped:
+                    raise TimeoutError('paused fixture waits for debugger exit event')
+                actions.append('wait-' + self.name)
+                return 0
+        debugger, fixture = Process('debugger'), Process('fixture')
+        result = abort_controller(SimpleNamespace(process=debugger, owned=SimpleNamespace(process=fixture)))
+        self.assertEqual(result, [])
+        self.assertEqual(actions, ['kill-debugger', 'wait-debugger', 'kill-fixture', 'wait-fixture'])
+
+    def test_temporary_cleanup_retains_a_final_refusal(self):
+        from calibrate import cleanup_temporary
+        from types import SimpleNamespace
+        def locked():
+            raise PermissionError('actual owned EXE remains locked')
+        result = cleanup_temporary(SimpleNamespace(name='unused-test-path', cleanup=locked), attempts=3, delay=0)
+        self.assertEqual(result['attempts'], 3)
+        self.assertFalse(result['removed'])
+        self.assertIn('PermissionError', result['last_error'])
+
+
 if __name__ == "__main__":
     unittest.main()

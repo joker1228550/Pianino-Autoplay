@@ -42,7 +42,20 @@ def number(value):
 
 def lines(raw):
     require(type(raw) is bytes and 0 < len(raw) <= MAX_FRAME_BYTES, "native frame byte bound")
-    return [PROMPT.sub("", line, count=1).strip() for line in raw.decode("latin-1").splitlines()]
+    return [output_line(line) for line in raw.decode("latin-1").splitlines()]
+
+
+def output_line(line):
+    # CDB emits another prompt after a silent command without necessarily
+    # inserting a newline. Only complete leading prompt tokens are removed;
+    # an echoed '.echo TAG' or '.printf TAG' remains command text.
+    for _ in range(16):
+        match = PROMPT.match(line)
+        if match is None:
+            return line.strip()
+        line = line[match.end():]
+    require(PROMPT.match(line) is None, "native prompt prefix bound")
+    return line.strip()
 
 
 def tag(nonce, kind):
@@ -50,6 +63,16 @@ def tag(nonce, kind):
     require(kind in ("ENTRY", "RETURN", "BEGIN", "END", "REGISTER", "STACK", "ARMED"),
             "unknown observation kind")
     return "PN_ALLOC_" + nonce + "_" + kind
+
+
+def command_frame(raw, nonce, ordinal):
+    integer(ordinal, 1, 256, "command ordinal bound")
+    observed = lines(raw)
+    begin, end = tag(nonce, "BEGIN") + f" {ordinal}", tag(nonce, "END") + f" {ordinal}"
+    markers = [line for line in observed if re.match(r"^PN_ALLOC_[0-9a-f]{32}_(?:BEGIN|END)(?:\s|$)", line)]
+    require(markers == [begin, end], "command output markers absent, repeated, extra or out of order")
+    require(not BAD.search(raw.decode("latin-1")), "native CDB command unsupported")
+    return observed
 
 
 def entry_command(nonce, api, owner_tid, handles=()):

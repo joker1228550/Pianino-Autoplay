@@ -102,6 +102,23 @@ there is no successful substitute receipt for an unsupported run.
 `t34-allocation-readback-RUN-ATTEMPT` exists only after detached verification.
 No PE, DLL, PDB or dump payload is admitted by readback.
 
+The first actual qualification run, `51830557915` at `96746e2b`, remains failed.
+It compiled the fixture, installed three real hardware `e1` breakpoints and
+observed a successful create/close on the other held thread without an owner
+entry. Before any owner/return case, CDB emitted two consecutive prompts before
+the completed command's END marker. The original new adapter stripped one
+prompt, timed out and then exposed a paused-debuggee cleanup timeout. Its raw
+artifact `17866525772` (80,081 bytes, SHA256
+`bcfd32c71b87d27f6eec9d74ffaaebbb244950bbed12000e13baabd54bf1745e`)
+is retained unchanged; it does not qualify the observer.
+
+The successor removes only a bounded sequence of complete leading CDB prompts.
+Echoed commands, repeated/foreign markers and incomplete frames remain refused.
+Its calibration-specific abort ends the owned debugger before waiting for the
+paused fixture, without editing the original controller. Temporary-file cleanup
+is bounded and always leaves a supervisor receipt, including primary and cleanup
+failures separately. A new actual Windows run is still required.
+
 After actual native qualification, the next adapter can reuse the unchanged
 owned reuse50 route and the exact retained product
 `d780abf8f0649897f15066525c6dd5f758de0cf0` (EXE SHA256

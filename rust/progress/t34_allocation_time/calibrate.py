@@ -147,7 +147,15 @@ class Debugger:
     """A calibration adapter around the original owned persistent CDB stream."""
     def __init__(self, cdb, owned, output):
         Controller, _, _ = legacy()
-        self.control = Controller.Controller(cdb, owned, output / "debugger")
+        class CalibrationController(Controller.Controller):
+            def abort(self):
+                # Terminating a paused debuggee can require its debugger to
+                # consume the exit event. End the owned debugger first.
+                self.calibration_cleanup_errors = abort_controller(self)
+                current = sys.exc_info()[1]
+                if current is not None:
+                    current.observer_cleanup_errors = self.calibration_cleanup_errors
+        self.control = CalibrationController(cdb, owned, output / "debugger")
         self.output, self.sequence, self.events = output, 0, 0
         self.current = None
         self.nonce = self.control.nonce
@@ -178,7 +186,7 @@ class Debugger:
 
     @staticmethod
     def output_lines(raw):
-        return [protocol.PROMPT.sub("", row, count=1).strip() for row in raw.decode("latin-1").splitlines(keepends=True)
+        return [protocol.output_line(row) for row in raw.decode("latin-1").splitlines(keepends=True)
                 if row.endswith("\n")]
 
     def command(self, body):
@@ -198,10 +206,7 @@ class Debugger:
         row = {"ordinal": self.sequence, "commands": save_raw(self.output, name + ".cdb", raw_command),
                "observed": save_raw(self.output, name + ".raw", raw)}
         self.commands.append(row)
-        observed = self.output_lines(raw)
-        protocol.require(observed.count(begin) == observed.count(end) == 1 and observed.index(begin) < observed.index(end),
-                         "command output frame incomplete/repeated")
-        protocol.require(not protocol.BAD.search(raw.decode("latin-1")), "native CDB command unsupported")
+        protocol.command_frame(raw, self.nonce, self.sequence)
         return row, raw
 
     def arm(self, owner_tid, handles):
@@ -295,6 +300,45 @@ def validate_fixture(row, entered, returned):
         protocol.require(entered["a7"] == (3 if row["op"] == "close_source" else 2), "fixture duplicate options differ")
 
 
+def abort_controller(control):
+    """Cleanup only the original owned Popen objects, preserving every error."""
+    errors = []
+    for name, process in (("debugger", control.process), ("fixture", control.owned.process)):
+        if process is None:
+            continue
+        try:
+            if process.poll() is None:
+                process.kill()
+            process.wait(timeout=10)
+        except BaseException as error:
+            errors.append(name + ": " + str(error)[:256])
+    reader = getattr(control, "reader", None)
+    if reader is not None and reader.ident is not None:
+        reader.join(timeout=3)
+        if reader.is_alive():
+            errors.append("debugger raw reader did not finish")
+    return errors
+
+
+def cleanup_temporary(temporary, *, attempts=20, delay=.1):
+    """Bounded Windows file-release cleanup, never discard its final refusal."""
+    protocol.integer(attempts, 1, 20, "temporary cleanup attempt bound")
+    result = {"attempts": 0, "removed": False, "last_error": None}
+    for index in range(1, attempts + 1):
+        result["attempts"] = index
+        try:
+            temporary.cleanup()
+            result["removed"] = not Path(temporary.name).exists()
+            if not result["removed"]:
+                result["last_error"] = "temporary path still exists after cleanup"
+            return result
+        except OSError as error:
+            result["last_error"] = f"{type(error).__name__}: {error}"[:512]
+            if index < attempts:
+                time.sleep(delay)
+    return result
+
+
 def worker(args):
     context = json.loads(sys.stdin.buffer.readline(4097))
     protocol.require(context == {"token": args.token, "supervisor_pid": os.getppid(), "job_assigned": True},
@@ -373,6 +417,7 @@ def worker(args):
         code = 0
     except BaseException as error:
         report.update(status="unsupported", error=f"{type(error).__name__}: {error}"[:1024])
+        report["cleanup_errors"].extend(getattr(error, "observer_cleanup_errors", []))
     finally:
         if debugger is not None:
             report["commands"] = debugger.commands
@@ -380,6 +425,7 @@ def worker(args):
             if not debugger.control.closed:
                 try:
                     debugger.control.abort()
+                    report["cleanup_errors"].extend(getattr(debugger.control, "calibration_cleanup_errors", []))
                 except BaseException as error:
                     report["cleanup_errors"].append("debugger: " + str(error)[:256])
         for handle in held:
@@ -416,13 +462,14 @@ def run(args):
               "run_id": os.environ.get("GITHUB_RUN_ID"), "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT")}
     job = process = None
     code = 1
-    with tempfile.TemporaryDirectory(prefix="pianino-allocation-fixture-") as temporary:
+    temporary = tempfile.TemporaryDirectory(prefix="pianino-allocation-fixture-")
+    try:
         try:
             job = OwnedJob()
             token = secrets.token_hex(16)
             with (args.output / "worker.stdout.raw").open("xb") as stdout, (args.output / "worker.stderr.raw").open("xb") as stderr:
                 process = subprocess.Popen([sys.executable, "-u", "-B", str(Path(__file__).resolve()), "worker",
-                    str(args.repo), str(args.output), args.commit, "--temporary", temporary, "--token", token],
+                    str(args.repo), str(args.output), args.commit, "--temporary", temporary.name, "--token", token],
                     stdin=subprocess.PIPE, stdout=stdout, stderr=stderr, close_fds=True)
                 job.assign(process)
                 report.update(worker_pid=process.pid, assigned_before_start=True, job_limit_flags=0x2000)
@@ -453,9 +500,20 @@ def run(args):
                 except BaseException as error:
                     report["cleanup_errors"].append("worker: " + str(error)[:256])
                     report["status"], code = "unsupported", 1
+    finally:
+        # An EXE can remain briefly locked after the Job closes. Even a final
+        # cleanup refusal must retain the original worker outcome and a receipt.
+        try:
+            report["temporary_cleanup"] = cleanup_temporary(temporary)
+            report["temporary_payload_removed"] = report["temporary_cleanup"]["removed"]
+            if not report["temporary_payload_removed"]:
+                report["cleanup_errors"].append("temporary: " + str(report["temporary_cleanup"]["last_error"]))
+                report["status"], code = "unsupported", 1
+        except BaseException as error:
             report["temporary_payload_removed"] = False
-    report["temporary_payload_removed"] = not Path(temporary).exists()
-    source.write(args.output / "supervisor.json", report)
+            report["cleanup_errors"].append("temporary: " + str(error)[:256])
+            report["status"], code = "unsupported", 1
+        source.write(args.output / "supervisor.json", report)
     return code
 
 
@@ -531,9 +589,7 @@ def readback(args):
         end = protocol.tag(nonce, "END") + f" {index}"
         protocol.require(commands.startswith((".echo " + begin + "\n").encode())
                          and commands.endswith((".echo " + end + "\n").encode()), "native command nonce/ordinal")
-        emitted = Debugger.output_lines(observed)
-        protocol.require(emitted.count(begin) == emitted.count(end) == 1 and emitted.index(begin) < emitted.index(end)
-                         and not protocol.BAD.search(observed.decode("latin-1")), "native command failed/incomplete")
+        protocol.command_frame(observed, nonce, index)
         command_index[index] = command
     def command_matches(item, body):
         protocol.require(command_index.get(item["ordinal"]) == item, "case command absent from full transcript")
