@@ -64,5 +64,6 @@ jobs:
         with:
           name: pianino-manual-guide-browser-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/pianino-manual-guide-browser-proof/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
