@@ -1,0 +1,74 @@
+name: Pianino native smooth notification icon
+on:
+  push:
+    branches: ['verification/notification-icon-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-owner-workflow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [performance]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Exact formatting and notification coverage contract
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          git -C .. diff --no-ext-diff -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --frozen -p pianino-neon --bin pianino-neon native_bell_coverage_is_smooth_disjoint_and_preserves_header
+          cargo test --frozen -p pianino-neon --bin pianino-neon canvas::notifications::tests
+      - name: Recover pinned piano and fonts
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owner-workflow'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+      - name: Build exact native Studio and companion
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Run first-use route by actual accessible actions and inspect native frames
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owner-workflow'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Loader failed' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          python -B rust/baseline/tools/studio_owner_workflow_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/owner-nav" $env:GITHUB_SHA "${{ matrix.route }}"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual first-use route failed' }
+      - name: Retain actual screenshots and invocation receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-owner-workflow-${{ matrix.route }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/owner-workflow/proof/owner-nav/**
+            ${{ runner.temp }}/owner-workflow/proof/inputs.json

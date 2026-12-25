@@ -18,6 +18,7 @@ mod manual;
 mod music;
 mod neon;
 pub(crate) mod notifications;
+mod notification_icon;
 pub mod overlay;
 pub(crate) mod p09_controls;
 mod piano_edit;
@@ -502,6 +503,7 @@ impl Cache {
 
 struct Surface {
     lights: neon::Lights,
+    notification_icon: notification_icon::Mask,
     bitmap: Dib,
     size: (i32, i32),
     letters: Letters,
@@ -523,6 +525,7 @@ impl Surface {
         }
         Some(Self {
             lights: neon::Lights::default(),
+            notification_icon: notification_icon::Mask::default(),
             bitmap,
             size,
             letters: Letters::default(),
@@ -562,7 +565,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         palette,
     };
     c.draw(app, &mut surface.lights);
-    c.notification_bell(app);
+    c.notification_bell(app, &mut surface.notification_icon);
     if let Some(rect) = crate::win::accessibility::focus_rect() {
         // SAFETY: the UIA focus uses the same physical client rectangle as
         // hit testing. DrawFocusRect reads this local RECT without retaining it.
@@ -594,26 +597,30 @@ fn mmss(frame: u64) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
 }
 impl Canvas<'_> {
-    fn notification_bell(&self, app: &App) {
-        // Painting and pointer routing share the page-appropriate rectangle,
-        // including the HUD toolbar and fractional DPI scaling.
+    fn notification_bell(&mut self, app: &App, mask: &mut notification_icon::Mask) {
+        // The physical hit rectangle is also the raster clip. The transparent
+        // native-size icon never erases the header gradient underneath it.
         let (x, y, width, height) = self.layout.notification_bell_rect(hud_toolbar_visible(app));
-        let focused = app.focus == Some(10);
-        self.round(x, y, width, height, 9, if focused { PURPLE } else { BG });
-        self.round(x + 1, y + 1, width - 2, height - 2, 8, BG);
-        let color = if app.notifications.unread() > 0 {
-            CYAN
-        } else {
-            MUTED
-        };
-        self.round(x + 8, y + 10, 18, 17, 8, color);
-        self.round(x + 11, y + 13, 12, 12, 5, BG);
-        self.bar(x + 6, y + 25, 22, 2, color);
-        self.round(x + 15, y + 6, 4, 4, 2, color);
-        self.round(x + 14, y + 29, 6, 3, 2, color);
-        if app.notifications.unread() > 0 {
-            self.circle(x + 27, y + 8, 5, CYAN);
-        }
+        let r = self.rect(x, y, width, height);
+        let unread = app.notifications.unread() > 0;
+        let ink = self.palette.color(
+            if unread { Role::Accent } else { Role::Text },
+            if unread { CYAN } else { MUTED },
+        );
+        let badge = self.palette.color(Role::Accent, CYAN);
+        let focus = self.palette.color(Role::Focus, PURPLE);
+        mask.draw(
+            self.bitmap.pixels_mut(),
+            (self.layout.width, self.layout.height),
+            [r.l, r.t, r.r, r.b],
+            notification_icon::Style {
+                ink,
+                badge,
+                focus,
+                unread,
+                focused: app.focus == Some(10),
+            },
+        );
     }
 
     fn draw(&mut self, app: &App, lights: &mut neon::Lights) {

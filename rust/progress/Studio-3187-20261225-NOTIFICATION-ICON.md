@@ -1,0 +1,3 @@
+# Notification icon visual correction
+
+Owner noticed a pixelated bell. Replace layered opaque GDI shapes by a small cached native-size antialiased outline, separate badge and keyboard focus ring. Draw only within the unchanged physical hit rectangle; retain the actual header gradient, system palette, notification count, hit routing and keyboard semantics. No extra GDI resources or per-frame mask allocation at fixed size. Test coverage at 100–400% logical scale, separate badge and unchanged backing. Native performance route produces actual frames; compare against c835d2cd screenshots, no physical acceptance claim.
