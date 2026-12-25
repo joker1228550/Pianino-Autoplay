@@ -98,24 +98,34 @@ def cache_usage(cache):
 
 
 def cached_file(path, cache, pdb_name):
-    path, cache = Path(path).absolute(), cache.resolve(strict=True)
-    if not path.is_relative_to(cache) or path.name.casefold() != pdb_name.casefold():
+    path, cache = Path(path).absolute(), Path(cache).absolute()
+    root_info = cache.lstat()
+    if (not stat.S_ISDIR(root_info.st_mode) or cache.is_symlink()
+            or getattr(root_info, "st_file_attributes", 0) & 0x400 or ".." in path.parts):
         raise Unavailable("file-outside-cache")
+    canonical_root, canonical_file = cache.resolve(strict=True), path.resolve(strict=True)
+    if not canonical_file.is_relative_to(canonical_root) or canonical_file.name.casefold() != pdb_name.casefold():
+        raise Unavailable("file-outside-cache")
+    # Windows may normalize a short or extended temp prefix. Compare canonical
+    # identities, but inspect every original component inside the owned cache.
+    # A redirect inside the cache is refused even if it resolves back into it.
+    owned_root_found = False
     for item in (path, *path.parents):
         info = item.lstat()
         if item.is_symlink() or getattr(info, "st_file_attributes", 0) & 0x400:
             raise Unavailable("file-outside-cache")
-        if item == cache:
+        if item.resolve(strict=True) == canonical_root:
+            owned_root_found = True
             break
-    if path.resolve(strict=True) != path:
+    if not owned_root_found:
         raise Unavailable("file-outside-cache")
-    info = path.lstat()
+    info = canonical_file.lstat()
     if not stat.S_ISREG(info.st_mode) or not 32 <= info.st_size <= MAX_PDB_BYTES:
         raise Unavailable("file-size-bound")
-    with path.open("rb") as source:
+    with canonical_file.open("rb") as source:
         if source.read(32) != MSF7:
             raise Unavailable("file-format-unavailable")
-    return record(path, MAX_PDB_BYTES)
+    return record(canonical_file, MAX_PDB_BYTES)
 
 
 class Native:

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 import uuid
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import resolve
 import symbol_receipt as r
@@ -196,6 +197,47 @@ class Contracts(unittest.TestCase):
                 resolve.cached_file(file, cache, "demo.pdb")
             file.write_bytes(b"x")
             with self.assertRaises(r.Unavailable):
+                resolve.cached_file(file, cache, "demo.pdb")
+
+    def test_normalized_temp_prefix_accepts_ordinary_owned_cache(self):
+        # Model the OS returning a canonical spelling for an ordinary temp
+        # prefix. No symlink privilege or availability of 8.3 names is assumed.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            original, canonical = root / "temp-alias/cache", root / "canonical/cache"
+            for cache in (original, canonical):
+                cache.mkdir(parents=True)
+                (cache / "demo.pdb").write_bytes(resolve.MSF7 + bytes(32))
+            before = Path.resolve
+            mapping = {original: canonical, original / "demo.pdb": canonical / "demo.pdb"}
+            def normalized(path, strict=False):
+                return before(mapping.get(path, path), strict=strict)
+            with patch.object(Path, "resolve", normalized):
+                self.assertEqual(resolve.cached_file(original / "demo.pdb", original, "demo.pdb")["bytes"], 64)
+
+    def test_reparse_inside_canonical_cache_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder); nested = cache / "nested"; nested.mkdir()
+            file = nested / "demo.pdb"; file.write_bytes(resolve.MSF7 + bytes(32))
+            original = Path.lstat
+            def changed(path):
+                value = original(path)
+                if path == nested:
+                    return SimpleNamespace(st_mode=value.st_mode, st_size=value.st_size, st_file_attributes=0x400)
+                return value
+            with patch.object(Path, "lstat", changed), self.assertRaisesRegex(r.Unavailable, "file-outside-cache"):
+                resolve.cached_file(file, cache, "demo.pdb")
+
+    def test_owned_cache_root_reparse_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder); file = cache / "demo.pdb"; file.write_bytes(resolve.MSF7 + bytes(32))
+            original = Path.lstat
+            def changed(path):
+                value = original(path)
+                if path == cache:
+                    return SimpleNamespace(st_mode=value.st_mode, st_size=value.st_size, st_file_attributes=0x400)
+                return value
+            with patch.object(Path, "lstat", changed), self.assertRaisesRegex(r.Unavailable, "file-outside-cache"):
                 resolve.cached_file(file, cache, "demo.pdb")
 
     def test_actual_bounded_child_timeout_and_cache_limit(self):
