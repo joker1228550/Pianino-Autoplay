@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.autonomous-c3.options-before-observation.v1",
+  "run_id": 51826522048,
+  "job_id": 160225266139,
+  "proof_commit": "77c7d8c7bed5f4036594366c4da8c471cf539caa",
+  "baseline_product": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+  "workflow_conclusion": "failure",
+  "artifact": {
+    "id": 17864107280,
+    "name": "pianino-options-keyboard-before-51826522048-1",
+    "bytes": 10348858,
+    "sha256": "2fc3b579a80371753f7344cd11300e1b74b4ac971a79beb7f79a9914f85ad544"
+  },
+  "retained_result": {
+    "schema": "pianino.recognition-options-lifetime.v1",
+    "passed": false,
+    "phase": "before-only",
+    "before_proven": false,
+    "candidate_passed": false,
+    "candidate_commit": "77c7d8c7bed5f4036594366c4da8c471cf539caa",
+    "baseline_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+    "physical_acceptance": false,
+    "strict_t34_accepted": false,
+    "arms": [
+      {
+        "name": "before",
+        "source_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+        "executable_sha256": "dce1903c2f1097977a94c74b86d5a24d40e6e77cc70c83ea746559145b57b253",
+        "tests": [
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_escape_uses_dialog_translation_without_borrow_abort",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.5149999999999864,
+            "stdout_sha256": "c4105d983507e430971a945332126ccf1d88aebb5d9e18614c41b702f229c200",
+            "stderr_sha256": "9725ccfbd0d85e58327b96d821442bed4961973e87bc196fd56d774bdb0a30c5",
+            "passed": true,
+            "expected_baseline_failure": true
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_enter_returns_validation_and_cancel_button_remains_usable",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.11000000000001364,
+            "stdout_sha256": "8dd047056dcef41d8ccd8041b038005bf307e6005a7df6e3e5b8fa9a4102fb6d",
+            "stderr_sha256": "c23fcbbc201cf8998763c2a5792a995b672b3fcba062ad5fd7ff105ec8157eed",
+            "passed": true,
+            "expected_baseline_failure": true
+          },
+          {
+            "name": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends",
+            "exit_code": 3221226505,
+            "elapsed_seconds": 0.125,
+            "stdout_sha256": "a73ffc74e1b8d9ff3fbbc811a38e3a24a958e66f1c2f0a0453c3f520d66683ac",
+            "stderr_sha256": "f1b262b691768f36d2b847ea8e564d15a039292fad98f3266ab32922c7984afa",
+            "passed": false
+          }
+        ]
+      }
+    ],
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+    "source_sha256": {
+      "rust/crates/neon/src/win/recognition/options.rs": "ee611c28aea3f0622cd34403b4d3bda9bea91e331a62e875ca9030c0b762cc5e",
+      "rust/crates/neon/src/win/recognition/options/lifetime_tests.rs": "cc0de2d9cc2ff033f14337b6def46113320f3c86df6311f9ad0771c9f02204a2",
+      "rust/baseline/tools/autonomous_audio_lifetime.py": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4",
+      "rust/crates/neon/src/win/recognition.rs": "fb7e9a7bbc25be19810a3e27c0a0319424b48536dc09ed61e5e7fad11ce22ba5",
+      "rust/rust-toolchain.toml": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+    },
+    "baseline_adapter": {
+      "commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+      "test_sha256": "cc0de2d9cc2ff033f14337b6def46113320f3c86df6311f9ad0771c9f02204a2",
+      "original_panel_sha256": "c983e3e261d19aad2010ce5f71fc36daddc8a23d9c9943b5aa935ba8f0c4899d",
+      "test_adapter_panel_sha256": "b72d5d74d7762fd495e964959a6f34254370b5789c03a5322f52a0d3e6da527d",
+      "adaptation": "identical test module plus cfg(test) module declaration only"
+    },
+    "error": "win::recognition::options::lifetime_tests::native_options_close_during_paint_defers_font_release_until_borrow_ends did not reproduce the native dialog borrow abort"
+  },
+  "observation": "Esc and Enter each reproduce the exact native non-unwinding borrow panic. The close case also aborts but its core/cell.rs tracked location was rejected by the original options.rs-only validator; DPI case was not executed. Original FAIL is preserved. A subsequent harness distinguishes close and keyboard boundaries without treating build/unrelated crashes as expected success.",
+  "candidate_fixed_claimed": false,
+  "full_tz_accepted": false
+}

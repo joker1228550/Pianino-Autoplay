@@ -1,0 +1,63 @@
+{
+  "schema": "pianino.autonomous-c3.rust-native-readback.v1",
+  "source_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+  "source_tree": "fa1ad8f68017a2c443651cae08be17c80d414c9b",
+  "run_id": 51824565834,
+  "status": "completed",
+  "conclusion": "success",
+  "jobs_successful": 6,
+  "results": {
+    "linux": {
+      "job_id": 160219048324,
+      "log": {
+        "file": "rust-linux-944f51d4.log",
+        "bytes": 1014146,
+        "sha256": "f4aef38b43199ea2f3aefa0083ee73a30755aab62c74bad1a4effe6275805a48"
+      },
+      "profiles": {
+        "debug": {
+          "passed": 2769,
+          "failed": 0,
+          "ignored": 83,
+          "test_binary_summaries": 51
+        },
+        "release": {
+          "passed": 2769,
+          "failed": 0,
+          "ignored": 83,
+          "test_binary_summaries": 51
+        }
+      },
+      "strict_workspace_all_targets_clippy": "passed"
+    },
+    "windows": {
+      "job_id": 160219048164,
+      "log": {
+        "file": "rust-windows-944f51d4.log",
+        "bytes": 1149293,
+        "sha256": "4145440bb801dd47dd9d3bdf24d2226c395adbe070c318ac212487adda99246f"
+      },
+      "profiles": {
+        "debug": {
+          "passed": 3099,
+          "failed": 0,
+          "ignored": 95,
+          "test_binary_summaries": 51
+        },
+        "release": {
+          "passed": 3099,
+          "failed": 0,
+          "ignored": 95,
+          "test_binary_summaries": 51
+        }
+      },
+      "strict_workspace_all_targets_clippy": "passed"
+    }
+  },
+  "counting": "Each profile is a separate execution of the same platform suite; targeted and doc reruns are not added as unique scenarios.",
+  "full_tz_accepted": false,
+  "physical_windows10_accepted": false,
+  "T18_accepted": false,
+  "T24_accepted": false,
+  "T34_accepted": false
+}

@@ -1,8 +1,12 @@
 //! Workers have no access to the UI, the player, or the writable stores.
 //! A stale scan cannot commit a transport request after stop, switch or close.
+#[cfg(windows)]
 use super::*;
+#[cfg(windows)]
 use crate::notes::writing::Input;
+#[cfg(windows)]
 use pianino_preview::{Tone, queue_timing};
+#[cfg(windows)]
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -15,11 +19,13 @@ pub(super) struct Track {
     pub song: pianino_midi::Song,
     pub skipped: usize,
 }
+#[cfg(windows)]
 pub(super) struct Sources {
     bank: Arc<Bank>,
     tone: Tone,
     files: HashMap<u64, (PathBuf, [u8; 32], u8)>,
 }
+#[cfg(windows)]
 impl Sources {
     pub fn new(p: &music::Panel, bank: Arc<Bank>, tone: Tone) -> Self {
         let files = p

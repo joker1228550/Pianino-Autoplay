@@ -3,6 +3,11 @@
 use super::*;
 use pianino_recognition::options::{BasicPitch, Dettato, Milliseconds, Options, Probability};
 
+#[cfg(test)]
+mod lifetime_tests;
+#[cfg(test)]
+mod native_tests;
+
 const WIDTH: i32 = 700;
 const HEIGHT: i32 = 492;
 const ONSET: usize = 1001;
@@ -31,6 +36,64 @@ struct Editor {
 thread_local! {
     static EDITOR: RefCell<Option<Editor>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    // One editor remains owned until its native callbacks and active layout
+    // release it. Reopening cannot replace WINDOW during that interval.
+    static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    static RETIRED: Cell<bool> = const { Cell::new(false) };
+    static OPENING: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT_PENDING: Cell<bool> = const { Cell::new(false) };
+}
+
+fn current(hwnd: Handle) -> bool {
+    hwnd != 0 && WINDOW.get() == hwnd && !RETIRED.get()
+}
+
+fn wake() {
+    unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
+}
+
+fn request_layout() {
+    if !LAYOUT_PENDING.replace(true) {
+        // The same translator serves hosted and standalone queues. A DPI
+        // change inside native layout must not wait for another user action.
+        wake();
+    }
+}
+
+fn reap() {
+    if !RETIRED.get() || OPENING.get() || LAYOUT_ACTIVE.get() {
+        return;
+    }
+    let taken = EDITOR.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        if slot.as_ref().is_some_and(|p| p.hwnd != WINDOW.get()) {
+            return None;
+        }
+        Some(slot.take())
+    });
+    if let Some(editor) = taken {
+        WINDOW.set(0);
+        RETIRED.set(false);
+        LAYOUT_PENDING.set(false);
+        drop(editor);
+    }
+}
+
+fn drain() {
+    reap();
+    if OPENING.get() || LAYOUT_ACTIVE.get() || RETIRED.get() || !LAYOUT_PENDING.get() {
+        return;
+    }
+    let target = EDITOR.with(|slot| {
+        let slot = slot.try_borrow_mut().ok()?;
+        slot.as_ref().map(|p| (p.hwnd, p.owner))
+    });
+    if let Some((hwnd, owner)) = target {
+        LAYOUT_PENDING.set(false);
+        layout(hwnd, owner);
+        reap();
+    }
 }
 
 impl Drop for Editor {
@@ -71,6 +134,9 @@ impl Editor {
             (HIGH, basic.midi_max.to_string()),
             (THREADS, threads.to_string()),
         ] {
+            if !current(self.hwnd) {
+                return;
+            }
             put(self.hwnd, id, &value);
         }
         for (id, yes) in [
@@ -78,11 +144,20 @@ impl Editor {
             (MELODIA, basic.melodia),
             (TAIL, tail),
         ] {
+            if !current(self.hwnd) {
+                return;
+            }
             check(self.hwnd, id, yes);
         }
         let editable = matches!(self.draft, Options::BasicPitch(_));
         for id in [ONSET, FRAME, MINIMUM, LOW, HIGH, INFER, MELODIA] {
+            if !current(self.hwnd) {
+                return;
+            }
             enabled(self.hwnd, id, editable);
+        }
+        if !current(self.hwnd) {
+            return;
         }
         put(
             self.hwnd,
@@ -93,6 +168,9 @@ impl Editor {
                 "Dettato · параметры новой задачи"
             },
         );
+        if !current(self.hwnd) {
+            return;
+        }
         put(
             self.hwnd,
             STATUS,
@@ -186,6 +264,21 @@ fn controls() -> Vec<Control> {
 }
 
 fn layout(hwnd: Handle, owner: Handle) {
+    if !current(hwnd) {
+        return;
+    }
+    if LAYOUT_ACTIVE.get() || EDITOR.with(|slot| slot.try_borrow_mut().is_err()) {
+        request_layout();
+        return;
+    }
+    struct LayoutGuard;
+    impl Drop for LayoutGuard {
+        fn drop(&mut self) {
+            LAYOUT_ACTIVE.set(false);
+        }
+    }
+    LAYOUT_ACTIVE.set(true);
+    let _guard = LayoutGuard;
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
     let mut frame = Rect::default();
     let area = work_area(owner).unwrap_or(Rect {
@@ -212,6 +305,9 @@ fn layout(hwnd: Handle, owner: Handle) {
             0x14,
         )
     };
+    if !current(hwnd) {
+        return;
+    }
     let font = unsafe {
         CreateFontW(
             -scale(14, dpi),
@@ -231,9 +327,17 @@ fn layout(hwnd: Handle, owner: Handle) {
         )
     };
     for c in controls() {
+        if !current(hwnd) {
+            break;
+        }
         let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
         unsafe {
             MoveWindow(item(hwnd, c.id), x, y, w, h, 1);
+        }
+        if !current(hwnd) {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 item(hwnd, c.id),
                 0x30,
@@ -242,13 +346,15 @@ fn layout(hwnd: Handle, owner: Handle) {
             );
         }
     }
-    let old = EDITOR.with(|slot| {
-        slot.borrow_mut()
-            .as_mut()
-            .map_or(0, |p| std::mem::replace(&mut p.font, font))
+    let adopted = EDITOR.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        slot.as_mut()
+            .filter(|p| p.hwnd == hwnd && current(hwnd))
+            .map(|p| std::mem::replace(&mut p.font, font))
     });
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    let discard = adopted.unwrap_or(font);
+    if discard != 0 {
+        unsafe { DeleteObject(discard) };
     }
 }
 
@@ -258,13 +364,21 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
     match msg {
         0x111 if wp >> 16 == 0 => {
+            if !current(hwnd) || OPENING.get() {
+                return 0;
+            }
+            if matches!(wp & 0xffff, CANCEL | 2) {
+                close();
+                return 0;
+            }
             let close = EDITOR.with(|slot| {
-                let mut slot = slot.borrow_mut();
-                let Some(editor) = slot.as_mut() else {
+                let Ok(mut slot) = slot.try_borrow_mut() else {
+                    return false;
+                };
+                let Some(editor) = slot.as_mut().filter(|p| p.hwnd == hwnd) else {
                     return false;
                 };
                 match wp & 0xffff {
-                    CANCEL | 2 => true,
                     RESET => {
                         editor.draft =
                             Options::for_engine(editor.draft.engine()).expect("known engine");
@@ -273,7 +387,11 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     }
                     APPLY | 1 => {
                         let result = editor.read().and_then(|options| {
-                            apply_options(editor.owner, editor.root.as_deref(), options)
+                            if current(hwnd) {
+                                apply_options(editor.owner, editor.root.as_deref(), options)
+                            } else {
+                                Err("Окно параметров закрыто.".into())
+                            }
                         });
                         if let Err(error) = result {
                             put(hwnd, STATUS, &error);
@@ -285,22 +403,32 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                     _ => false,
                 }
             });
-            if close {
+            if close && current(hwnd) {
                 unsafe { DestroyWindow(hwnd) };
             }
+            drain();
             0
         }
         0x10 => {
-            unsafe { DestroyWindow(hwnd) };
+            if current(hwnd) {
+                close();
+            }
             0
         }
         0x82 => {
-            EDITOR.with(|slot| slot.take());
+            if WINDOW.get() == hwnd {
+                RETIRED.set(true);
+                reap();
+                if RETIRED.get() {
+                    wake();
+                }
+            }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x2e0 => {
-            if let Some(owner) = EDITOR.with(|slot| slot.borrow().as_ref().map(|p| p.owner)) {
-                layout(hwnd, owner);
+            if current(hwnd) {
+                request_layout();
+                drain();
             }
             0
         }
@@ -314,10 +442,28 @@ pub(super) fn open(
     draft: Options,
     selected: Option<(String, Options)>,
 ) -> Result<()> {
-    if let Some(hwnd) = EDITOR.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
+    drain();
+    if OPENING.get() || LAYOUT_ACTIVE.get() || RETIRED.get() {
+        return Err("Дождитесь завершения обновления параметров.".into());
+    }
+    let existing = EDITOR.with(|slot| {
+        slot.try_borrow()
+            .map(|slot| slot.as_ref().map(|p| p.hwnd))
+            .map_err(|_| "Дождитесь завершения обновления параметров.")
+    })?;
+    if let Some(hwnd) = existing {
         unsafe { SetForegroundWindow(hwnd) };
         return Ok(());
     }
+    struct OpeningGuard;
+    impl Drop for OpeningGuard {
+        fn drop(&mut self) {
+            OPENING.set(false);
+            drain();
+        }
+    }
+    OPENING.set(true);
+    let _opening = OpeningGuard;
     let class = wide("Pianino.Neon.Recognition.Options");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -368,7 +514,11 @@ pub(super) fn open(
             font: 0,
         }))
     });
+    WINDOW.set(hwnd);
     for c in controls() {
+        if !current(hwnd) {
+            return Err("Окно параметров закрыто во время открытия.".into());
+        }
         if unsafe {
             CreateWindowExW(
                 0,
@@ -401,22 +551,35 @@ pub(super) fn open(
             editor.paint();
         }
     });
+    if !current(hwnd) {
+        return Err("Окно параметров закрыто во время открытия.".into());
+    }
     unsafe {
         ShowWindow(hwnd, 5);
+    }
+    if !current(hwnd) {
+        return Err("Окно параметров закрыто во время открытия.".into());
+    }
+    unsafe {
         SetForegroundWindow(hwnd);
     }
     Ok(())
 }
 
 pub(super) fn translate(message: &mut Msg) -> bool {
-    EDITOR.with(|slot| {
-        slot.borrow().as_ref().is_some_and(|p| unsafe {
-            GetAncestor(message.hwnd, 2) == p.hwnd && IsDialogMessageW(p.hwnd, message) != 0
-        })
-    })
+    drain();
+    let hwnd = WINDOW.get();
+    // IsDialogMessageW synchronously sends WM_COMMAND for Enter and Escape.
+    // Retain only the handle across native dispatch, never an EDITOR borrow.
+    let handled = current(hwnd)
+        && unsafe { GetAncestor(message.hwnd, 2) == hwnd && IsDialogMessageW(hwnd, message) != 0 };
+    drain();
+    handled
 }
 pub(super) fn close() {
-    if let Some(hwnd) = EDITOR.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
+    let hwnd = WINDOW.get();
+    if current(hwnd) {
         unsafe { DestroyWindow(hwnd) };
     }
+    drain();
 }
