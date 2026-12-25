@@ -75,9 +75,8 @@ pub fn rounded_gradient(
     // At these bounded, exact integer horizontal edges all physical pixel
     // centres in the flat middle have full coverage. Fractional coordinates,
     // clipping and unusual colours still use the unchanged edge path.
-    let integer_edges = left.fract() == 0.
-        && right.fract() == 0.
-        && left.abs().max(right.abs()) <= 32_768.;
+    let integer_edges =
+        left.fract() == 0. && right.fract() == 0. && left.abs().max(right.abs()) <= 32_768.;
     for y in y0..y1 {
         let py = y as f32 + 0.5;
         let dy = (py - centre_y).abs() - half_h;
@@ -316,7 +315,6 @@ mod tests {
     const BG: u32 = 0x080914;
     const INK: u32 = 0x44ffdf;
 
-
     // Exact source of the preceding raster; preserve its f32 order and
     // full-alpha edge behavior rather than comparing an approximate image.
     fn previous_rounded_gradient(
@@ -387,7 +385,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn optimized_rounding_matches_previous_pixels_including_fractional_and_clipped_shapes() {
         let mut seed = 0x19f3_aabb_u32;
@@ -400,20 +397,31 @@ mod tests {
             for case in 0..160 {
                 let pos = [(random() % 120) as f32 - 20., (random() % 108) as f32 - 15.];
                 let extent = [(random() % 83 + 1) as f32, (random() % 71 + 1) as f32];
-                let mut bounds = [pos[0], pos[1], pos[0] + extent[0], pos[1] + extent[1]]
-                    .map(|v| v * scale);
+                let mut bounds =
+                    [pos[0], pos[1], pos[0] + extent[0], pos[1] + extent[1]].map(|v| v * scale);
                 if case % 2 == 0 {
                     bounds = bounds.map(f32::round);
                 }
                 let radius = (random() % 50) as f32 * 0.5 * scale;
-                let from = if case % 7 == 0 { random() } else { random() & 0xffffff };
-                let to = if case % 3 == 0 { from } else { random() & 0xffffff };
+                let from = if case % 7 == 0 {
+                    random()
+                } else {
+                    random() & 0xffffff
+                };
+                let to = if case % 3 == 0 {
+                    from
+                } else {
+                    random() & 0xffffff
+                };
                 let background: Vec<_> = (0..width * height).map(|_| random()).collect();
                 let mut old = background.clone();
                 let mut new = background;
                 previous_rounded_gradient(&mut old, (width, height), bounds, radius, (from, to));
                 rounded_gradient(&mut new, (width, height), bounds, radius, (from, to));
-                assert_eq!(new, old, "scale {scale}, case {case}, bounds {bounds:?}, radius {radius}");
+                assert_eq!(
+                    new, old,
+                    "scale {scale}, case {case}, bounds {bounds:?}, radius {radius}"
+                );
             }
         }
     }
@@ -428,7 +436,11 @@ mod tests {
             let (width, height) = ((880. * scale) as i32, (520. * scale) as i32);
             let size = (width, height);
             let mut shapes = Vec::new();
-            shapes.push(([12., 65., 868., 485.].map(|v| v * scale), 14. * scale, (0x2b304b, 0x14162b)));
+            shapes.push((
+                [12., 65., 868., 485.].map(|v| v * scale),
+                14. * scale,
+                (0x2b304b, 0x14162b),
+            ));
             for y in 0..10 {
                 for x in 0..6 {
                     let (left, top) = (24. + x as f32 * 140., 74. + y as f32 * 39.);
@@ -459,13 +471,18 @@ mod tests {
                     start.elapsed().as_nanos()
                 };
                 let (a, b) = if pair % 2 == 0 {
-                    (run(previous_rounded_gradient, &mut old), run(rounded_gradient, &mut new))
+                    (
+                        run(previous_rounded_gradient, &mut old),
+                        run(rounded_gradient, &mut new),
+                    )
                 } else {
                     let b = run(rounded_gradient, &mut new);
                     (run(previous_rounded_gradient, &mut old), b)
                 };
                 assert_eq!(old, new);
-                eprintln!("PN_EXACT_ROUND_PAIR width={width} height={height} pair={pair} iterations=40 old_ns={a} new_ns={b} exact=true");
+                eprintln!(
+                    "PN_EXACT_ROUND_PAIR width={width} height={height} pair={pair} iterations=40 old_ns={a} new_ns={b} exact=true"
+                );
             }
         }
     }
