@@ -158,6 +158,19 @@ thread_local! {
     static NEON_TILE: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
 }
 
+// Retain the allocation across native paints. Newly grown pixels already
+// receive the requested background from resize; only the reused prefix
+// needs clearing. Every pixel is initialized before the raster sees it.
+fn reset_tile(pixels: &mut Vec<u32>, size: usize, background: u32) -> bool {
+    let retained = pixels.len().min(size);
+    if size > pixels.capacity() && pixels.try_reserve(size - pixels.len()).is_err() {
+        return false;
+    }
+    pixels.resize(size, background);
+    pixels[..retained].fill(background);
+    true
+}
+
 fn tile(
     dc: Handle,
     rect: Rect,
@@ -173,12 +186,9 @@ fn tile(
             return false;
         };
         let size = (width * height) as usize;
-        let additional = size.saturating_sub(pixels.len());
-        if pixels.try_reserve(additional).is_err() {
+        if !reset_tile(&mut pixels, size, background) {
             return false;
         }
-        pixels.resize(size, background);
-        pixels.fill(background);
         draw(&mut pixels, (width, height));
         let mut info = [0_u32; 10];
         info[..4].copy_from_slice(&[40, width as u32, (-height) as u32, 1 | (32 << 16)]);
@@ -203,13 +213,14 @@ fn tile(
     })
 }
 
-fn button_pixels(
+// The caller has already initialized the entire tile to its backing
+// color. Draw the same rounded layers without a second full clear.
+fn button_layers(
     pixels: &mut [u32],
     (width, height): (i32, i32),
-    [background, fill, edge]: [u32; 3],
+    [fill, edge]: [u32; 2],
     focus: bool,
 ) {
-    pixels.fill(background);
     let radius = (height as f32 * 0.24).clamp(2., 14.);
     let mut layer = |inset: f32, color: u32| {
         paint(
@@ -241,7 +252,7 @@ pub(in crate::win) fn paint_neon_button(
 ) -> bool {
     let colors = colorrefs.map(bgr);
     tile(dc, rect, colors[0], |pixels, size| {
-        button_pixels(pixels, size, colors, focus);
+        button_layers(pixels, size, [colors[1], colors[2]], focus);
     })
 }
 
@@ -460,7 +471,7 @@ fn combo_pixels(
     } else {
         BORDER
     };
-    button_pixels(pixels, size, [BG, SURFACE, edge], false);
+    button_layers(pixels, size, [SURFACE, edge], false);
     let x = (button.l + button.r) as f32 * 0.5;
     let y = (button.t + button.b) as f32 * 0.5;
     let half = ((button.r - button.l).min(button.b - button.t) as f32 * 0.21).clamp(2., 7.);

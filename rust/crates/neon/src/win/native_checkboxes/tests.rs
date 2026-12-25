@@ -282,11 +282,11 @@ fn high_contrast_branch_delegates_to_the_unchanged_system_button_renderer() {
 #[test]
 fn shared_native_button_keeps_neon_palette_and_smooth_corners() {
     for (width, height) in [(92, 26), (115, 33), (138, 39), (184, 52), (368, 104)] {
-        let mut ordinary = vec![0; (width * height) as usize];
+        let mut ordinary = vec![BG; (width * height) as usize];
         let mut focused = ordinary.clone();
         let colors = [BG, SURFACE, CYAN];
-        button_pixels(&mut ordinary, (width, height), colors, false);
-        button_pixels(&mut focused, (width, height), colors, true);
+        button_layers(&mut ordinary, (width, height), [SURFACE, CYAN], false);
+        button_layers(&mut focused, (width, height), [SURFACE, CYAN], true);
         assert_eq!(ordinary[0], BG);
         assert_eq!(ordinary[(height / 2 * width + width / 2) as usize], SURFACE);
         assert_eq!(focused[(height / 2 * width + width / 2) as usize], SURFACE);
@@ -406,5 +406,86 @@ fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
             )
         };
         assert_eq!(system(), delegated);
+    }
+}
+
+fn legacy_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
+    let count = (size.0 * size.1) as usize;
+    pixels.resize(count, colors[0]);
+    // Retain both clears from the immediately preceding native renderer.
+    pixels.fill(colors[0]);
+    pixels.fill(colors[0]);
+    button_layers(pixels, size, [colors[1], colors[2]], focus);
+}
+
+fn current_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
+    assert!(reset_tile(pixels, (size.0 * size.1) as usize, colors[0]));
+    button_layers(pixels, size, [colors[1], colors[2]], focus);
+}
+
+#[test]
+fn native_tile_reuse_clears_every_pixel_and_keeps_exact_rounded_layers() {
+    let mut old = Vec::new();
+    let mut new = Vec::new();
+    for i in 0..128 {
+        let size = [(92, 26), (880, 64), (115, 33), (368, 104), (24, 16)][i % 5];
+        let colors = [
+            [BG, SURFACE, CYAN],
+            [SURFACE, BG, MUTED],
+            [BORDER, CYAN, SURFACE],
+        ][i % 3];
+        // Alternating grow/shrink, backing colors and focus; start from
+        // poisoned contents to make stale corners and alpha bytes visible.
+        old.fill(0xdeadbeef);
+        new.fill(0xdeadbeef);
+        legacy_button_tile(&mut old, size, colors, i % 2 == 0);
+        current_button_tile(&mut new, size, colors, i % 2 == 0);
+        assert_eq!(new, old);
+        assert_eq!(new[0], colors[0]);
+    }
+    let mut scratch = vec![0xdeadbeef; 64];
+    for (size, color) in [(16, BG), (256, CYAN), (1, MUTED), (512, SURFACE)] {
+        assert!(reset_tile(&mut scratch, size, color));
+        assert_eq!(scratch, vec![color; size]);
+        scratch.fill(0xdeadbeef);
+    }
+}
+
+#[test]
+#[ignore = "paired release-mode component measurement, not a latency gate"]
+fn measure_native_tile_clear_pairs() {
+    use std::{hint::black_box, time::Instant};
+    let run = |size, previous: bool| {
+        let mut pixels = Vec::new();
+        let start = Instant::now();
+        for i in 0..120 {
+            let colors = if i % 2 == 0 {
+                [BG, SURFACE, CYAN]
+            } else {
+                [SURFACE, BG, MUTED]
+            };
+            if previous {
+                legacy_button_tile(&mut pixels, size, colors, i % 3 == 0);
+            } else {
+                current_button_tile(&mut pixels, size, colors, i % 3 == 0);
+            }
+            black_box(&pixels);
+        }
+        (start.elapsed().as_nanos(), pixels)
+    };
+    for size in [(160, 28), (440, 32), (880, 64)] {
+        for pair in 0..5 {
+            let (old, new) = if pair % 2 == 0 {
+                (run(size, true), run(size, false))
+            } else {
+                let new = run(size, false);
+                (run(size, true), new)
+            };
+            assert_eq!(old.1, new.1);
+            println!(
+                "PN_NATIVE_TILE_PAIR width={} height={} pair={} old_ns={} new_ns={} exact=true",
+                size.0, size.1, pair, old.0, new.0
+            );
+        }
     }
 }
