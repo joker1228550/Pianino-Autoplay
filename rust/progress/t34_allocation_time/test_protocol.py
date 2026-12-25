@@ -131,6 +131,18 @@ class IndependentFixtureReadback(unittest.TestCase):
 
 
 class ObservedRuntimeBoundary(unittest.TestCase):
+    def test_live_stack_requests_physical_frames_before_the_stack_marker(self):
+        commands = p.stack_commands(NONCE)
+        self.assertEqual(commands, [".inline 0", ".echo " + p.tag(NONCE, "STACK"), "knL 0x40"])
+
+    def test_inline_display_cannot_be_admitted_as_a_physical_frame(self):
+        raw = stack(3).decode().splitlines()
+        raw.insert(3, "01 (Inline Function) --------`-------- allocation_fixture!invoke_main+0x22")
+        raw[4] = "02" + raw[4][2:]
+        raw[5] = "03" + raw[5][2:]
+        with self.assertRaisesRegex(ValueError, "ordinal/depth"):
+            p.parse_stack(("\n".join(raw) + "\n").encode(), NONCE, entry())
+
     def test_printf_newline_survives_the_outer_breakpoint_command_layer(self):
         import json
         import re

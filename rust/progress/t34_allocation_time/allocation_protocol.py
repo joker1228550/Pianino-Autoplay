@@ -178,7 +178,11 @@ def parse_return(raw, nonce, entry):
 
 
 def stack_commands(nonce):
-    return [".echo " + tag(nonce, "STACK"), "knL 0x40"]
+    # Compiler-described inline frames have no distinct call, RET or SP.
+    # Disable that display before requesting the 64 physical unwind frames.
+    # Keep the command in the exact raw receipt; never reinterpret an inline
+    # display row as a native address or silently remove/renumber captured rows.
+    return [".inline 0", ".echo " + tag(nonce, "STACK"), "knL 0x40"]
 
 
 def parse_stack(raw, nonce, entry):

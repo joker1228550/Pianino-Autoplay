@@ -56,7 +56,8 @@ requires the exact PID, TID and post-return stack pointer. It persists until a
 matching stop; a different thread must not consume a one-shot breakpoint.
 
 At an admitted entry, the original register values and return address are
-preserved. `knL 0x40` requests up to 64 live frames. Each raw frame ordinal,
+preserved. `.inline 0` selects physical frames before `knL 0x40` requests up to
+64 live frames. Both commands remain bound in the original raw receipt. Each raw frame ordinal,
 stack pointer, return address and displayed call site remains visible. A zero
 return terminator must actually be observed; a shorter incomplete unwind, a
 64-frame truncated tail, an unwind warning or unavailable required export is
@@ -136,6 +137,22 @@ neither entry nor return parsing accepts a symbol suffix or extra field.
 This is a command-generation correction, not a retrospective successful
 observation. Actual native qualification remains pending.
 
+The third run, `51832181999` at `31ced270`, retained a clean entry line and a
+live stack ending at a zero return address. The stack's 27 display rows included
+one `(Inline Function)` row without a physical SP or return address; the exact
+physical-frame parser refused the resulting ordinal gap before accepting any
+case. Artifact `17866712616` is 84,338 bytes, SHA256
+`25a73e6e11d4032fc143a30928f6c7a69f2d9791ab0b78f769b96a8eee8e753a`.
+Cleanup again completed without errors. This original run remains unsupported.
+
+The next command sequence explicitly disables inline-function debugging with
+the documented `.inline 0` command before each live unwind. Inline functions
+have no separate call or return instruction; they cannot supply an additional
+native SP or PC. The parser still refuses inline rows, nonconsecutive ordinals,
+unreliable or truncated stacks and missing terminal returns. No captured row is
+silently removed, renumbered or promoted to a physical frame. Native hardware
+return and lifecycle qualification still require a new successful run.
+
 After actual native qualification, the next adapter can reuse the unchanged
 owned reuse50 route and the exact retained product
 `d780abf8f0649897f15066525c6dd5f758de0cf0` (EXE SHA256
@@ -151,5 +168,6 @@ API contracts:
 - [Printf format and arguments](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-printf)
 - [Processor versus software breakpoints](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/processor-breakpoints---ba-breakpoints-)
 - [Live stack frame count](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/k--kb--kc--kd--kp--kp--kv--display-stack-backtrace-)
+- [Inline versus physical function frames](https://learn.microsoft.com/en-us/windows-hardware/drivers/debugger/debugging-optimized-code-and-inline-functions-external)
 - [Native event creation](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwcreateevent)
 - [Native duplication](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-zwduplicateobject)
