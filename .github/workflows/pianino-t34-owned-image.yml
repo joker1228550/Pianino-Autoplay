@@ -1,0 +1,127 @@
+name: Pianino diagnostic same-run owned image input
+on:
+  push:
+    branches: ['verification/t34-owned-image-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Nonempty old and new parser ownership controls
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          import sys, unittest
+          for folder in ('t34_htrace', 't34_symbols', 't34_owned_image'):
+              suite = unittest.TestLoader().discover('rust/progress/' + folder, pattern='test_*.py')
+              count = suite.countTestCases()
+              if count == 0: raise SystemExit('Empty controls: ' + folder)
+              result = unittest.TextTestRunner(verbosity=2).run(suite)
+              if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+                  raise SystemExit('Incomplete controls: ' + folder)
+          PY
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Require nonempty new ownership controls on Windows before native work
+        shell: pwsh
+        run: |
+          @'
+          import unittest
+          suite = unittest.TestLoader().discover('rust/progress/t34_owned_image', pattern='test_*.py')
+          count = suite.countTestCases()
+          if count == 0: raise SystemExit('Empty Windows ownership controls')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+              raise SystemExit('Incomplete Windows ownership controls')
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Windows ownership controls failed before native work' }
+      - name: Bind clean published source and native SDK ABI before workload
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-image'
+          New-Item -ItemType Directory -Path "$root/owned" -Force | Out-Null
+          python -B -c "import sys;from pathlib import Path;sys.path.insert(0,'rust/progress/t34_owned_image');from disk_receipt import source_guard;source_guard(Path('.'),sys.argv[1])" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Published source binding failed' }
+          python -B rust/progress/t34_symbols/resolve.py sdk-abi "$root/owned/sdk-abi.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed native SDK ABI probe failed' }
+      - name: Recover only the pinned retained d780 input
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-image'
+          python -B rust/progress/t34_htrace/prepare.py $env:GITHUB_WORKSPACE "$root/input"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained input binding failed' }
+      - name: One bounded reuse50 then actual image symbols after all resource samples and target exit
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-owned-image'
+          python -B rust/progress/t34_owned_image/disk_capture.py run $env:GITHUB_WORKSPACE "$root/input/retained" "$root/owned" $env:GITHUB_SHA
+          if ($LASTEXITCODE -eq 2) { throw 'Owned image input unavailable; raw evidence retained' }
+          if ($LASTEXITCODE -ne 0) { throw 'Owned image diagnostic failed; raw evidence retained' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/t34-owned-image/input/retained.zip
+            ${{ runner.temp }}/t34-owned-image/input/retained-binding.json
+            ${{ runner.temp }}/t34-owned-image/owned/**
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: t34-owned-image-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/owned-proof
+      - name: Verify original capture plus held-file source and actual same-process symbol receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B rust/progress/t34_htrace/prepare.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/owned-retained" --archive "$RUNNER_TEMP/owned-proof/input/retained.zip"
+          python -B rust/progress/t34_owned_image/disk_receipt.py "$RUNNER_TEMP/owned-proof/owned" "$RUNNER_TEMP/owned-retained/retained" "$GITHUB_WORKSPACE" "$GITHUB_SHA" | tee "$RUNNER_TEMP/owned-image-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: t34-owned-image-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/owned-image-readback.json
+          retention-days: 14
+          if-no-files-found: warn

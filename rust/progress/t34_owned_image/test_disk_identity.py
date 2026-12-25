@@ -1,0 +1,415 @@
+"""Pure refusal and held-handle lifecycle controls; no simulated native PASS."""
+import copy
+import ctypes as C
+import hashlib
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "rust/progress/t34_htrace"))
+sys.path.insert(0, str(ROOT / "rust/progress/t34_symbols"))
+
+import disk_identity as d
+import disk_capture as capture
+import disk_receipt as receipt
+from test_module_identity import BASE, SIZE, fixture, parsed, sidecar_fixture, write_json
+
+
+PATH = "C:\\Windows\\System32\\system.dll"
+NT_PATH = "\\Device\\HarddiskVolume3\\Windows\\System32\\system.dll"
+
+
+def disk_fixture():
+    memory = fixture()
+    struct.pack_into("<H", memory, 0x86, 1)
+    struct.pack_into("<IIII", memory, 0x188 + 8, 0x4000, 0x1000, 0x1000, 0x400)
+    struct.pack_into("<I", memory, 0x1000 + 24, 0x500)
+    disk = bytearray(memory[:0x400] + memory[0x1000:0x2000])
+    module = {"base": BASE, "size": SIZE, "path": PATH, "status": "observed",
+              "origin": "owned-paused-process-memory", "disk_file_sha256": None,
+              "disk_file_correspondence": "not-proven", **parsed(memory)}
+    return disk, module
+
+
+class Files:
+    windows = "C:\\Windows"
+    def __init__(self, raw=None):
+        self.raw = disk_fixture()[0] if raw is None else raw
+        self.opened = []
+        self.closed = []
+        self.reads = []
+        self.snapshots = 0
+        self.after_read = None
+        self.data = dict(volume_serial="0" * 15 + "1", file_id="01" * 16,
+            file_bytes=len(self.raw), allocation_bytes=8192, links=2, creation_time=1,
+            last_write_time=2, change_time=3, attributes=32, reparse_tag=0, directory=False,
+            delete_pending=False, file_type=1, inheritable=False, final_path_nt=NT_PATH)
+
+    def open(self, path):
+        self.opened.append(path)
+        return 77
+
+    def close(self, handle):
+        self.closed.append(handle)
+
+    def rewind(self, handle):
+        pass
+
+    def mapped(self, base):
+        return NT_PATH
+
+    def snapshot(self, handle):
+        self.snapshots += 1
+        return copy.deepcopy(self.data)
+
+    def read(self, handle, offset, count):
+        self.reads.append((handle, offset, count))
+        result = bytes(self.raw[offset:offset + count])
+        if self.after_read:
+            self.after_read(self)
+        return result
+
+
+class DiskPe(unittest.TestCase):
+    def test_real_rva_translation_and_exact_fragments(self):
+        raw, module = disk_fixture()
+        pe = d.FilePe(lambda offset, count: bytes(raw[offset:offset + count]), len(raw))
+        self.assertEqual(pe.metadata(), {k: module[k] for k in
+            ("pe", "debug_directory", "codeview", "metadata_sha256", "metadata_bytes")})
+        self.assertEqual(pe.offset(0x1100, 32), 0x500)
+        self.assertNotEqual(pe.offset(0x1100, 32), 0x1100)
+
+    def test_same_metadata_different_code_is_not_full_image_equality(self):
+        raw, module = disk_fixture()
+        first = Files(raw)
+        second = Files(bytearray(raw)); second.raw[0x900] ^= 0x7f
+        a = d.hold_image(first, module, lambda: None, d.Budget())
+        b = d.hold_image(second, module, lambda: None, d.Budget())
+        self.assertEqual(a.record["disk_metadata"], b.record["disk_metadata"])
+        self.assertNotEqual(a.record["file_sha256"], b.record["file_sha256"])
+        self.assertIs(a.record["full_mapped_image_byte_match"], False)
+        a.close(); b.close()
+
+    def test_invalid_headers_and_file_pointer_refused(self):
+        for offset, fmt, value in ((0, "<H", 0), (0x86, "<H", 97),
+                                  (0x400 + 24, "<I", 0x600), (0x98 + 56, "<I", 0x1000)):
+            with self.subTest(offset=offset):
+                raw, _ = disk_fixture(); struct.pack_into(fmt, raw, offset, value)
+                with self.assertRaises(ValueError):
+                    d.FilePe(lambda pos, count: bytes(raw[pos:pos + count]), len(raw)).metadata()
+
+    def test_zero_filled_tail_gap_and_straddling_headers_refused(self):
+        raw, _ = disk_fixture()
+        pe = d.FilePe(lambda pos, count: bytes(raw[pos:pos + count]), len(raw))
+        for rva, size in ((0x2100, 1), (0x800, 8), (0x3ff, 2), (SIZE - 1, 2)):
+            with self.subTest(rva=rva):
+                with self.assertRaises(ValueError): pe.rva(rva, size)
+
+    def test_overlapping_raw_or_virtual_sections_refused(self):
+        for rva, pointer in ((0x1800, 0x1400), (0x3000, 0x800)):
+            raw, _ = disk_fixture(); raw.extend(bytes(0x1000))
+            struct.pack_into("<H", raw, 0x86, 2)
+            struct.pack_into("<I", raw, 0x188 + 8, 0x1000)
+            struct.pack_into("<IIII", raw, 0x188 + 40 + 8, 0x1000, rva, 0x1000, pointer)
+            with self.assertRaises(ValueError):
+                d.FilePe(lambda pos, count: bytes(raw[pos:pos + count]), len(raw))
+
+    def test_short_read_and_bool_lengths_refused(self):
+        raw, _ = disk_fixture()
+        with self.assertRaises(ValueError): d.FilePe(lambda pos, count: bytes(raw[pos:pos + count - 1]), len(raw))
+        with self.assertRaises(ValueError): d.FilePe(lambda pos, count: b"", True)
+
+
+class HeldControls(unittest.TestCase):
+    def test_same_handle_held_across_rechecks_and_closed_once(self):
+        api = Files(); module = disk_fixture()[1]
+        held = d.hold_image(api, module, lambda: None, d.Budget())
+        self.assertEqual(api.opened, [PATH]); self.assertEqual(api.closed, [])
+        self.assertEqual(held.recheck(), {"file": held.record["file"],
+            "file_sha256": held.record["file_sha256"], "same_held_handle": True})
+        self.assertEqual({h for h, _, _ in api.reads}, {77})
+        held.close(); held.close(); self.assertEqual(api.closed, [77])
+        with self.assertRaisesRegex(ValueError, "already closed"): held.recheck()
+
+    def test_owned_path_only_no_basename_fallback(self):
+        for path in ("system.dll", "C:\\other\\system.dll", "C:\\Windows\\System32\\..\\system.dll",
+                     "\\\\server\\System32\\system.dll", "C:\\Windows\\System32\\system.dll:stream",
+                     "\\\\?\\GLOBALROOT\\Device\\x\\system.dll", "C:\\Windows\\System32\\system.dll "):
+            with self.subTest(path=path):
+                api = Files(); module = disk_fixture()[1]; module["path"] = path
+                with self.assertRaises(ValueError): d.hold_image(api, module, lambda: None, d.Budget())
+                self.assertEqual(api.opened, [])
+        self.assertEqual(d.system_path("C:\\Windows\\WinSxS\\amd64_fixture\\system.dll", "C:\\Windows"),
+                         "C:\\Windows\\WinSxS\\amd64_fixture\\system.dll")
+
+    def test_leaf_reparse_type_directory_delete_and_inheritance_refused(self):
+        for field, value in (("attributes", 0x400), ("reparse_tag", 0xa000000c),
+                             ("file_type", 3), ("directory", True), ("delete_pending", True),
+                             ("inheritable", True), ("file_bytes", True)):
+            with self.subTest(field=field):
+                api = Files(); api.data[field] = value
+                with self.assertRaises(ValueError): d.hold_image(api, disk_fixture()[1], lambda: None, d.Budget())
+                self.assertEqual(api.closed, [77])
+
+    def test_changed_file_identity_or_content_refused(self):
+        for action in (lambda a: a.data.update(file_id="02" * 16),
+                       lambda a: a.data.update(last_write_time=99),
+                       lambda a: a.raw.__setitem__(0x900, a.raw[0x900] ^ 1)):
+            api = Files(); held = d.hold_image(api, disk_fixture()[1], lambda: None, d.Budget())
+            action(api)
+            with self.assertRaises(ValueError): held.recheck()
+            held.close()
+
+    def test_path_and_metadata_mismatch_close_before_return(self):
+        for field in ("path", "metadata"):
+            api = Files()
+            if field == "path": api.data["final_path_nt"] += ".wrong"
+            else: api.raw[0x500 + 20] ^= 1
+            with self.assertRaises(ValueError): d.hold_image(api, disk_fixture()[1], lambda: None, d.Budget())
+            self.assertEqual(api.closed, [77])
+
+    def test_mid_read_stats_change_and_ownership_revocation_refused(self):
+        api = Files(); api.after_read = lambda a: a.data.update(change_time=99)
+        with self.assertRaises(ValueError): d.hold_image(api, disk_fixture()[1], lambda: None, d.Budget())
+        self.assertEqual(api.closed, [77])
+        api = Files(); calls = []
+        def verify():
+            calls.append(1)
+            if len(calls) > 2: raise ValueError("owned PID lost")
+        with self.assertRaisesRegex(ValueError, "owned PID lost"):
+            d.hold_image(api, disk_fixture()[1], verify, d.Budget())
+        self.assertEqual(api.closed, [77])
+
+    def test_clock_and_total_byte_bounds(self):
+        clock = [0.0]; budget = d.Budget(lambda: clock[0])
+        clock[0] = 31
+        with self.assertRaisesRegex(ValueError, "time bound"): budget.guard()
+        budget = d.Budget()
+        with self.assertRaisesRegex(ValueError, "read bound"): budget.guard(d.MAX_HASH_BYTES + 1)
+
+    def test_native_open_arguments_are_noninheritable_read_only(self):
+        api = object.__new__(d.NativeFiles); seen = []
+        api.create = lambda *args: seen.append(args) or 77
+        with patch.object(C, "get_last_error", return_value=0, create=True):
+            self.assertEqual(api.open(PATH), 77)
+        self.assertEqual(seen, [(PATH, 0x80000000, 1, None, 3, 0x00200000, None)])
+        api.create = lambda *args: C.c_void_p(-1).value
+        with patch.object(C, "get_last_error", return_value=32, create=True):
+            with self.assertRaises(ValueError): api.open(PATH)
+
+
+class CaptureControls(unittest.TestCase):
+    def test_collection_never_starts_before_final_resource_boundary(self):
+        pool = capture.Pool()
+        with self.assertRaisesRegex(ValueError, "before final resource"):
+            pool.collect(object())
+
+    def test_pool_attempts_all_closes_after_one_cleanup_failure(self):
+        seen = []
+        class Held:
+            def __init__(self, number): self.number = number
+            def close(self):
+                seen.append(self.number)
+                if self.number == 2: raise ValueError("refusal")
+        pool = capture.Pool(); pool.held = [Held(1), Held(2), Held(3)]
+        with self.assertRaises(ValueError): pool.close()
+        self.assertEqual(seen, [3, 2, 1])
+
+    def test_unassigned_worker_cannot_receive_start_and_is_reaped(self):
+        self.check_supervisor_cleanup(close_fails=False)
+
+    def test_failed_job_close_still_attempts_owned_worker_cleanup(self):
+        self.check_supervisor_cleanup(close_fails=True)
+
+    def check_supervisor_cleanup(self, *, close_fails):
+        observed = []
+        class Job:
+            def assign(self, process):
+                observed.append("assign-refused")
+                raise ValueError("assignment-refused")
+            def close(self):
+                observed.append("close-job")
+                if close_fails: raise ValueError("close-refused")
+        class Child:
+            pid = 88
+            def __init__(self):
+                self.returncode = None
+                self.stdin = SimpleNamespace(write=lambda _: observed.append("bootstrap"), close=lambda: None)
+            def poll(self): return self.returncode
+            def kill(self):
+                observed.append("kill-worker")
+                self.returncode = -1
+            def wait(self, timeout):
+                observed.append("reap-worker")
+                return self.returncode
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); (output / "sdk-abi.json").write_bytes(b"{}\n")
+            args = SimpleNamespace(repo=ROOT, retained=output, output=output, commit="a" * 40)
+            child = Child()
+            with patch.object(capture, "source_guard", return_value={"fixture": True}), \
+                 patch.object(capture, "context", return_value={"proof_commit": args.commit}), \
+                 patch.object(capture, "os", SimpleNamespace(name="nt", getpid=lambda: 99)), \
+                 patch.object(capture, "OwnedJob", Job), \
+                 patch.object(capture.subprocess, "Popen", return_value=child):
+                self.assertEqual(capture.supervise(args), 1)
+            self.assertEqual(observed, ["assign-refused", "close-job", "kill-worker", "reap-worker"])
+            result = receipt.read(output / "supervisor.json")
+            self.assertEqual(result["status"], "failed")
+            self.assertIs(result["assigned_before_start"], False)
+            self.assertIs(result["job_closed"], not close_fails)
+            self.assertIs(result["cache_deleted"], True)
+
+    def test_plan_binds_actual_raw_pc_and_refuses_terminal_drift(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name); sidecar_fixture(root)
+            index = receipt.read(root / "module-identities/index.json")
+            frames = receipt.read(root / "frames.json")
+            frames["detached"] = index["detached"] = True
+            write_json(root / "frames.json", frames); write_json(root / "module-identities/index.json", index)
+            wanted = receipt.plan(root, detached=True)
+            self.assertEqual(len(wanted["requests"]), 1)
+            self.assertEqual(wanted["requests"][0]["pcs"], [BASE + 0x2000])
+            self.assertEqual(wanted["references"][0]["allocation_context"]["process_id"], 77)
+            entry = index["entries"][-1]; path = root / "module-identities" / entry["file"]
+            side = receipt.read(path); side["identity"]["modules"][0]["pe"]["checksum"] += 1
+            raw = write_json(path, side); entry.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+            write_json(root / "module-identities/index.json", index)
+            with self.assertRaisesRegex(ValueError, "terminal mapped"):
+                receipt.plan(root, detached=True)
+
+    def test_metadata_claim_cannot_promote_full_mapped_bytes(self):
+        api = Files(); module = disk_fixture()[1]
+        held = d.hold_image(api, module, lambda: None, d.Budget())
+        receipt.validate_file(held.record, module)
+        for field in ("full_mapped_image_byte_match", "mapped_backing_file_id_proven",
+                      "allocation_time_module_generation_proven", "share_delete"):
+            value = copy.deepcopy(held.record); value[field] = True
+            with self.assertRaises(ValueError): receipt.validate_file(value, module)
+        held.close()
+
+
+def lifecycle_fixture(output):
+    debug = output / "capture/reuse/diagnostic-export/debugger"
+    (debug / "module-identities").mkdir(parents=True)
+    write_json(debug / "frames.json", {"fixture": "frames"})
+    write_json(debug / "module-identities/index.json", {"fixture": "index"})
+    write_json(output / "capture/result.json", {"fixture": "capture"})
+    arm = {"checkpoints": [{"phase": "after_final_exit", "before": {}, "after": {}}]}
+    write_json(debug.parent / "htrace-arm.json", arm)
+    (debug.parent / "cycle-progress.jsonl").write_bytes(b'{"fixture":"cycles"}\n')
+    raw, module = disk_fixture()
+    held = d.hold_image(Files(raw), module, lambda: None, d.Budget())
+    request = {"id": d.request_id(module), "base": BASE, "size": SIZE,
+               "pdb": {k: module["codeview"][k] for k in ("guid", "age", "pdb_name")}, "pcs": [BASE + 0x2000]}
+    expected = {"terminal_frame": {"ordinal": 12, "phase": "detach", "file": "12-detach.raw",
+                "bytes": 7, "sha256": "a" * 64}, "terminal_sidecar": {"bytes": 5, "sha256": "b" * 64}}
+    names = ("resources_completed_ns", "terminal_identity_ns", "qd_completed_ns", "target_exit_ns", "resolver_begin_ns")
+    times = {name: (index + 1) * 100 for index, name in enumerate(names)}
+    value = {"schema": receipt.SCHEMA, "proof_commit": "a" * 40, "product_commit": "b" * 40,
+        "run_id": 1, "run_attempt": 1, "pid": 77, "capture_nonce": "c" * 32, "exe_sha256": "d" * 64,
+        "requests": [request], "references": [], "worker_pid": 88, "supervisor_pid": 99,
+        "job": {"assigned_before_start": True, "kill_on_close": True}, "resource_samples_complete": True,
+        "resource_sample_count": 50, "normal_detach": True, "target_exit_code": 0, "client_exited": True,
+        "phase_timestamps": times, "source": {"fixture": True}, "images": [held.record],
+        "invocation": {"adapter": "module_capture.workload-subclass", "worker_job_added": True,
+                       "zero_instrumentation_influence_claimed": False}}
+    supervisor = {key: value[key] for key in ("proof_commit", "product_commit", "run_id", "run_attempt",
+                                             "worker_pid", "supervisor_pid", "source")}
+    supervisor.update(status="complete", reason=None, exit_code=0, assigned_before_start=True,
+        kill_on_close=True, job_closed=True, cache_deleted=True, job_membership_observed=True,
+        job_limit_flags_observed=8192, zero_instrumentation_influence_claimed=False,
+        capture_seconds_limit=720, resolve_seconds_limit=300, job_assigned_ns=10, bootstrap_sent_ns=20,
+        schema="pianino.t34-owned-image.supervisor.v1", elapsed_ms=1)
+    details = [{"cycle_count": 50, "checkpoints_sha256": receipt.digest(receipt.canonical(arm["checkpoints"])),
+                "cycles_sha256": receipt.file_record(debug.parent / "cycle-progress.jsonl")["sha256"],
+                "last_phase": "after_final_exit", "client_exited": True},
+               {"available": True, **expected, "held_records_sha256": receipt.digest(receipt.canonical(value["images"]))},
+               {"debugger_exit": 0, "detached": True}, {"target_exit_code": 0, "normal_detach": True},
+               {"held_count": 1, "requests_sha256": receipt.digest(receipt.canonical([request]))}]
+    rows = [{"ordinal": index, "event": name, "monotonic_ns": times[name], "worker_pid": 88,
+             "supervisor_pid": 99, "target_pid": 77, "details": detail}
+            for index, (name, detail) in enumerate(zip(names, details), 1)]
+    (output / "owned-lifecycle.jsonl").write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in rows))
+    value["capture_refs"] = {"frames": receipt.file_record(debug / "frames.json"),
+        "module_index": receipt.file_record(debug / "module-identities/index.json"),
+        "arm": receipt.file_record(debug.parent / "htrace-arm.json"),
+        "capture_result": receipt.file_record(output / "capture/result.json"), **expected,
+        "lifecycle": receipt.file_record(output / "owned-lifecycle.jsonl")}
+    held.close()
+    return value, supervisor, expected
+
+
+class LifecycleControls(unittest.TestCase):
+    def test_artifact_payload_scope_refuses_binary_and_extra_inputs(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name)
+            (output / "capture").mkdir()
+            for name in ("sdk-abi.json", "worker.stdout.log", "worker.stderr.log", "owned-lifecycle.jsonl",
+                         "owned-manifest.json", "image-symbols.json", "owned-result.json", "supervisor.json"):
+                (output / name).write_bytes(b"{}\n")
+            self.assertEqual(receipt.artifact_scope(output)["files"], 8)
+            for name, contents in (("module.dll", b"content"), ("symbols.pdb", b"content"),
+                                   ("renamed.raw", b"MZbinary"), ("renamed.json", b"Microsoft C/C++ MSF 7.00\r\n")):
+                path = output / "capture" / name
+                path.write_bytes(contents)
+                with self.assertRaises(ValueError): receipt.artifact_scope(output)
+                path.unlink()
+            (output / "foreign.json").write_bytes(b"{}")
+            with self.assertRaises(ValueError): receipt.artifact_scope(output)
+
+    def test_actual_anchor_and_file_binding_then_changed_raw_refused(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name)
+            manifest, supervisor, expected = lifecycle_fixture(output)
+            receipt.lifecycle(output, manifest, supervisor, expected)
+            (output / "capture/result.json").write_bytes(b'{"different":true}\n')
+            with self.assertRaisesRegex(ValueError, "capture file hashes"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+
+    def test_bool_int_alias_foreign_worker_and_missing_job_refused(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); base, sup, expected = lifecycle_fixture(output)
+            mutations = [lambda m, s: m.update(target_exit_code=False),
+                         lambda m, s: s.update(exit_code=False),
+                         lambda m, s: s.update(run_id=True),
+                         lambda m, s: m.update(worker_pid=123),
+                         lambda m, s: s.update(job_membership_observed=False),
+                         lambda m, s: s.update(job_closed=False),
+                         lambda m, s: s.update(cache_deleted=False)]
+            for mutate in mutations:
+                manifest, supervisor = copy.deepcopy(base), copy.deepcopy(sup)
+                mutate(manifest, supervisor)
+                with self.assertRaises(ValueError): receipt.lifecycle(output, manifest, supervisor, expected)
+
+    def test_early_resolver_and_rewritten_lifecycle_observation_refused(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); manifest, supervisor, expected = lifecycle_fixture(output)
+            manifest["phase_timestamps"]["resolver_begin_ns"] = 300
+            with self.assertRaisesRegex(ValueError, "timestamp order"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+            manifest["phase_timestamps"]["resolver_begin_ns"] = 500
+            path = output / "owned-lifecycle.jsonl"
+            rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+            rows[-1]["target_pid"] = 1
+            path.write_bytes(b"".join(receipt.canonical(row) + b"\n" for row in rows))
+            manifest["capture_refs"]["lifecycle"] = receipt.file_record(path)
+            with self.assertRaisesRegex(ValueError, "lifecycle observation"):
+                receipt.lifecycle(output, manifest, supervisor, expected)
+
+    def test_duplicate_lifecycle_fields_are_not_last_writer_wins(self):
+        with tempfile.TemporaryDirectory() as name:
+            output = Path(name); manifest, supervisor, expected = lifecycle_fixture(output)
+            path = output / "owned-lifecycle.jsonl"
+            path.write_bytes(path.read_bytes().replace(b'{"details":', b'{"ordinal":999,"details":', 1))
+            manifest["capture_refs"]["lifecycle"] = receipt.file_record(path)
+            with self.assertRaises(ValueError): receipt.lifecycle(output, manifest, supervisor, expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
