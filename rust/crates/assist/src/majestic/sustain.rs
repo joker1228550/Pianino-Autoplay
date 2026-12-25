@@ -96,7 +96,9 @@ impl Reason {
     pub(super) fn accepted(self) -> Self {
         match self {
             Self::Wide | Self::Dense | Self::PartDense => Self::PartDense,
-            Self::NextKey | Self::Chord | Self::MeasuredClock | Self::PartConflict => Self::PartConflict,
+            Self::NextKey | Self::Chord | Self::MeasuredClock | Self::PartConflict => {
+                Self::PartConflict
+            }
             _ => Self::Added,
         }
     }

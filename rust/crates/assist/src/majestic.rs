@@ -379,12 +379,8 @@ fn render(
     } else {
         None
     };
-    let (mut repeats, reasons) = if report.playable() && baseline.is_some() {
-        let (plan, reasons) = measured::evaluate(
-            source,
-            baseline.as_ref().expect("measured baseline"),
-            layout,
-        )?;
+    let (mut repeats, reasons) = if let Some(base) = baseline.as_ref().filter(|_| report.playable()) {
+        let (plan, reasons) = measured::evaluate(source, base, layout)?;
         report.dense = plan.skipped_dense;
         report.skipped_conflict = plan.skipped_conflict;
         report.grid_limited = plan.grid_limited;
@@ -430,7 +426,9 @@ fn render(
             saved,
             report.after.choice,
         )?;
-        if !repeats.is_empty() && (!after.fits() || !export.safe_repeats(layout, report.acoustic.is_some())) {
+        if !repeats.is_empty()
+            && (!after.fits() || !export.safe_repeats(layout, report.acoustic.is_some()))
+        {
             repeats.clear();
             rejected = Some(if after.fits() {
                 Reason::RejectedSpacing

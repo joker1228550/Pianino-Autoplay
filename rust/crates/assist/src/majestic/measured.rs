@@ -49,8 +49,9 @@ fn ends(notes: &[Note], layout: &Layout) -> Vec<u64> {
     let mut ends = vec![0; notes.len()];
     for (i, note) in notes.iter().enumerate().rev() {
         let pitch = usize::from(note.pitch);
-        let slot = layout[pitch]
-            .map_or(512 + pitch, |key| usize::from(key.code) * 2 + usize::from(key.shift));
+        let slot = layout[pitch].map_or(512 + pitch, |key| {
+            usize::from(key.code) * 2 + usize::from(key.shift)
+        });
         ends[i] = note.end_us.min(next[slot]);
         next[slot] = note.start_us;
     }
@@ -84,8 +85,7 @@ fn capacity(notes: &[Note], generated: &[u64], at: u64, count: usize) -> bool {
     }
     let (l, r) = authored_window(notes, at);
     let (a, b) = generated_window(generated, at);
-    notes[l..r].iter().all(|n| fits(n.start_us))
-        && generated[a..b].iter().all(|&time| fits(time))
+    notes[l..r].iter().all(|n| fits(n.start_us)) && generated[a..b].iter().all(|&time| fits(time))
 }
 
 fn valid(baseline: &Export) -> bool {
@@ -94,7 +94,9 @@ fn valid(baseline: &Export) -> bool {
         && notes.len() <= MAX_NOTES
         && baseline.generated.iter().all(|&v| !v)
         && notes.is_sorted_by_key(|n| n.start_us)
-        && notes.iter().all(|n| n.pitch < 128 && n.start_us < n.end_us && n.end_us <= MAX_DURATION)
+        && notes
+            .iter()
+            .all(|n| n.pitch < 128 && n.start_us < n.end_us && n.end_us <= MAX_DURATION)
         && baseline.order.iter().all(|&i| i < notes.len())
 }
 
@@ -135,6 +137,7 @@ pub(super) fn evaluate(
     }
     let mut times = Vec::new();
     let mut visits = 0;
+    let mut active = Vec::new();
     while let Some(Reverse((deadline, group))) = queue.pop() {
         if visits == VISIT_LIMIT {
             out.grid_limited = true;
@@ -152,10 +155,10 @@ pub(super) fn evaluate(
         // A voice that has already ended is not part of this active chord.
         // Never re-attack only part of an active chord whose other members
         // cannot safely sustain the same complete acoustic envelope.
-        let active: Vec<_> = (first..end).filter(|&i| until[i] > at).collect();
-        let eligible = |i: usize| {
-            until[i] - at >= SOUND_US && layout[usize::from(notes[i].pitch)].is_some()
-        };
+        active.clear();
+        active.extend((first..end).filter(|&i| until[i] > at));
+        let eligible =
+            |i: usize| until[i] - at >= SOUND_US && layout[usize::from(notes[i].pitch)].is_some();
         if !active.iter().any(|&i| eligible(i)) {
             continue;
         }
@@ -174,7 +177,7 @@ pub(super) fn evaluate(
             None
         };
         if let Some(reason) = skip {
-            for i in active.into_iter().filter(|&i| eligible(i)) {
+            for i in active.iter().copied().filter(|&i| eligible(i)) {
                 why[baseline.order[i]].skipped(reason);
             }
             continue;
@@ -186,7 +189,7 @@ pub(super) fn evaluate(
             break;
         }
         let at_us = source.tempo_map.tick_to_us(tick).ok_or(BAD)?;
-        for i in active {
+        for &i in &active {
             let index = baseline.order[i];
             why[index] = why[index].accepted();
             out.repeats.push(Repeat { index, at_us });
@@ -327,7 +330,10 @@ mod tests {
                 assert_eq!(r.generated[i], i != 0);
                 assert!(note.start_us < note.end_us);
             }
-            assert_eq!(r.song.notes.last().unwrap().end_us, u64::from(17 + duration) * 1000);
+            assert_eq!(
+                r.song.notes.last().unwrap().end_us,
+                u64::from(17 + duration) * 1000
+            );
             let again = review(r.midi().unwrap());
             assert_eq!(again.report.restored, expected);
             assert_eq!(again.midi().unwrap(), r.midi().unwrap());
@@ -364,16 +370,14 @@ mod tests {
         let source = parse(&bytes).unwrap();
         let layout = keys();
         let projection = projection::group_only(&source, &layout, 100).unwrap();
-        let base = super::super::file::encode(
-            &source,
-            &projection,
-            &[],
-            50,
-            majestic::Clock::Beats,
-        )
-        .unwrap();
+        let base =
+            super::super::file::encode(&source, &projection, &[], 50, majestic::Clock::Beats)
+                .unwrap();
         let (plan, _) = evaluate(&source, &base, &layout).unwrap();
-        assert_eq!(plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(), [1_000_000, 2_000_000]);
+        assert_eq!(
+            plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(),
+            [1_000_000, 2_000_000]
+        );
         let actual = super::super::file::encode(
             &source,
             &projection,
@@ -384,10 +388,18 @@ mod tests {
         .unwrap();
         assert!(actual.safe_repeats(&layout, true));
         assert_eq!(
-            actual.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(),
+            actual
+                .song
+                .notes
+                .iter()
+                .map(|n| n.start_us)
+                .collect::<Vec<_>>(),
             [0, 2_000_000, 4_000_000]
         );
-        assert_eq!(coverage(&base, &actual, &layout).unwrap().uncovered_notes, 0);
+        assert_eq!(
+            coverage(&base, &actual, &layout).unwrap().uncovered_notes,
+            0
+        );
     }
 
     #[test]
@@ -395,7 +407,10 @@ mod tests {
         let bytes = midi(&[(0, 6500, 60), (4000, 4100, 60)], 6500, &[]);
         let r = review(&bytes);
         assert_eq!(r.report.added, 1);
-        assert_eq!(r.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(), [0, 2_000_000, 4_000_000]);
+        assert_eq!(
+            r.song.notes.iter().map(|n| n.start_us).collect::<Vec<_>>(),
+            [0, 2_000_000, 4_000_000]
+        );
         assert_eq!(r.generated, [false, true, false]);
 
         let bytes = midi(&[(0, 6000, 60), (0, 3000, 64)], 6000, &[]);
@@ -409,7 +424,13 @@ mod tests {
         let r = review(&bytes);
         assert_eq!(r.report.added, 4);
         for pitch in [60, 64] {
-            let starts = r.song.notes.iter().filter(|n| n.pitch == pitch).map(|n| n.start_us).collect::<Vec<_>>();
+            let starts = r
+                .song
+                .notes
+                .iter()
+                .filter(|n| n.pitch == pitch)
+                .map(|n| n.start_us)
+                .collect::<Vec<_>>();
             assert_eq!(starts[1] - starts[0], SOUND_US);
             assert_eq!(starts[2] - starts[1], SOUND_US);
         }
@@ -423,6 +444,9 @@ mod tests {
         let base = super::super::file::encode(&song, &p, &[], 100, majestic::Clock::Beats).unwrap();
         let (plan, _) = evaluate(&song, &base, &layout).unwrap();
         assert!(plan.skipped_dense > 0);
-        assert_eq!(plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(), [4_000_000]);
+        assert_eq!(
+            plan.repeats.iter().map(|r| r.at_us).collect::<Vec<_>>(),
+            [4_000_000]
+        );
     }
 }
