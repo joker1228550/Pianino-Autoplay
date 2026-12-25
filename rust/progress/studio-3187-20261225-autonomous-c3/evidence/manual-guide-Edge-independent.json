@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.manual-guide.independent-browser-readback.v1",
+  "passed": true,
+  "scope": "document-qa-only",
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "proof_commit": "5616bab01a40bd01c55898a8491cd34d66005968",
+  "proof_tree": "927993c9901e75bfddb434d8fe5d6fd0f2492d1f",
+  "run_id": 51841306737,
+  "run_attempt": 1,
+  "job_id": 160272487971,
+  "artifact": {
+    "artifact_id": 17868874628,
+    "artifact_name": "pianino-manual-guide-browser-51841306737-1",
+    "bytes": 135490,
+    "sha256": "6e2342af513baaa1acc74c879d0806753cab6716e1aa3d6f244ca50c60e1cf49",
+    "zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/pianino-manual-guide-browser-51841306737-1.zip",
+    "extracted_root": "/workspace/scratch/a2933db35be2/evidence-c3-native/pianino-manual-guide-browser-51841306737-1",
+    "files": 13,
+    "uncompressed_bytes": 209603,
+    "safe_paths": true,
+    "crc_verified": true,
+    "download_count": 1
+  },
+  "original_api": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/manual-guide-browser-5616-independent/producer-api-original.json",
+    "bytes": 19407,
+    "sha256": "e08cae117f4e0275d60981dadb17e923a2c3b8e48a612dc2d99d118435adbd3a"
+  },
+  "original_report": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/pianino-manual-guide-browser-51841306737-1/browser/readback.json",
+    "bytes": 3585,
+    "sha256": "a5ac99c50608e847f0cbad55e8a0b552120e8c60ebe4fcfab2f62f1494567583"
+  },
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-manual-guide-browser.yml",
+      "bytes": 3313,
+      "sha256": "60cc4963991f1fb6c5e7a10d462cfc8be1dcf39475b9ca0bf1160362ecd253b0"
+    },
+    {
+      "file": "manual-kit/browser-qa/check_guide.cjs",
+      "bytes": 12033,
+      "sha256": "5346256f1c5c7043752d21e59720599d4010ce3fdd1f12c26df040d1ce6e7c10"
+    },
+    {
+      "file": "manual-kit/browser-qa/fixtures/Pianino_Manual_Test_C3_RU.html",
+      "bytes": 60220,
+      "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485"
+    },
+    {
+      "file": "manual-kit/browser-qa/fixtures/Candidate_Binding_C3.json",
+      "bytes": 7467,
+      "sha256": "093da8f01ee4c538766c68da70c0b4466fe75974bfc0bc44fb71fe5151823d7d"
+    }
+  ],
+  "complete_retained_sources": 4,
+  "retained_artifact_files": 13,
+  "fixture_pins": {
+    "Pianino_Manual_Test_C3_RU.html": {
+      "bytes": 60220,
+      "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485"
+    },
+    "Candidate_Binding_C3.json": {
+      "bytes": 7467,
+      "sha256": "093da8f01ee4c538766c68da70c0b4466fe75974bfc0bc44fb71fe5151823d7d"
+    }
+  },
+  "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+  "browser": {
+    "channel": "msedge",
+    "executable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "file": "msedge.exe",
+    "bytes": 5405512,
+    "sha256": "16a60fd58dc3af1437acd28130f0b14e5bdeffb270ab2bebf2be5b40cdf7ff43",
+    "headless": true,
+    "version": "159.0.4402.55",
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+  },
+  "playwright": {
+    "version": "1.66.1",
+    "node": "v22.24.0",
+    "lock": {
+      "file": "npm-package-lock.json",
+      "bytes": 1091,
+      "sha256": "3ca590c1ce25c56dc95c7bf3603a35d3d979b3245b206f49e5fa5315a7dd24d9"
+    }
+  },
+  "actual_browser_cases": [
+    "fresh guide: exact title, 12 unrun fields, no horizontal overflow",
+    "local persistence and actual download preserve exact binding and entered fixture observations",
+    "stored observations for another Portable are not restored",
+    "JSON download remains available when local storage is denied"
+  ],
+  "actual_fixture_downloads": 2,
+  "screenshots": [
+    {
+      "file": "guide-start.png",
+      "width": 1280,
+      "height": 900,
+      "bytes": 84301,
+      "sha256": "bca8a622fce17c2bee5f8280d274b80bcc6ac97158e021202827d5074c75322c"
+    },
+    {
+      "file": "guide-results.png",
+      "width": 1280,
+      "height": 900,
+      "bytes": 27701,
+      "sha256": "c98d87c415166ac5ab081516b4204e0a3c7bae3596595bc1e2845d3796737026"
+    }
+  ],
+  "page_errors": [],
+  "document_http_requests": [],
+  "websocket_requests": [],
+  "fixture_observations_only": true,
+  "pianino_executed_locally": false,
+  "user_manual_test_performed": false,
+  "full_tz_accepted": false,
+  "manual_acceptance_promoted": false
+}

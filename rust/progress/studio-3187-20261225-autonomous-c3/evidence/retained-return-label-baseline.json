@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.owner-return.prepared-label-baseline.v1",
+  "source_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+  "original_raw_sha256": "add75cda8c92f011ad3862e8c27ff75122e845840b4db48d640d13f33b06b449",
+  "original_raw_unchanged": true,
+  "cases": [
+    {
+      "case": "captured-explicit-Restart",
+      "accepted": false,
+      "error": "actual prepared page explanation 1014 differs"
+    },
+    {
+      "case": "synthetic-old-implicit-close",
+      "accepted": true
+    }
+  ],
+  "whole_failed_record_accepted": false,
+  "native_executed": false
+}

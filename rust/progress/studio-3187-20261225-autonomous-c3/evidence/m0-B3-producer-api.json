@@ -1,0 +1,882 @@
+{
+  "run": {
+    "id": 51835570954,
+    "name": "Pianino Rust M0 source recovery and Windows render",
+    "node_id": "WFR_kwLOTdlaGc8AAAAMEaQLCg",
+    "head_branch": "implementation/autonomous-cycle-20261225-c3",
+    "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "path": ".github/workflows/pianino-rust3187-reference.yml",
+    "display_title": "Capture coherent recognition observations and retain failed M0; requi…",
+    "run_number": 828,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "workflow_id": 450513426,
+    "check_suite_id": 140104566619,
+    "check_suite_node_id": "CS_kwDOTdlaGc8AAAAgnuIHWw",
+    "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+    "pull_requests": [],
+    "created_at": "2026-12-25T19:20:27Z",
+    "updated_at": "2026-12-25T19:52:55Z",
+    "actor": {
+      "login": "joker1228550",
+      "id": 306911976,
+      "node_id": "U_kgDOEksa6A",
+      "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/joker1228550",
+      "html_url": "https://github.com/joker1228550",
+      "followers_url": "https://api.github.com/users/joker1228550/followers",
+      "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+      "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+      "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+      "repos_url": "https://api.github.com/users/joker1228550/repos",
+      "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "run_attempt": 1,
+    "referenced_workflows": [
+      {
+        "path": "joker1228550/Pianino-Autoplay/.github/workflows/pianino-current-native-update.yml@31200a25d22203023a32f539ea68419c6e5d81ca",
+        "sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "ref": "refs/heads/implementation/autonomous-cycle-20261225-c3"
+      }
+    ],
+    "run_started_at": "2026-12-25T19:20:27Z",
+    "triggering_actor": {
+      "login": "joker1228550",
+      "id": 306911976,
+      "node_id": "U_kgDOEksa6A",
+      "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/joker1228550",
+      "html_url": "https://github.com/joker1228550",
+      "followers_url": "https://api.github.com/users/joker1228550/followers",
+      "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+      "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+      "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+      "repos_url": "https://api.github.com/users/joker1228550/repos",
+      "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "jobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954/attempts/1/jobs",
+    "logs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954/attempts/1/logs",
+    "check_suite_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-suites/140104566619",
+    "artifacts_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954/artifacts",
+    "cancel_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954/cancel",
+    "rerun_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954/rerun",
+    "previous_attempt_url": null,
+    "workflow_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/workflows/450513426",
+    "head_commit": {
+      "id": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "tree_id": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+      "message": "Capture coherent recognition observations and retain failed M0; require seven scheduling regressions",
+      "timestamp": "2026-12-25T19:20:24Z",
+      "author": {
+        "name": "joker1228550",
+        "email": "joker1228550@gmail.com"
+      },
+      "committer": {
+        "name": "joker1228550",
+        "email": "joker1228550@gmail.com"
+      }
+    },
+    "repository": {
+      "id": 1306090009,
+      "node_id": "R_kgDOTdlaGQ",
+      "name": "Pianino-Autoplay",
+      "full_name": "joker1228550/Pianino-Autoplay",
+      "private": false,
+      "owner": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+      "description": null,
+      "fork": false,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+      "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+      "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+      "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+      "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+      "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+      "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+      "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+      "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+      "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+      "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+      "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+      "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+      "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+      "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+      "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+      "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+      "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+      "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+      "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+      "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+      "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+      "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+      "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+      "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+      "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+      "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+      "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+      "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+      "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+      "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+      "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+      "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+      "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+      "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+      "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+      "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+    },
+    "head_repository": {
+      "id": 1306090009,
+      "node_id": "R_kgDOTdlaGQ",
+      "name": "Pianino-Autoplay",
+      "full_name": "joker1228550/Pianino-Autoplay",
+      "private": false,
+      "owner": {
+        "login": "joker1228550",
+        "id": 306911976,
+        "node_id": "U_kgDOEksa6A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/306911976?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/joker1228550",
+        "html_url": "https://github.com/joker1228550",
+        "followers_url": "https://api.github.com/users/joker1228550/followers",
+        "following_url": "https://api.github.com/users/joker1228550/following{/other_user}",
+        "gists_url": "https://api.github.com/users/joker1228550/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/joker1228550/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/joker1228550/subscriptions",
+        "organizations_url": "https://api.github.com/users/joker1228550/orgs",
+        "repos_url": "https://api.github.com/users/joker1228550/repos",
+        "events_url": "https://api.github.com/users/joker1228550/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/joker1228550/received_events",
+        "type": "User",
+        "user_view_type": "public",
+        "site_admin": false
+      },
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay",
+      "description": null,
+      "fork": false,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay",
+      "forks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/forks",
+      "keys_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/keys{/key_id}",
+      "collaborators_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/collaborators{/collaborator}",
+      "teams_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/teams",
+      "hooks_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/hooks",
+      "issue_events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/events{/number}",
+      "events_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/events",
+      "assignees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/assignees{/user}",
+      "branches_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/branches{/branch}",
+      "tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/tags",
+      "blobs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/blobs{/sha}",
+      "git_tags_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/tags{/sha}",
+      "git_refs_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/refs{/sha}",
+      "trees_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/trees{/sha}",
+      "statuses_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/statuses/{sha}",
+      "languages_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/languages",
+      "stargazers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/stargazers",
+      "contributors_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contributors",
+      "subscribers_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscribers",
+      "subscription_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/subscription",
+      "commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/commits{/sha}",
+      "git_commits_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/git/commits{/sha}",
+      "comments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/comments{/number}",
+      "issue_comment_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues/comments{/number}",
+      "contents_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/contents/{+path}",
+      "compare_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/compare/{base}...{head}",
+      "merges_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/merges",
+      "archive_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/{archive_format}{/ref}",
+      "downloads_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/downloads",
+      "issues_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/issues{/number}",
+      "pulls_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/pulls{/number}",
+      "milestones_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/milestones{/number}",
+      "notifications_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/notifications{?since,all,participating}",
+      "labels_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/labels{/name}",
+      "releases_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/releases{/id}",
+      "deployments_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/deployments"
+    }
+  },
+  "jobs": {
+    "total_count": 7,
+    "jobs": [
+      {
+        "id": 160254135036,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlT-QK_A",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160254135036",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160254135036",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-25T19:20:28Z",
+        "started_at": "2026-12-25T19:20:30Z",
+        "completed_at": "2026-12-25T19:52:54Z",
+        "name": "verify",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-25T19:20:31Z",
+            "completed_at": "2026-12-25T19:20:32Z"
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-25T19:20:32Z",
+            "completed_at": "2026-12-25T19:20:43Z"
+          },
+          {
+            "name": "Parse native Windows verification scripts before building",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-25T19:20:43Z",
+            "completed_at": "2026-12-25T19:20:44Z"
+          },
+          {
+            "name": "Reject invalid settings-search and text-accessibility evidence before building",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-25T19:20:44Z",
+            "completed_at": "2026-12-25T19:20:59Z"
+          },
+          {
+            "name": "Restore the pinned 3.18.7 source without starting legacy binaries",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-25T19:20:59Z",
+            "completed_at": "2026-12-25T19:21:12Z"
+          },
+          {
+            "name": "Verify the exact source map after public input recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-25T19:21:12Z",
+            "completed_at": "2026-12-25T19:21:13Z"
+          },
+          {
+            "name": "Build Rust preview and recognition probes in release mode",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-25T19:21:13Z",
+            "completed_at": "2026-12-25T19:24:20Z"
+          },
+          {
+            "name": "Verify the pinned SDK loader without installing a browser runtime",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-25T19:24:20Z",
+            "completed_at": "2026-12-25T19:24:20Z"
+          },
+          {
+            "name": "Compare original performance history and backup recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-25T19:24:20Z",
+            "completed_at": "2026-12-25T19:24:27Z"
+          },
+          {
+            "name": "Compare three renders using the verified stock piano",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-25T19:24:27Z",
+            "completed_at": "2026-12-25T19:24:29Z"
+          },
+          {
+            "name": "Compare legacy tempo rounding with the original CLR methods",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-25T19:24:29Z",
+            "completed_at": "2026-12-25T19:25:09Z"
+          },
+          {
+            "name": "Compare migration proposals with the pinned legacy hotkey resolver",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-25T19:25:09Z",
+            "completed_at": "2026-12-25T19:25:11Z"
+          },
+          {
+            "name": "Check ZIP exchange with the pinned 3.18.7 library service",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-25T19:25:11Z",
+            "completed_at": "2026-12-25T19:29:51Z"
+          },
+          {
+            "name": "Reject weakened versioned draft-bridge evidence without starting executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-25T19:29:51Z",
+            "completed_at": "2026-12-25T19:29:52Z"
+          },
+          {
+            "name": "Check the original 128 stock scores through direct migration and restore",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-25T19:29:52Z",
+            "completed_at": "2026-12-25T19:30:27Z"
+          },
+          {
+            "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-25T19:30:27Z",
+            "completed_at": "2026-12-25T19:31:34Z"
+          },
+          {
+            "name": "Check the actual Neon client with a clocked test output",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-25T19:31:34Z",
+            "completed_at": "2026-12-25T19:40:03Z"
+          },
+          {
+            "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18,
+            "started_at": "2026-12-25T19:40:03Z",
+            "completed_at": "2026-12-25T19:40:09Z"
+          },
+          {
+            "name": "Check reviewed legacy preparation settings and future-party application",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-25T19:40:09Z",
+            "completed_at": "2026-12-25T19:40:13Z"
+          },
+          {
+            "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20,
+            "started_at": "2026-12-25T19:40:13Z",
+            "completed_at": "2026-12-25T19:40:19Z"
+          },
+          {
+            "name": "Check reviewed keyboard timings and immutable future preparation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21,
+            "started_at": "2026-12-25T19:40:19Z",
+            "completed_at": "2026-12-25T19:40:25Z"
+          },
+          {
+            "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22,
+            "started_at": "2026-12-25T19:40:25Z",
+            "completed_at": "2026-12-25T19:40:59Z"
+          },
+          {
+            "name": "Check accessible version selection, named copies and explicit restoration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23,
+            "started_at": "2026-12-25T19:40:59Z",
+            "completed_at": "2026-12-25T19:41:07Z"
+          },
+          {
+            "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24,
+            "started_at": "2026-12-25T19:41:07Z",
+            "completed_at": "2026-12-25T19:41:25Z"
+          },
+          {
+            "name": "Check command and settings search with explicit native destinations",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25,
+            "started_at": "2026-12-25T19:41:25Z",
+            "completed_at": "2026-12-25T19:41:36Z"
+          },
+          {
+            "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26,
+            "started_at": "2026-12-25T19:41:36Z",
+            "completed_at": "2026-12-25T19:41:40Z"
+          },
+          {
+            "name": "Check idle draft recovery after a process exit and explicit restoration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27,
+            "started_at": "2026-12-25T19:41:40Z",
+            "completed_at": "2026-12-25T19:41:50Z"
+          },
+          {
+            "name": "Check path-free acapella transfer and explicit audio identity relinking",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28,
+            "started_at": "2026-12-25T19:41:50Z",
+            "completed_at": "2026-12-25T19:42:01Z"
+          },
+          {
+            "name": "Check native checkbox painting and standard UI Automation behavior",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29,
+            "started_at": "2026-12-25T19:42:01Z",
+            "completed_at": "2026-12-25T19:45:04Z"
+          },
+          {
+            "name": "Check natural Studio repeat and explicit playback settings",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30,
+            "started_at": "2026-12-25T19:45:04Z",
+            "completed_at": "2026-12-25T19:45:40Z"
+          },
+          {
+            "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31,
+            "started_at": "2026-12-25T19:45:40Z",
+            "completed_at": "2026-12-25T19:45:47Z"
+          },
+          {
+            "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-25T19:45:47Z",
+            "completed_at": "2026-12-25T19:46:02Z"
+          },
+          {
+            "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 33,
+            "started_at": "2026-12-25T19:46:02Z",
+            "completed_at": "2026-12-25T19:46:02Z"
+          },
+          {
+            "name": "Check primary and backup draft transfer on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-25T19:46:02Z",
+            "completed_at": "2026-12-25T19:46:20Z"
+          },
+          {
+            "name": "Check explicit built-in bank selection on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-25T19:46:20Z",
+            "completed_at": "2026-12-25T19:46:35Z"
+          },
+          {
+            "name": "Check explicitly selected historical versions on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 36,
+            "started_at": "2026-12-25T19:46:35Z",
+            "completed_at": "2026-12-25T19:47:02Z"
+          },
+          {
+            "name": "Reopen saved archives on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37,
+            "started_at": "2026-12-25T19:47:02Z",
+            "completed_at": "2026-12-25T19:47:21Z"
+          },
+          {
+            "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38,
+            "started_at": "2026-12-25T19:47:21Z",
+            "completed_at": "2026-12-25T19:47:39Z"
+          },
+          {
+            "name": "Recover unapplied note, selection and track edits after owned crashes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39,
+            "started_at": "2026-12-25T19:47:39Z",
+            "completed_at": "2026-12-25T19:48:15Z"
+          },
+          {
+            "name": "Check system contrast roles on real Home Studio and Source frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 40,
+            "started_at": "2026-12-25T19:48:15Z",
+            "completed_at": "2026-12-25T19:48:47Z"
+          },
+          {
+            "name": "Check accessible group selection and track editing on exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 41,
+            "started_at": "2026-12-25T19:48:47Z",
+            "completed_at": "2026-12-25T19:49:08Z"
+          },
+          {
+            "name": "Check actual text scale reflow and persisted appearance settings",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 42,
+            "started_at": "2026-12-25T19:49:08Z",
+            "completed_at": "2026-12-25T19:49:32Z"
+          },
+          {
+            "name": "Check explicit MIDI output ownership pause cue and stop",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 43,
+            "started_at": "2026-12-25T19:49:32Z",
+            "completed_at": "2026-12-25T19:49:55Z"
+          },
+          {
+            "name": "Check saved attempt details after restart and preserve existing scores",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 44,
+            "started_at": "2026-12-25T19:49:55Z",
+            "completed_at": "2026-12-25T19:50:42Z"
+          },
+          {
+            "name": "Check persisted update modes and exact unconfigured channel refusals",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 45,
+            "started_at": "2026-12-25T19:50:42Z",
+            "completed_at": "2026-12-25T19:51:01Z"
+          },
+          {
+            "name": "Package the exact tested portable binary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 46,
+            "started_at": "2026-12-25T19:51:01Z",
+            "completed_at": "2026-12-25T19:51:41Z"
+          },
+          {
+            "name": "Verify the actual extracted Portable and its private fonts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 47,
+            "started_at": "2026-12-25T19:51:41Z",
+            "completed_at": "2026-12-25T19:51:58Z"
+          },
+          {
+            "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 48,
+            "started_at": "2026-12-25T19:51:58Z",
+            "completed_at": "2026-12-25T19:52:34Z"
+          },
+          {
+            "name": "Check manual feedback on the exact extracted Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 49,
+            "started_at": "2026-12-25T19:52:34Z",
+            "completed_at": "2026-12-25T19:52:41Z"
+          },
+          {
+            "name": "Inventory all real menu, submenu and settings frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 50,
+            "started_at": "2026-12-25T19:52:41Z",
+            "completed_at": "2026-12-25T19:52:42Z"
+          },
+          {
+            "name": "Bind this exact verified Portable for dependent acceptance jobs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 51,
+            "started_at": "2026-12-25T19:52:42Z",
+            "completed_at": "2026-12-25T19:52:43Z"
+          },
+          {
+            "name": "Save the receipts, etude stems and owned window frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 52,
+            "started_at": "2026-12-25T19:52:43Z",
+            "completed_at": "2026-12-25T19:52:52Z"
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 104,
+            "started_at": "2026-12-25T19:52:52Z",
+            "completed_at": "2026-12-25T19:52:53Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 105,
+            "started_at": "2026-12-25T19:52:53Z",
+            "completed_at": "2026-12-25T19:52:53Z"
+          }
+        ],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160254135036",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": 1000010221,
+        "runner_name": "GitHub Actions 1000010221",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions"
+      },
+      {
+        "id": 160266375763,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7SUw",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266375763",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266375763",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-pin",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266375763",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376238,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7ULg",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376238",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376238",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-unsigned-update",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376238",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376308,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7UdA",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376308",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376308",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-lessons",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376308",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376922,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7W2g",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376922",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376922",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-soak",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376922",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266377175,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7X1w",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266377175",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266377175",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-native-update",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266377175",
+        "labels": [],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266377193,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7X6Q",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266377193",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266377193",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-soak-readback",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266377193",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      }
+    ]
+  },
+  "artifacts": {
+    "total_count": 1,
+    "artifacts": [
+      {
+        "id": 17869646791,
+        "node_id": "MDg6QXJ0aWZhY3QxNzg2OTY0Njc5MQ==",
+        "name": "windows-piano-proof-51835570954-1",
+        "size_in_bytes": 85256197,
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17869646791",
+        "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17869646791/zip",
+        "expired": false,
+        "digest": "sha256:e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+        "created_at": "2026-12-25T19:52:52Z",
+        "updated_at": "2026-12-25T19:52:52Z",
+        "expires_at": "2027-01-08T19:52:46Z",
+        "workflow_run": {
+          "id": 51835570954,
+          "repository_id": 1306090009,
+          "head_repository_id": 1306090009,
+          "head_branch": "implementation/autonomous-cycle-20261225-c3",
+          "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca"
+        }
+      }
+    ]
+  }
+}

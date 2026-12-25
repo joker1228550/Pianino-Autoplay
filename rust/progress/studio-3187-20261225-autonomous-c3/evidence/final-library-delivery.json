@@ -1,0 +1,107 @@
+{
+  "schema": "pianino.c3.final-library-delivery.v1",
+  "recorded_at_utc": "2026-12-25 20:27:23 UTC",
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "library_delivery_completed": true,
+  "files": [
+    {
+      "filename": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+      "bytes": 30386151,
+      "sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560",
+      "library_file_id": "libfile_fde3_f-9a8bd6a386c88191bb8a270ab7c9774d_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-9a8bd6a386c88191bb8a270ab7c9774d_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+      "bytes": 96178689,
+      "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+      "library_file_id": "libfile_fde3_f-d3e5e27522f48191a69e05db3f202130_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-d3e5e27522f48191a69e05db3f202130_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "bytes": 30352210,
+      "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "library_file_id": "libfile_fde3_f-4d1b4a59c51081919e05704a2026749a_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-4d1b4a59c51081919e05704a2026749a_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "filename": "Pianino_Manual_Test_C3_RU.html",
+      "bytes": 60220,
+      "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485",
+      "library_file_id": "libfile_fde3_f-e66bef3e55388191bfaeadc6e216b5e0_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-e66bef3e55388191bfaeadc6e216b5e0_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "filename": "Pianino_C3_Development_Report_RU.md",
+      "bytes": 20185,
+      "sha256": "85458a318417a62f051052942d4c1e8a25d811ff6cde69650478f2055f297c81",
+      "library_file_id": "libfile_fde3_f-d37c1f4f67248191907b1fa10f196df7_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-d37c1f4f67248191907b1fa10f196df7_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "filename": "Pianino_C3_Delivery_Manifest.json",
+      "bytes": 7200,
+      "sha256": "1724607fd8913830cc849dfd5a6ce80fd0f2040ca0b79b241d676ba9069a8baf",
+      "library_file_id": "libfile_fde3_f-935543ea04c8819199d10da05ceb332f_392b29bff8d081918e6e8a31d5ea6399",
+      "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-935543ea04c8819199d10da05ceb332f_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+      "library_version": 0,
+      "status": "succeeded",
+      "xattrs_applied": [
+        {
+          "name": "user.library-file-version",
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "all_six_files_retained": true,
+  "all_post_upload_hashes_match": true,
+  "manual_smoke": "not_run",
+  "physical_acceptance": false,
+  "ordinary_signed_update_channel_published": false,
+  "full_tz_accepted": false
+}

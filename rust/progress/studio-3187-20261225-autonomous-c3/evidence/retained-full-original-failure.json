@@ -1,0 +1,118 @@
+{
+  "schema": "pianino.autonomous-c3.retained-full-original-failure.v1",
+  "proof_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+  "original_record": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-full-51840375169-1/proof/rust-full-failed.json",
+    "bytes": 302270,
+    "sha256": "370319b1d0269fc8ccb10325eb7bf989e3c035b748891babec59aab24f730e4e",
+    "passed": false,
+    "error": {
+      "type": "ValueError",
+      "message": "exact music-only profile: no active queue/settings/native migration differs"
+    }
+  },
+  "targeted_original_reader_refusals": [
+    {
+      "stage": "new-after",
+      "expected_files": 18,
+      "actual_files": 19,
+      "reader_error": "exact music-only profile: no active queue/settings/native migration differs",
+      "extra": [
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "missing": []
+    },
+    {
+      "stage": "new-restored",
+      "expected_files": 22,
+      "actual_files": 23,
+      "reader_error": "exact music-only profile: no active queue/settings/native migration differs",
+      "extra": [
+        {
+          "path": "PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "missing": []
+    }
+  ],
+  "source_files_unchanged_from_product": [
+    {
+      "path": "rust/crates/neon/src/library.rs",
+      "bytes": 76177,
+      "sha256": "98fd8fae8e9d17751899ca8fb1733b3f41fdb28773473be3eee468f9eed83d3e"
+    },
+    {
+      "path": "rust/crates/neon/src/queue/transaction.rs",
+      "bytes": 16445,
+      "sha256": "26518268aa9eab6739b6c770f0a4fa36dd3e8821277360a21bf97ca1278a5d4e"
+    },
+    {
+      "path": "rust/crates/neon/src/library/tests.rs",
+      "bytes": 90937,
+      "sha256": "fea3a125827e935567cd8ec2ac9bd5d6c8086f432a4c37114e31de1b885d4e26"
+    },
+    {
+      "path": ".github/scripts/rust_full_music.py",
+      "bytes": 21701,
+      "sha256": "403dce85436e2ecec643f4a004b703f201add4df4273058d18d88a05de483ead"
+    },
+    {
+      "path": ".github/scripts/test_rust_full_receipt.py",
+      "bytes": 32547,
+      "sha256": "b373a039c8c149dfeb8a9415323abb8191686137742098180c2d40139a9f06a8"
+    }
+  ],
+  "observed_completed_trial_labels": [
+    "new",
+    "reopen-restore",
+    "reopen-restored",
+    "existing",
+    "update-A",
+    "update-B"
+  ],
+  "observed_wizard_exits": [
+    {
+      "root": "ordinary",
+      "pid": 1848,
+      "exit_code": 0
+    },
+    {
+      "root": "new",
+      "pid": 5732,
+      "exit_code": 0
+    },
+    {
+      "root": "reopen-restore",
+      "pid": 7604,
+      "exit_code": 0
+    },
+    {
+      "root": "reopen-restored",
+      "pid": 7352,
+      "exit_code": 0
+    },
+    {
+      "root": "existing",
+      "pid": 2592,
+      "exit_code": 0
+    },
+    {
+      "root": "update",
+      "pid": 6632,
+      "exit_code": 0
+    },
+    {
+      "root": "race",
+      "pid": 7132,
+      "exit_code": 0
+    }
+  ],
+  "aggregate_native_acceptance": false,
+  "raw_modified": false
+}

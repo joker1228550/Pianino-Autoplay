@@ -1,0 +1,69 @@
+{
+  "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "method": "direct visual inspection of original retained PNG bytes; no conversion or regeneration",
+  "samples": [
+    {
+      "relative_file": "window/p09-manual-blocked.png",
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/window/p09-manual-blocked.png",
+      "bytes": 58830,
+      "sha256": "40b1a30df39916d0cf463f3e9013bf1b4e4b32028c051fb56faeba5851026036",
+      "dimensions": [
+        880,
+        520
+      ]
+    },
+    {
+      "relative_file": "window/p09-manual-compact.png",
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/window/p09-manual-compact.png",
+      "bytes": 58267,
+      "sha256": "24d4ef8025a70ae986f3458d59f9a5db5a0060b4407b7b8009350caada493445",
+      "dimensions": [
+        864,
+        515
+      ]
+    },
+    {
+      "relative_file": "portable-zip/home_125.png",
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/portable-zip/home_125.png",
+      "bytes": 33880,
+      "sha256": "cd2ff9fe7a361d805c0751923bd8748dd61bd40d19a68475172027749164cf45",
+      "dimensions": [
+        880,
+        520
+      ]
+    },
+    {
+      "relative_file": "portable-zip/studio_125.png",
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/portable-zip/studio_125.png",
+      "bytes": 52630,
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "dimensions": [
+        880,
+        520
+      ]
+    },
+    {
+      "relative_file": "portable-zip/source_125.png",
+      "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/windows-piano-proof-51835570954-1/portable-zip/source_125.png",
+      "bytes": 55629,
+      "sha256": "91a208fd5c47362037216b3eeab667105734a74be183fb9ff5108547cfe0c591",
+      "dimensions": [
+        880,
+        520
+      ]
+    }
+  ],
+  "findings": [
+    "Both P09 samples visibly retain a separate readable manual-without-MP3 button, distinct from vocal, MIDI and Stop actions.",
+    "The explicit blocked-session message is visible in both P09 samples; these pictures do not demonstrate a live game start.",
+    "Home, Studio and Source at the captured 125 percent text scale show readable Cyrillic labels and distinct primary actions.",
+    "Studio metadata and playlist helper text use visible bounded ellipses; no claim that every string is displayed in full.",
+    "No visible control overlap or missing-glyph boxes in these five samples."
+  ],
+  "scope": "five retained static software UI samples only",
+  "all_frames_manually_reviewed": false,
+  "dynamics_verified_by_visual_review": false,
+  "physical_dpi_acceptance": false,
+  "full_visual_acceptance": false,
+  "full_tz_accepted": false
+}

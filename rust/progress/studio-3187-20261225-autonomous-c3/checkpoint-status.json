@@ -1,0 +1,869 @@
+{
+  "schema": "pianino.autonomous-c3.checkpoint-status.v1",
+  "working_draft": false,
+  "product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "product_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "native_dialogs_and_manual": {
+    "state": "verified",
+    "run_id": 51830358763,
+    "attempt": 1,
+    "jobs_successful": 4,
+    "receipt": "evidence/native-B-summary.json",
+    "scope": "Owned HWND/Win32 callbacks and controlled target input; not physical keyboard, real game or audio acceptance",
+    "exact_product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+  },
+  "signed_models": {
+    "state": "verified",
+    "run_id": 51830358844,
+    "attempt": 1,
+    "jobs_successful": 2,
+    "receipt": "evidence/signed-models-B.json",
+    "fixture_trust_only": true,
+    "inference": false,
+    "production_acceptance": false,
+    "exact_product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+  },
+  "migration": {
+    "state": "verified",
+    "run_id": 51830358813,
+    "attempt": 1,
+    "jobs_successful": 2,
+    "receipt": "evidence/migration-B.json",
+    "real_complete_historical_user_profiles_accepted": false,
+    "exact_product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+  },
+  "launcher": {
+    "state": "verified",
+    "proof_commit": "87f133aa8e2cd15492198c1bd9a7d2ce6323034c",
+    "proof_tree": "1a9ce3e170d247c2aa58a6cbbe6cf5777f447517",
+    "run_id": 51831583073,
+    "attempt": 1,
+    "job_id": 160241413965,
+    "receipt": "evidence/launcher-independent.json",
+    "scope": "Own console fixture and unchanged handoff CMD; Pianino not executed"
+  },
+  "rust_B": {
+    "state": "verified",
+    "run_id": 51830358773,
+    "attempt": 1,
+    "jobs_successful": 6,
+    "receipt": "evidence/rust-B-independent.json",
+    "artifact_source_and_numeric_readback_complete": true,
+    "exact_product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+  },
+  "m0_B": {
+    "state": "failed_original_preserved",
+    "run_id": 51830358821,
+    "attempt": 1,
+    "native_job_id": 160237511500,
+    "product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "workflow_conclusion": "failure",
+    "independent_readback_passed": false,
+    "portable": null,
+    "note": "Original Next selection assertion expected214=2, actual214=3 while current212=2 and playing215=2; all later skipped steps/jobs retained",
+    "portable_produced": false,
+    "receipt": "evidence/m0-B-failure.json"
+  },
+  "retained_lessons_and_native_update": {
+    "state": "verified_within_internal_software_scope",
+    "branch": "verification/retained-candidate-c3-b3-20261225",
+    "local_prebinding_commit": "81554215a4ffe1fb793ac793e355b515d43ff5b6",
+    "base_product": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "ci_only_changed_files": 9,
+    "remote_commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+    "native_passed": true,
+    "soak_executed": false,
+    "preparation_receipt": "evidence/retained-B3-preparation.json",
+    "local_bound_commit": "b893b6c073369d66d1e34dee8e387c108089dfb0",
+    "local_bound_tree": "edab06116e1217ba305accd5d6419ca9a48fbf06",
+    "binding_preparation_receipt": "evidence/retained-B3-publication-ready.json",
+    "m0_A_run_id": 51824565871,
+    "m0_A_artifact_id": 17865172368,
+    "m0_B3_run_id": 51835570954,
+    "m0_B3_artifact_id": 17869646791,
+    "remote_tree": "edab06116e1217ba305accd5d6419ca9a48fbf06",
+    "receipt": "evidence/retained-first-attempts-independent.json",
+    "lessons_receipt": "evidence/retained-lessons-first-independent.json",
+    "t23_receipt": "evidence/retained-t23-first-independent.json",
+    "runs": [
+      {
+        "case": "lessons",
+        "run_id": 51840373329,
+        "attempt": 1,
+        "conclusion": "success",
+        "jobs": [
+          {
+            "id": 160269497322,
+            "name": "retained-lessons",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "case": "t23",
+        "run_id": 51840373274,
+        "attempt": 1,
+        "conclusion": "success",
+        "jobs": [
+          {
+            "id": 160269496850,
+            "name": "prepare",
+            "conclusion": "success"
+          },
+          {
+            "id": 160269748551,
+            "name": "windows",
+            "conclusion": "success"
+          },
+          {
+            "id": 160271505401,
+            "name": "delivery",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "lessons": {
+      "cases": 100,
+      "starts": 100,
+      "stops": 100,
+      "clean_exits": 100,
+      "textures": 5,
+      "speeds": 4,
+      "levels": 5,
+      "portable_files": 15,
+      "full_T35_accepted": false,
+      "physical_input": false,
+      "physical_sound": false,
+      "saved_review_return_exercised": false
+    },
+    "t23": {
+      "actual_directory_lease_denials": 2,
+      "actual_read_lease_denials": 16,
+      "candidate_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "candidate_portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "clean_exits": 10,
+      "commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+      "inner_signature": "ephemeral-PNUP4-only",
+      "internal_anchor_sha256": "f38d9807deebc165c2d044bf595cf938a776f05c5bc98e702de5c5d18ed458a1",
+      "job_crash_boundaries": 3,
+      "native_commands": 82,
+      "native_frames": 3,
+      "native_trials": 13,
+      "observations": 21,
+      "ordinary_helper_verified": true,
+      "ordinary_runtime_journals": 1,
+      "outer_packages_signed": false,
+      "passed": true,
+      "previous_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+      "production_installer": false,
+      "profile_inventories": 9,
+      "profile_songs": 1,
+      "protected_profile_files": 5,
+      "raw_states": 37,
+      "receipt_sha256": "d8815afa5bd372850a3bdaa670989287c28cad28a09b38bd98d15515eb4a8c54",
+      "release_accepted": false,
+      "schema": "pianino.rust-candidate.summary.v1",
+      "signed_envelopes": 22,
+      "source_files": 45,
+      "staged_file_mutations": 17,
+      "user_playlist_used": false
+    },
+    "helper_tests": {
+      "child_ignored_counted_as_pass": false,
+      "failed": 0,
+      "ignored": 1,
+      "ignored_tests": [
+        "selector::tests::child"
+      ],
+      "passed": 59,
+      "required_parent_passed": true,
+      "separate_child_stdout_retained": false
+    },
+    "windows_linux_t23_readback_byte_equal": true
+  },
+  "retained_full_and_owner": {
+    "state": "original_failure_preserved_corrected_successor_verified",
+    "branch": "verification/retained-owner-c3-b3-20261225",
+    "local_prebinding_commit": "3dc3738e04494e821a194d65fd7b1384aa73933c",
+    "base_product": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "ci_only_changed_files": 8,
+    "remote_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+    "run_id": 51840375169,
+    "native_passed": false,
+    "soak_executed": false,
+    "preparation_receipt": "evidence/retained-B3-preparation.json",
+    "local_bound_commit": "02a675419b11551c16f199b9fde9b38b730c53ae",
+    "local_bound_tree": "5519a5599c5536be41e612da3c5c6ef1e1e4174b",
+    "binding_preparation_receipt": "evidence/retained-B3-publication-ready.json",
+    "m0_A_run_id": 51824565871,
+    "m0_A_artifact_id": 17865172368,
+    "m0_B3_run_id": 51835570954,
+    "m0_B3_artifact_id": 17869646791,
+    "remote_tree": "5519a5599c5536be41e612da3c5c6ef1e1e4174b",
+    "attempt": 1,
+    "workflow_conclusion": "failure",
+    "jobs": [
+      {
+        "id": 160269502903,
+        "name": "prepare",
+        "conclusion": "success"
+      },
+      {
+        "id": 160269678463,
+        "name": "full",
+        "conclusion": "failure"
+      },
+      {
+        "id": 160269678477,
+        "name": "return",
+        "conclusion": "failure"
+      },
+      {
+        "id": 160269678480,
+        "name": "handoff",
+        "conclusion": "success"
+      },
+      {
+        "id": 160270180622,
+        "name": "readback-handoff",
+        "conclusion": "success"
+      },
+      {
+        "id": 160270239531,
+        "name": "readback-return",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160270402454,
+        "name": "readback-full",
+        "conclusion": "skipped"
+      }
+    ],
+    "original_receipt": "evidence/retained-first-attempts-independent.json",
+    "full_failure_receipt": "evidence/retained-full-original-failure.json",
+    "return_failure_receipt": "evidence/retained-return-original-component-diagnosis.json",
+    "original_failed_reports": [
+      "evidence/retained-full-original-native-failed.json",
+      "evidence/retained-return-original-native-failed.json"
+    ],
+    "handoff": {
+      "state": "verified_within_internal_software_scope",
+      "native_job_id": 160269678480,
+      "readback_job_id": 160270180622,
+      "receipt": "evidence/retained-handoff-first-independent.json",
+      "summary": {
+        "application_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "application_launches": 2,
+        "captures": 4,
+        "full_upgrade": false,
+        "managed_commands": 3,
+        "native_evidence_read": true,
+        "no_apply": true,
+        "owner_close_cancel_exercised": true,
+        "owner_show_requests": 2,
+        "passed": true,
+        "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+        "profile_files": 9,
+        "profile_stages": 7,
+        "proof_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+        "release_accepted": false,
+        "return_ticket_cancel_exercised": false,
+        "schema": "pianino.rust-owner.transport.readback.v1",
+        "source_artifact_id": 17869646791,
+        "source_artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+        "status_revisions": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "transient_uia_reads": 0,
+        "windows_executed_by_reader": false
+      },
+      "negative_controls": 14,
+      "windows_linux_json_byte_equal": true
+    },
+    "successor": {
+      "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+      "proof_tree": "f92d59277674e139ee60ddd38b7b49460499c3e5",
+      "parent": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+      "ci_only_changed_files": 11,
+      "state": "verified_within_internal_software_scope",
+      "run_id": 51841811531,
+      "native_passed": true,
+      "local_same_tree_reviewed_commit": "60c8d81de7a301898ca25126a27d48fc2afd8f89",
+      "local_independent_review": "evidence/retained-owner-reader-fix-review.json",
+      "runtime_source_changed": false,
+      "attempt": 1,
+      "workflow_conclusion": "success",
+      "jobs": [
+        {
+          "id": 160274084337,
+          "name": "prepare",
+          "conclusion": "success"
+        },
+        {
+          "id": 160274252111,
+          "name": "return",
+          "conclusion": "success"
+        },
+        {
+          "id": 160274252157,
+          "name": "full",
+          "conclusion": "success"
+        },
+        {
+          "id": 160274252168,
+          "name": "handoff",
+          "conclusion": "success"
+        },
+        {
+          "id": 160274768561,
+          "name": "readback-handoff",
+          "conclusion": "success"
+        },
+        {
+          "id": 160274995773,
+          "name": "readback-return",
+          "conclusion": "success"
+        },
+        {
+          "id": 160277814212,
+          "name": "readback-full",
+          "conclusion": "success"
+        }
+      ],
+      "receipt": "evidence/retained-owner-successor-independent.json",
+      "api_receipt": "evidence/retained-owner-successor-api.json",
+      "cases": {
+        "full": {
+          "receipt": "evidence/retained-full-successor-independent.json",
+          "windows_linux_local_json_byte_equal": true,
+          "summary": {
+            "accessibility_accepted": false,
+            "application": {
+              "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+              "portable_bytes": 30352210,
+              "portable_schema": "pianino-rust-portable-15-v1",
+              "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+              "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+            },
+            "application_ci_mode": true,
+            "application_recompiled": false,
+            "duplicate_restore_unchanged": true,
+            "existing_profile_unchanged": true,
+            "full_sha256": "90e3bbe4bca75e5a6b804ae8d22501bd228204568e7c58a6bdb6f49693d2c2a4",
+            "inference": false,
+            "initial_music": {
+              "archive_sha256": "e338d4f7234fa7ccfe774c9fadd79020bb77327cac4f8fd2dc784c42ff99cfba",
+              "bytes": 26559,
+              "covers": 0,
+              "manifest_sha256": "08170f03671986908e011dd0c1c69e82adcdd7688724b2c3a1b60e8ace9fcd57",
+              "metadata_files": 2,
+              "optional_auto_missing": 1,
+              "originals": 0,
+              "package_manifest_sha256": "59bf31ca48dd9b12c19dccaf02048a85ce5d890920881930b3614b760b06917c",
+              "tracks": 1,
+              "trash": 2
+            },
+            "initial_profile_index_verified": true,
+            "installed_reopen_verified": true,
+            "native_music_actions": 27,
+            "native_music_observations": 17,
+            "ordinary_channel_configured": false,
+            "passed": true,
+            "pending_queue_preserved_inactive": true,
+            "personal_full_accepted": false,
+            "personal_music_used": false,
+            "physical_audio": false,
+            "physical_input": false,
+            "private_full_accepted": false,
+            "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+            "raw_music_origin_verified": true,
+            "release_accepted": false,
+            "restore_cancel_unchanged": true,
+            "schema": "pianino.rust-full.readback.v2",
+            "seed_failure_halts_before_studio": true,
+            "synthetic_initial_music": true,
+            "two_distinct_trash_ids_restored": true,
+            "unchanged_portable": true,
+            "update_seed_absent": true
+          },
+          "negative_controls": [
+            "personal-acceptance",
+            "personal-full-acceptance",
+            "accessibility-overclaim",
+            "ordinary-trust",
+            "wrong-actual-row-count",
+            "library-loaded-document",
+            "library-autoplay",
+            "library-not-open",
+            "update-seeded",
+            "studio-wrong-image",
+            "companion-did-not-exit",
+            "missing-source-binding",
+            "race-accepted",
+            "ordinary-created-install",
+            "missing-user-consent",
+            "lost-original-metadata-backup",
+            "cancel-wrote-library",
+            "implicit-trash-activation",
+            "same-native-id-for-two-trash-records",
+            "pending-queue-activated",
+            "reopen-lost-restored-state",
+            "duplicate-restore-added-records",
+            "missing-native-restore-confirmation",
+            "foreign-restore-window",
+            "companion-reports-old-trash",
+            "reopen-profile-changed"
+          ]
+        },
+        "handoff": {
+          "receipt": "evidence/retained-handoff-successor-independent.json",
+          "windows_linux_local_json_byte_equal": true,
+          "summary": {
+            "application_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+            "application_launches": 2,
+            "captures": 4,
+            "full_upgrade": false,
+            "managed_commands": 3,
+            "native_evidence_read": true,
+            "no_apply": true,
+            "owner_close_cancel_exercised": true,
+            "owner_show_requests": 2,
+            "passed": true,
+            "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+            "profile_files": 9,
+            "profile_stages": 7,
+            "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+            "release_accepted": false,
+            "return_ticket_cancel_exercised": false,
+            "schema": "pianino.rust-owner.transport.readback.v1",
+            "source_artifact_id": 17869646791,
+            "source_artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+            "status_revisions": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transient_uia_reads": 0,
+            "windows_executed_by_reader": false
+          },
+          "negative_controls": {
+            "native_executed": false,
+            "negative_controls": 14,
+            "passed": true,
+            "rejected": [
+              "upgrade-overclaim",
+              "ticket-cancel-overclaim",
+              "wrong-C-source",
+              "wrong-owner-hwnd",
+              "missing-close-cancel",
+              "client-still-pending",
+              "unreceived-second-show",
+              "restart-enabled-without-offer",
+              "hidden-profile-override",
+              "new-package-materialized",
+              "missing-profile-stage",
+              "helper-before-child-exit",
+              "missing-real-close-dialog",
+              "wrong-settings-destination"
+            ]
+          }
+        },
+        "return": {
+          "receipt": "evidence/retained-return-successor-independent.json",
+          "windows_linux_local_json_byte_equal": true,
+          "summary": {
+            "B_ready": true,
+            "acknowledged_page_abandon": false,
+            "application_commits": {
+              "A": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+              "B": "31200a25d22203023a32f539ea68419c6e5d81ca"
+            },
+            "application_launches": 4,
+            "captures": 4,
+            "explicit_restart": true,
+            "first_B_creation_100ns": 134427032938644918,
+            "full_owner_acceptance": false,
+            "managed_commands": 7,
+            "native_evidence_read": true,
+            "open_items": [
+              "native Updates page abandonment after Begin and before ReturnGranted",
+              "ordinary Studio unsaved-document Close/Cancel (separate native proof)"
+            ],
+            "ordinary_dirty_close_cancel": false,
+            "owner_requests": 2,
+            "page_abandon_native": false,
+            "passed": true,
+            "portable_sha256": {
+              "A": "20b15dd80ff74549c9259718d4e29a5ca19fbc9bb0fca3cddbd7e00fb64f7276",
+              "B": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e"
+            },
+            "previous_processes_exited_before_first_B_write": true,
+            "profile_files": 9,
+            "profile_stages": 11,
+            "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+            "release_accepted": false,
+            "retained_payload_files": 30,
+            "rollback_A": true,
+            "schema": "pianino.rust-owner.return.readback.v1",
+            "status_revisions": [
+              1,
+              2
+            ],
+            "transient_uia_reads": 0,
+            "windows_executed_by_reader": false
+          },
+          "negative_controls": {
+            "native_executed": false,
+            "negative_controls": 19,
+            "passed": true,
+            "rejected": [
+              "missing-client-bootstrap",
+              "client-bootstrap-over-budget",
+              "client-bootstrap-not-ready",
+              "false-native-page-abandon",
+              "false-page-abandon-evidence",
+              "false-ordinary-dirty-close",
+              "false-full-owner-acceptance",
+              "missing-ordinary-open-item",
+              "second-Restart-action",
+              "wrong-live-owner",
+              "foreign-Updates-HWND",
+              "prepared-owner-old-implicit-close",
+              "prepared-owner-empty-explanation",
+              "prepared-owner-no-offer-explanation",
+              "wrong-search-destination",
+              "B-write-before-helper-exit",
+              "missing-B-object-time",
+              "dropped-previous-release",
+              "missing-PNREVIEW"
+            ]
+          }
+        }
+      },
+      "source_scope": {
+        "unchanged_legacy_files": 1296,
+        "explicit_proof_files": 11,
+        "rust_crates_unchanged": true
+      },
+      "application_rebuilt": false,
+      "fixture_full_state": "UNCONFIGURED",
+      "personal_full_accepted": false,
+      "physical_acceptance": false,
+      "publisher_release_accepted": false,
+      "full_tz_accepted": false,
+      "soak_started": false
+    }
+  },
+  "manual_handoff": {
+    "state": "delivered_to_library_as_development_candidate",
+    "app_files_bound": true,
+    "library_uploaded": true,
+    "owner_smoke_run": false,
+    "launcher_sha256": "d65531ca57cdb97fa8de8e8db41dcbcfae403dd8f3a771f80b9953750bca0ebf",
+    "native_target_verified": true,
+    "native_panel_admission_verified": true,
+    "m0_verified": true,
+    "metadata_bound": true,
+    "app_files": 15,
+    "app_bytes_unchanged": true,
+    "assembly_receipt": "evidence/manual-kit-assembly-final.json",
+    "archive": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+    "archive_bytes": 30386151,
+    "archive_sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560",
+    "assembly_crc_verified": true,
+    "all_archived_bytes_read_back": true,
+    "empty_profile_folders_retained": true,
+    "html_browser_verified": true,
+    "html_browser_scope": "document-qa-only",
+    "html_browser_receipt": "evidence/manual-guide-Edge-independent.json",
+    "html_browser_proof_commit": "5616bab01a40bd01c55898a8491cd34d66005968",
+    "html_browser_run_id": 51841306737,
+    "html_browser_job_id": 160272487971,
+    "kit_independent_receipt": "evidence/manual-kit-independent.json",
+    "library_delivery_receipt": "evidence/final-library-delivery.json",
+    "library_files": [
+      {
+        "filename": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+        "bytes": 30386151,
+        "sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560",
+        "library_file_id": "libfile_fde3_f-9a8bd6a386c88191bb8a270ab7c9774d_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-9a8bd6a386c88191bb8a270ab7c9774d_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+        "bytes": 96178689,
+        "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+        "library_file_id": "libfile_fde3_f-d3e5e27522f48191a69e05db3f202130_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-d3e5e27522f48191a69e05db3f202130_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+        "bytes": 30352210,
+        "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+        "library_file_id": "libfile_fde3_f-4d1b4a59c51081919e05704a2026749a_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-4d1b4a59c51081919e05704a2026749a_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "filename": "Pianino_Manual_Test_C3_RU.html",
+        "bytes": 60220,
+        "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485",
+        "library_file_id": "libfile_fde3_f-e66bef3e55388191bfaeadc6e216b5e0_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-e66bef3e55388191bfaeadc6e216b5e0_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "filename": "Pianino_C3_Development_Report_RU.md",
+        "bytes": 20185,
+        "sha256": "85458a318417a62f051052942d4c1e8a25d811ff6cde69650478f2055f297c81",
+        "library_file_id": "libfile_fde3_f-d37c1f4f67248191907b1fa10f196df7_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-d37c1f4f67248191907b1fa10f196df7_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      },
+      {
+        "filename": "Pianino_C3_Delivery_Manifest.json",
+        "bytes": 7200,
+        "sha256": "1724607fd8913830cc849dfd5a6ce80fd0f2040ca0b79b241d676ba9069a8baf",
+        "library_file_id": "libfile_fde3_f-935543ea04c8819199d10da05ceb332f_392b29bff8d081918e6e8a31d5ea6399",
+        "library_url": "https://chatgpt.com/library?file_id=libfile_fde3_f-935543ea04c8819199d10da05ceb332f_392b29bff8d081918e6e8a31d5ea6399&account_id=personal",
+        "library_version": 0,
+        "status": "succeeded",
+        "xattrs_applied": [
+          {
+            "name": "user.library-file-version",
+            "value": "0"
+          }
+        ]
+      }
+    ],
+    "all_post_upload_hashes_match": true,
+    "delivery_manifest": "evidence/final-delivery-manifest.json",
+    "complete_source_final_delivery": "evidence/complete-source-B3-final-delivery.json",
+    "delivery_recorded_at_utc": "2026-12-25 20:27:23 UTC"
+  },
+  "full_acceptance_claimed": false,
+  "publisher_authorized": false,
+  "stable_channel_changed": false,
+  "physical_keyboard_accepted": false,
+  "physical_audio_accepted": false,
+  "real_game_accepted": false,
+  "strict_T18_accepted": false,
+  "strict_T34_accepted": false,
+  "strict_T43_accepted": false,
+  "native_verified_product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "runtime_source_equivalence": "evidence/native-models-B-to-B3-root-equivalence.json",
+  "m0_corrected_B2": {
+    "state": "failed_original_preserved",
+    "product_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+    "product_tree": "a6799778fc2101033c8de1dc7176e646a9d6e51d",
+    "run_id": 51832856544,
+    "attempt": 1,
+    "native_job_id": 160245490680,
+    "workflow_conclusion": "failure",
+    "independent_readback_passed": false,
+    "portable": null,
+    "original_failure_preserved": true,
+    "runtime_source_equivalence": "runtime-source-equivalence-B-B2.json",
+    "portable_produced": false,
+    "receipt": "evidence/m0-B2-failure.json",
+    "before_after": "evidence/m0-B2-observe-before-after.json",
+    "note": "Original strict reader refused an inconsistent ready_opened snapshot with ten captured commands disabled, including the four required Ready actions and Options. The raw snapshot recorded an owned inference child. Periodic list refresh as the producer race is inferred from source and controlled scheduling regression, not a direct native worker-kind observation. B3 changes only bounded observation; runtime and reader unchanged."
+  },
+  "t34_diagnostic_history": {
+    "state": "six_unsupported_runs_preserved_no_qualified_successor",
+    "receipt": "evidence/t34-calibration-history-through-51834334107.json",
+    "branch": "verification/t34-allocation-time-c3-20261225",
+    "product_source_for_future_adapter": "d780abf8f0649897f15066525c6dd5f758de0cf0",
+    "independent_from_B_and_B2": true,
+    "native_qualification": false,
+    "app_executed": false,
+    "strict_T34_accepted": false,
+    "last_replay": "evidence/t34-calibration-sixth-refusal-replay.json",
+    "last_proof_commit": "72da84276be0ee133dd490c13ab3c3897fb19a16",
+    "last_run_id": 51834334107,
+    "actual_native_reuse": false,
+    "successor_pending": false
+  },
+  "rust_B2": {
+    "state": "verified",
+    "run_id": 51832856665,
+    "attempt": 1,
+    "jobs_successful": 6,
+    "receipt": "evidence/rust-B2-independent.json",
+    "artifact_source_and_numeric_readback_complete": true,
+    "exact_product_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361"
+  },
+  "rust_B3": {
+    "state": "verified",
+    "run_id": 51835570857,
+    "attempt": 1,
+    "exact_product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "workflow_conclusion": "success",
+    "jobs_successful": 6,
+    "receipt": "evidence/rust-B3-independent.json",
+    "artifact_source_and_numeric_readback_complete": true
+  },
+  "m0_corrected_B3": {
+    "state": "verified_within_software_scope",
+    "product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "product_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+    "run_id": 51835570954,
+    "attempt": 1,
+    "workflow_conclusion": "success",
+    "independent_readback_passed": true,
+    "portable": {
+      "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "bytes": 30352210,
+      "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+      "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615"
+    },
+    "original_B_and_B2_failures_preserved": true,
+    "runtime_source_equivalence": "evidence/native-models-B-to-B3-root-equivalence.json",
+    "root_scoped_visual_receipt": "evidence/m0-B3-root-visual-readback.json",
+    "root_static_frames_viewed": 3,
+    "native_job_id": 160254135036,
+    "artifact_id": 17869646791,
+    "artifact_bytes": 85256197,
+    "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+    "receipt": "evidence/m0-B3-independent.json",
+    "portable_receipt": "evidence/m0-B3-portable-readback.json",
+    "source_receipt": "evidence/m0-B3-source-git-binding.json",
+    "visual_inventory_receipt": "evidence/m0-B3-visual-inventory.json",
+    "successful_numbered_steps": 51,
+    "branch_conditioned_steps_skipped": [
+      33
+    ],
+    "dependent_jobs_skipped": [
+      {
+        "id": 160266375763,
+        "name": "current-pin",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160266376238,
+        "name": "current-unsigned-update",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160266376308,
+        "name": "current-lessons",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160266376922,
+        "name": "current-soak",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160266377175,
+        "name": "current-native-update",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 160266377193,
+        "name": "current-soak-readback",
+        "conclusion": "skipped"
+      }
+    ],
+    "captured_frames": 572,
+    "required_frames": 106,
+    "visual_groups": 19,
+    "source_git_blobs_verified": 857
+  },
+  "manual_panel_admission": {
+    "state": "verified_within_owned_target_scope",
+    "base_product": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+    "production_runtime_changed": false,
+    "failures": [
+      {
+        "proof_commit": "90e64064887134ee71a401490f41b2bfc7d4d7c2",
+        "run_id": 51834602228,
+        "receipt": "evidence/manual-admission-90e64064-failure.json"
+      },
+      {
+        "proof_commit": "ce6d2718413ed7bbf511066e3f63e0fed9745cea",
+        "run_id": 51835293839,
+        "receipt": "evidence/manual-admission-ce6d2718-failure.json"
+      },
+      {
+        "proof_commit": "bb521c0b15e4dbbe7517cd44d5b083aa3376983a",
+        "run_id": 51836739259,
+        "receipt": "evidence/manual-admission-bb521c0b-failure.json"
+      },
+      {
+        "proof_commit": "bcb148ea35be7266ec5198d7f195a4bdbeab9cf5",
+        "run_id": 51837588231,
+        "receipt": "evidence/manual-admission-bcb148ea-failure.json"
+      }
+    ],
+    "current_proof_commit": "ab9ea64db88ef6635dbe70c27a670beea83fab40",
+    "current_proof_tree": "1652192d3b70be67eb562bca27aaa58002f0d258",
+    "current_run_id": 51838077053,
+    "workflow_conclusion": "success",
+    "independent_readback_passed": true,
+    "test_binary_is_portable": false,
+    "drawn_ARM_button_mouse_click": false,
+    "physical_acceptance": false,
+    "receipt": "evidence/manual-admission-ab9ea64d-independent.json",
+    "attempt": 1,
+    "job_id": 160262204687,
+    "artifact_id": 17869455428,
+    "joined_manual_jobs": 3,
+    "native_consent_choices": [
+      7,
+      6,
+      6,
+      6
+    ],
+    "tagged_controller_edges": 22,
+    "unmarked_target_edges": 0,
+    "actual_bmp_viewed": true
+  },
+  "strict_Assist_T35_T42_accepted": false,
+  "ordinary_signed_update_channel_published": false
+}

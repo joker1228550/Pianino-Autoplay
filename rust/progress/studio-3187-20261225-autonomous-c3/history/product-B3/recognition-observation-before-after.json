@@ -1,0 +1,86 @@
+{
+  "schema": "pianino.options-observation.ast-before-after.v1",
+  "baseline_source_commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+  "actual_win32_failure_run": 51832856544,
+  "actual_win32_failure_artifact": 17866952013,
+  "actual_method_ast": true,
+  "native_execution": false,
+  "unchanged_test": {
+    "path": "/workspace/scratch/a2933db35be2/pianino-recognition/rust/baseline/tools/test_recognition_options_observation.py",
+    "bytes": 11402,
+    "sha256": "99150fb538126b939d6c7b25cf63c6886751b5f9aac5dcf3c0c64c059e9afdb5"
+  },
+  "unchanged_reader": {
+    "path": "/workspace/scratch/a2933db35be2/pianino-recognition/rust/baseline/tools/recognition_options_native_receipt.py",
+    "bytes": 42201,
+    "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6"
+  },
+  "runner": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/run_observe_ast.py",
+    "bytes": 754,
+    "sha256": "2a086a4d08747bb74d8d301e4c6d438f63e3b1b1ddc6abba31f66581785f203b"
+  },
+  "results": [
+    {
+      "label": "before",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/run_observe_ast.py",
+        "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/recognition_options_window-B2.py",
+        "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/observe-seven-before.json"
+      ],
+      "exit_code": 1,
+      "result": {
+        "tests": 7,
+        "failures": 6,
+        "errors": 2,
+        "passed": false
+      },
+      "producer": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/recognition_options_window-B2.py",
+        "bytes": 27822,
+        "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+      },
+      "log": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/observe-seven-before.log",
+        "bytes": 9701,
+        "sha256": "42c43d2f323da3062a88d96c904cffca83354d2e5b6c7697b660d0716ecd36ca"
+      }
+    },
+    {
+      "label": "after",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/run_observe_ast.py",
+        "/workspace/scratch/a2933db35be2/pianino-recognition/rust/baseline/tools/recognition_options_window.py",
+        "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/observe-seven-after.json"
+      ],
+      "exit_code": 0,
+      "result": {
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "passed": true
+      },
+      "producer": {
+        "path": "/workspace/scratch/a2933db35be2/pianino-recognition/rust/baseline/tools/recognition_options_window.py",
+        "bytes": 30372,
+        "sha256": "06eb20c46bf068f04e4604dfe4d56e1bc8798c96a3f2ee03228d7f1ad1d63cff"
+      },
+      "log": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B2-failed/observe-seven-after.log",
+        "bytes": 1307,
+        "sha256": "e76521df35af1623b5a0d7dacb6c14682803c6a589e25d1cc67baf6df222db02"
+      }
+    }
+  ],
+  "timeout_seconds": 15,
+  "global_read_cap": 256,
+  "cap_can_fail_before_timeout": true,
+  "runtime_changed": false,
+  "reader_contract_weakened": false,
+  "native_after_pending": true,
+  "acceptance": false
+}

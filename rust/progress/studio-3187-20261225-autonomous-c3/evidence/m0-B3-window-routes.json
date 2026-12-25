@@ -1,0 +1,203 @@
+{
+  "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "passed": true,
+  "main_window_receipt": {
+    "bytes": 1076061,
+    "sha256": "3910e22a77dd90b3c798330f6191b300926ac9a5987b59577efa78411ad78bc9"
+  },
+  "queue": {
+    "source_sha256": {
+      "01 Этюд.mid": "966650e6c845aaaa9140508ed19bbdd28bd56e94ec0de3f7fdea18382680dc8c",
+      "02 Закат.mid": "17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421",
+      "03 Архив.autoplay": "a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15"
+    },
+    "order": [
+      3,
+      1,
+      2
+    ],
+    "duration_ms_Build": 18570,
+    "protected_sha256": "14c12f82b19b42a3500fde8c7b41477bdf2f722533a27ee5c08d59930d79a818",
+    "paused_frame": 30125,
+    "shuffled": [
+      3,
+      2,
+      1
+    ],
+    "duration_ms_Resume": 21070,
+    "resumed_frame": 39298,
+    "duration_ms_normal": 20670,
+    "natural_transition_ms": 2160,
+    "escape_frame": 13019,
+    "duration_ms_Offline": 20670,
+    "duration_ms_Remap": 18570,
+    "checks": 174,
+    "clean_exits": 4
+  },
+  "required_queue_observations": [
+    [
+      "Queue next preserves selected legacy row",
+      214,
+      3
+    ],
+    [
+      "Queue previous preserves selected legacy row",
+      214,
+      3
+    ],
+    [
+      "Queue natural advance preserves selected short study",
+      214,
+      1
+    ],
+    [
+      "Queue next skips missing middle",
+      212,
+      2
+    ],
+    [
+      "Queue previous skips missing middle",
+      212,
+      3
+    ],
+    [
+      "Queue natural advance to next MIDI",
+      212,
+      2
+    ]
+  ],
+  "p09_manual_checks": [
+    {
+      "step": "P09 manual preparation back",
+      "metric": 129,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 manual preparation live",
+      "metric": 129,
+      "index": 0,
+      "value": 2,
+      "library": false
+    },
+    {
+      "step": "P09 manual preparation fresh focus",
+      "metric": 147,
+      "index": 0,
+      "value": 2359,
+      "library": false
+    },
+    {
+      "step": "P09 manual preparation clears old error",
+      "metric": 142,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 manual button receives focus",
+      "metric": 147,
+      "index": 0,
+      "value": 2388,
+      "library": false
+    },
+    {
+      "step": "P09 CI explicitly rejects manual start",
+      "metric": 142,
+      "index": 0,
+      "value": 1,
+      "library": false
+    },
+    {
+      "step": "P09 manual button opens no live worker in CI",
+      "metric": 141,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 manual button opens no audio worker in CI",
+      "metric": 140,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual preparation back",
+      "metric": 129,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual preparation live",
+      "metric": 129,
+      "index": 0,
+      "value": 2,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual preparation fresh focus",
+      "metric": 147,
+      "index": 0,
+      "value": 2359,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual preparation clears old error",
+      "metric": 142,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual button receives focus",
+      "metric": 147,
+      "index": 0,
+      "value": 2388,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual start stays blocked in CI",
+      "metric": 142,
+      "index": 0,
+      "value": 1,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual opens no live worker in CI",
+      "metric": 141,
+      "index": 0,
+      "value": 0,
+      "library": false
+    },
+    {
+      "step": "P09 compact manual opens no audio worker in CI",
+      "metric": 140,
+      "index": 0,
+      "value": 0,
+      "library": false
+    }
+  ],
+  "p09_frames": [
+    {
+      "file": "window/p09-manual-blocked.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 58830,
+      "sha256": "40b1a30df39916d0cf463f3e9013bf1b4e4b32028c051fb56faeba5851026036"
+    },
+    {
+      "file": "window/p09-manual-compact.png",
+      "width": 864,
+      "height": 515,
+      "bytes": 58267,
+      "sha256": "24d4ef8025a70ae986f3458d59f9a5db5a0060b4407b7b8009350caada493445"
+    }
+  ],
+  "native_captures": 304,
+  "native_clean_exits": 161,
+  "manual_visual_acceptance": false,
+  "physical_acceptance": false
+}

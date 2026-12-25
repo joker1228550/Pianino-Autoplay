@@ -1,0 +1,108 @@
+{
+  "schema": "pianino.retained-owner.reader-fix.independent-review.v1",
+  "reviewed_commit": "60c8d81de7a301898ca25126a27d48fc2afd8f89",
+  "reviewed_tree": "f92d59277674e139ee60ddd38b7b49460499c3e5",
+  "product_base": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "previous_failed_proof": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+  "blockers": [],
+  "changed_paths_from_product": [
+    ".github/scripts/rust_full_music.py",
+    ".github/scripts/rust_owner_return_receipt.py",
+    ".github/scripts/test_rust_full_receipt.py",
+    ".github/workflows/pianino-retained-owner.yml",
+    "Release3187Package/rust_full_inputs.json",
+    "Release3187Package/rust_owner_handoff_inputs.json",
+    "Release3187Package/rust_owner_return_inputs.json",
+    "rust/progress/owner_retained/README.md",
+    "rust/progress/owner_retained/input.json",
+    "rust/progress/owner_retained/retained.py",
+    "rust/progress/owner_retained/test_retained.py"
+  ],
+  "changed_paths_from_failed_proof": [
+    ".github/scripts/rust_full_music.py",
+    ".github/scripts/rust_owner_return_receipt.py",
+    ".github/scripts/test_rust_full_receipt.py",
+    ".github/workflows/pianino-retained-owner.yml",
+    "rust/progress/owner_retained/README.md",
+    "rust/progress/owner_retained/retained.py",
+    "rust/progress/owner_retained/test_retained.py"
+  ],
+  "reader_sources": [
+    {
+      "path": ".github/scripts/rust_full_music.py",
+      "bytes": 21907,
+      "sha256": "15dbf9e03fcceca87c720660efa2e51b0f7e057c9a319c56af44115f36207d5a",
+      "git_blob": "bb9389eb9f0c6b3006c13e1500976cd69cfde5cf"
+    },
+    {
+      "path": ".github/scripts/test_rust_full_receipt.py",
+      "bytes": 33642,
+      "sha256": "b1c0db95a91cf05dbf574f864f6844f2dc5f326ef68c5d380814286d977d596a",
+      "git_blob": "be90fb69ebe3548b28d60af423fd9bfcf3136611"
+    },
+    {
+      "path": ".github/scripts/rust_owner_return_receipt.py",
+      "bytes": 76815,
+      "sha256": "d262ecedf1e75472c74080671ecaf94e5ae14b9720209d9955ab256aa77b8630",
+      "git_blob": "b21d29082d2685d941284be2197ebb62c4333f2c"
+    }
+  ],
+  "source_guard": {
+    "explicit_ci_files": 11,
+    "unchanged_sources": 1296,
+    "product_ancestor_required": true,
+    "actual_worktree_matches_committed_blobs": true,
+    "three_reader_fixes_bound_as_whole_ci_sources": true,
+    "dirty_staged_untracked_ignored_refusals_preserved": true,
+    "unrelated_native_controllers_unchanged": true
+  },
+  "full_reader": {
+    "library_lease": "PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+    "mandatory": true,
+    "required_bytes": 0,
+    "exact_complete_profile_inventory_preserved": true,
+    "initial_and_restored_profiles_tested": true,
+    "negative_missing_nonempty_nul_extra_old_queue_lease_settings": true
+  },
+  "return_reader": {
+    "exact_current_A944_restart_explanation_required": true,
+    "old_implicit_close_empty_no_offer_refused": true,
+    "original_failed_record_still_refused": true
+  },
+  "independent_local_controls": {
+    "owner_unit_tests": 24,
+    "full_unit_tests": 27,
+    "return_parser_negative_controls": 145,
+    "all_exit_codes": 0,
+    "logs": [
+      {
+        "path": "independent-owner-controls-60c8d81d.log",
+        "bytes": 3927,
+        "sha256": "47d6a9be2e872d0b32d968a35a6e1ef10e436f55b50edf6b9ecaff3380276913"
+      },
+      {
+        "path": "independent-full-controls-60c8d81d.log",
+        "bytes": 5598,
+        "sha256": "432dd8d77404df892a2d74035e06a7ecd6a44f65076d9f0eaa23b7c7dd09ac10"
+      },
+      {
+        "path": "independent-return-controls-60c8d81d.json",
+        "bytes": 4247,
+        "sha256": "db18faf8b30fbeb2e499b863117970e8b901d3d38c13ff40a123c610f0c1669d"
+      },
+      {
+        "path": "independent-preflight-60c8d81d.json",
+        "bytes": 127,
+        "sha256": "5041d6bc28552f748e468409ea6b10cb2518b6e3fcca6dfac09dd8ee11c622d2"
+      }
+    ]
+  },
+  "scope": {
+    "code_and_portable_control_review_only": true,
+    "native_successor_executed_by_review": false,
+    "original_failure_relabelled": false,
+    "product_modified": false,
+    "physical_acceptance": false,
+    "full_TZ_acceptance": false
+  }
+}

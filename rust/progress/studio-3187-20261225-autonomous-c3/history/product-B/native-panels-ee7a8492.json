@@ -1,0 +1,228 @@
+{
+  "schema": "pianino.autonomous-c3.native-panels-readback.v1",
+  "panels": [
+    {
+      "kind": "audio",
+      "run_id": 51828267713,
+      "job_id": 160230861595,
+      "artifact": {
+        "id": 17865561369,
+        "name": "pianino-audio-lifetime-51828267713-1",
+        "bytes": 30103120,
+        "sha256": "c96a728ff8f062aff33a16a96d5cc2d9a1ecda17d5638aeaca484bb855f369cb"
+      },
+      "source_files_verified": 5,
+      "executable_and_helper_hashes_verified": 4,
+      "archive_crc_verified": true,
+      "raw_native_tests_revalidated": 4,
+      "native_result": {
+        "schema": "pianino.audio-lifetime.before-after.v1",
+        "passed": true,
+        "candidate_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+        "baseline_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+        "physical_acceptance": false,
+        "strict_t34_accepted": false,
+        "arms": [
+          {
+            "name": "before",
+            "source_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+            "executable_sha256": "35af9dba0219f65d7c68fcbe43d7b83b62aedf9fe8eb37bcbf5b62c2f9972d27",
+            "helper_sha256": "e011603bf143627a2299d2cae574ecf1247f9829253fd799c9651d7fd126f7c1",
+            "tests": [
+              {
+                "name": "win::audio_diagnostics::lifetime_tests::native_destroy_during_audio_update_reaps_only_after_callback",
+                "exit_code": 3221226505,
+                "elapsed_seconds": 0.625,
+                "stdout_sha256": "dd5f7c0aae57409aa00d889ab598b6aa17120729b20ab72e6a45d536d5f4cb16",
+                "stderr_sha256": "88090267c13a14a94dc0084cbf218ba73305f54cdc2123712275b7e980814e64",
+                "passed": true,
+                "expected_baseline_failure": true
+              },
+              {
+                "name": "win::audio_diagnostics::lifetime_tests::native_audio_layout_during_update_does_not_reborrow_or_replace_font",
+                "exit_code": 101,
+                "elapsed_seconds": 0.09399999999999409,
+                "stdout_sha256": "a32d551488c640ec839a4f714353165045546dd42f0ae131681e0171d11129dd",
+                "stderr_sha256": "f3baed790a359f1a0320c350329f28aa864935ad91bd8f5598c1b076bca29ecb",
+                "passed": true,
+                "expected_baseline_failure": true
+              }
+            ]
+          },
+          {
+            "name": "after",
+            "source_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+            "executable_sha256": "06d989a9dcfc59fe2ff767b216254b42dc84c1ddae61d1a1a86676c10629a5e8",
+            "helper_sha256": "e0028e0c3be0b6f52b6a29480ffc1ae2ab647484a85ac271bbd08426b38eaaa2",
+            "tests": [
+              {
+                "name": "win::audio_diagnostics::lifetime_tests::native_destroy_during_audio_update_reaps_only_after_callback",
+                "exit_code": 0,
+                "elapsed_seconds": 0.26600000000001955,
+                "stdout_sha256": "2dabf410f312f0aa86ff2bf485119e616ae27e4ea36e2b596e0c1ec0bf27ae63",
+                "stderr_sha256": "c3a2ca7df9934ab612badfa18e8c614adc8a6e178d5df6c6948859bda1098f89",
+                "passed": true,
+                "expected_baseline_failure": false
+              },
+              {
+                "name": "win::audio_diagnostics::lifetime_tests::native_audio_layout_during_update_does_not_reborrow_or_replace_font",
+                "exit_code": 0,
+                "elapsed_seconds": 0.06200000000001182,
+                "stdout_sha256": "8da8a79cfe433d3f5adc089b08111358f41eca5f0d5402562618c547fd6e3129",
+                "stderr_sha256": "c9ee14d3740b011a39862be0f09618a3533d59a9d91d5d6a87d6d42ef70c05b9",
+                "passed": true,
+                "expected_baseline_failure": false
+              }
+            ]
+          }
+        ],
+        "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+        "source_sha256": {
+          "rust/crates/neon/src/win/audio_diagnostics.rs": "0fed12d80e2a0a39bde5d3ef379f4e57f221e817f143b097f3fea383e6172d32",
+          "rust/crates/neon/src/win/audio_diagnostics/lifetime_tests.rs": "1820284d33afb256bb0879af27140ed7f262469bcd6fdec99fba1845add20a76",
+          "rust/crates/neon/src/win/audio_diagnostics/view.rs": "9c33a841f270de5db3403c7225a859024d029f8d081b68f5a6be32580d5396b9",
+          "rust/crates/neon/src/win.rs": "6f95ee9f93d0f0692ccbbf68c594d3e541650f42276658ee7858cdb0225d06d3",
+          "rust/rust-toolchain.toml": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        "baseline_adapter": {
+          "commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+          "test_sha256": "1820284d33afb256bb0879af27140ed7f262469bcd6fdec99fba1845add20a76",
+          "original_panel_sha256": "0770aa78598c429e1b2e2419fa508a7ad8a567fdd38d514c4a10fd1152360470",
+          "test_adapter_panel_sha256": "a798b6c66ef3fd1239997abc285f4229d0a8437e37d80003c71a2161b350c625",
+          "adaptation": "identical test module; App.ci passed through a function wrapper"
+        }
+      }
+    },
+    {
+      "kind": "model",
+      "run_id": 51828267713,
+      "job_id": 160230861707,
+      "artifact": {
+        "id": 17863869994,
+        "name": "pianino-model-lifetime-51828267713-1",
+        "bytes": 30149534,
+        "sha256": "6e21ef398bd51073a9a0365833c00923fd923191a26a693ca42e2ae0dda2665f"
+      },
+      "source_files_verified": 5,
+      "executable_and_helper_hashes_verified": 4,
+      "archive_crc_verified": true,
+      "raw_native_tests_revalidated": 8,
+      "native_result": {
+        "schema": "pianino.model-lifetime.before-after.v1",
+        "passed": true,
+        "candidate_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+        "baseline_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+        "physical_acceptance": false,
+        "strict_t34_accepted": false,
+        "arms": [
+          {
+            "name": "before",
+            "source_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+            "executable_sha256": "7e8bf36210456ec8308ddb4f3a110ee1eb9f09b10dfdf1ae03c6da0a6f13e950",
+            "helper_sha256": "28d7a89ded17968144441073abc09abcbef35e95f6d881fe80a3ab19251a45e7",
+            "tests": [
+              {
+                "name": "win::model_manager::lifetime_tests::native_destroy_during_model_update_retains_worker_until_callback_returns",
+                "exit_code": 3221226505,
+                "elapsed_seconds": 0.625,
+                "stdout_sha256": "e38a8f11705c1f850afe4de2747e0b6cb1c40930a34412df65faa6912315f589",
+                "stderr_sha256": "34bdf4ae86c6f34cceadfe270c09b7e62071884cc72bc19e45f72ab66491e47b",
+                "passed": true,
+                "expected_baseline_failure": true
+              },
+              {
+                "name": "win::model_manager::lifetime_tests::native_forced_model_close_keeps_cancel_folder_until_worker_finishes",
+                "exit_code": 101,
+                "elapsed_seconds": 0.09399999999999409,
+                "stdout_sha256": "bf834d1c8ab6994d8552389b9d30b5310a6847361608eaaf8dd4805d447356b6",
+                "stderr_sha256": "8a39446ed2d7526858667e5db876a0748fefa279891c84b9c89ac643dcb7cb22",
+                "passed": true,
+                "expected_baseline_failure": true
+              },
+              {
+                "name": "win::model_manager::lifetime_tests::native_model_layout_during_update_preserves_live_font",
+                "exit_code": 101,
+                "elapsed_seconds": 0.10899999999998045,
+                "stdout_sha256": "309befad95c50e970e032578d9788c588a6574939b438dbb8cce3e733b04dbcf",
+                "stderr_sha256": "f534667de03cbcbf31b5c21488f997276d130d91de97598698daaf5bfbfccf83",
+                "passed": true,
+                "expected_baseline_failure": true
+              }
+            ]
+          },
+          {
+            "name": "after",
+            "source_commit": "ee7a849201372f7470a1b02281c2fdcd697c7aa1",
+            "executable_sha256": "06d989a9dcfc59fe2ff767b216254b42dc84c1ddae61d1a1a86676c10629a5e8",
+            "helper_sha256": "e0028e0c3be0b6f52b6a29480ffc1ae2ab647484a85ac271bbd08426b38eaaa2",
+            "tests": [
+              {
+                "name": "win::model_manager::lifetime_tests::native_destroy_during_model_update_retains_worker_until_callback_returns",
+                "exit_code": 0,
+                "elapsed_seconds": 0.3129999999999882,
+                "stdout_sha256": "162fbb3ce98b9dc107706f40099162f90233fb391ea5ab0cb4c45aee00dc4029",
+                "stderr_sha256": "c989ad1c7002e67f4d4baf09b7e20140c7268c1f6f48102a19081e673ea2a9fb",
+                "passed": true,
+                "expected_baseline_failure": false
+              },
+              {
+                "name": "win::model_manager::lifetime_tests::native_forced_model_close_keeps_cancel_folder_until_worker_finishes",
+                "exit_code": 0,
+                "elapsed_seconds": 0.15599999999994907,
+                "stdout_sha256": "d3276cb78a0d6a70e4e57c66466cf6c9211e6d722b404f7077016e5428629f07",
+                "stderr_sha256": "c2d286db417e4e276e7b73da8f5adc730b6a8f875fa2a2ef0955872db9d71aa3",
+                "passed": true,
+                "expected_baseline_failure": false
+              },
+              {
+                "name": "win::model_manager::lifetime_tests::native_model_layout_during_update_preserves_live_font",
+                "exit_code": 0,
+                "elapsed_seconds": 0.07800000000008822,
+                "stdout_sha256": "122aabe680fc33d9284664ea64e343f44c6eab74b9102c71ddbc5536e38e46f3",
+                "stderr_sha256": "ff7796cf81a295553e98c9463319909d19d160a8ad190dafa8f48e438ea29db1",
+                "passed": true,
+                "expected_baseline_failure": false
+              },
+              {
+                "name": "win::model_manager::tests::retired_model_generation_cannot_cancel_a_replacement_with_the_same_hwnd",
+                "exit_code": 0,
+                "elapsed_seconds": 0.03099999999994907,
+                "stdout_sha256": "9abdfc5740fca2675ac7820988ce80b2fe7831ef835ba9e0668f0ad2a4a04c88",
+                "stderr_sha256": "6686a1a795acd90e9d282ad333631055c45b0eb139a128b06c7b234218833474",
+                "passed": true,
+                "expected_baseline_failure": false
+              },
+              {
+                "name": "win::model_manager::tests::retired_model_cleanup_waits_for_borrow_layout_open_and_outer_drain",
+                "exit_code": 0,
+                "elapsed_seconds": 0.01599999999996271,
+                "stdout_sha256": "261bd6c2ce6671a4d781e8d05ef5235bc2748fbeb5beb102001c6caea60cf655",
+                "stderr_sha256": "ac4f7753fb700354e03bae4292b807d07c9dd5a0e57f5f912948c4005a1cf58f",
+                "passed": true,
+                "expected_baseline_failure": false
+              }
+            ]
+          }
+        ],
+        "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5\n",
+        "source_sha256": {
+          "rust/crates/neon/src/win/model_manager.rs": "b4d8fc74868423a75f729a210691fea4aa6604762d40b01eba217862a287d1e7",
+          "rust/crates/neon/src/win/model_manager/lifetime_tests.rs": "2a267314e8ada05395bba33103b5ebff693ac150bac818f2b52886a3bdcc69c9",
+          "rust/crates/neon/src/win/model_manager/tests.rs": "f01e0eaa27365d4a099d52b211a0a73a002e8b820301bc52627d4db844545da6",
+          "rust/crates/neon/src/win.rs": "6f95ee9f93d0f0692ccbbf68c594d3e541650f42276658ee7858cdb0225d06d3",
+          "rust/rust-toolchain.toml": "6a3177dca3783745b00765ea571974808dad2644947fc0a8df5927048edf13a5"
+        },
+        "baseline_adapter": {
+          "commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+          "test_sha256": "2a267314e8ada05395bba33103b5ebff693ac150bac818f2b52886a3bdcc69c9",
+          "original_panel_sha256": "75c9bc13fe415f9a1f240a8e6405a2dcc546c1a8a824ee75cf3c722067f20a99",
+          "test_adapter_panel_sha256": "b90b53b54ccd1c17173ea137bbdace33f4cfa7e5cf52a21070ae2718f8ceaa14",
+          "adaptation": "identical test module plus cfg(test) module declaration only"
+        }
+      }
+    }
+  ],
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "strict_t34_accepted": false
+}

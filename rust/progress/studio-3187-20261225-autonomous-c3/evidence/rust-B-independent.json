@@ -1,0 +1,266 @@
+{
+  "source_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "source_tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+  "run_id": 51830358773,
+  "run_attempt": 1,
+  "profiles": {
+    "linux": {
+      "debug": {
+        "summaries": 51,
+        "passed": 2786,
+        "failed": 0,
+        "ignored": 83
+      },
+      "release": {
+        "summaries": 51,
+        "passed": 2786,
+        "failed": 0,
+        "ignored": 83
+      }
+    },
+    "windows": {
+      "debug": {
+        "summaries": 51,
+        "passed": 3120,
+        "failed": 0,
+        "ignored": 105
+      },
+      "release": {
+        "summaries": 51,
+        "passed": 3120,
+        "failed": 0,
+        "ignored": 105
+      }
+    }
+  },
+  "jobs": [
+    {
+      "id": 160237510926,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160237511074,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160237511086,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160237511121,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160237511159,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160242137198,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "schema": "pianino.autonomous-c3.rust-ci-independent-readback.v1",
+  "archives": [
+    {
+      "artifact_id": 17866850570,
+      "name": "dettato-numeric-review-51830358773-1",
+      "bytes": 3835,
+      "sha256": "6650211c2da78b144646027223c2d28fec4d7c66d73ed382bafcb2dcec4132f9",
+      "members": 4,
+      "uncompressed": 25996,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    },
+    {
+      "artifact_id": 17866467035,
+      "name": "pianino-rust-windows-2022-51830358773-1",
+      "bytes": 12519766,
+      "sha256": "5954964ffa1979c3667e901fc7a005a76beb41abf9e50cb5b9995d696ae7e51c",
+      "members": 890,
+      "uncompressed": 57547313,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    },
+    {
+      "artifact_id": 17866242958,
+      "name": "pianino-rust-ubuntu-24.04-51830358773-1",
+      "bytes": 7071081,
+      "sha256": "412e4a7079a7ce96621c468caa3146189a198b4102b898b53577881caa29fbce",
+      "members": 844,
+      "uncompressed": 25194502,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    },
+    {
+      "artifact_id": 17865858161,
+      "name": "pianino-format-51830358773-1",
+      "bytes": 3729651,
+      "sha256": "fd30749911116107d52d211e9803a3aba74fec764aea76cd9e13463963631732",
+      "members": 861,
+      "uncompressed": 12904065,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    },
+    {
+      "artifact_id": 17865782415,
+      "name": "pianino-historical-ubuntu-24.04-51830358773-1",
+      "bytes": 4017,
+      "sha256": "b86b82a27cecc117e3fe9d4ecf778df1b380d7431c22ed2f62c0d64e033e1d26",
+      "members": 4,
+      "uncompressed": 8997,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    },
+    {
+      "artifact_id": 17865208256,
+      "name": "pianino-historical-windows-2022-51830358773-1",
+      "bytes": 3985,
+      "sha256": "8925f4c851fd58a940a6357acb7023dd3fd57d8c1a5ba001e25f028445dec1e4",
+      "members": 4,
+      "uncompressed": 9184,
+      "safe_paths": true,
+      "zip_crc_verified": true
+    }
+  ],
+  "source_and_numeric": {
+    "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "sources_and_matrices": [
+      {
+        "os": "windows-2022",
+        "source_git_blobs_verified": 822,
+        "scope": "exact published rust/crates/**/*.rs artifact membership"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "source_git_blobs_verified": 822,
+        "scope": "exact published rust/crates/**/*.rs artifact membership"
+      },
+      {
+        "os": "windows-2022",
+        "profile": "debug",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+      },
+      {
+        "os": "windows-2022",
+        "profile": "release",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "profile": "debug",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+      },
+      {
+        "os": "ubuntu-24.04",
+        "profile": "release",
+        "matrix_lines": 101,
+        "matrix_sha256": "20e4bffda530aea86c1a710b62c9fd930c21cfe468a3ce3b1cf348b2d72dbc56"
+      }
+    ],
+    "numeric_readbacks": [
+      {
+        "file": "numeric-review.json",
+        "sha256": "c2b225a91ee952880790be199d25a96bfcc7fe888227611dca897a3ec62478b6",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-numeric-review-v2",
+          "inputs_exact": true,
+          "root_cause_proven": false,
+          "historical_gate_changed": false,
+          "production_dispatch_changed": false,
+          "promoted": false,
+          "release_accepted": false,
+          "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+        }
+      },
+      {
+        "file": "frontend-math-review.json",
+        "sha256": "7c78c1b3407404dfd1321e2e50124cfa8f97bc013677e8a4c650e6d1d7591e61",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-frontend-math-review-v1",
+          "candidate_requires_musical_ab": true,
+          "production_dispatch_changed": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+        }
+      },
+      {
+        "file": "tuning-review.json",
+        "sha256": "e8e06d3f45bef9d42abadadbb5bd29b61a792afa3cb040cd73d427a16fb9325a",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-tuning-review-v1",
+          "portable_all_exact": true,
+          "native_resampler": true,
+          "production_math_changed": false,
+          "historical_midi_verified": false,
+          "inference": false,
+          "promoted": false,
+          "release_accepted": false,
+          "native_historical_controls_exact": true,
+          "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+          "prior_commit": "6bbb35728df06cb145679a40c0d90bfcfb214ebe"
+        }
+      },
+      {
+        "file": "arithmetic-review.json",
+        "sha256": "12d698c5d358f6faecb116565f1daf449483d1071ff7b4352f1b1c88f6dc3087",
+        "identical_to_ci": true,
+        "top_level_flags": {
+          "schema": "pianino-dettato-arithmetic-review-v1",
+          "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+          "inference": false,
+          "historical_midi_verified": false,
+          "production_math_changed": false,
+          "promoted": false,
+          "release_accepted": false
+        }
+      }
+    ],
+    "full_tz_accepted": false
+  },
+  "log_files": [
+    {
+      "file": "rust-linux-d9d1dfc5.log",
+      "bytes": 1018606,
+      "sha256": "f391e17991429891498469b92c434e59b0ad95c8cb5a42e3d65fdbe39416722b",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    },
+    {
+      "file": "rust-windows-d9d1dfc5.log",
+      "bytes": 1148905,
+      "sha256": "885fe473dd7c9d2f69610b5388a58f7fe9357bdbf56fa467b250c926e84c6e69",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    },
+    {
+      "file": "rust-numeric-d9d1dfc5.log",
+      "bytes": 39838,
+      "sha256": "a13515b767de9a0c31df1a105541b4ee20606438dbce015d200593c75a76e58e",
+      "representation": "decoded API log saved with LF; original ZIP identity not implied"
+    }
+  ],
+  "profile_counting": "Each debug/release profile repeats the same suite; focused subsets are not added as unique tests.",
+  "new_inference_executed": false,
+  "production_math_promoted": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "passed_within_stated_scope": true
+}

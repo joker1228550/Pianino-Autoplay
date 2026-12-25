@@ -1,0 +1,83 @@
+{
+  "schema": "pianino.autonomous-c3.retained-full-corrected-components.v1",
+  "original_record": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-full-51840375169-1/proof/rust-full-failed.json",
+    "bytes": 302270,
+    "sha256": "370319b1d0269fc8ccb10325eb7bf989e3c035b748891babec59aab24f730e4e",
+    "passed": false
+  },
+  "component_results": [
+    {
+      "stage": "new-after",
+      "profile_files": 19,
+      "rows": 1,
+      "actual_immutable_component_passed": true,
+      "negative_controls": [
+        {
+          "case": "missing",
+          "rejected": true,
+          "error": "empty retained native library lease type differs"
+        },
+        {
+          "case": "nonempty",
+          "rejected": true,
+          "error": "empty retained native library lease differs"
+        },
+        {
+          "case": "extra_writer",
+          "rejected": true,
+          "error": "exact music-only profile: no active queue/settings/native migration differs"
+        },
+        {
+          "case": "foreign_settings",
+          "rejected": true,
+          "error": "exact music-only profile: no active queue/settings/native migration differs"
+        }
+      ]
+    },
+    {
+      "stage": "new-restored",
+      "profile_files": 23,
+      "rows": 3,
+      "actual_immutable_component_passed": true,
+      "negative_controls": [
+        {
+          "case": "missing",
+          "rejected": true,
+          "error": "empty retained native library lease type differs"
+        },
+        {
+          "case": "nonempty",
+          "rejected": true,
+          "error": "empty retained native library lease differs"
+        },
+        {
+          "case": "extra_writer",
+          "rejected": true,
+          "error": "exact music-only profile: no active queue/settings/native migration differs"
+        },
+        {
+          "case": "foreign_settings",
+          "rejected": true,
+          "error": "exact music-only profile: no active queue/settings/native migration differs"
+        }
+      ]
+    }
+  ],
+  "original_failed_aggregate_still_refused": "native sequence completed differs",
+  "source_files": [
+    {
+      "path": ".github/scripts/rust_full_music.py",
+      "bytes": 21907,
+      "sha256": "15dbf9e03fcceca87c720660efa2e51b0f7e057c9a319c56af44115f36207d5a"
+    },
+    {
+      "path": ".github/scripts/test_rust_full_receipt.py",
+      "bytes": 33642,
+      "sha256": "b1c0db95a91cf05dbf574f864f6844f2dc5f326ef68c5d380814286d977d596a"
+    }
+  ],
+  "raw_modified": false,
+  "native_successor_required": true,
+  "full_tz_accepted": false
+}

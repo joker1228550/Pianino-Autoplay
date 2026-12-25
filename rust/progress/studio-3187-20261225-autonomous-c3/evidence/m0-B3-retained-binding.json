@@ -1,0 +1,1892 @@
+{
+  "schema": "pianino.autonomous-c3.retained-slot.v1",
+  "slot": "B",
+  "scope": "internal-software-tests-only",
+  "pins": {
+    "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+    "sequence": 2,
+    "producer": {
+      "run_id": 51835570954,
+      "run_attempt": 1,
+      "workflow_path": ".github/workflows/pianino-rust3187-reference.yml",
+      "native_job_id": 160254135036,
+      "artifact_id": 17869646791,
+      "artifact_name": "windows-piano-proof-51835570954-1",
+      "artifact_bytes": 85256197,
+      "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936"
+    },
+    "portable": {
+      "bytes": 30352210,
+      "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+      "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615"
+    }
+  },
+  "producer_metadata": {
+    "artifact": {
+      "id": 17869646791,
+      "node_id": "MDg6QXJ0aWZhY3QxNzg2OTY0Njc5MQ==",
+      "name": "windows-piano-proof-51835570954-1",
+      "size_in_bytes": 85256197,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17869646791",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17869646791/zip",
+      "expired": false,
+      "digest": "sha256:e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+      "created_at": "2026-12-25T19:52:52Z",
+      "updated_at": "2026-12-25T19:52:52Z",
+      "expires_at": "2027-01-08T19:52:46Z",
+      "workflow_run": {
+        "id": 51835570954,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca"
+      }
+    },
+    "jobs": [
+      {
+        "id": 160254135036,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlT-QK_A",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160254135036",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160254135036",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-25T19:20:28Z",
+        "started_at": "2026-12-25T19:20:30Z",
+        "completed_at": "2026-12-25T19:52:54Z",
+        "name": "verify",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-25T19:20:31Z",
+            "completed_at": "2026-12-25T19:20:32Z"
+          },
+          {
+            "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-25T19:20:32Z",
+            "completed_at": "2026-12-25T19:20:43Z"
+          },
+          {
+            "name": "Parse native Windows verification scripts before building",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-25T19:20:43Z",
+            "completed_at": "2026-12-25T19:20:44Z"
+          },
+          {
+            "name": "Reject invalid settings-search and text-accessibility evidence before building",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-25T19:20:44Z",
+            "completed_at": "2026-12-25T19:20:59Z"
+          },
+          {
+            "name": "Restore the pinned 3.18.7 source without starting legacy binaries",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-25T19:20:59Z",
+            "completed_at": "2026-12-25T19:21:12Z"
+          },
+          {
+            "name": "Verify the exact source map after public input recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-25T19:21:12Z",
+            "completed_at": "2026-12-25T19:21:13Z"
+          },
+          {
+            "name": "Build Rust preview and recognition probes in release mode",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-25T19:21:13Z",
+            "completed_at": "2026-12-25T19:24:20Z"
+          },
+          {
+            "name": "Verify the pinned SDK loader without installing a browser runtime",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-25T19:24:20Z",
+            "completed_at": "2026-12-25T19:24:20Z"
+          },
+          {
+            "name": "Compare original performance history and backup recovery",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-25T19:24:20Z",
+            "completed_at": "2026-12-25T19:24:27Z"
+          },
+          {
+            "name": "Compare three renders using the verified stock piano",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-25T19:24:27Z",
+            "completed_at": "2026-12-25T19:24:29Z"
+          },
+          {
+            "name": "Compare legacy tempo rounding with the original CLR methods",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-25T19:24:29Z",
+            "completed_at": "2026-12-25T19:25:09Z"
+          },
+          {
+            "name": "Compare migration proposals with the pinned legacy hotkey resolver",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-25T19:25:09Z",
+            "completed_at": "2026-12-25T19:25:11Z"
+          },
+          {
+            "name": "Check ZIP exchange with the pinned 3.18.7 library service",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-25T19:25:11Z",
+            "completed_at": "2026-12-25T19:29:51Z"
+          },
+          {
+            "name": "Reject weakened versioned draft-bridge evidence without starting executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-25T19:29:51Z",
+            "completed_at": "2026-12-25T19:29:52Z"
+          },
+          {
+            "name": "Check the original 128 stock scores through direct migration and restore",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-25T19:29:52Z",
+            "completed_at": "2026-12-25T19:30:27Z"
+          },
+          {
+            "name": "Check native recognition, exact MIDI and practice audio on the tested build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-25T19:30:27Z",
+            "completed_at": "2026-12-25T19:31:34Z"
+          },
+          {
+            "name": "Check the actual Neon client with a clocked test output",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-25T19:31:34Z",
+            "completed_at": "2026-12-25T19:40:03Z"
+          },
+          {
+            "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18,
+            "started_at": "2026-12-25T19:40:03Z",
+            "completed_at": "2026-12-25T19:40:09Z"
+          },
+          {
+            "name": "Check reviewed legacy preparation settings and future-party application",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19,
+            "started_at": "2026-12-25T19:40:09Z",
+            "completed_at": "2026-12-25T19:40:13Z"
+          },
+          {
+            "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 20,
+            "started_at": "2026-12-25T19:40:13Z",
+            "completed_at": "2026-12-25T19:40:19Z"
+          },
+          {
+            "name": "Check reviewed keyboard timings and immutable future preparation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 21,
+            "started_at": "2026-12-25T19:40:19Z",
+            "completed_at": "2026-12-25T19:40:25Z"
+          },
+          {
+            "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 22,
+            "started_at": "2026-12-25T19:40:25Z",
+            "completed_at": "2026-12-25T19:40:59Z"
+          },
+          {
+            "name": "Check accessible version selection, named copies and explicit restoration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 23,
+            "started_at": "2026-12-25T19:40:59Z",
+            "completed_at": "2026-12-25T19:41:07Z"
+          },
+          {
+            "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24,
+            "started_at": "2026-12-25T19:41:07Z",
+            "completed_at": "2026-12-25T19:41:25Z"
+          },
+          {
+            "name": "Check command and settings search with explicit native destinations",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25,
+            "started_at": "2026-12-25T19:41:25Z",
+            "completed_at": "2026-12-25T19:41:36Z"
+          },
+          {
+            "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26,
+            "started_at": "2026-12-25T19:41:36Z",
+            "completed_at": "2026-12-25T19:41:40Z"
+          },
+          {
+            "name": "Check idle draft recovery after a process exit and explicit restoration",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27,
+            "started_at": "2026-12-25T19:41:40Z",
+            "completed_at": "2026-12-25T19:41:50Z"
+          },
+          {
+            "name": "Check path-free acapella transfer and explicit audio identity relinking",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28,
+            "started_at": "2026-12-25T19:41:50Z",
+            "completed_at": "2026-12-25T19:42:01Z"
+          },
+          {
+            "name": "Check native checkbox painting and standard UI Automation behavior",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29,
+            "started_at": "2026-12-25T19:42:01Z",
+            "completed_at": "2026-12-25T19:45:04Z"
+          },
+          {
+            "name": "Check natural Studio repeat and explicit playback settings",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30,
+            "started_at": "2026-12-25T19:45:04Z",
+            "completed_at": "2026-12-25T19:45:40Z"
+          },
+          {
+            "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31,
+            "started_at": "2026-12-25T19:45:40Z",
+            "completed_at": "2026-12-25T19:45:47Z"
+          },
+          {
+            "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-25T19:45:47Z",
+            "completed_at": "2026-12-25T19:46:02Z"
+          },
+          {
+            "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 33,
+            "started_at": "2026-12-25T19:46:02Z",
+            "completed_at": "2026-12-25T19:46:02Z"
+          },
+          {
+            "name": "Check primary and backup draft transfer on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-25T19:46:02Z",
+            "completed_at": "2026-12-25T19:46:20Z"
+          },
+          {
+            "name": "Check explicit built-in bank selection on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-25T19:46:20Z",
+            "completed_at": "2026-12-25T19:46:35Z"
+          },
+          {
+            "name": "Check explicitly selected historical versions on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 36,
+            "started_at": "2026-12-25T19:46:35Z",
+            "completed_at": "2026-12-25T19:47:02Z"
+          },
+          {
+            "name": "Reopen saved archives on the exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 37,
+            "started_at": "2026-12-25T19:47:02Z",
+            "completed_at": "2026-12-25T19:47:21Z"
+          },
+          {
+            "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 38,
+            "started_at": "2026-12-25T19:47:21Z",
+            "completed_at": "2026-12-25T19:47:39Z"
+          },
+          {
+            "name": "Recover unapplied note, selection and track edits after owned crashes",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 39,
+            "started_at": "2026-12-25T19:47:39Z",
+            "completed_at": "2026-12-25T19:48:15Z"
+          },
+          {
+            "name": "Check system contrast roles on real Home Studio and Source frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 40,
+            "started_at": "2026-12-25T19:48:15Z",
+            "completed_at": "2026-12-25T19:48:47Z"
+          },
+          {
+            "name": "Check accessible group selection and track editing on exact Portable executables",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 41,
+            "started_at": "2026-12-25T19:48:47Z",
+            "completed_at": "2026-12-25T19:49:08Z"
+          },
+          {
+            "name": "Check actual text scale reflow and persisted appearance settings",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 42,
+            "started_at": "2026-12-25T19:49:08Z",
+            "completed_at": "2026-12-25T19:49:32Z"
+          },
+          {
+            "name": "Check explicit MIDI output ownership pause cue and stop",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 43,
+            "started_at": "2026-12-25T19:49:32Z",
+            "completed_at": "2026-12-25T19:49:55Z"
+          },
+          {
+            "name": "Check saved attempt details after restart and preserve existing scores",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 44,
+            "started_at": "2026-12-25T19:49:55Z",
+            "completed_at": "2026-12-25T19:50:42Z"
+          },
+          {
+            "name": "Check persisted update modes and exact unconfigured channel refusals",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 45,
+            "started_at": "2026-12-25T19:50:42Z",
+            "completed_at": "2026-12-25T19:51:01Z"
+          },
+          {
+            "name": "Package the exact tested portable binary",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 46,
+            "started_at": "2026-12-25T19:51:01Z",
+            "completed_at": "2026-12-25T19:51:41Z"
+          },
+          {
+            "name": "Verify the actual extracted Portable and its private fonts",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 47,
+            "started_at": "2026-12-25T19:51:41Z",
+            "completed_at": "2026-12-25T19:51:58Z"
+          },
+          {
+            "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 48,
+            "started_at": "2026-12-25T19:51:58Z",
+            "completed_at": "2026-12-25T19:52:34Z"
+          },
+          {
+            "name": "Check manual feedback on the exact extracted Portable",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 49,
+            "started_at": "2026-12-25T19:52:34Z",
+            "completed_at": "2026-12-25T19:52:41Z"
+          },
+          {
+            "name": "Inventory all real menu, submenu and settings frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 50,
+            "started_at": "2026-12-25T19:52:41Z",
+            "completed_at": "2026-12-25T19:52:42Z"
+          },
+          {
+            "name": "Bind this exact verified Portable for dependent acceptance jobs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 51,
+            "started_at": "2026-12-25T19:52:42Z",
+            "completed_at": "2026-12-25T19:52:43Z"
+          },
+          {
+            "name": "Save the receipts, etude stems and owned window frames",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 52,
+            "started_at": "2026-12-25T19:52:43Z",
+            "completed_at": "2026-12-25T19:52:52Z"
+          },
+          {
+            "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 104,
+            "started_at": "2026-12-25T19:52:52Z",
+            "completed_at": "2026-12-25T19:52:53Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 105,
+            "started_at": "2026-12-25T19:52:53Z",
+            "completed_at": "2026-12-25T19:52:53Z"
+          }
+        ],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160254135036",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": 1000010221,
+        "runner_name": "GitHub Actions 1000010221",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions"
+      },
+      {
+        "id": 160266375763,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7SUw",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266375763",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266375763",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-pin",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266375763",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376238,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7ULg",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376238",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376238",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-unsigned-update",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376238",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376308,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7UdA",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376308",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376308",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-lessons",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376308",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266376922,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7W2g",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266376922",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266376922",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-soak",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266376922",
+        "labels": [
+          "windows-2022"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266377175,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7X1w",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266377175",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266377175",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-native-update",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266377175",
+        "labels": [],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      },
+      {
+        "id": 160266377193,
+        "run_id": 51835570954,
+        "workflow_name": "Pianino Rust M0 source recovery and Windows render",
+        "head_branch": "implementation/autonomous-cycle-20261225-c3",
+        "run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/runs/51835570954",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOTdlaGc8AAAAlUJ7X6Q",
+        "head_sha": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/jobs/160266377193",
+        "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/job/160266377193",
+        "status": "completed",
+        "conclusion": "skipped",
+        "created_at": "2026-12-25T19:52:55Z",
+        "started_at": "2026-12-25T19:52:55Z",
+        "completed_at": "2026-12-25T19:52:55Z",
+        "name": "current-soak-readback",
+        "steps": [],
+        "check_run_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/check-runs/160266377193",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": null,
+        "runner_name": null,
+        "runner_group_id": null,
+        "runner_group_name": null
+      }
+    ],
+    "run_id": 51835570954,
+    "run_attempt": 1,
+    "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "portable_independent_readback": {
+    "schema": "pianino.portable-zip.native.v1",
+    "passed": true,
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "origin": "delivered-portable-zip",
+    "portable": {
+      "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+      "portable_bytes": 30352210,
+      "portable_schema": "pianino-rust-portable-15-v1",
+      "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615"
+    },
+    "extracted_files": 15,
+    "font_assets": {
+      "fonts/Manrope-Bold.ttf": {
+        "bytes": 146104,
+        "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+      },
+      "fonts/Manrope-OFL.txt": {
+        "bytes": 4387,
+        "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+      },
+      "fonts/Manrope-Regular.ttf": {
+        "bytes": 143112,
+        "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+      },
+      "fonts/Manrope-SemiBold.ttf": {
+        "bytes": 145104,
+        "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+      },
+      "fonts/Unbounded-Medium.ttf": {
+        "bytes": 344508,
+        "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+      },
+      "fonts/Unbounded-OFL.txt": {
+        "bytes": 4383,
+        "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+      },
+      "fonts/font-provenance.json": {
+        "bytes": 2750,
+        "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+      }
+    },
+    "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+    "native_processes": 2,
+    "clean_exits": 2,
+    "frames": 3,
+    "client": [
+      880,
+      520
+    ],
+    "dpi": 96,
+    "text_scale": 125,
+    "explicit_settings_save": true,
+    "profile_outside_bundle": true,
+    "actual_image_paths": [
+      "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-portable-zip-meo5qo12\\bundle\\Pianino_Studio.exe",
+      "C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pianino-portable-zip-meo5qo12\\bundle\\Pianino_Studio.exe"
+    ],
+    "commands": 22,
+    "transient_snapshot_reads": 0,
+    "glyph_measurements": {
+      "home_125": {
+        "actions": {
+          "home.open": {
+            "text": "Открыть композицию",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              216,
+              28
+            ],
+            "available": 386,
+            "bounds": [
+              32,
+              256,
+              402,
+              56
+            ]
+          },
+          "home.new": {
+            "text": "Новая партия",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              136,
+              28
+            ],
+            "available": 386,
+            "bounds": [
+              446,
+              256,
+              402,
+              56
+            ]
+          },
+          "home.music": {
+            "text": "Моя музыка",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              119,
+              28
+            ],
+            "available": 248,
+            "bounds": [
+              32,
+              328,
+              264,
+              44
+            ]
+          },
+          "home.versions": {
+            "text": "Версии",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              73,
+              28
+            ],
+            "available": 248,
+            "bounds": [
+              308,
+              328,
+              264,
+              44
+            ]
+          },
+          "home.controls": {
+            "text": "Управление",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              120,
+              28
+            ],
+            "available": 248,
+            "bounds": [
+              584,
+              328,
+              264,
+              44
+            ]
+          },
+          "home.recognition": {
+            "text": "Распознавание аудиофайла",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              280,
+              28
+            ],
+            "available": 386,
+            "bounds": [
+              32,
+              382,
+              402,
+              44
+            ]
+          },
+          "home.import": {
+            "text": "Перенос данных",
+            "font": [
+              20,
+              700
+            ],
+            "natural": [
+              166,
+              28
+            ],
+            "available": 386,
+            "bounds": [
+              446,
+              382,
+              402,
+              44
+            ]
+          }
+        },
+        "header": [
+          {
+            "text": "Pianino Studio",
+            "position": [
+              85,
+              32,
+              151
+            ],
+            "font": [
+              18,
+              500
+            ],
+            "natural": [
+              116,
+              21
+            ]
+          },
+          {
+            "text": "Студия",
+            "position": [
+              300,
+              32,
+              544
+            ],
+            "font": [
+              16,
+              600
+            ],
+            "natural": [
+              56,
+              22
+            ]
+          }
+        ],
+        "label_count": 12
+      },
+      "studio_125": {
+        "actions": {
+          "studio.play": {
+            "text": "Слушать",
+            "font": [
+              19,
+              700
+            ],
+            "natural": [
+              83,
+              26
+            ],
+            "available": 118,
+            "bounds": [
+              36,
+              440,
+              188,
+              46
+            ]
+          },
+          "studio.pause": {
+            "text": "Пауза",
+            "font": [
+              19,
+              700
+            ],
+            "natural": [
+              56,
+              26
+            ],
+            "available": 96,
+            "bounds": [
+              236,
+              440,
+              166,
+              46
+            ]
+          },
+          "studio.stop": {
+            "text": "Стоп",
+            "font": [
+              19,
+              700
+            ],
+            "natural": [
+              47,
+              26
+            ],
+            "available": 75,
+            "bounds": [
+              414,
+              440,
+              145,
+              46
+            ]
+          },
+          "studio.compact.open": {
+            "text": "Открыть",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              73,
+              23
+            ],
+            "available": 93,
+            "bounds": [
+              647,
+              229,
+              97,
+              24
+            ]
+          },
+          "studio.compact.import": {
+            "text": "+",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              10,
+              23
+            ],
+            "available": 24,
+            "bounds": [
+              748,
+              229,
+              28,
+              24
+            ]
+          },
+          "studio.compact.favorite": {
+            "text": "☆",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              15,
+              23
+            ],
+            "available": 24,
+            "bounds": [
+              780,
+              229,
+              28,
+              24
+            ]
+          },
+          "studio.compact.more": {
+            "text": "···",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              14,
+              23
+            ],
+            "available": 23,
+            "bounds": [
+              812,
+              229,
+              27,
+              24
+            ]
+          },
+          "studio.music": {
+            "text": "Плейлист",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              83,
+              23
+            ],
+            "available": 116,
+            "bounds": [
+              454,
+              158,
+              116,
+              34
+            ]
+          },
+          "studio.source": {
+            "text": "Ноты",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              44,
+              23
+            ],
+            "available": 70,
+            "bounds": [
+              664,
+              158,
+              74,
+              34
+            ]
+          },
+          "studio.versions": {
+            "text": "Версии",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              66,
+              25
+            ],
+            "available": 86,
+            "bounds": [
+              744,
+              158,
+              86,
+              34
+            ]
+          },
+          "studio.new": {
+            "text": "+ Новая",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              66,
+              23
+            ],
+            "available": 74,
+            "bounds": [
+              576,
+              158,
+              82,
+              34
+            ]
+          },
+          "studio.game": {
+            "text": "Адаптация",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              92,
+              23
+            ],
+            "available": 108,
+            "bounds": [
+              218,
+              158,
+              116,
+              34
+            ]
+          },
+          "studio.performance": {
+            "text": "Majestic / MP3",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              120,
+              23
+            ],
+            "available": 156,
+            "bounds": [
+              48,
+              158,
+              164,
+              34
+            ]
+          },
+          "studio.assist": {
+            "text": "Assist (ПК)",
+            "font": [
+              17,
+              700
+            ],
+            "natural": [
+              94,
+              23
+            ],
+            "available": 100,
+            "bounds": [
+              340,
+              158,
+              108,
+              34
+            ]
+          },
+          "studio.hud": {
+            "text": "HUD",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              39,
+              25
+            ],
+            "available": 68,
+            "bounds": [
+              569,
+              88,
+              68,
+              36
+            ]
+          },
+          "studio.controls": {
+            "text": "Управление",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              108,
+              25
+            ],
+            "available": 128,
+            "bounds": [
+              433,
+              88,
+              128,
+              36
+            ]
+          },
+          "studio.open": {
+            "text": "Открыть",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              77,
+              25
+            ],
+            "available": 94,
+            "bounds": [
+              331,
+              88,
+              94,
+              36
+            ]
+          }
+        },
+        "header": [
+          {
+            "text": "Pianino Studio",
+            "position": [
+              85,
+              32,
+              151
+            ],
+            "font": [
+              18,
+              500
+            ],
+            "natural": [
+              116,
+              21
+            ]
+          },
+          {
+            "text": "Играть",
+            "position": [
+              288,
+              32,
+              81
+            ],
+            "font": [
+              14,
+              600
+            ],
+            "natural": [
+              48,
+              20
+            ]
+          },
+          {
+            "text": "F7",
+            "position": [
+              375,
+              32,
+              30
+            ],
+            "font": [
+              12,
+              700
+            ],
+            "natural": [
+              13,
+              17
+            ]
+          },
+          {
+            "text": "Звук",
+            "position": [
+              421,
+              32,
+              94
+            ],
+            "font": [
+              14,
+              700
+            ],
+            "natural": [
+              32,
+              20
+            ]
+          },
+          {
+            "text": "F8",
+            "position": [
+              521,
+              32,
+              30
+            ],
+            "font": [
+              12,
+              700
+            ],
+            "natural": [
+              14,
+              17
+            ]
+          },
+          {
+            "text": "Калибровка",
+            "position": [
+              560,
+              32,
+              113
+            ],
+            "font": [
+              14,
+              600
+            ],
+            "natural": [
+              81,
+              20
+            ]
+          },
+          {
+            "text": "F6",
+            "position": [
+              681,
+              32,
+              30
+            ],
+            "font": [
+              12,
+              700
+            ],
+            "natural": [
+              14,
+              17
+            ]
+          },
+          {
+            "text": "Virtual Piano",
+            "position": [
+              733,
+              32,
+              115
+            ],
+            "font": [
+              14,
+              700
+            ],
+            "natural": [
+              87,
+              20
+            ]
+          }
+        ],
+        "label_count": 47,
+        "ruler": {
+          "labels": [
+            {
+              "text": "00:00",
+              "ink": [
+                78,
+                120
+              ],
+              "font": [
+                15,
+                600
+              ]
+            },
+            {
+              "text": "00:02",
+              "ink": [
+                183,
+                225
+              ],
+              "font": [
+                15,
+                600
+              ]
+            },
+            {
+              "text": "00:04",
+              "ink": [
+                288,
+                330
+              ],
+              "font": [
+                15,
+                600
+              ]
+            },
+            {
+              "text": "00:06",
+              "ink": [
+                394,
+                436
+              ],
+              "font": [
+                15,
+                600
+              ]
+            },
+            {
+              "text": "00:08",
+              "ink": [
+                499,
+                541
+              ],
+              "font": [
+                15,
+                600
+              ]
+            },
+            {
+              "text": "00:10",
+              "ink": [
+                596,
+                635
+              ],
+              "font": [
+                15,
+                600
+              ]
+            }
+          ],
+          "interval_seconds": 2,
+          "actual_glyph_advances": true,
+          "minimum_gap": 6
+        }
+      },
+      "source_125": {
+        "actions": {
+          "source.action.back": {
+            "text": "Назад",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              55,
+              25
+            ],
+            "available": 112,
+            "bounds": [
+              36,
+              451,
+              112,
+              40
+            ]
+          },
+          "source.action.edit": {
+            "text": "Правка",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              65,
+              25
+            ],
+            "available": 133,
+            "bounds": [
+              648,
+              451,
+              196,
+              40
+            ]
+          },
+          "source.action.source": {
+            "text": "Исходник",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              88,
+              25
+            ],
+            "available": 117,
+            "bounds": [
+              535,
+              80,
+              144,
+              32
+            ]
+          },
+          "source.action.result": {
+            "text": "Результат",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              92,
+              25
+            ],
+            "available": 129,
+            "bounds": [
+              688,
+              80,
+              156,
+              32
+            ]
+          },
+          "source.command.4608": {
+            "text": "Дорожки",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              82,
+              25
+            ],
+            "available": 150,
+            "bounds": [
+              220,
+              80,
+              150,
+              32
+            ]
+          },
+          "source.action.undo": {
+            "text": "Отмена",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              69,
+              25
+            ],
+            "available": 88,
+            "bounds": [
+              156,
+              451,
+              88,
+              40
+            ]
+          },
+          "source.action.redo": {
+            "text": "Повтор",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              66,
+              25
+            ],
+            "available": 88,
+            "bounds": [
+              252,
+              451,
+              88,
+              40
+            ]
+          },
+          "source.action.save": {
+            "text": "Сохранить",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              98,
+              25
+            ],
+            "available": 125,
+            "bounds": [
+              348,
+              451,
+              125,
+              40
+            ]
+          },
+          "source.command.4352": {
+            "text": "Выделить",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              89,
+              25
+            ],
+            "available": 153,
+            "bounds": [
+              481,
+              451,
+              153,
+              40
+            ]
+          },
+          "source.command.5120": {
+            "text": "Как текст…",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              98,
+              25
+            ],
+            "available": 165,
+            "bounds": [
+              337,
+              382,
+              165,
+              32
+            ]
+          },
+          "source.command.82": {
+            "text": "Вернуть MIDI",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              116,
+              25
+            ],
+            "available": 131,
+            "bounds": [
+              510,
+              382,
+              164,
+              32
+            ]
+          },
+          "source.command.73": {
+            "text": "Копия MIDI",
+            "font": [
+              18,
+              700
+            ],
+            "natural": [
+              97,
+              25
+            ],
+            "available": 134,
+            "bounds": [
+              682,
+              382,
+              162,
+              32
+            ]
+          },
+          "source.action.previous": {
+            "text": "↑",
+            "font": [
+              23,
+              700
+            ],
+            "natural": [
+              17,
+              32
+            ],
+            "available": 32,
+            "bounds": [
+              239,
+              136,
+              32,
+              28
+            ]
+          },
+          "source.action.next": {
+            "text": "↓",
+            "font": [
+              23,
+              700
+            ],
+            "natural": [
+              17,
+              32
+            ],
+            "available": 32,
+            "bounds": [
+              277,
+              136,
+              32,
+              28
+            ]
+          }
+        },
+        "header": [
+          {
+            "text": "Pianino Studio",
+            "position": [
+              85,
+              32,
+              151
+            ],
+            "font": [
+              18,
+              500
+            ],
+            "natural": [
+              116,
+              21
+            ]
+          },
+          {
+            "text": "Предпросмотр",
+            "position": [
+              298,
+              32,
+              250
+            ],
+            "font": [
+              16,
+              600
+            ],
+            "natural": [
+              116,
+              22
+            ]
+          },
+          {
+            "text": "Калибровка",
+            "position": [
+              560,
+              32,
+              143
+            ],
+            "font": [
+              14,
+              600
+            ],
+            "natural": [
+              81,
+              20
+            ]
+          },
+          {
+            "text": "Virtual Piano",
+            "position": [
+              733,
+              32,
+              115
+            ],
+            "font": [
+              14,
+              700
+            ],
+            "natural": [
+              87,
+              20
+            ]
+          }
+        ],
+        "label_count": 44
+      }
+    },
+    "dependencies_copied": false,
+    "glyph_measurement_origin": "extracted-application-same-submitted-paint",
+    "production_acceptance": false,
+    "receipt_sha256": "a61d020df65c0e2bd97b126f659f7788571075ce3bb67b925d336d1522400f77"
+  },
+  "portable_negative_controls": [
+    {
+      "case": "missing_font",
+      "rejected": true
+    },
+    {
+      "case": "replaced_font",
+      "rejected": true
+    },
+    {
+      "case": "extra_font",
+      "rejected": true
+    },
+    {
+      "case": "wrong_zip",
+      "rejected": true
+    },
+    {
+      "case": "wrong_owner",
+      "rejected": true
+    },
+    {
+      "case": "wrong_image_path",
+      "rejected": true
+    },
+    {
+      "case": "changed_after_inventory",
+      "rejected": true
+    },
+    {
+      "case": "profile_in_bundle",
+      "rejected": true
+    },
+    {
+      "case": "unbound_glyphs",
+      "rejected": true
+    }
+  ],
+  "stock_binding_verified": true,
+  "stock_receipt": {
+    "schema": "pianino.stock-import.v1",
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "source_sha256": "97111719f7c29e8f6d9d6c4f9dd4e34ca0979df6f800d22a09095d0f35694220",
+    "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "kit_sha256": "a7262bb696298bf3b2dd58f4cd28ce19c477c1e010ca4ae4ce704e269859bf7e",
+    "formats": {
+      "3.2": 98,
+      "3.0": 22,
+      "2.2c": 8
+    },
+    "imported_bytes": 42838423,
+    "checked_zip": 128,
+    "checked_folder": 128,
+    "checked_rust_folder": 128,
+    "packaged_window_samples": {
+      "3.2": {
+        "sha256": "0743436e0defd4921afa3ed26b66e850820f0dbc5be2698bfcd6e7f42fe897d0",
+        "attacks": 855
+      },
+      "3.0": {
+        "sha256": "cd2ee7b9f8e1c75d06ad0658d2a338afb1d6680aa94d4240c65e9160225f092f",
+        "attacks": 4464
+      },
+      "2.2c": {
+        "sha256": "532c6fea3a8dfe7be8f1592b8a23b17ea2a0f4a79caa8bf61ca18ebc2a1a3e6d",
+        "attacks": 484
+      }
+    },
+    "overwrite_refused": true,
+    "tamper_refused": true,
+    "music_redistributed": false,
+    "physical_playback_verified": false,
+    "release_accepted": false
+  },
+  "stock_additional_readback": {
+    "corpus": {
+      "bytes": 1333,
+      "sha256": "f208893f04e75caf6f869c2279412c388ddb228fd727f9fff51e96c0bd453dd1"
+    },
+    "kit": {
+      "bytes": 19382,
+      "sha256": "a7262bb696298bf3b2dd58f4cd28ce19c477c1e010ca4ae4ce704e269859bf7e"
+    },
+    "exact_source_identities": 128,
+    "actual_uia_commands": 33,
+    "actual_uia_observations": 22,
+    "clean_exits": 2,
+    "transcript": {
+      "bytes": 119558,
+      "sha256": "4de853adeab7855f2c1797e9ca2b4732387b1a50453218afc985bf4339a48657"
+    }
+  },
+  "source_git_binding": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-independent/source-git-binding.json",
+    "bytes": 207170,
+    "sha256": "0046ec4cbafe3b12c7071b5c53fe8a2cc9138c776bed6a33148cd8f3df8da53a"
+  },
+  "artifact_crc_and_safe_paths_verified": true,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "native_step_results": {
+    "numbered_steps_1_through_52": 52,
+    "successful": 51,
+    "branch_conditioned_skipped": [
+      {
+        "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 33,
+        "started_at": "2026-12-25T19:46:02Z",
+        "completed_at": "2026-12-25T19:46:02Z"
+      }
+    ],
+    "full_repeated_modal_lifecycle_claim": false
+  },
+  "skipped_jobs": [
+    {
+      "id": 160266375763,
+      "name": "current-pin",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376238,
+      "name": "current-unsigned-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376308,
+      "name": "current-lessons",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266376922,
+      "name": "current-soak",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266377175,
+      "name": "current-native-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160266377193,
+      "name": "current-soak-readback",
+      "conclusion": "skipped"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "pianino.c3.root-visual-readback.v1",
+  "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "m0_run": 51835570954,
+  "attempt": 1,
+  "artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+  "frames": [
+    {
+      "path": "portable-zip/studio_125.png",
+      "bytes": 52630,
+      "sha256": "2858623768a58fc0af6c143587fd3aa7b3301da3097c840bce6ff4d6da9a802d",
+      "observed": "Actual extracted Portable studio at 125%: title, transport, keyboard and compact composition area are readable; no control overlap is visible in this frame. Long secondary text is ellipsized."
+    },
+    {
+      "path": "window/queue-wide.png",
+      "bytes": 64838,
+      "sha256": "55e20e6f7fbd32241d1ef858a05bc89a36baa3d072ffc6d085fc8b856f8e6c1c",
+      "observed": "Wide queue: three rows, selection/active marker, tempo controls and bottom transport are readable and separated. This static frame does not establish the timed selection lifecycle."
+    },
+    {
+      "path": "window/p09-manual-compact.png",
+      "bytes": 58267,
+      "sha256": "24d4ef8025a70ae986f3458d59f9a5db5a0060b4407b7b8009350caada493445",
+      "observed": "Compact P09 panel: target selector, state, route buttons including manual without MP3, and explanatory status text are readable without visible overlap. The frame explicitly has no selected game target and does not prove gameplay."
+    }
+  ],
+  "method": "Root directly viewed three original, unmodified PNG files via view_image. This is a scoped visual observation, separate from the automated full image inventory and strict readers.",
+  "physical_game_verified": false,
+  "full_tz_accepted": false
+}

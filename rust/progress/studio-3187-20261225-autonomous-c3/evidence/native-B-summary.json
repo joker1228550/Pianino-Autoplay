@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.native-B.independent-summary.v1",
+  "passed": true,
+  "metadata": {
+    "run_id": 51830358763,
+    "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "jobs": [
+      {
+        "id": 160237510762,
+        "name": "native-manual-target",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160237511020,
+        "name": "native-model-lifetime",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160237511035,
+        "name": "native-options-lifetime",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160237511138,
+        "name": "native-lifetime",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 17865796784,
+        "name": "pianino-options-lifetime-51830358763-1",
+        "size_in_bytes": 20812380,
+        "digest": "sha256:d15a28ada9c37d18f5d61874a078b1ea4022af165ff65ff9a2b6137c1209b8c6",
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      },
+      {
+        "id": 17865517515,
+        "name": "pianino-model-lifetime-51830358763-1",
+        "size_in_bytes": 30218943,
+        "digest": "sha256:2cfd856a8f3782c807ee75c1a12406d9501f4351e9c3bf952339ae0f774aa5dc",
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      },
+      {
+        "id": 17864749758,
+        "name": "pianino-audio-lifetime-51830358763-1",
+        "size_in_bytes": 30172538,
+        "digest": "sha256:45c756a213ee71de971938ab0e63fa0c37416cec98f58df67c2c2d44c13e9a8c",
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      },
+      {
+        "id": 17864619971,
+        "name": "pianino-manual-owned-target-51830358763-1",
+        "size_in_bytes": 10484206,
+        "digest": "sha256:ee4ec7bfdc96c53aada323a15612bdc01720c09a7e808a36e12556323caf1c6b",
+        "head_sha": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669"
+      }
+    ]
+  },
+  "candidate_test_executable_sha256": "9ea9d69dab61047d26413565d2533ee90ee68079287b59b46ac473cb2463318c",
+  "source_bound_readbacks": {
+    "manual": "/workspace/scratch/a2933db35be2/evidence-c3-native/manual-B-independent/independent-readback.json",
+    "audio": "/workspace/scratch/a2933db35be2/evidence-c3-native/audio-B-independent/independent-readback.json",
+    "model": "/workspace/scratch/a2933db35be2/evidence-c3-native/model-B-independent/independent-readback.json",
+    "options": "/workspace/scratch/a2933db35be2/evidence-c3-native/options-B-independent/independent-readback.json"
+  },
+  "actual_manual": {
+    "stages": 14,
+    "controller_edges": 28,
+    "received_tagged_edges": 28,
+    "unmarked_edges": 0,
+    "live_captures": {
+      "partial-live-strip": {
+        "window": 131572,
+        "width": 376,
+        "height": 159,
+        "foreground_target": 131294,
+        "distinct_rgb_colors": 71,
+        "capture_method": "owned HWND GetDC/BitBlt client pixels; existing Dib destination"
+      },
+      "wide-live-strip": {
+        "window": 328180,
+        "width": 376,
+        "height": 389,
+        "foreground_target": 131294,
+        "distinct_rgb_colors": 63,
+        "capture_method": "owned HWND GetDC/BitBlt client pixels; existing Dib destination"
+      }
+    }
+  },
+  "physical_keyboard_acceptance": false,
+  "physical_audio_acceptance": false,
+  "real_game_acceptance": false,
+  "strict_t43_accepted": false,
+  "arm_manual_dialog_clicked_by_native_fixture": false
+}

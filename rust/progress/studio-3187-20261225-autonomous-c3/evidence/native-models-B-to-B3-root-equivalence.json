@@ -1,0 +1,176 @@
+{
+  "schema": "pianino.autonomous-c3.B-to-B3-source-equivalence.v1",
+  "evidence_source": {
+    "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+    "summary_path": "/workspace/scratch/a2933db35be2/evidence-c3-native/native-models-B-scope-summary.json",
+    "summary_sha256": "5bffa01a26a2c0f225214e5f2d1f0435d99eb0b2b8170234f9dcabc9f51f0d32",
+    "native_run_id": 51830358763,
+    "models_run_id": 51830358844,
+    "migration_run_id": 51830358813
+  },
+  "candidate": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+    "M0_run_id": 51835570954,
+    "M0_status": "in_progress_at_binding"
+  },
+  "complete_git_diff_verified": true,
+  "changed_files": [
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "before": {
+        "bytes": 74011,
+        "sha256": "105b2ec9a8c59097f7f517120ec8220ed9860d07df23dcb53d8197d907fc9d54"
+      },
+      "after": {
+        "bytes": 74259,
+        "sha256": "66e6a371d948b9416c8bf578635c39a7dc75925dc34f8a53c58d04b282c9bc9f"
+      }
+    },
+    {
+      "path": "rust/baseline/tools/check_window.ps1",
+      "before": {
+        "bytes": 429478,
+        "sha256": "135a75db37772e46b14d79697809ef4480074e2bfdb37a4d307e16c1befe9369"
+      },
+      "after": {
+        "bytes": 429612,
+        "sha256": "8dc657ace2ae8239a2506fafc58eb9d861f5472a17c8ee70756f43649df75efa"
+      }
+    },
+    {
+      "path": "rust/baseline/tools/recognition_options_window.py",
+      "before": {
+        "bytes": 27822,
+        "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+      },
+      "after": {
+        "bytes": 30372,
+        "sha256": "06eb20c46bf068f04e4604dfe4d56e1bc8798c96a3f2ee03228d7f1ad1d63cff"
+      }
+    },
+    {
+      "path": "rust/baseline/tools/test_recognition_options_observation.py",
+      "before": null,
+      "after": {
+        "bytes": 11402,
+        "sha256": "99150fb538126b939d6c7b25cf63c6886751b5f9aac5dcf3c0c64c059e9afdb5"
+      }
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/README.md",
+      "before": {
+        "bytes": 27332,
+        "sha256": "2df90c83305812509c8337d7f3a98da5d9b75209c0b28b0db1dd34252fa289f4"
+      },
+      "after": {
+        "bytes": 33258,
+        "sha256": "03e88b9dc298acc5e0fe5ae22346547c848bffd7b54b334810e8d4eff86f32bf"
+      }
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/m0-5fb0a4fd-failure.json",
+      "before": null,
+      "after": {
+        "bytes": 10078,
+        "sha256": "b69dcaf72fa0aa2b7d508cf18c862b7f4f91c2188edc32d151eadc05e3ac28ea"
+      }
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/m0-d9d1dfc5-failure.json",
+      "before": null,
+      "after": {
+        "bytes": 14728,
+        "sha256": "a15d92d0e0baec67dd449500082f95a2498f623d3c09d616442b4b7c3e4a58c1"
+      }
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/recognition-observation-before-after.json",
+      "before": null,
+      "after": {
+        "bytes": 3310,
+        "sha256": "78e6fe2af24999f9521340ae163fc8e2bbc9bc1ba8caede6556e3b70227b5cb8"
+      }
+    }
+  ],
+  "unchanged_source_pins": [
+    {
+      "path": "rust/crates",
+      "git_object": "d9bad45bc6d5de0e5fe9bdb69a591839d351c6e0",
+      "candidate_git_object": "d9bad45bc6d5de0e5fe9bdb69a591839d351c6e0",
+      "unchanged": true
+    },
+    {
+      "path": "rust/Cargo.toml",
+      "git_object": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+      "candidate_git_object": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+      "unchanged": true
+    },
+    {
+      "path": "rust/Cargo.lock",
+      "git_object": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+      "candidate_git_object": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+      "unchanged": true
+    },
+    {
+      "path": "rust/rust-toolchain.toml",
+      "git_object": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+      "candidate_git_object": "fdda5b9efd647423d4291378e709a3b16c8624d3",
+      "unchanged": true
+    },
+    {
+      "path": "rust/.cargo",
+      "git_object": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+      "candidate_git_object": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+      "unchanged": true
+    },
+    {
+      "path": "rust/vendor",
+      "git_object": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+      "candidate_git_object": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+      "unchanged": true
+    },
+    {
+      "path": "rust/fixtures",
+      "git_object": "fbd36fc05572bd51cda1e0a5371a6b8789cbab9d",
+      "candidate_git_object": "fbd36fc05572bd51cda1e0a5371a6b8789cbab9d",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/pianino-autonomous-c3.yml",
+      "git_object": "07985e9de096fe15eda700e4e94ec2a831c43a1e",
+      "candidate_git_object": "07985e9de096fe15eda700e4e94ec2a831c43a1e",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/pianino-models-focused.yml",
+      "git_object": "ee413187eac2df6aeed0df5a1919c181d2414da8",
+      "candidate_git_object": "ee413187eac2df6aeed0df5a1919c181d2414da8",
+      "unchanged": true
+    },
+    {
+      "path": "Release3187Upgrade",
+      "git_object": "c412a9cd8ebb48098ec19ef2bdc2896217a4da8a",
+      "candidate_git_object": "c412a9cd8ebb48098ec19ef2bdc2896217a4da8a",
+      "unchanged": true
+    },
+    {
+      "path": "Release3187Package",
+      "git_object": "19f32bf1138d994bad7a41c3aef5acc0e9e83251",
+      "candidate_git_object": "19f32bf1138d994bad7a41c3aef5acc0e9e83251",
+      "unchanged": true
+    }
+  ],
+  "rust_crate_file_count": 856,
+  "runtime_source_equivalence_verified": true,
+  "evidence_scope": "Actual native, model and migration executions remain results of d9d1dfc5. This comparison proves unchanged tracked product/build inputs and preserves their original run identities; it does not prove a B3 native execution or rebuilt PE identity. The new M0 and Rust jobs have separate result bindings.",
+  "new_native_execution_claimed": false,
+  "binary_identity_claimed": false,
+  "acceptance_transferred": false,
+  "artifacts_rebound": false,
+  "M0_success_claimed": false,
+  "slot_B_issued": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false
+}

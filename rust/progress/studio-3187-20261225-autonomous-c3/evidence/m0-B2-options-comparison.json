@@ -1,0 +1,841 @@
+{
+  "schema": "pianino.autonomous-c3.options-B-B2-failure-comparison.v1",
+  "reports": [
+    {
+      "run_id": 51830358821,
+      "commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+      "report_bytes": 88300,
+      "report_sha256": "11cfdbcdfe20a6eb48a70f2c49b6e9470f1685272a3cae0b02c0eaeba0a5b875",
+      "reported_passed": true,
+      "clean_exits": 1,
+      "independent_reader": {
+        "passed": true,
+        "result": {
+          "schema": "pianino.recognition-options.native.v1",
+          "passed": true,
+          "evidence_sha256": "11cfdbcdfe20a6eb48a70f2c49b6e9470f1685272a3cae0b02c0eaeba0a5b875",
+          "immutable_options": true,
+          "ready_result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+          "custom_options": "PNRO1:basic-pitch:3fe4cccccccccccd:3fd0000000000000:405f600000000000:48:84:0:0:0:3",
+          "default_options": "PNRO1:basic-pitch:3fe0000000000000:3fd3333333333333:4054000000000000:21:108:1:1:1:2",
+          "ready_actions_during_other_worker": true,
+          "preview_pause_resume_stop": true,
+          "ordinary_home_stop_verified": true,
+          "preview_preserves_document": true,
+          "preview_blocks_new_inference": true,
+          "exact_detached_export": true,
+          "independent_studio_copy": true,
+          "extra_inference": "one-cancelled-synthetic-basic-pitch-job",
+          "physical_audio": false,
+          "model_quality_accepted": false,
+          "dettato_oracle_accepted": false
+        }
+      },
+      "observations": [
+        {
+          "step": "idle_playing",
+          "elapsed_ms": 4952,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "queued_blocked",
+          "elapsed_ms": 4952,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "idle_stopped",
+          "elapsed_ms": 5202,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": true,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "worker_running",
+          "elapsed_ms": 5327,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_verified",
+          "elapsed_ms": 5452,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_exported",
+          "elapsed_ms": 5985,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_playing",
+          "elapsed_ms": 6235,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_paused",
+          "elapsed_ms": 6375,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_resumed",
+          "elapsed_ms": 6969,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_stopped",
+          "elapsed_ms": 6969,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_opened",
+          "elapsed_ms": 7719,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 1,
+            "home": 0,
+            "notes": 53,
+            "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "worker_cancelled",
+          "elapsed_ms": 8515,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 1,
+            "home": 0,
+            "notes": 53,
+            "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": 51832856544,
+      "commit": "5fb0a4fd22d6fdac032691855cc5b65967996361",
+      "report_bytes": 88305,
+      "report_sha256": "fd53dc128e898fda3ae790917a9dbfa6b45e29042514a1a23d588e759bddb786",
+      "reported_passed": true,
+      "clean_exits": 1,
+      "independent_reader": {
+        "passed": false,
+        "error_type": "ValueError",
+        "message": "ready Verify/Export/Open/audition disabled by another worker"
+      },
+      "observations": [
+        {
+          "step": "idle_playing",
+          "elapsed_ms": 5687,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "queued_blocked",
+          "elapsed_ms": 5687,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "idle_stopped",
+          "elapsed_ms": 5687,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": true,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "worker_running",
+          "elapsed_ms": 5828,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": true,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_verified",
+          "elapsed_ms": 5937,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_exported",
+          "elapsed_ms": 6422,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_playing",
+          "elapsed_ms": 6687,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_paused",
+          "elapsed_ms": 6844,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_resumed",
+          "elapsed_ms": 7453,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": true
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_stopped",
+          "elapsed_ms": 7453,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": true,
+            "116": true,
+            "121": false,
+            "122": false,
+            "124": true,
+            "128": true,
+            "129": true,
+            "130": false
+          },
+          "main": {
+            "installed": 0,
+            "home": 1,
+            "notes": 0,
+            "source_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "ready_opened",
+          "elapsed_ms": 7937,
+          "owned_worker": 1,
+          "child_alive": true,
+          "selected_id": "56b2f220e8eb889bf77086992004a205",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": false,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 1,
+            "home": 0,
+            "notes": 53,
+            "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        },
+        {
+          "step": "worker_cancelled",
+          "elapsed_ms": 8969,
+          "owned_worker": 0,
+          "child_alive": false,
+          "selected_id": "8478f23067ade1da2a76f1b178606c26",
+          "enabled": {
+            "110": false,
+            "111": false,
+            "114": false,
+            "116": false,
+            "121": false,
+            "122": false,
+            "124": false,
+            "128": true,
+            "129": false,
+            "130": false
+          },
+          "main": {
+            "installed": 1,
+            "home": 0,
+            "notes": 53,
+            "source_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+            "playback_frame": 0,
+            "audition": 0,
+            "loader_active": 0,
+            "loader_worker": 0
+          }
+        }
+      ]
+    }
+  ],
+  "exact_shared_source_files": [
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_receipt.py",
+      "bytes": 2849,
+      "sha256": "c5b45de6a7a27836425793cbcfab86f024b8ca7e2c0dac2c309b85d527a5b92f"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_native_receipt.py",
+      "bytes": 42201,
+      "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_window.py",
+      "bytes": 27822,
+      "sha256": "31e0cd91984f773a98856354e521730cdc20a037e9806b70111db9271f959101"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "bytes": 23169,
+      "sha256": "0c656c1679f4a9158212dd96a79064e6bee8d4f9f2c1827ca01767b5383a27f9"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_queue_disk.py",
+      "bytes": 48068,
+      "sha256": "e59cc7b3848e57f76defa727039d52ede1c849c8d417a22786c6808c9f90fdf5"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 30219,
+      "sha256": "e534ee57cef65d231af655cd86ef10762e759e5310c25ca56abc7f1bed9581fe"
+    },
+    {
+      "file": "rust/crates/recognition/src/options.rs",
+      "bytes": 11529,
+      "sha256": "8ce2991a04831628d9604609333c515782fd289454a3a9cd309d3a08228fd137"
+    },
+    {
+      "file": "rust/crates/recognition/src/decode.rs",
+      "bytes": 14857,
+      "sha256": "2fd5b4974082eb51c8db794022bbf7a3a063660387827b15c1fc0dded3ddec57"
+    },
+    {
+      "file": "rust/crates/recognition/src/quiet_tail.rs",
+      "bytes": 18610,
+      "sha256": "63a9b99b01e7d2e1407d69efb1282980da9124dee1d9ce3e8df81d068b8166df"
+    },
+    {
+      "file": "rust/crates/neon/src/recognition_ui.rs",
+      "bytes": 78072,
+      "sha256": "2206e3d1617f115395baf86c4e24d52198d92120c96e940789264dc30dbdc596"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "bytes": 95840,
+      "sha256": "6257b39ff826400c9d7c09e40511d20113fcb4a8a1567a5285b67ae20264a81e"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_result.rs",
+      "bytes": 20381,
+      "sha256": "ae9c2d77b5dbdc94dc6e798655ccd2f76271242a9fa27ce7d6611c13c0b4bdc4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 114907,
+      "sha256": "a80e4a2aa8530af2c4cbe06f1a453e5dd5d09a53ea5883b9ab27a38f838e3fe7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/options.rs",
+      "bytes": 19252,
+      "sha256": "02d1b0ba5cd133e57e542b7c7cf5b4482edf2a927604d2416d1393ddb8c31bf6"
+    }
+  ],
+  "source_files_unchanged": true,
+  "source_files_count": 15,
+  "failed_observation": "ready_opened",
+  "failed_controls": [
+    114,
+    116,
+    124,
+    129
+  ],
+  "also_disabled_options": 128,
+  "known_concurrent_reads": "Probe.wait(settled) then separate Win32/API reads in Proof.observe; tick may submit periodic Task::List between them.",
+  "product_fix_established": false,
+  "fixture_fix_established": false,
+  "acceptance": false,
+  "slot_B_issued": false
+}

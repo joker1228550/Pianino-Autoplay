@@ -1,0 +1,89 @@
+{
+  "schema": "pianino.manual-kit.launcher-proof.v1",
+  "passed": true,
+  "scope": "native-cmd-environment-and-path-semantics-only",
+  "run_id": "51831583073",
+  "run_attempt": "1",
+  "job": "native-launcher",
+  "windows_version": "Microsoft Windows NT 10.0.20348.0",
+  "source": {
+    "commit": "87f133aa8e2cd15492198c1bd9a7d2ce6323034c",
+    "tree": "1a9ce3e170d247c2aa58a6cbbe6cf5777f447517",
+    "product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "product_tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+    "additions": [
+      {
+        "path": ".github/workflows/pianino-manual-kit.yml",
+        "blob": "7884f3c976049f50885f61408b2dea1ff34695d8",
+        "sha256": "b66804a8825da2d7123cd2a9e6edc7d4e93b78d701ff99865dd8509768ccef70"
+      },
+      {
+        "path": "manual-kit/Start_Test.cmd",
+        "blob": "a3cf65a94470013f49314f51ad721a3ba50d2495",
+        "sha256": "d65531ca57cdb97fa8de8e8db41dcbcfae403dd8f3a771f80b9953750bca0ebf"
+      },
+      {
+        "path": "rust/baseline/tools/manual_kit/verify_launcher.ps1",
+        "blob": "eb1b6e9122f7dea4dbf0d635ca0cd22b703d14a3",
+        "sha256": "930efd267b4d69161818c1b8e0f84019dc949585549d4622095b13dc8d09ba24"
+      }
+    ]
+  },
+  "launcher_sha256": "d65531ca57cdb97fa8de8e8db41dcbcfae403dd8f3a771f80b9953750bca0ebf",
+  "fixture": {
+    "kind": "own-trivial-console-env-recorder",
+    "expected_exit": 11,
+    "compiler": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+    "compiler_sha256": "baef2676444878d5818628f46483f4e55241d6380ecff0bbb855c470852e1872",
+    "exe_sha256": "15a28fa762dd8e45a617764d76b0bad46acc4a79134f82dc4182e949e4eae061"
+  },
+  "cases": [
+    {
+      "name": "success-spaces-bang",
+      "exit_code": 11,
+      "expected_exit_code": 11,
+      "path_contains_spaces_and_bang": true,
+      "parent_environment_unchanged": true,
+      "parent_cwd_preservation_claimed": false,
+      "child_executed": true,
+      "child": {
+        "local_app_data": "D:\\a\\_temp\\pianino-manual-kit-owned-1f4c3addf266474abffc7367efe0eace\\success-spaces-bang with spaces ! literal\\Pianino Test ! C3\\Profile",
+        "app_data": "D:\\a\\_temp\\pianino-manual-kit-owned-1f4c3addf266474abffc7367efe0eace\\success-spaces-bang with spaces ! literal\\Pianino Test ! C3\\Profile",
+        "cwd": "D:\\a\\_temp\\pianino-manual-kit-owned-1f4c3addf266474abffc7367efe0eace\\success-spaces-bang with spaces ! literal\\Pianino Test ! C3\\App"
+      },
+      "refusal_completed_without_interaction": false
+    },
+    {
+      "name": "missing-app",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "path_contains_spaces_and_bang": true,
+      "parent_environment_unchanged": true,
+      "parent_cwd_preservation_claimed": false,
+      "child_executed": false,
+      "child": null,
+      "refusal_completed_without_interaction": true
+    },
+    {
+      "name": "missing-profile",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "path_contains_spaces_and_bang": true,
+      "parent_environment_unchanged": true,
+      "parent_cwd_preservation_claimed": false,
+      "child_executed": false,
+      "child": null,
+      "refusal_completed_without_interaction": true
+    }
+  ],
+  "fixture_cleanup_confirmed": true,
+  "product_executed": false,
+  "product_rebuilt": false,
+  "network_used_by_probe": false,
+  "user_profile_accessed": false,
+  "game_or_keyboard_input": false,
+  "application_acceptance": false,
+  "full_tz_accepted": false,
+  "error": null,
+  "cleanup_error": null
+}

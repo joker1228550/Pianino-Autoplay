@@ -1,0 +1,187 @@
+{
+  "schema": "pianino.c3.manual-delivery-manifest.v1",
+  "delivery_kind": "development_candidate_for_user_manual_test",
+  "candidate_ready_for_manual_test": true,
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "files": [
+    {
+      "role": "manual_test_kit",
+      "filename": "Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+      "bytes": 30386151,
+      "sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560"
+    },
+    {
+      "role": "complete_application_source",
+      "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+      "bytes": 96178689,
+      "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789"
+    },
+    {
+      "role": "original_portable",
+      "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+      "bytes": 30352210,
+      "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e"
+    },
+    {
+      "role": "offline_manual_guide",
+      "filename": "Pianino_Manual_Test_C3_RU.html",
+      "bytes": 60220,
+      "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485"
+    },
+    {
+      "role": "development_report",
+      "filename": "Pianino_C3_Development_Report_RU.md",
+      "bytes": 20185,
+      "sha256": "85458a318417a62f051052942d4c1e8a25d811ff6cde69650478f2055f297c81"
+    }
+  ],
+  "manifest_self_hash": "The separate Library delivery receipt records this file; this manifest lists the five companion files.",
+  "original_portable": {
+    "filename": "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "bytes": 30352210,
+    "sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+    "studio_exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "download_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954/artifacts/17869646791",
+    "expires_at": "2027-01-08T19:52:46Z",
+    "inventory_sha256": "652f0559d5b815a76790a731ec94c77e20bb426f248dbf9aae0b498229b6b615",
+    "artifact_member": "Pianino_Studio_3.18.7_Rust_Portable.zip"
+  },
+  "app_files": 15,
+  "all_app_bytes_unchanged": true,
+  "source_files_exact_git_blobs": 13006,
+  "assembly_source_commit": "4c3f4975af6cbaac8b77f0d5d65d265271c32fbf",
+  "verification_runs": [
+    {
+      "role": "rust",
+      "run_id": 51835570857,
+      "attempt": 1,
+      "scope": "six successful jobs; debug/release repeat each platform suite",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570857"
+    },
+    {
+      "role": "m0",
+      "run_id": 51835570954,
+      "attempt": 1,
+      "scope": "native verify success; 51 numbered steps succeeded, step33 and six dependent jobs skipped",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51835570954"
+    },
+    {
+      "role": "normal_manual_admission",
+      "run_id": 51838077053,
+      "attempt": 1,
+      "scope": "owned Windows target; not physical keyboard or real game acceptance",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51838077053"
+    },
+    {
+      "role": "retained_lessons",
+      "run_id": 51840373329,
+      "attempt": 1,
+      "scope": "100 software fixture cases; full T35 and saved-review return not accepted",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51840373329"
+    },
+    {
+      "role": "retained_t23",
+      "run_id": 51840373274,
+      "attempt": 1,
+      "scope": "13 internal A-to-B trials; no production installer or publisher release acceptance",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51840373274"
+    },
+    {
+      "role": "retained_owner",
+      "run_id": 51841811531,
+      "attempt": 1,
+      "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+      "scope": "seven successful jobs; synthetic Full fixture only",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51841811531"
+    },
+    {
+      "role": "offline_guide",
+      "run_id": 51841306737,
+      "attempt": 1,
+      "proof_commit": "5616bab01a40bd01c55898a8491cd34d66005968",
+      "scope": "document QA only; user observations were not collected",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51841306737"
+    }
+  ],
+  "verification_receipts": [
+    {
+      "role": "m0",
+      "receipt_filename": "independent-readback.json",
+      "bytes": 8730,
+      "sha256": "68c31892ce29ca08eec06a8821006c76218aefb023878ca1f395596bea1d5e5f"
+    },
+    {
+      "role": "rust",
+      "receipt_filename": "independent-readback.json",
+      "bytes": 13294,
+      "sha256": "67a9a23d12f4595c3d43437eaf4d2de13594389cad1384e0da7e5aa43a58800f"
+    },
+    {
+      "role": "normal_manual_admission",
+      "receipt_filename": "independent-readback.json",
+      "bytes": 3257,
+      "sha256": "5f21dd7d000cf33adf40b5c6d44f33b4e433303844ee25af6dd56db68ac074c7"
+    },
+    {
+      "role": "retained_first_attempts_history",
+      "receipt_filename": "retained-first-attempts-independent-readback.json",
+      "bytes": 15610,
+      "sha256": "2785f03b2c6df3ef9ff1b8524ec259069d0f8976ef906ac495900059b6788df4"
+    },
+    {
+      "role": "retained_owner_corrected",
+      "receipt_filename": "successor-independent-readback.json",
+      "bytes": 15911,
+      "sha256": "f42b3180a5fcb659845a8f7e84d11e88d4b6c40497bf37b3102cdbbcbaa4430a"
+    },
+    {
+      "role": "offline_guide_windows_edge",
+      "receipt_filename": "independent-readback.json",
+      "bytes": 4539,
+      "sha256": "c4f5743e87f4dc7c1fbd02906325ebb7c3f89bcdfb45088ff3e60b3d784c73a2"
+    },
+    {
+      "role": "manual_kit_assembly",
+      "receipt_filename": "manual-kit-assembly-final.json",
+      "bytes": 1035,
+      "sha256": "664bdf775c32c56ac322896a988bfe4092d4568490326734b982874f4b39c901"
+    },
+    {
+      "role": "manual_kit_independent",
+      "receipt_filename": "manual-kit-recognition-independent.json",
+      "bytes": 2909,
+      "sha256": "3ee7aa92959ba1eb08ec3a483609c15cd479d33d3b96a87e98af72265f2db1fe"
+    }
+  ],
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  },
+  "remaining": {
+    "t18_historical_cases": "26/30; not newly accepted",
+    "t24_new_candidate_21000_second_soak": "not_run",
+    "t34_resource_root_cause": "unproven",
+    "assist_t35_t42_full_user_cycle": "not_accepted",
+    "t43_physical_game_and_audio": "not_accepted",
+    "personal_library_65_active_90_trash": "not_accepted",
+    "ordinary_signed_update_channel": "not_published",
+    "full_tz": "not_accepted"
+  },
+  "journal_url": "https://github.com/joker1228550/Pianino-Autoplay/blob/implementation/neon-studio-20261207/rust/progress/studio-3187-20261225-autonomous-c3/README.md",
+  "launch": {
+    "archive_root": "Pianino_Test_C3",
+    "launcher": "Start_Test.cmd",
+    "profile": "Profile/PianinoStudio/NeonPreview",
+    "guide": "Pianino_Manual_Test_C3_RU.html",
+    "evidence": "Evidence"
+  }
+}

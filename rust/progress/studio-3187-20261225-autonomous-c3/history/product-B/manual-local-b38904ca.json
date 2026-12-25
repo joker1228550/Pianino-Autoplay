@@ -1,0 +1,18 @@
+{
+  "schema": "pianino.autonomous-c3.manual-local.v1",
+  "source_checkpoint": "b38904ca5b64be76244f33ca4ead574d7a65909f",
+  "command": "cargo test --workspace --frozen",
+  "rust": "1.88.0",
+  "platform": "Linux",
+  "profile": "debug",
+  "exit_code": 0,
+  "test_summaries": 51,
+  "passed": 2786,
+  "failed": 0,
+  "ignored": 83,
+  "log_sha256": "8455e519cd2cfa5c3af2c50ed9f4776998de7fb2103d7dde068e3929c4400515",
+  "native_owned_target_executed": false,
+  "physical_game_accepted": false,
+  "physical_audio_accepted": false,
+  "full_tz_accepted": false
+}

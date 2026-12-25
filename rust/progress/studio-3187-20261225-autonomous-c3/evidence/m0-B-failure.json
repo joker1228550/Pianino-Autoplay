@@ -1,0 +1,498 @@
+{
+  "schema": "pianino.autonomous-c3.m0-failure-readback.v1",
+  "source_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "source_tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+  "producer_run": 51830358821,
+  "producer_attempt": 1,
+  "native_job_id": 160237511500,
+  "archive_readback": {
+    "artifact_id": 17866049296,
+    "artifact_bytes": 33644625,
+    "artifact_sha256": "0a92936c3f45fd9092de896a5588eb18fa8d45faebc8c278d2fed01b83011bea",
+    "members": 732,
+    "uncompressed_bytes": 41058168,
+    "safe_paths": true,
+    "crc_verified": true,
+    "source_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+    "source_tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+    "original_run_conclusion": "failure",
+    "original_native_step": 17,
+    "portable_produced": false,
+    "passed": false
+  },
+  "original_receipt": {
+    "file": "window/window-check.json",
+    "bytes": 904622,
+    "sha256": "4a196d05d8b09e0ba988792f688edb4e19cfb4467660dc556ec3ac16eeffe310"
+  },
+  "original_job_log": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B-failed/job.log",
+    "bytes": 372660,
+    "sha256": "fdd6501ce6e37b8bb606d7a421c25192644bd3784ea00e4a35b0c872f6cfe24e"
+  },
+  "failure": {
+    "step": 17,
+    "message": "Notation Queue next selects MIDI. Metric 214 expected 2, observed 3.",
+    "caller": "rust/baseline/tools/check_window.ps1:6207",
+    "throw_site": "rust/baseline/tools/check_window.ps1:1105",
+    "current_id_observed": 2,
+    "playing_phase_observed": 2,
+    "selected_id_expected": 2,
+    "selected_id_observed": 3,
+    "actual_next_played": true,
+    "elapsed_ms": 453367
+  },
+  "p09_bounded_partial_result": {
+    "passed": true,
+    "manual_checks": [
+      {
+        "step": "P09 manual preparation back",
+        "metric": 129,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 manual preparation live",
+        "metric": 129,
+        "index": 0,
+        "value": 2,
+        "library": false
+      },
+      {
+        "step": "P09 manual preparation fresh focus",
+        "metric": 147,
+        "index": 0,
+        "value": 2359,
+        "library": false
+      },
+      {
+        "step": "P09 manual preparation clears old error",
+        "metric": 142,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 manual button receives focus",
+        "metric": 147,
+        "index": 0,
+        "value": 2388,
+        "library": false
+      },
+      {
+        "step": "P09 CI explicitly rejects manual start",
+        "metric": 142,
+        "index": 0,
+        "value": 1,
+        "library": false
+      },
+      {
+        "step": "P09 manual button opens no live worker in CI",
+        "metric": 141,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 manual button opens no audio worker in CI",
+        "metric": 140,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual preparation back",
+        "metric": 129,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual preparation live",
+        "metric": 129,
+        "index": 0,
+        "value": 2,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual preparation fresh focus",
+        "metric": 147,
+        "index": 0,
+        "value": 2359,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual preparation clears old error",
+        "metric": 142,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual button receives focus",
+        "metric": 147,
+        "index": 0,
+        "value": 2388,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual start stays blocked in CI",
+        "metric": 142,
+        "index": 0,
+        "value": 1,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual opens no live worker in CI",
+        "metric": 141,
+        "index": 0,
+        "value": 0,
+        "library": false
+      },
+      {
+        "step": "P09 compact manual opens no audio worker in CI",
+        "metric": 140,
+        "index": 0,
+        "value": 0,
+        "library": false
+      }
+    ],
+    "all_p09_checks": 198,
+    "scope": "actual mouse clicks and refusal on owned CI main window; no manual target start",
+    "visual_review": "Both 880x520 and 864x515 actual frames viewed; manual button, explanatory error, Back and Stop readable and within frame.",
+    "physical_audio": false,
+    "physical_game": false
+  },
+  "frames_verified": [
+    {
+      "file": "window/text-failure.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 50583,
+      "sha256": "72a8ed21ba9b5ffd130c908d66558d0191fc42e6be80fcf2f2c44b285eed8a0d"
+    },
+    {
+      "file": "window/p09-manual-blocked.png",
+      "width": 880,
+      "height": 520,
+      "bytes": 58830,
+      "sha256": "40b1a30df39916d0cf463f3e9013bf1b4e4b32028c051fb56faeba5851026036"
+    },
+    {
+      "file": "window/p09-manual-compact.png",
+      "width": 864,
+      "height": 515,
+      "bytes": 58267,
+      "sha256": "24d4ef8025a70ae986f3458d59f9a5db5a0060b4407b7b8009350caada493445"
+    }
+  ],
+  "source_git_bindings": [
+    {
+      "file": "rust/baseline/tools/check_window.ps1",
+      "bytes": 429478,
+      "sha256": "135a75db37772e46b14d79697809ef4480074e2bfdb37a4d307e16c1befe9369",
+      "git_blob": "860882b31c0aad8bed58b9f50f9e0becf3f38862"
+    },
+    {
+      "file": "rust/baseline/tools/p09_window.ps1",
+      "bytes": 29888,
+      "sha256": "8243e4cf244a7e14618aa22053ad2f5fc0eacd392b391f9ea302f67e5143133c",
+      "git_blob": "dc8ad8431e86884321de6d55280f7f7d65723d20"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist.rs",
+      "bytes": 22705,
+      "sha256": "bd7d4399a286a82e40172fd8d83bcee14a591505a57bde37316f7583be0a3159",
+      "git_blob": "e65cfb4da8f0766a16ff9bf6534d36148aa18d31"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/tests.rs",
+      "bytes": 7249,
+      "sha256": "91a33e20fcab838663b7b8307271e80333754d215e2d04574bcac14cf633e5dd",
+      "git_blob": "d2f870208a7431cdefbb665834f987754219c83c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playlist/reader.rs",
+      "bytes": 3136,
+      "sha256": "80bc4e291ea378f3f03c2795cee2f6a61ca9a667f034283cec0c4a145ece63fa",
+      "git_blob": "8d2725120e10c0a37eac4be38b7a8a695955ab25"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella.rs",
+      "bytes": 103987,
+      "sha256": "336eed860ca7870b9aeac7d7e91a81119ac74b6a1c19b20d462f9d3b7f9dc62d",
+      "git_blob": "8687745ddc2b30231db862a5aaf319081407a563"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella/controls.rs",
+      "bytes": 34495,
+      "sha256": "f023d1310a1bb6650b7f89842628bd14b285bef19f7dcde3810134914e5c91e6",
+      "git_blob": "44186eee34db2a54200715ed51bb5b61412c0879"
+    },
+    {
+      "file": "rust/crates/neon/src/acapella/manual_only_live.rs",
+      "bytes": 16380,
+      "sha256": "ee4e10051e5fb71ae97ef608dc694be2ac5ba292775dc428e54edd2d7a4e070d",
+      "git_blob": "37772b36d1786d368c15b627085910e201f87f18"
+    },
+    {
+      "file": ".github/workflows/pianino-rust3187-reference.yml",
+      "bytes": 74011,
+      "sha256": "105b2ec9a8c59097f7f517120ec8220ed9860d07df23dcb53d8197d907fc9d54",
+      "git_blob": "db39fdeea1209e206a1945db0d7dbb5c31fe976a"
+    }
+  ],
+  "unproduced_files": [
+    "Pianino_Studio_3.18.7_Rust_Portable.zip",
+    "full-fixture.json",
+    "resources/current-bundle/current-bundle.json",
+    "resources/current-bundle/current.pianino.zip"
+  ],
+  "skipped_steps": [
+    {
+      "name": "Check explicit desktop settings, cancellation and restart in the actual window",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 18
+    },
+    {
+      "name": "Check reviewed legacy preparation settings and future-party application",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 19
+    },
+    {
+      "name": "Check next-MIDI octave defaults, explicit legacy review and protected sources",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 20
+    },
+    {
+      "name": "Check reviewed keyboard timings and immutable future preparation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 21
+    },
+    {
+      "name": "Check real UI Automation patterns, list scrolling, semantic events and stale providers",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 22
+    },
+    {
+      "name": "Check accessible version selection, named copies and explicit restoration",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 23
+    },
+    {
+      "name": "Check installed WebView2 and isolated provider profiles in the actual window",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 24
+    },
+    {
+      "name": "Check command and settings search with explicit native destinations",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 25
+    },
+    {
+      "name": "Check actual text ranges, selection and stale editor providers through UI Automation",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 26
+    },
+    {
+      "name": "Check idle draft recovery after a process exit and explicit restoration",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 27
+    },
+    {
+      "name": "Check path-free acapella transfer and explicit audio identity relinking",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 28
+    },
+    {
+      "name": "Check native checkbox painting and standard UI Automation behavior",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 29
+    },
+    {
+      "name": "Check natural Studio repeat and explicit playback settings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 30
+    },
+    {
+      "name": "Check explicit legacy timing edits, Undo and saved last-good performance",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 31
+    },
+    {
+      "name": "Check reviewed Virtual Piano transfer into the existing legacy editor",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 32
+    },
+    {
+      "name": "Repeat actual legacy timing and Virtual Piano transfer in fresh isolated profiles",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 33
+    },
+    {
+      "name": "Check primary and backup draft transfer on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 34
+    },
+    {
+      "name": "Check explicit built-in bank selection on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 35
+    },
+    {
+      "name": "Check explicitly selected historical versions on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 36
+    },
+    {
+      "name": "Reopen saved archives on the exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 37
+    },
+    {
+      "name": "Verify a separate archive profile and detached reopen on the exact Portable binaries",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 38
+    },
+    {
+      "name": "Recover unapplied note, selection and track edits after owned crashes",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 39
+    },
+    {
+      "name": "Check system contrast roles on real Home Studio and Source frames",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 40
+    },
+    {
+      "name": "Check accessible group selection and track editing on exact Portable executables",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 41
+    },
+    {
+      "name": "Check actual text scale reflow and persisted appearance settings",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 42
+    },
+    {
+      "name": "Check explicit MIDI output ownership pause cue and stop",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 43
+    },
+    {
+      "name": "Check saved attempt details after restart and preserve existing scores",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 44
+    },
+    {
+      "name": "Check persisted update modes and exact unconfigured channel refusals",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 45
+    },
+    {
+      "name": "Package the exact tested portable binary",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 46
+    },
+    {
+      "name": "Verify the actual extracted Portable and its private fonts",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 47
+    },
+    {
+      "name": "Exercise the fixed and adaptive modes in the exact extracted ZIP",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 48
+    },
+    {
+      "name": "Check manual feedback on the exact extracted Portable",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 49
+    },
+    {
+      "name": "Inventory all real menu, submenu and settings frames",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 50
+    },
+    {
+      "name": "Bind this exact verified Portable for dependent acceptance jobs",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 51
+    }
+  ],
+  "skipped_jobs": [
+    {
+      "id": 160243707581,
+      "name": "current-unsigned-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160243707588,
+      "name": "current-pin",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160243708068,
+      "name": "current-lessons",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160243708314,
+      "name": "current-soak",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160243708338,
+      "name": "current-native-update",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 160243708634,
+      "name": "current-soak-readback",
+      "conclusion": "skipped"
+    }
+  ],
+  "portable_reader_executed": false,
+  "portable_negative_controls_executed": false,
+  "stock_portable_verified": false,
+  "full_visual_inventory_available": false,
+  "slot_b_issued": false,
+  "passed": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false
+}

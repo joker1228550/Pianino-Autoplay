@@ -1,0 +1,441 @@
+{
+  "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "passed": true,
+  "result": {
+    "schema": "pianino.recognition-options.native.v1",
+    "passed": true,
+    "evidence_sha256": "250cba4592989abaef15bdaedb4f14886a3c141a553add8a3b9c31292542ace1",
+    "immutable_options": true,
+    "ready_result_sha256": "c9964dce68aa197d49202e4e5d3903f3e013832bdaba298bb87452db3defc424",
+    "custom_options": "PNRO1:basic-pitch:3fe4cccccccccccd:3fd0000000000000:405f600000000000:48:84:0:0:0:3",
+    "default_options": "PNRO1:basic-pitch:3fe0000000000000:3fd3333333333333:4054000000000000:21:108:1:1:1:2",
+    "ready_actions_during_other_worker": true,
+    "preview_pause_resume_stop": true,
+    "ordinary_home_stop_verified": true,
+    "preview_preserves_document": true,
+    "preview_blocks_new_inference": true,
+    "exact_detached_export": true,
+    "independent_studio_copy": true,
+    "extra_inference": "one-cancelled-synthetic-basic-pitch-job",
+    "physical_audio": false,
+    "model_quality_accepted": false,
+    "dettato_oracle_accepted": false
+  },
+  "actual_inputs": {
+    "exe_sha256": "d3ab85764c1ac9c88fea542668ac1ea4c2274e7e17776146c619014bc4b750df",
+    "worker_sha256": "002f0104eb6d9f66f62c0c7e7e6808d44e2919a791941448ed2384c5d37ab56b",
+    "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+  },
+  "exact_portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+  "native_recognition": {
+    "bytes": 13498,
+    "sha256": "9f30a2b0a0acbd2c5f7425bc00ce38577019084f6b56d0cb998bfb59e579f39a"
+  },
+  "check": {
+    "bytes": 138799,
+    "sha256": "250cba4592989abaef15bdaedb4f14886a3c141a553add8a3b9c31292542ace1"
+  },
+  "source_git_binding": [
+    {
+      "file": ".github/scripts/rust_candidate_receipt.py",
+      "bytes": 71453,
+      "sha256": "ba9561f2f677f8e72707b295a61c394ebd9a87ce0e4a734c3bb9e17590e7feb7",
+      "git_blob": "114bf4e424aed8369751bc7a275480efce775974"
+    },
+    {
+      "file": "Release3187Package/rust_contract.py",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe",
+      "git_blob": "df5789b48d2d52508e97afa428f3043df647a40a"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 30219,
+      "sha256": "e534ee57cef65d231af655cd86ef10762e759e5310c25ca56abc7f1bed9581fe",
+      "git_blob": "859ecf4a4aa2bd1590c3c050348c1d7362c62364"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "bytes": 1783,
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c",
+      "git_blob": "21944f40d9dbddff93766fcd45fd100a15ef7fb8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3",
+      "git_blob": "d0c9c413755b72120dfcb0b94e0cb5b7170fb4a0"
+    },
+    {
+      "file": "rust/baseline/tools/appearance_receipt.py",
+      "bytes": 24210,
+      "sha256": "738562749348bb262c7d6256466fa13b312e9fbdb72743fbdfb73ef5aa416ee8",
+      "git_blob": "ab5641bf1e794e6d2a248fc90c8481cf7d59d898"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769",
+      "git_blob": "41cf18a1853cf15f6fa9a4ee2b0fb772ae7ae72a"
+    },
+    {
+      "file": "rust/baseline/tools/catalog_receipt.py",
+      "bytes": 26743,
+      "sha256": "f7f04b7cebcde4fe0c1a4e0e3d2829ab97792bce47995f8e02c6c258efef8274",
+      "git_blob": "c38353b6b2b08645c0405b4b4af316db689065c4"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13",
+      "git_blob": "b50274eda28773814a9193d543a82978562f2fa2"
+    },
+    {
+      "file": "rust/baseline/tools/midi_output_receipt.py",
+      "bytes": 31417,
+      "sha256": "89c0e9826c2de3d4e729d9529d99cc058506d67720ffc108608c4c8441cdfadd",
+      "git_blob": "21a4f1cf8657ff5dbd09c3de0b04ca0c4ec7aa05"
+    },
+    {
+      "file": "rust/baseline/tools/notifications_receipt.py",
+      "bytes": 15182,
+      "sha256": "fe0ae0524d5cbb351dbff9cf46d93be39654672789462a8d6f51acdb7af9458e",
+      "git_blob": "d9b4d09cd05e5d416eda968b3a2369d2668caeda"
+    },
+    {
+      "file": "rust/baseline/tools/portable_zip_receipt.py",
+      "bytes": 28647,
+      "sha256": "9bc5bd9281a2c8b858f241d42638c7218201470bc154f3c51bbe22a920c33d81",
+      "git_blob": "19d3fe2ec363e60d66eb271eef80653ca19a7a70"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_native_receipt.py",
+      "bytes": 42201,
+      "sha256": "050b01eed577a50504b2a0eabe31591bd911faefa7b24b6f8e20e1ea107dfbb6",
+      "git_blob": "cdfc4501cbe9f1fcaab684828d00d027d01c46d3"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_receipt.py",
+      "bytes": 2849,
+      "sha256": "c5b45de6a7a27836425793cbcfab86f024b8ca7e2c0dac2c309b85d527a5b92f",
+      "git_blob": "c7f62e167f045dfed3e15a1e39946de693161283"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_options_window.py",
+      "bytes": 30372,
+      "sha256": "06eb20c46bf068f04e4604dfe4d56e1bc8798c96a3f2ee03228d7f1ad1d63cff",
+      "git_blob": "39aad1a5a84eeab08faad3f510405b8e028adc90"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_queue_disk.py",
+      "bytes": 48068,
+      "sha256": "e59cc7b3848e57f76defa727039d52ede1c849c8d417a22786c6808c9f90fdf5",
+      "git_blob": "0c41c61d2936074fe59b00501b48e73cb81b0b5c"
+    },
+    {
+      "file": "rust/baseline/tools/recognition_window.py",
+      "bytes": 23169,
+      "sha256": "0c656c1679f4a9158212dd96a79064e6bee8d4f9f2c1827ca01767b5383a27f9",
+      "git_blob": "c6feb24294f7a8dea416333f1930ef7b0ed8965e"
+    },
+    {
+      "file": "rust/baseline/tools/text_scale_receipt.py",
+      "bytes": 29889,
+      "sha256": "0623b2c7db15ba1afda65545edd01e2471281c9886ac8376ce280294d3a4081c",
+      "git_blob": "a0f669d407df11127b7101ef585d3ba689207c19"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d",
+      "git_blob": "ae9df0c080406338ddd5550aaa54a1e5b4e082b5"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_queue.rs",
+      "bytes": 95840,
+      "sha256": "6257b39ff826400c9d7c09e40511d20113fcb4a8a1567a5285b67ae20264a81e",
+      "git_blob": "9105d107923b3593284508ea8f4f9c7b92890e23"
+    },
+    {
+      "file": "rust/crates/neon/src/bin/profile/recognition_result.rs",
+      "bytes": 20381,
+      "sha256": "ae9c2d77b5dbdc94dc6e798655ccd2f76271242a9fa27ce7d6611c13c0b4bdc4",
+      "git_blob": "c2f6ec7756dabb5b37d47cfd10121d9a10fc31bc"
+    },
+    {
+      "file": "rust/crates/neon/src/recognition_ui.rs",
+      "bytes": 78072,
+      "sha256": "2206e3d1617f115395baf86c4e24d52198d92120c96e940789264dc30dbdc596",
+      "git_blob": "c8c1c33d37f2971b3ea761cf8b6aa3683ba38559"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 114907,
+      "sha256": "a80e4a2aa8530af2c4cbe06f1a453e5dd5d09a53ea5883b9ab27a38f838e3fe7",
+      "git_blob": "f2208657c9a226fd14b057e9e2df4432ccc6bb13"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/options.rs",
+      "bytes": 19252,
+      "sha256": "02d1b0ba5cd133e57e542b7c7cf5b4482edf2a927604d2416d1393ddb8c31bf6",
+      "git_blob": "5f70cd7795ca49fa029869e1373ec88e66ffb225"
+    },
+    {
+      "file": "rust/crates/recognition/src/decode.rs",
+      "bytes": 14857,
+      "sha256": "2fd5b4974082eb51c8db794022bbf7a3a063660387827b15c1fc0dded3ddec57",
+      "git_blob": "e8d7d414b8c4a7e3b1d9b8920cc6401ca2c3c8e6"
+    },
+    {
+      "file": "rust/crates/recognition/src/options.rs",
+      "bytes": 11529,
+      "sha256": "8ce2991a04831628d9604609333c515782fd289454a3a9cd309d3a08228fd137",
+      "git_blob": "a17a85a7735f1515996628bb28884f495dda8345"
+    },
+    {
+      "file": "rust/crates/recognition/src/quiet_tail.rs",
+      "bytes": 18610,
+      "sha256": "63a9b99b01e7d2e1407d69efb1282980da9124dee1d9ce3e8df81d068b8166df",
+      "git_blob": "e93eff1ccc820437735f0491eb8894db3a83b388"
+    }
+  ],
+  "original_negative_controls": {
+    "count": 35,
+    "refused": [
+      "scope",
+      "no-started-inference",
+      "unrelated-executable",
+      "wrong-source-revision",
+      "missing-source-binding",
+      "foreign-child",
+      "unreaped-child",
+      "no-running-child",
+      "no-owned-worker",
+      "blocked-ready-export",
+      "blocked-ready-open",
+      "preview-never-started",
+      "preview-reset-on-resume",
+      "preview-started-document",
+      "heavy-start-over-preview",
+      "no-defaults-revocation",
+      "wrong-visible-custom-option",
+      "no-native-options-raster",
+      "rehashed-plan-with-wrong-options",
+      "uia-foreign-root-pid",
+      "uia-foreign-root-hwnd",
+      "uia-foreign-root-class",
+      "uia-wrong-root-role",
+      "uia-wrong-root-id",
+      "uia-foreign-child-hwnd",
+      "uia-foreign-child-pid",
+      "uia-missing-child",
+      "uia-duplicate-id",
+      "uia-duplicate-runtime",
+      "uia-missing-value-pattern",
+      "uia-wrong-value",
+      "uia-wrong-toggle",
+      "uia-missing-invoke-pattern",
+      "uia-changed-geometry",
+      "uia-stale-parent"
+    ],
+    "evidence_sha256": "250cba4592989abaef15bdaedb4f14886a3c141a553add8a3b9c31292542ace1",
+    "executes_pe": false,
+    "starts_inference": false
+  },
+  "observation_trace": {
+    "passed": true,
+    "reads": 29,
+    "accepted": 12,
+    "rejected": 17,
+    "per_step": {
+      "idle_playing": 1,
+      "queued_blocked": 1,
+      "idle_stopped": 1,
+      "worker_running": 1,
+      "ready_verified": 1,
+      "ready_exported": 1,
+      "ready_playing": 1,
+      "ready_paused": 1,
+      "ready_resumed": 1,
+      "ready_stopped": 1,
+      "ready_opened": 1,
+      "worker_cancelled": 18
+    },
+    "attempts": [
+      {
+        "ordinal": 1,
+        "step": "idle_playing",
+        "accepted": true
+      },
+      {
+        "ordinal": 2,
+        "step": "queued_blocked",
+        "accepted": true
+      },
+      {
+        "ordinal": 3,
+        "step": "idle_stopped",
+        "accepted": true
+      },
+      {
+        "ordinal": 4,
+        "step": "worker_running",
+        "accepted": true
+      },
+      {
+        "ordinal": 5,
+        "step": "ready_verified",
+        "accepted": true
+      },
+      {
+        "ordinal": 6,
+        "step": "ready_exported",
+        "accepted": true
+      },
+      {
+        "ordinal": 7,
+        "step": "ready_playing",
+        "accepted": true
+      },
+      {
+        "ordinal": 8,
+        "step": "ready_paused",
+        "accepted": true
+      },
+      {
+        "ordinal": 9,
+        "step": "ready_resumed",
+        "accepted": true
+      },
+      {
+        "ordinal": 10,
+        "step": "ready_stopped",
+        "accepted": true
+      },
+      {
+        "ordinal": 11,
+        "step": "ready_opened",
+        "accepted": true
+      },
+      {
+        "ordinal": 12,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 13,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 14,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 15,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 16,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 17,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 18,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 19,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 20,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 21,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 22,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 23,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 24,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 25,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 26,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 27,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 28,
+        "step": "worker_cancelled",
+        "accepted": false,
+        "reason": "before-not-settled"
+      },
+      {
+        "ordinal": 29,
+        "step": "worker_cancelled",
+        "accepted": true
+      }
+    ],
+    "all_ten_control_masks_checked": true,
+    "settled_before_after_checked": true,
+    "selected_row_worker_phase_and_child_checked": true,
+    "captured_selected_index_independently_reconstructed": false,
+    "captured_selected_index_checked_by_exact_bound_producer": true,
+    "maximum_reads": 256,
+    "original_wait_seconds": 15,
+    "cap_can_end_before_wait_deadline": true
+  },
+  "actual_new_inference_executed_locally": false,
+  "physical_acceptance": false,
+  "full_tz_accepted": false
+}

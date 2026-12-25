@@ -1,0 +1,84 @@
+{
+  "schema": "pianino.autonomous-c3.registry-inheritance.v1",
+  "canonical_parent": "16c241f04ecf675ff69154951540526263a24426",
+  "canonical_remote_ref": "refs/heads/implementation/neon-studio-20261207",
+  "remote_ref_readback": "git ls-remote confirmed exact parent before preparation",
+  "source_registry": {
+    "path": "rust/progress/CURRENT-OPEN-TZ-20261225-CONTINUATION-2.json",
+    "bytes": 88382,
+    "sha256": "7ccb9dfacf30248ba76bd9c4205ce9dd290e22beef37784e4e000ba70017c7f1",
+    "product_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+    "product_tree": "1dd6ca17f6eb93c059d4810620bd1ccaebe52058"
+  },
+  "counts": {
+    "stages": 9,
+    "active_routes": 42,
+    "p09_scenarios": 46,
+    "historical_groups": 65,
+    "final_conditions": 20
+  },
+  "immutable_fields": [
+    {
+      "name": "spec_sha",
+      "value_raw_utf8_sha256": "0ded1d6c893c673acf33696da6a9d835495507a4fe2ad398d1f7dad4330e2491",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "acceptance_sha",
+      "value_raw_utf8_sha256": "a3bd91704bb9fa03e32c4e5c73a6b2c757cdd3d6595f67326d5ca6dab25163f9",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "source_files",
+      "value_raw_utf8_sha256": "50f72bb8ae20a1ca45b51f3f23d21422acbc1a7ef619507efda06ac166dae09c",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "stages",
+      "value_raw_utf8_sha256": "12afcdfdbf273a6031cd85a2b0d533a9cf17648fdc2867fe2af6576e3b5a696e",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "active_routes",
+      "value_raw_utf8_sha256": "90183d93b7049a593ae8e40da8e31d95cca06d03d86e7c3d1862394f01279585",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "p09_scenarios",
+      "value_raw_utf8_sha256": "95cd5dbbb0f0708e05a22911b125beefa6826fa62304d3f76cb7acc70e3a01d5",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "historical_groups",
+      "value_raw_utf8_sha256": "09d2351ebca0fa7f51cc2b0444cee8bb641c0102a8e56ff61cef74e3424b3894",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "final_conditions",
+      "value_raw_utf8_sha256": "b5927e17978aa89ef1af091d64000b5449eda68d47be94f9ef0eaca897e46dc9",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    },
+    {
+      "name": "excluded",
+      "value_raw_utf8_sha256": "a243d6dab5747d7322502d343dce49ae72c982c6c8db8545fdb8cc672f6b4674",
+      "json_value_unchanged": true,
+      "raw_json_value_unchanged": true
+    }
+  ],
+  "previous_registry_modified": false,
+  "legacy_metadata_promoted_to_B": false,
+  "historical_files_deleted": false,
+  "goal_history": {
+    "original_bytes": 213871,
+    "original_sha256": "b5e343c357bda3523cadcc8b417f85917550365ce3827717886e32fb05596041",
+    "method": "insert one new C3 section after the existing title; all earlier bytes retained"
+  }
+}

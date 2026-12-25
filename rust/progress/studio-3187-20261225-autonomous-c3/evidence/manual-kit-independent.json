@@ -1,0 +1,86 @@
+{
+  "schema": "pianino.autonomous-c3.manual-kit-independent-review.v1",
+  "passed": true,
+  "scope": "packaged-byte-and-binding-review-only",
+  "archive": {
+    "file": "/workspace/scratch/a2933db35be2/manual-deliverables/Pianino_Studio_3.18.7_C3_Manual_Test_31200a25.zip",
+    "bytes": 30386151,
+    "sha256": "26b083cf45ce83c2bb1d9acaa1fedc743739d49967ce34d7d3898e20180ec560"
+  },
+  "exact_B_slot": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/m0-B3-31200a25-slot.json",
+    "bytes": 837,
+    "sha256": "9d2a5ed713d8d2cdcfe5622c4f20496f2a913edd983792d2c7d1f935f8463f26"
+  },
+  "assembly_receipt": {
+    "file": "/workspace/scratch/a2933db35be2/evidence-c3-native/manual-kit-assembly-final.json",
+    "bytes": 1035,
+    "sha256": "664bdf775c32c56ac322896a988bfe4092d4568490326734b982874f4b39c901"
+  },
+  "product": {
+    "commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+    "tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab"
+  },
+  "source_binding": {
+    "filename": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+    "bytes": 96178689,
+    "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+    "git_commit": "31200a25d22203023a32f539ea68419c6e5d81ca"
+  },
+  "source_archive_crc_or_blob_inventory_repeated": false,
+  "app_files": 15,
+  "all_app_bytes_equal_exact_B3_portable": true,
+  "binding": {
+    "file": "Candidate_Binding_C3.json",
+    "bytes": 7467,
+    "sha256": "093da8f01ee4c538766c68da70c0b4466fe75974bfc0bc44fb71fe5151823d7d"
+  },
+  "manifest": {
+    "file": "App_Manifest_C3.json",
+    "bytes": 2655,
+    "sha256": "1a1d81b2bd8046b6d6a16b4ec1a76a6c064d08b7a3902a5e1f725db68368b070"
+  },
+  "docs": [
+    {
+      "file": "Pianino_Manual_Test_C3_RU.html",
+      "bytes": 60220,
+      "sha256": "54770b19032da47cd7aa497ceda97bb22f382941559ed270481324827f9e4485"
+    },
+    {
+      "file": "Pianino_Manual_Test_C3_RU.md",
+      "bytes": 34919,
+      "sha256": "3d244d059bb1163d0d25097d1987fe3a7f959dd42bf6dfc17cbe25aa1b984ece"
+    },
+    {
+      "file": "README_KIT_LAYOUT_C3.md",
+      "bytes": 3924,
+      "sha256": "eb82c26a0147f5c96eb4dce7a1d701cb0fa4bce661334ca8336b238ddd5ea446"
+    },
+    {
+      "file": "Start_Test.cmd",
+      "bytes": 1575,
+      "sha256": "d65531ca57cdb97fa8de8e8db41dcbcfae403dd8f3a771f80b9953750bca0ebf"
+    }
+  ],
+  "empty_profile_imported_evidence": true,
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "full_tz_accepted": false
+  },
+  "main_m0_successful_steps": 51,
+  "branch_skipped_steps": [
+    33
+  ],
+  "dependent_jobs_skipped": 6,
+  "whole_kit_sha256_checked": true,
+  "full_crc_rerun": false,
+  "pianino_executed_locally": false,
+  "user_manual_test_performed": false,
+  "full_tz_accepted": false
+}

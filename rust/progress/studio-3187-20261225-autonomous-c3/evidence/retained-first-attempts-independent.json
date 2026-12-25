@@ -1,0 +1,370 @@
+{
+  "schema": "pianino.autonomous-c3.retained-first-attempts-readback.v1",
+  "product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "product_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+  "consumers": [
+    {
+      "kind": "lessons",
+      "run_id": 51840373329,
+      "run_attempt": 1,
+      "proof_commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+      "proof_tree": "edab06116e1217ba305accd5d6419ca9a48fbf06",
+      "conclusion": "success",
+      "original_api": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-lessons-51840373329/final-api.json",
+        "bytes": 20222,
+        "sha256": "0e2f0adb6cecd9d47e95b1c98b6a290eb8dfd819e4114cf415f0f099c6df2ea3"
+      },
+      "jobs": [
+        {
+          "id": 160269497322,
+          "name": "retained-lessons",
+          "conclusion": "success"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17869543110,
+          "name": "retained-practice-51840373329-1",
+          "bytes": 8641,
+          "sha256": "0f252887799a5ffb4aec9704e6579e838ea00f9717958872cb432b29aba439c1",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-lessons-51840373329/retained-practice-51840373329-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-lessons-51840373329/retained-practice-51840373329-1.receipt.json",
+            "bytes": 2973,
+            "sha256": "0d7a98e7d7c98c03d425b13998a402bbf3b57503c2646e5ecaadeb2a0bd95391"
+          }
+        }
+      ],
+      "independent_readback": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-lessons-51840373329/detached-readback.json",
+        "bytes": 3732,
+        "sha256": "a1467dcccf6de74d832d17fde0a807a2f30dff920981da46f7d5d53516b5177c"
+      },
+      "coverage": {
+        "cases": 100,
+        "starts": 100,
+        "stops": 100,
+        "clean_exits": 100,
+        "textures": 5,
+        "speeds": 4,
+        "levels": 5,
+        "portable_files": 15,
+        "full_T35_accepted": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "saved_review_return_exercised": false
+      }
+    },
+    {
+      "kind": "t23",
+      "run_id": 51840373274,
+      "run_attempt": 1,
+      "proof_commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+      "proof_tree": "edab06116e1217ba305accd5d6419ca9a48fbf06",
+      "conclusion": "success",
+      "original_api": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/final-api.json",
+        "bytes": 32052,
+        "sha256": "42ac122b8852655d1cf2ca26b42a084f797816caaffbaf0d12471dc5fbc86699"
+      },
+      "jobs": [
+        {
+          "id": 160269496850,
+          "name": "prepare",
+          "conclusion": "success"
+        },
+        {
+          "id": 160269748551,
+          "name": "windows",
+          "conclusion": "success"
+        },
+        {
+          "id": 160271505401,
+          "name": "delivery",
+          "conclusion": "success"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17870470100,
+          "name": "retained-t23-delivery-51840373274-1",
+          "bytes": 37564,
+          "sha256": "bd7db23a6fb86cb931732e3a8e6e062eb56182c2937defb4ed9a5c6b3e835353",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-delivery-51840373274-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-delivery-51840373274-1.receipt.json",
+            "bytes": 1791,
+            "sha256": "ab1413fd41b92d84b57b537f868e2f21d628eafe9c944b96c149fd5390e7765f"
+          }
+        },
+        {
+          "id": 17869388372,
+          "name": "retained-t23-binding-51840373274-1",
+          "bytes": 2625508,
+          "sha256": "aab54983ce18e1283318ca9402a63ec8740547017b7c742042f44088b2b8f5d5",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-binding-51840373274-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-binding-51840373274-1.receipt.json",
+            "bytes": 89456,
+            "sha256": "e24f908007a7a817bfad91d6cf8deb2ec5f88ebfe462cd55f7af04627f239f35"
+          }
+        },
+        {
+          "id": 17869039529,
+          "name": "retained-t23-packages-51840373274-1",
+          "bytes": 91016715,
+          "sha256": "1c72b5e963f840d6f86580d998fb56f63fd4e7089c239648444cab15da6b5ef5",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-packages-51840373274-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-packages-51840373274-1.receipt.json",
+            "bytes": 2340,
+            "sha256": "e3b7d86923bdae2771f0e9349be5a867b70cc6d96c50f9a5cf371113553c55ce"
+          }
+        },
+        {
+          "id": 17868814296,
+          "name": "retained-t23-native-51840373274-1",
+          "bytes": 5440911,
+          "sha256": "a83010a0b0b447d95139c848795a387a8b707501b3d59050b3b4b3665ca1ece7",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-native-51840373274-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/retained-t23-native-51840373274-1.receipt.json",
+            "bytes": 107654,
+            "sha256": "f51581b00cfc9241a1f7ad98db34d210e92761b60eebfa9f15c95c4d285a9185"
+          }
+        }
+      ],
+      "independent_readback": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-t23-51840373274/detached-readback.json",
+        "bytes": 128142,
+        "sha256": "2dcb8f146d0ff72d7cc6ead579a36a889d1fe67cece6f1036eb356a69e4bd9a8"
+      },
+      "coverage": {
+        "actual_directory_lease_denials": 2,
+        "actual_read_lease_denials": 16,
+        "candidate_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "candidate_portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+        "clean_exits": 10,
+        "commit": "def59eeb308bd23a625853429aba56fba5d106cb",
+        "inner_signature": "ephemeral-PNUP4-only",
+        "internal_anchor_sha256": "f38d9807deebc165c2d044bf595cf938a776f05c5bc98e702de5c5d18ed458a1",
+        "job_crash_boundaries": 3,
+        "native_commands": 82,
+        "native_frames": 3,
+        "native_trials": 13,
+        "observations": 21,
+        "ordinary_helper_verified": true,
+        "ordinary_runtime_journals": 1,
+        "outer_packages_signed": false,
+        "passed": true,
+        "previous_commit": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+        "production_installer": false,
+        "profile_inventories": 9,
+        "profile_songs": 1,
+        "protected_profile_files": 5,
+        "raw_states": 37,
+        "receipt_sha256": "d8815afa5bd372850a3bdaa670989287c28cad28a09b38bd98d15515eb4a8c54",
+        "release_accepted": false,
+        "schema": "pianino.rust-candidate.summary.v1",
+        "signed_envelopes": 22,
+        "source_files": 45,
+        "staged_file_mutations": 17,
+        "user_playlist_used": false
+      },
+      "helper_tests": {
+        "child_ignored_counted_as_pass": false,
+        "failed": 0,
+        "ignored": 1,
+        "ignored_tests": [
+          "selector::tests::child"
+        ],
+        "passed": 59,
+        "required_parent_passed": true,
+        "separate_child_stdout_retained": false
+      },
+      "actual_windows_linux_json_byte_equal": true
+    },
+    {
+      "kind": "owner",
+      "run_id": 51840375169,
+      "run_attempt": 1,
+      "proof_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+      "proof_tree": "5519a5599c5536be41e612da3c5c6ef1e1e4174b",
+      "conclusion": "failure",
+      "original_api": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/return-failure-api.json",
+        "bytes": 45921,
+        "sha256": "1d7eae96f2b2455613b74eb7c6bed6849d0242c4e04083939c53f3536f7e2c6e"
+      },
+      "jobs": [
+        {
+          "id": 160269502903,
+          "name": "prepare",
+          "conclusion": "success"
+        },
+        {
+          "id": 160269678463,
+          "name": "full",
+          "conclusion": "failure"
+        },
+        {
+          "id": 160269678477,
+          "name": "return",
+          "conclusion": "failure"
+        },
+        {
+          "id": 160269678480,
+          "name": "handoff",
+          "conclusion": "success"
+        },
+        {
+          "id": 160270180622,
+          "name": "readback-handoff",
+          "conclusion": "success"
+        },
+        {
+          "id": 160270239531,
+          "name": "readback-return",
+          "conclusion": "skipped"
+        },
+        {
+          "id": 160270402454,
+          "name": "readback-full",
+          "conclusion": "skipped"
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17870265888,
+          "name": "retained-owner-inputs-51840375169-1",
+          "bytes": 60770173,
+          "sha256": "831c5d3f7c60dd63a755bbe54173e09f3832626431535e7218203162e4b6ddb7",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-inputs-51840375169-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-inputs-51840375169-1.receipt.json",
+            "bytes": 2910,
+            "sha256": "08fe80d6503056b105bfe750ed5c2c516f0a80b88c696a65e558f7941ca4d1a7"
+          }
+        },
+        {
+          "id": 17869862144,
+          "name": "retained-owner-readback-handoff-51840375169-1",
+          "bytes": 100225,
+          "sha256": "a2a34ad57d595278d91abd6831cca2b704a3309c9f80568320b8dc18b85f3204",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-readback-handoff-51840375169-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-readback-handoff-51840375169-1.receipt.json",
+            "bytes": 1833,
+            "sha256": "d322c5ca4aab1e8d72938c05e1065f4f7f5fa01535102977ec84661e525e47ed"
+          }
+        },
+        {
+          "id": 17869473564,
+          "name": "retained-owner-full-51840375169-1",
+          "bytes": 254657293,
+          "sha256": "a13c6649b78c1b927260550b30452aa7bd631dc32bff860cdd4be4a71fd93378",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-full-51840375169-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-full-51840375169-1.receipt.json",
+            "bytes": 55384,
+            "sha256": "c690b75238c52ab4860dfce2518dfd022e55fcad582b59c2bdd2d818d1d4477b"
+          }
+        },
+        {
+          "id": 17869408607,
+          "name": "retained-owner-return-51840375169-1",
+          "bytes": 129415546,
+          "sha256": "28961d4fd5f8f765cf25632cc78b53d77b4d5cbd970f82c18f1fed04aeb2f841",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-return-51840375169-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-return-51840375169-1.receipt.json",
+            "bytes": 233912,
+            "sha256": "0f468a8d94d2924ab9859e6778e4106b8ad83c786f3536d70be8091327c6951f"
+          }
+        },
+        {
+          "id": 17869039682,
+          "name": "retained-owner-handoff-51840375169-1",
+          "bytes": 68008825,
+          "sha256": "593de08f49f08d314fb02e2dc8566fa5aa2da19d7086870308bd17451f3bfd1d",
+          "original_zip": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-handoff-51840375169-1.zip",
+          "receipt": {
+            "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/retained-owner-handoff-51840375169-1.receipt.json",
+            "bytes": 205902,
+            "sha256": "b328bf0f6a2d62f7a7994e79da87c390d2ea016520907ff5e00191c3c752493e"
+          }
+        }
+      ],
+      "handoff_independent_readback": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/handoff-detached-readback.json",
+        "bytes": 351117,
+        "sha256": "072a33bfe205d3b93a1f8cb9928c39c26f7c417c14799580b9202dc074ada18d"
+      },
+      "handoff_summary": {
+        "application_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+        "application_launches": 2,
+        "captures": 4,
+        "full_upgrade": false,
+        "managed_commands": 3,
+        "native_evidence_read": true,
+        "no_apply": true,
+        "owner_close_cancel_exercised": true,
+        "owner_show_requests": 2,
+        "passed": true,
+        "portable_sha256": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e",
+        "profile_files": 9,
+        "profile_stages": 7,
+        "proof_commit": "2bb6ade45573d10037ebc1eb5d47f8bc028cc378",
+        "release_accepted": false,
+        "return_ticket_cancel_exercised": false,
+        "schema": "pianino.rust-owner.transport.readback.v1",
+        "source_artifact_id": 17869646791,
+        "source_artifact_sha256": "e6cc3efa48e34e042a61481e29f37cd6c25639f1bbf4be1d550ce1f6a4d1c936",
+        "status_revisions": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "transient_uia_reads": 0,
+        "windows_executed_by_reader": false
+      },
+      "handoff_negative_controls": 14,
+      "handoff_windows_linux_json_byte_equal": true,
+      "original_failures": [
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/full-original-failure-readback.json",
+          "bytes": 3233,
+          "sha256": "1bb19bc51e777103b05a4568da7fc83be6d0ea0f3f5612ba365a21a346624538"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/return-independent-component-diagnosis.json",
+          "bytes": 3261,
+          "sha256": "27846f91b2353c2b0a1fc54bf0d91371694542c3bf2f401533d3448c0c469184"
+        }
+      ],
+      "corrected_component_only_readbacks": [
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/full-lease-fixed-components.json",
+          "bytes": 2615,
+          "sha256": "01113b4f6f5f59167299b133d9712d4bcb6fdbc8699eab7f03587346841b1fc2"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51840375169/return-label-fixed-components.json",
+          "bytes": 1369,
+          "sha256": "38acf6151cd81df93a10fc996f11cd6849429bb90e451d8c606489df4267d0ba"
+        }
+      ],
+      "original_failed_aggregates_modified": false,
+      "successor_native_required": true
+    }
+  ],
+  "application_rebuilt": false,
+  "personal_full_accepted": false,
+  "physical_acceptance": false,
+  "full_tz_accepted": false,
+  "soak_started": false
+}

@@ -1,0 +1,113 @@
+{
+  "schema": "pianino.autonomous-c3.retained-publication-ready.v1",
+  "consumers": [
+    {
+      "case": "candidate",
+      "branch": "verification/retained-candidate-c3-b3-20261225",
+      "local_head": "b893b6c073369d66d1e34dee8e387c108089dfb0",
+      "local_tree": "edab06116e1217ba305accd5d6419ca9a48fbf06",
+      "parent": "81554215a4ffe1fb793ac793e355b515d43ff5b6",
+      "base_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "base_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+      "changed_paths": [
+        ".github/scripts/portable_lessons_retained.py",
+        ".github/scripts/test_portable_lessons_retained.py",
+        ".github/workflows/pianino-portable-lessons-retained.yml",
+        ".github/workflows/pianino-t23-retained-update.yml",
+        "rust/baseline/portable-lessons-retained.json",
+        "rust/progress/t23_retained/README.md",
+        "rust/progress/t23_retained/input.json",
+        "rust/progress/t23_retained/retained.py",
+        "rust/progress/t23_retained/test_retained.py"
+      ],
+      "workflow_count": 266,
+      "predicted_push_workflows": [
+        ".github/workflows/pianino-portable-lessons-retained.yml",
+        ".github/workflows/pianino-t23-retained-update.yml"
+      ],
+      "actual_ci_run_claimed": false,
+      "m0_not_selected": true,
+      "payload": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/retained-candidate-publication-payload.json",
+        "bytes": 132810,
+        "sha256": "7aa9a5d2540b6280afbf657d68fdc3bb5e58459f97158e5bd58eca6e85c73631"
+      },
+      "preflight_and_control_logs": [
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/candidate-controls.log",
+          "bytes": 15473,
+          "sha256": "d6628c505775bdc3a80e29ca644e6347705d3d7da0e7f313d8a58a3ca6ca695a"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/lessons-preflight.log",
+          "bytes": 105,
+          "sha256": "2debf9d402499c7bceba8a5bf66b3d8ec7e55ea29f7430bc59bf390a487abe9c"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/t23-preflight.log",
+          "bytes": 97402,
+          "sha256": "21fdedcca83308d573e48b8037d01f3080bde6094b4263af70a006abe914cc10"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/candidate-prepare.log",
+          "bytes": 535,
+          "sha256": "45fe9fd067fd7fd2eba9bc4013477219c31a7e046be7c4b79c7673af1a4aa327"
+        }
+      ],
+      "clean": true
+    },
+    {
+      "case": "owner",
+      "branch": "verification/retained-owner-c3-b3-20261225",
+      "local_head": "02a675419b11551c16f199b9fde9b38b730c53ae",
+      "local_tree": "5519a5599c5536be41e612da3c5c6ef1e1e4174b",
+      "parent": "3dc3738e04494e821a194d65fd7b1384aa73933c",
+      "base_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+      "base_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+      "changed_paths": [
+        ".github/workflows/pianino-retained-owner.yml",
+        "Release3187Package/rust_full_inputs.json",
+        "Release3187Package/rust_owner_handoff_inputs.json",
+        "Release3187Package/rust_owner_return_inputs.json",
+        "rust/progress/owner_retained/README.md",
+        "rust/progress/owner_retained/input.json",
+        "rust/progress/owner_retained/retained.py",
+        "rust/progress/owner_retained/test_retained.py"
+      ],
+      "workflow_count": 265,
+      "predicted_push_workflows": [
+        ".github/workflows/pianino-retained-owner.yml"
+      ],
+      "actual_ci_run_claimed": false,
+      "m0_not_selected": true,
+      "payload": {
+        "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/retained-owner-publication-payload.json",
+        "bytes": 101596,
+        "sha256": "4c689cd54e279bfb28df2408fc35b412d8aafbb5a90e50cfa264a0f76e2089e1"
+      },
+      "preflight_and_control_logs": [
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/owner-controls.log",
+          "bytes": 22246,
+          "sha256": "ab4d979019f86d3fa80e58a5c5fd3a329e89346c39a8fc8c63ad8be8b5b30fee"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/owner-preflight.log",
+          "bytes": 126,
+          "sha256": "e08496993b99b43cf62025f3b56a5e0621ed2af6ae5918576b03c885f150fcc8"
+        },
+        {
+          "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-B3-local/owner-prepare.log",
+          "bytes": 525,
+          "sha256": "d09ab0c38f5b668ffc5fc7c1b2372d0db33b35a1b743312ea7580e8911d3bf87"
+        }
+      ],
+      "clean": true
+    }
+  ],
+  "actual_native_consumer_results": "pending",
+  "owner_optional_native_semantic_tests": {
+    "skipped": 2,
+    "counted_as_pass": false
+  }
+}

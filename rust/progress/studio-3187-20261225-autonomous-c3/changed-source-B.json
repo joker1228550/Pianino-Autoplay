@@ -1,0 +1,473 @@
+{
+  "schema": "pianino.autonomous-c3.source-manifest.v1",
+  "baseline_commit": "934dd23f07d90e4fc9f4ef4d8bef770670bcd4bb",
+  "product_commit": "d9d1dfc5ea1172ae70289878c6c4cee647bc0669",
+  "product_tree": "a5fd5fb6fc83512d32d766bb56be00d2e28ad4bd",
+  "entries": [
+    {
+      "path": ".github/workflows/pianino-autonomous-c3.yml",
+      "change": "A",
+      "scope": "verification",
+      "git_blob": "07985e9de096fe15eda700e4e94ec2a831c43a1e",
+      "bytes": 6743,
+      "sha256": "072f11e1d92922919e67aa9eafc24a3110d79211bd801b111bc14f937dc5fcb0"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187-reference.yml",
+      "change": "M",
+      "scope": "verification",
+      "git_blob": "db39fdeea1209e206a1945db0d7dbb5c31fe976a",
+      "bytes": 74011,
+      "sha256": "105b2ec9a8c59097f7f517120ec8220ed9860d07df23dcb53d8197d907fc9d54"
+    },
+    {
+      "path": ".github/workflows/pianino-rust3187.yml",
+      "change": "M",
+      "scope": "verification",
+      "git_blob": "17b381e009800d7dbc7d3f2efc215da9e46e9d99",
+      "bytes": 18103,
+      "sha256": "efdcc930092848e07526946d5b443bde94a19512323b2a3d87356d33e68b2528"
+    },
+    {
+      "path": "PIANINO_GOAL_RU.md",
+      "change": "M",
+      "scope": "journal",
+      "git_blob": "ae620d24707583b4777f61a34fc355c60a3d37ea",
+      "bytes": 184075,
+      "sha256": "37db24f6dfd2332dba090a206a4838c44c78993c5f037097fb59c403c269a41b"
+    },
+    {
+      "path": "rust/baseline/tools/autonomous_audio_lifetime.py",
+      "change": "A",
+      "scope": "verification",
+      "git_blob": "527d61239b0badc79cb28b35fadc07742633cbd5",
+      "bytes": 9554,
+      "sha256": "bca6c42588809d5875490c516b5dcc0e2f120123a88e6511b6f11a80b68058e4"
+    },
+    {
+      "path": "rust/baseline/tools/autonomous_manual_target.py",
+      "change": "A",
+      "scope": "verification",
+      "git_blob": "cf14239abf4fb7a3cb30272c8437e6dc2c514516",
+      "bytes": 23069,
+      "sha256": "602ca74a3382fc17d85c5084e98ba3af9b7399ec46d34221412023ea9e707f0d"
+    },
+    {
+      "path": "rust/baseline/tools/autonomous_model_lifetime.py",
+      "change": "A",
+      "scope": "verification",
+      "git_blob": "3a6af26f23a78ab9cef4eeea71006655750e9285",
+      "bytes": 10495,
+      "sha256": "843cd224353fed97be1572c3ac46fd356addd88472b2adf2a92f58b7fc6719d2"
+    },
+    {
+      "path": "rust/baseline/tools/autonomous_options_lifetime.py",
+      "change": "A",
+      "scope": "verification",
+      "git_blob": "fdc133245b900b5b765e4603ceec234ff55f4c9f",
+      "bytes": 9916,
+      "sha256": "96205ec180b249f2fa2a6b2dcbf5e8359a3783ea524e61745946d9ca42863e20"
+    },
+    {
+      "path": "rust/baseline/tools/p09_receipt.py",
+      "change": "M",
+      "scope": "verification",
+      "git_blob": "c97a7a2725a7bd856dd87e550a31fc39eeea6274",
+      "bytes": 24309,
+      "sha256": "c125c93030df8ec328e13078dd1264c08203ae96054ff7230bd0e23f4837a415"
+    },
+    {
+      "path": "rust/baseline/tools/p09_window.ps1",
+      "change": "M",
+      "scope": "verification",
+      "git_blob": "dc8ad8431e86884321de6d55280f7f7d65723d20",
+      "bytes": 29888,
+      "sha256": "8243e4cf244a7e14618aa22053ad2f5fc0eacd392b391f9ea302f67e5143133c"
+    },
+    {
+      "path": "rust/baseline/tools/visual_menu_inventory.py",
+      "change": "M",
+      "scope": "verification",
+      "git_blob": "54cbb0ccb7d8ee4cf68f4f22ee0d572bdde65dcd",
+      "bytes": 12806,
+      "sha256": "673ad60bb739d8115310ef787d67e23c1c51e436e1b02f0e80dbbe1a616b7d24"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "f1bd9b8641510b0eee181f8c1820c2b5eb7cc33b",
+      "bytes": 764,
+      "sha256": "6f94a9df583e22f30f8ff7d6a0e9adeee6eafb8c0b50153a343a4e46d154a305"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/output.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "9b2afb7b89b97e17641f4bad3cbdaf99813407aa",
+      "bytes": 70651,
+      "sha256": "5b1911945830134d753038e8881ccbc262a0b21dd9afaaded7bb381ca13aafbf"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/manual_only.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "175dc2689c33ddd990ac0ae5507d875a4d6a3c72",
+      "bytes": 6181,
+      "sha256": "c122c89b02d7857db200a61d0a484507167fcdf741cbd79360316a0d9dc209be"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/manual_only/tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "8220ba12159c638e9ac4f4673bd6c28c88f37eb5",
+      "bytes": 9942,
+      "sha256": "126190cf1cedd15807d54b2b20e7888c2c825e5311751075d69bb63a90446102"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/manual_only_live.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "37772b36d1786d368c15b627085910e201f87f18",
+      "bytes": 16380,
+      "sha256": "ee4e10051e5fb71ae97ef608dc694be2ac5ba292775dc428e54edd2d7a4e070d"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/manual_sync.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "5c07c34b1dcfbf3bccdfbae6a098d3d2c0971a30",
+      "bytes": 13406,
+      "sha256": "084a2f322b064aab2fddc194bd42bea796b8b2bbc11cb6ef1556ab7373bda896"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/routes.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "ec063dafe0304741ca47db0c926803453a34632f",
+      "bytes": 1611,
+      "sha256": "30c4d58f44787c2e734d5c0290d8fce7939906fc52955a781fb2f806211820cb"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/game/acapella.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "5ba9a2e75f4fdc622a46cb3cd377d88fba072496",
+      "bytes": 59614,
+      "sha256": "451ce4ee0c20bfc954fb7ef89fbbc91c82579fcc073946c676abf201762875ac"
+    },
+    {
+      "path": "rust/crates/neon/src/main.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "d349dce650ecbd1476c3d63ff968943b2a9f209a",
+      "bytes": 5348,
+      "sha256": "0578114eebce2bdd3825a40dec88396ca006f68f6538223d2fdfaae984ff19a3"
+    },
+    {
+      "path": "rust/crates/neon/src/model.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "517ff4b02e4a45f0a024444bdc1118d303df4b7e",
+      "bytes": 9225,
+      "sha256": "b582937761056495d1d35b67c4fbc9e4cf30cfd398fe9ff9ff1073db4c86aef1"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "de88ce0cd0107b7d4f45ef7580fc999f681e0e5b",
+      "bytes": 59877,
+      "sha256": "759f71c31aecf1c2a2d72d2d4036368daaf9ae2c8889e9998e8920ebe2236e5f"
+    },
+    {
+      "path": "rust/crates/neon/src/training.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "5539077165aa4f620764cae8a02cd4bec18b50bf",
+      "bytes": 46765,
+      "sha256": "d6e55fd7af04df326ed2ecfa368f06b7c73c9c1ecac4bfb3e5424cb23a5e7a4c"
+    },
+    {
+      "path": "rust/crates/neon/src/training/clip_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "5be6555020340732d82bfd4b6558bae61d1c8377",
+      "bytes": 4744,
+      "sha256": "1929c23f3050b04cffc11cfa7a777a346d8bcbfbbfcd571541c83fc4b33485e1"
+    },
+    {
+      "path": "rust/crates/neon/src/training/reviews.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "00b2082e8928ee1c2866e39890753682c63aa8dc",
+      "bytes": 25615,
+      "sha256": "ee885d5844e76d3f7febc199af5c3db74607c7b13c9e3c428064efcdb36eb9fe"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "41f3bfd997f2eb671798551eecbe0e3716f7096f",
+      "bytes": 84630,
+      "sha256": "6f95ee9f93d0f0692ccbbf68c594d3e541650f42276658ee7858cdb0225d06d3"
+    },
+    {
+      "path": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "ab61a6bc4e917406134e80862c4bc72835684b60",
+      "bytes": 73211,
+      "sha256": "710f401f084373413e277441e95cff819989eb3479fa0f85056afe99190b6b49"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "22b9495e6b4a9ad6a7751b5ada325ebeb5ff4a77",
+      "bytes": 29691,
+      "sha256": "0fed12d80e2a0a39bde5d3ef379f4e57f221e817f143b097f3fea383e6172d32"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/lifetime_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "a0a8bb4162a2ed87dbfb7ed3b5f4b5b3d1a6eec2",
+      "bytes": 4506,
+      "sha256": "1820284d33afb256bb0879af27140ed7f262469bcd6fdec99fba1845add20a76"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/tests.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "5efc7acb6098bac76dd1522dfa2ae5ef19d9eff3",
+      "bytes": 6289,
+      "sha256": "d31c53d6d7177328f789ca85e7738392e124eb44bc180ce2d7798bf73b5825b1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/audio_diagnostics/view.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "3648ae0bcf6dfdeba02eb46e44d6e76a083026be",
+      "bytes": 11237,
+      "sha256": "9c33a841f270de5db3403c7225a859024d029f8d081b68f5a6be32580d5396b9"
+    },
+    {
+      "path": "rust/crates/neon/src/win/game/acapella.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "8687745ddc2b30231db862a5aaf319081407a563",
+      "bytes": 103987,
+      "sha256": "336eed860ca7870b9aeac7d7e91a81119ac74b6a1c19b20d462f9d3b7f9dc62d"
+    },
+    {
+      "path": "rust/crates/neon/src/win/game/acapella/controls.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "44186eee34db2a54200715ed51bb5b61412c0879",
+      "bytes": 34495,
+      "sha256": "f023d1310a1bb6650b7f89842628bd14b285bef19f7dcde3810134914e5c91e6"
+    },
+    {
+      "path": "rust/crates/neon/src/win/game/acapella/manual_target_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "88be1e4d33f68bb089b30b322c45d03136eaaebe",
+      "bytes": 34392,
+      "sha256": "4000137ab8741981c1e864a11b6192fdc40db285bba21833d6f485949ac6ad0b"
+    },
+    {
+      "path": "rust/crates/neon/src/win/model_manager.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "444f7dec38fa772da68662c179a3623a83013a64",
+      "bytes": 48290,
+      "sha256": "b4d8fc74868423a75f729a210691fea4aa6604762d40b01eba217862a287d1e7"
+    },
+    {
+      "path": "rust/crates/neon/src/win/model_manager/lifetime_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "2695507c7d66352c1f3dcd94156295e8c346e674",
+      "bytes": 9036,
+      "sha256": "2a267314e8ada05395bba33103b5ebff693ac150bac818f2b52886a3bdcc69c9"
+    },
+    {
+      "path": "rust/crates/neon/src/win/model_manager/tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "6a3d977a8392a56594208cbc115ce7cec0b9da21",
+      "bytes": 4262,
+      "sha256": "f01e0eaa27365d4a099d52b211a0a73a002e8b820301bc52627d4db844545da6"
+    },
+    {
+      "path": "rust/crates/neon/src/win/playlist.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "e65cfb4da8f0766a16ff9bf6534d36148aa18d31",
+      "bytes": 22705,
+      "sha256": "bd7d4399a286a82e40172fd8d83bcee14a591505a57bde37316f7583be0a3159"
+    },
+    {
+      "path": "rust/crates/neon/src/win/playlist/reader.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "8d2725120e10c0a37eac4be38b7a8a695955ab25",
+      "bytes": 3136,
+      "sha256": "80bc4e291ea378f3f03c2795cee2f6a61ca9a667f034283cec0c4a145ece63fa"
+    },
+    {
+      "path": "rust/crates/neon/src/win/playlist/tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "d2f870208a7431cdefbb665834f987754219c83c",
+      "bytes": 7249,
+      "sha256": "91a33e20fcab838663b7b8307271e80333754d215e2d04574bcac14cf633e5dd"
+    },
+    {
+      "path": "rust/crates/neon/src/win/recognition.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "f2208657c9a226fd14b057e9e2df4432ccc6bb13",
+      "bytes": 114907,
+      "sha256": "a80e4a2aa8530af2c4cbe06f1a453e5dd5d09a53ea5883b9ab27a38f838e3fe7"
+    },
+    {
+      "path": "rust/crates/neon/src/win/recognition/options.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "5f70cd7795ca49fa029869e1373ec88e66ffb225",
+      "bytes": 19252,
+      "sha256": "02d1b0ba5cd133e57e542b7c7cf5b4482edf2a927604d2416d1393ddb8c31bf6"
+    },
+    {
+      "path": "rust/crates/neon/src/win/recognition/options/lifetime_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "e3c9d505a68a15c3fe1fffcd1891a5b854caec15",
+      "bytes": 6229,
+      "sha256": "cc0de2d9cc2ff033f14337b6def46113320f3c86df6311f9ad0771c9f02204a2"
+    },
+    {
+      "path": "rust/crates/neon/src/win/recognition/options/native_tests.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "f35ad24b502520650aea9c48b6a77214a094d32c",
+      "bytes": 7916,
+      "sha256": "06db3058c1a03d7073405a187b011686102791f09094dd3534dc575d2999c466"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "9e1482c25d89eba71ad104ed484cca338fef4c97",
+      "bytes": 36702,
+      "sha256": "77b3147a12a10a37b97ffc1e0f7fb36388444e7bde70f9d4c6be455858ced538"
+    },
+    {
+      "path": "rust/crates/output/tests/transport.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "571acf766707e4cb687c95e2c4aca920dfb5d116",
+      "bytes": 27148,
+      "sha256": "a53d429e44cd60acc98202d00351709712bc2a83dc60476becb849eac8204468"
+    },
+    {
+      "path": "rust/crates/output/tests/transport/source_health.rs",
+      "change": "A",
+      "scope": "product",
+      "git_blob": "1b7c00a2c88258c25a7d706dd9559bf162883a61",
+      "bytes": 5936,
+      "sha256": "768535af98473e3f4b9bc636673d4f55fd39559d3c9df096cedea4e317e41dc9"
+    },
+    {
+      "path": "rust/crates/preview/src/practice/session.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "c2a4123fcf4f790d01aba10edbc2fb6e983e1eb5",
+      "bytes": 22255,
+      "sha256": "5d103aad3e5e85d6f489f9a38ce2139bf51c24048dae09c4ed924866439c8850"
+    },
+    {
+      "path": "rust/crates/recognition/src/quiet_tail.rs",
+      "change": "M",
+      "scope": "product",
+      "git_blob": "e93eff1ccc820437735f0491eb8894db3a83b388",
+      "bytes": 18610,
+      "sha256": "63a9b99b01e7d2e1407d69efb1282980da9124dee1d9ce3e8df81d068b8166df"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/README.md",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "06e509d50c0ee3ab1ea87940115e2c47b3b910a9",
+      "bytes": 27332,
+      "sha256": "2df90c83305812509c8337d7f3a98da5d9b75209c0b28b0db1dd34252fa289f4"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/evidence.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "1dcadfafede0d4da2a5cf28a84e165d64aa68bd9",
+      "bytes": 30644,
+      "sha256": "2eb924e44f4963b68474a7ae6952cfaa0e55b0a51c4dd358c5f874556d80001a"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/m0-944f51d4.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "7cca2315e06d4a2c43d715b7785b39251744254d",
+      "bytes": 1959,
+      "sha256": "586e4ebce4d08ec07ca92ede697200f54213a5929ef47793dc3534207007d8b8"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/manual-local-b38904ca.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "3606534d811cc6bb78c68ad9baf429bc5fe55fef",
+      "bytes": 553,
+      "sha256": "b1b4ab9ead0d69c20899782d998bc69ba9547f3a0986483a6969eaf343f282f4"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/native-audio-944f51d4.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "33d35eebc4bd5d64b4f3d843b9d25b4cffad5724",
+      "bytes": 5376,
+      "sha256": "2f88b54a1cf418322ed1591d1a388677174ee9505097692b0eb042ea6df87da6"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/native-options-ee7a8492.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "3d36fdc91010e543a3ffc481d179c4e4c6d1e71c",
+      "bytes": 8371,
+      "sha256": "d0208e8b8f16db4255f34f7daa20efcece9fef9086d4131d053d32cd4912cf23"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/native-panels-ee7a8492.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "10cf1839caf8d2b632a2b9da04a5e0d4601a99ee",
+      "bytes": 12444,
+      "sha256": "eee999da7c9b4340dd754988cecec5d2e984a8bae20e045b271555529b2910f1"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/options-before-77c7d8c7.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "1973126b0cbb12c7afa2de81e21a70fc17edcca8",
+      "bytes": 4607,
+      "sha256": "3a32b4c81ed3f1afc213d67cbc8b194e7d59a21b5403d5c05ff9cc15db992959"
+    },
+    {
+      "path": "rust/progress/studio-3187-20261225-autonomous-c3/rust-ci-944f51d4.json",
+      "change": "A",
+      "scope": "journal",
+      "git_blob": "e8730c24d42791b0cd706c10dcb1e740dae4c5b0",
+      "bytes": 1793,
+      "sha256": "740b43c651a2452a93af907f27e52536d6d5317d03ea6a5f3e04639714cd84ab"
+    }
+  ],
+  "files_copied_into_canonical_product": false
+}

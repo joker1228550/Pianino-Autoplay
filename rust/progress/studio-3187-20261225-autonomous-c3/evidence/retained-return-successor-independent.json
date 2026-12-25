@@ -1,0 +1,100 @@
+{
+  "schema": "pianino.autonomous-c3.corrected-owner-case-readback.v1",
+  "case": "return",
+  "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+  "source_tree": "f92d59277674e139ee60ddd38b7b49460499c3e5",
+  "command": [
+    "python",
+    "-B",
+    "rust/progress/owner_retained/retained.py",
+    "verify-case",
+    "--proof-commit",
+    "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+    "--input",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-inputs-51841811531-1",
+    "--native",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/retained-owner-return-51841811531-1",
+    "--case",
+    "return",
+    "--output",
+    "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/return-delivery-local.json"
+  ],
+  "exit_code": 0,
+  "windows_linux_local_json_byte_equal": true,
+  "reader_result": {
+    "path": "/workspace/scratch/a2933db35be2/evidence-c3-native/retained-ci-owner-51841811531/return-delivery-local.json",
+    "bytes": 335099,
+    "sha256": "d994308a16b53ff52add31a87a96385bf98a2f3cf61c3c41e077f879a03ebc1e"
+  },
+  "native_summary": {
+    "B_ready": true,
+    "acknowledged_page_abandon": false,
+    "application_commits": {
+      "A": "944f51d4fdb05e626276927faf7b96e5b7910b17",
+      "B": "31200a25d22203023a32f539ea68419c6e5d81ca"
+    },
+    "application_launches": 4,
+    "captures": 4,
+    "explicit_restart": true,
+    "first_B_creation_100ns": 134427032938644918,
+    "full_owner_acceptance": false,
+    "managed_commands": 7,
+    "native_evidence_read": true,
+    "open_items": [
+      "native Updates page abandonment after Begin and before ReturnGranted",
+      "ordinary Studio unsaved-document Close/Cancel (separate native proof)"
+    ],
+    "ordinary_dirty_close_cancel": false,
+    "owner_requests": 2,
+    "page_abandon_native": false,
+    "passed": true,
+    "portable_sha256": {
+      "A": "20b15dd80ff74549c9259718d4e29a5ca19fbc9bb0fca3cddbd7e00fb64f7276",
+      "B": "58d5190eab0e39e6cbe043fba8dc287965737496e5cab6b4b2cbc2362272cf7e"
+    },
+    "previous_processes_exited_before_first_B_write": true,
+    "profile_files": 9,
+    "profile_stages": 11,
+    "proof_commit": "25e5bc9878c46312a15b3d5b95cd4191cea2e560",
+    "release_accepted": false,
+    "retained_payload_files": 30,
+    "rollback_A": true,
+    "schema": "pianino.rust-owner.return.readback.v1",
+    "status_revisions": [
+      1,
+      2
+    ],
+    "transient_uia_reads": 0,
+    "windows_executed_by_reader": false
+  },
+  "negative_controls": {
+    "native_executed": false,
+    "negative_controls": 19,
+    "passed": true,
+    "rejected": [
+      "missing-client-bootstrap",
+      "client-bootstrap-over-budget",
+      "client-bootstrap-not-ready",
+      "false-native-page-abandon",
+      "false-page-abandon-evidence",
+      "false-ordinary-dirty-close",
+      "false-full-owner-acceptance",
+      "missing-ordinary-open-item",
+      "second-Restart-action",
+      "wrong-live-owner",
+      "foreign-Updates-HWND",
+      "prepared-owner-old-implicit-close",
+      "prepared-owner-empty-explanation",
+      "prepared-owner-no-offer-explanation",
+      "wrong-search-destination",
+      "B-write-before-helper-exit",
+      "missing-B-object-time",
+      "dropped-previous-release",
+      "missing-PNREVIEW"
+    ]
+  },
+  "ci_sources": 11,
+  "unchanged_legacy_sources": 1296,
+  "application_recompiled": false,
+  "full_tz_accepted": false
+}

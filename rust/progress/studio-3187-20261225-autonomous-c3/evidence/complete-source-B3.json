@@ -1,0 +1,16 @@
+{
+  "source_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "source_tree": "8bb83dbea3c6a5fe9ece1523e028b48d42d44fab",
+  "archive": "Pianino_Studio_3.18.7_C3_Source_31200a25.zip",
+  "bytes": 96178689,
+  "sha256": "1965fdabc9b3efb9ce6ccd32bb0965a337988f1b50f93a5139b02c66b7b5f789",
+  "members": 15887,
+  "files": 13006,
+  "uncompressed_bytes": 254049830,
+  "zip_crc_verified": true,
+  "delivery_state": "staged_pending_M0",
+  "exact_git_blob_membership": true,
+  "git_blobs_verified": 13006,
+  "git_submodules_present": false,
+  "export_substitutions_or_omissions": false
+}
