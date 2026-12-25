@@ -4,6 +4,7 @@ use super::*;
 pub(crate) mod acapella;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
+pub const SUSTAIN: usize = 0x80c;
 pub const INSPECT: usize = 0x809;
 pub const SOURCE: usize = 0x80a;
 pub const ROW: usize = 0x20000;
@@ -33,6 +34,7 @@ pub struct Panel {
     pub draft: Option<Arc<Review>>,
     pub slower: bool,
     pub reliable: bool,
+    pub measured: bool,
     pub timing: majestic::TimingChoice,
     pub confirm: usize,
     pub steps_focus: bool,
@@ -66,6 +68,7 @@ impl Panel {
             draft: None,
             slower: false,
             reliable: false,
+            measured: true,
             timing: majestic::TimingChoice::Automatic,
             confirm: 0,
             steps_focus: false,
@@ -202,6 +205,10 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
             .as_ref()
             .map_or(-1, |v| v.report.after.hold_ms as isize),
         359 => r.map_or(-1, |v| isize::from(v.report.after.choice.automatic())),
+        360 => r.map_or(-1, |v| isize::from(v.report.acoustic.is_some())),
+        361 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.uncovered_notes as isize),
+        362 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.short_notes as isize),
+        363 => r.and_then(|v| v.report.acoustic).map_or(-1, |v| v.max_uncovered_us as isize),
         _ => -1,
     }
 }
@@ -219,6 +226,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.error = false;
     p.tail_focus = false;
     let tails = p.tails;
+    let measured = p.measured;
     let timing = p.timing;
     let project = app.book.project.clone();
     let layout = app.keyboard.preparation();
@@ -242,8 +250,12 @@ fn build(app: &mut App) -> Result<(), &'static str> {
         thread::Builder::new()
             .name("Majestic".into())
             .spawn(move || {
-                let review =
-                    majestic::prepare_with_timing(&project, &layout, tempo, policy, tails, timing)?;
+                let prepare = if measured {
+                    majestic::prepare_measured_with_timing
+                } else {
+                    majestic::prepare_with_timing
+                };
+                let review = prepare(&project, &layout, tempo, policy, tails, timing)?;
                 let changes = Changes::new(project.song(), &review)?;
                 Ok((review, changes))
             })
@@ -404,6 +416,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
+    p.measured = p.active.as_ref().is_none_or(|r| r.report.acoustic.is_some());
     p.tails = p
         .active
         .as_ref()
@@ -666,7 +679,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         let show = p
             .draft
             .as_ref()
-            .is_some_and(|r| r.report.clock != majestic::Clock::Beats);
+            .is_some_and(|r| r.report.acoustic.is_none() && r.report.clock != majestic::Clock::Beats);
         let next = if p.steps_focus {
             2
         } else if p.inspect_focus && show {
@@ -709,11 +722,16 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     p.acapella_focus = false;
+    if p.confirm == 0 && k == SUSTAIN && p.draft.is_some() {
+        p.measured = !p.measured;
+        return build(app);
+    }
     let tails = k == TAILS || (k == 13 && p.tail_focus);
     p.tail_focus = false;
     if p.confirm == 0
         && tails
         && let Some(r) = p.draft.as_ref()
+        && r.report.acoustic.is_none()
         && r.report.clock != majestic::Clock::Beats
     {
         p.tails = Some(r.report.clock != majestic::Clock::Tails);
@@ -902,7 +920,7 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
         // Tab as its existing "other source" command.
         let actions = client_layout(hwnd).accessible_game_review(app);
         let mut order = Vec::new();
-        for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY] {
+        for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY, SUSTAIN] {
             if actions.iter().any(|a| a.key == key && a.enabled) {
                 order.push(key);
             }

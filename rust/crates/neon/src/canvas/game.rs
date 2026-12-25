@@ -2,7 +2,7 @@
 mod acapella;
 mod changes;
 use super::*;
-use crate::win::game::{INSPECT, TAILS, acapella as p09};
+use crate::win::game::{INSPECT, SUSTAIN, TAILS, acapella as p09};
 use crate::win::manual::ENTRY;
 use pianino_assist::majestic::Clock;
 use pianino_midi::{Project, Song};
@@ -183,6 +183,8 @@ impl Layout {
                         }
                         0x54 if p.slower => ("tempo", "Сохранить темп"),
                         0x54 => ("tempo", "Разрешить замедление"),
+                        SUSTAIN if p.measured => ("sustain", "Звучание 2 секунды · замер владельца"),
+                        SUSTAIN => ("sustain", "Совместимость 3.17.9"),
                         TAILS => ("tails", "Повторы в паузах"),
                         p09::ENTRY => ("acapella", "Настроить игру и акапеллу"),
                         INSPECT => ("inspect", "Что изменилось"),
@@ -214,13 +216,17 @@ impl Layout {
             .game
             .draft
             .as_ref()
-            .is_some_and(|r| repeat_note(&app.book.project, r.report.restored).is_some())
+            .is_some_and(|r| r.report.acoustic.is_some() || repeat_note(&app.book.project, r.report.restored).is_some())
         {
             self.h - 95
         } else {
             self.h - 103
         };
         self.accessible_rect(36, center - 9, self.w - 72, 18)
+    }
+
+    pub(crate) fn accessible_game_acoustic(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, self.h - 125, self.w - 72, 18)
     }
 
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
@@ -258,8 +264,10 @@ impl Layout {
         v.push(Button(0x54, w - 300, 80, 266, 38));
         v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
         if let Some(r) = &p.draft {
-            if r.report.clock != Clock::Beats {
-                v.push(Button(TAILS, w - 746, 80, 228, 38));
+            let legacy_tails = r.report.acoustic.is_none() && r.report.clock != Clock::Beats;
+            v.push(Button(SUSTAIN, w - 746, 80, if legacy_tails { 92 } else { 228 }, 38));
+            if legacy_tails {
+                v.push(Button(TAILS, w - 644, 80, 126, 38));
             }
             v.extend([
                 Button(0x25, 34, h - 224, 40, 32),
@@ -567,10 +575,7 @@ impl Canvas<'_> {
             Some(s) => format!("{title}    /    Ноты {}", s.version),
             None => title.to_owned(),
         };
-        let tails = p.confirm == 0
-            && p.draft
-                .as_ref()
-                .is_some_and(|r| r.report.clock != Clock::Beats);
+        let tails = p.confirm == 0 && p.draft.is_some();
         let title = if tails && w < 1130 {
             "Ноты"
         } else {
@@ -676,8 +681,18 @@ impl Canvas<'_> {
             } else {
                 "Повторы"
             };
-            if let Some((text, tint)) = note {
-                self.label((36, h - 116, w - 72), &text, 13, 600, tint, 0);
+            if let Some(acoustic) = r.acoustic {
+                self.label(
+                    (36, h - 116, w - 72),
+                    &acoustic.label(),
+                    13,
+                    600,
+                    if acoustic.uncovered_notes == 0 { CYAN } else { GOLD },
+                    0,
+                );
+                status_y = h - 95;
+            } else if let Some((text, tint)) = &note {
+                self.label((36, h - 116, w - 72), text, 13, 600, *tint, 0);
                 status_y = h - 95;
             }
             let col = (w - 68) / 4;
@@ -745,6 +760,11 @@ impl Canvas<'_> {
                 );
             } else if r.rejected || r.grid_limited {
                 status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
+            } else if r.acoustic.is_some() {
+                status = note.map_or_else(
+                    || "Повторы по 2 с в реальном времени. Неполные остатки не продлеваются.".into(),
+                    |(text, _)| text,
+                );
             } else if r.clock == Clock::Tails {
                 status="Длинные ноты в паузах звучат повторно. Между нажатиями одной ноты не менее 2 с.".into();
             } else if r.clock == Clock::Onsets {
@@ -811,14 +831,16 @@ impl Canvas<'_> {
                         "Обычный расчёт"
                     }
                 }
+                SUSTAIN if p.measured => "Звучание 2 с · замер",
+                SUSTAIN => "3.17.9",
                 TAILS
                     if p.draft
                         .as_ref()
                         .is_some_and(|r| r.report.clock == Clock::Tails) =>
                 {
-                    "✓ Повторы в паузах"
+                    "✓ В паузах"
                 }
-                TAILS => "Повторы в паузах",
+                TAILS => "В паузах",
                 INSPECT => "Что изменилось",
                 p09::ENTRY => "Акапелла и запуск",
                 ENTRY => "По шагам",

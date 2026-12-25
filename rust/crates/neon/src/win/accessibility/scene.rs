@@ -632,6 +632,19 @@ impl Builder<'_> {
                 );
             } else {
                 let p = &self.app.game;
+                if !p.inspecting
+                    && let Some(acoustic) = p.draft.as_ref().and_then(|r| r.report.acoustic)
+                {
+                    self.add(
+                        Node::new(
+                            "game.acoustic",
+                            acoustic.label(),
+                            Role::Text,
+                            self.layout.accessible_game_acoustic(),
+                        ),
+                        None,
+                    );
+                }
                 let hint = if p.inspecting && !p.error {
                     p.changes
                         .as_ref()

@@ -2805,6 +2805,19 @@ try {
         Save-PianinoFrame game-error $window.State() $size[0] $size[1]
         throw "T08 $Step. Metric $Metric expected $Expected, observed $value."
     }
+    function Select-PianinoLegacyPreparation {
+        if ($window.Rehearsal(360) -eq 1) {
+            $size=$window.Client()
+            $window.ClickSync($size[0]-700,99)
+            $deadline=$clock.ElapsedMilliseconds+10000
+            do {
+                if ($window.Rehearsal(101) -eq 1 -and $window.Rehearsal(360) -eq 0) { return }
+                [Threading.Thread]::Sleep(16)
+            } while ($clock.ElapsedMilliseconds -lt $deadline)
+            throw 'Historical T08 explicit compatibility selection failed.'
+        }
+        if ($window.Rehearsal(360) -ne 0) { throw 'Historical T08 has no reviewed compatibility mode.' }
+    }
     $gameInput=Join-Path $profileRoot 'etude.mid'
     $gameCopy=Join-Path $profileRoot 'etude.majestic.mid'
     $secondCopy=Join-Path $profileRoot 'etude.majestic.majestic.mid'
@@ -2838,6 +2851,7 @@ try {
         } else { Send-PianinoKey 0x78 }
         Wait-PianinoGame 'review visible' 100 1
         Wait-PianinoGame 'preview calculated' 101 1
+        Select-PianinoLegacyPreparation
         Wait-PianinoGame 'no pending application' 106 0
         Wait-PianinoGame 'tempo kept by default' 102 100
         if ($inputPath -eq $gameInput) {
@@ -2894,6 +2908,7 @@ try {
             Wait-PianinoState Stopped 'T08 stop'
             Send-PianinoKey 0x78
             Wait-PianinoGame 'reopen' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'no cumulative taps' 103 6
             Send-PianinoKey 0x52
             Wait-PianinoGame 'restore' 106 0
@@ -3023,6 +3038,7 @@ try {
         Wait-PianinoEdit 'T05 leave panel' 30 0
         Send-PianinoKey 0x78
         Wait-PianinoGame 'T05 loaded by F9' 101 1
+        Select-PianinoLegacyPreparation
         Wait-PianinoGame 'T05 playable' 104 1
         Wait-PianinoGame 'T05 no slowdown' 102 100
         if($inputPath -eq $legacyProject){
@@ -3381,6 +3397,7 @@ try {
         }else{
             Click-PianinoStudioNav 1
             Wait-PianinoGame "$part plan" 101 1
+            Select-PianinoLegacyPreparation
             if($part -eq 't08-owned'){
                 Wait-PianinoGame 'Marked repeats' 113 2
                 Wait-PianinoGame 'Recreated once' 103 2
@@ -3416,6 +3433,7 @@ try {
         if($phase -ne 'manual'){
             Click-PianinoStudioNav 1
             Wait-PianinoGame "$phase review" 101 1
+            Select-PianinoLegacyPreparation
             if($phase -eq 'prepared'){
                 Wait-PianinoGame 'Other pitch edit keeps two markers' 113 2
                 Save-PianinoFrame exchange-kept Ready 1280 720
@@ -3492,6 +3510,7 @@ try {
         $window.SimulateFocus($true)
         Click-PianinoStudioNav 1
         Wait-PianinoGame 'T10 loaded draft' 101 1
+        Select-PianinoLegacyPreparation
         if($part -eq 't10-chords'){
             Save-PianinoFrame manual-entry Ready 1280 720
             $window.Tap(9)
@@ -3611,6 +3630,7 @@ try {
         $window.SimulateFocus($true)
         Click-PianinoStudioNav 1
         Wait-PianinoGame 'T25 draft' 101 1
+        Select-PianinoLegacyPreparation
         if($part -eq 't08-majestic') {
             $window.ClickSync(1020,32)
             Wait-PianinoGame 'Changes by mouse' 119 1
@@ -3825,6 +3845,7 @@ public static class PianinoDropProbe {
     Write-Host 'M1_LOCAL_LOAD_PASS responsive held reader; Esc cancelled; following open completed'
     $window.Tap(0x78)
     Wait-PianinoGame 'Drop preparation ready' 101 1
+    Select-PianinoLegacyPreparation
     Test-PianinoDrop 'Busy preparation panel' 2 0 $gameSourceInventory.notes -1
     Wait-PianinoGame 'Drop kept preparation panel' 100 1
     Wait-PianinoGame 'Drop kept draft and source drums' 112 $gameSourceInventory.drums
@@ -4581,6 +4602,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         Send-PianinoKey 0x78
         Wait-PianinoGame 'Tail ready' 101 1
+        Select-PianinoLegacyPreparation
         if ($inputPath -eq $tailFile){
             Wait-PianinoGame 'Tail original two attacks' 111 2
             Wait-PianinoGame 'Tail default matches 3179' 128 0
@@ -4906,6 +4928,7 @@ Version: 3.2
             Wait-PianinoText 'Phrase studio after restart' 30 0
             $window.Tap(0x78)
             Wait-PianinoGame 'Phrase preparation' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'Phrase ordinary projection' 103 0
             Wait-PianinoGame 'Phrase original tempo' 102 100
             Save-PianinoFrame phrase-classic Ready 880 520
@@ -5107,6 +5130,7 @@ Version: 3.2
             Save-PianinoFrame new-playing-part Ready 880 520
             $window.Tap(0x78)
             Wait-PianinoGame 'New ready to prepare' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'New ordinary calculation' 103 0
             $window.ClickSync(248,99)
             Wait-PianinoGame 'New two tail repetitions' 103 2
