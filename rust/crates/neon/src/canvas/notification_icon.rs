@@ -5,13 +5,29 @@ use super::mix;
 // Coordinates are in the 34 x 38 logical hit target. Round joins/caps come
 // from the union of capsules; the badge never overlaps the outline.
 const BELL: &[[f32; 2]] = &[
-    [8.5, 25.2], [10.3, 23.2], [11.4, 20.2], [11.4, 15.5],
-    [11.8, 13.2], [12.8, 11.6], [14.5, 10.5], [17.0, 10.0],
-    [19.5, 10.5], [21.2, 11.6], [22.2, 13.2], [22.6, 15.5],
-    [22.6, 20.2], [23.7, 23.2], [25.5, 25.2], [8.5, 25.2],
+    [8.5, 25.2],
+    [10.3, 23.2],
+    [11.4, 20.2],
+    [11.4, 15.5],
+    [11.8, 13.2],
+    [12.8, 11.6],
+    [14.5, 10.5],
+    [17.0, 10.0],
+    [19.5, 10.5],
+    [21.2, 11.6],
+    [22.2, 13.2],
+    [22.6, 15.5],
+    [22.6, 20.2],
+    [23.7, 23.2],
+    [25.5, 25.2],
+    [8.5, 25.2],
 ];
 const CLAPPER: &[[f32; 2]] = &[
-    [14.4, 28.6], [15.2, 29.6], [17.0, 30.1], [18.8, 29.6], [19.6, 28.6],
+    [14.4, 28.6],
+    [15.2, 29.6],
+    [17.0, 30.1],
+    [18.8, 29.6],
+    [19.6, 28.6],
 ];
 
 fn distance_squared(p: [f32; 2], a: [f32; 2], b: [f32; 2]) -> f32 {
@@ -159,7 +175,7 @@ mod tests {
             for y in 0..size.1 {
                 for x in 0..size.0 {
                     let index = (y * size.0 + x) as usize;
-                    let inside = (3..3+w).contains(&x) && (2..2+h).contains(&y);
+                    let inside = (3..3 + w).contains(&x) && (2..2 + h).contains(&y);
                     if !inside || mask.pixels[((y - 2) * w + x - 3) as usize].bell == 0 {
                         assert_eq!(actual[index], original[index]);
                     }
