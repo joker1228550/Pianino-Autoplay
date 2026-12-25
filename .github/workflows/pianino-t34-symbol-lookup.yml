@@ -83,12 +83,19 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 't34-symbol-lookup'
           python -B rust/progress/t34_symbols/symbol_receipt.py prepare --proof-commit $env:GITHUB_SHA --work "$root" --output "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw 'Exact retained capture readback failed' }
-      - name: Look up matching public PDBs after all measurements have finished
+      - name: Verify installed SDK layouts with a metadata-only C probe
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 't34-symbol-lookup'
+          python -B rust/progress/t34_symbols/resolve.py sdk-abi "$root/proof/sdk-abi.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed SDK ABI verification failed' }
+      - name: Run bounded explicit MODLOAD identity experiment on the retained PCs
         shell: pwsh
         timeout-minutes: 7
         run: |
           $root = Join-Path $env:RUNNER_TEMP 't34-symbol-lookup'
-          python -B rust/progress/t34_symbols/resolve.py run "$root/proof/requests.json" "$root/proof/lookup.json"
+          python -B rust/progress/t34_symbols/resolve.py experiment "$root/proof/requests.json" "$root/proof/lookup.json" --sdk-abi "$root/proof/sdk-abi.json"
           if ($LASTEXITCODE -ne 0) { throw 'Bounded lookup receipt failed' }
       - name: Independently bind every result and unavailable status to retained capture
         shell: pwsh
@@ -96,8 +103,9 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 't34-symbol-lookup'
           python -B rust/progress/t34_symbols/symbol_receipt.py verify --proof-commit $env:GITHUB_SHA --work "$root" --output "$root/proof"
           if ($LASTEXITCODE -ne 0) { throw 'Symbol lookup readback failed' }
-      # Only five bounded JSON receipts are retained. Cache, SDK DLLs, PDBs and
-      # original binary payloads stay outside this allowlist. No Studio/helper run.
+      # Only six bounded JSON receipts are retained. Cache, SDK DLLs, PDBs and
+      # original binary payloads stay outside this allowlist. The metadata-only
+      # installed-SDK ABI probe is the sole compiled executable; no Studio/UIA helper.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -107,6 +115,7 @@ jobs:
             ${{ runner.temp }}/t34-symbol-lookup/proof/requests.json
             ${{ runner.temp }}/t34-symbol-lookup/proof/producer-api.json
             ${{ runner.temp }}/t34-symbol-lookup/proof/lookup.json
+            ${{ runner.temp }}/t34-symbol-lookup/proof/sdk-abi.json
             ${{ runner.temp }}/t34-symbol-lookup/proof/result.json
           retention-days: 14
           if-no-files-found: error

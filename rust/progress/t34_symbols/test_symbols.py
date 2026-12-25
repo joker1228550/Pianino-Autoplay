@@ -4,6 +4,7 @@ import ctypes as C
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -75,6 +76,93 @@ def set_wide(info, field, value):
     if len(raw) > C.sizeof(buffer):
         raise ValueError("Fixture string exceeds ABI field")
     C.memmove(C.addressof(buffer), raw, len(raw))
+
+
+def abi_fixture():
+    return dict(schema="pianino.t34-installed-sdk-abi.v1", target="x64",
+        source=r.record(r.ROOT / "rust/progress/t34_symbols/abi_native_sdk.c"),
+        compiler=dict(name="cl.exe", bytes=64, sha256="c" * 64),
+        header=dict(name="dbghelp.h", bytes=64, sha256="d" * 64),
+        probe=dict(name="abi_native_sdk.exe", bytes=64, sha256="e" * 64),
+        values=resolve.sdk_layouts(), process_exit=0, native_probe_executed=True,
+        dbghelp_api_called=False, target_app_executed=False)
+
+
+def baseline_fixture(file=None):
+    return dict(proof_commit="1" * 40, proof_tree="2" * 40, run_id=1, job_id=2, artifact_id=3,
+        artifact_bytes=1000, artifact_sha256="3" * 64, lookup_sha256="4" * 64, data_argument="NULL",
+        sdk=lookup()["engine"]["sdk"], modules=[dict(id=request()["id"], file=file or file_index())])
+
+
+class NativeFixture:
+    """A synthetic ABI backend; these controls never fetch or open a real PDB."""
+    def __init__(self, path, policy="honor"):
+        self.path, self.policy = path, policy
+        self.finds, self.loads, self.lookups, self.unloads = [], [], [], []
+        self.current = None
+
+    def SymFindFileInPathW(self, handle, search, name, key, age, unused, flags, found, callback, context):
+        self.finds.append((resolve.guid(key._obj), age))
+        found.value = str(self.path)
+        return 1
+
+    def SymSrvGetFileIndexInfoW(self, path, info, flags):
+        info._obj.guid = resolve.GUID.from_buffer_copy(uuid.UUID(request()["pdb"]["guid"]).bytes_le)
+        info._obj.age = request()["pdb"]["age"]
+        return 1
+
+    def SymLoadModuleExW(self, handle, file, path, name, base, size, data, flags):
+        value = data._obj
+        item = C.cast(value.data, C.POINTER(resolve.ModloadIdentity)).contents
+        self.current = dict(guid=resolve.guid(item.PdbGuid), age=item.PdbAge)
+        self.loads.append(dict(identity=self.current.copy(), base=base, size=size, flags=flags,
+                               ssize=value.ssize, ssig=value.ssig, data_size=value.size, data_flags=value.flags))
+        if self.policy == "zero-negative" and self.current != r.supplied_identity(request(), "correct"):
+            return 0
+        return base
+
+    def SymGetModuleInfoW64(self, handle, base, info):
+        value = info._obj
+        value.BaseOfImage, value.ImageSize, value.SymType = request()["base"], request()["size"], 3
+        value.PdbSig70 = resolve.GUID.from_buffer_copy(uuid.UUID(request()["pdb"]["guid"]).bytes_le)
+        value.PdbAge = request()["pdb"]["age"]
+        wrong = self.current != r.supplied_identity(request(), "correct")
+        value.PdbUnmatched = int(self.policy == "inconclusive" or wrong and self.policy == "honor")
+        set_wide(value, "ModuleName", "demo")
+        set_wide(value, "ImageName", str(self.path))
+        set_wide(value, "LoadedImageName", str(self.path))
+        set_wide(value, "LoadedPdbName", str(self.path))
+        return 1
+
+    def SymFromAddrW(self, handle, pc, delta, info):
+        self.lookups.append((self.current.copy(), pc))
+        value = info.contents
+        name = "FixtureFunction"
+        value.Address, value.ModBase, value.Size = request()["base"] + 0x20, request()["base"], 0x20
+        value.Tag, value.Flags, value.NameLen = 5, 0x800, len(name)
+        delta._obj.value = 0x10
+        C.memmove(C.addressof(value) + resolve.SymbolInfo.Name.offset, name.encode("utf-16-le"), len(name) * 2)
+        return 1
+
+    def SymUnloadModule64(self, handle, base):
+        self.unloads.append(base)
+        return 0 if self.policy == "cleanup-failure" else 1
+
+
+def experiment_fixture(folder, policy="honor"):
+    cache = Path(folder); path = cache / "demo.pdb"; path.write_bytes(resolve.MSF7 + bytes(32))
+    native = resolve.ExpectedNative.__new__(resolve.ExpectedNative)
+    native.handle, native.cache, native.search, native.dll = None, cache, "explicit-fixture", NativeFixture(path, policy)
+    file = dict(file_index(), **r.record(path))
+    baseline = baseline_fixture(file)
+    with patch.object(resolve.C, "set_last_error", create=True), patch.object(resolve.C, "get_last_error", return_value=0, create=True):
+        result, control = resolve.expected_module(native, request(), baseline["modules"][0])
+    value = lookup(); value["schema"] = "pianino.t34-symbol-lookup.v3"; value["modules"] = [result]
+    abi = abi_fixture()
+    value["experiment"] = dict(schema="pianino.t34-modload-identity-experiment.v1",
+        baseline_sha256=r.digest(r.canonical(baseline)), sdk_abi_sha256=r.digest(r.canonical(abi)),
+        module_search_scope="owned-local-cache", controls=[control], observed_sdk=baseline["sdk"])
+    return native, value, dict(null_data_baseline=baseline), abi
 
 
 class Contracts(unittest.TestCase):
@@ -485,6 +573,245 @@ class Contracts(unittest.TestCase):
             self.assertEqual(r.validate_lookup(wanted(), value)["matching_pdb_symbols"], 0)
 
 
+class ExpectedIdentity(unittest.TestCase):
+    def test_installed_sdk_contract_includes_exact_modload_structs_and_macro(self):
+        value = abi_fixture(); r.sdk_abi(value)
+        source = (r.ROOT / "rust/progress/t34_symbols/abi_native_sdk.c").read_text()
+        emitted = re.findall(r'\\"([A-Za-z0-9_.]+)\\":', source)
+        self.assertEqual(len(emitted), len(set(emitted)))
+        self.assertEqual(set(emitted), set(resolve.sdk_layouts()))
+        self.assertEqual((C.sizeof(resolve.ModloadData), C.sizeof(resolve.ModloadIdentity)), (24, 20))
+        self.assertEqual([getattr(resolve.ModloadData, n).offset for n in ("ssize", "ssig", "data", "size", "flags")],
+                         [0, 4, 8, 16, 20])
+        self.assertEqual(resolve.ModloadIdentity.PdbAge.offset, 16)
+        self.assertEqual(value["values"]["DBHHEADER_PDBGUID.constant"], 3)
+        for key, bad in (("DBHHEADER_PDBGUID.constant", 2), ("MODLOAD_DATA.data.offset", 4),
+                         ("IMAGEHLP_MODULEW64.PdbUnmatched.offset", 3228), ("WCHAR.sizeof", 4)):
+            changed = copy.deepcopy(value); changed["values"][key] = bad
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "ABI mismatch"):
+                r.sdk_abi(changed)
+
+    def test_sdk_probe_claim_and_source_drift_refused(self):
+        for mutate in (lambda v: v.update(native_probe_executed=1), lambda v: v.update(process_exit=True),
+                       lambda v: v.update(dbghelp_api_called=True), lambda v: v.update(target_app_executed=True),
+                       lambda v: v["source"].update(sha256="0" * 64),
+                       lambda v: v["values"].update({"MODLOAD_DATA.sizeof": 24.0})):
+            value = abi_fixture(); mutate(value)
+            with self.assertRaises(ValueError):
+                r.sdk_abi(value)
+
+    def test_native_controls_change_only_data_and_precede_positive_pc_lookup(self):
+        original = copy.deepcopy(request())
+        with tempfile.TemporaryDirectory() as folder:
+            native, value, pin, abi = experiment_fixture(folder)
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual(native.dll.finds, [(original["pdb"]["guid"], original["pdb"]["age"])])
+            self.assertEqual([v["identity"] for v in native.dll.loads],
+                             [r.supplied_identity(original, n) for n in ("wrong-guid", "wrong-age", "correct")])
+            self.assertTrue(all(v["base"] == original["base"] and v["size"] == original["size"] and
+                (v["flags"], v["ssize"], v["ssig"], v["data_size"], v["data_flags"]) == (0, 24, 3, 20, 0)
+                for v in native.dll.loads))
+            self.assertEqual(native.dll.unloads, [original["base"]] * 3)
+            self.assertEqual(native.dll.lookups, [(r.supplied_identity(original, "correct"), original["pcs"][0])])
+            self.assertEqual(summary["api_experiment_status"], "positive-module-admitted")
+            self.assertEqual((summary["native_negative_calls"], summary["native_negative_refusals"],
+                              summary["matching_pdb_symbols"]), (2, 2, 1))
+            self.assertFalse(summary["native_identity_enforcement_proven"])
+            self.assertFalse(summary["full_T34_accepted"])
+        self.assertEqual(request(), original)
+
+    def test_native_wrong_data_acceptance_blocks_all_positive_symbol_calls(self):
+        with tempfile.TemporaryDirectory() as folder:
+            native, value, pin, abi = experiment_fixture(folder, "ignore")
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual((len(native.dll.loads), len(native.dll.unloads)), (3, 3))
+            self.assertEqual(native.dll.lookups, [])
+            self.assertEqual(value["modules"][0]["reason"], "identity-control-accepted")
+            self.assertEqual((summary["native_negative_unexpected_acceptances"], summary["matching_pdb_symbols"]), (2, 0))
+            self.assertEqual(summary["api_experiment_status"], "blocked-negative-acceptance")
+
+    def test_native_correct_identity_still_unmatched_is_inconclusive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            native, value, pin, abi = experiment_fixture(folder, "inconclusive")
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual(native.dll.lookups, [])
+            self.assertEqual(summary["api_experiment_status"], "inconclusive")
+            self.assertEqual(summary["positive_data_admissions"], 0)
+            self.assertEqual(summary["unmatched_subtypes"], {"PdbUnmatched": 1})
+
+    def test_final_refusal_is_bound_to_actual_positive_trial_flags_and_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder, "inconclusive")
+            changed = copy.deepcopy(value)
+            control = changed["experiment"]["controls"][0]
+            old = changed["modules"][0]["observation"]
+            other = dict(old["loaded_module"], pdb_unmatched=False, dbg_unmatched=True)
+            changed["modules"][0]["observation"] = r.rejection_observation(request(), control["file"], other,
+                old["image_names"], dict(pdb_unmatched=0, dbg_unmatched=1))
+            with self.assertRaisesRegex(ValueError, "refusal observation"):
+                r.validate_experiment(wanted(), changed, pin, abi)
+            changed = copy.deepcopy(value); changed["modules"][0]["win32_error"] = 487
+            with self.assertRaisesRegex(ValueError, "refusal observation"):
+                r.validate_experiment(wanted(), changed, pin, abi)
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder, "ignore")
+            value["modules"][0]["win32_error"] = 487
+            with self.assertRaisesRegex(ValueError, "refusal observation"):
+                r.validate_experiment(wanted(), value, pin, abi)
+
+    def test_native_load_refusal_has_no_invented_module_info(self):
+        with tempfile.TemporaryDirectory() as folder:
+            native, value, pin, abi = experiment_fixture(folder, "zero-negative")
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual(native.dll.unloads, [request()["base"]])
+            self.assertEqual(summary["native_negative_calls"], 2)
+            for trial in value["experiment"]["controls"][0]["trials"][:2]:
+                self.assertEqual(trial["load_return"], 0)
+                self.assertIsNone(trial["observation"])
+                self.assertEqual(trial["unload"], "not-needed")
+
+    def test_negative_native_call_or_pc_claim_cannot_be_omitted_or_forged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder)
+            for mutate in (lambda t: t.update(native_load_called=False), lambda t: t.update(native_load_called=1),
+                           lambda t: t.update(symbol_lookup_performed=True), lambda t: t.update(unload="not-needed"),
+                           lambda t: t["data"].update(ssig=3.0), lambda t: t["supplied_identity"].update(age=3)):
+                changed = copy.deepcopy(value); mutate(changed["experiment"]["controls"][0]["trials"][0])
+                with self.assertRaises(ValueError):
+                    r.validate_experiment(wanted(), changed, pin, abi)
+            changed = copy.deepcopy(value); changed["experiment"]["controls"][0]["trials"].pop(0)
+            with self.assertRaises(ValueError):
+                r.validate_experiment(wanted(), changed, pin, abi)
+
+    def test_trial_raw_types_derived_comparisons_and_guard_drift_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder)
+            for mutate in (lambda t: t["observation"]["raw_bool_flags"].update(pdb_unmatched=True),
+                           lambda t: t["observation"]["loaded_module"].update(age=1.0),
+                           lambda t: t["observation"]["supplied_comparisons"].update(guid=0),
+                           lambda t: t["observation"]["captured_comparisons"].update(guid=1),
+                           lambda t: t["observation"]["image_names"].update(image="C:\\private\\demo.pdb"),
+                           lambda t: t.update(admission=dict(status="accepted"))):
+                changed = copy.deepcopy(value); mutate(changed["experiment"]["controls"][0]["trials"][0])
+                with self.assertRaises(ValueError):
+                    r.validate_experiment(wanted(), changed, pin, abi)
+
+    def test_baseline_guid_age_hash_or_sdk_drift_never_same_input(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder)
+            for mutate in (lambda p: p["modules"][0]["file"].update(age=2),
+                           lambda p: p["modules"][0]["file"].update(sha256="b" * 64),
+                           lambda p: p["sdk"]["dbghelp.dll"].update(sha256="0" * 64),
+                           lambda p: p["modules"].append(p["modules"][0])):
+                changed = copy.deepcopy(pin); mutate(changed["null_data_baseline"])
+                with self.assertRaises(ValueError):
+                    r.validate_experiment(wanted(), value, changed, abi)
+
+    def test_unavailable_engine_cannot_invent_native_control_completion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder, "inconclusive")
+            value["engine"] = r.unavailable("platform-unavailable")
+            value["modules"] = [r.unavailable("platform-unavailable", id=request()["id"])]
+            with self.assertRaisesRegex(ValueError, "invented native controls"):
+                r.validate_experiment(wanted(), value, pin, abi)
+            value["experiment"]["controls"] = copy.deepcopy(value["modules"])
+            value["experiment"]["observed_sdk"] = None
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual(summary["native_negative_calls"], 0)
+            self.assertEqual(summary["api_experiment_status"], "inconclusive")
+
+    def test_sdk_drift_must_retain_actual_different_hashes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            _, value, pin, abi = experiment_fixture(folder, "inconclusive")
+            value["engine"] = r.unavailable("baseline-sdk-drift")
+            value["modules"] = [r.unavailable("baseline-sdk-drift", id=request()["id"])]
+            value["experiment"]["controls"] = copy.deepcopy(value["modules"])
+            with self.assertRaisesRegex(ValueError, "lacks observed"):
+                r.validate_experiment(wanted(), value, pin, abi)
+            value["experiment"]["observed_sdk"] = copy.deepcopy(value["experiment"]["observed_sdk"])
+            value["experiment"]["observed_sdk"]["dbghelp.dll"]["sha256"] = "d" * 64
+            summary = r.validate_experiment(wanted(), value, pin, abi)
+            self.assertEqual(summary["matching_pdb_symbols"], 0)
+            self.assertEqual(summary["native_negative_calls"], 0)
+
+    def test_child_sdk_drift_prevents_all_find_and_load_calls(self):
+        reference = baseline_fixture()
+        observed = copy.deepcopy(reference["sdk"]); observed["dbghelp.dll"]["sha256"] = "b" * 64
+        class Backend:
+            sdk = observed
+            closed = False
+            def find(self, req): raise AssertionError("SDK drift reached a PDB fetch")
+            def load(self, *args): raise AssertionError("SDK drift reached native load")
+            def close(self): self.closed = True
+        native = Backend()
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); cache = root / "cache"; cache.mkdir(); output = root / "child.json"
+            with patch.object(resolve, "ExpectedNative", return_value=native):
+                resolve.expected_child(wanted(), reference, cache, output)
+            value = r.read(output)
+            self.assertEqual(value["engine"], r.unavailable("baseline-sdk-drift"))
+            self.assertEqual(value["modules"], value["controls"])
+            self.assertEqual(value["observed_sdk"], observed)
+            self.assertTrue(native.closed)
+
+    def test_native_module_search_is_owned_cache_only_and_failures_cleanup(self):
+        class Function:
+            def __init__(self, action): self.action = action
+            def __call__(self, *args): return self.action(*args)
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder).resolve()
+            for extra in ("", ";C:\\elsewhere"):
+                calls = []
+                def initialize(native, folder):
+                    native.cache, native.handle, native.started = folder, None, True
+                    native.search = "srv*explicit-fixture*" + r.SERVER
+                    def set_path(handle, value):
+                        calls.append(("set", value)); return 1
+                    def get_path(handle, buffer, length):
+                        buffer.value = str(folder) + extra; return 1
+                    def cleanup(handle):
+                        calls.append(("cleanup",)); return 1
+                    native.dll = SimpleNamespace(SymSetSearchPathW=Function(set_path),
+                        SymGetSearchPathW=Function(get_path), SymCleanup=Function(cleanup))
+                with patch.object(resolve.Native, "__init__", initialize), \
+                        patch.object(resolve.C, "get_last_error", return_value=0, create=True):
+                    if extra:
+                        with self.assertRaisesRegex(r.Unavailable, "session-unavailable"):
+                            resolve.ExpectedNative(cache)
+                        self.assertEqual(calls[-1], ("cleanup",))
+                    else:
+                        native = resolve.ExpectedNative(cache)
+                        self.assertEqual(calls, [("set", str(cache))])
+                        self.assertEqual(native.search, "srv*explicit-fixture*" + r.SERVER)
+                        native.close()
+
+    def test_baseline_file_drift_refused_before_native_trials_not_counted_as_control(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder); path = cache / "demo.pdb"; path.write_bytes(resolve.MSF7 + bytes(32))
+            native = resolve.ExpectedNative.__new__(resolve.ExpectedNative)
+            native.handle, native.cache, native.search, native.dll = None, cache, "fixture", NativeFixture(path)
+            with self.assertRaisesRegex(r.Unavailable, "baseline-pdb-drift"):
+                resolve.expected_module(native, request(), baseline_fixture()["modules"][0])
+            self.assertEqual(len(native.dll.finds), 1)
+            self.assertEqual(native.dll.loads, [])
+            self.assertEqual(native.dll.lookups, [])
+
+    def test_native_unload_failure_stops_experiment(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(r.Unavailable, "cleanup-unavailable"):
+                experiment_fixture(folder, "cleanup-failure")
+
+    def test_guid_age_control_mutations_are_valid_and_distinct_at_boundaries(self):
+        for guid in ("00000000-0000-0000-0000-000000000001", "FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF"):
+            for age in (1, 0xffffffff):
+                req = request(); req["pdb"].update(guid=guid, age=age)
+                g, a = r.supplied_identity(req, "wrong-guid"), r.supplied_identity(req, "wrong-age")
+                self.assertNotEqual(g["guid"], guid); self.assertEqual(g["age"], age)
+                self.assertNotEqual(a["age"], age); self.assertEqual(a["guid"], guid)
+                self.assertTrue(r.identity(dict(g, pdb_name="demo.pdb")))
+                self.assertTrue(r.identity(dict(a, pdb_name="demo.pdb")))
+
+
 class SourceBinding(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -505,7 +832,7 @@ class SourceBinding(unittest.TestCase):
         self.head = git("rev-parse", "HEAD")
 
     def test_exact_source_positive(self):
-        self.assertEqual(len(r.source_binding(self.root, self.pin, self.head)["files"]), 5)
+        self.assertEqual(len(r.source_binding(self.root, self.pin, self.head)["files"]), 6)
 
     def test_staged_and_unstaged_drift_refused(self):
         file = self.root / r.FILES[2]; file.write_text("drift\n")

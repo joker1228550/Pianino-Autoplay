@@ -1,5 +1,5 @@
 {
-  "schema": "pianino.t34-symbol-input.v1",
+  "schema": "pianino.t34-symbol-input.v2",
   "repository": "joker1228550/Pianino-Autoplay",
   "capture": {
     "commit": "1dfdf38481afa9e80ccbd457153a85a17224567d",
@@ -12,5 +12,118 @@
     "artifact_name": "t34-module-identity-51770089992-1",
     "artifact_bytes": 31356387,
     "artifact_sha256": "cbdeeb523c90e0bef7ee7dd4257cb322ad830cd8c8ba371304c5ebaa0f6088ef"
+  },
+  "null_data_baseline": {
+    "proof_commit": "06c6fabe0992ba0d60389d6dfa4eff0c1efccb81",
+    "proof_tree": "06fafeebc2c0dca4c41e7e1492942c10cd6669ce",
+    "run_id": 51773774092,
+    "job_id": 160057139923,
+    "artifact_id": 17843023742,
+    "artifact_bytes": 8958,
+    "artifact_sha256": "ceca7d8186b052b23bff5de67730e17169999e3ff6fd90a5d803e499ce15b482",
+    "lookup_sha256": "1a19b1537100e095e029422db4c8ac316c4eccf7841a11cc699c1dcea12bd308",
+    "data_argument": "NULL",
+    "sdk": {
+      "dbghelp.dll": {
+        "bytes": 2308520,
+        "sha256": "3ce12537291b46af6914ea6865f176d9528cd7707c752fca8be96ad2a7562220"
+      },
+      "symsrv.dll": {
+        "bytes": 424360,
+        "sha256": "356267d9f9f9ccae55b6996258b17a49b23108cc516dc31bfff2b60c4b1fc449"
+      }
+    },
+    "modules": [
+      {
+        "id": "0a199c87f635b8b47a10801f4a8050637cab70a2b9d7b23760adf09a56d372af",
+        "file": {
+          "bytes": 1421312,
+          "sha256": "dd4dafa1bda20d5fd247e4057e900e1ee6152375738991e81b513cff3cc37a65",
+          "guid": "BE23DDCD-2D33-0703-AB33-721385EED719",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "1f4c38a1846557e0e3a8a3fe5c6c8bafd93d3a5e1a44422f77ef5b05b656d90d",
+        "file": {
+          "bytes": 2322432,
+          "sha256": "b88abad235676b0cba487074e28b092eb73d8aafe47887744db1d705885b1f56",
+          "guid": "BB5E6C87-D91B-5314-21A7-90C7FFFC0A4D",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "233ddeb1ecf30244ce02afa16a70faf03d9b33a0cae62b66a5b7a69b7800b215",
+        "file": {
+          "bytes": 266240,
+          "sha256": "d264558a4e1d74ed0e98438f0ed9a4ff4159b478a414c755613ba69e8fea6f86",
+          "guid": "3BA5506B-971E-0EDE-D2CF-C996574A4950",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "28f17b550bb9330ac6dbc0129b589dfae51916c401741c976814a95c7a3d1e5d",
+        "file": {
+          "bytes": 1069056,
+          "sha256": "4e0fa3199feadeedf9f2920f6df1ec911205d92263f58863af429b3e6fec53fe",
+          "guid": "1ED5B5C0-3186-B111-4553-4E03E3CB6BB3",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "351dcd4260b95895117c065bbc232bc476478b23589de11a795e6b9b5010f778",
+        "file": {
+          "bytes": 1044480,
+          "sha256": "72441d5a9b1280a2725fe3d89336e384b12c4448e586250eaa73166f3e0b5570",
+          "guid": "F995EEDA-380A-A1DC-324E-97B783271E08",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "6999f121036842798be4dab2a4eba7c492f47a1fab88d9c57ab1296987c46577",
+        "file": {
+          "bytes": 77459456,
+          "sha256": "b04e37bdac883507850f002839640a75a2ab6becf7abe0757231ce4a543b995f",
+          "guid": "A64FDE6D-AEA6-F9C1-5C0E-B253A9C10ABF",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "83152a63222a9d5129b98ff8476502a0934c6cf50d41216123ac3b32b4acbe02",
+        "file": {
+          "bytes": 11071488,
+          "sha256": "3ca795a72842b7d003c35eb08ba4ec6ec25ecdf29243b2d301bc675d19ccb595",
+          "guid": "0792E1E7-A24B-B522-4931-3BF74137D2B1",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "929dafebb5151575e8536acec104c0d90281d63b931b0ee6d343f89a908bcbac",
+        "file": {
+          "bytes": 1265664,
+          "sha256": "730297087d5137fc40a20e5061dd7a122de4e4c7a5548407d3e4a4ce3ff1a47a",
+          "guid": "28771229-B3F6-2D42-B99B-7DE9E8B2557F",
+          "age": 1,
+          "format": "MSF7"
+        }
+      },
+      {
+        "id": "bc58cf0a2b911eda5e0bf43b74b5769aac129372b220bd29b42dc65d5f72eb26",
+        "file": {
+          "bytes": 11063296,
+          "sha256": "3988c593bfc3784ea255fe15ecf1b05ac1b97ed3909221602912743a08c8dc8a",
+          "guid": "2F57B38A-05DE-DC5E-FCF3-56FC72EA8BD7",
+          "age": 1,
+          "format": "MSF7"
+        }
+      }
+    ]
   }
 }
