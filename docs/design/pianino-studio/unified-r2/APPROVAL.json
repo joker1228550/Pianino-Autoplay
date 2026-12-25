@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.design.approval.v1",
+  "revision": "unified-r2",
+  "approved": true,
+  "approved_date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "approval_message": "утверждаем, теперь загрузи информацию об этом на гитхаб, чтобы я уже получил свое приложение. я и так уже 2 недели потратил, и мы даже не дошли до проверки функционала, все ще боремся с дизайном. Приступай",
+  "scope": "All R2 screens, menus, submenus, buttons, states and visual direction from the delivered concept package, including visible semi-automatic mode and separate learning section.",
+  "source_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+  "snapshot_manifest_sha256": "c369fa640257cc92ea8606294a7f78650aa5f8f55cee471e20665587f7f8bfcb",
+  "delivered_package_sha256": "0f1e00af6b8a37d633a80ffee52c4bda77db1c6c5f2c2df7ca9819637520eaa3",
+  "supersedes": [
+    "Rejected initial three R1 images",
+    "Prior design concepts wherever they conflict with unified R2"
+  ],
+  "unchanged_acceptance": "Design approval does not assert functional, physical-game, production or full-TZ acceptance."
+}

@@ -1,0 +1,505 @@
+{
+  "schema_version": 1,
+  "purpose_ru": "Инвентарь обязательных действий для концепта R1; исторический сценарий не означает приёмку нового интерфейса.",
+  "product_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+  "count": 41,
+  "sources": [
+    "rust/baseline/commands.json",
+    "rust/progress/M1-library/commands.md"
+  ],
+  "legacy_source_sha256": "d48384480228d79af0ca91dc3e745d8420bf11d7950b06d4d8d11ae1239712dd",
+  "actions": [
+    {
+      "id": 1,
+      "label_ru": "Открыть композицию",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "p[0]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Enter на MIDI, кнопка на старой партии, Enter на TXT. Нет автозапуска."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 2,
+      "label_ru": "Переименовать композицию",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "p[1]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Новое название найдено после перезапуска. Имя исходного файла сохранено."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 3,
+      "label_ru": "Найти исходный файл",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "p[2]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Команда «Найти файл…» отклонила другой MIDI и приняла точную копию по новому пути. После перезапуска открылись все шесть нот. Путь передал стенд. Ручной выбор файла не проверялся."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 4,
+      "label_ru": "Удалить выбранное",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "p[4]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После второго нажатия из трёх строк осталась одна. Источники на месте."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 5,
+      "label_ru": "Отменить удаление",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "p[5]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После перезапуска восстановлена группа и совпали все байты индекса."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 6,
+      "label_ru": "Очистить список",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "p[6]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Проверены очистка по фильтру, очистка всей библиотеки и всей подборки, отказ при потере фокуса и возврат исходного индекса."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 7,
+      "label_ru": "Восстановить черновик",
+      "legacy_menu_id": "neonPartMenu3180",
+      "group_ru": "Текущая композиция и сеанс",
+      "original_id": "restoreStudioDraftItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После перезапуска команда «Вернуть черновик» открыла защитную копию первой партии с прежним ID и шестью нотами, хотя в истории уже была вторая партия. Хеш копии совпал. Повреждённая версия и занятое имя отклонены."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 8,
+      "label_ru": "Играть автоматически",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistPlayMenuItem",
+      "historical_evidence": {
+        "status": "Часть",
+        "observation": "После запуска очередь сама переходит к следующему файлу. Воспроизведение локальное, без отправки клавиш."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 9,
+      "label_ru": "Предыдущая композиция",
+      "legacy_menu_id": "neonTransportCommands3180",
+      "group_ru": "Транспорт",
+      "original_id": "playlistPreviousMenuItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "«Предыдущая» пропустила отсутствующий этюд и вернула проигрыватель к «Архиву»."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 10,
+      "label_ru": "Следующая композиция",
+      "legacy_menu_id": "neonTransportCommands3180",
+      "group_ru": "Транспорт",
+      "original_id": "playlistNextMenuItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "«Далее» пропускает отсутствующий файл. При недоступности всех трёх повтор останавливается с ошибкой."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 11,
+      "label_ru": "Остановить",
+      "legacy_menu_id": "neonTransportCommands3180",
+      "group_ru": "Транспорт",
+      "original_id": "playlistStopMenuItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Кнопка и F4 сбросили позицию. Проверены переназначение на F3 и остановка во время чтения."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 12,
+      "label_ru": "Переместить выше",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "moveUp",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Вторая строка стала первой в библиотеке. Подборка сохранила свой порядок. Проверены сортировка и перезапуск."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 13,
+      "label_ru": "Переместить ниже",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "moveDown",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "В подборке вторая строка стала третьей, курсор остался на той же партии. Групповой сдвиг и сдвиг при фильтре отклонены."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 14,
+      "label_ru": "Играть следующей",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistQueueNextItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Вставка после текущей изменила порядок с 3, 2 на 3, 1, 2. Позиция сохранилась."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 15,
+      "label_ru": "Добавить в конец очереди",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistQueueLastItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Два добавления сохранили порядок. Повторное добавление второй записи не создало дубль."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 16,
+      "label_ru": "Убрать из очереди",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistQueueRemoveItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После удаления средней записи и перезапуска в очереди остались две композиции, в библиотеке три."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 17,
+      "label_ru": "Открыть очередь и длительность",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistQueueViewItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "При смене темпа одной записи с 95 до 100 % время очереди сократилось с 21070 до 20670 мс. После перезапуска результат совпал."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 18,
+      "label_ru": "Восстановить открытую песню и позицию",
+      "legacy_menu_id": "neonPartMenu3180",
+      "group_ru": "Текущая композиция и сеанс",
+      "original_id": "playlistRestoreSessionItem",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После перезапуска команда «Продолжить» открыла выбранную партию №2 без автозапуска. Позиция совпала до кадра (13724 при 44,1 кГц). Студия отклонила подмену партии. Закрытие окна не затёрло более свежую запись сеанса. Кнопка «Обновить» показала новую запись. F2 возобновила воспроизведение. F4 сбросила позицию и до запуска, и во время воспроизведения."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 19,
+      "label_ru": "Найти одинаковые клавиатурные партии",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "duplicates",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Четыре разных файла дали две пары. При одном недоступном файле остались три прочитанных, одна пара и одно предупреждение."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 20,
+      "label_ru": "Изменить избранное",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistFavourite39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Отметка сохранилась после повторного открытия, фильтр оставил одну строку."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 21,
+      "label_ru": "Изменить теги",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistTags39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Теги добавлены, удалены и заменены у группы. Проверены очистка, поиск без учёта регистра и отказ при превышении лимитов."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 22,
+      "label_ru": "Изменить отметку проверки",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistVerified39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Проверена смена отметки для одной песни и группы. После перезапуска фильтр «На проверку» оставил одну песню."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 23,
+      "label_ru": "Открыть метаданные",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistMetadata39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Открыты «Сведения» для двух несоседних строк. Esc отменил ввод, повторное нажатие вернуло список."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 24,
+      "label_ru": "Перенести в подборку",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistTransfer39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Две песни перенесены из «Репетиции» в «Сцену». После перезапуска отмена вернула их в исходную подборку."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 25,
+      "label_ru": "Переименовать несколько композиций",
+      "legacy_menu_id": "playlistActionsMenu",
+      "group_ru": "Действия с композициями",
+      "original_id": "playlistBatchRename39",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Первая и третья строки получили названия «Сюита 01» и «Сюита 02». Оба найдены после перезапуска."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 26,
+      "label_ru": "Выбрать все показанные",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "selectAll",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Группа сохраняется при сортировке. Скрытые записи исключены."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 27,
+      "label_ru": "Сбросить поиск и фильтр",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "reset",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Проверен сброс поиска с фильтрами «Избранное» и «На проверку», а также с открытой подборкой. В обоих случаях вернулись три строки."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 28,
+      "label_ru": "Создать пустую подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[0]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После отмены ввода сохранилось выделение двух песен. Новая пустая подборка создана без них."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 29,
+      "label_ru": "Сохранить показанные песни как подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[1]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Поиск оставил «Закат». Открытая после сохранения подборка содержала одну песню."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 30,
+      "label_ru": "Переименовать подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[2]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "«Черновик» переименован в «Репетицию». При создании новой подборки то же имя в другом регистре отклонено."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 31,
+      "label_ru": "Удалить подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[3]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "«Концерт» удалён после подтверждения. Две другие подборки и все три песни остались."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 32,
+      "label_ru": "Добавить выбранные в подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[5]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Из трёх показанных песен в «Репетицию» добавлены две отмеченные."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 33,
+      "label_ru": "Добавить показанные песни в подборку",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[6]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "В «Концерт» добавлены обе показанные избранные песни при одной отмеченной строке."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 34,
+      "label_ru": "Убрать выбранные из этой подборки",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[7]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Из «Репетиции» исключены две песни. После перезапуска отдельно отменены удаление из библиотеки и исключение. Байты индекса совпали."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 35,
+      "label_ru": "Экспортировать показанные композиции",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[9]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "В ZIP вошли обе видимые песни и одна подборка при одной отмеченной строке. Отмена не создала файл. Повторная запись по занятому пути отклонена."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 36,
+      "label_ru": "Резервная копия всей библиотеки",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[10]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "При включённом фильтре полная копия сохранила все три песни и обе подборки, включая пустую. При восстановлении вернулись теги, избранное и отметка проверки."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 37,
+      "label_ru": "Импортировать библиотеку из ZIP",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[11]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Импорт добавил три песни и две подборки. Повтор сохранил местное название без дублей. Изменённый после проверки и повреждённый ZIP отклонены до записи."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 38,
+      "label_ru": "Последний отчёт импорта",
+      "legacy_menu_id": "playlistCollectionsMenu",
+      "group_ru": "Библиотека и подборки",
+      "original_id": "c[12]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "После отказа из-за подмены ZIP прежний отчёт о трёх песнях снова открылся. При заблокированном индексе команда «Повторить» восстановила сведения о партии «02 Закат». При подмене сведений файл остался без изменений. После освобождения имени обе подборки добавились без дублей песен. Итоговый отчёт без ошибок открылся и после удаления ZIP. Первый TXT остался без изменений."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 39,
+      "label_ru": "Добавить файлы в список",
+      "legacy_menu_id": "playlistAddMenu",
+      "group_ru": "Добавить",
+      "original_id": "playlistAddMenu.Items[0]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Через «Файлы…» выбраны две партии из трёх. После отмены фокус вернулся к кнопке. При ошибке отклонена вся группа."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 40,
+      "label_ru": "Добавить папку в список",
+      "legacy_menu_id": "playlistAddMenu",
+      "group_ru": "Добавить",
+      "original_id": "playlistAddMenu.Items[1]",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "Через «Папка…» добавлена третья партия без дублей. При передаче папки и отдельного MIDI приняты четыре уникальные записи. После [отмены проверки](folders/README.md) и перезапуска сохранились все четыре записи и ручное название."
+      },
+      "concept_acceptance": "not_run"
+    },
+    {
+      "id": 41,
+      "label_ru": "Сохранить в мою музыку",
+      "legacy_menu_id": "neonPartMenu3180",
+      "group_ru": "Текущая композиция и сеанс",
+      "original_id": "SaveToPlaylistButton_Click",
+      "historical_evidence": {
+        "status": "Сценарий",
+        "observation": "В пустой подборке сохранён проект с двумя нотами и четырьмя событиями MIDI. Повтор не изменил файлы. Второй проект открылся без исходного MIDI с прежним ID и отметкой «Избранное»."
+      },
+      "concept_acceptance": "not_run"
+    }
+  ]
+}
