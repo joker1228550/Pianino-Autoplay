@@ -569,6 +569,19 @@ impl Builder<'_> {
                     );
                 }
             }
+            if let Some(lines) = p.preflight_lines() {
+                for (index, line) in lines.into_iter().enumerate() {
+                    self.add(
+                        Node::new(
+                            format!("p09.preflight.{}", line.id),
+                            line.text,
+                            Role::Text,
+                            self.layout.accessible_live_preflight(index),
+                        ),
+                        None,
+                    );
+                }
+            }
             let status = if p.page == p09::Page::Live && !p.live_active() {
                 format!(
                     "С вокалом: {} Только MIDI: {} {}",

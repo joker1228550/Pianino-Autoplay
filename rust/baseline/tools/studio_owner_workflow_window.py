@@ -523,6 +523,16 @@ class Proof(NativeProof):
             self.invoke("p09.live", "visible launch")
             live = self.until("launch", lambda rows: self.sound(129) == 2 and all(k in rows for k in
                        ("p09.target", "p09.arm", "p09.arm-midi", "p09.back")))
+            for ident, start in (("vocal", "С вокалом"), ("midi", "Только MIDI")):
+                node = live["p09.preflight." + ident]
+                require(node["name"].startswith(start + " · старт ")
+                        and "выберите игровое окно" in node["name"].lower()
+                        and not node["offscreen"], "wrong independent preflight: " + ident)
+            checklist = live["p09.preflight.settings"]
+            require(all(part in checklist["name"] for part in
+                        ("MP3: включён", "Профиль: сохранён", "Выход: не выбран", "Микр.:"))
+                    and not checklist["offscreen"], "untruthful saved-settings preflight")
+            self.evidence["separate_preflight_verified"] = True
             for ident, value in (("mic", "Отпущен"), ("midi", "Ожидание"),
                                  ("vocal", "Ожидание"), ("audio", "Не выбран"),
                                  ("sync", "Не начато")):

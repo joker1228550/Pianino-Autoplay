@@ -142,6 +142,12 @@ impl Layout {
         self.accessible_rect(x, y, w, h)
     }
 
+    pub(crate) fn accessible_live_preflight(&self, index: usize) -> crate::accessibility::Bounds {
+        let slot = [Slot::LiveKeys, Slot::LiveHint, Slot::LiveTiming][index];
+        let Region(x, y, w, h) = self.p09_slot(slot).2;
+        self.accessible_rect(x, y, w, h)
+    }
+
     fn p09_wave_plot(&self) -> Region {
         let col = (self.w - 84) / 2;
         Region(180 + col, 330, col - 216, 22)
@@ -816,7 +822,17 @@ impl Canvas<'_> {
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
         self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
-        self.p09_label(Slot::TargetHint, p.readiness_hint(), 600, MUTED, 0);
+        let preflight = p.preflight_lines();
+        let target_hint = if preflight.is_some() {
+            if p.has_target() {
+                "Окно выбрано. Оно будет повторно проверено при подготовке."
+            } else {
+                "Выберите игровое окно для обоих способов исполнения."
+            }
+        } else {
+            p.readiness_hint()
+        };
+        self.p09_label(Slot::TargetHint, target_hint, 600, MUTED, 0);
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -951,8 +967,24 @@ impl Canvas<'_> {
                 p.midi_commands.label(2)
             )
         };
-        self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        if !p.live_active() {
+        if let Some(lines) = &preflight {
+            for (slot, line) in [Slot::LiveKeys, Slot::LiveHint, Slot::LiveTiming]
+                .into_iter()
+                .zip(lines)
+            {
+                let color = match line.tone {
+                    Tone::Error => PINK,
+                    Tone::Active => CYAN,
+                    Tone::Neutral => MUTED,
+                };
+                self.p09_label(slot, &line.text, 600, color, 0);
+            }
+        } else {
+            self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
+        }
+        if preflight.is_some() {
+            // The shared preflight projection already occupies these slots.
+        } else if !p.live_active() {
             self.p09_label(Slot::LiveHint, p.midi_readiness_hint(), 600, MUTED, 0);
         } else if s.is_some_and(|s| s.seeking) {
             self.p09_label(Slot::LiveHint, "Готовим новую позицию MIDI и вокала. Стоп доступен; продолжение — после перемотки.", 600, CYAN, 0);
@@ -1001,7 +1033,9 @@ impl Canvas<'_> {
                 0,
             );
         }
-        if let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some()) {
+        if preflight.is_none()
+            && let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some())
+        {
             let ms = |at| t.since_voice(at).map_or("—".into(), |v| v.to_string());
             let entry = t.interaction_down_ms.or(t.manual_ready_ms);
             self.p09_label(

@@ -1,9 +1,11 @@
 //! Shared, read-only state semantics for the Neon view and UI Automation.
 //! Device enumeration is evidence of presence, not successful audio output.
 use pianino_neon::acapella::{
+    binding::Binding,
+    configuration::Access,
     launch::Stage,
     live::{Phase, Snapshot},
-    profile::Mode,
+    profile::{Mode, Profile, command_label, key_label},
 };
 use pianino_output::State;
 
@@ -19,6 +21,95 @@ pub(crate) struct Cell {
     pub label: &'static str,
     pub value: &'static str,
     pub tone: Tone,
+}
+
+pub(crate) struct PreflightLine {
+    pub id: &'static str,
+    pub text: String,
+    pub tone: Tone,
+}
+
+// A compact, strictly read-only projection of the current draft. "Saved"
+// and "found" describe metadata only; actual audio and target checks remain
+// in the armed worker, and no label can claim physical microphone readiness.
+pub(super) struct Preflight<'a> {
+    pub access: Access,
+    pub binding: Option<&'a Binding>,
+    pub track_changed: bool,
+    pub profile_changed: bool,
+    pub profile: &'a Profile,
+    pub outputs: Option<&'a [(String, String)]>,
+    pub vocal_gate: Result<(), &'static str>,
+    pub midi_gate: Result<(), &'static str>,
+    pub midi_start: String,
+}
+
+impl Preflight<'_> {
+    pub(super) fn lines(self) -> [PreflightLine; 3] {
+        use Tone::*;
+        let line = |id, title, start: String, gate: Result<(), &'static str>| {
+            let (message, tone) = match gate {
+                Ok(()) => ("можно подготовить; проверка при запуске", Neutral),
+                Err(reason) => (reason, Error),
+            };
+            PreflightLine {
+                id,
+                text: format!("{title} · старт {start}: {message}"),
+                tone,
+            }
+        };
+        let track = if !self.access.binding_available() {
+            "недоступна"
+        } else if self.track_changed {
+            "не сохранён"
+        } else if let Some(binding) = self.binding {
+            if binding.needs_relink() {
+                "нужно найти"
+            } else if binding.settings.enabled {
+                "включён"
+            } else {
+                "выключен"
+            }
+        } else {
+            "не выбран"
+        };
+        let profile = if !self.access.profile_available() {
+            "недоступен"
+        } else if self.profile_changed {
+            "не сохранён"
+        } else {
+            "сохранён"
+        };
+        let output = match self.profile.vocal.as_deref() {
+            None => "не выбран",
+            Some(id) => {
+                if check_inventory(id, self.profile.monitor.as_deref(), self.outputs).is_err() {
+                    "недоступен"
+                } else if self.outputs.is_some() {
+                    "найден"
+                } else {
+                    "не проверен"
+                }
+            }
+        };
+        let start = self
+            .profile
+            .commands
+            .start
+            .map_or_else(|| "кнопкой".into(), |key| command_label(Some(key)));
+        [
+            line("vocal", "С вокалом", start, self.vocal_gate),
+            line("midi", "Только MIDI", self.midi_start, self.midi_gate),
+            PreflightLine {
+                id: "settings",
+                text: format!(
+                    "MP3: {track} · Профиль: {profile} · Выход: {output} · Микр.: {}",
+                    key_label(self.profile.config.voice.physical())
+                ),
+                tone: Neutral,
+            },
+        ]
+    }
 }
 
 pub(super) fn check_inventory(
@@ -158,6 +249,72 @@ pub(super) fn cells(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preflight_separates_midi_from_missing_vocal_settings_and_never_claims_audio() {
+        let mut profile = Profile::default();
+        fn prepare(
+            profile: &Profile,
+            outputs: Option<&[(String, String)]>,
+            access: Access,
+            dirty: bool,
+            vocal_gate: Result<(), &'static str>,
+            midi_gate: Result<(), &'static str>,
+        ) -> [PreflightLine; 3] {
+            Preflight {
+                access,
+                binding: None,
+                track_changed: false,
+                profile_changed: dirty,
+                profile,
+                outputs,
+                vocal_gate,
+                midi_gate,
+                midi_start: "F3".into(),
+            }
+            .lines()
+        }
+        let lines = prepare(
+            &profile,
+            None,
+            Access::default(),
+            true,
+            Err("Сначала сохраните привязку и профиль."),
+            Ok(()),
+        );
+        assert_eq!(lines[0].tone, Tone::Error);
+        assert_eq!(lines[1].tone, Tone::Neutral);
+        assert!(lines[1].text.starts_with("Только MIDI · старт F3:"));
+        assert!(
+            lines[2]
+                .text
+                .contains("MP3: не выбран · Профиль: не сохранён")
+        );
+        profile.set_vocal(Some("cable".into())).unwrap();
+        let rows = vec![("cable".into(), "Cable".into())];
+        let lines = prepare(
+            &profile,
+            Some(&rows),
+            Access::default(),
+            false,
+            Ok(()),
+            Ok(()),
+        );
+        assert!(lines[2].text.contains("Выход: найден"));
+        assert!(lines[0].text.contains("проверка при запуске"));
+        let lines = prepare(&profile, None, Access::default(), false, Ok(()), Ok(()));
+        assert!(lines[2].text.contains("Выход: не проверен"));
+        let lines = prepare(
+            &profile,
+            Some(&[]),
+            Access::default(),
+            false,
+            Err("Выход недоступен"),
+            Ok(()),
+        );
+        assert!(lines[2].text.contains("Выход: недоступен"));
+        assert_eq!(lines[1].tone, Tone::Neutral);
+    }
 
     #[test]
     fn inventory_presence_is_not_a_live_audio_claim() {
