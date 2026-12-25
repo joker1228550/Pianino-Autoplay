@@ -15,6 +15,7 @@ import time
 
 from binding import EXE_SHA, require
 from module_identity import integer, parse_mapped, NativeModules, MAX_HEADER_OFFSET, MAX_OPTIONAL_BYTES
+import system_imagebase
 
 MAX_FILES = 32
 MAX_FILE_BYTES = 64 << 20
@@ -225,6 +226,10 @@ def validate_correspondence(record, module):
     disk, observation = record["disk_metadata"], record["imagebase_observation"]
     if record["correspondence"] == "exact-sampled-rva-bytes":
         require(observation is None and same(disk, expected), "exact disk metadata correspondence")
+        return
+    if record["correspondence"] == system_imagebase.VARIANT:
+        require(record["image_role"] == "system-dll", "system ImageBase variant requires the system DLL role")
+        system_imagebase.validate(observation, disk, module)
         return
     require(record["correspondence"] == "sampled-rva-except-observed-exe-imagebase"
             and record["image_role"] == "pinned-target-exe", "ImageBase comparison is restricted to the pinned target")
@@ -485,6 +490,16 @@ def hold_image(api, module, verify, budget, *, observe=None, metadata_budget=Non
                 attempt.update(error=error_record(refusal), stage="observation", comparison={})
                 require(metadata_budget is not None, "observation budget unavailable")
                 observe_difference(pe, module, api, verify, budget, metadata_budget, attempt["comparison"], first)
+                candidate = {"schema": system_imagebase.SCHEMA, "field": system_imagebase.FIELD,
+                             "comparison": attempt["comparison"]}
+                try:
+                    system_imagebase.validate(candidate, first, module)
+                except ValueError:
+                    # A complete observation can still fail this deliberately
+                    # narrower admission rule. Preserve the original refusal.
+                    pass
+                else:
+                    correspondence, observation = system_imagebase.VARIANT, candidate
             else:
                 direct = []
                 for _ in range(2):
@@ -512,7 +527,7 @@ def hold_image(api, module, verify, budget, *, observe=None, metadata_budget=Non
         verify()
         require(same(before, after) and api.mapped(module["base"]) == mapped_path,
                 "file or mapped path changed during capture")
-        if refusal is not None:
+        if refusal is not None and correspondence != system_imagebase.VARIANT:
             attempt.update(status="refused", stage="correspondence")
             observe("attempt", attempt)
             emitted = True
@@ -530,6 +545,11 @@ def hold_image(api, module, verify, budget, *, observe=None, metadata_budget=Non
                   "image_file_copied": False}
         validate_correspondence(record, module)
         if observe is not None:
+            if correspondence == system_imagebase.VARIANT:
+                # Only after both full-file hashes, snapshots and the final
+                # owned paused guard pass. No refusal was actually emitted.
+                refusal = None
+                attempt.update(error=None, comparison=None)
             attempt.update(status="held", held_record=record)
             observe("attempt", attempt)
             emitted = True

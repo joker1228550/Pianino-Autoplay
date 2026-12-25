@@ -32,6 +32,8 @@ OWN_FILES = (
     "rust/progress/t34_owned_image/test_image_resolver.py",
     "rust/progress/t34_owned_image/observation_receipt.py",
     "rust/progress/t34_owned_image/test_observation_receipt.py",
+    "rust/progress/t34_owned_image/system_imagebase.py",
+    "rust/progress/t34_owned_image/test_system_imagebase.py",
 )
 
 

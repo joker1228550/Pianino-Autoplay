@@ -177,6 +177,9 @@ def producer_fixture(mode="refused"):
     memory = bytearray(SIZE)
     memory[:0x400], memory[0x1000:0x2000] = raw[:0x400], raw[0x400:0x1400]
     struct.pack_into("<Q", memory, 0x98 + 24, BASE)
+    # The refusal contract now exercises an additional raw optional-header
+    # difference, which the separately named system ImageBase variant forbids.
+    memory[0x98 + 40] ^= 1
     if mode == "layout":
         size = struct.unpack_from("<I", memory, 0x1000 + 16)[0]
         memory[0x1200:0x1200 + size] = memory[0x1100:0x1100 + size]
@@ -463,7 +466,7 @@ class ProducerReaderContract(unittest.TestCase):
         result = receipt.validate_journal(rows, plan, context)
         self.assertEqual(result["refused"], 1)
         self.assertEqual(len(api.memory_reads), 2)
-        self.assertIs(attempt["comparison"]["imagebase"]["comparison_matches_mapped"], True)
+        self.assertIs(attempt["comparison"]["imagebase"]["comparison_matches_mapped"], False)
         self.assertIs(result["all_image_leases_observed"], False)
 
     def test_real_observer_partial_disk_read_abort_retains_empty_or_partial_prefix(self):

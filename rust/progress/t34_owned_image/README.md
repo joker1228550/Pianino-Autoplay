@@ -80,7 +80,9 @@ same file identity, bytes and paused mapped metadata as its terminal capture.
 Ownership, time, byte-budget, read, file-stability and output failures stop all
 later image reads. The remaining full-plan entries stay explicitly unattempted.
 Any refusal blocks the manifest and resolver, even if later images can be held.
-The DLL admission rule and the original resource screen remain unchanged.
+The original resource screen remains unchanged. DLL admission has the separately
+named, narrowly bounded variant below; a remaining refusal still blocks every
+symbol lookup.
 
 For a refused correspondence, the original bounded PE parser reads disk metadata
 and performs two fresh mapped-metadata passes. The journal retains the ordered
@@ -94,9 +96,33 @@ claim.
 
 When within those bounds, two further direct eight-byte ImageBase observations
 and a comparison against cached disk samples may help identify a differing
-field. A matching comparison for a DLL is still only a diagnostic observation:
-it never permits normalization, changes the disk file, or grants symbol
-admission. The existing EXE-only admission variant is unchanged.
+field. In the observation-only predecessor `8ea7b29`, even a matching comparison
+remained refused. Its actual run `51787881161` retained nine system DLL refusals:
+each had exactly four differing bytes inside ImageBase and two direct values
+equal to its actual loaded base. That failed capture is not rewritten or reused
+as a new file identity.
+
+This successor adds `sampled-rva-except-observed-system-imagebase` with its own
+typed schema and complete-only validator. A new run must repeat every file,
+path, full hash and paused-process check. All five fresh RSDS metadata fragments
+must have the same layout and two equal mapped passes. Only the optional-header
+fragment may differ; its exhaustive spans must be exactly the differing bytes
+derived from the complete eight-byte preferred and loaded ImageBase values.
+Both direct field reads must equal the current enumerated base. Changing only
+that validated field in the cached disk comparison must reproduce every mapped
+semantic field and the sampled digest. Another changed byte, incomplete reads,
+truncation, other fields, foreign paths or inconsistent observations retain the
+refusal. The new variant cannot claim an exact raw-byte match or use the EXE role.
+
+The comparison remains inside the held record, with its original raw hashes and
+all spans. Global metadata read budgets count both held comparisons and refused
+attempts. Only after the final full-file hash, file snapshot and owned paused
+guard pass is a held attempt emitted without a refusal. The actual disk file
+and held handle are never patched, copied or mapped into the resolver. This
+admits a new diagnostic input to the unchanged resolver; all PDB and symbol
+guards still apply. The EXE-only variant and its retained-byte replay are
+unchanged. No full DLL fragment byte replay, full mapped image match, native
+wrong-identity enforcement, allocator ownership or loader-cause claim follows.
 
 Readback first writes `owned-image-observation-readback.json` after validating
 the raw journal, source, full current plan, resource anchors, four or five actual
@@ -111,7 +137,7 @@ reader does not leave an empty substitute receipt.
 
 The new closed import set lives solely in `rust/progress/t34_owned_image` and
 its separate workflow. The original import allowlists and readers remain exact.
-Both runtime and detached readback bind Git HEAD, the explicit 42-file closure,
+Both runtime and detached readback bind Git HEAD, the explicit 44-file closure,
 the unchanged legacy sources, raw CDB frames, File ID records, the observed
 lifecycle anchors and actual module/PC outcomes. Boolean-for-integer substitutions are
 refused by typed comparison.

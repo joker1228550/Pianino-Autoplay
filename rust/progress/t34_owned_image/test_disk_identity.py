@@ -706,6 +706,11 @@ def run_observation_pool_fixture(mode="normal"):
             self.memory = bytearray(SIZE)
             self.memory[:0x400], self.memory[0x1000:0x2000] = first_raw[:0x400], first_raw[0x400:0x1400]
             struct.pack_into("<Q", self.memory, 0xb0, BASE)
+            if mode not in ("all-held", "system-imagebase"):
+                # A second raw optional-header byte must still refuse admission
+                # even when all parsed semantic fields and ImageBase agree.
+                self.memory[0x98 + 40] ^= 1
+                first.update(d.parse_mapped(lambda r, n: bytes(self.memory[r:r + n]), SIZE))
             self.snapshots = [Files(raw).snapshot(77) for raw in raw_files]
             self.snapshots[1].update(file_id="02" * 16, final_path_nt=NT_PATH.replace("system.dll", "second.dll"))
         def open(self, path):
@@ -798,7 +803,7 @@ class ObservationPoolControls(unittest.TestCase):
         self.assertIsNone(value["close_failure"])
         attempts = [row for row in value["rows"] if row["event"] == "attempt"]
         self.assertEqual([row["status"] for row in attempts], ["refused", "held"])
-        self.assertIs(attempts[0]["comparison"]["imagebase"]["comparison_matches_mapped"], True)
+        self.assertIs(attempts[0]["comparison"]["imagebase"]["comparison_matches_mapped"], False)
         self.assertIsNone(attempts[0]["held_record"])
         self.assertIn(("attempt", 0, ()), value["order"])
         self.assertIn(("release", 0, (77,)), value["order"])

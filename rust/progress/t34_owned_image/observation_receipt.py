@@ -23,6 +23,7 @@ from disk_identity import (METADATA_KEYS, request_id, same, snapshot_valid,
                            target_image, local_path)
 from module_identity import integer, PDB_NAME, MAX_HEADER_OFFSET
 from symbol_receipt import canonical, requests as validate_requests
+from system_imagebase import VARIANT as SYSTEM_IMAGEBASE_VARIANT
 
 SCHEMA = "pianino.t34-owned-image.observations.v1"
 LIMITS = {"images": 32, "file_bytes": 67108864, "total_file_bytes": 268435456,
@@ -412,9 +413,12 @@ def validate_journal(rows, expected_plan, context):
                     "attempt order or terminal boundary differs")
             validate_attempt(row, modules[index], wanted[index], header["owned_target_image"])
             attempts.append(row)
-            if row["comparison"] is not None:
-                observed_metadata_calls += row["comparison"]["metadata_read_calls"]
-                observed_metadata_bytes += row["comparison"]["metadata_read_bytes"]
+            comparison = row["comparison"]
+            if row["status"] == "held" and row["held_record"]["correspondence"] == SYSTEM_IMAGEBASE_VARIANT:
+                comparison = row["held_record"]["imagebase_observation"]["comparison"]
+            if comparison is not None:
+                observed_metadata_calls += comparison["metadata_read_calls"]
+                observed_metadata_bytes += comparison["metadata_read_bytes"]
                 require(observed_metadata_calls <= LIMITS["metadata_read_calls"]
                         and observed_metadata_bytes <= LIMITS["metadata_read_bytes"],
                         "global metadata observation budget exceeded")
