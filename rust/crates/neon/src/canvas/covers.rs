@@ -18,9 +18,9 @@ impl Layout {
     pub fn cover_region(&self, row: usize) -> Rect {
         let top = 150 + 40 * row as i32;
         Rect {
-            l: self.px(78),
+            l: self.xpx(78),
             t: self.px(top),
-            r: self.px(117),
+            r: self.xpx(117),
             b: self.px(top + 37),
         }
     }
@@ -78,7 +78,7 @@ impl Canvas<'_> {
                 [cx + r, cy - 2 * r + 1],
                 [cx + 2 * r, cy - r],
             ]
-            .map(|point| point.map(|v| v as f32 * scale));
+            .map(|[x, y]| [(x + self.layout.offset) as f32 * scale, y as f32 * scale]);
             stroke(
                 self.bitmap.pixels_mut(),
                 (self.layout.width, self.layout.height),

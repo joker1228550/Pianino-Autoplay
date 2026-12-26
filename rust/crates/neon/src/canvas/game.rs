@@ -77,6 +77,9 @@ impl Layout {
         self.studio_nav_button(4)
     }
     pub fn compose_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         app.practice.is_none() && self.compose_button(app).hit(x, y)
     }
@@ -85,6 +88,9 @@ impl Layout {
         self.accessible_rect(x, y, w, h)
     }
     pub(crate) fn performance_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         crate::win::game::entry_available(app) && self.studio_nav_button(0).hit(x, y)
     }
@@ -101,6 +107,9 @@ impl Layout {
         }
     }
     pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         crate::win::game::assist_available(app) && self.assist_button(app).hit(x, y)
     }
@@ -230,9 +239,12 @@ impl Layout {
     }
 
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         app.practice.is_none()
             && self.game_entry(app).hit(
-                (x as f32 / self.scale) as i32,
+                (x as f32 / self.scale) as i32 - self.offset,
                 (y as f32 / self.scale) as i32,
             )
     }
@@ -322,7 +334,7 @@ impl Layout {
             .chain(cards)
             .find(|b| {
                 b.hit(
-                    (x as f32 / self.scale) as i32,
+                    (x as f32 / self.scale) as i32 - self.offset,
                     (y as f32 / self.scale) as i32,
                 )
             })

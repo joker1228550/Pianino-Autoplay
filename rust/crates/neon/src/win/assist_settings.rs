@@ -80,6 +80,7 @@ struct MonitorInfo {
 #[derive(Clone)]
 struct Input {
     project: Project,
+    prepare_only: bool,
     project_digest: [u8; 32],
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
@@ -98,6 +99,7 @@ impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
         Ok(Self {
             project: app.book.project.clone(),
+            prepare_only: app.workspace.prepare_only,
             project_digest: project_digest(&app.book.project)?,
             bank: app.bank.clone(),
             tone: app.sound.applied,
@@ -179,7 +181,7 @@ pub(super) fn available(app: &App) -> bool {
         && !app.loading.active()
         && app.pending.is_none()
         && app.pressed.is_none()
-        && app.manual.is_none()
+        && (app.manual.is_none() || app.workspace.prepare_only)
         && !app.placement.editing()
         && !app.calibration.active()
         && !app.game.open
@@ -618,7 +620,14 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             CreateWindowExW(
                 0,
                 wide(control.class).as_ptr(),
-                wide(control.text).as_ptr(),
+                wide(if app.workspace.prepare_only && control.id == START {
+                    "Подготовить"
+                } else if app.workspace.prepare_only && control.id == 202 {
+                    "Выберите помощь и темп. Исполнение начнётся после отдельного нажатия «Начать»."
+                } else {
+                    control.text
+                })
+                .as_ptr(),
                 0x50000000 | control.style,
                 0,
                 0,
@@ -729,6 +738,10 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
 
+pub(super) fn opened() -> bool {
+    WINDOW.get() != 0 || PENDING.with(|slot| slot.borrow().is_some())
+}
+
 pub(super) fn drain() {
     let hwnd = WINDOW.get();
     if hwnd != 0 {
@@ -759,6 +772,10 @@ pub(super) fn drain() {
         match result {
             Ok(mut take) => {
                 take.ordinary_assist();
+                if pending.input.prepare_only && app.manual.is_some() {
+                    manual::leave(pending.owner, app);
+                    app.game.open = false;
+                }
                 if let Some(training) = &mut app.practice {
                     training.close_history();
                 }
@@ -773,7 +790,14 @@ pub(super) fn drain() {
                 if let Some(training) = &mut app.practice {
                     training.active = true;
                 }
-                app.player.action(0);
+                if pending.input.prepare_only {
+                    if let Some(training) = &mut app.practice {
+                        training.active = false;
+                    }
+                    workspace::prepared(pending.owner, app);
+                } else {
+                    app.player.action(0);
+                }
                 refresh(pending.owner, app);
                 sync_layer(pending.owner, app);
             }

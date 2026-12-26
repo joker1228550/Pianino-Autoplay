@@ -277,7 +277,7 @@ impl Layout {
         Control(
             if saved { reviews::RETURN_REVIEW } else { 0x42 },
             slots.shortcut_left,
-            if self.h < 680 { 106 } else { 117 },
+            self.hud_tools_y(false),
             slots.shortcut_width,
             if saved {
                 "К сохранённому разбору".into()
@@ -427,7 +427,7 @@ impl Layout {
         if app.state.busy() || app.placement.editing() {
             return None;
         }
-        let x = (x as f32 / self.scale) as i32;
+        let x = (x as f32 / self.scale) as i32 - self.offset;
         let y = (y as f32 / self.scale) as i32;
         let (w, h) = (self.w, self.h);
         let top = box_y(h);

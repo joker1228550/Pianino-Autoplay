@@ -58,6 +58,9 @@ pub struct ReviewPlan {
     pub ceiling: Level,
     pub level: Level,
     pub mode: ReviewMode,
+    /// PNREVIEW1 legacy flag for a fixed Virtual Piano ranking. This is not
+    /// the runtime input layout: measured adaptive takes and lessons keep
+    /// it false, with their selected profile bound by the archive context.
     pub virtual_keys: bool,
     pub hints: bool,
     /// Preserve the actual fractional legacy offset, not rounded microseconds.
@@ -141,8 +144,11 @@ impl ReviewPlan {
         self.exercise_with_skill(song, range, None)
     }
 
-    /// The caller must first match the saved input context to the explicitly
-    /// selected profile. Historical score and assignments remain immutable.
+    /// The caller must first match the saved source/project/input context to
+    /// the explicitly selected profile. PNREVIEW1's legacy virtual_keys flag
+    /// cannot identify an adaptive take's or lesson's keyboard/profile.
+    /// Historical score and assignments remain immutable; physical limits
+    /// are rechecked against this exact profile before preparing the lesson.
     pub fn exercise_with_skill(
         &self,
         song: &Song,
@@ -153,7 +159,7 @@ impl ReviewPlan {
         if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
             return Err(BAD);
         }
-        if skill.is_some() && !self.virtual_keys {
+        if skill.is_some() && self.mode == ReviewMode::Fixed && !self.virtual_keys {
             return Err("Профиль навыков Virtual Piano не относится к сохранённой раскладке");
         }
         let mut session = Session::exercise_with_skill(
@@ -190,6 +196,7 @@ impl ReviewPlan {
             || self.level > self.ceiling
             || !self.offset_ms.is_finite()
             || self.offset_ms.abs() > 250.0
+            || (self.virtual_keys && self.mode != ReviewMode::Fixed)
             || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
         {
             return Err(BAD);
@@ -213,7 +220,6 @@ impl ReviewPlan {
                 || target.start > target.end
                 || target.end > self.source_duration
                 || (target.human && !self.range.contains(&target.start))
-                || (target.human && self.virtual_keys && !(36..=96).contains(&target.pitch))
             {
                 return Err(BAD);
             }
@@ -539,7 +545,10 @@ impl Session {
                 } else {
                     ReviewMode::Adaptive
                 },
-                virtual_keys: self.take.virtual_keys,
+                // Preserve PNREVIEW1's Fixed-only wire meaning. The live
+                // take keeps its separate physical-layout flag for input
+                // pitch admission and fractional measured timing.
+                virtual_keys: self.take.virtual_keys && self.fixed_song(),
                 hints: self.hints,
                 offset_ms: f64::from_bits(timing.offset_bits),
                 timing_identity: timing.identity,

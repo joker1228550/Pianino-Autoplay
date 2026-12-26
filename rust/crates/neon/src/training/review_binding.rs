@@ -26,7 +26,13 @@ impl ReviewBinding {
         training
             .review_project
             .filter(|_| training.source != [0; 32])
-            .map(|_| Self::current(training))
+            .map(|_| {
+                let mut binding = Self::current(training);
+                let (layout, skill) = training.take_input();
+                binding.layout = layout;
+                binding.skill = skill.map(|skill| skill.identity_bytes());
+                binding
+            })
     }
 
     /// Only the owner can update this before Session's first scoring frame.

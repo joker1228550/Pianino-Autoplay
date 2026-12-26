@@ -8,6 +8,10 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
+        self.enable_workspace(app);
+        if crate::win::workspace::primary(app) && app.practice.is_some() {
+            self.text_scale = app.appearance.applied.text_scale;
+        }
         if app.catalog.is_some()
             || app.music.is_some()
             || app.data.is_some()

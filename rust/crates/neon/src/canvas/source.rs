@@ -306,7 +306,7 @@ impl Layout {
         top + (2 * (i as i32 / 2) + 1) * (self.h - 139 - top) / 8
     }
     pub fn note_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        let x = (x as f32 / self.scale) as i32;
+        let x = (x as f32 / self.scale) as i32 - self.offset;
         let y = (y as f32 / self.scale) as i32;
         let b = &app.book;
         if b.text.is_some() {
@@ -346,7 +346,7 @@ impl Layout {
         } else {
             (left, width)
         };
-        if (left..left + width).contains(&x) && (y - top - 26).abs() < 18 {
+        if !self.workspace && (left..left + width).contains(&x) && (y - top - 26).abs() < 18 {
             return Some(0x45);
         }
         if app.staged() {

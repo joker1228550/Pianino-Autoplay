@@ -38,7 +38,7 @@ fn at(ms: u64) -> u64 {
 
 // Send exactly the requested number of individual human edges, without
 // supplying any grades. Neither the detector nor the score sees the mask.
-fn play(t: &mut Session, quotas: &[usize]) -> String {
+pub(super) fn play(t: &mut Session, quotas: &[usize]) -> String {
     let mut rows = String::new();
     assert_eq!(t.take.plan.as_ref().unwrap().parts().len(), quotas.len());
     for (index, &quota) in quotas.iter().enumerate() {

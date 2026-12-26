@@ -1,0 +1,120 @@
+"""Refuse incomplete design routes and inflated scope in detached R2 readback.
+
+These are reader controls, not native UI observations or product acceptance.
+"""
+import copy
+from hashlib import sha256
+import unittest
+
+import unified_r2_receipt as reader
+
+
+def navigation_fixture():
+    return {identity: dict(name=label + (" · выбран" if identity == "navigation.studio" else ""),
+                          selected=identity == "navigation.studio", offscreen=False, bounds_empty=False)
+            for identity, label in reader.NAVIGATION.items()}
+
+
+def short_take_fixture():
+    # Refusal-control data only. Native proof never imports this test module.
+    plan = reader.fixture_plan()
+    plan.update(level=3, ceiling=3, offset_ms=20.125)
+    plan["phrases"] = [dict(start=0, end=9, level=3)]
+    for target in plan["targets"]:
+        target["human"] = target["id"] in (1, 3, 5, 7)
+    owner = dict(pid=42, hwnd=420)
+    events, strikes = [], []
+    for identity, ms in zip((1, 3, 5), (496, 1696, 2896)):
+        frame = ms * 441 // 10
+        events.append(dict(attack_id=identity, grade=0, actual_pitch=60, actual_frame=frame))
+        strikes.append(dict(**owner, physical=False, planned_ms=ms, message="WM_KEYDOWN/WM_KEYUP",
+            key=0x54, scan=20, keydown_lparam=1 | (20 << 16), keyup_lparam=1 | (20 << 16) | (3 << 30),
+            before_frame=frame, after_frame=frame+1))
+    events.append(dict(attack_id=7, grade=3, actual_pitch=None, actual_frame=None))
+    context = dict(source=sha256(reader.fixture_bytes()).digest(),
+        input=bytes.fromhex("4346133236e78577722e467a4af2d9b8fae45773a2a60df0d42ae54606b9d038"))
+    return dict(context=context, snapshot=dict(plan=plan, outcome=1, events=events)), strikes, owner
+
+
+class ReadbackRefusals(unittest.TestCase):
+    def test_learning_cannot_be_hidden_or_replaced_by_settings(self):
+        source = navigation_fixture()
+        reader.navigation(source)
+        for mutation in ("missing", "hidden", "wrong_label"):
+            nodes = copy.deepcopy(source)
+            if mutation == "missing":
+                del nodes["navigation.learning"]
+            elif mutation == "hidden":
+                nodes["navigation.learning"]["offscreen"] = True
+            else:
+                nodes["navigation.learning"]["name"] = "Настройки"
+            with self.assertRaises(ValueError):
+                reader.navigation(nodes)
+
+    def test_unapproved_ninth_permanent_destination_is_not_silently_accepted(self):
+        nodes = navigation_fixture()
+        nodes["navigation.extra"] = dict(name="Ещё", offscreen=False, bounds_empty=False)
+        with self.assertRaises(ValueError):
+            reader.navigation(nodes)
+
+    def test_three_labels_alone_do_not_establish_selected_mode(self):
+        nodes = {identity: dict(selected=identity == reader.MODES[1]) for identity in reader.MODES}
+        reader.selected_mode(nodes, reader.MODES[1])
+        for identity in reader.MODES:
+            changed = copy.deepcopy(nodes)
+            del changed[identity]["selected"]
+            with self.assertRaises(ValueError):
+                reader.selected_mode(changed, reader.MODES[1])
+        nodes[reader.MODES[0]]["selected"] = True
+        with self.assertRaises(ValueError):
+            reader.selected_mode(nodes, reader.MODES[1])
+
+    def test_semiauto_cannot_omit_personal_skill_entry(self):
+        nodes = navigation_fixture()
+        for identity in (*reader.MODES, "studio.learn.fragment", "studio.play", "studio.pause", "studio.stop",
+                         "studio.skill.assess", "studio.skill.setup", "studio.skill.review"):
+            nodes[identity] = dict(offscreen=False, bounds_empty=False)
+        reader.main_screen(nodes, semi=True)
+        del nodes["studio.skill.assess"]
+        with self.assertRaises(ValueError):
+            reader.main_screen(nodes, semi=True)
+
+    def test_software_proof_never_turns_into_physical_or_full_acceptance(self):
+        report = dict(schema=reader.SCHEMA, execution_completed=True, **dict.fromkeys(reader.FALSE_FLAGS, False))
+        reader.acceptance_flags(report)
+        for key in (*reader.FALSE_FLAGS, "execution_completed", "schema"):
+            changed = dict(report)
+            changed[key] = True if key in reader.FALSE_FLAGS else False
+            with self.assertRaises(ValueError):
+                reader.acceptance_flags(changed)
+
+    def test_raised_window_minimum_cannot_be_reported_as_compact_pass(self):
+        reader.actual_size("studio-small", [880, 520])
+        reader.actual_size("studio", [1280, 720])
+        for size in ([1034, 680], [1280, 720], [880, 680]):
+            with self.assertRaises(ValueError):
+                reader.actual_size("studio-small", size)
+
+    def test_selected_profile_label_does_not_hide_an_unchanged_generic_plan(self):
+        detail, strikes, owner = short_take_fixture()
+        reader.short_attempt(detail, strikes, owner)
+        for target in detail["snapshot"]["plan"]["targets"]:
+            target["human"] = target["id"] != 0
+        with self.assertRaises(ValueError):
+            reader.short_attempt(detail, strikes, owner)
+
+    def test_selected_profile_requires_actual_input_digest_and_owned_attack_clock(self):
+        for mutation in ("wrong_profile", "wrong_owner", "wrong_clock"):
+            detail, strikes, owner = short_take_fixture()
+            if mutation == "wrong_profile":
+                detail["context"]["input"] = bytes(32)
+            elif mutation == "wrong_owner":
+                strikes[0]["pid"] += 1
+            else:
+                strikes[0]["after_frame"] = strikes[0]["before_frame"] - 1
+            with self.assertRaises(ValueError):
+                reader.short_attempt(detail, strikes, owner)
+
+
+if __name__ == "__main__":
+    unittest.main()

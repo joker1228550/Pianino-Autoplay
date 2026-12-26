@@ -52,7 +52,7 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
     let t = app.practice.as_mut().ok_or("Нет партии.")?;
     t.skill = profile;
     t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей фиксированной партии Virtual Piano."
+        "Профиль выбран для следующей партии Virtual Piano; нажмите Старт Virtual Piano."
     } else {
         "Возвращены базовые настройки. Файлы профилей сохранены."
     });
@@ -168,8 +168,9 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     let t = app.practice.as_mut().ok_or("Нет партии.")?;
     let skill = card.save(&dir, now, &utc)?;
     t.skill = Some(skill);
-    t.notice =
-        Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
+    t.notice = Some(
+        "Профиль сохранён в Practice/Skills. Применится при следующем старте партии Virtual Piano.",
+    );
     Ok(())
 }
 

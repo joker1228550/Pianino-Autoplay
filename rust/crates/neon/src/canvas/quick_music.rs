@@ -18,7 +18,13 @@ impl Quick {
     fn new(l: &Layout) -> Self {
         let width = if l.w < 1050 { 210 } else { 242 };
         let x = l.w - 32 - width;
-        let y = if l.h < 680 { 199 } else { 220 };
+        let y = if l.offset != 0 {
+            l.workspace_mode_y()
+        } else if l.h < 680 {
+            199
+        } else {
+            220
+        };
         let bottom = l.h - 164;
         let rows_at = y + 60;
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
@@ -70,7 +76,7 @@ impl Quick {
 }
 impl Layout {
     pub(super) fn quick_score_right(&self, app: &App) -> i32 {
-        if quick::visible(app) {
+        if quick::visible(app) && !self.compact_workspace() {
             Quick::new(self).panel.x + 43
         } else {
             self.w
@@ -78,7 +84,7 @@ impl Layout {
     }
 
     pub(crate) fn quick_count(&self, app: &App) -> usize {
-        if quick::visible(app) {
+        if quick::visible(app) && !self.compact_workspace() {
             Quick::new(self).row_count
         } else {
             0
@@ -86,7 +92,7 @@ impl Layout {
     }
 
     pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
-        self.accessible_rect(92, self.h - 131, self.w - 184, 29)
+        self.accessible_rect(92, self.workspace_timeline_y() - 14, self.w - 184, 29)
     }
 
     pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {
@@ -150,7 +156,7 @@ impl Layout {
     }
 
     pub(crate) fn compact_music_hit(&self, app: &App, x: i32, y: i32) -> Option<Command> {
-        if !quick::visible(app) {
+        if !quick::visible(app) || self.compact_workspace() {
             return None;
         }
         let l = Quick::new(self);
@@ -182,7 +188,7 @@ impl Layout {
 
 impl Canvas<'_> {
     pub(super) fn quick_music(&mut self, app: &App) {
-        if !quick::visible(app) {
+        if !quick::visible(app) || self.layout.compact_workspace() {
             return;
         }
         let l = Quick::new(self.layout);

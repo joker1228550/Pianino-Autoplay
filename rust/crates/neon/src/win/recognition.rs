@@ -2619,6 +2619,13 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
         return;
     }
     stop_audition(owner);
+    if !workspace::leave_for_navigation(owner, app) {
+        notice(
+            transfer.window,
+            "Остановите исполнение и сохраните правки перед открытием MIDI. Результат распознавания сохранён.",
+        );
+        return;
+    }
     match document::open_verified(owner, app, transfer.path, transfer.digest) {
         Ok(()) => {
             notice(

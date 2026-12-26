@@ -427,7 +427,8 @@ pub(crate) fn visible(app: &App) -> bool {
         && !app.book.open
         && app.book.text.is_none()
         && app.manual.is_none()
-        && app.practice.is_none()
+        && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
+        && !app.workspace.learning
         && !app.game.open
         && !app.sound.open
         && app.midi.step == 0
@@ -464,6 +465,9 @@ fn open_selected(hwnd: Handle, app: &mut App, id: Id) -> Result<(), String> {
     // Move the navigation request into the exact asynchronous load. A
     // loading notice, cancellation or later same-song retry cannot replay it.
     let performance = app.quick_music.performance_after_load.take() == Some(id);
+    if !workspace::leave_for_navigation(hwnd, app) {
+        return Err("Завершите текущую попытку перед сменой композиции".into());
+    }
     document::open_library(hwnd, app, song, accepted, performance)
 }
 
@@ -533,6 +537,9 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         if app.music_link.is_some_and(|(current, _)| current == id)
             && !app.quick_music.needs_update()
         {
+            if !workspace::leave_for_navigation(hwnd, app) {
+                return Err("Завершите текущую попытку".into());
+            }
             return game::open_direct(hwnd, app).map_err(str::to_owned);
         }
         // Hold this intent until the selected load is actually submitted.
@@ -547,6 +554,9 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
     if cmd == Library {
         // Reuse the full manager for batches, folders, sets and export.
         app.quick_music.dismiss_menu();
+        if !workspace::leave_for_navigation(hwnd, app) {
+            return Err("Завершите текущую попытку".into());
+        }
         super::open(hwnd, app);
         return if app.music.is_some() {
             Ok(())
@@ -986,7 +996,7 @@ pub(in crate::win) fn accessibility_action(
     app: &mut App,
     cmd: Command,
 ) -> Result<(), String> {
-    let page = client_layout(hwnd).quick_count(app);
+    let page = app_layout(hwnd, app).quick_count(app);
     if page == 0 || app.quick_music.searching || app.quick_music.rename.is_some() {
         return Err("Список сейчас недоступен".into());
     }

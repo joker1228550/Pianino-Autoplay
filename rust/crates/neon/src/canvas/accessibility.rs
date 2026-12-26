@@ -8,7 +8,7 @@ pub type Area<T> = (T, Bounds, String);
 impl Layout {
     pub fn accessible_rect(&self, x: i32, y: i32, w: i32, h: i32) -> Bounds {
         Bounds {
-            x: self.px(x) as f64,
+            x: self.xpx(x) as f64,
             y: self.px(y) as f64,
             width: (self.px(x + w) - self.px(x)).max(0) as f64,
             height: (self.px(y + h) - self.px(y)).max(0) as f64,

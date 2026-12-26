@@ -42,6 +42,7 @@ mod source;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
+pub(crate) mod workspace;
 mod writing;
 use super::{
     canvas,
@@ -194,6 +195,7 @@ pub fn report(s: &str) {
 }
 
 pub struct App {
+    pub workspace: workspace::State,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -458,15 +460,19 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     let mut practice = part
         .as_deref()
         .filter(|_| startup.is_none())
-        .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
+        .map(|name| {
+            source::StartupTraining {
+                level: name.into(),
+                speed,
+                hints: !quiet,
+                fixed,
+                keyboard,
+                skill: skill.clone(),
+            }
+            .prepare(&song, &chart, duration, &book.project)
+        })
         .transpose()?;
     if let Some(t) = &mut practice {
-        t.layout = keyboard;
-        t.sheet_clock = crate::virtual_score::sheet_clock(&book.project);
-        t.skill = skill;
-        if fixed {
-            t.fixed(keyboard, speed)?;
-        }
         t.attach_history(&title, ci, book.project.bytes());
         t.bind_review_project(&book.project)?;
     }
@@ -518,6 +524,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             practice,
             saved_review_visit: None,
             manual: None,
+            workspace: workspace::State::default(),
             focused: false,
             layer: layer::Layer::default(),
             placement: Placement::from_stored(desktop.initial.hud),
@@ -814,7 +821,7 @@ fn window_title(app: &App) -> Vec<u16> {
     } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {
         wide("Pianino Studio · Проверьте аудиовыход в разделе «Звучание»")
     } else {
-        wide("Pianino Studio · Горячие клавиши в разделе «Управление»")
+        wide("Pianino Studio R2 · Горячие клавиши в разделе «Управление»")
     }
 }
 fn caption(hwnd: Handle, app: &App) {
@@ -1029,12 +1036,12 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         return true;
     };
     let result = match setup {
-        Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
+        Setup::SwitchMode if t.session.fixed_song() => t.restart(app.keyboard, t.session.speed()),
         Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
         Setup::Play if t.session.fixed_song() => t.fixed(app.keyboard, t.session.speed()),
         Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
-        Setup::Play => t.session.restart(t.session.speed()),
-        Setup::Speed(speed) => t.session.restart(speed),
+        Setup::Play => t.restart(app.keyboard, t.session.speed()),
+        Setup::Speed(speed) => t.restart(app.keyboard, speed),
         Setup::Accept => t.session.accept_offer(),
     }
     .and_then(|()| t.apply(&mut app.chart, &mut app.player));
@@ -1056,6 +1063,8 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    app.workspace.focus = None;
+    app.workspace.more = false;
     if k == 2 {
         recognition::stop_audition(hwnd);
     }
@@ -1261,6 +1270,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     let layout = app_layout(hwnd, app);
+    if workspace::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
         return Some(0);
     }

@@ -232,6 +232,9 @@ impl Training {
         chart: &mut Chart,
         player: &mut Player,
     ) -> Result<u64, &'static str> {
+        if self.session.measured_skill().is_some() && self.layout != keys::Mapping::Virtual {
+            return Err(setup::SKILL_LAYOUT_ERROR);
+        }
         if self
             .saved_clip
             .as_ref()
@@ -352,16 +355,17 @@ impl Training {
             self.review_project
                 .filter(|_| self.source != [0; 32])
                 .map(|project| {
-                    let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
+                    let (layout, skill) = self.take_input();
+                    let skill = skill.map(|skill| skill.identity_bytes());
                     attempt_plan::Binding {
                         source: self.source,
                         project,
                         input: attempt_plan::input_identity(
-                            match self.layout {
+                            match layout {
                                 keys::Mapping::Studio => 0,
                                 keys::Mapping::Virtual => 1,
                             },
-                            &self.layout.record_keys(),
+                            &layout.record_keys(),
                             skill.as_deref(),
                         ),
                         calibration: (self.timing.1 != 0).then_some(self.timing),
@@ -735,23 +739,83 @@ impl Training {
         }
     }
 
+    fn skill_changed(&self) -> bool {
+        self.session
+            .measured_skill()
+            .map(|skill| skill.identity_bytes())
+            != self.skill.as_ref().map(|skill| skill.identity_bytes())
+    }
+
+    /// Local repeats retain the measured source profile even when the user
+    /// has selected another one for their next full take. Their score and
+    /// archive must describe the profile that actually constrained the part.
+    fn take_input(&self) -> (keys::Mapping, Option<&pianino_assist::fixed::Skill>) {
+        self.session.measured_skill().map_or_else(
+            || (self.layout, self.skill.as_ref()),
+            |skill| (keys::Mapping::Virtual, Some(skill)),
+        )
+    }
+
+    fn selected_session(&self, layout: keys::Mapping, speed: u8) -> Result<Session, &'static str> {
+        let name = setup::Choice::current(self).name();
+        match (layout, self.skill.as_ref()) {
+            (keys::Mapping::Studio, Some(_)) => Err(setup::SKILL_LAYOUT_ERROR),
+            (keys::Mapping::Virtual, Some(skill)) => {
+                Session::with_skill(&self.song, name, speed, skill)
+            }
+            (_, None) => Session::new(&self.song, name, speed),
+        }
+    }
+
+    /// Apply a newly selected profile only when explicitly preparing the
+    /// next take. An invalid selection leaves the previous result intact.
+    pub fn restart(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
+        if layout == keys::Mapping::Studio && self.skill.is_some() {
+            return Err(setup::SKILL_LAYOUT_ERROR);
+        }
+        if self.skill_changed() {
+            let mut session = self.selected_session(layout, speed)?;
+            session.set_hints(self.hints);
+            self.session = session;
+        } else {
+            self.session.restart(speed)?;
+        }
+        self.layout = layout;
+        Ok(())
+    }
+
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
+        if layout == keys::Mapping::Studio && self.skill.is_some() {
+            return Err(setup::SKILL_LAYOUT_ERROR);
+        }
+        let mut prepared = self
+            .skill_changed()
+            .then(|| self.selected_session(layout, speed))
+            .transpose()?;
+        let session = prepared.as_mut().unwrap_or(&mut self.session);
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
             pianino_assist::fixed::with_skill(
                 &mut notes,
-                self.session.ceiling() as i32,
+                session.ceiling() as i32,
                 speed,
                 self.skill.as_ref().unwrap_or(&base),
             )
             .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
-            self.session.restart_virtual(speed, &notes)?;
+            session.restart_virtual(speed, &notes)?;
         } else {
-            self.session.restart_fixed(speed)?;
+            session.restart_fixed(speed)?;
+        }
+        if let Some(mut prepared) = prepared {
+            prepared.set_hints(self.hints);
+            self.session = prepared;
         }
         self.layout = layout;
         Ok(())

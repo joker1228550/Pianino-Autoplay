@@ -73,7 +73,7 @@ impl Layout {
         self.shortcut_controls(p)
             .into_iter()
             .find(|&Area(_, l, t, w, h)| {
-                (self.px(l)..self.px(l + w)).contains(&x)
+                (self.xpx(l)..self.xpx(l + w)).contains(&x)
                     && (self.px(t)..self.px(t + h)).contains(&y)
             })
             .map(|a| a.0)
@@ -122,7 +122,7 @@ impl Layout {
         }
         self.tools(app)
             .into_iter()
-            .find(|&(_, l, width, _)| (self.px(l)..self.px(l + width)).contains(&x))
+            .find(|&(_, l, width, _)| (self.xpx(l)..self.xpx(l + width)).contains(&x))
             .map(|r| r.0)
     }
     pub fn quick(&self, app: &App) -> Vec<(usize, i32, i32, String)> {
@@ -162,7 +162,7 @@ impl Layout {
         }
         self.quick(app)
             .into_iter()
-            .find(|&(_, l, width, _)| (self.px(l)..self.px(l + width)).contains(&x))
+            .find(|&(_, l, width, _)| (self.xpx(l)..self.xpx(l + width)).contains(&x))
             .map(|r| r.0)
     }
 }

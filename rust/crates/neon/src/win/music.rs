@@ -525,7 +525,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         p.notice(notice, false);
     }
     app.music = Some(p);
-    covers::sync(hwnd, app, &client_layout(hwnd));
+    covers::sync(hwnd, app, &app_layout(hwnd, app));
     app.hover = None;
     app.shifts = 0;
     sync_layer(hwnd, app);

@@ -656,7 +656,7 @@ pub(super) fn accept_browser(
 
 pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, hit: Hit) {
     accessibility::product_focus();
-    activate(hwnd, app, &client_layout(hwnd), hit);
+    activate(hwnd, app, &app_layout(hwnd, app), hit);
 }
 
 pub(super) fn accessibility_value(hwnd: Handle, app: &mut App, value: &str) -> bool {

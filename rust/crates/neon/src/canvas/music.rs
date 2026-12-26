@@ -29,6 +29,9 @@ impl Layout {
         (x, y)
     }
     pub fn music_entry_hit(&self, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         let super::game::Button(_, l, t, w, h) = self.studio_nav_button(3);
         (l..l + w).contains(&x) && (t..t + h).contains(&y)

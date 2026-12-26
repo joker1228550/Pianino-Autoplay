@@ -791,7 +791,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     }
                 }
                 slots.push(6);
-                if !app.state.busy() && app.practice.is_none() {
+                if app_layout(hwnd, app).legacy_workspace()
+                    && !app.state.busy()
+                    && app.practice.is_none()
+                {
                     slots.extend([7, 8, 9]);
                     if source::available(app) {
                         slots.push(11);
@@ -800,14 +803,14 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         }
                     }
                 }
-                if game::assist_available(app) {
+                if app_layout(hwnd, app).legacy_workspace() && game::assist_available(app) {
                     slots.push(game::ASSIST_FOCUS);
                 }
                 slots.push(10);
                 if playback::seek_visible(app) {
                     slots.push(playback::SEEK_FOCUS);
                 }
-                if music::quick::visible(app) {
+                if app_layout(hwnd, app).quick_count(app) > 0 {
                     slots.push(music::quick::FOCUS);
                 }
                 let focused = app.focus.or_else(|| {

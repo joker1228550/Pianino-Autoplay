@@ -899,7 +899,7 @@ fn clear_review_focus(p: &mut Panel) {
 }
 
 pub(super) fn review_action_enabled(hwnd: Handle, app: &App, key: usize) -> bool {
-    client_layout(hwnd)
+    app_layout(hwnd, app)
         .accessible_game_review(app)
         .iter()
         .any(|a| a.key == key && a.enabled)
@@ -936,7 +936,7 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
         // Preserve the established first four destinations and extend the
         // sequence to the other visible controls. The inspection page keeps
         // Tab as its existing "other source" command.
-        let actions = client_layout(hwnd).accessible_game_review(app);
+        let actions = app_layout(hwnd, app).accessible_game_review(app);
         let mut order = Vec::new();
         for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY, SUSTAIN] {
             if actions.iter().any(|a| a.key == key && a.enabled) {

@@ -52,7 +52,7 @@ impl Layout {
             let visible = row.saturating_sub(e.pad.top()).min(rows - 1);
             (x + col as i32 * cw, top + visible as i32 * ch, ch)
         };
-        (self.px(x), self.px(y), self.px(y + h))
+        (self.xpx(x), self.px(y), self.px(y + h))
     }
 
     /// Text origin, advance, line height and visible capacity, in logical units.
@@ -530,7 +530,12 @@ impl Canvas<'_> {
                         palette: self.palette,
                         text_role: Role::Text,
                     }
-                    .cell((px, middle, span), glyph, size, ink);
+                    .cell(
+                        (px + self.layout.offset, middle, span),
+                        glyph,
+                        size,
+                        ink,
+                    );
                 }
             }
             let end_col = if row + 1 < pad.line_count() && pad.line(row + 1).start == line.end {

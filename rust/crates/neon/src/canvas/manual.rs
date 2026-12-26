@@ -7,13 +7,38 @@ impl Layout {
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
     }
+    pub(crate) fn accessible_manual(
+        &self,
+        app: &App,
+    ) -> Vec<(usize, crate::accessibility::Bounds, String)> {
+        self.manual_options()
+            .into_iter()
+            .enumerate()
+            .map(|(i, (x, w))| {
+                (
+                    i + 4,
+                    self.accessible_rect(x, 14, w, 36),
+                    if i == 0 {
+                        if app.placement.visible() {
+                            "Скрыть HUD"
+                        } else {
+                            "Показать HUD"
+                        }
+                    } else {
+                        "Назад"
+                    }
+                    .into(),
+                )
+            })
+            .collect()
+    }
     pub fn manual_hit(&self, x: i32, y: i32) -> Option<usize> {
         if !(self.px(13)..self.px(51)).contains(&y) {
             return None;
         }
         self.manual_options()
             .into_iter()
-            .position(|(l, w)| (self.px(l)..self.px(l + w)).contains(&x))
+            .position(|(l, w)| (self.xpx(l)..self.xpx(l + w)).contains(&x))
             .map(|i| i + 4)
     }
 }
@@ -127,7 +152,14 @@ impl Canvas<'_> {
             color,
             0,
         );
-        let top = if small { 148 } else { 172 };
+        let top = if self.layout.workspace {
+            self.layout.workspace_mode_y() + 50
+        } else if small {
+            148
+        } else {
+            172
+        };
+        self.workspace_studio_controls(app);
         let bottom = h - 153;
         self.panel(32, top, w - 64, bottom - top, PURPLE);
         let ky = bottom - if small { 85 } else { (h / 5).min(155) };

@@ -1,0 +1,128 @@
+name: Pianino approved R2 Portable and ordinary native route
+
+on:
+  push:
+    branches: [implementation/unified-r2-20261226]
+    paths:
+      - .github/workflows/pianino-unified-r2.yml
+      - .github/scripts/unified_r2_*
+      - .github/scripts/retained_c4.py
+      - Release3187Package/rust_contract.py
+      - rust/crates/**
+      - rust/baseline/unified-r2-assets.json
+      - rust/baseline/fixtures/unified-r2-skill.json
+      - rust/baseline/tools/library_dialog.ps1
+      - rust/baseline/tools/unified_r2_*
+      - rust/baseline/tools/accessibility_*
+      - rust/baseline/tools/assist_owner_*
+      - rust/baseline/tools/attempt_review_*
+      - rust/baseline/tools/desktop_settings_window.py
+      - rust/baseline/tools/browser_window.py
+      - rust/baseline/tools/browser_receipt.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: pianino-unified-r2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check focused readback refusal controls
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_unified_r2_receipt.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'R2 readback refusal controls failed' }
+      - name: Download and verify immutable C4 assets
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            await require('./.github/scripts/unified_r2_download.js')({github, context, core});
+      - name: Build exact current Rust Studio and recognition worker
+        working-directory: rust
+        timeout-minutes: 10
+        run: |
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact R2 frozen build failed' }
+      - name: Assemble strict fifteen-file R2 Portable and extract it
+        id: package
+        run: |
+          python -B .github/scripts/unified_r2_package.py build --commit $env:GITHUB_SHA `
+            --work "$env:RUNNER_TEMP/unified-r2-assets" --binary-dir rust/target/release `
+            --output "$env:RUNNER_TEMP/unified-r2-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'R2 Portable contract refused current binaries or C4 assets' }
+      - name: Exercise actual extracted R2 Home, modes, learning and saved review
+        id: capture
+        timeout-minutes: 7
+        run: |
+          python -B .github/scripts/unified_r2_package.py run --commit $env:GITHUB_SHA `
+            --output "$env:RUNNER_TEMP/unified-r2-proof"
+          $r2Exit = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/unified-r2-proof/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/stderr.log" -ErrorAction SilentlyContinue
+          if ($r2Exit -ne 0) { throw 'R2 native route failed; retain original captures and transcript' }
+      - name: Read exact native output independently
+        if: always() && steps.package.outcome == 'success' && steps.capture.outcome != 'skipped'
+        run: |
+          python -B .github/scripts/unified_r2_package.py verify --commit $env:GITHUB_SHA `
+            --output "$env:RUNNER_TEMP/unified-r2-proof" --report "$env:RUNNER_TEMP/unified-r2-proof/result-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'R2 native readback refused evidence' }
+      - name: Retain actual package and evidence, including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-unified-r2-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/unified-r2-proof/**
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-unified-r2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Detached byte and UIA readback without running the Windows binary
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_unified_r2_receipt.py -v
+          python -B .github/scripts/unified_r2_package.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
+          cmp proof/result-native.json result-linux.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-unified-r2-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: result-linux.json

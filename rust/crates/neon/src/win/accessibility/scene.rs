@@ -20,6 +20,9 @@ mod text_scale_scene;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
     Home(usize),
+    Workspace(workspace::Action),
+    Calibration(usize),
+    Manual(usize),
     Transport(usize),
     Volume,
     Seek,
@@ -147,7 +150,40 @@ impl Builder<'_> {
             None,
         );
     }
+    fn workspace(&mut self) {
+        let learning = workspace::learning_visible(self.app);
+        for (action, bounds, label) in self.layout.accessible_workspace(self.app) {
+            let selected = match action {
+                workspace::Action::Navigate(d) => Some(workspace::selected(self.app) == d),
+                workspace::Action::Mode(m) => Some(workspace::mode(self.app) == m),
+                _ => None,
+            };
+            let name = if selected == Some(true) {
+                format!("{label} · выбран")
+            } else {
+                label
+            };
+            let mut node = Node::button(action.id(learning), name, bounds);
+            node.enabled = workspace::enabled(self.app, action);
+            node.focused = self.app.workspace.focus == Some(action);
+            node.selected = selected;
+            node.help = match action {
+                workspace::Action::Mode(_) => {
+                    "Выбор режима готовит партию; для исполнения нажмите «Начать»."
+                }
+                workspace::Action::Assess => {
+                    "Короткая оценка собственной игры; используется раскладка Virtual Piano."
+                }
+                _ => "",
+            }
+            .into();
+            self.add(node, Some(Command::Workspace(action)));
+        }
+    }
     fn home(&mut self) {
+        if self.layout.compact_workspace() && self.app.workspace.drawer {
+            return;
+        }
         const IDS: [&str; 7] = [
             "open",
             "new",
@@ -171,6 +207,9 @@ impl Builder<'_> {
         );
     }
     fn studio(&mut self) {
+        if self.layout.compact_workspace() && self.app.workspace.drawer {
+            return;
+        }
         if self.layout.quick_count(self.app) != 0
             && (self.app.quick_music.more || self.app.quick_music.edit_kind().is_some())
         {
@@ -193,6 +232,83 @@ impl Builder<'_> {
             sound.help = sound::RETURN_FOR_SOUND.into();
         }
         self.add(sound, Some(Command::SoundOpen));
+        self.transport();
+        self.compact();
+        if self.layout.legacy_workspace()
+            && self.app.practice.is_none()
+            && self.app.manual.is_none()
+        {
+            for (key, bounds, name) in self.layout.accessible_entries(self.app) {
+                let id = [
+                    "studio.music",
+                    "studio.source",
+                    "studio.versions",
+                    "studio.new",
+                ][key];
+                let mut n = Node::button(id, name, bounds);
+                n.enabled = source::available(self.app);
+                n.focused = self.app.focus == Some([9, 11, 8, 7][key]);
+                self.add(n, Some(Command::Entry(key)));
+            }
+        }
+        if self.layout.legacy_workspace() && game::entry_available(self.app) {
+            let mut n = Node::button(
+                "studio.game",
+                "Адаптация Majestic",
+                self.layout.accessible_game_entry(self.app),
+            );
+            n.help = "Сравнить исходную и адаптированную партии, F9".into();
+            n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
+            self.add(n, Some(Command::GameEntry));
+            let mut n = Node::button(
+                "studio.performance",
+                "Majestic / MP3",
+                self.layout.accessible_performance_entry(),
+            );
+            n.help = "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.".into();
+            n.focused = self.app.focus == Some(game::SETUP_FOCUS);
+            self.add(n, Some(Command::PerformanceEntry));
+        }
+        if self.layout.legacy_workspace() && game::assist_available(self.app) {
+            let mut n = Node::button(
+                "studio.assist",
+                if self.app.practice.is_some() {
+                    "Выйти из Assist"
+                } else {
+                    "Assist (ПК)"
+                },
+                self.layout.accessible_assist_entry(self.app),
+            );
+            n.help =
+                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.".into();
+            n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
+            self.add(n, Some(Command::AssistEntry));
+        }
+        if self.app.practice.is_some() {
+            self.lesson_controls();
+        }
+        self.tools();
+        self.status(
+            self.app
+                .hud_error
+                .as_deref()
+                .unwrap_or(match self.app.state {
+                    Phase::Ready => "Готово",
+                    Phase::Playing if self.app.player.repeat_snapshot().armed => {
+                        "Повтор прослушивания"
+                    }
+                    Phase::Playing => "Воспроизведение",
+                    Phase::Paused if self.app.player.repeat_snapshot().armed => {
+                        "Повтор прослушивания на паузе"
+                    }
+                    Phase::Paused | Phase::CountPaused => "Пауза",
+                    Phase::Finished => "Завершено",
+                    Phase::Error => "Ошибка вывода",
+                    _ => "Подготовка воспроизведения",
+                }),
+        );
+    }
+    fn transport(&mut self) {
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {
                 let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
@@ -255,77 +371,26 @@ impl Builder<'_> {
             n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
             self.add(n, Some(Command::Seek));
         }
-        self.compact();
-        if self.app.practice.is_none() && self.app.manual.is_none() {
-            for (key, bounds, name) in self.layout.accessible_entries(self.app) {
-                let id = [
-                    "studio.music",
-                    "studio.source",
-                    "studio.versions",
-                    "studio.new",
-                ][key];
-                let mut n = Node::button(id, name, bounds);
-                n.enabled = source::available(self.app);
-                n.focused = self.app.focus == Some([9, 11, 8, 7][key]);
-                self.add(n, Some(Command::Entry(key)));
-            }
-        }
-        if game::entry_available(self.app) {
-            let mut n = Node::button(
-                "studio.game",
-                "Адаптация Majestic",
-                self.layout.accessible_game_entry(self.app),
-            );
-            n.help = "Сравнить исходную и адаптированную партии, F9".into();
-            n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
-            self.add(n, Some(Command::GameEntry));
-            let mut n = Node::button(
-                "studio.performance",
-                "Majestic / MP3",
-                self.layout.accessible_performance_entry(),
-            );
-            n.help = "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.".into();
-            n.focused = self.app.focus == Some(game::SETUP_FOCUS);
-            self.add(n, Some(Command::PerformanceEntry));
-        }
-        if game::assist_available(self.app) {
-            let mut n = Node::button(
-                "studio.assist",
-                if self.app.practice.is_some() {
-                    "Выйти из Assist"
+    }
+    fn manual(&mut self) {
+        self.transport();
+        for (key, bounds, name) in self.layout.accessible_manual(self.app) {
+            let mut node = Node::button(
+                if key == 4 {
+                    "manual.hud"
                 } else {
-                    "Assist (ПК)"
+                    "manual.back"
                 },
-                self.layout.accessible_assist_entry(self.app),
+                name,
+                bounds,
             );
-            n.help =
-                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.".into();
-            n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
-            self.add(n, Some(Command::AssistEntry));
+            node.focused = self.app.focus == Some(key);
+            self.add(node, Some(Command::Manual(key)));
         }
-        if self.app.practice.is_some() {
-            self.lesson_controls();
+        if let Some(visit) = &self.app.manual {
+            let (done, total) = visit.guide.progress();
+            self.status(format!("Вручную · пройдено шагов {done} из {total}"));
         }
-        self.tools();
-        self.status(
-            self.app
-                .hud_error
-                .as_deref()
-                .unwrap_or(match self.app.state {
-                    Phase::Ready => "Готово",
-                    Phase::Playing if self.app.player.repeat_snapshot().armed => {
-                        "Повтор прослушивания"
-                    }
-                    Phase::Playing => "Воспроизведение",
-                    Phase::Paused if self.app.player.repeat_snapshot().armed => {
-                        "Повтор прослушивания на паузе"
-                    }
-                    Phase::Paused | Phase::CountPaused => "Пауза",
-                    Phase::Finished => "Завершено",
-                    Phase::Error => "Ошибка вывода",
-                    _ => "Подготовка воспроизведения",
-                }),
-        );
     }
     fn compact(&mut self) {
         use music::quick::{self, Command as C};
@@ -1433,6 +1498,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
+    } else if app.import.is_some() {
+        "import"
+    } else if workspace::learning_visible(app) {
+        "learning"
     } else if app.book.is_home() && !app.book.open {
         if app.import.is_some() {
             "import"
@@ -1528,10 +1597,26 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         origin,
     };
     b.add(root, None);
+    b.workspace();
     match context {
         "home" => b.home(),
+        "learning" => b.status(crate::canvas::workspace::profile_label(app)),
+        "calibration" => {
+            for (key, id, name, bounds) in b.layout.accessible_calibration(app) {
+                b.add(
+                    Node::button(id, name, bounds),
+                    Some(Command::Calibration(key)),
+                );
+            }
+            b.status(if app.calibration.step == calibrate::Step::Skill {
+                "Оценка навыков Virtual Piano"
+            } else {
+                "Калибровка задержки"
+            });
+        }
         "import" => b.import(),
         "studio" => b.studio(),
+        "manual" => b.manual(),
         "hud" => {
             b.tools();
             b.status(app.desktop.hud_status(

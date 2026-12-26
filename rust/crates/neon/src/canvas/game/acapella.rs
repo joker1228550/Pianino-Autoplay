@@ -13,7 +13,7 @@ impl Region {
     fn pixels(self, l: &Layout) -> Self {
         let Self(x, y, w, h) = self;
         Self(
-            l.px(x),
+            l.xpx(x),
             l.px(y),
             l.px(x + w) - l.px(x),
             l.px(y + h) - l.px(y),
@@ -422,7 +422,14 @@ impl Canvas<'_> {
             palette: self.palette,
             text_role: Role::Text,
         }
-        .bounded_text(pos, text, (size, weight), color, align, (top, top + height));
+        .bounded_text(
+            (pos.0 + self.layout.offset, pos.1, pos.2),
+            text,
+            (size, weight),
+            color,
+            align,
+            (top, top + height),
+        );
     }
 
     fn acapella_picker(&mut self, p: &p09::Panel, picker: &p09::picker::Picker) {

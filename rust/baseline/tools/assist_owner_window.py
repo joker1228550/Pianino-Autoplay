@@ -86,6 +86,7 @@ class Proof(ReviewProof):
             PIANINO_RECOVERY_DIR=str(self.work / "Versions"), PIANINO_OFFLINE_METADATA="1",
             PIANINO_DIRECT_CLIENT_FRAME=str(self.work / "direct.bgra"),
             PIANINO_CLIENT_FRAME=str(self.work / "submitted.bgra"))
+        env.update(getattr(self, "extra_environment", {}))
         args = [str(self.exe), "--ci", "--extended-keys", "--layout", "studio", str(self.bank)]
         self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

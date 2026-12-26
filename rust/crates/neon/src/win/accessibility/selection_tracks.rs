@@ -636,7 +636,7 @@ pub(crate) fn execute(hwnd: Handle, app: &mut App, command: &EditorCommand, op: 
             return ffi::OK;
         }
         (Target::Scroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
-            let layout = client_layout(hwnd);
+            let layout = app_layout(hwnd, app);
             let scroll = match command.stamp.pane {
                 Pane::Selection(_) => layout.accessible_selection_scroll(book),
                 Pane::Tracks(..) => layout.accessible_track_scroll(book.rack.as_ref().unwrap()),
@@ -649,7 +649,7 @@ pub(crate) fn execute(hwnd: Handle, app: &mut App, command: &EditorCommand, op: 
             return ffi::OK;
         }
         (target, Operation::ScrollIntoView) => {
-            let layout = client_layout(hwnd);
+            let layout = app_layout(hwnd, app);
             let (scroll, index) = match target {
                 Target::Note(id) | Target::Mark(id) => (
                     layout.accessible_selection_scroll(book),

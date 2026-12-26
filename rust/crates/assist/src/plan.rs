@@ -12,6 +12,9 @@ const GROUP: u64 = 12_000;
 const WINDOW: u64 = 1_012_000;
 const MAX_US: u64 = 4 * 3600 * 1_000_000;
 
+#[cfg(test)]
+mod measured_tests;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Fingering {
     /// Index in the calibrated keyboard layout, in 0..128.
@@ -139,6 +142,7 @@ fn variant(
     cap: Capacity,
     upper: Option<&[Owner]>,
     measured: Option<&crate::fixed::Skill>,
+    lead_reservations: Option<&[(bool, bool)]>,
     retain_backing: bool,
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
@@ -182,6 +186,12 @@ fn variant(
         let mut latest = previous;
         selected.clear();
         for &(_, _, _, idx, input) in &group {
+            if lead_reservations.is_some_and(|reserved| {
+                let (overlaps_lead, incompatible) = reserved[idx];
+                incompatible || (overlaps_lead && cap.held_keys < 2)
+            }) {
+                continue;
+            }
             if starts.len() + selected.len() >= cap.density as usize
                 || held.len() >= cap.held_keys as usize
             {
@@ -254,6 +264,64 @@ fn variant(
         }
     }
     owners
+}
+
+/// A playable leading bass must not occupy the only verified hand position
+/// for an entire later melody. Reserve that lower hold for accompaniment
+/// when the measured profile cannot combine it with an overlapping upper
+/// line. A confirmed compatible chord stays available at levels allowing
+/// two held keys. This preparation never changes already shown assignments.
+fn measured_lead_reservations(
+    notes: &[PartNote],
+    skill: &crate::fixed::Skill,
+) -> Vec<(bool, bool)> {
+    let mut groups = Vec::new();
+    let mut first = 0;
+    while first < notes.len() {
+        let mut end = first + 1;
+        while end < notes.len() && notes[end].start_us - notes[first].start_us <= GROUP {
+            end += 1;
+        }
+        groups.push(first..end);
+        first = end;
+    }
+    // Nearest later melodic onset for each pitch. Query the whole current
+    // group before inserting it, so simultaneous chord tones are not treated
+    // as a later competing melody. The keyboard has only 61 pitches.
+    let mut next = [None::<usize>; 128];
+    let mut reserved = vec![(false, false); notes.len()];
+    for group in groups.into_iter().rev() {
+        for index in group.clone() {
+            let note = notes[index];
+            let Some(input) = note.input else { continue };
+            for &later in next.iter().skip(usize::from(note.pitch) + 1).flatten() {
+                let later = notes[later];
+                if later.start_us >= note.end_us {
+                    continue;
+                }
+                let key = later.input.unwrap();
+                reserved[index].0 = true;
+                let distance = crate::fixed::Skill::key_position(input.key)
+                    .zip(crate::fixed::Skill::key_position(key.key))
+                    .map(|(a, b)| a.abs_diff(b));
+                if input.shift != key.shift
+                    || input.key == key.key
+                    || distance.is_none_or(|distance| distance > skill.max_travel())
+                    || !skill.covers_mask(input.shift, (1u128 << input.key) | (1u128 << key.key))
+                {
+                    reserved[index].1 = true;
+                    break;
+                }
+            }
+        }
+        for index in group {
+            let note = notes[index];
+            if note.melody && note.input.is_some() {
+                next[usize::from(note.pitch)] = Some(index);
+            }
+        }
+    }
+    reserved
 }
 
 // The index is immutable for a prepared take. At most 256 phrases,
@@ -416,6 +484,9 @@ impl LocalPlan {
             n.start_us = scale(n.start_us);
             n.end_us = scale(n.end_us);
         }
+        let lead_reservations = measured
+            .filter(|_| retain_backing)
+            .map(|skill| measured_lead_reservations(&notes, skill));
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
             let cap = level.limits(
@@ -424,7 +495,15 @@ impl LocalPlan {
                 profile.repeat_ms,
             )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
-            fixed[level as usize] = variant(&notes, profile, cap, upper, measured, retain_backing);
+            fixed[level as usize] = variant(
+                &notes,
+                profile,
+                cap,
+                upper,
+                measured,
+                lead_reservations.as_deref(),
+                retain_backing,
+            );
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();

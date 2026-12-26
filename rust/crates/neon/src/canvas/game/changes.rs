@@ -67,7 +67,7 @@ impl Layout {
             .into_iter()
             .find(|b| {
                 b.hit(
-                    (x as f32 / self.scale) as i32,
+                    (x as f32 / self.scale) as i32 - self.offset,
                     (y as f32 / self.scale) as i32,
                 )
             })

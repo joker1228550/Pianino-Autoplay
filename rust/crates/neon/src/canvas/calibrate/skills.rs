@@ -100,7 +100,7 @@ impl Canvas<'_> {
                     MUTED,
                     0,
                 );
-                hint = "Только для фиксированной партии Virtual Piano в этом сеансе.".to_owned();
+                hint = "Профиль применяется к следующей попытке Virtual Piano.".to_owned();
                 action = Some("Применить   Enter");
             }
             Page::Playing(run, start) => {
@@ -212,7 +212,7 @@ impl Canvas<'_> {
                     0,
                 );
                 hint = if p.message.is_empty() {
-                    "Сохранится новая копия в Practice/Skills для следующей фиксированной партии."
+                    "Сохранится новая копия в Practice/Skills для следующей попытки Virtual Piano."
                         .to_owned()
                 } else {
                     p.message.clone()

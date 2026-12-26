@@ -5,6 +5,8 @@ use crate::{keys, model::Chart};
 use pianino_midi::{Project, Song};
 use pianino_preview::practice::Level;
 
+pub(crate) const SKILL_LAYOUT_ERROR: &str = "Профиль навыков Virtual Piano относится к раскладке piano61-v1. Выберите Virtual Piano или отключите этот профиль";
+
 /// Owned preparation input shared by ordinary controls and explicit startup.
 /// It contains no endpoint, window, profile writer or live scoring session.
 pub(crate) struct Options {
@@ -26,9 +28,7 @@ impl Options {
     ) -> Result<Training, &'static str> {
         let mut training = match (self.keyboard, self.skill.as_ref()) {
             (keys::Mapping::Studio, Some(_)) => {
-                return Err(
-                    "Профиль навыков Virtual Piano относится к раскладке piano61-v1. Выберите Virtual Piano или отключите этот профиль",
-                );
+                return Err(SKILL_LAYOUT_ERROR);
             }
             (keys::Mapping::Virtual, Some(skill)) => Training::new_with_skill(
                 song,
@@ -134,6 +134,12 @@ mod tests {
         ))
     }
 
+    fn synthetic_skill(rate: u8, repeat: u16) -> pianino_assist::fixed::Skill {
+        // Existing synthetic stable vector, with explicit rate/repeat limits
+        // for regression contrasts. It is not a physical assessment result.
+        pianino_assist::fixed::Skill::decode(format!(r#"{{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm","TestedUtc":"2026-12-16T01:02:03.0000000Z","NotesPerSecond":{rate},"RepeatGapMs":{repeat},"MaxTravel":8,"ChordKeys":3,"TimingOffsetMs":20.125,"TimingSpreadMs":0,"Correct":72,"Total":72,"Wrong":0,"VerifiedChords":["0:69,84","0:69,84,85","0:73,80,89","0:82,85"]}}"#).as_bytes()).unwrap()
+    }
+
     fn prepared(project: &Project, choice: Choice, keyboard: keys::Mapping) -> Training {
         let song = project.song();
         let duration = song
@@ -150,6 +156,192 @@ mod tests {
         }
         .prepare(song, &Chart::new(song), duration, project)
         .unwrap()
+    }
+
+    #[test]
+    fn measured_skill_uses_the_same_physical_keys_as_the_input_and_saved_records() {
+        let actual = keys::Mapping::Virtual.record_keys();
+        for pitch in 0..=127u8 {
+            assert_eq!(
+                pianino_assist::fixed::Skill::fingering(pitch)
+                    .map(|key| (i32::from(key.key), i32::from(key.shift))),
+                actual[usize::from(pitch)].map(|(key, shift, _)| (key, shift)),
+            );
+        }
+    }
+
+    #[test]
+    fn measured_profile_selection_changes_the_next_start_without_reopening_options() {
+        let project = short_native_project();
+        let mut training = prepared(
+            &project,
+            Choice {
+                level: Level::Medium,
+                fixed: false,
+                speed: 100,
+            },
+            keys::Mapping::Virtual,
+        );
+        let before = training.session.assigned().to_vec();
+        let first = before.iter().position(|&human| human).unwrap();
+        let at = training.original[first].0;
+        training.session.advance(at, at + 2048).unwrap();
+        training
+            .session
+            .press(training.song.notes[first].pitch, at)
+            .unwrap();
+        let events = training.session.events().to_vec();
+        let score = training.session.score();
+        assert!(score.results.hits() > 0);
+        let skill = synthetic_skill(1, 1000);
+        let identity = skill.identity_bytes();
+        // This is the existing assessment Save/Select handoff. Selection
+        // itself does not change the prepared mask or previously scored take.
+        training.skill = Some(skill);
+        assert_eq!(training.session.assigned(), before);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert!(training.session.measured_skill().is_none());
+        assert_eq!(
+            training.restart(keys::Mapping::Studio, 100),
+            Err(SKILL_LAYOUT_ERROR)
+        );
+        assert_eq!(training.session.assigned(), before);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        // Ordinary Start now explicitly prepares this selected profile.
+        training.restart(keys::Mapping::Virtual, 100).unwrap();
+        assert_eq!(
+            training.session.measured_skill().unwrap().identity_bytes(),
+            identity
+        );
+        assert_ne!(training.session.assigned(), before);
+        assert_eq!(training.session.score(), Default::default());
+        assert!(training.session.events().is_empty());
+        training.restart(keys::Mapping::Virtual, 70).unwrap();
+        assert_eq!(
+            training.session.measured_skill().unwrap().identity_bytes(),
+            identity
+        );
+        assert_eq!(
+            training.session.assigned(),
+            [false, true, false, true, false, true, false, true, false]
+        );
+    }
+
+    #[test]
+    fn measured_fixed_route_preserves_legacy_allocation_and_declines_other_layout() {
+        let project = short_native_project();
+        let song = project.song();
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let skill = pianino_assist::fixed::Skill::default();
+        let make = |keyboard| {
+            Options {
+                level: "medium".into(),
+                speed: 100,
+                hints: true,
+                fixed: true,
+                keyboard,
+                skill: Some(skill.clone()),
+            }
+            .prepare(song, &Chart::new(song), duration, &project)
+        };
+        assert_eq!(make(keys::Mapping::Studio).err(), Some(SKILL_LAYOUT_ERROR));
+        let mut actual = make(keys::Mapping::Virtual).unwrap();
+        let mut expected = crate::virtual_score::voices(song, None).unwrap();
+        pianino_assist::fixed::with_skill(&mut expected, Level::Medium as i32, 100, &skill)
+            .unwrap();
+        assert_eq!(
+            actual.session.assigned(),
+            expected
+                .iter()
+                .map(|note| note.owner == 0)
+                .collect::<Vec<_>>()
+        );
+        assert!(actual.session.fixed_song());
+        let before = actual.session.assigned().to_vec();
+        assert_eq!(
+            actual.fixed(keys::Mapping::Studio, 100),
+            Err(SKILL_LAYOUT_ERROR)
+        );
+        assert_eq!(actual.session.assigned(), before);
+    }
+
+    #[test]
+    fn measured_stable_profile_keeps_the_leading_bass_under_the_playable_melody() {
+        let project = short_native_project();
+        let mut training = prepared(
+            &project,
+            Choice {
+                level: Level::Easy,
+                fixed: false,
+                speed: 100,
+            },
+            keys::Mapping::Virtual,
+        );
+        training.skill = Some(synthetic_skill(8, 125));
+        training.restart(keys::Mapping::Virtual, 100).unwrap();
+        assert_eq!(
+            training.session.assigned(),
+            [false, true, true, true, true, true, true, true, true]
+        );
+        training.session.stage_skill(20.125).unwrap();
+        training.session.advance(0, 2048).unwrap();
+        assert_eq!(training.session.applied_timing(), Some((20.125, 0)));
+    }
+
+    #[test]
+    fn measured_limited_profile_has_an_explicit_contrast_to_the_generic_plan_at_every_level() {
+        let project = short_native_project();
+        for (level, expected) in [
+            (Level::Beginner, vec![1, 5]),
+            (Level::Easy, vec![1, 5]),
+            (Level::Medium, vec![1, 5]),
+            (Level::Hard, vec![1, 3, 5, 7]),
+            (Level::Expert, vec![1, 3, 5, 7]),
+        ] {
+            let mut training = prepared(
+                &project,
+                Choice {
+                    level,
+                    fixed: false,
+                    speed: 100,
+                },
+                keys::Mapping::Virtual,
+            );
+            let generic = training.session.assigned().to_vec();
+            training.skill = Some(synthetic_skill(1, 1000));
+            training.restart(keys::Mapping::Virtual, 100).unwrap();
+            assert_eq!(training.session.ceiling(), level);
+            assert_eq!(training.session.level(), level);
+            // The independent native receipt reader uses this exact digest
+            // for Virtual Piano + the derived synthetic profile + no timing
+            // calibration. Keep the existing PNREVIEW1 input recipe intact.
+            assert_eq!(
+                training
+                    .review_context()
+                    .input_digest
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect::<String>(),
+                "4346133236e78577722e467a4af2d9b8fae45773a2a60df0d42ae54606b9d038"
+            );
+            assert_ne!(training.session.assigned(), generic);
+            assert_eq!(
+                training
+                    .session
+                    .assigned()
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, &human)| human.then_some(i))
+                    .collect::<Vec<_>>(),
+                expected,
+                "{level:?}"
+            );
+        }
     }
 
     #[test]
