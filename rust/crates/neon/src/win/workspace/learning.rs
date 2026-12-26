@@ -4,6 +4,8 @@ use super::*;
 use crate::desk::{Desk, FragmentSelection, Page};
 use crate::training::reviews;
 
+pub mod review;
+
 const CHOOSE_FRAGMENT: &str =
     "Выберите участок стрелками или «Вся композиция», затем нажмите «Начать упражнение».";
 
@@ -46,6 +48,10 @@ pub enum Control {
     Shorter,
     Longer,
     Whole,
+    Review(crate::desk::review::Navigation),
+    ReviewSurface,
+    ReviewExercise,
+    RepeatTake,
     Repeat,
     Saved,
     Save,
@@ -77,6 +83,10 @@ impl Control {
             Self::Shorter => "learning.exercise.shorter",
             Self::Longer => "learning.exercise.longer",
             Self::Whole => "learning.exercise.whole",
+            Self::Review(action) => action.id(),
+            Self::ReviewSurface => "learning.review.timeline",
+            Self::ReviewExercise => "learning.review.exercise",
+            Self::RepeatTake => "learning.review.repeat-take",
             Self::Repeat => "learning.exercise.repeat",
             Self::Saved => "learning.history.open",
             Self::Save => "learning.review.save",
@@ -253,13 +263,26 @@ pub fn enabled(app: &App, control: Control) -> bool {
         Control::Back => !busy,
         Control::Choose => !busy && app.practice.is_some(),
         Control::Start => !busy && prepared && app.state != Phase::Error && !external_visit(app),
-        Control::Repeat => {
-            !busy
-                && prepared
-                && app
-                    .practice
-                    .as_ref()
-                    .is_some_and(|t| !t.session.events().is_empty())
+        Control::Review(action) => {
+            review::available(app)
+                && review::desk(app)
+                    .is_some_and(|(d, t)| d.review_enabled(&app.book.project, &t.session, action))
+        }
+        Control::ReviewSurface => review::available(app),
+        Control::ReviewExercise | Control::Repeat | Control::RepeatTake => {
+            review::available(app)
+                && review::desk(app).is_some_and(|(d, t)| {
+                    d.review_exercise(
+                        &app.book.project,
+                        &t.session,
+                        match control {
+                            Control::RepeatTake => crate::desk::review::Exercise::WholeTake,
+                            Control::Repeat => crate::desk::review::Exercise::Problem,
+                            _ => crate::desk::review::Exercise::Note,
+                        },
+                    )
+                    .is_some()
+                })
         }
         Control::Saved => {
             !busy
@@ -543,6 +566,8 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
             app.workspace.learning_tab = tab;
             if tab == Tab::Exercises {
                 prepare_selection(app);
+            } else if tab == Tab::Review {
+                review::prepare(app);
             }
         }
         Control::Choose => {
@@ -553,7 +578,18 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
             prepare_selection(app);
             remember_fragment(app);
         }
-        Control::Start | Control::Repeat => start(hwnd, app),
+        Control::Start => start(hwnd, app),
+        Control::Review(action) => review::navigate(app, action),
+        Control::ReviewSurface => {}
+        Control::ReviewExercise | Control::Repeat | Control::RepeatTake => review::exercise(
+            hwnd,
+            app,
+            match control {
+                Control::RepeatTake => crate::desk::review::Exercise::WholeTake,
+                Control::Repeat => crate::desk::review::Exercise::Problem,
+                _ => crate::desk::review::Exercise::Note,
+            },
+        ),
         Control::Pause => super::super::action(hwnd, app, 1),
         Control::Stop => super::super::action(hwnd, app, 2),
         Control::Back => {

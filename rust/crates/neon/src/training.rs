@@ -339,6 +339,7 @@ impl Training {
         player.configure(prior.speed(), prior.assigned().to_vec())?;
         player.rehearse = d.old_count;
         self.session = d.backup.take().unwrap();
+        d.returned_review(&self.song, &self.session);
         self.review_candidate = d.review_candidate.take().map(|detail| *detail);
         let review_binding = d.review_binding.take();
         let attempt_binding = d.attempt_binding.take();

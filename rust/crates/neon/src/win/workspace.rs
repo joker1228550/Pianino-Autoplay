@@ -659,6 +659,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         Action::Review => {
             if learning_visible(app) {
                 app.workspace.learning_tab = LearningTab::Review;
+                learning::review::prepare(app);
                 invalidate(hwnd);
                 return;
             }
@@ -799,6 +800,13 @@ pub fn route(
         return true;
     }
     if !drawer && learning_visible(app) && learning::note_key(hwnd, app, msg, wp, lp) {
+        return true;
+    }
+    if !drawer
+        && learning_visible(app)
+        && (learning::review::key(hwnd, app, msg, wp, lp)
+            || learning::review::pointer(hwnd, app, l, msg, lp))
+    {
         return true;
     }
     if !drawer && learning_visible(app) && learning::transport_key(hwnd, app, msg, wp, lp) {

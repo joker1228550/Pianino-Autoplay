@@ -11,6 +11,8 @@ use std::{
     ops::Range,
 };
 
+pub mod review;
+
 pub const SPEEDS: [u8; 4] = [50, 70, 85, 100];
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -146,6 +148,7 @@ pub struct Desk {
     pub selected: usize,
     pub cursor: usize,
     pub review_cursor: usize,
+    inline_review: Option<review::Scope>,
     pub first: usize,
     pub span: usize,
     pub grid: Vec<u64>,
@@ -221,6 +224,7 @@ impl Desk {
             selected: 0,
             cursor: 0,
             review_cursor: 0,
+            inline_review: None,
             first: 0,
             span: 1,
             grid,

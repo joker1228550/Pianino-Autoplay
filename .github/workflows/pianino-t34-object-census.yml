@@ -1,0 +1,174 @@
+name: Pianino bounded owned object metadata diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'implementation/autonomous-cycle-20261227-c11'
+    paths:
+      - .github/workflows/pianino-t34-object-census.yml
+      - rust/baseline/tools/diagnostic_object_census*
+      - rust/baseline/tools/test_diagnostic_object_census.py
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bounded parser, source identity, child ownership and refusal controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_object_census.py -v
+
+  native:
+    needs: controls
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CYCLE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3749a5b3943d98d479a0bae825d34b231060470b
+          path: product
+          persist-credentials: false
+      - name: Pin the unchanged original Portable artifact authority
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const fs = require('fs'), path = require('path');
+            const owner = context.repo.owner, repo = context.repo.repo;
+            const references = {
+              short: {id: 17940282968, bytes: 94312901, digest: 'a9c45da7be9f39258493f16b74ac27e757fc0fd1af648bee1f1dbb66e5cab0fa'},
+              steady: {id: 17941272429, bytes: 94715914, digest: '5a886af5f8052d4c5b190ad9e0b54ba47e1b551e14cd63dfd267618d4a100f3b'}
+            };
+            const mode = process.env.CYCLE_MODE, reference = references[mode];
+            if (!reference) throw new Error('Unknown retained workload mode');
+            const {data: run} = await github.rest.actions.getWorkflowRun({owner, repo, run_id: 52021365802});
+            const {data: artifact} = await github.rest.actions.getArtifact({owner, repo, artifact_id: reference.id});
+            if (run.head_sha !== '3749a5b3943d98d479a0bae825d34b231060470b' ||
+                run.path !== '.github/workflows/pianino-t34-authority-strict.yml' || run.run_attempt !== 1 ||
+                artifact.workflow_run.id !== run.id || artifact.workflow_run.head_sha !== run.head_sha ||
+                artifact.name !== `authority-strict-${mode}-52021365802-1` || artifact.expired ||
+                artifact.size_in_bytes !== reference.bytes || artifact.digest !== `sha256:${reference.digest}`) {
+              throw new Error('Exact retained Portable authority differs');
+            }
+            const record = {
+              schema: 'pianino.object-census-product-origin.v1',
+              mode,
+              run: Object.fromEntries(['id','head_sha','path','run_attempt','html_url','status','conclusion'].map(k => [k, run[k]])),
+              artifact: Object.fromEntries(['id','name','size_in_bytes','digest','expired'].map(k => [k, artifact[k]]))
+            };
+            fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'census-origin.json'), JSON.stringify(record, null, 2) + '\n');
+      - name: Reuse the original Portable without product compilation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: authority-strict-${{ matrix.mode }}-52021365802-1
+          run-id: 52021365802
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/census-retained/proof
+      - name: Bind exact original bytes and preserve its failed result
+        shell: pwsh
+        run: |
+          $retained = Join-Path $env:RUNNER_TEMP 'census-retained'
+          $root = Join-Path $env:RUNNER_TEMP 'object-census'
+          python -B product/.github/scripts/c9_retained_inputs.py verify `
+            --commit 3749a5b3943d98d479a0bae825d34b231060470b --portable "$retained/proof/portable" `
+            --output $retained --report "$env:RUNNER_TEMP/census-original-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Original Portable binding refused' }
+          python -B product/.github/scripts/c9_retained_inputs.py prepare `
+            --commit 3749a5b3943d98d479a0bae825d34b231060470b --portable "$retained/proof/portable" `
+            --output $root --report "$root/proof/inputs-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated diagnostic input binding refused' }
+          Move-Item -LiteralPath "$retained/proof/portable" -Destination "$root/proof/portable"
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/census-origin.json" -Destination "$root/proof/origin.json"
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/census-original-inputs.json" -Destination "$root/proof/original-inputs-native.json"
+          Copy-Item -LiteralPath "$retained/proof/window/diagnostic-export/cycles.json" -Destination "$root/proof/original-cycles.json"
+          New-Item -ItemType Directory -Force "$root/proof/window" | Out-Null
+      - name: Observe bounded PSS metadata while preserving the original strict result
+        id: original-workload
+        continue-on-error: true
+        shell: pwsh
+        timeout-minutes: ${{ matrix.mode == 'steady' && 21 || 4 }}
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'object-census/proof'
+          $opts = @()
+          if ($env:CYCLE_MODE -eq 'steady') { $opts += '--steady' }
+          python -B driver/rust/baseline/tools/diagnostic_object_census_window.py `
+            "$root/bin/pianino-neon.exe" "$root/bin/piano.bin" "$root/window" `
+            $env:GITHUB_SHA product "$root/original-cycles.json" --observe-owned-object-metadata @opts
+          if ($LASTEXITCODE -ne 0) { throw 'Original strict outcome or diagnostic refused; both are retained' }
+      - name: Read diagnostic completeness without accepting the resource screen
+        if: always()
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'object-census/proof'
+          python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py `
+            "$root/window/diagnostic-export" $env:GITHUB_SHA product `
+            "$root/bin/pianino-neon.exe" "$root/original-cycles.json" > "$root/object-census-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Metadata independent readback refused' }
+          Get-Content -LiteralPath "$root/object-census-native.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-object-census-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/object-census/proof/**
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [short, steady]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3749a5b3943d98d479a0bae825d34b231060470b
+          path: product
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: owned-object-census-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: retained/proof
+      - name: Independently bind the original Portable
+        run: |
+          python -B product/.github/scripts/c9_retained_inputs.py verify \
+            --commit 3749a5b3943d98d479a0bae825d34b231060470b --portable retained/proof/portable \
+            --output retained --report census-inputs-linux.json
+          cmp retained/proof/inputs-native.json census-inputs-linux.json
+      - name: Detached source, transition, child refusal and original-result readback
+        run: |
+          python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py \
+            retained/proof/window/diagnostic-export "$GITHUB_SHA" product \
+            retained/proof/bin/pianino-neon.exe retained/proof/original-cycles.json > census-linux.json
+          python -B -c 'import json; from pathlib import Path; native=json.loads(Path("retained/proof/object-census-native.json").read_text(encoding="utf-8-sig")); detached=json.loads(Path("census-linux.json").read_text()); assert native == detached; assert not detached["full_t34"] and not detached["root_cause_proven"]; print(json.dumps(detached, sort_keys=True))'

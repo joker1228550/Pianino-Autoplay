@@ -240,6 +240,9 @@ impl Builder<'_> {
                 workspace::Action::Learning(workspace::LearningControl::Tab(tab)) => {
                     Some(self.app.workspace.learning_tab == tab)
                 }
+                workspace::Action::Learning(workspace::LearningControl::Review(action)) => {
+                    Some(workspace::learning::review::selected(self.app, action))
+                }
                 _ => None,
             };
             let name = if selected == Some(true) {
@@ -253,6 +256,11 @@ impl Builder<'_> {
                 match control {
                     C::PreviousNote => node.name = "Предыдущая нота".into(),
                     C::NextNote => node.name = "Следующая нота".into(),
+                    C::Review(action) => node.name = action.label().into(),
+                    C::ReviewSurface => {
+                        node.role = Role::Pane;
+                        node.invoke = false;
+                    }
                     _ => {}
                 }
             }
@@ -307,6 +315,18 @@ impl Builder<'_> {
                 )
             ) {
                 node.help = workspace::learning::note_help(self.app);
+            }
+            if matches!(
+                action,
+                workspace::Action::Learning(
+                    workspace::LearningControl::Review(_)
+                        | workspace::LearningControl::ReviewSurface
+                        | workspace::LearningControl::ReviewExercise
+                        | workspace::LearningControl::RepeatTake
+                        | workspace::LearningControl::Repeat
+                )
+            ) {
+                node.help = workspace::learning::review::help(self.app);
             }
             self.add(node, Some(Command::Workspace(action)));
         }
@@ -764,6 +784,43 @@ impl Builder<'_> {
                 }
                 return;
             }
+            if p.removal_pending() {
+                let lines = p.removal_lines();
+                for ((id, label), bounds) in [
+                    ("title", "Отвязать вокал от композиции?"),
+                    ("song", lines[0].as_str()),
+                    ("file", lines[1].as_str()),
+                    ("scope", lines[2].as_str()),
+                    ("save", lines[3].as_str()),
+                    ("status", p.status.as_str()),
+                ]
+                .into_iter()
+                .zip(self.layout.accessible_p09_exit_text())
+                {
+                    self.add(
+                        Node::new(format!("p09.removal.{id}"), label, Role::Text, bounds),
+                        None,
+                    );
+                }
+            } else if p.exit_pending() {
+                let lines = p.exit_lines();
+                for ((id, label), bounds) in [
+                    ("title", "Сохранить изменения перед выходом?"),
+                    ("song", lines[0].as_str()),
+                    ("binding", lines[1].as_str()),
+                    ("profile", lines[2].as_str()),
+                    ("scope", lines[3].as_str()),
+                    ("status", p.status.as_str()),
+                ]
+                .into_iter()
+                .zip(self.layout.accessible_p09_exit_text())
+                {
+                    self.add(
+                        Node::new(format!("p09.exit.{id}"), label, Role::Text, bounds),
+                        None,
+                    );
+                }
+            }
             for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
                 let (id, name) = p09_label(p, key);
                 let mut n = if key == p09::TRACK_SEARCH {
@@ -821,6 +878,9 @@ impl Builder<'_> {
                         picker: None,
                     }),
                 );
+            }
+            if p.removal_pending() || p.exit_pending() {
+                return;
             }
             if p.page == p09::Page::Tracks {
                 for ((id, label), bounds) in p
@@ -2111,6 +2171,16 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         ),
         SAVE_TRACK => ("save-track", "Сохранить привязку"),
         SAVE_PROFILE => ("save-profile", "Сохранить профиль"),
+        EXIT_DISCARD => (
+            "exit-discard",
+            "Отбросить несохранённое и вернуться в Студию",
+        ),
+        EXIT_KEEP => ("exit-keep", "Продолжить настройку без потери черновика"),
+        REMOVE_CONFIRM => (
+            "remove-confirm",
+            "Отвязать вокал в черновике этой композиции",
+        ),
+        REMOVE_CANCEL => ("remove-cancel", "Оставить текущую привязку без изменений"),
         ANALYZE => ("analyze", "Проверить вокал"),
         PREVIEW => (
             "preview",

@@ -552,6 +552,9 @@ impl Canvas<'_> {
             Action::Learning(workspace::LearningControl::Tab(tab)) => {
                 app.workspace.learning_tab == tab
             }
+            Action::Learning(workspace::LearningControl::Review(action)) => {
+                workspace::learning::review::selected(app, action)
+            }
             _ => false,
         };
         let enabled = workspace::enabled(app, a);

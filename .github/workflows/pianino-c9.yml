@@ -28,7 +28,9 @@ permissions:
   actions: read
 concurrency:
   group: pianino-c9-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve the exact native/release evidence of an already running cycle.
+  # A newer source can wait while independent diagnostics run in parallel.
+  cancel-in-progress: false
 env:
   GIT_CONFIG_COUNT: '3'
   GIT_CONFIG_KEY_0: core.autocrlf
@@ -87,10 +89,14 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_score_fragment_receipt.py'
     - name: Vocal library search, source preservation and explicit binding controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_vocal_library_receipt.py'
+    - name: Vocal draft exit, separate save conflicts and explicit discard controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_vocal_draft_exit_receipt.py'
     - name: Cover editor return, separate save and retained metadata controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_cover_details_receipt.py'
     - name: Per-note hand assignment and exact lesson owner controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_learning_hands_receipt.py'
+    - name: Saved learning review, exact attempt ownership and repeat controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_learning_review_receipt.py'
     - name: Fresh-profile HUD preferences and persistent explicit save controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_hud_preferences_receipt.py'
     - name: Owned library transfer, cancellation and publication controls
@@ -305,6 +311,17 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native G05 vocal library failed; inspect retained observations' }
         python -B rust/baseline/tools/vocal_library_receipt.py "$root/proof/vocal-library" $env:GITHUB_SHA --output "$root/proof/vocal-library-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent G05 vocal library retained-byte readback failed' }
+    - name: Exercise vocal draft exit, separate saves, explicit discard and restart
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 5
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/vocal_draft_exit_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/vocal-draft-exit" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native vocal draft exit failed; inspect retained observations' }
+        python -B rust/baseline/tools/vocal_draft_exit_receipt.py "$root/proof/vocal-draft-exit" $env:GITHUB_SHA --output "$root/proof/vocal-draft-exit-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent vocal draft exit retained-byte readback failed' }
     - name: Exercise cover editor return, separate save and retained metadata controls
       if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
       timeout-minutes: 4
@@ -327,6 +344,17 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native learning-hands failed; inspect retained observations' }
         python -B rust/baseline/tools/learning_hands_receipt.py "$root/proof/learning-hands" $env:GITHUB_SHA --output "$root/proof/learning-hands-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent learning-hands retained-byte readback failed' }
+    - name: Exercise saved learning review, problem fragments and exact attempt return
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 6
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/learning_review_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/learning-review" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native learning-review failed; inspect retained observations' }
+        python -B rust/baseline/tools/learning_review_receipt.py "$root/proof/learning-review" $env:GITHUB_SHA --output "$root/proof/learning-review-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent learning-review retained-byte readback failed' }
     - name: Exercise fresh-profile hud preferences and persistent explicit save controls
       if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
       timeout-minutes: 4
@@ -422,10 +450,14 @@ jobs:
           reader: score_fragment_receipt.py
         - scenario: vocal-library
           reader: vocal_library_receipt.py
+        - scenario: vocal-draft-exit
+          reader: vocal_draft_exit_receipt.py
         - scenario: cover-details
           reader: cover_details_receipt.py
         - scenario: learning-hands
           reader: learning_hands_receipt.py
+        - scenario: learning-review
+          reader: learning_review_receipt.py
         - scenario: hud-preferences
           reader: hud_preferences_receipt.py
         - scenario: transfer-operation

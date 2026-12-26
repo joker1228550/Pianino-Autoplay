@@ -201,6 +201,35 @@ impl Layout {
 }
 
 impl Layout {
+    fn p09_exit_buttons(&self) -> [Button; 4] {
+        let col = (self.w - 108) / 2;
+        [
+            Button(p09::SAVE_TRACK, 48, 300, col, 38),
+            Button(p09::SAVE_PROFILE, 60 + col, 300, col, 38),
+            Button(p09::EXIT_DISCARD, 48, 350, col, 38),
+            Button(p09::EXIT_KEEP, 60 + col, 350, col, 38),
+        ]
+    }
+
+    fn p09_removal_buttons(&self) -> [Button; 2] {
+        let [_, _, confirm, cancel] = self.p09_exit_buttons();
+        [
+            Button(
+                p09::REMOVE_CONFIRM,
+                confirm.1,
+                confirm.2,
+                confirm.3,
+                confirm.4,
+            ),
+            Button(p09::REMOVE_CANCEL, cancel.1, cancel.2, cancel.3, cancel.4),
+        ]
+    }
+
+    pub(crate) fn accessible_p09_exit_text(&self) -> [crate::accessibility::Bounds; 6] {
+        [126, 166, 204, 240, 276, self.h - 83]
+            .map(|y| self.accessible_rect(48, y - 12, self.w - 96, 24))
+    }
+
     fn acapella_buttons(&self) -> [Button; 33] {
         let w = self.w;
         let h = self.h;
@@ -273,11 +302,14 @@ impl Layout {
             Button(p09::TRACK_PREV, 48, 220, 70, 40),
             Button(p09::TRACK_NEXT, w - 118, 220, 70, 40),
             Button(p09::TRACK_CHOOSE, 174, h - 54, 168, 36),
+            // UIA uses this order for Tab after SetFocus. Keep the linked
+            // composition pages in the same position as Page::Tracks so
+            // changing the input route cannot skip the next enabled page.
+            Button(p09::TRACK_LINKS_PREV, w - 232, 318, 88, 28),
+            Button(p09::TRACK_LINKS_NEXT, w - 136, 318, 88, 28),
             Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
             Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
             Button(p09::TRACK_ADD, w - 240, 146, 192, 32),
-            Button(p09::TRACK_LINKS_PREV, w - 232, 318, 88, 28),
-            Button(p09::TRACK_LINKS_NEXT, w - 136, 318, 88, 28),
             Button(p09::BACK, 34, h - 54, 130, 36),
         ]
     }
@@ -365,7 +397,17 @@ impl Layout {
         &self,
         panel: &p09::Panel,
     ) -> Vec<(usize, crate::accessibility::Bounds)> {
-        if let Some(picker) = &panel.picker {
+        if panel.removal_pending() {
+            self.p09_removal_buttons()
+                .into_iter()
+                .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+                .collect()
+        } else if panel.exit_pending() {
+            self.p09_exit_buttons()
+                .into_iter()
+                .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+                .collect()
+        } else if let Some(picker) = &panel.picker {
             self.p09_picker_buttons(picker)
                 .into_iter()
                 .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
@@ -376,7 +418,17 @@ impl Layout {
     }
 
     pub(super) fn p09_current_hit(&self, panel: &p09::Panel, x: i32, y: i32) -> Option<usize> {
-        if let Some(picker) = &panel.picker {
+        if panel.removal_pending() {
+            self.p09_removal_buttons()
+                .into_iter()
+                .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
+                .map(|b| b.0)
+        } else if panel.exit_pending() {
+            self.p09_exit_buttons()
+                .into_iter()
+                .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
+                .map(|b| b.0)
+        } else if let Some(picker) = &panel.picker {
             self.p09_picker_buttons(picker)
                 .into_iter()
                 .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
@@ -512,6 +564,12 @@ impl Canvas<'_> {
     }
 
     pub(super) fn acapella(&mut self, p: &p09::Panel) {
+        if p.removal_pending() {
+            return self.acapella_removal(p);
+        }
+        if p.exit_pending() {
+            return self.acapella_exit(p);
+        }
         if let Some(picker) = &p.picker {
             return self.acapella_picker(p, picker);
         }
@@ -712,6 +770,76 @@ impl Canvas<'_> {
             "Только монитор · локально".into()
         };
         self.p09_label(Slot::LocalStatus, &local, 600, MUTED, 2);
+    }
+
+    fn acapella_removal(&mut self, p: &p09::Panel) {
+        let w = self.layout.w;
+        self.round(34, 104, w - 68, self.layout.h - 160, 12, 0x171932);
+        self.label(
+            (48, 126, w - 96),
+            "Отвязать вокал от композиции?",
+            18,
+            700,
+            WHITE,
+            0,
+        );
+        for (line, y) in p.removal_lines().into_iter().zip([166, 204, 240, 276]) {
+            self.label((48, y, w - 96), &line, 13, 600, MUTED, 0);
+        }
+        for button in self.layout.p09_removal_buttons() {
+            self.p09_button(
+                p,
+                button,
+                if button.0 == p09::REMOVE_CONFIRM {
+                    "Отвязать в черновике"
+                } else {
+                    "Оставить привязку"
+                },
+                button.0 == p09::REMOVE_CANCEL,
+            );
+        }
+        self.label(
+            (48, self.layout.h - 83, w - 96),
+            &p.status,
+            13,
+            600,
+            CYAN,
+            0,
+        );
+    }
+
+    fn acapella_exit(&mut self, p: &p09::Panel) {
+        let w = self.layout.w;
+        self.round(34, 104, w - 68, self.layout.h - 160, 12, 0x171932);
+        self.label(
+            (48, 126, w - 96),
+            "Сохранить изменения перед выходом?",
+            18,
+            700,
+            WHITE,
+            0,
+        );
+        for (line, y) in p.exit_lines().into_iter().zip([166, 204, 240, 276]) {
+            self.label((48, y, w - 96), &line, 13, 600, MUTED, 0);
+        }
+        for button in self.layout.p09_exit_buttons() {
+            let label = match button.0 {
+                p09::SAVE_TRACK => "Сохранить привязку",
+                p09::SAVE_PROFILE => "Сохранить профиль",
+                p09::EXIT_DISCARD => "Отбросить несохранённое",
+                p09::EXIT_KEEP => "Продолжить настройку",
+                _ => unreachable!(),
+            };
+            self.p09_button(p, button, label, button.0 == p09::EXIT_KEEP);
+        }
+        self.label(
+            (48, self.layout.h - 83, w - 96),
+            &p.status,
+            13,
+            600,
+            if p.error { PINK } else { CYAN },
+            0,
+        );
     }
 
     fn acapella_calibration(&mut self, p: &p09::Panel) {
@@ -1498,6 +1626,17 @@ mod tests {
                         layout.offset = 184;
                         layout.w -= layout.offset;
                     }
+                    let mut exit_regions = layout
+                        .p09_exit_buttons()
+                        .into_iter()
+                        .map(|button| Region::button(button, 3))
+                        .collect::<Vec<_>>();
+                    exit_regions.extend(
+                        [126, 166, 204, 240, 276, layout.h - 83]
+                            .into_iter()
+                            .map(|y| Region(48, y - 12, layout.w - 96, 24)),
+                    );
+                    check_regions(&layout, &exit_regions);
                     for (page, buttons, slots, graphics) in [
                         (
                             Page::Settings,

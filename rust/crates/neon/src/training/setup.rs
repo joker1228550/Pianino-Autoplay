@@ -286,6 +286,144 @@ mod tests {
         ))
     }
 
+    #[test]
+    fn measured_inline_review_fixture_keeps_its_actual_profile_and_missing_attacks() {
+        let project = short_native_project();
+        let song = project.song();
+        let length = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        // Exact r2_personal_assist_receipt.skill_bytes() semantics, including
+        // its deliberately conservative synthetic rate/repeat/travel limits.
+        let skill = pianino_assist::fixed::Skill::decode(br#"{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm","TestedUtc":"2026-12-26T09:00:00.0000000Z","NotesPerSecond":1,"RepeatGapMs":1000,"MaxTravel":1,"ChordKeys":1,"TimingOffsetMs":12.25,"TimingSpreadMs":10,"Correct":48,"Total":72,"Wrong":1,"VerifiedChords":[]}"#).unwrap();
+        let mut training = Options {
+            level: "expert".into(),
+            speed: 70,
+            hints: true,
+            fixed: false,
+            keyboard: keys::Mapping::Virtual,
+            skill: Some(skill.clone()),
+        }
+        .prepare(
+            song,
+            &Chart::new(song),
+            length + pianino_preview::RELEASE,
+            &project,
+        )
+        .unwrap();
+        let assignment = [false, true, false, true, false, true, false, true, false];
+        assert_eq!(training.session.assigned(), assignment);
+        let end = pianino_preview::scaled_frame(training.length, 70);
+        // The actual producer lets its fixture clock reach Finished. Walk
+        // the same clock so phrase transitions are not skipped by the test.
+        for frame in (0..end).step_by(441) {
+            training.session.advance(frame, end).unwrap();
+        }
+        training.session.advance(end, end).unwrap();
+        training.session.finish().unwrap();
+        assert_eq!(training.session.assigned(), assignment);
+        assert_eq!(training.session.level(), Level::Expert);
+        assert_eq!(training.session.ceiling(), Level::Expert);
+        assert!(!training.session.fixed_song());
+        assert_eq!(training.session.speed(), 70);
+        assert_eq!(training.session.applied_offset_us(), Some(12_250));
+        assert!(
+            training
+                .session
+                .matches_skill(&skill, &keys::Mapping::Virtual.record_keys())
+        );
+        assert_eq!(training.session.score().points, 0);
+        assert_eq!(training.session.score().results.miss, 4);
+        assert_eq!(training.session.total(), 4);
+        assert_eq!(training.session.events().len(), 4);
+        for (event, frame) in training
+            .session
+            .events()
+            .iter()
+            .zip([31_500, 107_100, 182_700, 258_300])
+        {
+            assert_eq!(event.expected_frame, Some(frame));
+            assert_eq!(event.expected_pitch, Some(60));
+            assert_eq!(event.actual_frame, None);
+            assert_eq!(event.actual_pitch, None);
+            assert_eq!(event.error_ms, None);
+            assert_eq!(event.grade, pianino_preview::practice::Grade::Miss);
+        }
+        let problems = training.session.review(song);
+        assert_eq!(problems.len(), 2);
+        assert_eq!(
+            (problems[0].start, problems[0].end, problems[0].events.len()),
+            (0, 176_400, 3)
+        );
+        assert_eq!(
+            (problems[1].start, problems[1].end, problems[1].events.len()),
+            (176_400, 211_680, 1)
+        );
+        let original = (
+            training.session.take_identity(),
+            training.session.score(),
+            training.session.events().to_vec(),
+            training.session.applied_timing(),
+        );
+        let mut desk = crate::desk::Desk::new(song, &training.session, true, false);
+        desk.prepare_review(&project, song, &training.session)
+            .unwrap();
+        assert_eq!(
+            desk.review_attacks(&project, &training.session),
+            Some((4, 5))
+        );
+        desk.select_fragment(176_400..211_680).unwrap();
+        training.desk = Some(desk);
+        let mut chart = Chart::new(song);
+        let mut player =
+            crate::runtime::training_player_fixture(training.length, assignment.to_vec());
+        let duration = training.start_clip(&mut chart, &mut player).unwrap();
+        let end = duration;
+        training
+            .sync(
+                &mut player,
+                &mut chart,
+                crate::runtime::Phase::Finished,
+                end,
+            )
+            .unwrap();
+        assert!(!training.active);
+        assert_eq!(training.session.total(), 1);
+        assert_eq!(training.session.events().len(), 1);
+        assert_eq!(training.session.events()[0].expected_frame, Some(6_300));
+        assert_eq!(training.session.events()[0].error_ms, None);
+        assert_eq!(training.session.applied_timing(), original.3);
+        assert!(training.session.has_measured_skill());
+        assert_eq!(training.session.ceiling(), Level::Expert);
+        assert!(!training.session.fixed_song());
+        let desk = training.desk.as_mut().unwrap();
+        desk.prepare_review(&project, song, &training.session)
+            .unwrap();
+        assert_eq!(
+            desk.review_attacks(&project, &training.session),
+            Some((1, 1))
+        );
+        assert_eq!(
+            desk.review_range(&project, &training.session),
+            Some(176_400..211_680)
+        );
+        assert_eq!(
+            desk.review_clock(&project, &training.session),
+            Some(0..50_400)
+        );
+        training.leave_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(
+            (
+                training.session.take_identity(),
+                training.session.score(),
+                training.session.events().to_vec(),
+                training.session.applied_timing(),
+            ),
+            original
+        );
+    }
+
     fn synthetic_skill(rate: u8, repeat: u16) -> pianino_assist::fixed::Skill {
         // Existing synthetic stable vector, with explicit rate/repeat limits
         // for regression contrasts. It is not a physical assessment result.

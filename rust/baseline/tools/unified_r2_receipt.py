@@ -83,7 +83,8 @@ G01_ACTIONS = (
     ("g01-auto-menu-open", "invoke", "workspace.more", "g01-auto-menu"),
     ("g01-auto-open", "invoke", "studio.performance", "g01-auto-settings"),
     ("g01-auto-draft-manual", "invoke", "p09.mode-manual", "g01-auto-draft"),
-    ("g01-auto-cancel", "invoke", "p09.back", "g01-auto-review"),
+    ("g01-auto-cancel", "invoke", "p09.back", "g01-auto-exit"),
+    ("g01-auto-discard", "invoke", "p09.exit-discard", "g01-auto-review"),
     ("g01-auto-return", "invoke", "game.back", "g01-auto-cancelled"),
     ("g01-apply-menu-open", "invoke", "workspace.more", "g01-apply-menu"),
     ("g01-apply-open", "invoke", "studio.performance", "g01-apply-settings"),
@@ -92,7 +93,8 @@ G01_ACTIONS = (
     ("g01-publish-manual", "invoke", "p09.back", "g01-manual"),
     ("g01-manual-open", "invoke", "studio.performance", "g01-manual-settings"),
     ("g01-manual-draft-auto", "invoke", "p09.mode", "g01-manual-draft"),
-    ("g01-manual-cancel", "invoke", "p09.back", "g01-manual-cancelled"),
+    ("g01-manual-cancel", "invoke", "p09.back", "g01-manual-exit"),
+    ("g01-manual-discard", "invoke", "p09.exit-discard", "g01-manual-cancelled"),
     ("g01-auto-apply-open", "invoke", "studio.performance", "g01-auto-apply-settings"),
     ("g01-auto-apply-draft", "invoke", "p09.mode", "g01-auto-apply-draft"),
     ("g01-save-auto", "invoke", "p09.save-profile", "g01-auto-saved"),
@@ -103,7 +105,8 @@ G01_ACTIONS = (
     ("g01-nested-enter-manual", "invoke", "game.steps", "g01-nested-manual"),
     ("g01-nested-manual-open", "invoke", "studio.performance", "g01-nested-manual-settings"),
     ("g01-nested-draft-manual", "invoke", "p09.mode-manual", "g01-nested-manual-draft"),
-    ("g01-nested-cancel", "invoke", "p09.back", "g01-nested-cancelled"),
+    ("g01-nested-cancel", "invoke", "p09.back", "g01-nested-exit"),
+    ("g01-nested-discard", "invoke", "p09.exit-discard", "g01-nested-cancelled"),
     ("g01-nested-manual-back", "invoke", "manual.back", "g01-nested-returned"),
     ("g01-nested-studio-back", "invoke", "game.back", "g01-studio-returned"),
 )
@@ -115,6 +118,8 @@ G01_P09_MODES = {
     "g01-auto-apply-settings": 1, "g01-auto-apply-draft": 0, "g01-auto-saved": 0,
     "g01-nested-settings": 0, "g01-nested-manual-settings": 2, "g01-nested-manual-draft": 1,
 }
+G01_EXIT_STEPS = ("g01-auto-exit", "g01-manual-exit", "g01-nested-exit")
+G01_P09_MODES.update({"g01-auto-exit": 1, "g01-manual-exit": 0, "g01-nested-exit": 1})
 G01_MANUAL_STEPS = ("g01-manual", "g01-manual-cancelled", "g01-nested-manual", "g01-nested-cancelled")
 G01_REVIEW_STEPS = ("g01-auto-review", "g01-nested-review", "g01-nested-returned")
 G01_MENU_STEPS = ("g01-auto-menu", "g01-apply-menu", "g01-nested-menu")
@@ -669,6 +674,9 @@ def g01_screen(nodes, step):
     if pane == "learning":
         learning_screen(nodes)
         return
+    if step in G01_EXIT_STEPS:
+        g01_exit_screen(nodes)
+        return
     if pane in ("settings", "review"):
         game_navigation_screen(nodes, pane=pane)
     else:
@@ -704,6 +712,31 @@ def g01_screen(nodes, step):
                 and position[0] == G01_SEEK_SECONDS and position[1] == 0
                 and position[2] >= position[0] and position[3] > 0 and position[4] > 0,
                 "G01 return lost its actual nonzero source slider position")
+
+
+def g01_exit_screen(nodes):
+    labels = {"p09.save-track": ("Сохранить привязку", False),
+              "p09.save-profile": ("Сохранить профиль", True),
+              "p09.exit-discard": ("Отбросить несохранённое и вернуться в Студию", True),
+              "p09.exit-keep": ("Продолжить настройку без потери черновика", True)}
+    visible(nodes, labels)
+    for ident, (label, enabled) in labels.items():
+        row = nodes[ident]
+        require(row.get("name") == label and row.get("enabled") is enabled
+                and row.get("control_type") == 50000 and 10000 in row.get("patterns", []),
+                "G01 draft exit action differs: " + ident)
+    require(nodes["p09.exit-keep"].get("focused") is True,
+            "G01 draft exit did not default to preserving current edits")
+    for ident, label in (("title", "Сохранить изменения перед выходом?"),
+            ("binding", "Привязка вокала: нет несохранённых изменений"),
+            ("profile", "Устройства и управление: есть несохранённые изменения")):
+        row = nodes.get("p09.exit." + ident, {})
+        require(row.get("name") == label and row.get("offscreen") is False
+                and row.get("control_type") == 50020 and row.get("patterns") == [],
+                "G01 draft exit description differs: " + ident)
+    require(not any(key.startswith("p09.") and key not in labels
+                    and not key.startswith("p09.exit.") for key in nodes),
+            "G01 draft exit exposes covered settings or performance controls")
 
 
 def g01_saved_profile(step):
@@ -758,7 +791,7 @@ def g01_state(before, stage):
     # Only this temporary nested setup carries the already reviewed party
     # from Manual as its source. Cancel must restore the original active=0
     # review; neither this ownership marker nor a mode Save starts playback.
-    expected["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft"))
+    expected["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft", "g01-nested-exit"))
     if pane == "settings":
         _, saved_mode = g01_saved_profile(step)
         expected.update(dict.fromkeys(("129", "130", "131", "138", "140", "141", "142", "144", "145", "153", "154"), 0))

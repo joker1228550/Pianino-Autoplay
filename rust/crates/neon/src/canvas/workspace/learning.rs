@@ -4,6 +4,8 @@ use super::*;
 use crate::desk::Page;
 use crate::win::workspace::{LearningControl as C, LearningTab as Tab};
 
+mod review;
+
 #[derive(Clone, Copy)]
 struct Geometry {
     width: i32,
@@ -283,12 +285,13 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
         add(
             "learning.profile.selection",
             Rect::new(40, g.profile + 5, g.width - 440, 24),
-            if selected.is_some() {
-                "Следующая партия: измеренный профиль"
+            if app.workspace.learning_tab == Tab::Review {
+                format!("Разбор текущей попытки · {}", app.title)
+            } else if selected.is_some() {
+                "Следующая партия: измеренный профиль".into()
             } else {
-                "Профиль: базовый · оценка не пройдена"
-            }
-            .into(),
+                "Профиль: базовый · оценка не пройдена".into()
+            },
             14,
             WHITE,
         );
@@ -301,35 +304,47 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
             g.width - 440,
             20,
         ),
-        profile_label(app),
+        if app.workspace.learning_tab == Tab::Review {
+            review::profile_label(app)
+        } else {
+            profile_label(app)
+        },
         12,
         MUTED,
     );
-    add(
-        "learning.material",
-        Rect::new(
-            g.card.x + 14,
-            g.card.y + 3,
-            g.card.width
-                - if app.workspace.learning_tab == Tab::Exercises {
-                    320
-                } else {
-                    28
-                },
-            30,
-        ),
-        if app.book.is_home() {
-            "Выберите свою композицию для обучения".into()
-        } else {
-            app.title.clone()
-        },
-        if g.short { 15 } else { 20 },
-        WHITE,
-    );
+    if app.workspace.learning_tab != Tab::Review {
+        add(
+            "learning.material",
+            Rect::new(
+                g.card.x + 14,
+                g.card.y + 3,
+                g.card.width
+                    - if app.workspace.learning_tab == Tab::Exercises {
+                        320
+                    } else {
+                        28
+                    },
+                30,
+            ),
+            if app.book.is_home() {
+                "Выберите свою композицию для обучения".into()
+            } else {
+                app.title.clone()
+            },
+            if g.short { 15 } else { 20 },
+            WHITE,
+        );
+    }
     let status = app
         .hud_error
         .as_deref()
         .or_else(|| app.practice.as_ref().and_then(|t| t.notice))
+        .or_else(|| {
+            matches!(app.workspace.learning_tab, Tab::Review | Tab::History)
+                .then(|| app.practice.as_ref())
+                .flatten()
+                .and_then(|t| (!t.reviews.status.is_empty()).then_some(t.reviews.status.as_str()))
+        })
         .unwrap_or(
             "Бирюзовый: ваша партия · фиолетовый: сопровождение · упражнение отдельно от рекорда",
         );
@@ -353,21 +368,7 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
             "Оценка использует Virtual Piano. Выбранный профиль применяется к следующей полной партии.".into(),
             "Повтор фрагмента сохраняет профиль исходной попытки. Настройте помощь для новой партии.".into()],
         Tab::Review => {
-            if let Some(t) = &app.practice {
-                if t.session.events().is_empty() {
-                    vec!["Попытка ещё не сыграна. После упражнения появятся измеренные ошибки.".into()]
-                } else {
-                    let r = t.session.score().results;
-                    let (mut early, mut late) = (0, 0);
-                    for event in t.session.events() {
-                        if event.error_ms.is_some_and(|ms| ms < 0.) { early += 1; }
-                        if event.error_ms.is_some_and(|ms| ms > 0.) { late += 1; }
-                    }
-                    vec![format!("Сыграно {} из {} · пропуски {} · лишние {}", r.hits(), r.expected(), r.miss, r.wrong),
-                        r.accuracy().map_or("Точность: —".into(), |v| format!("Точность: {:.1}%", v * 100.)),
-                        format!("Ранние атаки: {early} · поздние атаки: {late}. Сохраните разбор для просмотра всех событий.")]
-                }
-            } else { vec!["Сначала настройте полуавтомат и сыграйте свою партию.".into()] }
+            Vec::new()
         }
         Tab::History => {
             let mut lines = vec!["Учебные попытки, адаптивные сессии и фиксированные рекорды сохраняются отдельно.".into(),
@@ -396,6 +397,9 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
                 if index == 0 { WHITE } else { MUTED },
             );
         }
+    }
+    if app.workspace.learning_tab == Tab::Review {
+        out.extend(review::captions(app, g));
     }
     let desk = app.practice.as_ref().and_then(|t| t.desk.as_ref());
     if app.workspace.learning_tab == Tab::Exercises && app.practice.is_none() {
@@ -541,23 +545,8 @@ impl Layout {
                 }
             }
             Tab::Review => {
-                for ((control, label), index) in [
-                    (C::Repeat, "Повторить фрагмент"),
-                    (C::Save, "Сохранить разбор"),
-                ]
-                .into_iter()
-                .zip(0..)
-                {
-                    add(
-                        control,
-                        Rect::new(
-                            g.card.x + 16 + index * 224,
-                            g.card.y + g.card.height - 56,
-                            212,
-                            38,
-                        ),
-                        label.into(),
-                    );
+                for (control, rect, label) in review::actions(g) {
+                    add(control, rect, label);
                 }
             }
             Tab::History => {
@@ -668,6 +657,8 @@ impl Canvas<'_> {
         }
         if app.workspace.learning_tab == Tab::Exercises {
             self.learning_score(app, g);
+        } else if app.workspace.learning_tab == Tab::Review {
+            self.learning_review(app, g);
         }
         for row in captions(app, g) {
             self.label(
@@ -680,7 +671,7 @@ impl Canvas<'_> {
             );
         }
         for (a, r, name) in self.layout.learning_actions(app) {
-            if a != Action::Notifications {
+            if a != Action::Notifications && a != Action::Learning(C::ReviewSurface) {
                 self.workspace_button(app, a, r, &name);
             }
         }

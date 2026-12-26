@@ -186,7 +186,12 @@ def validate_detail(detail):
             and (not p["virtual_keys"] or p["mode"] == 2), "attempt detail musical plan")
     scaled = lambda frame: (frame * 100 + p["speed"] // 2) // p["speed"]
     duration = scaled(p["end"] - p["start"])
-    require(duration <= MAX_FRAMES and 0 <= s["reached_frame"] <= duration + 26460,
+    terminal = duration + 26460
+    if p["mode"] in (1, 2):
+        # Full local playback also pads to the retimed original output
+        # duration, including its bounded release tail. A fragment does not.
+        terminal = max(terminal, scaled(p["source_duration"] + 26460))
+    require(duration <= MAX_FRAMES and 0 <= s["reached_frame"] <= terminal,
             "attempt detail reached clock")
     require(set(mapping) == set(range(len(targets))), "attempt detail mapping coverage")
     ids, last = set(), 0
@@ -1036,6 +1041,27 @@ def self_test():
         except ValueError: rejected.append(name)
         else: raise ValueError("attempt-review self-test accepted: " + name)
 
+    # Portable positive/refusal vectors for the actual full-document clock.
+    # These test serialization only; no native execution is asserted.
+    for speed in (50, 70, 85, 100):
+        for mode in (1, 2, 3):
+            value = copy.deepcopy(detail)
+            p, s = value["snapshot"]["plan"], value["snapshot"]
+            p.update(speed=speed, mode=mode, virtual_keys=False)
+            scale = lambda frame: (frame*100+speed//2)//speed
+            s["events"] = [dict(id=i+1, attack_id=t["id"], expected_frame=scale(t["start"]-p["start"]),
+                actual_frame=None, expected_pitch=t["pitch"], actual_pitch=None, error_ms=None, grade=3)
+                for i, t in enumerate(t for t in p["targets"] if t["human"])]
+            s["score"] = dict(points=0, combo=0, best_combo=0, results=[0, 0, 0, len(s["events"]), 0])
+            terminal = scale(p["end"]-p["start"])+26460
+            if mode in (1, 2): terminal = max(terminal, scale(p["source_duration"]+26460))
+            s["reached_frame"] = terminal
+            decoded = decode_detail(encode_test_detail(value))
+            require(decoded["snapshot"] == s and decoded["context"] == value["context"],
+                    "retimed terminal detail changed")
+            s["reached_frame"] += 1
+            refuse(f"terminal_{mode}_{speed}_one_frame_beyond", encode_test_detail(value))
+
     for count in (0, 1, 8, 9, 32, 41, 128, len(raw) - 33, len(raw) - 1):
         refuse("truncated_" + str(count), raw[:count])
     damaged = bytearray(raw); damaged[-1] ^= 1
@@ -1189,6 +1215,7 @@ def self_test():
                 exercise_history_negatives=len(history_cases), geometry_negatives=2,
                 adaptive_binding_negatives=len(adaptive_cases), legacy_summary_preserved=True,
                 adaptive_timing_vectors=len(timing_vectors),
+                local_terminal_positive_vectors=12, local_terminal_negative_vectors=12,
                 save_readiness_negatives=len(readiness_cases),
                 rejected=len(rejected), negative_controls=rejected)
 

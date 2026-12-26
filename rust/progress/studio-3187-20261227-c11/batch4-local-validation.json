@@ -1,0 +1,39 @@
+{
+  "schema": "pianino.c11.batch4.local.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "p04_integrated": {
+    "commit": "8c28fd1ad4055c83742d706586478d04507dfa30",
+    "rust_tree": "442f98db910b33f76b2dc1613636e54669e48976",
+    "command": "cargo test --frozen --offline --workspace --all-targets",
+    "profile": "debug without incremental compilation or debug symbols",
+    "summaries": 49,
+    "passed": 3387,
+    "failed": 0,
+    "ignored": 86,
+    "exit_code": 0,
+    "log_bytes": 377481,
+    "log_sha256": "7befb3f59d1125588b79328137ae8bb9dfdafe55d62155db215a08f32f606ee6"
+  },
+  "candidate_rust_commit": "292454ed86b128f59c96ebdd1e5cd59181743622",
+  "native_new_features": "pending",
+  "full_tz_accepted": false,
+  "combined_msvc_clippy": {
+    "commit": "292454ed86b128f59c96ebdd1e5cd59181743622",
+    "crates_tree": "a9ea6c813a60d5e52d854e1f24368cdccadac467",
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "exit_code": 0,
+    "log_bytes": 13314,
+    "log_sha256": "aecf2a14ff64b4d3169e7a0b13c5749f5c88461c368eebeedd502338a39c7ba0",
+    "windows_execution": false
+  },
+  "python_controls": {
+    "unified_r2": 106,
+    "learning_review": 9,
+    "vocal_draft_exit": 6,
+    "object_census": 17,
+    "all_passed": true
+  },
+  "format_check": "pass",
+  "diff_check": "pass"
+}

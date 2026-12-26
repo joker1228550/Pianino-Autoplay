@@ -300,7 +300,7 @@ def g01_fixture():
         runtime = dict.fromkeys((str(key) for key in reader.GAME_METRICS), 0)
         runtime.update({"100": int(pane in ("settings", "review")),
                         "101": int(pane in ("settings", "review") or nested), "111": 9, "125": -1, "127": 1})
-        runtime["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft"))
+        runtime["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft", "g01-nested-exit"))
         runtime.update({str(key): -1 for key in reader.GAME_METRICS if key >= 129})
         stage["game_runtime"] = runtime
         name, saved_mode = reader.g01_saved_profile(step)
@@ -329,6 +329,17 @@ def g01_fixture():
             nodes["library.song.43"] = button("Original nine-note exercise")
         elif pane == "learning":
             nodes.update(learning_fixture())
+        elif step in reader.G01_EXIT_STEPS:
+            for ident, label, enabled in (("save-track", "Сохранить привязку", False),
+                    ("save-profile", "Сохранить профиль", True),
+                    ("exit-discard", "Отбросить несохранённое и вернуться в Студию", True),
+                    ("exit-keep", "Продолжить настройку без потери черновика", True)):
+                nodes["p09." + ident] = button(label)
+                nodes["p09." + ident].update(enabled=enabled, focused=ident == "exit-keep")
+            for ident, label in (("title", "Сохранить изменения перед выходом?"),
+                    ("binding", "Привязка вокала: нет несохранённых изменений"),
+                    ("profile", "Устройства и управление: есть несохранённые изменения")):
+                nodes["p09.exit." + ident] = dict(name=label, offscreen=False, control_type=50020, patterns=[])
         elif pane in ("settings", "review"):
             labels = ({"p09.calibration": "Калибровка", "p09.live": "Запуск в игре", "p09.back": "Назад или отмена"}
                       if pane == "settings" else {"game.acapella": "Настроить игру и акапеллу",
@@ -519,13 +530,35 @@ class ReadbackRefusals(unittest.TestCase):
             with self.subTest(group=group, field=field, value=value), self.assertRaises(ValueError):
                 reader.g01_state(before, changed)
 
+    def test_g01_exit_requires_explicit_choice_and_preserves_default_focus(self):
+        _, _, states, _ = g01_fixture()
+        for step in reader.G01_EXIT_STEPS:
+            nodes = states[step]
+            reader.g01_exit_screen(nodes)
+            for ident, key, value in (("p09.save-profile", "enabled", False),
+                    ("p09.save-track", "enabled", True), ("p09.exit-keep", "focused", False),
+                    ("p09.exit.profile", "name", "Устройства и управление: нет несохранённых изменений")):
+                changed = copy.deepcopy(nodes); changed[ident][key] = value
+                with self.subTest(step=step, ident=ident, key=key), self.assertRaises(ValueError):
+                    reader.g01_exit_screen(changed)
+            changed = copy.deepcopy(nodes); changed["p09.arm"] = dict(enabled=True)
+            with self.assertRaises(ValueError): reader.g01_exit_screen(changed)
+
     def test_actual_g01_save_retains_only_the_exact_empty_writer_lease(self):
         raw = (Path(__file__).parent / "fixtures/c10-g01-storage-native.json").read_bytes()
         self.assertEqual(sha256(raw).hexdigest(),
                          "829e57431390cc601710a5ca344b32a2cdfaf7f00a86081a49a7f9b671bafbfa")
         capture = json.loads(raw)
         self.assertEqual(capture["origin"]["commit"], "a059fca959a9a61d6ad51449a8a319355d0b9dbf")
-        stages = capture["stages"]
+        stages = copy.deepcopy(capture["stages"])
+        # The historical native bytes predate the explicit exit prompt.
+        # These added control rows reuse its last unchanged storage state;
+        # they do not claim a new native execution of the prompt.
+        for step, previous in (("g01-auto-exit", "g01-auto-draft"),
+                ("g01-manual-exit", "g01-manual-draft"),
+                ("g01-nested-exit", "g01-nested-manual-draft")):
+            stages[step] = copy.deepcopy(stages[previous])
+            stages[step]["step"] = step
         files = {name: bytes.fromhex(value) for name, value in capture["files_hex"].items()}
         reader.g01_storage(stages, files)
         lease = {"bytes": 0, "sha256": sha256(b"").hexdigest()}

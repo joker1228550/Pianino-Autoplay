@@ -415,13 +415,21 @@ impl ReviewSnapshot {
         // scheduler rounds its final microsecond deadline up. Keep that
         // exact final sample without changing the local playback contract.
         let terminal_rounding = u64::from(self.plan.mode.is_game());
+        let mut terminal = self.plan.duration().saturating_add(crate::RELEASE);
+        if matches!(self.plan.mode, ReviewMode::Adaptive | ReviewMode::Fixed) {
+            // The full local Player pads a retimed document to the original
+            // output duration, which already includes at most one release
+            // tail. At slower speeds that padding can outlast a newly
+            // rendered tail. Keep the actual clock without retiming events.
+            terminal = terminal.max(scaled_frame(
+                self.plan.source_duration.saturating_add(crate::RELEASE),
+                self.plan.speed,
+            ));
+        }
         if self.events.is_empty()
             || self.events.len() > MAX_REVIEW_EVENTS
             || self.reached_frame
-                > self
-                    .plan
-                    .duration()
-                    .saturating_add(crate::RELEASE)
+                > terminal
                     .saturating_add(self.plan.mode.origin_frame())
                     .saturating_add(terminal_rounding)
             || (self.plan.mode.is_game() && self.outcome != ReviewOutcome::Completed)
@@ -736,6 +744,57 @@ mod tests {
         session.advance(end, end).unwrap();
         session.finish().unwrap();
         (song, session)
+    }
+
+    #[test]
+    fn completed_slow_whole_song_keeps_the_actual_padded_output_clock() {
+        let song = song((0..5).flat_map(|i| [(500 + i * 1000, 36), (500 + i * 1000, 60)]));
+        let bank = crate::bank::test_bank();
+        let original_duration = crate::Preview::prepare(&song, &bank)
+            .unwrap()
+            .status()
+            .duration;
+        for speed in [50, 70, 85, 100] {
+            for fixed in [false, true] {
+                let mut output = crate::Preview::prepare_at(&song, &bank, speed, None).unwrap();
+                // Player pads a full retimed document to this exact duration.
+                output
+                    .pad_to(scaled_frame(original_duration, speed))
+                    .unwrap();
+                let terminal = output.status().duration;
+                let mut session = Session::new(&song, "easy", speed).unwrap();
+                if fixed {
+                    session.restart_fixed(speed).unwrap();
+                }
+                session.advance(terminal, terminal).unwrap();
+                session.finish().unwrap();
+                let archive = session
+                    .review_snapshot(&song, ReviewOutcome::Completed)
+                    .unwrap();
+                assert_eq!(archive.reached_frame, terminal);
+                assert_eq!(archive.events, session.events());
+                assert_eq!(archive.score, session.score());
+                assert_eq!(archive.plan.assigned(), session.assigned());
+                let mut beyond = archive.clone();
+                beyond.reached_frame += 1;
+                assert_eq!(beyond.validate(), Err(LIMIT));
+
+                let range = frame(2000)..frame(3000);
+                let mut clip = archive.plan.exercise(&song, range.clone()).unwrap();
+                let output =
+                    crate::Preview::prepare_range(&song, &bank, speed, None, range).unwrap();
+                let terminal = output.status().duration;
+                clip.advance(terminal, terminal).unwrap();
+                clip.finish().unwrap();
+                let mut archive = clip
+                    .review_snapshot(&song, ReviewOutcome::Completed)
+                    .unwrap();
+                assert_eq!(archive.plan.mode, ReviewMode::Fragment);
+                assert_eq!(archive.reached_frame, archive.plan.duration());
+                archive.reached_frame = archive.plan.duration() + crate::RELEASE + 1;
+                assert_eq!(archive.validate(), Err(LIMIT));
+            }
+        }
     }
 
     #[test]

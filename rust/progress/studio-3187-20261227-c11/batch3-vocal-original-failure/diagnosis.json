@@ -1,0 +1,38 @@
+{
+  "schema": "pianino.c11.g05.native-focus-failure.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+  "run_id": 52021365812,
+  "job_id": 160847243461,
+  "artifact_id": 17940463471,
+  "artifact_bytes": 14559791,
+  "artifact_sha256": "9bd9bd430dbc183cfc76ef7d9d6b6af769ce627665e9fc4c24905edcffe99319",
+  "original_result": "failure",
+  "failure": {
+    "type": "ValueError",
+    "message": "G05 visible state did not settle: links-keyboard",
+    "waiting_for": "links-keyboard-snapshot-19",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\vocal_library_window.py\", line 325, in <module>\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\vocal_library_window.py\", line 242, in run\n    self.tracks(\"links-keyboard\", \"\", NAMES[0], 1, 3, 3,\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\vocal_library_window.py\", line 141, in tracks\n    return self.observe(step, predicate=visible, expected=expected)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\vocal_library_window.py\", line 105, in observe\n    raise ValueError(\"G05 visible state did not settle: \" + step)\nValueError: G05 visible state did not settle: links-keyboard\n",
+    "child_exit": null
+  },
+  "actual_keyboard_focus": [
+    "p09.track-use"
+  ],
+  "expected_keyboard_focus": "p09.track-links-next",
+  "cause": "UIA Tab follows canvas button publication order. The Tracks model places linked-composition paging after the chooser, but canvas published Bind first.",
+  "repair": "Publish the existing paging buttons in the same order as Page::Tracks.focus_order; their geometry and native proof remain unchanged.",
+  "native_repair_retested": false,
+  "files": [
+    {
+      "file": "check.json",
+      "bytes": 44274,
+      "sha256": "42c044638c635dc653427da9a11c282fe184e8767e615e74b9b45a6a1419ec14"
+    },
+    {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 320069,
+      "sha256": "d538de5d51b8ae82385a5fe1de717c9a10b7381dbe3b9ce18a730dba76d5bc2b"
+    }
+  ]
+}

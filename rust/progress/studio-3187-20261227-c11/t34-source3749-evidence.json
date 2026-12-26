@@ -1,0 +1,568 @@
+{
+  "schema": "pianino.c11.t34.source3749.evidence.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source": {
+    "commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+    "tree": "a30bc6d6a6d2f3f9aab079de09891d2808152d10"
+  },
+  "run": 52021365802,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52021365802",
+  "original_workload_and_criteria_changed": false,
+  "reader": {
+    "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+    "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4",
+    "source_equals_original_git_blob": true,
+    "diagnose_only": true
+  },
+  "modes": {
+    "short": {
+      "artifact": {
+        "id": 17940282968,
+        "size_in_bytes": 94312901,
+        "sha256": "a9c45da7be9f39258493f16b74ac27e757fc0fd1af648bee1f1dbb66e5cab0fa",
+        "native_job": 160846435560,
+        "strict_readback_job": 160850899495,
+        "name": "authority-strict-short-52021365802-1",
+        "zip_sha256_verified": true,
+        "zip_crc_verified": true
+      },
+      "original_cycles": {
+        "bytes": 347815,
+        "sha256": "192b897c76c97ff476e6ddf13d2ddbcca0e7e6aef1e1abdf69859bf6d967ec57"
+      },
+      "original_native_status": "failure",
+      "original_strict_readback_status": "failure",
+      "independent_diagnostic_readback_completed": true,
+      "strict_refusal_reproduced": true,
+      "resources": {
+        "warmup_cycles": 3,
+        "baseline": {
+          "private_bytes": 54652928,
+          "working_set_bytes": 73748480,
+          "handles": 271,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "final": {
+          "private_bytes": 55169024,
+          "working_set_bytes": 74268672,
+          "handles": 284,
+          "gdi": 51,
+          "user_objects": 16
+        },
+        "private_growth": 0.00944315371355767,
+        "private_growth_within_10_percent": true,
+        "handle_medians_not_increased": false,
+        "measured_process_cpu_seconds": 3.828125
+      },
+      "reader_result": {
+        "schema": "pianino.diagnostic-cycles.v3",
+        "commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+        "passed": false,
+        "cycles": 50,
+        "one_pid": true,
+        "one_uia_client": false,
+        "actual_elapsed_ms": 16719,
+        "owner_guard_checks": 5,
+        "stale_close_checks": 5,
+        "close_ms_max": 156,
+        "private_growth": 0.00944315371355767,
+        "handle_medians_before": {
+          "handles": 271,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "handle_medians_after": {
+          "handles": 284,
+          "gdi": 51,
+          "user_objects": 16
+        },
+        "provider_lifetime": {
+          "created": 1674,
+          "dropped": 1657,
+          "disconnected": 1657,
+          "disconnect_failed": 0,
+          "registry": 17,
+          "retired": 0,
+          "last_error": 0
+        },
+        "client_transition": {
+          "before_exit": {
+            "private_bytes": 54890496,
+            "working_set_bytes": 73990144,
+            "handles": 272,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 25937500,
+            "handle_types": {
+              "status": "observed",
+              "count": 272,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 59,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_exit": {
+            "private_bytes": 55160832,
+            "working_set_bytes": 74235904,
+            "handles": 279,
+            "gdi": 51,
+            "user_objects": 16,
+            "cpu_100ns": 25937500,
+            "handle_types": {
+              "status": "observed",
+              "count": 279,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 60,
+                "19": 7,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_new_client": {
+            "private_bytes": 55160832,
+            "working_set_bytes": 74235904,
+            "handles": 279,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 25937500,
+            "handle_types": {
+              "status": "observed",
+              "count": 279,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 60,
+                "19": 7,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "before_final_exit": {
+            "private_bytes": 55169024,
+            "working_set_bytes": 74268672,
+            "handles": 284,
+            "gdi": 51,
+            "user_objects": 16,
+            "cpu_100ns": 43906250,
+            "handle_types": {
+              "status": "observed",
+              "count": 284,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1674,
+              "dropped": 1657,
+              "disconnected": 1657,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_final_exit": {
+            "private_bytes": 55169024,
+            "working_set_bytes": 74268672,
+            "handles": 280,
+            "gdi": 51,
+            "user_objects": 16,
+            "cpu_100ns": 43906250,
+            "handle_types": {
+              "status": "observed",
+              "count": 280,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 61,
+                "19": 7,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1674,
+              "dropped": 1657,
+              "disconnected": 1657,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        },
+        "flush_work": {
+          "before": {
+            "idle": 1149,
+            "deferred": 0,
+            "wake_only": 2,
+            "batch": 9,
+            "listener": 9
+          },
+          "after": {
+            "idle": 6602,
+            "deferred": 0,
+            "wake_only": 51,
+            "batch": 294,
+            "listener": 294
+          },
+          "delta": {
+            "batch": 285,
+            "deferred": 0,
+            "idle": 5453,
+            "listener": 285,
+            "wake_only": 49
+          },
+          "diagnostic_only": true,
+          "resource_gate_unchanged": true
+        },
+        "physical_acceptance": false,
+        "full_t34": false,
+        "diagnosis": {
+          "settled_handle_type_delta": {
+            "8": 1,
+            "18": 6,
+            "23": 2,
+            "32": 1,
+            "37": 2,
+            "38": 2
+          },
+          "changed_cycle_pairs": 4,
+          "handle_increase_pairs": 4,
+          "handle_decrease_pairs": 0,
+          "largest_handle_increase": 11,
+          "live_providers_at_last": 17,
+          "registry_at_last": 17,
+          "retired_at_last": 0,
+          "provider_disconnect_failures": 0,
+          "client_exit_type_delta": {
+            "18": -2,
+            "19": -1,
+            "39": -1
+          },
+          "root_cause_proven": false
+        },
+        "strict_screen_passed": false,
+        "diagnostic_only": true
+      }
+    },
+    "steady": {
+      "artifact": {
+        "id": 17941272429,
+        "size_in_bytes": 94715914,
+        "sha256": "5a886af5f8052d4c5b190ad9e0b54ba47e1b551e14cd63dfd267618d4a100f3b",
+        "native_job": 160846435563,
+        "strict_readback_job": 160850899471,
+        "name": "authority-strict-steady-52021365802-1",
+        "zip_sha256_verified": true,
+        "zip_crc_verified": true
+      },
+      "original_cycles": {
+        "bytes": 3346690,
+        "sha256": "67a634a5507ac29ce85552d5ef83b28080f89c8dbc3d796afcf5234664e4ad40"
+      },
+      "original_native_status": "failure",
+      "original_strict_readback_status": "failure",
+      "independent_diagnostic_readback_completed": true,
+      "strict_refusal_reproduced": true,
+      "resources": {
+        "warmup_cycles": 3,
+        "baseline": {
+          "private_bytes": 54312960,
+          "working_set_bytes": 73490432,
+          "handles": 263,
+          "gdi": 51,
+          "user_objects": 14
+        },
+        "final": {
+          "private_bytes": 58470400,
+          "working_set_bytes": 22319104,
+          "handles": 275,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "private_growth": 0.07654600301659126,
+        "private_growth_within_10_percent": true,
+        "handle_medians_not_increased": false,
+        "measured_process_cpu_seconds": 69.953125
+      },
+      "reader_result": {
+        "schema": "pianino.diagnostic-cycles.steady.v1",
+        "commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+        "passed": false,
+        "cycles": 1000,
+        "one_pid": true,
+        "one_uia_client": true,
+        "actual_elapsed_ms": 303328,
+        "owner_guard_checks": 100,
+        "stale_close_checks": 100,
+        "close_ms_max": 110,
+        "private_growth": 0.07654600301659126,
+        "handle_medians_before": {
+          "handles": 263,
+          "gdi": 51,
+          "user_objects": 14
+        },
+        "handle_medians_after": {
+          "handles": 275,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "provider_lifetime": {
+          "created": 33024,
+          "dropped": 33007,
+          "disconnected": 33007,
+          "disconnect_failed": 0,
+          "registry": 17,
+          "retired": 0,
+          "last_error": 0
+        },
+        "client_transition": {
+          "before_final_exit": {
+            "private_bytes": 58470400,
+            "working_set_bytes": 22319104,
+            "handles": 275,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 703437500,
+            "handle_types": {
+              "status": "observed",
+              "count": 275,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 33024,
+              "dropped": 33007,
+              "disconnected": 33007,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_final_exit": {
+            "private_bytes": 56967168,
+            "working_set_bytes": 20869120,
+            "handles": 281,
+            "gdi": 51,
+            "user_objects": 16,
+            "cpu_100ns": 703437500,
+            "handle_types": {
+              "status": "observed",
+              "count": 281,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 7,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 33024,
+              "dropped": 33007,
+              "disconnected": 33007,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        },
+        "flush_work": {
+          "before": {
+            "idle": 1158,
+            "deferred": 0,
+            "wake_only": 2,
+            "batch": 9,
+            "listener": 9
+          },
+          "after": {
+            "idle": 111610,
+            "deferred": 0,
+            "wake_only": 1003,
+            "batch": 5826,
+            "listener": 5826
+          },
+          "delta": {
+            "batch": 5817,
+            "deferred": 0,
+            "idle": 110452,
+            "listener": 5817,
+            "wake_only": 1001
+          },
+          "diagnostic_only": true,
+          "resource_gate_unchanged": true
+        },
+        "physical_acceptance": false,
+        "full_t34": false,
+        "diagnosis": {
+          "settled_handle_type_delta": {
+            "8": 1,
+            "18": 10,
+            "22": 1,
+            "37": 1,
+            "48": -1
+          },
+          "changed_cycle_pairs": 13,
+          "handle_increase_pairs": 10,
+          "handle_decrease_pairs": 3,
+          "largest_handle_increase": 6,
+          "live_providers_at_last": 17,
+          "registry_at_last": 17,
+          "retired_at_last": 0,
+          "provider_disconnect_failures": 0,
+          "client_exit_type_delta": {
+            "8": 1,
+            "19": -1,
+            "23": 2,
+            "32": 1,
+            "37": 2,
+            "38": 2,
+            "39": -1
+          },
+          "root_cause_proven": false
+        },
+        "strict_screen_passed": false,
+        "diagnostic_only": true
+      }
+    }
+  },
+  "full_t34": false,
+  "root_cause_proven": false
+}

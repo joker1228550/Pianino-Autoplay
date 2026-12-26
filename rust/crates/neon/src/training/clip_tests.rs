@@ -14,6 +14,142 @@ fn virtual_skill() -> pianino_assist::fixed::Skill {
     .unwrap()
 }
 
+#[test]
+fn inline_problem_range_and_clip_review_restore_the_exact_completed_source() {
+    use crate::desk::review::{Exercise, Navigation};
+    let project = tests::fixture_project();
+    let mut training = tests::fixture();
+    let terminal = training.length + pianino_preview::RELEASE;
+    training.session.advance(terminal, terminal).unwrap();
+    training.session.finish().unwrap();
+    let original = (
+        training.session.take_identity(),
+        training.session.score(),
+        training.session.events().to_vec(),
+        training.session.assigned().to_vec(),
+        training.reviews.owner,
+        training.review_context(),
+    );
+    let mut desk = Desk::new(&training.song, &training.session, true, false);
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    assert!(desk.navigate_review(&project, &training.session, Navigation::Problem(1)));
+    let range = desk
+        .review_exercise(&project, &training.session, Exercise::Problem)
+        .unwrap();
+    desk.select_fragment(range.clone()).unwrap();
+    desk.page = Page::Setup;
+    training.desk = Some(desk);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    let phase = player.read().0;
+    assert_eq!(training.session.take_identity(), original.0);
+    assert_eq!(training.session.score(), original.1);
+    let duration = training.start_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(player.read().0, phase);
+    let terminal = duration + pianino_preview::RELEASE;
+    training.session.advance(terminal, terminal).unwrap();
+    training.session.finish().unwrap();
+    let desk = training.desk.as_mut().unwrap();
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    assert_eq!(
+        desk.review_range(&project, &training.session),
+        Some(range.clone())
+    );
+    assert!(
+        desk.problems
+            .iter()
+            .all(|p| p.start >= range.start && p.end <= range.end)
+    );
+    training.leave_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(
+        (
+            training.session.take_identity(),
+            training.session.score(),
+            training.session.events().to_vec(),
+            training.session.assigned().to_vec(),
+            training.reviews.owner,
+            training.review_context()
+        ),
+        original
+    );
+    assert_eq!(player.read().0, phase);
+    let desk = training.desk.as_mut().unwrap();
+    assert!(!desk.review_matches(&project, &training.session));
+    assert_eq!(desk.problems, training.session.review(&training.song));
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    assert_eq!(
+        desk.review_range(&project, &training.session),
+        Some(0..training.length)
+    );
+    assert_eq!(desk.range(), range);
+}
+
+#[test]
+fn review_repeat_keeps_the_played_hand_mask_after_restoring_its_parent() {
+    use crate::desk::{Part, review::Exercise};
+    let project = tests::fixture_project();
+    let mut training = tests::fixture();
+    let terminal = training.length + pianino_preview::RELEASE;
+    training.session.advance(terminal, terminal).unwrap();
+    training.session.finish().unwrap();
+    let source = (
+        training.session.take_identity(),
+        training.session.assigned().to_vec(),
+        training.session.events().to_vec(),
+        training.session.score(),
+    );
+    let mut desk = Desk::new(&training.song, &training.session, true, false);
+    desk.part = Part::Left;
+    desk.speed = 70;
+    desk.count = true;
+    training.desk = Some(desk);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(training.length, source.1.clone());
+    let duration = training.start_clip(&mut chart, &mut player).unwrap();
+    training
+        .sync(&mut player, &mut chart, Phase::Finished, duration)
+        .unwrap();
+    let assigned = training.session.assigned().to_vec();
+    assert_ne!(assigned, source.1);
+    assert!(assigned.iter().any(|&human| human));
+    let desk = training.desk.as_mut().unwrap();
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    let range = desk
+        .review_exercise(&project, &training.session, Exercise::WholeTake)
+        .unwrap();
+    let speed = training.session.speed();
+    let count = player.rehearse;
+    training.leave_clip(&mut chart, &mut player).unwrap();
+    let desk = training.desk.as_mut().unwrap();
+    desk.select_review_fragment(range, assigned.clone(), speed, count)
+        .unwrap();
+    assert_eq!(desk.part, Part::Original);
+    assert_eq!(desk.speed, 70);
+    assert!(desk.count && desk.target.is_none());
+    assert_eq!(
+        (
+            training.session.take_identity(),
+            training.session.assigned().to_vec(),
+            training.session.events().to_vec(),
+            training.session.score(),
+        ),
+        source
+    );
+    training.start_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(training.session.assigned(), assigned);
+    assert_eq!(training.session.speed(), speed);
+    assert!(player.rehearse);
+    assert_eq!(training.session.score().points, 0);
+    assert!(training.session.events().is_empty());
+}
+
 fn local_clip(virtual_keys: bool) -> (Training, Chart, Player, u64) {
     let mut training = tests::fixture();
     if virtual_keys {

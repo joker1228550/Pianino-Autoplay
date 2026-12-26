@@ -1284,6 +1284,67 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     };
                     isize::from(workspace::parts::view(app).shown(part))
                 }),
+                30..=39 => workspace::learning::review::desk(app).map_or(-2, |(d, t)| {
+                    let event = d
+                        .review_events(&app.book.project, &t.session)
+                        .get(d.review_cursor);
+                    let range = d.review_range(&app.book.project, &t.session);
+                    match wp {
+                        30 => {
+                            if d.selected < d.problems.len() {
+                                d.selected as isize
+                            } else {
+                                -1
+                            }
+                        }
+                        31 => d.review_cursor as isize,
+                        32 => d.review_events(&app.book.project, &t.session).len() as isize,
+                        33 => range.map_or(-1, |r| r.start as isize),
+                        34 => range.map_or(-1, |r| r.end as isize),
+                        35 => d.problems.len() as isize,
+                        36 => event.map_or(-1, |e| e.id as isize),
+                        37 => event
+                            .and_then(|e| e.expected_frame)
+                            .map_or(-1, |f| f as isize),
+                        38 => event
+                            .and_then(|e| e.actual_frame)
+                            .map_or(-1, |f| f as isize),
+                        39 => event
+                            .and_then(|e| e.error_ms)
+                            .map_or(isize::MIN, |ms| (ms * 1000.).round() as isize),
+                        _ => -1,
+                    }
+                }),
+                40..=46 => app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| t.session.events().get(lp as usize))
+                    .map_or(-1, |e| match wp {
+                        40 => e.id as isize,
+                        41 => e.expected_frame.map_or(-1, |f| f as isize),
+                        42 => e.actual_frame.map_or(-1, |f| f as isize),
+                        43 => e.expected_pitch.map_or(-1, isize::from),
+                        44 => e.actual_pitch.map_or(-1, isize::from),
+                        45 => e
+                            .error_ms
+                            .map_or(isize::MIN, |ms| (ms * 1000.).round() as isize),
+                        46 => e.grade as isize,
+                        _ => -1,
+                    }),
+                47 => app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| t.session.applied_offset_us())
+                    .map_or(isize::MIN, |offset| offset as isize),
+                48 => app
+                    .practice
+                    .as_ref()
+                    .map_or(-1, |t| isize::from(t.session.has_measured_skill())),
+                49 => app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| t.session.applied_timing())
+                    .map_or(isize::MIN, |(_, identity)| identity as isize),
                 _ => app
                     .practice
                     .as_ref()

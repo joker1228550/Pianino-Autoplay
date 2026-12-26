@@ -1,7 +1,9 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
+mod binding_remove;
 pub(super) mod controls;
+mod draft_exit;
 pub(crate) mod indicators;
 pub(crate) mod picker;
 mod preview;
@@ -83,6 +85,10 @@ pub const TRACK_SEARCH: usize = 0x955;
 pub const TRACK_ADD: usize = 0x956;
 pub const TRACK_LINKS_PREV: usize = 0x957;
 pub const TRACK_LINKS_NEXT: usize = 0x958;
+pub const EXIT_DISCARD: usize = 0x959;
+pub const EXIT_KEEP: usize = 0x95a;
+pub const REMOVE_CONFIRM: usize = 0x95b;
+pub const REMOVE_CANCEL: usize = 0x95c;
 
 /// Explicit mode buttons never silently advance to the next mode.
 pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
@@ -375,6 +381,9 @@ pub struct Panel {
     profiles: Profiles,
     bindings: Bindings,
     saved_profile: Option<Profile>,
+    initial_profile: Box<Profile>,
+    exit_pending: bool,
+    removal_pending: bool,
     applied_mode: Option<Mode>,
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
@@ -457,7 +466,10 @@ impl Panel {
         Ok(Self {
             ui_owner: PANEL_OWNER.fetch_add(1, Ordering::Relaxed),
             title,
+            initial_profile: Box::new(profile.clone()),
             profile,
+            exit_pending: false,
+            removal_pending: false,
             binding: saved_binding.clone(),
             report: None,
             status: recovery_state
@@ -629,7 +641,11 @@ impl Panel {
     }
 
     pub fn button_enabled(&self, key: usize) -> bool {
-        if let Some(picker) = &self.picker {
+        if self.removal_pending {
+            self.removal_button_enabled(key)
+        } else if self.exit_pending {
+            self.exit_button_enabled(key)
+        } else if let Some(picker) = &self.picker {
             !self.window_close.waiting && picker.enabled(key)
         } else {
             self.controls().enabled(key) && self.track_detail_button_enabled(key)
@@ -660,7 +676,11 @@ impl Panel {
     }
 
     pub fn focused(&self) -> Option<usize> {
-        if let Some(picker) = &self.picker {
+        if self.removal_pending {
+            self.removal_focus()
+        } else if self.exit_pending {
+            self.exit_focus()
+        } else if let Some(picker) = &self.picker {
             Some(picker.focus(self.focus))
         } else {
             let focus = self.controls().focus(self.focus)?;
@@ -679,7 +699,11 @@ impl Panel {
     }
 
     pub(super) fn tab(&mut self, reverse: bool) {
-        if let Some(picker) = &self.picker {
+        if self.removal_pending {
+            self.removal_tab(reverse);
+        } else if self.exit_pending {
+            self.exit_tab(reverse);
+        } else if let Some(picker) = &self.picker {
             self.focus = picker.next(self.focus, reverse);
         } else {
             let mut current = self.focus;
@@ -2179,13 +2203,7 @@ impl Panel {
             SEEK_BACK => self.cue_by(-5 * i64::from(pianino_preview::RATE)),
             SEEK_FORWARD => self.cue_by(5 * i64::from(pianino_preview::RATE)),
             PREVIEW_STOP => self.seek_vocal(0),
-            REMOVE => {
-                self.binding = None;
-                self.report = None;
-                self.preview_status = None;
-                self.preview_cue = 0;
-                self.notice("Привязка убрана из черновика. Сохраните изменения.", false);
-            }
+            REMOVE => self.request_binding_removal(),
             ENABLED => {
                 let settings = self.settings()?;
                 settings.enabled = !settings.enabled;
@@ -2292,12 +2310,19 @@ impl Panel {
         Ok(())
     }
 
-    /// True closes only this view. Escape discards unsaved draft changes.
+    /// True closes only this view after any changed drafts are resolved.
     pub(super) fn command(&mut self, hwnd: Handle, ci: bool, mut command: usize) -> bool {
         // While a real window close owns cancellation, no late UIA,
         // mouse or keyboard command may start or replace another job.
         if self.window_close.waiting {
             return false;
+        }
+        if self.removal_pending {
+            self.removal_command(command);
+            return false;
+        }
+        if self.exit_pending {
+            return self.exit_command(hwnd, ci, command);
         }
         if self.picker.is_some() {
             self.picker_command(ci, command);
@@ -2424,14 +2449,17 @@ impl Panel {
             if self.guard_close() {
                 return false;
             }
-            return true;
+            return self.request_draft_exit();
         }
         if !FOCUS.contains(&command) {
             return false;
         }
         self.focus = command;
         if self.busy() {
-            self.notice("Проверка ещё выполняется. Esc отменяет черновик.", false);
+            self.notice(
+                "Проверка ещё выполняется. Esc отменяет проверку; черновик сохраняется.",
+                false,
+            );
             return false;
         }
         self.error = false;

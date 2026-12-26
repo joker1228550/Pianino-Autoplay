@@ -1,0 +1,2 @@
+# Keep the original Windows transcript bytes bound by check.json unchanged.
+accessibility-client-transcript.jsonl -text
