@@ -45,7 +45,7 @@ impl Visit {
 }
 
 pub(in crate::win) fn selected(app: &App) -> Option<Mode> {
-    app.game.performance.as_ref().map(Visit::mode)
+    app.game.performance.as_deref().map(Visit::mode)
 }
 
 pub(in crate::win) fn begin(app: &mut App) -> Result<(), &'static str> {
@@ -75,7 +75,7 @@ pub(in crate::win) fn begin(app: &mut App) -> Result<(), &'static str> {
         setup.active = manual.source_review().cloned();
         Box::new(std::mem::replace(&mut app.game, setup))
     });
-    app.game.performance = Some(Visit {
+    app.game.performance = Some(Box::new(Visit {
         source,
         manual: app.manual.take(),
         review,
@@ -86,7 +86,7 @@ pub(in crate::win) fn begin(app: &mut App) -> Result<(), &'static str> {
         origin,
         cursor,
         next: Prepared::Original,
-    });
+    }));
     Ok(())
 }
 

@@ -46,7 +46,10 @@ pub struct Panel {
     pub(crate) review_focus: Option<usize>,
     ui_owner: u64,
     pub acapella: Option<acapella::Panel>,
-    pub(super) performance: Option<workspace::performance::Visit>,
+    // A retained visit owns two complete training/player states. Keep that
+    // exceptional owner off the ordinary Home/App startup stack even while
+    // the option is empty; the native main thread has a 1 MiB reserve.
+    pub(super) performance: Option<Box<workspace::performance::Visit>>,
     next_acapella: bool,
     tails: Option<bool>,
     pub inspecting: bool,
@@ -1136,6 +1139,25 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
 #[cfg(test)]
 mod handoff_tests {
     use super::*;
+
+    #[test]
+    fn ordinary_startup_state_stays_within_native_main_stack_budget() {
+        // App is moved through startup, TLS installation and shutdown. An
+        // inline retained performance visit previously inflated every copy
+        // enough to overflow the ordinary Release EXE before Home existed.
+        // Keep the size gate alongside real native startup/return proofs;
+        // raising the process stack is not the product repair.
+        assert!(
+            size_of::<Panel>() <= 4 * 1024,
+            "ordinary game panel uses {} inline bytes",
+            size_of::<Panel>()
+        );
+        assert!(
+            size_of::<App>() <= 160 * 1024,
+            "ordinary App uses {} inline bytes",
+            size_of::<App>()
+        );
+    }
 
     #[test]
     fn nested_setup_retains_exact_review_and_one_worker_until_closed_retirement() {
