@@ -48,6 +48,32 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_result_action_is_exclusive_and_requires_the_exact_earned_finished_stage(self):
+        learn = {"studio.learn.fragment": dict(offscreen=False, bounds_empty=False)}
+        offer = {"studio.assist.next-level": dict(name="Показать «Эксперт»", enabled=True,
+                                                  offscreen=False, bounds_empty=False)}
+        earned = dict(step="offer-2-returned", phase="Finished", values={"10": 4})
+        reader.result_action(learn)
+        for step in ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled"):
+            reader.result_action(offer, earned_stage=dict(earned, step=step))
+        for nodes in ({}, offer, dict(learn, **offer)):
+            with self.subTest(ordinary=nodes), self.assertRaises(ValueError):
+                reader.result_action(nodes)
+        for nodes in ({}, learn, dict(learn, **offer)):
+            with self.subTest(earned=nodes), self.assertRaises(ValueError):
+                reader.result_action(nodes, earned_stage=earned)
+        for key, value in (("name", "Показать «Сложный»"), ("enabled", False),
+                           ("offscreen", True), ("bounds_empty", True)):
+            invalid = copy.deepcopy(offer)
+            invalid["studio.assist.next-level"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                reader.result_action(invalid, earned_stage=earned)
+        for key, value in (("step", "finished"), ("step", "offer-1-finished"),
+                           ("step", "earned-offer-prepared"), ("phase", "Ready"),
+                           ("phase", "Playing"), ("values", {"10": -1}), ("values", {"10": 3})):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                reader.result_action(offer, earned_stage=dict(earned, **{key: value}))
+
     def test_wide_reason_captions_are_actual_and_absent_from_narrow_layout(self):
         nodes = learning_fixture()
         reader.learning_reasons(nodes, present=False)

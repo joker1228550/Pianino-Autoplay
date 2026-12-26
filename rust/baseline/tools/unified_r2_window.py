@@ -145,10 +145,12 @@ class Proof(AssistProof):
                 return False
         return ready
 
-    def mode(self, mode):
+    def mode(self, mode, *, earned_step=None):
         def ready(nodes):
             try:
-                mode_screen(nodes, mode)
+                stage = (dict(step=earned_step, phase=self.phase(), values={"10": self.metric(10)})
+                         if earned_step is not None else None)
+                mode_screen(nodes, mode, earned_stage=stage)
                 return True
             except ValueError:
                 return False
@@ -238,7 +240,8 @@ $result | ConvertTo-Json -Compress
         detail, = set((self.practice / "AttemptReviews").glob("*.pnreview")) - before
         self.retain(detail, prefix + ".pnreview")
         self.invoke(prefix + "-studio", "navigation.studio")
-        self.observe(prefix + "-returned", phase="Finished", check=self.mode(MODES[1]))
+        self.observe(prefix + "-returned", phase="Finished",
+                     check=self.mode(MODES[1], earned_step=prefix + "-returned" if take == 2 else None))
         return detail
 
     def earned_offer(self, original_detail, original_midi):
@@ -267,7 +270,8 @@ $result | ConvertTo-Json -Compress
             self.observe(f"offer-{take}-playing", phase="Playing", check=lambda _: self.metric(57) == 20125)
             for milliseconds in OFFER_HIT_TIMES:
                 self.strike(milliseconds, offer_take=take)
-            self.observe(f"offer-{take}-finished", phase="Finished")
+            self.observe(f"offer-{take}-finished", phase="Finished",
+                         check=self.mode(MODES[1], earned_step=f"offer-{take}-finished" if take == 2 else None))
             detail = self.save_offer_take(take)
         self.shot("r2-earned-offer-1280.png")
         self.invoke("earned-offer-open", "studio.assist.next-level")
@@ -275,7 +279,8 @@ $result | ConvertTo-Json -Compress
         self.observe("earned-offer-preview", phase="Finished", check=self.checked(offered_preview))
         self.shot("r2-earned-offer-preview.png")
         self.panel_close("earned-offer-cancel", 1007)
-        self.observe("earned-offer-cancelled", phase="Finished", check=self.mode(MODES[1]))
+        self.observe("earned-offer-cancelled", phase="Finished",
+                     check=self.mode(MODES[1], earned_step="earned-offer-cancelled"))
         self.retain(self.assist_path, "offer-assist-cancelled.v1")
         self.invoke("earned-offer-reopen", "studio.assist.next-level")
         self.bind_panel("earned-offer-rebind")

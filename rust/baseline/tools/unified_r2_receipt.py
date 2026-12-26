@@ -32,6 +32,7 @@ NAVIGATION = {
     "navigation.settings": "Настройки", "navigation.help": "Помощь",
 }
 MODES = ("studio.mode.automatic", "studio.mode.semi", "studio.mode.manual")
+EARNED_STUDIO_STAGES = ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled")
 LEARNING = ("learning.assess", "learning.assist", "learning.review", "learning.input",
             "learning.song", "learning.keyboard")
 LEARNING_TABS = {
@@ -98,13 +99,32 @@ def navigation(nodes):
                 "R2 navigation label/selection differs: " + identity)
 
 
-def main_screen(nodes, *, semi=False, compact=False):
+def result_action(nodes, *, earned_stage=None):
+    if earned_stage is None:
+        visible(nodes, ("studio.learn.fragment",))
+        require("studio.assist.next-level" not in nodes,
+                "R2 ordinary Studio replaced its learning action with an unearned offer")
+        return
+    require(earned_stage.get("step") in EARNED_STUDIO_STAGES
+            and earned_stage.get("phase") == "Finished"
+            and earned_stage.get("values", {}).get("10") == 4,
+            "R2 offer action requires the exact earned Finished stage")
+    visible(nodes, ("studio.assist.next-level",))
+    require("studio.learn.fragment" not in nodes
+            and nodes["studio.assist.next-level"].get("enabled") is True
+            and nodes["studio.assist.next-level"].get("name") == "Показать «Эксперт»",
+            "R2 earned Expert action is missing, disabled or overlaps the learning action")
+
+
+def main_screen(nodes, *, semi=False, compact=False, earned_stage=None):
     if compact:
         visible(nodes, ("navigation.menu",))
         require(nodes["navigation.menu"].get("name") == "Разделы", "R2 compact navigation entry differs")
     else:
         navigation(nodes)
-    visible(nodes, (*MODES, "studio.learn.fragment", "studio.play", "studio.pause", "studio.stop"))
+    visible(nodes, (*MODES, "studio.play", "studio.pause", "studio.stop"))
+    require(earned_stage is None or semi, "R2 earned action requires the Semi result screen")
+    result_action(nodes, earned_stage=earned_stage)
     if semi:
         visible(nodes, ("studio.skill.assess", "studio.skill.setup", "studio.skill.review"))
 
@@ -116,13 +136,14 @@ def selected_mode(nodes, selected):
                 "R2 actual selected mode differs: " + identity)
 
 
-def mode_screen(nodes, mode):
+def mode_screen(nodes, mode, *, earned_stage=None):
+    require(earned_stage is None or mode == MODES[1], "R2 earned action requires the actual Semi mode")
     if mode == MODES[2]:
         # Manual play has its own canvas, without autoplay transport controls.
         navigation(nodes)
         visible(nodes, MODES)
     else:
-        main_screen(nodes, semi=mode == MODES[1])
+        main_screen(nodes, semi=mode == MODES[1], earned_stage=earned_stage)
     selected_mode(nodes, mode)
 
 
@@ -624,11 +645,10 @@ def verify(root, portable, commit):
                     and stage["skill"].get("404") == 20125,
                     "R2 higher level was not earned by a complete clean repeat of the measured source")
     no_unearned_level_offer(states["offer-1-finished"], stages["offer-1-finished"])
-    for name in ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled"):
-        visible(states[name], ("studio.assist.next-level",))
-        require(states[name]["studio.assist.next-level"].get("enabled") is True
-                and states[name]["studio.assist.next-level"].get("name") == "Показать «Эксперт»"
-                and stages[name]["values"].get("10") == 4, "R2 earned Expert offer is unavailable")
+    for name in ("offer-ready", "offer-1-playing", "offer-1-finished", "offer-1-returned", "offer-2-playing"):
+        mode_screen(states[name], MODES[1])
+    for name in EARNED_STUDIO_STAGES:
+        mode_screen(states[name], MODES[1], earned_stage=stages[name])
     for name in ("earned-offer-preview", "earned-offer-reopened"):
         offered_preview(states[name])
     old = stages["offer-2-finished"]
