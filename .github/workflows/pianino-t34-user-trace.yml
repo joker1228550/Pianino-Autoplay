@@ -1,4 +1,5 @@
 name: Pianino bounded owned USER API diagnostic
+run-name: "Retained 3c561e2 USER diagnostic, driver ${{ github.sha }}"
 on:
   workflow_dispatch:
   push:
