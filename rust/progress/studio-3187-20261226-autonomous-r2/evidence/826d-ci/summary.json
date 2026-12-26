@@ -1,0 +1,23 @@
+{
+  "source_commit": "826d1adbf2dc69dbc94ada02ab8387904a048fdc",
+  "source_tree": "72d3d7caf6acd380e3e45008181a4231a254b8f4",
+  "r2_run": 51915422929,
+  "r2_windows_job": 160510087551,
+  "ordinary_ui_independent_readback": "pass",
+  "ordinary_ui_processes": 3,
+  "native_game_probe": "failed",
+  "native_failures": [
+    "native coordinator case refused: {\"name\":\"stop-owned-key\",\"elapsed_ms\":1938,\"worker_joined\":true,\"result_ok\":false,\"result_error\":\"Связь с независимым владельцем P09 прервана. Новые нажатия запрещены.\",\"pause_frame\":null,\"paused_frame_after\":null,\"pause_target_held_before\":null,\"pause_target_held_after\":null,\"final_target_held\":0,\"final_global_keys_up\":true,\"transitions\":[{\"phase\":\"Preparing\",\"frame\":0,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":0,\"scheduled_edges\":0,\"hits\":0,\"misses\":0,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":false,\"helper_final_ack\":false,\"observer_started\":false,\"observer_stopped\":false,\"error\":null},{\"phase\":\"AwaitingStart\",\"frame\":0,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":0,\"scheduled_edges\":0,\"hits\":0,\"misses\":0,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":false,\"helper_final_ack\":false,\"observer_started\":false,\"observer_stopped\":false,\"error\":null},{\"phase\":\"Playing\",\"frame\":0,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":1,\"scheduled_edges\":0,\"hits\":0,\"misses\":0,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":false,\"helper_final_ack\":false,\"observer_started\":true,\"observer_stopped\":false,\"error\":null},{\"phase\":\"Playing\",\"frame\":84081,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":1,\"scheduled_edges\":1,\"hits\":0,\"misses\":1,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":false,\"helper_final_ack\":false,\"observer_started\":true,\"observer_stopped\":false,\"error\":null},{\"phase\":\"Closed\",\"frame\":84081,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":1,\"scheduled_edges\":1,\"hits\":0,\"misses\":1,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":true,\"helper_final_ack\":false,\"observer_started\":true,\"observer_stopped\":true,\"error\":\"Связь с независимым владельцем P09 прервана. Новые нажатия запрещены.\"}],\"final\":{\"phase\":\"Closed\",\"frame\":84081,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":1,\"scheduled_edges\":1,\"hits\":0,\"misses\":1,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":false,\"helper_keys_clean\":true,\"helper_final_ack\":false,\"observer_started\":true,\"observer_stopped\":true,\"error\":\"Связь с независимым владельцем P09 прервана. Новые нажатия запрещены.\"},\"target_events\":[{\"sequence\":1,\"scan\":21,\"edge\":\"down\",\"extra\":0,\"qpc_100ns\":4989960931},{\"sequence\":2,\"scan\":21,\"edge\":\"up\",\"extra\":0,\"qpc_100ns\":4990010437}]}"
+  ],
+  "current_bundle_run": 51915422894,
+  "current_bundle_windows_job": 160510087406,
+  "current_bundle_linux_readback_job": 160512925869,
+  "current_bundle_conclusion": "success",
+  "migration_run": 51915422927,
+  "migration_conclusion": "success",
+  "signed_model_run": 51915422906,
+  "signed_model_conclusion": "success",
+  "full_package_accepted": false,
+  "physical_input_acceptance": false,
+  "real_game_acceptance": false
+}

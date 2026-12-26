@@ -69,6 +69,12 @@ jobs:
         run: |
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile --bin assist_native_probe
           if ($LASTEXITCODE -ne 0) { throw 'Exact R2 frozen build failed' }
+      - name: Verify independent owner acknowledgment ordering on Windows
+        working-directory: rust
+        timeout-minutes: 3
+        run: |
+          cargo test --frozen --release -p pianino-neon --lib acapella::input::supervisor::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09 acknowledgment ordering regressions failed' }
       - name: Assemble strict fifteen-file R2 Portable and extract it
         id: package
         run: |

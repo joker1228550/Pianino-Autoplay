@@ -1,6 +1,8 @@
 //! Ordinary approved-R2 game destination for the measured semi-automatic
 //! mode. The exact prepared attempt is moved to one native worker. The
 //! retained local take is neither advanced nor replaced by this dialog.
+mod placement;
+
 use super::super::playback_settings::theme;
 use super::super::*;
 use super::acapella::controls::Strip;
@@ -1248,7 +1250,8 @@ fn layout(hwnd: Handle, owner: Handle) {
     unsafe {
         AdjustWindowRectExForDpi(&mut frame, STYLE, 0, EX, os_dpi);
         GetWindowRect(owner, &mut origin);
-        if GetMonitorInfoW(MonitorFromWindow(owner, 2), &mut info) != 0 {
+        let has_monitor = GetMonitorInfoW(MonitorFromWindow(owner, 2), &mut info) != 0;
+        if has_monitor {
             dpi = dpi
                 .min(
                     ((info.work.r - info.work.l - (frame.r - frame.l) - 8).max(1) * 96 / WIDTH)
@@ -1262,15 +1265,12 @@ fn layout(hwnd: Handle, owner: Handle) {
         }
         let width = scaled(WIDTH, dpi) + frame.r - frame.l;
         let height = scaled(HEIGHT, dpi) + frame.b - frame.t;
-        SetWindowPos(
-            hwnd,
-            0,
-            (origin.l + (origin.r - origin.l - width) / 2).max(info.work.l),
-            (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t),
-            width,
-            height,
-            0x14,
+        let [x, y] = placement::centered(
+            [origin.l, origin.t, origin.r, origin.b],
+            [width, height],
+            has_monitor.then_some([info.work.l, info.work.t, info.work.r, info.work.b]),
         );
+        SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
     }
     let font = unsafe {
         CreateFontW(

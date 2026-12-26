@@ -23,14 +23,37 @@ from assist_owner_window import Proof as AssistProof, AssistPanel, is_enabled, w
 from attempt_review_receipt import saved_action_ready
 from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
-from unified_r2_display import DisplayScope
+from recognition_window import client_to_screen, get_rect
+from unified_r2_display import DisplayScope, monitor_work_area
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
     OFFER_HIT_TIMES, HEADER_STAGES, ASSISTANCE_STAGES, GAME_STAGES, GAME_ACTIONS, GAME_METRICS,
     GAME_PROFILE_FILES, workspace_header, header_pane, studio_assistance, game_navigation_screen,
     game_navigation_state, game_navigation_storage,
     GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, game_assist_tree, game_assist_preview, game_assist_state,
+    game_assist_geometry,
     navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
+
+
+class GameAssistPanel(AssistPanel):
+    def geometry(self):
+        geometry = super().geometry()
+        outer, origin = W.RECT(), W.POINT()
+        require(get_rect(self.hwnd, C.byref(outer)) and client_to_screen(self.hwnd, C.byref(origin)),
+                "R2 game panel has no actual outer/client position")
+        width, height = geometry["client"]
+        geometry.update(window_outer=[outer.left, outer.top, outer.right, outer.bottom],
+                        client_screen=[origin.x, origin.y, origin.x + width, origin.y + height],
+                        work_area=monitor_work_area(self.owner))
+        game_assist_geometry(geometry)
+        return geometry
+
+    def capture(self, path):
+        before = self.geometry()
+        result = super().capture(path)
+        require(self.geometry() == before, "R2 game panel moved during its native capture")
+        result["panel_geometry"] = before
+        return result
 
 
 class Proof(AssistProof):
@@ -152,6 +175,8 @@ class Proof(AssistProof):
             panel_geometry = self.panel.geometry()
             item.update(panel_hwnd=int(self.panel.hwnd), panel_owner=int(window_owner(self.panel.hwnd, 4)),
                         parent_enabled=bool(is_enabled(self.hwnd)), panel_size=panel_geometry["client"])
+            if isinstance(self.panel, GameAssistPanel):
+                item["panel_geometry"] = panel_geometry
         if step == "studio" or step.startswith("header-") or step in GAME_STAGES:
             item["header_runtime"] = dict(sound_open=self.sound(80), sound_phase=self.sound(85),
                                            volume=self.metric(717), remembered_output=self.metric(718))
@@ -277,7 +302,7 @@ class Proof(AssistProof):
         self.wait(lambda: len(self.ui.find(self.process, GAME_ASSIST_CLASS)) == 1,
                   "R2 actual owned game Assist preparation", 20)
         hwnd = self.ui.find(self.process, GAME_ASSIST_CLASS)[0]
-        self.panel = AssistPanel(self.process, hwnd, self.hwnd)
+        self.panel = GameAssistPanel(self.process, hwnd, self.hwnd)
         self.panel.geometry()
         self.call(step, "bind-native-settings", pid=self.process.pid, hwnd=int(hwnd))
         self.kind, self.panel_reader = "panel", game_assist_tree

@@ -112,6 +112,18 @@ impl MidiCommands {
     pub fn has_ctrl_binding(&self) -> bool {
         self.bindings.iter().flatten().any(|binding| binding.ctrl)
     }
+
+    /// The physical Assist observer admits only plain, non-musical keys.
+    /// Keep disabled slots in place so optional shortcuts retain their role.
+    #[cfg(any(windows, test))]
+    pub(crate) fn plain_keys(self) -> Result<[Option<PhysicalKey>; 3], &'static str> {
+        if self.has_ctrl_binding() {
+            return Err("Игровой Assist требует команду без Ctrl.");
+        }
+        Ok(self
+            .bindings
+            .map(|binding| binding.map(|binding| binding.key)))
+    }
 }
 
 #[derive(Default)]

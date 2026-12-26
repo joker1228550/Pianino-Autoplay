@@ -1,5 +1,6 @@
 """Independent R2 UIA/PNG readback. This module never launches Windows code."""
 from hashlib import sha256
+import math
 from pathlib import Path, PureWindowsPath
 import re
 import struct
@@ -216,6 +217,35 @@ def game_assist_tree(snapshot, pid):
         known={str(i) for i in (*range(201, 209), *range(1101, 1112))},
         optional={"204", "1102"}, combos={"1101", "1102", "1103"},
         buttons={"1104", "1107", "1108", "1109", "1110", "1111"})
+
+
+def game_assist_geometry(observed, nodes=None):
+    require(isinstance(observed, dict) and observed.get("client") == [720, 510]
+            and observed.get("dpi") == 96, "R2 game panel geometry is missing or differs")
+    rectangles = [observed.get(key) for key in ("window_outer", "client_screen", "work_area")]
+    require(all(isinstance(rect, list) and len(rect) == 4
+                and all(type(value) is int for value in rect)
+                and rect[0] < rect[2] and rect[1] < rect[3] for rect in rectangles),
+            "R2 game panel lacks actual outer/client/work-area bounds")
+    outer, client, work = rectangles
+
+    def contains(container, inside):
+        return (container[0] <= inside[0] < inside[2] <= container[2]
+                and container[1] <= inside[1] < inside[3] <= container[3])
+
+    require(contains(work, outer) and contains(outer, client)
+            and [client[2] - client[0], client[3] - client[1]] == observed["client"],
+            "R2 game panel extends outside its actual monitor work area")
+    for node in (nodes or {}).values():
+        if node.get("offscreen") is True:
+            continue
+        bounds = node.get("bounds")
+        require(isinstance(bounds, list) and len(bounds) == 4
+                and all(type(value) in (int, float) and math.isfinite(value) for value in bounds),
+                "R2 game control lacks actual screen bounds")
+        x, y, width, height = bounds
+        require(width > 0 and height > 0 and contains(client, [x, y, x + width, y + height]),
+                "R2 game control extends outside its actual owned client")
 
 
 def game_assist_choice(result, control, index):
@@ -914,6 +944,7 @@ def verify(root, portable, commit):
         game_assist_state(stages["semi-restored"], stages[name], choice=choice)
         if choice is not None:
             game_assist_preview(states[name], mode=choice[0], ceiling=choice[1])
+            game_assist_geometry(stages[name].get("panel_geometry"), states[name])
         else:
             mode_screen(states[name], MODES[1])
             if name.endswith("menu"):
@@ -1233,6 +1264,10 @@ def verify(root, portable, commit):
                 "R2 frame is not bound to observed native state")
         expected = stage["panel_size"] if stage["kind"] == "panel" else stage["size"]
         require([width, height] == expected, "R2 actual frame size differs")
+        if row.get("step") in GAME_ASSIST_CHOICES:
+            require(row.get("panel_geometry") == stage.get("panel_geometry"),
+                    "R2 game capture geometry differs from its actual observed panel")
+            game_assist_geometry(row.get("panel_geometry"), states[row["step"]])
     return dict(schema="pianino.unified-r2.native-readback.v1", passed=True, commit=commit,
                 ordinary_start=True, navigation_destinations=8, modes_visible=3, learning_entry=True,
                 common_header_controls_checked=True,

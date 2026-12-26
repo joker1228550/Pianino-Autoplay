@@ -227,10 +227,13 @@ impl Client {
                 state.pending = None;
                 return Ok(());
             }
-            if kind == UP && state.keys_clean {
-                return Ok(());
-            }
-            if state.failed || state.exit.is_some() || Instant::now() >= until {
+            // Once sent, this request owns its sequence until the exact
+            // ACK/FINAL is consumed. KEYS_CLEAN confirms the helper ledger,
+            // not an in-flight Up: returning early lets FINISH overwrite
+            // pending before the valid Up ACK reaches the pipe reader.
+            // The exit watcher can also precede a buffered final reply.
+            // Reader failure/EOF or the bound still rejects any missing ACK.
+            if state.failed || Instant::now() >= until {
                 drop(state);
                 self.shared.fail();
                 return Err(FAILED.into());
@@ -725,8 +728,154 @@ mod tests {
         assert!(!shared.keys_clean());
         assert!(client.request(UP, 0x1e, 0).is_err());
         assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let sequence = *client.sequence.lock().unwrap();
         assert!(client.request(UP, 0x1e, 0).is_ok());
+        assert_eq!(*client.sequence.lock().unwrap(), sequence);
         assert!(client.request(DOWN, 0x1e, 0).is_err());
+    }
+
+    #[test]
+    fn keys_clean_before_up_ack_does_not_overtake_finish() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let down = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(down.kind, DOWN);
+            assert!(reader.response(down.response(ACK, true, 1)));
+            let up = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(up.kind, UP);
+            // The helper's Stop releases its ledger and publishes cleanup
+            // before acknowledging this already queued, now harmless Up.
+            assert!(reader.response(Frame::signal(5, KEYS_CLEAN)));
+            let premature_finish = requests.recv_timeout(Duration::from_millis(50)).ok();
+            let acknowledged_up = reader.response(up.response(ACK, true, 0));
+            if !acknowledged_up {
+                // The real pipe reader terminates on an unmatched reply.
+                reader.fail();
+            }
+            let finish = premature_finish
+                .or_else(|| requests.recv_timeout(START_TIMEOUT).ok())
+                .expect("parent FINISH after its Up exchange");
+            assert_eq!(finish.kind, FINISH);
+            if acknowledged_up {
+                assert!(reader.response(finish.response(FINAL, true, 0)));
+            }
+            (premature_finish.is_some(), acknowledged_up)
+        });
+        client.request(DOWN, 0x1e, 0).unwrap();
+        shared.cancel.cancel();
+        client.request(UP, 0x1e, 0).unwrap();
+        let final_ack = client.request(FINISH, 0, 1);
+        let (premature_finish, acknowledged_up) = helper.join().unwrap();
+        assert_eq!(
+            (premature_finish, acknowledged_up, final_ack.is_ok()),
+            (false, true, true),
+            "KEYS_CLEAN must not replace an in-flight Up ACK or lose the real FINAL"
+        );
+        assert!(shared.keys_clean());
+        assert!(!shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn missing_up_ack_is_not_replaced_by_keys_clean() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let up = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(up.kind, UP);
+            assert!(reader.response(Frame::signal(5, KEYS_CLEAN)));
+            up // The helper's individual Up ACK never reaches the client.
+        });
+        let result = client.request(UP, 0x1e, 0);
+        let up = helper.join().unwrap();
+        assert!(result.is_err(), "cleanup is not the missing request ACK");
+        assert!(shared.keys_clean());
+        assert!(shared.state.lock().unwrap().failed);
+        // A late response cannot repair the failed transport or authorize
+        // another Down/FINISH after the bounded exchange already failed.
+        let _ = shared.response(up.response(ACK, true, 0));
+        assert!(client.request(FINISH, 0, 1).is_err());
+        assert!(client.request(DOWN, 0x1e, 0).is_err());
+    }
+
+    #[test]
+    fn clean_exit_before_buffered_final_still_requires_exact_final() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let (returned, observed_return) = mpsc::sync_channel(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(finish.kind, FINISH);
+            // The exit watcher can run before the stdout reader drains
+            // FINAL that the helper has already written to the real pipe.
+            reader.state.lock().unwrap().exit = Some(CLEAN_EXIT);
+            reader.changed.notify_all();
+            let premature_return = observed_return
+                .recv_timeout(Duration::from_millis(50))
+                .is_ok();
+            let acknowledged = reader.response(finish.response(FINAL, true, 0));
+            (premature_return, acknowledged)
+        });
+        let final_ack = client.request(FINISH, 0, 1);
+        let _ = returned.send(());
+        let (premature_return, acknowledged) = helper.join().unwrap();
+        assert_eq!(
+            (premature_return, acknowledged, final_ack.is_ok()),
+            (false, true, true),
+            "the child exit cannot discard its still buffered exact FINAL"
+        );
+        assert!(!shared.state.lock().unwrap().failed);
+        // No new request is permitted after the observed process exit.
+        assert!(client.request(FINISH, 0, 1).is_err());
+    }
+
+    #[test]
+    fn clean_exit_without_final_cannot_complete_the_exchange() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(finish.kind, FINISH);
+            reader.state.lock().unwrap().exit = Some(CLEAN_EXIT);
+            reader.changed.notify_all();
+            // No FINAL is supplied. Even this clean exit plus KEYS_CLEAN
+            // cannot settle the request in place of its missing reply.
+        });
+        let result = client.request(FINISH, 0, 1);
+        helper.join().unwrap();
+        assert!(result.is_err());
+        assert!(shared.keys_clean());
+        assert!(shared.state.lock().unwrap().failed);
     }
 
     #[test]

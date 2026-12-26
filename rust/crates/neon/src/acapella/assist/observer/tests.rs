@@ -9,6 +9,29 @@ fn stream() -> Stream {
 const A: PhysicalKey = PhysicalKey(0x1e);
 
 #[test]
+fn transport_keeps_a_complete_short_f4_pulse_between_polls() {
+    use crate::acapella::{live_input::Command, midi_only::MidiCommands};
+    let commands = MidiCommands::from_shortcuts([0x71, 0x72, 0x73]);
+    let mut stream = stream();
+    stream.commands = Some(commands::Queue::new(
+        commands::Scope::new(commands).unwrap(),
+    ));
+    let mut events = Vec::new();
+    let before = stream.snapshot(0).unwrap();
+    let boundary = stream.drain_commands(&mut events).unwrap();
+    let mut controls = CommandCursor::admit(before, boundary).unwrap();
+    stream.record(1, PhysicalKey(0x3e), Edge::Down, Origin::Physical);
+    stream.record(2, PhysicalKey(0x3e), Edge::Up, Origin::Physical);
+    let after = stream.snapshot(3).unwrap();
+    assert!(!after.held.contains(PhysicalKey(0x3e)));
+    let boundary = stream.drain_commands(&mut events).unwrap();
+    assert_eq!(
+        controls.reduce(after, boundary, &events, 3).unwrap(),
+        Some(Command::Stop),
+    );
+}
+
+#[test]
 fn physical_repeat_requires_release_before_a_fresh_down() {
     let mut s = stream();
     s.record(1, A, Edge::Down, Origin::Physical);

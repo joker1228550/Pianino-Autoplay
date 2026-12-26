@@ -84,6 +84,50 @@ def game_panel_fixture(mode=5, ceiling=3):
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_game_assist_geometry_refuses_the_observed_four_pixel_offscreen_client(self):
+        # Recorded run 51915422929: a 720px client at x=308 on a 1024px
+        # desktop produced four white columns in both original modal PNGs.
+        observed = dict(client=[720, 510], dpi=96,
+                        window_outer=[300, 125, 1036, 674],
+                        client_screen=[308, 156, 1028, 666], work_area=[0, 0, 1024, 728])
+        with self.assertRaisesRegex(ValueError, "outside its actual monitor work area"):
+            reader.game_assist_geometry(observed)
+        observed.update(window_outer=[288, 125, 1024, 674], client_screen=[296, 156, 1016, 666])
+        controls = {"1110": dict(offscreen=False, bounds=[316, 576, 290, 34]),
+                    "1111": dict(offscreen=False, bounds=[616, 576, 380, 34])}
+        reader.game_assist_geometry(observed, controls)
+        for shift in (-1920, 1920):
+            moved = copy.deepcopy(observed)
+            shifted = copy.deepcopy(controls)
+            for key in ("window_outer", "client_screen", "work_area"):
+                moved[key][0] += shift
+                moved[key][2] += shift
+            for node in shifted.values():
+                node["bounds"][0] += shift
+            reader.game_assist_geometry(moved, shifted)
+
+    def test_game_assist_geometry_checks_each_monitor_edge_and_actual_child_bounds(self):
+        valid = dict(client=[720, 510], dpi=96,
+                     window_outer=[288, 125, 1024, 674],
+                     client_screen=[296, 156, 1016, 666], work_area=[0, 0, 1024, 728])
+        for key, value in (("window_outer", [-1, 125, 1024, 674]),
+                           ("window_outer", [288, -1, 1024, 674]),
+                           ("window_outer", [288, 125, 1025, 674]),
+                           ("window_outer", [288, 125, 1024, 729]),
+                           ("client_screen", [288, 156, 1016, 666]),
+                           ("work_area", [0, 0, 0, 728]),
+                           ("dpi", 120), ("client", [716, 510])):
+            invalid = copy.deepcopy(valid)
+            invalid[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                reader.game_assist_geometry(invalid)
+        for bounds in ([296, 156, 721, 34], [296, 156, 290, 511], [296, 156, 0, 34],
+                       [295, 156, 290, 34], [296, 155, 290, 34], [float("nan"), 156, 290, 34], None):
+            with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                reader.game_assist_geometry(valid, {"1110": dict(offscreen=False, bounds=bounds)})
+        with self.assertRaises(ValueError):
+            reader.game_assist_geometry(None)
+
     def test_game_assist_native_reader_requires_explicit_opt_in_and_exact_children(self):
         nodes = game_panel_fixture()
         snapshot = dict(process_id=4242, focused="1101", nodes=list(nodes.values()))

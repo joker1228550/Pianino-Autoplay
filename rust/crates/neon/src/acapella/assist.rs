@@ -597,6 +597,19 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         Ok(())
     }
 
+    /// Explicit transport Stop wins over an unfinalized natural terminal.
+    /// Cleanup still uses stop(), which preserves a completed musical take.
+    pub fn stop_requested(&mut self) -> Result<(), String> {
+        if self.state == State::Closed {
+            return Ok(());
+        }
+        self.game.cancel();
+        if self.outcome != Some(Outcome::Failed) {
+            self.outcome = Some(Outcome::Stopped);
+        }
+        self.stop()
+    }
+
     pub fn stop(&mut self) -> Result<(), String> {
         if self.state == State::Closed {
             return Ok(());

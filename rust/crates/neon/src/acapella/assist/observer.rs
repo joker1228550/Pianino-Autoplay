@@ -10,6 +10,9 @@ use crate::acapella::{
     voice_key::PhysicalKey,
 };
 
+mod commands;
+pub use commands::CommandCursor;
+
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
@@ -85,6 +88,7 @@ struct Stream {
     held: PhysicalKeys,
     events: [Option<PhysicalEvent>; MAX_INPUT_EVENTS],
     count: usize,
+    commands: Option<commands::Queue>,
     fault: Option<Fault>,
 }
 impl Stream {
@@ -100,6 +104,7 @@ impl Stream {
             held: PhysicalKeys::default(),
             events: [None; MAX_INPUT_EVENTS],
             count: 0,
+            commands: None,
             fault: None,
         })
     }
@@ -114,7 +119,13 @@ impl Stream {
             Some(Fault::Clock)
         } else if slot(key).is_none() || origin == Origin::Unknown {
             Some(Fault::Unsupported)
-        } else if self.count == MAX_INPUT_EVENTS || self.sequence == u64::MAX {
+        } else if self.count == MAX_INPUT_EVENTS
+            || self.sequence == u64::MAX
+            || self
+                .commands
+                .as_ref()
+                .is_some_and(|queue| queue.full_for(key))
+        {
             Some(Fault::Overflow)
         } else {
             None
@@ -132,7 +143,7 @@ impl Stream {
         }
         self.sequence += 1;
         self.last_ns = at_ns;
-        self.events[self.count] = Some(PhysicalEvent {
+        let event = PhysicalEvent {
             session: self.session,
             target: self.target,
             sequence: self.sequence,
@@ -141,8 +152,12 @@ impl Stream {
             edge,
             origin,
             repeat,
-        });
+        };
+        self.events[self.count] = Some(event);
         self.count += 1;
+        if let Some(commands) = &mut self.commands {
+            commands.record(event, self.held);
+        }
     }
     fn snapshot(&mut self, at_ns: u64) -> Result<PhysicalSnapshot, Fault> {
         if at_ns < self.last_ns {
@@ -168,6 +183,16 @@ impl Stream {
                 .filter_map(Option::take),
         );
         self.count = 0;
+    }
+    fn drain_commands(
+        &mut self,
+        output: &mut Vec<commands::Event>,
+    ) -> Result<commands::Boundary, Fault> {
+        if let Some(fault) = self.fault {
+            return Err(fault);
+        }
+        let commands = self.commands.as_mut().ok_or(Fault::Unsupported)?;
+        Ok(commands.drain(self.sequence, output))
     }
 }
 

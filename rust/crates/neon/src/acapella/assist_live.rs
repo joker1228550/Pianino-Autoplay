@@ -4,16 +4,17 @@
 //! alone sends accompaniment and acknowledges final owned-key cleanup.
 use super::{
     assist::{
-        Cleanup, Outcome, Owner, PhysicalKeys, PhysicalObserver, State, observer::WindowsObserver,
+        Cleanup, Outcome, Owner, PhysicalKeys, PhysicalObserver, State,
+        observer::{CommandCursor, WindowsObserver},
     },
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
-        Edge, InputBackend,
+        InputBackend,
         supervisor::{BrokerInput, CancelHandle, Supervisor},
         windows::{Selection, WindowInput},
     },
     live_input::Command,
-    midi_only::{MidiCommands, MidiControls},
+    midi_only::MidiCommands,
     voice_key::PhysicalKey,
 };
 use pianino_assist::{Score, majestic::Layout};
@@ -141,7 +142,14 @@ impl Control {
     }
 
     fn publish(&self, snapshot: &Snapshot) {
-        self.commands.publish_phase(snapshot.phase.controls());
+        let phase = if snapshot.phase == Phase::AwaitingStart
+            && (!snapshot.observer_started || snapshot.observer_stopped)
+        {
+            ControlPhase::Unavailable
+        } else {
+            snapshot.phase.controls()
+        };
+        self.commands.publish_phase(phase);
         *self.snapshot.lock().unwrap_or_else(|e| e.into_inner()) = snapshot.clone();
     }
 
@@ -509,48 +517,19 @@ fn admission_released(target: &WindowInput, commands: MidiCommands) -> Result<bo
     Ok(target.target_current())
 }
 
-/// A single, fresh physical snapshot supplies every key in a command sample.
-/// The backend is read only and cannot emit even an accidental command note.
-struct PhysicalControls<'a> {
-    target: &'a BrokerInput,
-    held: PhysicalKeys,
-}
-
-impl InputBackend for PhysicalControls<'_> {
-    fn target_current(&self) -> bool {
-        self.target.target_current()
-    }
-    fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
-        Ok(self.held.contains(key))
-    }
-    fn send(&mut self, _: PhysicalKey, _: Edge) -> Result<(), String> {
-        Err("Наблюдатель команд не отправляет клавиши.".into())
-    }
-}
-
 fn command(
     observer: &WindowsObserver,
     target: &BrokerInput,
-    session: u64,
-    controls: &mut MidiControls,
-    commands: MidiCommands,
+    controls: &mut CommandCursor,
 ) -> Result<Option<Command>, String> {
-    let physical = observer.current()?;
-    let now = observer.now_ns();
-    if physical.session != session
-        || Some(physical.target) != target.target_identity()
-        || physical.at_ns > now
-        || now - physical.at_ns > 100_000_000
-    {
-        return Err("Команда относится к устаревшему физическому наблюдателю.".into());
+    if !target.target_current() {
+        return Err("Выбранное игровое окно потеряло фокус до команды Assist.".into());
     }
-    controls.sample(
-        &PhysicalControls {
-            target,
-            held: physical.held,
-        },
-        commands,
-    )
+    let command = observer.command(controls)?;
+    if !target.target_current() {
+        return Err("Выбранное игровое окно потеряло фокус во время команды Assist.".into());
+    }
+    Ok(command)
 }
 
 fn reserved(held: PhysicalKeys) -> bool {
@@ -571,7 +550,7 @@ fn run(
     saved_observer: &mut Option<WindowsObserver>,
 ) -> Result<(), String> {
     let since = Instant::now();
-    let mut controls = MidiControls::default();
+    let mut controls = None;
     let mut events = Vec::with_capacity(super::assist::MAX_INPUT_EVENTS);
     loop {
         if control.stopped() {
@@ -592,7 +571,7 @@ fn run(
                 snapshot.observer_stopped = true;
                 control.publish(snapshot);
             }
-            controls = MidiControls::default();
+            controls = None;
             // Discard a mouse Start issued while another window is active.
             // Returning focus must still require an explicit fresh command.
             let _ = control.commands.take(ControlPhase::AwaitingStart);
@@ -605,7 +584,11 @@ fn run(
                 thread::park_timeout(POLL);
                 continue;
             }
-            *saved_observer = Some(WindowsObserver::start(session, retained.clone())?);
+            *saved_observer = Some(WindowsObserver::start_with_commands(
+                session,
+                retained.clone(),
+                request.commands,
+            )?);
             snapshot.observer_started = true;
             snapshot.observer_stopped = false;
             // A command key can go Down between the first veto and hook
@@ -617,19 +600,36 @@ fn run(
                     .expect("installed observer")
                     .shutdown()?;
                 snapshot.observer_stopped = true;
-                controls = MidiControls::default();
+                controls = None;
                 let _ = control.commands.take(ControlPhase::AwaitingStart);
                 control.publish(snapshot);
                 thread::park_timeout(POLL);
                 continue;
             }
+            // A pre-hook hold can first appear as auto-repeat. Discard the
+            // complete pre-admission command prefix after the release veto;
+            // subsequent short taps are accepted on the very first read.
+            // Retire old mouse tickets across the same barrier: a discarded
+            // pre-admission Stop must not coexist with an old queued Start.
+            control.commands.publish_phase(ControlPhase::Unavailable);
+            controls = Some(
+                saved_observer
+                    .as_ref()
+                    .expect("installed Assist observer")
+                    .begin_commands()?,
+            );
+            control.publish(snapshot);
         }
         let observer = saved_observer.as_ref().expect("installed Assist observer");
         // Before the scorer is started there is no consumer. Drain all
         // scoped events so idle playing cannot overflow a hidden backlog.
         events.clear();
         observer.capture(&mut events)?;
-        let key = command(observer, &target, session, &mut controls, request.commands)?;
+        let key = command(
+            observer,
+            &target,
+            controls.as_mut().expect("admitted commands"),
+        )?;
         if key == Some(Command::Stop) {
             return Ok(());
         }
@@ -641,6 +641,7 @@ fn run(
         thread::park_timeout(POLL);
     }
     let observer = saved_observer.as_ref().expect("starting Assist observer");
+    let controls = controls.as_mut().expect("admitted commands");
     let shortcuts: Vec<PhysicalKey> = request.commands.active().collect();
     *saved_owner = Some(Owner::prepare(
         target.clone(),
@@ -663,6 +664,11 @@ fn run(
             return Err("Игровое окно потеряло фокус до начала Assist.".into());
         }
         target.pulse(Instant::now())?;
+        // Stop during prepare/release must run before the first output.
+        // Start/Pause from this unavailable phase are consumed here.
+        if command(observer, &target, controls)? == Some(Command::Stop) {
+            return owner.stop_requested();
+        }
         events.clear();
         let physical = observer.capture(&mut events)?;
         if !reserved(physical.held) {
@@ -678,6 +684,9 @@ fn run(
     if control.stopped() {
         return control.cancellation_result();
     }
+    if command(observer, &target, controls)? == Some(Command::Stop) {
+        return owner.stop_requested();
+    }
     owner.start(|| observer.now_ns(), request.authorized)?;
     snapshot.phase = Phase::Playing;
     update(snapshot, owner);
@@ -691,9 +700,9 @@ fn run(
             return Err("Игровое окно потеряло фокус; Assist остановлен.".into());
         }
         target.pulse(Instant::now())?;
-        let key = command(observer, &target, session, &mut controls, request.commands)?;
+        let key = command(observer, &target, controls)?;
         if key == Some(Command::Stop) {
-            return Ok(());
+            return owner.stop_requested();
         }
         let requested = control.commands.take(snapshot.phase.controls());
         if control.stopped() {
@@ -736,10 +745,18 @@ fn run(
             return control.cancellation_result();
         }
         owner.tick(|| observer.now_ns())?;
-        update(snapshot, owner);
         if owner.state() == State::Cleaning {
+            // This fresh barrier closes command admission for the attempt.
+            // A Stop captured during the last tick wins over its pending
+            // completion; input after this barrier belongs to cleanup.
+            let stopped = command(observer, &target, controls)? == Some(Command::Stop);
+            if stopped || control.stopped() {
+                owner.stop_requested()?;
+            }
+            update(snapshot, owner);
             return Ok(());
         }
+        update(snapshot, owner);
         if changed || published.elapsed() >= Duration::from_millis(30) {
             control.publish(snapshot);
             published = Instant::now();
@@ -807,7 +824,21 @@ mod tests {
             ..Snapshot::default()
         };
         owner.publish(&snapshot);
+        let before_admission = handle.state();
+        assert!(!before_admission.enabled(UiCommand::Start));
+        assert!(
+            handle
+                .request(before_admission.ticket, UiCommand::Start)
+                .is_err()
+        );
+        snapshot.observer_started = true;
+        owner.publish(&snapshot);
         let start = handle.state();
+        assert!(
+            handle
+                .request(before_admission.ticket, UiCommand::Start)
+                .is_err()
+        );
         handle.request(start.ticket, UiCommand::Start).unwrap();
         assert_eq!(
             owner.commands.take(ControlPhase::AwaitingStart),

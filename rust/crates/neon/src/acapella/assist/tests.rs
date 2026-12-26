@@ -359,6 +359,71 @@ fn detailed_game_result_requires_natural_end_and_independent_finalization() {
 }
 
 #[test]
+fn explicit_stop_before_final_ack_cancels_even_the_last_natural_tick() {
+    for completed in [false, true] {
+        let rig = Rig::new();
+        let mut owner = simple(&rig);
+        owner.start(|| rig.now(), true).unwrap();
+        human_start(&mut owner, &rig);
+        if completed {
+            advance(&mut owner, &rig, 6100);
+            assert_eq!(owner.outcome, Some(Outcome::Completed));
+            assert!(owner.game.is_finished());
+        }
+        // Coordinator's final command barrier runs before independent ACK.
+        owner.stop_requested().unwrap();
+        owner.stop_requested().unwrap();
+        owner.stop().unwrap();
+        assert_eq!(owner.outcome(), Some(Outcome::Stopped));
+        rig.helper_cleanup();
+        owner.confirm_finalization(SESSION, Ok(())).unwrap();
+        assert_eq!(owner.state(), State::Closed);
+        assert_eq!(owner.cleanup(), Cleanup::Confirmed);
+        assert!(owner.into_completed_attempt().is_none());
+    }
+}
+
+#[test]
+fn explicit_stop_preserves_failure_and_does_not_revoke_a_closed_result() {
+    for failed in [false, true] {
+        let rig = Rig::new();
+        let mut owner = simple(&rig);
+        owner.start(|| rig.now(), true).unwrap();
+        human_start(&mut owner, &rig);
+        advance(&mut owner, &rig, 6100);
+        if failed {
+            owner
+                .confirm_finalization(SESSION, Err("lost final ACK".into()))
+                .unwrap_err();
+            owner.stop_requested().unwrap();
+            assert_eq!(owner.outcome(), Some(Outcome::Failed));
+        } else {
+            // Cleanup Stop must retain natural completion exactly as before.
+            owner.stop().unwrap();
+        }
+        rig.helper_cleanup();
+        owner.confirm_finalization(SESSION, Ok(())).unwrap();
+        let outcome = owner.outcome();
+        owner.stop_requested().unwrap();
+        assert_eq!(owner.outcome(), outcome);
+        assert_eq!(owner.into_completed_attempt().is_some(), !failed);
+    }
+}
+
+#[test]
+fn explicit_stop_during_release_admission_cannot_send_the_first_note() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.stop_requested().unwrap();
+    assert_eq!(owner.outcome(), Some(Outcome::Stopped));
+    assert!(owner.start(|| rig.now(), true).is_err());
+    assert!(rig.0.borrow().sent.is_empty());
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert!(owner.into_completed_attempt().is_none());
+}
+
+#[test]
 fn injected_repeat_and_stale_target_events_cannot_score_or_add_wrong() {
     let rig = Rig::new();
     let mut owner = simple(&rig);

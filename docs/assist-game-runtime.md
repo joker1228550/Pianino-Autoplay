@@ -1,77 +1,167 @@
-# Native game Assist coordinator
+# Игровой Assist: подготовка, исполнение и завершение
 
-The R2 semiautomatic performance action opens `Pianino.Neon.Assist.Game`.
-`Training::game` builds a new measured Session from the immutable source and the
-selected skill; it never consumes or changes the local practice attempt. Fixed
-levels and adaptive ceilings share the same all-five physical admission proof.
-Game tempo is exactly 100%, with three seconds of transport lead-in in the UI.
-The smaller native fixture uses a 300 ms lead-in to keep its execution bounded.
+Действие полуавтоматического исполнения R2 открывает окно
+`Pianino.Neon.Assist.Game`. `training::game::Input` сохраняет исходный проект,
+измеренный профиль Virtual Piano и настройку подсказок. Каждая подготовка
+создаёт новый `Session` и `GameAttempt`; локальная учебная попытка, её результат
+и сохранённый локальный темп остаются у своего владельца.
 
-## Ownership and actual start
+Основные точки входа:
+[подготовка партии](../rust/crates/neon/src/training/game.rs),
+[игровое окно](../rust/crates/neon/src/win/game/assist.rs),
+[координатор](../rust/crates/neon/src/acapella/assist_live.rs) и
+[владелец ввода](../rust/crates/neon/src/acapella/assist.rs).
 
-The modal prepares on a cancellable worker. A chosen target is a retained
-HWND/TID/PID identity, not a title lookup at dispatch time. An explicit review
-and authorization move the exact prepared `GameAttempt` into `assist_live::Job`.
-Studio does not activate the target. The existing no-activate strip exposes
-Start, Pause/Resume and Stop; there is no game-seek command.
+## Отдельные области проверки fixed и adaptive
 
-The coordinator acquires the existing P09 independent helper in music-only
-mode. The helper alone sends accompaniment through the existing ledger. A
-separate `WindowsObserver` retains keyboard provenance and focus continuity.
-Before start the coordinator drains observations; after `Owner::start`, only
-Owner consumes the event queue. Transport commands read a fresh nonconsuming
-snapshot. Logical keyboard state is only an admission veto for already-held
-keys; it never scores a note or establishes physical provenance.
+| Выбранный режим | Предел исходных нот | Проверенные варианты каждой фразы | Изменение уровня при исполнении |
+| --- | ---: | --- | --- |
+| Адаптивный | 100 000 | Все пять уровней и переходы между вариантами соседних фраз | Только в пределах выбранного потолка и ещё не зафиксированного будущего |
+| Фиксированный | 250 000 | Только явно выбранный уровень и переходы между его соседними фразами | Назначения выбранного уровня сохраняются до конца |
 
-Ctrl-bound transport commands are refused for this route before arming. This
-avoids treating the modifier as simultaneous musical authority. Users can
-choose plain commands such as F2/F3/F4 or use the strip. Other playback routes
-retain their existing bindings. Transport hotkeys currently use the shared
-held-state sampler; a complete physical pulse between samples can be missed.
-Musical scoring consumes the full bounded event stream.
+Фиксированный путь использует `Prepared::prepare_fixed_cancellable` и общий
+предел MIDI/LocalPlan. `fixed_level()` обозначает его область проверки;
+`PreparedPhrase::variant(level)` возвращает `None` для остальных уровней.
+Количество `checked_variants` у успешного fixed равно числу фраз, у adaptive —
+пятикратному числу фраз. Исполнитель создаёт `KeyPlan` и `Driver` только для
+доступных вариантов. Конфликт в невыбранном уровне сам по себе не отклоняет fixed.
 
-## Pause, feedback and termination
+Отказ adaptive не переключает режим. Для исходника выше 100 000 нот окно
+предлагает человеку выбрать один из пяти фиксированных уровней, после чего
+проверяет именно его. Для обоих режимов действуют предел 256 фраз и четырёх
+часов, проверки раскладки, владения клавишами и Shift, удержаний, повторов,
+смещения профиля и безопасных межфразовых границ. В полной партии должны
+существовать человеческая партия и сопровождение. Отмена или ошибка не
+возвращает частично проверенное расписание. Подробности отдельного fixed
+пути находятся в [assist-game-fixed.md](assist-game-fixed.md).
 
-`GameCue` exposes only the current committed human onset and its unresolved
-pitches. Reading it never advances score or the transport clock. Partial
-chords remain visible; accompaniment cannot become a human cue or hit. The
-scorer retains a forward cursor instead of scanning the entire chart on each
-render.
+Темп игры равен исходным 100%. UI использует три секунды транспортного
+отсчёта; маленькая native fixture использует 300 мс. `GameAttempt` хранит
+отсчёт как отдельный `origin_frame`: исходные ноты и калибровочное смещение
+сохраняются. Подготовка проверяет представимость раннего человеческого окна
+и первого автоматического события каждого доступного варианта.
 
-Pause consumes events through the command, freezes the frame and releases
-owned accompaniment. Resume requires released physical keys. A refused resume
-still records the consumed event watermark, so an ordinary paused tick cannot
-misdiagnose those consumed events as a lost stream.
+## Цель и фактический старт
 
-Stop, active focus loss, worker failure and window close all stop the same
-coordinator. Its final result requires the helper's accepted-key cleanup, final
-recovery-marker acknowledgment, observer unhook/join and coordinator join.
-`Drop` joins before reading the final snapshot. Missing acknowledgments remain
-unconfirmed; a finished local schedule alone cannot publish Completed.
+Подготовка выполняется на отменяемом worker. Цель сохраняется как конкретный
+`Selection` с HWND/TID/PID и повторно проверяется перед разрешением сеанса.
+Явное подтверждение выбранного окна передаёт подготовленный `GameAttempt`
+в `assist_live::Job`. Studio не переводит игру на передний план. Пользователь
+сам переходит в выбранное окно и запускает отсчёт. Существующая панель без
+активации предоставляет Start, Pause/Resume и Stop; игровой seek отсутствует.
 
-## Verification and scope
+Координатор получает существующий независимый helper P09 в режиме только
+музыкального ввода. Сопровождение проходит через его подтверждаемый ledger.
+Отдельный `WindowsObserver` хранит происхождение клавиатурных событий и
+непрерывность фокуса. До старта координатор опустошает очередь наблюдений;
+после `Owner::start` музыкальную очередь потребляет только Owner. Транспортные
+команды используют отдельную необязательную очередь до 256 событий настроенных
+клавиш и собственный cursor. Чтение команд и `current()` не расходуют
+музыкальные события.
 
-The ordinary R2 route opens the native modal through the existing UI action,
-visits all six choices, checks the exact counts and original tempo, cancels,
-reopens, and verifies that the local attempt, source and profile remain intact.
-Its CI profile has no game selection and cannot arm an actual target.
+Логическое состояние клавиш служит только запретом старта с уже удерживаемыми
+клавишами. Баллы требуют новых физических событий текущей сессии и цели.
+Injected, repeat и события с устаревшей привязкой не дают попаданий.
+Команды транспорта с Ctrl отклоняются до разрешения сеанса; доступны обычные
+команды, например F2/F3/F4, и кнопки панели. Полный физический Down/Up между
+неизменными опросами раз в 5 мс сохраняется. Injected и repeat не создают
+команд; Ctrl/Alt/Win учитываются в момент самого события. Сначала проверяется
+весь batch, затем применяется приоритет Stop → Pause → Start.
 
-The separate `assist_native_probe` creates its own two Windows target processes.
-It exercises the actual hook, nonconsuming snapshot, injected-event exclusion,
-permanent focus-return refusal, adaptive pause/resume/completion, fixed
-completion, Stop, focus loss and Drop while accompaniment is held. It uses
-two original synthetic notes and never selects a user's running game.
+После установки observer и повторной проверки отпущенных клавиш admission
+отбрасывает прежний префикс команд. Новый cursor связан с поколением observer,
+сессией, полной идентичностью цели и точными слотами команд. На этой границе
+mouse Start недоступен, а прежние tickets отзываются; первая новая короткая
+команда после допуска сохраняется без предварительной выборки.
 
-The detached Python reader checks raw edges and timestamps, zero physical
-scores, paused frames, ordered transitions, final key state, the actual
-`PNP09S01C` file bytes, executable/source binding and the outer process exit.
-The same reader runs on Windows and Linux without executing the retained PE
-on Linux. Failure artifacts are retained; none can produce an accepted kit.
+## Пауза, подсказки и остановка
 
-These are software and owned-window checks. Real device/game acceptance,
-audio/VAC, anti-cheat compatibility, long-duration behavior, the larger
-fixed-chart fallback, game report persistence and the remaining full-TZ ledger
-are not established by this implementation. The initial fixed route still
-uses the conservative 100,000-note all-five proof rather than the separate
-larger fixed fallback. The observer's Windows hook operating limits remain
-documented in [assist-game-observer.md](assist-game-observer.md).
+`GameCue` показывает текущую зафиксированную человеческую атаку и ещё не
+сыгранные высоты. Чтение подсказки не продвигает оценку или часы. Частично
+сыгранный аккорд остаётся видимым; сопровождение не становится человеческим
+попаданием. Оценщик использует последовательный cursor вместо полного
+просмотра партии при каждом обновлении UI.
+
+Pause принимает события до времени команды, замораживает frame и освобождает
+собственное сопровождение. Resume требует отпущенных физических клавиш и
+сохраняет подтверждённый cursor Driver. Отказ Resume тоже сохраняет watermark
+уже потреблённых событий, чтобы следующий paused tick не принял их отсутствие
+за разрыв потока.
+
+Stop проверяется после подготовки, во время ожидания отпускания и прямо перед
+первым стартом. Start/Pause недоступного этапа поглощаются. После последнего
+музыкального tick отдельный свежий command barrier закрывает попытку: Stop,
+поступивший во время tick, либо уже замеченный UI Stop отменяет pending
+Completed до final ACK. Более поздние события относятся к очистке.
+`Owner::stop_requested()` отменяет ещё не подтверждённый результат, сохраняя
+прежний Failed. Обычный cleanup `stop()` сохраняет естественно завершённый журнал.
+
+Stop, потеря активного фокуса, ошибка worker и закрытие окна останавливают
+одного координатора. Возврат фокуса не возобновляет завершённую попытку.
+Освобождаются только принятые собственные клавиши; ошибка Up сохраняет
+неподтверждённое владение до независимой очистки.
+
+## Журнал завершённой попытки и cleanup
+
+Естественный музыкальный конец и завершение нативных ресурсов — разные
+границы. После `GameAttempt::finish()` Owner находится в `Cleaning` с
+внутренним `Outcome::Completed`. Его обычный cleanup-вызов `stop()` сохраняет
+музыкальный журнал только при одновременных `Cleaning`, `Completed` и
+`game.is_finished()`. Остановка частичной или ошибочной попытки вызывает
+`GameAttempt::cancel()`. Это условие необходимо: без него обязательный
+cleanup Stop удалял бы журнал уже законченного исполнения.
+
+Результат проходит следующие проверки:
+
+1. Независимый helper подтверждает освобождение принятых клавиш и фактический
+   финальный ACK recovery marker через `Supervisor::finish`.
+2. `Owner::confirm_finalization` проверяет ту же сессию и
+   `confirmed_keys_clean()`. Только после этого Owner может выдать Completed.
+3. Координатор завершает и присоединяет observer. Неудачный shutdown, в том
+   числе у ранее снятого pre-start observer, сохраняет неуспешный cleanup.
+4. `Owner::into_completed_attempt` передаёт музыкальный объект во внутренний
+   slot только для закрытого Completed. Worker публикует окончательный
+   snapshot с результатом всех проверок.
+5. `Job::finish_with_attempt` выполняет реальный join worker и выдаёт объект
+   приложению только при `completed`, `cleanup_confirmed` и успешном результате
+   join. Ошибка или неподтверждённое завершение отбрасывает объект.
+
+`Job::Drop` также присоединяет worker. Закрытие игрового окна присоединяет
+подготовку, координатор, подготовку разбора и уже начатую работу хранилища.
+Завершённое локальное расписание или пустой локальный ledger не заменяют
+подтверждения helper, observer и worker.
+
+После успешной передачи отдельный worker строит музыкальный разбор. Сохранение
+требует кнопки «Сохранить игровой разбор». Предложение повышения принимается
+отдельно и готовит новую партию; разрешение сеанса и Start остаются отдельными
+действиями. Формат архива, продолжение короткой серии и привязка к цели описаны
+в [assist-game-reviews.md](assist-game-reviews.md).
+
+## Проверки и границы подтверждения
+
+Обычный R2 proof открывает native modal через UI, посещает все шесть вариантов,
+проверяет доли партий и исходный темп, отменяет и повторно открывает окно,
+сверяя сохранность локальной попытки, источника и профиля. Его CI-профиль
+не предоставляет игровую цель и не разрешает фактический ввод в игру.
+
+Отдельный `assist_native_probe` создаёт два собственных Windows-процесса цели.
+Сценарии используют две оригинальные синтетические ноты и проверяют реальный
+hook, снимок без потребления очереди, исключение injected-событий, отказ после
+потери и возврата фокуса, adaptive Pause/Resume/Completed, fixed Completed,
+Stop, потерю фокуса и Drop с удерживаемым сопровождением. Для перехода между
+fixture-целями текущий собственный foreground-процесс передаёт разрешение
+`AllowSetForegroundWindow` точному PID второй цели; приложение игры этот
+механизм не использует.
+
+Отдельный Python reader сверяет сырые события и timestamps, нулевой физический
+счёт, paused frames, порядок состояний, финальные клавиши, фактические байты
+`PNP09S01C`, привязку executable к исходникам и exit внешнего процесса.
+Reader может работать на Windows и Linux; чтение PE на Linux не исполняет его.
+Неуспешные артефакты сохраняются и не образуют принятый комплект доказательств.
+
+Этот документ фиксирует поведение кода и назначение проверок, а не успешный
+Windows-native прогон объединённой версии. Такой результат должен относиться
+к конкретному коммиту и его проверенным артефактам. Приёмка реального устройства
+и игры, audio/VAC, совместимость с anti-cheat и длительные сеансы остаются
+отдельными проверками полного ТЗ. Ограничения Windows hook описаны в
+[assist-game-observer.md](assist-game-observer.md).

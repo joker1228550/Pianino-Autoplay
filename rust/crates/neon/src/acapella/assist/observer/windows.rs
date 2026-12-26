@@ -7,10 +7,12 @@
 //! terminal continuity error. This is not a hardware/device attestation.
 //! https://learn.microsoft.com/windows/win32/winmsg/lowlevelkeyboardproc
 //! https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-kbdllhookstruct
-use super::{Fault, Stream, TerminalFault, continuous, decode};
+use super::{CommandCursor, Fault, Stream, TerminalFault, commands, continuous, decode};
 use crate::acapella::{
     assist::{PhysicalEvent, PhysicalObserver, PhysicalSnapshot},
     input::{InputBackend, TargetIdentity, windows::WindowInput},
+    live_input::Command,
+    midi_only::MidiCommands,
     voice_key::PhysicalKey,
 };
 use std::{
@@ -265,10 +267,19 @@ impl Drop for Hooks {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Read {
+    Current,
+    Music,
+    Commands,
+}
+
 struct Mail {
-    request: Option<bool>,
+    request: Option<Read>,
     response: Option<Result<PhysicalSnapshot, Fault>>,
     events: Vec<PhysicalEvent>,
+    command_events: Vec<commands::Event>,
+    command_boundary: Option<commands::Boundary>,
 }
 struct Shared {
     mail: Mutex<Mail>,
@@ -337,6 +348,25 @@ impl WindowsObserver {
     /// coordinator has required release of its configured command keys.
     /// A focus leave/return after this point permanently faults this object.
     pub fn start(session: u64, target: WindowInput) -> Result<Self, String> {
+        Self::launch(session, target, None)
+    }
+
+    /// Enable an independent bounded reader for the exact configured keys.
+    /// After both release checks call begin_commands once to admit its cursor.
+    pub fn start_with_commands(
+        session: u64,
+        target: WindowInput,
+        commands: MidiCommands,
+    ) -> Result<Self, String> {
+        let scope = commands::Scope::new(commands).map_err(|fault| fault.message())?;
+        Self::launch(session, target, Some(scope))
+    }
+
+    fn launch(
+        session: u64,
+        target: WindowInput,
+        commands: Option<commands::Scope>,
+    ) -> Result<Self, String> {
         if session == 0 || !target.target_current() {
             return Err(Fault::Focus.message().into());
         }
@@ -347,6 +377,12 @@ impl WindowsObserver {
                 request: None,
                 response: None,
                 events: Vec::with_capacity(super::super::MAX_INPUT_EVENTS),
+                command_events: Vec::with_capacity(if commands.is_some() {
+                    super::super::MAX_INPUT_EVENTS
+                } else {
+                    0
+                }),
+                command_boundary: None,
             }),
             changed: Condvar::new(),
             stopped: AtomicBool::new(false),
@@ -358,7 +394,15 @@ impl WindowsObserver {
         let join = thread::Builder::new()
             .name("pianino-assist-observer".into())
             .spawn(move || {
-                let result = run(session, window, identity, clock, &thread_shared, &ready);
+                let result = run(
+                    session,
+                    window,
+                    identity,
+                    commands,
+                    clock,
+                    &thread_shared,
+                    &ready,
+                );
                 // Ensure a failed setup cannot leave the caller waiting for
                 // an unbounded interval; a second send is never blocking.
                 if let Err(fault) = result {
@@ -410,10 +454,29 @@ impl WindowsObserver {
         self.0.close().map_err(|fault| fault.message().into())
     }
 
-    fn snapshot(
+    /// Drop only the pre-admission transport prefix. Musical capture is
+    /// unaffected. A new cursor has no synthetic first-sample key edges.
+    pub fn begin_commands(&self) -> Result<CommandCursor, String> {
+        self.read(Read::Commands, |mail, snapshot| {
+            let boundary = mail.command_boundary.ok_or(Fault::Unsupported.message())?;
+            CommandCursor::admit(snapshot, boundary)
+        })?
+    }
+
+    /// Consume transport edges through a fresh snapshot. The cursor verifies
+    /// the complete batch before yielding Stop, Pause, Start or no command.
+    pub fn command(&self, cursor: &mut CommandCursor) -> Result<Option<Command>, String> {
+        self.read(Read::Commands, |mail, snapshot| {
+            let boundary = mail.command_boundary.ok_or(Fault::Unsupported.message())?;
+            cursor.reduce(snapshot, boundary, &mail.command_events, self.now_ns())
+        })?
+    }
+
+    fn read<T>(
         &self,
-        output: Option<&mut Vec<PhysicalEvent>>,
-    ) -> Result<PhysicalSnapshot, String> {
+        read: Read,
+        answer: impl FnOnce(&Mail, PhysicalSnapshot) -> T,
+    ) -> Result<T, String> {
         let shared = &self.0.shared;
         let fail = |fault: Fault| -> String { fault.message().into() };
         if shared.stopped.load(Ordering::Acquire) {
@@ -428,8 +491,10 @@ impl WindowsObserver {
             shared.stopped.store(true, Ordering::Release);
             return Err(fail(Fault::Reentrant));
         }
-        mail.request = Some(output.is_some());
+        mail.request = Some(read);
         mail.events.clear();
+        mail.command_events.clear();
+        mail.command_boundary = None;
         // SAFETY: this private message carries no external pointer and only
         // wakes the already initialized, retained observer thread's mailbox.
         if unsafe { PostThreadMessageW(self.0.thread_id, REQUEST, 0, 0) } == 0 {
@@ -447,21 +512,23 @@ impl WindowsObserver {
             return Err(fail(shared.reason(Fault::Timeout)));
         };
         let snapshot = result.map_err(fail)?;
-        if let Some(output) = output {
-            output.clear();
-            output.extend_from_slice(&mail.events);
-        }
+        let answer = answer(&mail, snapshot);
         mail.events.clear();
-        Ok(snapshot)
+        mail.command_events.clear();
+        mail.command_boundary = None;
+        Ok(answer)
     }
 }
 impl PhysicalObserver for WindowsObserver {
     fn capture(&self, events: &mut Vec<PhysicalEvent>) -> Result<PhysicalSnapshot, String> {
         events.clear();
-        self.snapshot(Some(events))
+        self.read(Read::Music, |mail, snapshot| {
+            events.extend_from_slice(&mail.events);
+            snapshot
+        })
     }
     fn current(&self) -> Result<PhysicalSnapshot, String> {
-        self.snapshot(None)
+        self.read(Read::Current, |_, snapshot| snapshot)
     }
 }
 
@@ -498,27 +565,43 @@ fn answer(local: &Local, shared: &Shared) -> Result<(), Fault> {
         .map_err(|_| Fault::Reentrant)?
         .request
         .take();
-    let Some(drain) = request else {
+    let Some(read) = request else {
         return Ok(());
     };
-    let snapshot = local.snapshot();
+    let mut snapshot = local.snapshot();
     let mut mail = shared.mail.lock().map_err(|_| Fault::Reentrant)?;
-    if drain && snapshot.is_ok() {
-        local
-            .stream
-            .try_borrow_mut()
-            .map_err(|_| Fault::Reentrant)?
-            .drain(&mut mail.events);
+    if snapshot.is_ok() {
+        match read {
+            Read::Current => {}
+            Read::Music => local
+                .stream
+                .try_borrow_mut()
+                .map_err(|_| Fault::Reentrant)?
+                .drain(&mut mail.events),
+            Read::Commands => {
+                match local
+                    .stream
+                    .try_borrow_mut()
+                    .map_err(|_| Fault::Reentrant)?
+                    .drain_commands(&mut mail.command_events)
+                {
+                    Ok(boundary) => mail.command_boundary = Some(boundary),
+                    Err(fault) => snapshot = Err(fault),
+                }
+            }
+        }
     }
     mail.response = Some(snapshot);
     shared.changed.notify_all();
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run(
     session: u64,
     window: isize,
     identity: TargetIdentity,
+    commands: Option<commands::Scope>,
     clock: Clock,
     shared: &Shared,
     ready: &mpsc::SyncSender<Result<u32, Fault>>,
@@ -530,9 +613,11 @@ fn run(
     if target.target_identity() != Some(identity) {
         return Err(Fault::Focus);
     }
+    let mut stream = Stream::new(session, identity)?;
+    stream.commands = commands.map(commands::Queue::new);
     let local = Rc::new(Local {
         target,
-        stream: RefCell::new(Stream::new(session, identity)?),
+        stream: RefCell::new(stream),
         clock,
         reentrant: Cell::new(false),
     });

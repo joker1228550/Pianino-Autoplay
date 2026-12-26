@@ -850,7 +850,11 @@ fn run_case(
     let handle = job.ui_handle();
     let mut transitions = vec![snapshot_json(&job.snapshot())];
     wait(
-        || job.snapshot().phase == Phase::AwaitingStart || job.finished(),
+        || {
+            (job.snapshot().phase == Phase::AwaitingStart
+                && handle.state().enabled(UiCommand::Start))
+                || job.finished()
+        },
         Duration::from_secs(8),
         "Assist armed",
     )?;

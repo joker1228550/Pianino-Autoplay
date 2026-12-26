@@ -197,6 +197,11 @@ class _Native:
             raise RuntimeError("exact owned window resize refused")
 
 
+def monitor_work_area(hwnd):
+    """Read the actual owner's attached monitor without changing its mode."""
+    return _Native().desktop(hwnd)["work_area"]
+
+
 class DisplayScope:
     def __init__(self, ui, hwnd, *, _api=None, _environment=None):
         self.ui, self.hwnd = ui, int(hwnd)
