@@ -3,16 +3,13 @@
 
 use super::audio::Timeline;
 use crate::{keys::Mapping, manual::Guide};
+use pianino_assist::majestic::PrepareError;
 use pianino_midi::Song;
 use pianino_preview::RATE;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 
 pub(super) fn check_preparation(stop: &AtomicBool) -> Result<(), &'static str> {
-    if stop.load(Ordering::Acquire) {
-        Err("Подготовка музыкальной партии отменена.")
-    } else {
-        Ok(())
-    }
+    PrepareError::check_stop(stop).map_err(PrepareError::message)
 }
 
 /// A bounded view of the current chord. No physical key history or
@@ -72,30 +69,30 @@ impl ManualPlan {
         song: &Song,
         timeline: Timeline,
         stop: &AtomicBool,
-    ) -> Result<usize, &'static str> {
-        check_preparation(stop)?;
+    ) -> Result<usize, PrepareError> {
+        PrepareError::check_stop(stop)?;
         let midi_frames = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
             .ok_or("Некорректная длительность MIDI.")?;
         if midi_frames != timeline.midi_frames() {
-            return Err("Ручная партия не совпадает со шкалой вокала.");
+            return Err("Ручная партия не совпадает со шкалой вокала.".into());
         }
         if song.notes.is_empty() || song.notes.len() > pianino_midi::MAX_NOTES {
-            return Err("Некорректная последовательность нот.");
+            return Err("Некорректная последовательность нот.".into());
         }
         let mut group_count = 0;
         let mut previous = None;
         for (i, note) in song.notes.iter().enumerate() {
             if i % 256 == 0 {
-                check_preparation(stop)?;
+                PrepareError::check_stop(stop)?;
             }
             if note.end_tick < note.start_tick
                 || note.end_tick > song.duration_ticks
                 || note.end_us < note.start_us
                 || previous.is_some_and(|(us, tick)| note.start_us < us || note.start_tick < tick)
             {
-                return Err("Некорректная последовательность нот.");
+                return Err("Некорректная последовательность нот.".into());
             }
             if previous.is_none_or(|(us, _)| note.start_us != us) {
                 group_count += 1;
@@ -108,9 +105,9 @@ impl ManualPlan {
             .tick_to_frame(last.start_tick, RATE)
             .ok_or("Некорректная граница последнего аккорда.")?;
         if last_frame >= midi_frames {
-            return Err("Последний аккорд должен предшествовать концу MIDI.");
+            return Err("Последний аккорд должен предшествовать концу MIDI.".into());
         }
-        check_preparation(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(group_count)
     }
 
@@ -130,8 +127,20 @@ impl ManualPlan {
         timeline: Timeline,
         stop: &AtomicBool,
     ) -> Result<usize, &'static str> {
-        let groups = Self::validate_timeline(song, timeline, stop)?;
+        let groups =
+            Self::validate_timeline(song, timeline, stop).map_err(PrepareError::message)?;
         Guide::validate_cancellable(song, mapping, || check_preparation(stop))?;
+        Ok(groups)
+    }
+
+    pub(super) fn validate_continuous_typed(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<usize, PrepareError> {
+        let groups = Self::validate_timeline(song, timeline, stop)?;
+        Guide::validate_typed(song, mapping, || PrepareError::check_stop(stop))?;
         Ok(groups)
     }
 
@@ -149,9 +158,22 @@ impl ManualPlan {
         timeline: Timeline,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        Self::validate_timeline(song, timeline, stop)?;
+        Self::validate_timeline(song, timeline, stop).map_err(PrepareError::message)?;
         Ok(Self {
             guide: Guide::new_cancellable(song, mapping, || check_preparation(stop))?,
+            timeline,
+        })
+    }
+
+    pub fn prepare_typed(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        Self::validate_timeline(song, timeline, stop)?;
+        Ok(Self {
+            guide: Guide::new_typed(song, mapping, || PrepareError::check_stop(stop))?,
             timeline,
         })
     }
@@ -218,6 +240,12 @@ impl ManualPlan {
             self.guide.track(pitch, down, repeated);
         }
         self.guide.progress() != before
+    }
+
+    /// One physical poll can complete only the chord displayed before that
+    /// poll. All held notes remain observed across the resulting boundary.
+    pub fn observe_sample(&mut self, waiting: bool, edges: &[(u8, bool)]) -> bool {
+        self.guide.observe_sample(waiting, edges)
     }
 }
 
@@ -347,5 +375,58 @@ mod tests {
         )
         .unwrap();
         assert_eq!(count, 3);
+    }
+
+    #[test]
+    fn typed_manual_preparation_keeps_cancel_and_validation_fault_distinct() {
+        use std::sync::atomic::Ordering;
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();
+        let stop = AtomicBool::new(true);
+        assert_eq!(
+            ManualPlan::prepare_typed(song, Mapping::Virtual, timeline, &stop).map(|_| ()),
+            Err(PrepareError::Cancelled)
+        );
+        assert_eq!(
+            ManualPlan::validate_continuous_typed(song, Mapping::Virtual, timeline, &stop),
+            Err(PrepareError::Cancelled)
+        );
+        assert_eq!(
+            ManualPlan::prepare_cancellable(song, Mapping::Virtual, timeline, &stop).map(|_| ()),
+            Err(PrepareError::Cancelled.message())
+        );
+        stop.store(false, Ordering::Release);
+        let invalid = Timeline::new(1, 44_100, 0).unwrap();
+        let result = ManualPlan::prepare_typed(song, Mapping::Virtual, invalid, &stop).map(|_| ());
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            result,
+            Err(PrepareError::Fault(
+                "Ручная партия не совпадает со шкалой вокала."
+            ))
+        );
+    }
+
+    #[test]
+    fn typed_manual_plan_keeps_legacy_chords_fences_and_seek_positions() {
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 5 * 44_100, -100).unwrap();
+        let mut legacy = ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap();
+        let mut typed =
+            ManualPlan::prepare_typed(song, Mapping::Virtual, timeline, &AtomicBool::new(false))
+                .unwrap();
+        for frame in [0, 4410, 4411, 26_460, timeline.duration()] {
+            legacy.seek(frame).unwrap();
+            typed.seek(frame).unwrap();
+            assert_eq!(typed.fence(), legacy.fence());
+            assert_eq!(typed.progress(), legacy.progress());
+            assert_eq!(typed.counts(), legacy.counts());
+            assert_eq!(
+                typed.chord().collect::<Vec<_>>(),
+                legacy.chord().collect::<Vec<_>>()
+            );
+        }
     }
 }

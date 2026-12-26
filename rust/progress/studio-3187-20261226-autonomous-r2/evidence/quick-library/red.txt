@@ -1,0 +1,44 @@
+running 6 tests
+
+thread 'quick_library::tests::disabled_navigation_does_not_change_selection_viewport_or_row_intents' panicked at crates/neon/src/quick_library/tests.rs:148:13:
+pending: Relative(-1) must be rejected
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'quick_library::tests::escape_cancels_pending_open_without_clearing_the_filter' panicked at crates/neon/src/quick_library/tests.rs:169:5:
+assertion `left == right` failed
+  left: View { query: "", rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], positions: {2: 1, 3: 2, 9: 8, 21: 20, 16: 15, 4: 3, 17: 16, 6: 5, 11: 10, 12: 11, 13: 12, 15: 14, 18: 17, 1: 0, 5: 4, 7: 6, 10: 9, 14: 13, 19: 18, 20: 19, 24: 23, 22: 21, 8: 7, 23: 22}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: None }
+ right: View { query: "СЕРИЯ", rows: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], positions: {2: 0, 16: 7, 4: 1, 6: 2, 12: 5, 20: 9, 18: 8, 10: 4, 14: 6, 24: 11, 22: 10, 8: 3}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+
+thread 'quick_library::tests::deferred_open_timeout_or_hidden_panel_keeps_filtered_view' panicked at crates/neon/src/quick_library/tests.rs:121:9:
+assertion `left == right` failed
+  left: View { query: "", rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], positions: {15: 14, 20: 19, 22: 21, 24: 23, 4: 3, 9: 8, 12: 11, 13: 12, 14: 13, 18: 17, 21: 20, 17: 16, 19: 18, 7: 6, 23: 22, 1: 0, 3: 2, 6: 5, 11: 10, 8: 7, 2: 1, 10: 9, 5: 4, 16: 15}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+ right: View { query: "СЕРИЯ", rows: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], positions: {20: 9, 4: 1, 14: 6, 12: 5, 18: 8, 16: 7, 6: 2, 22: 10, 8: 3, 2: 0, 10: 4, 24: 11}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+
+thread 'quick_library::tests::deferred_open_ready_keeps_pinned_id_and_filtered_view' panicked at crates/neon/src/quick_library/tests.rs:104:5:
+assertion `left == right` failed
+  left: View { query: "", rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], positions: {13: 12, 20: 19, 21: 20, 1: 0, 10: 9, 22: 21, 9: 8, 15: 14, 5: 4, 19: 18, 6: 5, 12: 11, 7: 6, 11: 10, 4: 3, 18: 17, 16: 15, 24: 23, 14: 13, 23: 22, 17: 16, 3: 2, 2: 1, 8: 7}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+ right: View { query: "СЕРИЯ", rows: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], positions: {20: 9, 22: 10, 10: 4, 6: 2, 12: 5, 18: 8, 24: 11, 4: 1, 16: 7, 14: 6, 8: 3, 2: 0}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+
+thread 'quick_library::tests::escape_cancels_finished_unjoined_import_before_owner_commit' panicked at crates/neon/src/quick_library/tests.rs:194:5:
+assertion `left == right` failed
+  left: View { query: "", rows: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], positions: {3: 2, 4: 3, 20: 19, 5: 4, 11: 10, 13: 12, 14: 13, 7: 6, 15: 14, 6: 5, 8: 7, 18: 17, 2: 1, 19: 18, 1: 0, 21: 20, 10: 9, 16: 15, 22: 21, 24: 23, 17: 16, 12: 11, 9: 8, 23: 22}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: None }
+ right: View { query: "СЕРИЯ", rows: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], positions: {4: 1, 20: 9, 14: 6, 22: 10, 18: 8, 6: 2, 8: 3, 2: 0, 24: 11, 10: 4, 16: 7, 12: 5}, selected: Some(16), first: 6, changed: Some((16, [99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99, 99])), remove: Some(16) }
+test quick_library::tests::disabled_navigation_does_not_change_selection_viewport_or_row_intents ... FAILED
+test quick_library::tests::escape_cancels_pending_open_without_clearing_the_filter ... FAILED
+test quick_library::tests::deferred_open_timeout_or_hidden_panel_keeps_filtered_view ... FAILED
+test quick_library::tests::deferred_open_ready_keeps_pinned_id_and_filtered_view ... FAILED
+test quick_library::tests::escape_cancels_finished_unjoined_import_before_owner_commit ... FAILED
+test quick_library::tests::cached_title_filter_preserves_order_and_unicode_at_library_limit ... ok
+
+failures:
+
+failures:
+    quick_library::tests::deferred_open_ready_keeps_pinned_id_and_filtered_view
+    quick_library::tests::deferred_open_timeout_or_hidden_panel_keeps_filtered_view
+    quick_library::tests::disabled_navigation_does_not_change_selection_viewport_or_row_intents
+    quick_library::tests::escape_cancels_finished_unjoined_import_before_owner_commit
+    quick_library::tests::escape_cancels_pending_open_without_clearing_the_filter
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 927 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p pianino-neon --bin pianino-neon`

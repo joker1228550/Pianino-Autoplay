@@ -9,6 +9,8 @@ use std::collections::{HashSet, VecDeque};
 use std::ops::Range;
 
 mod measured;
+#[cfg(test)]
+mod measured_tests;
 pub use measured::MeasuredProfile;
 
 const GROUP: u64 = 12_000;
@@ -190,6 +192,9 @@ fn variant(
     upper: Option<&[Owner]>,
     duet: bool,
 ) -> Vec<Owner> {
+    let lead_reservations = measured
+        .filter(|_| duet)
+        .map(|profile| measured_lead_reservations(notes, profile));
     let mut owners: Vec<_> = notes
         .iter()
         .map(|n| {
@@ -231,6 +236,12 @@ fn variant(
         let mut latest = previous;
         selected.clear();
         for &(_, _, _, idx, input) in &group {
+            if lead_reservations.as_ref().is_some_and(|reserved| {
+                let (overlaps_lead, incompatible) = reserved[idx];
+                incompatible || (overlaps_lead && cap.held_keys < 2)
+            }) {
+                continue;
+            }
             if starts.len() + selected.len() >= cap.density as usize
                 || held.len() >= cap.held_keys as usize
             {
@@ -302,6 +313,73 @@ fn variant(
         }
     }
     owners
+}
+
+/// A playable leading bass must not occupy the only verified hand position
+/// for an entire later melody. Reserve that lower hold for accompaniment
+/// when the measured profile cannot combine it with an overlapping upper
+/// line. A confirmed compatible chord stays available at levels allowing
+/// two held keys. This preparation never changes already shown assignments.
+fn measured_lead_reservations(notes: &[PartNote], profile: &MeasuredProfile) -> Vec<(bool, bool)> {
+    let mut groups = Vec::new();
+    let mut first = 0;
+    while first < notes.len() {
+        let mut end = first + 1;
+        while end < notes.len() && notes[end].start_us - notes[first].start_us <= GROUP {
+            end += 1;
+        }
+        groups.push(first..end);
+        first = end;
+    }
+    // Keep two later onsets per pitch so a sustained lower voice yields to
+    // an actual line. One short overlap remains governed by chronological
+    // allocation, including the measured Shift/chord exclusion rules.
+    let mut next = [[None::<usize>; 2]; 128];
+    let mut reserved = vec![(false, false); notes.len()];
+    for group in groups.into_iter().rev() {
+        for index in group.clone() {
+            let note = notes[index];
+            let Some(input) = note.input else { continue };
+            let mut first_onset = None::<u64>;
+            let mut multiple_onsets = false;
+            let mut incompatible = false;
+            for &later in next
+                .iter()
+                .skip(usize::from(note.pitch) + 1)
+                .flatten()
+                .flatten()
+            {
+                let later = notes[later];
+                if later.start_us >= note.end_us {
+                    continue;
+                }
+                let key = later.input.unwrap();
+                if let Some(first) = first_onset {
+                    multiple_onsets |= first.abs_diff(later.start_us) > GROUP;
+                } else {
+                    first_onset = Some(later.start_us);
+                }
+                let distance = input.key.abs_diff(key.key);
+                incompatible |= input.shift != key.shift
+                    || input.key == key.key
+                    || distance > profile.max_travel
+                    || !profile.covers_mask(input.shift, (1u128 << input.key) | (1u128 << key.key));
+            }
+            if multiple_onsets {
+                reserved[index] = (true, incompatible);
+            }
+        }
+        let mut inserted = [false; 128];
+        for index in group {
+            let note = notes[index];
+            let pitch = usize::from(note.pitch);
+            if note.melody && note.input.is_some() && !inserted[pitch] {
+                next[pitch] = [Some(index), next[pitch][0]];
+                inserted[pitch] = true;
+            }
+        }
+    }
+    reserved
 }
 
 // The index is immutable for a prepared take. At most 256 phrases,
@@ -395,6 +473,34 @@ impl LocalPlan {
             selected,
             true,
         )
+    }
+
+    pub fn prepare_measured_skill(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        if source
+            .iter()
+            .any(|note| note.input != crate::fixed::Skill::fingering(note.pitch))
+        {
+            return Err(Error::InvalidNote);
+        }
+        let profile = skill.local_profile(&crate::fixed::Skill::record_layout())?;
+        Self::prepare_measured(source, &profile, speed_percent, selected)
+    }
+
+    pub fn measured_part_playable(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+    ) -> Result<bool, Error> {
+        let profile = skill.local_profile(&crate::fixed::Skill::record_layout())?;
+        let assigned = vec![true; source.len()];
+        Ok(profile
+            .validate_assignment(source, &assigned, speed_percent)
+            .is_ok())
     }
 
     fn prepare_profile(

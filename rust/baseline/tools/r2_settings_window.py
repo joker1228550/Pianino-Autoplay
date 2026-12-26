@@ -185,7 +185,7 @@ class Proof(PersonalProof):
         self.open_assist("settings-assist")
         self.invoke("settings-assist-select-profile", "1009")
         self.choices("assist-preview", 2, 2, 3, True, True)
-        self.panel_close("settings-assist-start", 1006)
+        self.prepare("settings-assist", "assist-prepared")
         self.observe("assist-playing", phase="Playing")
         self.invoke("settings-assist-stop", "studio.stop")
         self.observe("assist-before-settings", phase="Stopped")

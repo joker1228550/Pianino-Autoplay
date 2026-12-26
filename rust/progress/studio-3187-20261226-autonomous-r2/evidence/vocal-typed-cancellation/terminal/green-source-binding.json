@@ -1,0 +1,74 @@
+{
+  "head": "c188cf85385957f51e54ba5f159fd0ff91583d24",
+  "scope": "current production Neon/output copied coherently; same four harness cases; exact live Control, terminal cleanup tail and helper extracts; hardware fixtures only",
+  "sources": [
+    {
+      "path": "rust/crates/neon/src/acapella/audio.rs",
+      "sha256": "67f987f6188ed0af525c019ef0322a325503e79658cf3e9fab2e6ca8f055f90f"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/prefetch.rs",
+      "sha256": "edfa008d05b81c1e5962e40581b0e2f4eb097eaf390a0c2a8e8d7f23b3463af4"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/output.rs",
+      "sha256": "cab5725760f664402c9e2ca3e6cbd28d79d26006f184e3b5cb61df80740c5dfa"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/live.rs",
+      "sha256": "f9ae3ec706510326eb98367654bfec8c0e47074079790830b8dfdae903d3912a"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/live_input.rs",
+      "sha256": "c69801393c7cfe1c0028349daae2fbe03833ab2f9315bb25016c6fb5c271fc3d"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/operation.rs",
+      "sha256": "880ceff7fd6210be80557d78cb72d3290aba5053bf22a8a522d1bc4753f5697e"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "sha256": "238c544497599dc3ca935604bd2a104fbe998822436921de34df654aabcf08ef"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/session_plan.rs",
+      "sha256": "2394d8f4675da3ce18901c69b8bb11ad28fda7f8c67cfb61c6bfba7d9fa69c16"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "sha256": "005bdb1adfa3fec22cff9d4be7354e56cf5c322e63595b5d8daf584b662aee5f"
+    }
+  ],
+  "harness_sha256": "3ffb756781dbd113b1911ce1e5ee0124061f946e44cbf1919ca5f1178e0c7f7c",
+  "libraries": [
+    {
+      "name": "pianino_assist",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/green/libs/libpianino_assist-7c022fa257f1beeb.rlib",
+      "sha256": "54796df194717b49df3df41a99ec47cc7ea28ec0dd205415edb5a234632e10f4"
+    },
+    {
+      "name": "pianino_output",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/green/libs/libpianino_output-aff1a2f09d64201e.rlib",
+      "sha256": "7883364e55cf25cc1364bfd4adbe8895bda057ab29b2b9b989aaa124a76afe3c"
+    },
+    {
+      "name": "pianino_neon",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/green/libs/libpianino_neon.rlib",
+      "sha256": "cd21e11e825fdf6d80e9c5646c6436154b95ce61ca8f98a33ccbdd3db09f1ec4"
+    }
+  ],
+  "extracts": [
+    {
+      "path": "control.rs",
+      "sha256": "1e8aa9cbc8b0c50c136eef1863db7fe3efcac60aa0818b80cb119aae15407e05"
+    },
+    {
+      "path": "terminal.rs",
+      "sha256": "d14c5554a38cac23276f3f3a30b93829dcb7a48701a5b455ee51587de8f70fc6"
+    },
+    {
+      "path": "guarded.rs",
+      "sha256": "9b195278134422f50fbc9be1d7ba84f57f9b64bed71ebe79c6f009a341252859"
+    }
+  ]
+}

@@ -336,10 +336,15 @@ def self_test():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("args", nargs="*"); parser.add_argument("--self-test", action="store_true")
-    parser.add_argument("--negative-controls", action="store_true"); args = parser.parse_args()
+    parser.add_argument("--negative-controls", action="store_true")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
     if args.self_test: result = self_test()
     else:
         require(len(args.args) == 4, "receipt requires DIRECTORY EXE BANK COMMIT")
         result = verify(*args.args)
         if args.negative_controls: result["negative_controls"] = negative_controls(*args.args)
-    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    encoded = json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n"
+    if args.output:
+        args.output.write_text(encoded, encoding="utf-8", newline="\n")
+    print(encoded, end="")

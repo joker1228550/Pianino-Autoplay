@@ -214,12 +214,6 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
         }
-        (Command::Manual(key), Operation::Invoke) => {
-            if app.manual.is_none() || !matches!(*key, 4 | 5) {
-                return ffi::UNAVAILABLE;
-            }
-            manual::button(hwnd, app, *key);
-        }
         (Command::Piano { action, revision }, operation) => {
             let Some(panel) = app.piano_edit.as_ref().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;
@@ -329,6 +323,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             Command::Text,
             Operation::TextSelect(text, span) | Operation::TextScroll(text, span, _),
         ) => {
+            let text_rows = app_layout(hwnd, app).text_grid().5;
             let Some(editor) = &mut app.book.text else {
                 return ffi::UNAVAILABLE;
             };
@@ -346,7 +341,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                     editor.confirm = 0;
                 }
                 Operation::TextScroll(_, _, align_top) => {
-                    let (_, _, _, _, _, rows) = client_layout(hwnd).text_grid();
+                    let rows = text_rows;
                     let at = if *align_top { span.start } else { span.end };
                     let row = editor.pad.position(editor.pad.from_utf16(at)).0;
                     editor.pad.restore_top(if *align_top {
@@ -380,6 +375,24 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             editor.pad.set_query(value);
             editor.find = true;
             editor.focused = 0;
+        }
+        (Command::Workspace(action), Operation::Invoke | Operation::Select(0)) => {
+            if !workspace::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            workspace::activate(hwnd, app, *action);
+        }
+        (Command::Manual(key), Operation::Invoke) => {
+            if app.manual.is_none() || !matches!(*key, 4 | 5) {
+                return ffi::UNAVAILABLE;
+            }
+            manual::button(hwnd, app, *key);
+        }
+        (Command::Calibration(key), Operation::Invoke) => {
+            if !app.calibration.active() {
+                return ffi::UNAVAILABLE;
+            }
+            calibrate::command(hwnd, app, *key);
         }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
@@ -582,7 +595,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         (Command::VersionScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
-            let count = client_layout(hwnd).version_count();
+            let count = app_layout(hwnd, app).version_count();
             let Some(panel) = app
                 .history
                 .panel
@@ -600,7 +613,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             panel.scroll_to(first, count);
         }
         (Command::VersionItem(entry), Operation::ScrollIntoView) => {
-            let count = client_layout(hwnd).version_count();
+            let count = app_layout(hwnd, app).version_count();
             let Some(panel) = app
                 .history
                 .panel
@@ -661,7 +674,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             if !music::accessibility_snapshot(app) {
                 return ffi::UNAVAILABLE;
             }
-            let count = client_layout(hwnd).music_count();
+            let count = app_layout(hwnd, app).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
@@ -680,7 +693,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             if !music::accessibility_snapshot(app) {
                 return ffi::UNAVAILABLE;
             }
-            let count = client_layout(hwnd).music_count();
+            let count = app_layout(hwnd, app).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
@@ -761,12 +774,6 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             }
             app.focus = Some(action.focus());
         }
-        Command::Manual(key) => {
-            if app.manual.is_none() || !matches!(*key, 4 | 5) {
-                return ffi::UNAVAILABLE;
-            }
-            app.focus = Some(*key);
-        }
         Command::Navigation(action) => {
             if !navigation::enabled(app, *action) {
                 return ffi::NOT_ENABLED;
@@ -779,6 +786,23 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 return ffi::UNAVAILABLE;
             };
             app.focus = Some(navigation::FOCUS_BASE + index);
+        }
+        Command::Workspace(action) => {
+            if !workspace::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            app.workspace.focus = Some(*action);
+        }
+        Command::Manual(key) => {
+            if app.manual.is_none() || !matches!(*key, 4 | 5) {
+                return ffi::UNAVAILABLE;
+            }
+            app.focus = Some(*key);
+        }
+        Command::Calibration(_) => {
+            if !app.calibration.active() {
+                return ffi::UNAVAILABLE;
+            }
         }
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {

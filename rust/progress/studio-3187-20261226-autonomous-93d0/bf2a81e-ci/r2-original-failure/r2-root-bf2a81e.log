@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/tmp/pianino-93d0-ci-source/.github/scripts/unified_r2_package.py", line 276, in <module>
+    main()
+  File "/tmp/pianino-93d0-ci-source/.github/scripts/unified_r2_package.py", line 260, in main
+    result = verify(args.output.resolve(), args.commit)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pianino-93d0-ci-source/.github/scripts/unified_r2_package.py", line 224, in verify
+    assist = assist_verify(output / "assist-probe", commit)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pianino-93d0-ci-source/rust/baseline/tools/unified_r2_assist_probe.py", line 267, in verify
+    probe_sha256 = verify_invocation(directory, commit)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/pianino-93d0-ci-source/rust/baseline/tools/unified_r2_assist_probe.py", line 261, in verify_invocation
+    need(exit_row.get("code") == 0 and type(exit_row["code"]) is int
+  File "/tmp/pianino-93d0-ci-source/rust/baseline/tools/unified_r2_assist_probe.py", line 30, in need
+    raise ValueError(message)
+ValueError: Assist native probe failed or timed out

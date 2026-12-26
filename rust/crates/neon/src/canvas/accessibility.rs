@@ -8,7 +8,7 @@ pub type Area<T> = (T, Bounds, String);
 impl Layout {
     pub fn accessible_rect(&self, x: i32, y: i32, w: i32, h: i32) -> Bounds {
         Bounds {
-            x: self.px(x) as f64,
+            x: self.xpx(x) as f64,
             y: self.px(y) as f64,
             width: (self.px(x + w) - self.px(x)).max(0) as f64,
             height: (self.px(y + h) - self.px(y)).max(0) as f64,
@@ -99,10 +99,20 @@ impl Layout {
         if !(first..first + count).contains(&index) {
             return Bounds::default();
         }
-        self.accessible_rect(36, 150 + (index - first) as i32 * 40, self.w - 72, 40)
+        self.accessible_rect(
+            36,
+            self.music_top() + (index - first) as i32 * 40,
+            self.w - 72,
+            40,
+        )
     }
     pub fn accessible_music_list(&self) -> Bounds {
-        self.accessible_rect(36, 150, self.w - 72, self.music_count() as i32 * 40)
+        self.accessible_rect(
+            36,
+            self.music_top(),
+            self.w - 72,
+            self.music_count() as i32 * 40,
+        )
     }
     pub fn accessible_resume(&self) -> Vec<Area<win::music::ResumeAction>> {
         self.resume_buttons()

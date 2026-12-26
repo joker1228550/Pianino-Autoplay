@@ -169,7 +169,7 @@ impl Layout {
             return area.picker(picker.midi().is_some()).into_iter().find_map(
                 |Button(k, l, t, w, h)| {
                     (picker.enabled(k)
-                        && (self.px(l)..self.px(l + w)).contains(&x)
+                        && (self.xpx(l)..self.xpx(l + w)).contains(&x)
                         && (self.px(t)..self.px(t + h)).contains(&y))
                     .then_some(k)
                 },
@@ -178,7 +178,7 @@ impl Layout {
         area.buttons()
             .into_iter()
             .find_map(|Button(key, l, t, w, h)| {
-                ((self.px(l)..self.px(l + w)).contains(&x)
+                ((self.xpx(l)..self.xpx(l + w)).contains(&x)
                     && (self.px(t)..self.px(t + h)).contains(&y)
                     && state(key, app) == State::Enabled)
                     .then_some(key)
@@ -285,7 +285,12 @@ impl Canvas<'_> {
         } else {
             w - 448
         };
-        self.label((36, a.heading(), room), &app.title, 23, 500, WHITE, 0);
+        let heading = if self.layout.workspace {
+            format!("{title} · {}", app.title)
+        } else {
+            app.title.clone()
+        };
+        self.label((36, a.heading(), room), &heading, 23, 500, WHITE, 0);
         if summary {
             self.wav_summary(a, app);
         } else if let Some(target) = &s.midi_output {

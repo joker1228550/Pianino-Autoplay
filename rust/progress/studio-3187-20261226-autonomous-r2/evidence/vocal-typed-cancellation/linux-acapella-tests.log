@@ -1,0 +1,856 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling pianino-neon v3.18.7 (/workspace/scratch/01742ca393fd/game-geometry/rust/crates/neon)
+    Finished `test` profile [unoptimized] target(s) in 9.37s
+     Running unittests src/lib.rs (/workspace/scratch/01742ca393fd/target-reviews/debug/deps/pianino_neon-b858df452105eaa6)
+
+running 438 tests
+test acapella::assist::observer::commands::tests::a_held_baseline_is_a_veto_and_never_a_command_seed ... ok
+test acapella::assist::observer::commands::tests::command_music_and_current_reads_have_independent_cursors ... ok
+test acapella::assist::observer::commands::tests::command_overflow_is_terminal_even_with_continuous_musical_drain ... ok
+test acapella::assist::observer::commands::tests::cursor_rejects_foreign_scope_session_target_gaps_replay_and_malformed_tail ... ok
+test acapella::assist::observer::commands::tests::every_short_command_is_kept_on_the_first_read_after_admission ... ok
+test acapella::assist::observer::commands::tests::focus_clock_and_gap_failure_never_yield_the_pending_stop_prefix ... ok
+test acapella::assist::observer::commands::tests::modifiers_are_read_at_the_physical_edge_even_if_released_before_poll ... ok
+test acapella::assist::observer::commands::tests::full_command_capacity_is_valid_before_the_next_event_would_overflow ... ok
+test acapella::assist::observer::commands::tests::physical_repeat_and_injected_up_cannot_create_another_command ... ok
+test acapella::assist::observer::commands::tests::pre_admission_repeat_or_complete_tap_never_becomes_a_new_command ... ok
+test acapella::assist::observer::commands::tests::same_session_reinstalled_observer_cannot_reuse_old_cursor ... ok
+test acapella::assist::observer::commands::tests::snapshot_freshness_clock_and_cursor_replay_are_checked_at_boundaries ... ok
+test acapella::assist::observer::commands::tests::stop_wins_every_order_of_pending_start_pause_and_stop ... ok
+test acapella::assist::observer::tests::a_brief_focus_leave_remains_terminal_after_focus_returns ... ok
+test acapella::assist::observer::commands::tests::unconfigured_music_never_fills_transport_queue_and_disabled_slots_stay_disabled ... ok
+test acapella::assist::observer::tests::all_native_failure_paths_have_a_stable_user_message ... ok
+test acapella::assist::observer::tests::extended_modifiers_and_keys_retain_their_physical_identity ... ok
+test acapella::assist::observer::tests::fresh_current_snapshots_do_not_consume_capture_or_reset_watermark ... ok
+test acapella::assist::observer::tests::message_pump_delay_and_backwards_time_are_terminal_at_the_actual_boundary ... ok
+test acapella::assist::observer::tests::injected_edges_neither_press_nor_release_physical_keys ... ok
+test acapella::assist::observer::tests::native_decoder_distinguishes_both_injected_flags_and_keeps_shift_and_e0 ... ok
+test acapella::assist::observer::tests::native_decoder_rejects_transition_reserved_flag_and_provenance_ambiguity ... ok
+test acapella::assist::observer::tests::overflow_is_terminal_and_never_presents_a_partial_prefix_as_complete ... ok
+test acapella::assist::observer::tests::physical_repeat_requires_release_before_a_fresh_down ... ok
+test acapella::assist::observer::tests::sequence_exhaustion_and_clock_reversal_fail_before_mutating_held_keys ... ok
+test acapella::assist::observer::tests::transport_keeps_a_complete_short_f4_pulse_between_polls ... ok
+test acapella::assist::observer::tests::worker_first_fault_survives_closed_reads_and_later_cleanup_failure ... ok
+test acapella::assist::observer::tests::unknown_provenance_and_unsupported_codes_never_enter_the_physical_stream ... ok
+test acapella::assist::observer::tests::worker_termination_publishes_fault_before_the_read_control_wakes ... ok
+test acapella::assist::tests::cancelled_game_preparation_is_distinct_from_invalid_preparation ... ok
+test acapella::assist::tests::control_alt_and_windows_combinations_never_grade_as_human_notes ... ok
+test acapella::assist::tests::current_snapshot_must_be_fresh_for_the_actual_edge_after_capture ... ok
+test acapella::assist::tests::actual_owner_dispatch_and_adaptation_keep_every_committed_phrase ... ok
+test acapella::assist::tests::delayed_ack_rechecks_the_source_before_a_second_due_attack ... ok
+test acapella::assist::tests::explicit_cancel_after_accepted_down_keeps_ownership_until_actual_up ... ok
+test acapella::assist::tests::explicit_cancel_during_pause_or_resume_keeps_normal_stopped_outcome ... ok
+test acapella::assist::tests::explicit_cancel_during_start_observation_stops_without_claiming_focus_loss ... ok
+test acapella::assist::tests::detailed_game_result_requires_natural_end_and_independent_finalization ... ok
+test acapella::assist::tests::explicit_stop_during_release_admission_cannot_send_the_first_note ... ok
+test acapella::assist::tests::explicit_stop_before_final_ack_cancels_even_the_last_natural_tick ... ok
+test acapella::assist::tests::failed_final_ack_cannot_be_reported_as_completed_after_cleanup ... ok
+test acapella::assist::tests::explicit_stop_preserves_failure_and_does_not_revoke_a_closed_result ... ok
+test acapella::assist::tests::final_helper_receipt_reconciles_owned_keys_even_after_observer_and_helper_close ... ok
+test acapella::assist::tests::fixed_owner_dispatches_only_the_admitted_tier_and_requires_final_ack ... ok
+test acapella::assist::tests::fresh_baseline_is_required_and_pause_does_not_advance_score ... ok
+test acapella::assist::tests::injected_repeat_and_stale_target_events_cannot_score_or_add_wrong ... ok
+test acapella::assist::tests::lost_down_ack_never_turns_an_empty_parent_ledger_into_final_cleanup ... ok
+test acapella::assist::tests::lost_down_ack_with_later_stop_is_never_reclassified_as_cancelled ... ok
+test acapella::assist::tests::missing_physical_stream_and_stale_baseline_cannot_enable_output ... ok
+test acapella::assist::tests::observer_failure_returned_with_later_stop_remains_the_original_fault ... ok
+test acapella::assist::tests::pause_drains_an_already_captured_human_attack_without_dispatching_new_music ... ok
+test acapella::assist::tests::physical_collision_does_not_release_the_humans_hold_or_score_a_wrong ... ok
+test acapella::assist::tests::physical_shift_changes_and_release_never_become_another_attack ... ok
+test acapella::assist::tests::lost_unknown_stale_or_overflowed_events_stop_before_the_due_automatic_edge ... ok
+test acapella::assist::tests::post_ack_focus_fault_retains_the_actual_scheduled_down_count ... ok
+test acapella::assist::tests::refused_held_key_resume_preserves_observation_watermark_during_paused_ticks ... ok
+test acapella::assist::tests::preexisting_owned_conflict_does_not_credit_a_second_scheduled_down ... ok
+test acapella::assist::tests::refused_up_keeps_cleanup_pending_and_blocks_a_new_start ... ok
+test acapella::assist::tests::resume_at_an_acknowledged_attack_never_replays_that_scheduled_edge ... ok
+test acapella::assist::tests::resume_rejects_a_reset_observer_sequence_even_with_fresh_empty_keys ... ok
+test acapella::assist::tests::short_play_pause_cycles_retain_fractional_active_time_only ... ok
+test acapella::assist::tests::source_layout_mismatch_is_rejected_before_any_edge ... ok
+test acapella::assist::tests::stalled_or_reversed_clock_never_dumps_overdue_events ... ok
+test acapella::assist::tests::same_session_scores_only_the_physical_early_attack_and_waits_for_final_helper_ack ... ok
+test acapella::assist::tests::target_loss_during_start_faults_the_owner_without_any_output ... ok
+test acapella::assist::tests::stop_and_focus_loss_release_only_accepted_owned_keys_and_never_restart ... ok
+test acapella::audio::analysis::tests::cancelled_or_empty_analysis_never_returns_partial_report ... ok
+test acapella::audio::analysis::tests::envelope_stays_bounded_and_preserves_all_extrema_after_compaction ... ok
+test acapella::audio::analysis::tests::batched_analysis_is_exact_across_decoder_partition_boundaries ... ok
+test acapella::audio::analysis::tests::gain_bounds_loudness_and_peak_and_does_not_boost_silence ... ok
+test acapella::audio::analysis::tests::measured_exact_waveform_reduction ... ignored, actual paired complete PCM report component, not decoder or output
+test acapella::audio::analysis::tests::over_limit_analysis_refuses_before_reading_or_mutating_report ... ok
+test acapella::audio::analysis::tests::prepared_reader_preserves_timing_and_exact_bytes_when_disabled ... ok
+test acapella::audio::analysis::tests::prepared_source_forwards_health_and_terminal_cancellation ... ok
+test acapella::audio::analysis::tests::scan_observer_matches_each_visible_label_without_redundant_writes ... ok
+test acapella::audio::analysis::tests::scan_progress_is_coherent_quantized_and_never_claims_completion ... ok
+test acapella::audio::audition::tests::cancellation_and_failed_cleanup_cannot_open_another_endpoint ... ok
+test acapella::audio::audition::tests::failed_monitor_open_latches_terminal_audition ... ok
+test acapella::audio::audition::tests::local_monitor_only_isolated_from_missing_cable_and_default_endpoint ... ok
+test acapella::audio::audition::tests::no_monitor_means_no_device_open ... ok
+test acapella::audio::audition::tests::only_monitor_opens_and_seek_resets_queue_before_new_samples ... ok
+test acapella::audio::audition::tests::paused_scrubbing_defers_all_device_opens_and_decoder_reads ... ok
+test acapella::audio::audition::tests::replacement_during_final_reset_never_reports_old_natural_completion ... ok
+test acapella::audio::audition::tests::running_pump_revocation_discards_unsubmitted_pcm_and_resumes_consumed_frame ... ok
+test acapella::audio::audition::tests::superseded_resume_preserves_consumed_cursor_and_terminal_failure_never_reopens ... ok
+test acapella::audio::audition::tests::superseded_vocal_start_never_submits_stale_priming_and_retains_cue ... ok
+test acapella::audio::fault::tests::known_wire_bits_are_strict_unique_and_sticky_across_threads ... ok
+test acapella::audio::native_wav_tests::float_wave_exact_rounding_clipping_and_invalid_tail_never_publish ... ok
+test acapella::audio::native_wav_tests::measured_native_wav_full_scan_1800s ... ignored, actual paired 30-minute native WAV preflight measurement
+test acapella::audio::native_wav_tests::native_batches_refuse_short_scratch_out_of_range_mutation_and_cancellation ... ok
+test acapella::audio::analysis::tests::exact_waveform_reduction_matches_scalar_all_values_and_partitions ... ok
+test acapella::audio::ogg::tests::footer_is_only_a_hint_and_full_decode_rejects_middle_damage ... ok
+test acapella::audio::ogg::tests::independent_vorbis_decodes_exact_44100_clock_and_seeks ... ok
+test acapella::audio::ogg::tests::malformed_crc_truncation_chain_and_comment_lengths_fail_closed ... ok
+test acapella::audio::ogg::tests::measured_exact_recent_ogg_seek ... ignored, real OGG decoder component seek A/B; not physical output
+test acapella::audio::ogg::tests::measured_ogg_plan_reuse ... ignored, short component A/B; not whole-application or physical audio
+test acapella::audio::native_wav_tests::native_pcm16_all_mono_values_and_stereo_ties_match_reference ... ok
+test acapella::audio::ogg::tests::typed_producer_ogg_reuses_actual_decoder_with_explicit_cancellation ... ok
+test acapella::audio::output::tests::cancellation_after_prefill_never_submits_newly_decoded_samples ... ok
+test acapella::audio::output::tests::decoder_error_propagates_and_clears_both_outputs ... ok
+test acapella::audio::output::tests::decoder_fault_then_stop_is_not_reclassified_as_a_cancelled_render ... ok
+test acapella::audio::output::tests::delayed_vocal_is_warmed_before_start_even_when_timeline_begins_with_silence ... ok
+test acapella::audio::output::tests::disconnect_does_not_skip_monitor_cleanup_or_enable_restart ... ok
+test acapella::audio::output::tests::drop_delegates_one_cleanup_to_engine_in_every_transport_state ... ok
+test acapella::audio::output::tests::either_paused_route_losing_one_frame_fails_even_when_max_is_unchanged ... ok
+test acapella::audio::output::tests::explicit_test_opens_only_primary_and_meter_reports_submitted_pcm ... ok
+test acapella::audio::output::tests::failed_prefill_read_keeps_its_fault_after_the_reader_requests_stop ... ok
+test acapella::audio::output::tests::gate_only_cancellation_stops_both_nonempty_routes_before_returning_cancelled ... ok
+test acapella::audio::output::tests::hard_fences_prevent_both_routes_from_queuing_past_waiting_chord ... ok
+test acapella::audio::output::tests::partial_route_write_and_failed_start_reset_both_devices ... ok
+test acapella::audio::output::tests::pause_unwind_stops_both_routes_and_never_resumes_partial_pause ... ok
+test acapella::audio::output::tests::prefill_is_private_pause_preserves_queue_and_both_routes_drain_once ... ok
+test acapella::audio::output::tests::queue_watch_excludes_explicit_pause_and_accepts_real_progress ... ok
+test acapella::audio::output::tests::reset_error_and_unwind_keep_both_reasons_and_drop_retries_cleanup ... ok
+test acapella::audio::output::tests::reset_unwind_cleans_other_output_and_retries_only_unconfirmed_route ... ok
+test acapella::audio::output::tests::retry_resets_only_unconfirmed_route_and_new_pcm_invalidates_confirmation ... ok
+test acapella::audio::output::tests::route_reuses_individual_padding_without_a_second_read ... ok
+test acapella::audio::output::tests::seek_failure_or_cancel_cannot_reuse_old_pcm_or_reopen_a_route ... ok
+test acapella::audio::output::tests::seek_negative_offset_lead_positive_silence_and_tails_share_absolute_frames ... ok
+test acapella::audio::output::tests::seek_prefetched_source_rebases_initial_warm_cache_without_blocking_audio_owner ... ok
+test acapella::audio::output::tests::seek_resets_both_routes_and_never_starts_until_explicit_resume ... ok
+test acapella::audio::output::tests::simultaneous_reset_failures_identify_both_routes_and_retry_cleans_them ... ok
+test acapella::audio::output::tests::slower_monitor_bounds_queue_without_skipping_or_overwriting_pcm ... ok
+test acapella::audio::output::tests::small_stalled_monitor_queue_times_out_even_below_skew_limit ... ok
+test acapella::audio::output::tests::stale_generation_cannot_submit_or_start_and_stop_is_session_local ... ok
+test acapella::audio::output::tests::terminal_reader_fault_after_render_resets_both_routes_without_submitting_the_block ... ok
+test acapella::audio::output::tests::typed_clock_observation_separates_read_error_from_guard_discontinuity ... ok
+test acapella::audio::output::tests::typed_faults_keep_original_route_failure_and_later_cleanup_failure ... ok
+test acapella::audio::prefetch::tests::blocked_decoder_never_blocks_consumer_and_underrun_clears_block ... ok
+test acapella::audio::prefetch::tests::buffered_forward_and_equal_seek_never_repeat_decoder_work ... ok
+test acapella::audio::prefetch::tests::cancel_pending_clears_queue_and_stops_a_full_producer_before_drop ... ok
+test acapella::audio::prefetch::tests::cancelled_parallel_plan_waits_for_a_real_open_fault_before_returning ... ok
+test acapella::audio::prefetch::tests::cancelled_preparation_does_not_open_decoder ... ok
+test acapella::audio::prefetch::tests::exact_producer_cancellation_is_not_a_decoder_fault ... ok
+test acapella::audio::prefetch::tests::failed_decoder_open_keeps_typed_observation_without_a_source ... ok
+test acapella::audio::prefetch::tests::failed_independent_plan_joins_decoder_and_failed_decoder_discards_plan ... ok
+test acapella::audio::prefetch::tests::forward_seek_inside_ring_keeps_the_inflight_contiguous_block ... ok
+test acapella::audio::prefetch::tests::healthy_poll_does_not_wait_for_queue_mutex ... ok
+test acapella::audio::prefetch::tests::independent_plan_and_decoder_overlap_without_publishing_partial_resources ... ok
+test acapella::audio::prefetch::tests::invalid_consumer_request_cancels_a_full_producer ... ok
+test acapella::audio::prefetch::tests::invalid_decoder_duration_is_refused_before_any_pcm_read ... ok
+test acapella::audio::prefetch::tests::parallel_plan_fault_is_not_replaced_by_its_later_stop_or_producer_error ... ok
+test acapella::audio::prefetch::tests::producer_failure_is_visible_without_waiting_for_another_read ... ok
+test acapella::audio::prefetch::tests::producer_read_fault_remains_visible_after_local_cancel_and_actual_join ... ok
+test acapella::audio::prefetch::tests::producer_wakeup_requires_space_for_its_actual_next_block ... ok
+test acapella::audio::prefetch::tests::ring_copy_preserves_pcm_order_across_wrap_and_partial_reads ... ok
+test acapella::audio::prefetch::tests::seek_discards_old_inflight_pcm_and_stop_interrupts_pending_rebuffer ... ok
+test acapella::audio::prefetch::tests::seek_reuses_decoder_after_eof_and_preserves_exact_pcm_in_both_directions ... ok
+test acapella::audio::prefetch::tests::sequential_read_ahead_stays_bounded_across_many_refills ... ok
+test acapella::audio::prefetch::tests::short_track_prefill_is_exact_across_partial_reads_and_eof ... ok
+test acapella::audio::producer_tests::typed_producer_codec_fallback_cannot_erase_native_read_fault_with_late_stop ... ok
+test acapella::audio::producer_tests::typed_producer_exact_stream_checkpoint_cancel_is_not_a_decoder_fault ... ok
+test acapella::audio::producer_tests::typed_producer_exact_stream_keeps_actual_decoder_fault_after_stop ... ok
+test acapella::audio::producer_tests::typed_producer_first_stream_fault_survives_cancel_pending_and_seek ... ok
+test acapella::audio::producer_tests::typed_producer_opener_distinguishes_explicit_cancel_and_fault_with_stop ... ok
+test acapella::audio::producer_tests::typed_producer_preparation_keeps_source_outcome_without_publishing_a_report ... ok
+test acapella::audio::producer_tests::typed_producer_prepared_checkpoint_cancel_is_not_a_read_fault ... ok
+test acapella::audio::producer_tests::typed_producer_prepared_preserves_source_fault_even_when_source_sets_stop ... ok
+test acapella::audio::producer_tests::typed_producer_uses_typed_decoder_outcome_without_a_late_token ... ok
+test acapella::audio::producer_tests::typed_producer_uses_typed_vocal_outcome_without_a_late_token ... ok
+test acapella::audio::producer_tests::typed_producer_verified_stream_retains_exact_pcm_and_typed_seek_cancellation ... ok
+test acapella::audio::producer_tests::typed_producer_wav_checkpoint_cancel_is_not_an_input_fault ... ok
+test acapella::audio::stream::history::tests::lazy_history_and_skipped_prefix_keep_exact_final_ring ... ok
+test acapella::audio::stream::history::tests::measured_discarded_pcm_history ... ignored, paired rolling PCM cache work, not whole decoder CPU
+test acapella::audio::stream::history::tests::ring_eviction_and_split_copy_match_exact_contiguous_source ... ok
+test acapella::audio::stream::tests::absolute_reads_reopen_only_for_backward_seek ... ok
+test acapella::audio::stream::tests::backward_seek_never_overlaps_decoder_lifetimes ... ok
+test acapella::audio::stream::tests::compressed_adapter_obeys_shared_timeline_and_silence ... ok
+test acapella::audio::stream::tests::exact_scan_handles_short_reads_and_negative_full_scale ... ok
+test acapella::audio::stream::tests::length_change_or_cancellation_clears_samples_and_poison_stream ... ok
+test acapella::audio::stream::tests::long_forward_seek_decodes_every_frame_but_copies_only_useful_pcm ... ok
+test acapella::audio::ogg::tests::stereo_vorbis_reuses_plan_across_partitions_and_continued_pages ... ok
+test acapella::audio::stream::tests::recent_seek_cache_replays_exact_pcm_without_reopening_and_cold_seek_still_validates ... ok
+test acapella::audio::stream::tests::verified_reopen_defers_scan_but_checks_exact_end_and_cancellation ... ok
+test acapella::audio::test_signal::tests::test_tone_is_bounded_faded_and_cancellable ... ok
+test acapella::audio::tests::all_timeline_constructors_enforce_the_exact_session_bound ... ok
+test acapella::audio::tests::long_shared_timeline_has_exact_boundaries_and_checked_overflow ... ok
+test acapella::audio::stream::tests::rolling_history_matches_uncached_adapter_for_mixed_partitions_and_seeks ... ok
+test acapella::audio::tests::offsets_are_rounded_once_and_never_discard_the_first_vocal_sample ... ok
+test acapella::audio::tests::real_wav_ranges_seek_and_preserve_the_original_file ... ok
+test acapella::audio::tests::rendering_silence_and_vocal_uses_absolute_transport_frames ... ok
+test acapella::audio::tests::reusable_wav_buffers_preserve_exact_pcm_across_blocks_and_seeks ... ok
+test acapella::audio::tests::route_never_accepts_default_duplicate_or_disappeared_endpoints ... ok
+test acapella::binding::cancellation_tests::typed_producer_hash_checkpoints_do_not_return_partial_identity ... ok
+test acapella::binding::cancellation_tests::typed_producer_hash_read_fault_survives_later_stop ... ok
+test acapella::binding::cancellation_tests::typed_producer_input_interrupted_is_retried_not_classified_as_cancel ... ok
+test acapella::binding::portable_tests::absent_storage_below_existing_directories_stays_empty_without_writing ... ok
+test acapella::binding::portable_tests::existing_directory_link_remains_valid_but_dangling_storage_is_an_error ... ok
+test acapella::binding::portable_tests::export_saved_binding_retains_only_filename_identity_and_exact_settings ... ok
+test acapella::binding::portable_tests::imported_parameters_survive_restart_without_local_path_or_catalog_activation ... ok
+test acapella::binding::portable_tests::malformed_pending_record_does_not_overwrite_saved_metadata ... ok
+test acapella::binding::portable_tests::relocation_requires_exact_size_and_hash_and_preserves_each_setting ... ok
+test acapella::binding::portable_tests::storage_parent_file_is_not_mistaken_for_absent_metadata ... ok
+test acapella::binding::portable_tests::storage_root_file_is_an_error_and_remains_unchanged ... ok
+test acapella::binding::portable_tests::unsafe_filenames_and_invalid_metadata_cannot_become_pending_records ... ok
+test acapella::binding::tests::catalog_cancelled_missing_or_empty_directory_never_returns_success ... ok
+test acapella::binding::tests::catalog_deduplicates_audio_but_reuse_keeps_target_settings ... ok
+test acapella::binding::tests::corruption_and_existing_writer_are_never_overwritten ... ok
+test acapella::binding::tests::indexed_catalog_matches_scalar_full_identity_and_truncation ... ok
+test acapella::binding::tests::invalid_settings_paths_and_cancel_are_rejected ... ok
+test acapella::binding::tests::move_requires_identical_bytes_and_replace_preserves_settings ... ok
+test acapella::binding::tests::offset_editing_supports_signed_milliseconds_without_rounding_or_overflow ... ok
+test acapella::binding::tests::per_song_settings_persist_without_copying_or_changing_audio ... ok
+test acapella::binding::tests::stale_save_and_remove_do_not_replace_current_record ... ok
+test acapella::binding::tests::tracked_hash_preserves_digest_and_cancellation ... ok
+test acapella::binding::tests::vocal_fingerprint_refuses_other_inode_with_same_length_and_time ... ok
+test acapella::chord_hint::tests::active_partial_pause_and_next_use_only_the_existing_guide ... ok
+test acapella::chord_hint::tests::continuous_is_a_read_only_orientation_including_pause_lead_and_completion ... ok
+test acapella::chord_hint::tests::game_hint_preserves_scorer_owned_partial_chord_and_never_claims_a_manual_wait ... ok
+test acapella::chord_hint::tests::missing_guide_and_inactive_phases_are_not_fabricated_completion ... ok
+test acapella::chord_hint::tests::studio_legend_uses_the_actual_mapping_without_virtual_shift_conventions ... ok
+test acapella::chord_hint::tests::wide_chords_retain_all_physical_positions_and_explicit_shift ... ok
+test acapella::commands::tests::deadline_is_bounded_and_repeated_requests_do_not_extend_it ... ok
+test acapella::commands::tests::each_action_requires_its_exact_phase_and_is_consumed_only_once ... ok
+test acapella::commands::tests::old_job_or_phase_tickets_cannot_start_or_resume_later_work ... ok
+test acapella::commands::tests::real_phase_mismatch_and_stop_discard_pending_commands_permanently ... ok
+test acapella::commands::tests::seeking_blocks_resume_and_old_pause_tickets_even_when_it_finishes_immediately ... ok
+test acapella::commands::tests::unchanged_phase_preserves_ticket_and_exhaustion_never_wraps ... ok
+test acapella::configuration::tests::absent_library_identity_blocks_only_vocal_binding ... ok
+test acapella::configuration::tests::corrupt_optional_records_are_never_rewritten_or_admitted_for_vocal ... ok
+test acapella::continuous_cue::tests::initial_rest_and_positive_vocal_offset_do_not_delay_midi ... ok
+test acapella::continuous_cue::tests::invalid_timeline_note_end_and_note_limit_are_rejected ... ok
+test acapella::continuous_cue::tests::shared_frame_distinguishes_lead_attacks_gaps_tail_and_completed ... ok
+test acapella::continuous_cue::tests::typed_continuous_preparation_preserves_cancel_fault_and_exact_cues ... ok
+test acapella::continuous_cue::tests::wide_unisons_and_same_frame_onsets_keep_every_physical_pitch ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::cancelled_down_cannot_hide_malformed_or_mismatched_requests ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::delivery_clock_is_from_sender_and_cannot_be_injected_by_request ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::malformed_replayed_and_unowned_requests_never_send_extra_input ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::observed_protocol_focus_and_physical_faults_survive_later_cancel ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::queued_valid_down_after_cancel_is_distinct_and_never_sent ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::successful_release_retry_does_not_erase_the_prior_release_fault ... ok
+test acapella::input::portable_supervisor_protocol::protocol::tests::unacknowledged_down_remains_owned_and_cleanup_orders_voice_last ... ok
+test acapella::input::tests::cancelled_interaction_ack_still_requires_its_up_and_voice_cleanup ... ok
+test acapella::input::tests::cancelled_start_and_resume_keep_their_transport_phase ... ok
+test acapella::input::tests::cancelled_voice_construction_keeps_invalid_configuration_as_fault ... ok
+test acapella::input::tests::cleanup_attempts_every_owner_and_retains_failed_entries_for_retry ... ok
+test acapella::input::tests::diagnostic_pitch_uses_delivered_shift_state_and_keeps_release_identity ... ok
+test acapella::input::tests::explicit_stop_before_music_admission_sends_no_down ... ok
+test acapella::input::tests::focus_loss_after_accepted_down_keeps_ownership_for_cleanup ... ok
+test acapella::input::tests::left_alt_can_own_voice_during_notes_and_rejects_alt_f4 ... ok
+test acapella::input::tests::manual_seating_never_emits_e_and_stale_events_never_release_current_keys ... ok
+test acapella::input::tests::music_only_ledger_releases_only_owned_notes_and_rejects_voice_and_seating ... ok
+test acapella::input::tests::observed_read_fault_is_not_replaced_by_concurrent_stop ... ok
+test acapella::input::tests::pause_releases_only_notes_then_modifiers_and_keeps_voice ... ok
+test acapella::input::tests::physical_read_discards_only_absent_or_successfully_lost_foreground ... ok
+test acapella::input::tests::physical_read_preserves_its_fault_before_post_read_stop_or_focus_change ... ok
+test acapella::input::tests::physical_read_retains_typed_stop_without_publishing_a_partial_sample ... ok
+test acapella::input::tests::physically_held_voice_is_never_claimed_or_released ... ok
+test acapella::input::tests::release_fault_after_stop_keeps_failed_key_and_drains_other_keys ... ok
+test acapella::input::tests::revalidate_shortcuts_and_layout_before_any_input ... ok
+test acapella::input::tests::stop_after_acknowledged_down_retains_ownership_until_up ... ok
+test acapella::input::tests::stop_between_hold_read_and_down_never_claims_a_key ... ok
+test acapella::input::tests::stop_during_pause_release_does_not_become_a_focus_fault ... ok
+test acapella::input::tests::voice_cancellation_before_and_after_ack_does_not_lose_ownership ... ok
+test acapella::input::tests::voice_precedes_e_and_e_can_be_a_note_only_after_seating ... ok
+test acapella::launch::tests::alt_default_uses_separate_safe_stop_without_changing_other_voice_profiles ... ok
+test acapella::launch::tests::failure_during_pause_never_resumes_and_failed_cleanup_is_an_error ... ok
+test acapella::launch::tests::manual_interaction_requires_explicit_ready_after_voice_delay ... ok
+test acapella::launch::tests::pause_and_resume_do_not_touch_voice_or_e ... ok
+test acapella::launch::tests::removing_commands_does_not_reserve_a_key_or_weaken_assigned_validation ... ok
+test acapella::launch::tests::starts_only_after_acknowledged_voice_and_full_delays ... ok
+test acapella::launch::tests::stop_before_interaction_cancels_delayed_events_and_rejects_replay ... ok
+test acapella::launch::tests::stop_is_available_during_every_preparation_phase ... ok
+test acapella::launch::tests::unprepared_start_overflow_and_clock_regression_fail_closed ... ok
+test acapella::live_input::tests::chord_observer_stops_reading_as_soon_as_focus_is_lost ... ok
+test acapella::live_input::tests::commands_require_fresh_press_and_stop_has_priority ... ok
+test acapella::live_input::tests::completed_read_fault_survives_focus_loss_and_invalidates_baseline ... ok
+test acapella::live_input::tests::controls_notes_and_voice_preserve_read_fault_before_post_read_stop ... ok
+test acapella::live_input::tests::disabled_commands_are_never_read_and_remaining_commands_keep_edge_priority ... ok
+test acapella::live_input::tests::disabled_controls_still_observe_typed_cancellation_without_reading_keys ... ok
+test acapella::live_input::tests::observed_notes_ignore_initial_holds_and_pair_release_to_original_pitch ... ok
+test acapella::live_input::tests::reusable_note_buffer_preserves_mapping_and_release_before_attack ... ok
+test acapella::live_input::tests::unfocused_target_is_not_sampled_and_focus_loss_invalidates_baseline ... ok
+test acapella::manual_only::tests::cancelled_or_unrepresentable_manual_plan_never_becomes_armed ... ok
+test acapella::manual_only::tests::existing_game_overlay_hint_has_every_key_and_keeps_partial_credit_on_pause ... ok
+test acapella::manual_only::tests::explicit_start_seeds_held_keys_and_repeated_start_never_restarts_the_guide ... ok
+test acapella::manual_only::tests::focus_loss_before_or_inside_sampling_stops_without_partial_chord_credit ... ok
+test acapella::manual_only::tests::input_error_and_paused_target_loss_are_terminal_without_key_emission ... ok
+test acapella::manual_only::tests::one_keyboard_sample_cannot_complete_future_chords ... ok
+test acapella::manual_only::tests::pause_keeps_partial_chord_but_requires_release_and_fresh_attack_on_resume ... ok
+test acapella::manual_only::tests::paused_seek_clears_old_credit_and_completion_requires_every_current_chord ... ok
+test acapella::manual_only::tests::reviewed_exercises_reach_the_manual_guide_with_every_chord_pitch ... ok
+test acapella::manual_only::tests::system_modifiers_do_not_become_notes_and_shift_release_keeps_original_pitch ... ok
+test acapella::manual_sync::tests::both_manual_modes_refuse_invalid_note_extent_and_clock_before_arming ... ok
+test acapella::manual_sync::tests::mismatched_midi_duration_is_rejected ... ok
+test acapella::manual_sync::tests::real_chord_uses_shared_guide_without_credit_for_early_holds ... ok
+test acapella::manual_sync::tests::seek_negative_offset_lead_chord_boundaries_and_vocal_tail_are_consistent ... ok
+test acapella::manual_sync::tests::typed_manual_plan_keeps_legacy_chords_fences_and_seek_positions ... ok
+test acapella::manual_sync::tests::typed_manual_preparation_keeps_cancel_and_validation_fault_distinct ... ok
+test acapella::manual_sync::tests::wide_chord_keeps_every_pending_keyboard_legend ... ok
+test acapella::metadata_writer::tests::bounded_recovery_and_stale_requests_preserve_every_revision ... ok
+test acapella::metadata_writer::tests::catalog_crash_recovery_keeps_history_and_both_queue_formats ... ok
+test acapella::metadata_writer::tests::killed_profile_and_binding_writers_preserve_old_or_committed_revision_and_retry ... ok
+test acapella::metadata_writer::tests::legacy_and_unknown_stages_and_lease_are_never_removed ... ok
+test acapella::metadata_writer::tests::metadata_writer_child ... ok
+test acapella::metadata_writer::tests::parent_replacement_with_identical_bytes_cannot_publish_or_retire_foreign_stage ... ok
+test acapella::metadata_writer::tests::replaced_lease_and_same_name_stage_never_authorize_a_write ... ok
+test acapella::metadata_writer::tests::same_store_lease_excludes_other_records_and_releases_on_drop ... ok
+test acapella::midi_only::bindings::tests::command_read_fault_survives_a_later_stop_or_focus_change_and_resets_baseline ... ok
+test acapella::midi_only::bindings::tests::ctrl_chords_need_a_fresh_base_edge_and_alt_windows_never_trigger ... ok
+test acapella::midi_only::bindings::tests::lost_focus_during_key_or_modifier_read_discards_the_whole_sample ... ok
+test acapella::midi_only::bindings::tests::ordinary_defaults_and_every_optional_combination_are_independent_of_voice ... ok
+test acapella::midi_only::bindings::tests::stop_during_successful_command_read_is_typed_cancellation_not_focus_discard ... ok
+test acapella::midi_only::bindings::tests::supported_physical_keys_and_conflicts_have_no_implicit_fallback ... ok
+test acapella::midi_only::tests::acknowledged_down_real_focus_fault_is_not_changed_by_concurrent_stop ... ok
+test acapella::midi_only::tests::acknowledged_down_then_stop_is_counted_once_and_still_released ... ok
+test acapella::midi_only::tests::delayed_ack_cannot_send_the_rest_of_a_late_midi_chord ... ok
+test acapella::midi_only::tests::duplicate_owned_down_never_increments_terminal_ack_count ... ok
+test acapella::midi_only::tests::explicit_stop_inside_clock_callback_is_cancellation_without_a_focus_fault ... ok
+test acapella::midi_only::tests::failed_read_or_missing_down_ack_is_not_counted_or_erased_by_stop ... ok
+test acapella::midi_only::tests::missing_release_ack_after_cancel_remains_a_fault_and_keeps_ownership ... ok
+test acapella::midi_only::tests::notes_only_explicit_start_pause_and_focus_loss_never_hold_voice ... ok
+test acapella::midi_only::tests::observed_clock_regression_remains_a_fault_with_a_concurrent_stop ... ok
+test acapella::midi_only::tests::pause_freezes_current_frame_without_sending_due_attacks ... ok
+test acapella::midi_only::tests::pause_release_ack_preserves_real_gap_after_immediate_seek_resume ... ok
+test acapella::midi_only::tests::paused_seek_is_silent_and_restores_only_a_sustain_on_explicit_resume ... ok
+test acapella::midi_only::tests::paused_seek_never_reopens_a_lost_target_or_a_closed_session ... ok
+test acapella::midi_only::tests::repeated_short_pauses_preserve_fractional_active_time ... ok
+test acapella::midi_only::tests::restored_down_ack_then_stop_stays_in_restore_counter_and_cleanup_is_not_delivery ... ok
+test acapella::midi_only::tests::stop_after_pause_up_does_not_create_a_failed_or_resumable_transport ... ok
+test acapella::midi_only::tests::typed_stop_during_start_pause_seek_and_resume_is_clean_and_silent ... ok
+test acapella::performance::tests::accepted_voice_down_then_stop_is_cancelled_and_releases_the_owned_voice ... ok
+test acapella::performance::tests::advancing_primary_clock_after_ack_blocks_late_chord_attack_and_releases_voice ... ok
+test acapella::performance::tests::audio_cleanup_unwind_does_not_skip_owned_key_release ... ok
+test acapella::performance::tests::audio_fault_returned_with_stop_is_retained_before_cleanup ... ok
+test acapella::performance::tests::automatic_driver_dispatches_only_from_shared_audio_frames ... ok
+test acapella::performance::tests::cancelled_voice_start_cannot_hide_failed_audio_reset ... ok
+test acapella::audio::tests::native_rate_conversion_is_exact_between_scan_and_absolute_seek ... ok
+test acapella::performance::tests::cleanup_failure_blocks_restart_but_attempts_keys_and_accepts_retry ... ok
+test acapella::performance::tests::delayed_ack_uses_the_actual_primary_cursor_without_wall_clock_extrapolation ... ok
+test acapella::performance::tests::drained_primary_clock_after_ack_forbids_the_remaining_chord_attack ... ok
+test acapella::performance::tests::exact_sequence_uses_acknowledged_edges_and_no_early_audio ... ok
+test acapella::performance::tests::exact_timeline_mismatch_is_rejected_before_voice ... ok
+test acapella::performance::tests::first_fault_survives_distinct_cleanup_retries_and_late_decoder_fault ... ok
+test acapella::performance::tests::focus_loss_on_note_release_stops_all_owned_input ... ok
+test acapella::performance::tests::key_release_retry_does_not_reset_audio_again ... ok
+test acapella::performance::tests::late_attack_after_drain_fails_without_new_key_down ... ok
+test acapella::performance::tests::invalid_primary_clock_after_ack_preserves_last_valid_frame_and_fault_class ... ok
+test acapella::performance::tests::late_source_fault_prevents_success_but_keeps_confirmed_cleanup ... ok
+test acapella::performance::tests::lost_focus_or_disconnected_audio_during_delay_fails_closed ... ok
+test acapella::performance::tests::manual_continuous_never_injects_music_and_waits_for_both_tracks ... ok
+test acapella::performance::tests::manual_ready_requires_explicit_ack_and_no_automatic_e ... ok
+test acapella::performance::tests::natural_completion_requires_both_tracks_and_keeps_saved_position ... ok
+test acapella::performance::tests::observed_vocal_onset_respects_silence_and_is_not_overwritten_by_pause ... ok
+test acapella::performance::tests::one_manual_sample_cannot_skip_chords_that_share_a_pcm_frame ... ok
+test acapella::performance::tests::pause_keeps_voice_and_stop_precedes_voice_release ... ok
+test acapella::performance::tests::pause_observes_vocal_onset_consumed_before_device_stop ... ok
+test acapella::performance::tests::pause_rejects_backward_or_out_of_range_primary_cursor ... ok
+test acapella::performance::tests::primary_clock_read_failure_after_ack_stops_without_another_chord_attack ... ok
+test acapella::performance::tests::restored_post_ack_stop_does_not_count_a_new_planned_attack_or_cleanup_up ... ok
+test acapella::performance::tests::resume_rejects_cursor_movement_without_restarting_output ... ok
+test acapella::performance::tests::revocation_after_ack_prevents_the_next_edge_and_releases_owned_keys ... ok
+test acapella::performance::tests::resumed_manual_sample_ignores_unsampled_paused_keys_and_keeps_shift_release ... ok
+test acapella::performance::tests::scheduled_post_ack_stop_counts_only_the_accepted_down_before_cleanup ... ok
+test acapella::performance::tests::seek_automatic_keeps_music_up_until_explicit_resume_then_restores_sustain ... ok
+test acapella::performance::tests::seek_chords_clears_credit_and_discards_pending_edges ... ok
+test acapella::performance::tests::seek_exact_end_stays_paused_and_backward_seek_reopens_both_tails ... ok
+test acapella::performance::tests::seek_waits_on_pause_preserves_voice_and_requires_explicit_resume ... ok
+test acapella::performance::tests::seek_stop_timeout_failure_and_stale_cursor_release_voice_without_resume ... ok
+test acapella::performance::tests::source_finalization_waits_for_audio_and_every_owned_key ... ok
+test acapella::performance::tests::stop_between_owner_poll_and_performance_poll_keeps_normal_cleanup ... ok
+test acapella::performance::tests::stop_during_e_hold_clears_owned_keys_and_invalidates_delayed_start ... ok
+test acapella::performance::tests::synchronized_manual_waits_at_exact_fence_and_never_injects_notes ... ok
+test acapella::profile::tests::chooser_options_are_valid_and_do_not_modify_the_profile ... ok
+test acapella::profile::tests::command_picker_skips_conflicts_and_preserves_other_assignments ... ok
+test acapella::profile::tests::corrupt_and_busy_profiles_are_preserved ... ok
+test acapella::profile::tests::fresh_profile_has_alt_and_f6_without_choosing_any_device ... ok
+test acapella::profile::tests::interaction_picker_is_atomic_and_keeps_voice_and_commands ... ok
+test acapella::profile::tests::key_conflicts_and_system_combinations_do_not_silently_change_profile ... ok
+test acapella::profile::tests::legacy_profile_bytes_remain_compatible_and_do_not_accept_disabled_sentinel ... ok
+test acapella::profile::tests::local_monitor_persists_without_cable_and_never_enables_game_route ... ok
+test acapella::profile::tests::manual_timing_adjustments_are_bounded_and_persist_without_changing_voice_lead ... ok
+test acapella::profile::tests::every_disabled_combination_persists_without_changing_unrelated_settings ... ok
+test acapella::profile::tests::primary_route_change_resets_correction_but_rejected_change_is_atomic ... ok
+test acapella::profile::tests::route_and_delay_validation_fail_closed ... ok
+test acapella::profile::tests::persisted_profile_retains_explicit_voice_and_device_choices ... ok
+test acapella::receipt::tests::export_refuses_unknown_fields_even_with_a_matching_checksum ... ok
+test acapella::receipt::tests::finalization_failure_and_interruption_never_leave_a_completed_receipt ... ok
+test acapella::receipt::tests::interrupted_writer_and_tampering_are_not_overwritten ... ok
+test acapella::receipt::tests::late_finalize_cannot_overwrite_the_newer_identical_performance ... ok
+test acapella::receipt::tests::late_watchdog_cannot_replace_a_newer_pending_session ... ok
+test acapella::receipt::tests::late_watchdog_finalization_keeps_exact_receipt_metadata_and_resource_cleanup ... ok
+test acapella::receipt::tests::legacy_receipt_is_read_without_claiming_helper_finalization ... ok
+test acapella::receipt::tests::receipt_is_bounded_checksummed_and_replaces_only_own_format ... ok
+test acapella::receipt::tests::typed_faults_survive_cleanup_and_export_only_fixed_codes ... ok
+test acapella::routes::tests::existing_automatic_and_vocal_commands_remain_distinct ... ok
+test acapella::routes::tests::manual_without_vocal_has_its_own_admission_command ... ok
+test acapella::scheduler::game::tests::a_new_phrase_cannot_forget_a_delayed_previous_release_ack ... ok
+test acapella::receipt::tests::late_reason_cannot_replace_an_existing_fault_or_reclassify_a_normal_stop ... ok
+test acapella::scheduler::game::tests::game_shift_hold_and_tail_wait_for_actual_ack_times ... ok
+test acapella::scheduler::game::tests::admitted_negative_shift_reaches_the_real_ledger_before_source_zero ... ok
+test acapella::scheduler::tests::blocked_sustain_at_final_audio_frame_is_terminal_not_a_stuck_session ... ok
+test acapella::scheduler::tests::final_source_frame_forbids_attack_even_inside_the_lateness_allowance ... ok
+test acapella::scheduler::tests::implicit_shift_restore_ack_rechecks_the_next_unplayed_note ... ok
+test acapella::scheduler::tests::invalid_schedule_or_clock_regression_is_rejected ... ok
+test acapella::scheduler::tests::late_poll_and_backend_failure_are_terminal_without_catch_up ... ok
+test acapella::scheduler::tests::midi_only_deadlines_keep_absolute_notes_without_vocal_frames ... ok
+test acapella::scheduler::tests::minimum_real_hold_is_preserved_even_when_audio_cursor_jumps ... ok
+test acapella::scheduler::tests::pause_skips_old_releases_and_restores_only_shift_for_next_note ... ok
+test acapella::scheduler::tests::restored_modifier_counts_against_the_absolute_poll_edge_budget ... ok
+test acapella::scheduler::tests::restored_shift_ack_rechecks_the_source_before_its_sustained_note ... ok
+test acapella::scheduler::tests::seek_boundary_does_not_restore_an_expired_note_or_duplicate_a_new_attack ... ok
+test acapella::scheduler::tests::seek_preserves_real_key_gaps_and_late_restore_is_terminal ... ok
+test acapella::scheduler::tests::signed_offset_and_calibration_extend_timeline_without_cutting_tracks ... ok
+test acapella::scheduler::tests::seek_restores_only_sustains_after_resume_with_modifier_lead ... ok
+test acapella::scheduler::tests::sparse_seek_index_does_not_admit_invalid_codes_or_transitions ... ok
+test acapella::scheduler::tests::stats_count_only_accepted_plan_edges_and_keep_rejected_lag ... ok
+test acapella::scheduler::tests::thirty_minute_exact_clock_emits_all_edges_and_drains_both_track_tails ... ok
+test acapella::scheduler::tests::typed_placement_cancels_after_a_successful_timeline_without_returning_a_plan ... ok
+test acapella::scheduler::tests::typed_placement_keeps_timeline_fault_before_a_later_stop ... ok
+test acapella::scheduler::tests::typed_placement_preserves_invalid_offset_before_stop_admission ... ok
+test acapella::scheduler::tests::unplaced_plan_preserves_every_offset_and_refuses_cancelled_placement ... ok
+test acapella::session_plan::tests::all_modes_refuse_cancelled_preparation_and_only_continuous_owns_guidance ... ok
+test acapella::session_plan::tests::all_modes_share_one_prepared_route_and_cannot_send_before_explicit_start ... ok
+test acapella::session_plan::tests::bind_failure_retains_the_armed_owner_for_reset_retry ... ok
+test acapella::session_plan::tests::cancellation_during_monitor_open_cannot_prepare_the_output_or_publish_an_owner ... ok
+test acapella::session_plan::tests::cancelled_arming_never_calls_device_factory ... ok
+test acapella::session_plan::tests::changed_source_duration_is_a_fault_even_when_observation_also_sets_stop ... ok
+test acapella::session_plan::tests::disabled_commands_do_not_reserve_shortcuts_in_prepared_session ... ok
+test acapella::session_plan::tests::failed_explicit_endpoint_open_keeps_typed_observation_without_an_armed_output ... ok
+test acapella::session_plan::tests::imported_pending_audio_cannot_arm_even_with_a_known_duration ... ok
+test acapella::session_plan::tests::integrated_modes_pause_cancel_and_focus_loss_never_submit_after_cleanup ... ok
+test acapella::session_plan::tests::integrated_modes_render_both_tails_and_complete_without_stuck_keys ... ok
+test acapella::session_plan::tests::stale_identity_disabled_track_changed_tempo_and_shortcut_conflict_are_rejected ... ok
+test acapella::session_plan::tests::typed_bind_preserves_exact_cancellation_or_target_fault_while_retaining_cleanup_owner ... ok
+test acapella::session_plan::tests::typed_endpoint_open_fault_is_not_replaced_by_the_stop_it_triggers ... ok
+test acapella::test_fs::parallel_fixtures_never_share_or_truncate_files ... ok
+test acapella::voice_key::tests::all_letter_and_digit_positions_including_m_and_numpad_are_rejected ... ok
+test acapella::voice_key::tests::default_is_physical_left_alt_only_and_conflicts_are_rechecked ... ok
+test acapella::voice_key::tests::extended_navigation_is_not_the_numeric_keypad ... ok
+test acapella::voice_key::tests::modifiers_system_keys_and_unknown_codes_are_rejected ... ok
+test acapella::voice_key::tests::shortcut_and_interaction_conflicts_are_not_allowed ... ok
+test acapella::scheduler::tests::sparse_seek_masks_match_every_prefix_of_dense_plan ... ok
+
+test result: ok. 433 passed; 0 failed; 5 ignored; 0 measured; 242 filtered out; finished in 0.73s
+

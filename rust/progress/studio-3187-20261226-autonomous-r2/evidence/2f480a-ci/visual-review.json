@@ -1,0 +1,740 @@
+{
+  "schema": "pianino.unified-r2.visual-review.v1",
+  "source_commit": "2f480a95709a9d1f9f8efd24a66db80912836675",
+  "r2_run": {
+    "id": 51917573754,
+    "attempt": 1,
+    "artifact_id": 17900083614,
+    "artifact_name": "pianino-unified-r2-51917573754-1",
+    "archive_path": "/workspace/scratch/01742ca393fd/evidence-2f480a-r2.zip",
+    "archive_bytes": 64486628,
+    "archive_sha256": "7659b9b8988624d86adadab7d6492a960e72abb07d00977e19b06a3c6dbff729",
+    "api_receipt": {
+      "file": "artifact-api-receipt.json",
+      "bytes": 1098,
+      "sha256": "292007c68cfece439e857f6abb8ed4e32c807298d90eac017d0eef4e9dcd7526"
+    }
+  },
+  "review_method": [
+    "visual inspection of unchanged original PNGs",
+    "hash equality against native check.json",
+    "actual native outer/client/work-area containment",
+    "actual UIA controls in nine game states",
+    "original PNG pixel edge measurement"
+  ],
+  "visual_fixes_passed": true,
+  "full_package_passed": false,
+  "native_package_failure": {
+    "type": "ValueError",
+    "message": "Assist native probe failed or timed out"
+  },
+  "ui_execution": {
+    "execution_completed": true,
+    "captures": 34,
+    "clean_exits": 3,
+    "cleanup_errors": []
+  },
+  "evidence": [
+    {
+      "file": "native/check.json",
+      "bytes": 428052,
+      "sha256": "dd80d89aeeccc2b4a85dc8f3711e242cba5843b17e7dcf55e969f895c37cab60"
+    },
+    {
+      "file": "native/accessibility-client-transcript.jsonl",
+      "bytes": 1623979,
+      "sha256": "6179207fa6600e73a0850028e3dba9e61a78c5a906406df6614bb0ebd8c098cf"
+    },
+    {
+      "file": "source-binding.json",
+      "bytes": 6982,
+      "sha256": "d731c29c8d6382de1f71bcae435f7c42f4fc564328de4e67c838046c44f95a85"
+    },
+    {
+      "file": "result-native.json",
+      "bytes": 406,
+      "sha256": "0977dec7bc9874987ebd1e13cc915f031f8ea111440491e4258c951833ed76c0"
+    }
+  ],
+  "reviewed_images": [
+    {
+      "file": "native/r2-game-assist-preparation.png",
+      "bytes": 19010,
+      "sha256": "4d6d28e0f5448bf96a3d39a28f472e26d83d7b4ee7afcabaccea83a39bc4425e",
+      "size": [
+        720,
+        510
+      ],
+      "visually_inspected": true,
+      "capture_step": "game-assist-ready",
+      "capture_command": 100,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "outer_inside_work_area": true,
+      "client_inside_outer": true,
+      "last_four_columns": {
+        "x": [
+          716,
+          717,
+          718,
+          719
+        ],
+        "rows": 510,
+        "uniform_rgb": [
+          8,
+          9,
+          20
+        ],
+        "white_strip_present": false
+      },
+      "visible_findings": "Save/accept controls are readable, separated, and disabled in preparation; no right-side white strip."
+    },
+    {
+      "file": "native/r2-game-assist-adaptive.png",
+      "bytes": 18894,
+      "sha256": "863089922823ee97ff2445380b5c8cbb4eda4f193d17909a8f5c67382183a175",
+      "size": [
+        720,
+        510
+      ],
+      "visually_inspected": true,
+      "capture_step": "game-assist-ceiling",
+      "capture_command": 114,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "outer_inside_work_area": true,
+      "client_inside_outer": true,
+      "last_four_columns": {
+        "x": [
+          716,
+          717,
+          718,
+          719
+        ],
+        "rows": 510,
+        "uniform_rgb": [
+          8,
+          9,
+          20
+        ],
+        "white_strip_present": false
+      },
+      "visible_findings": "Save/accept controls are readable, separated, and disabled in preparation; no right-side white strip."
+    },
+    {
+      "file": "native/r2-saved-review-1280.png",
+      "bytes": 62347,
+      "sha256": "3c804b28ddba197518da2c004fd42d02080d6eabbdb4b599c612944292227e2b",
+      "size": [
+        1280,
+        720
+      ],
+      "visually_inspected": true,
+      "capture_step": "saved-detail",
+      "capture_command": 136,
+      "event_middle_row": {
+        "y": 284,
+        "painted_x_inclusive": [
+          220,
+          1243
+        ],
+        "right_exclusive": 1244,
+        "right_margin": 36,
+        "background_rgb": [
+          8,
+          9,
+          20
+        ],
+        "outside_edge_pixels": {
+          "219": [
+            8,
+            9,
+            20
+          ],
+          "1244": [
+            8,
+            9,
+            20
+          ]
+        }
+      },
+      "actual_first_event_uia": {
+        "bounds": [
+          248,
+          314,
+          1024,
+          42
+        ],
+        "process_id": 6080,
+        "offscreen": false
+      },
+      "visible_findings": "Event cards and explanatory text align at x220; all right rounded edges and the 36px right margin are visible."
+    }
+  ],
+  "game_states": [
+    {
+      "step": "game-assist-ready",
+      "command": 100,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-fixed-0",
+      "command": 102,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-fixed-1",
+      "command": 104,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-fixed-2",
+      "command": 106,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-fixed-3",
+      "command": 108,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-fixed-4",
+      "command": 110,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-adaptive",
+      "command": 112,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-ceiling",
+      "command": 114,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    },
+    {
+      "step": "game-assist-reopened",
+      "command": 122,
+      "pid": 6080,
+      "panel_geometry": {
+        "client": [
+          720,
+          510
+        ],
+        "dpi": 96,
+        "window_outer": [
+          288,
+          125,
+          1024,
+          674
+        ],
+        "client_screen": [
+          296,
+          156,
+          1016,
+          666
+        ],
+        "work_area": [
+          0,
+          0,
+          1024,
+          728
+        ]
+      },
+      "controls": {
+        "1110": {
+          "name": "Сохранить игровой разбор",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            316,
+            576,
+            290,
+            34
+          ]
+        },
+        "1111": {
+          "name": "Повышение пока не предложено",
+          "enabled": false,
+          "offscreen": false,
+          "bounds": [
+            616,
+            576,
+            380,
+            34
+          ]
+        }
+      }
+    }
+  ],
+  "windows_dib_test": {
+    "run_id": 51917573665,
+    "job_id": 160516963146,
+    "test": "canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi",
+    "status": "passed_actual_windows_debug_and_release",
+    "cross_compilation_counted_as_execution": false,
+    "successful_executions": 2,
+    "executions": [
+      {
+        "profile": "debug",
+        "timestamp_utc": "2026-12-26T07:51:11.5589314Z",
+        "source_log_line": "2026-12-26T07:51:11.5589314Z test canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi ... ok"
+      },
+      {
+        "profile": "release",
+        "timestamp_utc": "2026-12-26T08:00:58.8966340Z",
+        "source_log_line": "2026-12-26T08:00:58.8966340Z test canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi ... ok"
+      }
+    ],
+    "job_conclusion": "success",
+    "source_bound_excerpt": {
+      "path": "/workspace/scratch/01742ca393fd/verification/2f480a-windows-native-tests.json",
+      "bytes": 3313,
+      "sha256": "e18eacef74ed29f36d4bd2e6541db42f6e9b652522decd32ee5a3e3a24dc2d82",
+      "excerpt_only": true
+    }
+  },
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false
+}

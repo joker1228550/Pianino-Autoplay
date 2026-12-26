@@ -1,0 +1,486 @@
+{
+  "schema": "pianino.unified-r2.visual-review.v1",
+  "source_commit": "4095bfac6c267e15bb57b992f5b920e7e35ed05b",
+  "source_tree": "2b5f7a321fcb539fc85372296c127a91f9dae90e",
+  "r2_run": 51920851689,
+  "review_method": "Read-only review: six original PNGs directly viewed; all 34 capture hashes and dimensions checked; all raw UIA response hashes checked; actual modal geometry and saved-review edge pixels checked; five native Assist terminal receipts read. Images were not modified.",
+  "visual_fixes_passed": true,
+  "full_package_passed": true,
+  "findings": [],
+  "artifact": {
+    "id": 17900499671,
+    "name": "pianino-unified-r2-51920851689-1",
+    "head_sha": "4095bfac6c267e15bb57b992f5b920e7e35ed05b",
+    "created_at": "2026-12-26T08:24:53Z",
+    "zip_path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2.zip",
+    "bytes": 64568344,
+    "sha256": "f320ef3a01da7bcc73c77e33d7785bc66e7176a44d7de18a0b72cf059703ca31",
+    "api_digest_matches": true
+  },
+  "evidence": [
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/artifact-api-receipt.json",
+      "bytes": 1221,
+      "sha256": "0bf899feb523aa46972e8bc51163132bd985fc7c5d69bce3a833d010755b46cb"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/source-binding.json",
+      "bytes": 6982,
+      "sha256": "62e725a6cec7bd8fafb37b5fdc5d247605480eeaa491ac8f33c91ef34c0aa8cf"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/App/build.json",
+      "bytes": 1981,
+      "sha256": "96159ec1b9c468d7906cd1c2ebb4e23c792eb988d30fa3da89cd9d4ffb3d03a5"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/result-native.json",
+      "bytes": 3489,
+      "sha256": "5fac4a4f9747f1588de05cb0b3fa6c48db6f90ccda706aaec43049117f13064d"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/native/check.json",
+      "bytes": 428835,
+      "sha256": "71d9fc1324dc7f500b6c7f2b7cb85a394b37dde77f1f0be9b56085c510ab8c2e"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/native/accessibility-client-transcript.jsonl",
+      "bytes": 1624142,
+      "sha256": "7da57ad0ec39bfcb6bb82e926ecf361541c41af81d307e5148daa71685523851"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/assist-probe/native/assist-native.json",
+      "bytes": 14429,
+      "sha256": "3799bfc3052828d0d554ed706ed21b7d26f43b0ce0641f7d7b5d42b631ce0564"
+    },
+    {
+      "path": "/workspace/scratch/01742ca393fd/evidence-4095bf-r2/r2-native-job.log",
+      "bytes": 128633,
+      "sha256": "3baaf50a61db975147d268446b663722b0b006f8c4ec6f76cfee332a8ee94250"
+    }
+  ],
+  "ui_execution": {
+    "execution_completed": true,
+    "clean_process_exits": 3,
+    "capture_hashes_and_dimensions_verified": 34,
+    "directly_viewed_original_pngs": 6,
+    "raw_uia_response_hashes_verified": 233,
+    "cleanup_errors": []
+  },
+  "reviewed_images": [
+    {
+      "file": "r2-game-assist-preparation.png",
+      "sha256": "4d6d28e0f5448bf96a3d39a28f472e26d83d7b4ee7afcabaccea83a39bc4425e",
+      "bytes": 19010,
+      "size": [
+        720,
+        510
+      ],
+      "command": 100,
+      "directly_viewed_original": true,
+      "assessment": "Adaptive / Hard; panel complete, no white strip.",
+      "rightmost_four_columns": {
+        "pixels": 2040,
+        "rgb": [
+          8,
+          9,
+          20
+        ],
+        "uniform": true
+      }
+    },
+    {
+      "file": "r2-game-assist-adaptive.png",
+      "sha256": "863089922823ee97ff2445380b5c8cbb4eda4f193d17909a8f5c67382183a175",
+      "bytes": 18894,
+      "size": [
+        720,
+        510
+      ],
+      "command": 114,
+      "directly_viewed_original": true,
+      "assessment": "Adaptive / Novice; visible 2/9 human split, no white strip.",
+      "rightmost_four_columns": {
+        "pixels": 2040,
+        "rgb": [
+          8,
+          9,
+          20
+        ],
+        "uniform": true
+      }
+    },
+    {
+      "file": "r2-saved-review-1280.png",
+      "sha256": "f2c26df94557e2b3a65946bddcae13bffeda632a11385452d74e3af8ae9b7c1d",
+      "bytes": 62410,
+      "size": [
+        1280,
+        720
+      ],
+      "command": 136,
+      "directly_viewed_original": true,
+      "assessment": "All four event cards aligned with x220 and exclusive right edge x1244."
+    },
+    {
+      "file": "r2-assist-options.png",
+      "sha256": "5c393efad46d276581414afa661f6a170b54cc94e8ac535bf69800ec2fa8db8a",
+      "bytes": 11723,
+      "size": [
+        680,
+        410
+      ],
+      "command": 62,
+      "directly_viewed_original": true,
+      "assessment": "Local Assist preview retains Hard and 100%."
+    },
+    {
+      "file": "r2-restart-assist-options.png",
+      "sha256": "0dd43896086fa5d94004791d11e25c80f11b198ddc29683b3e23bf982be29a1f",
+      "bytes": 11774,
+      "size": [
+        680,
+        410
+      ],
+      "command": 180,
+      "directly_viewed_original": true,
+      "assessment": "Restarted local Assist preview retains Hard and 100%."
+    },
+    {
+      "file": "r2-earned-offer-1280.png",
+      "sha256": "65802d40aa99dafa63490aa00e6bd9a5eea71a5e1245a69ad43b878411210ef2",
+      "bytes": 77344,
+      "size": [
+        1280,
+        720
+      ],
+      "command": 220,
+      "directly_viewed_original": true,
+      "assessment": "Completed 4/4 fixture and explicit Expert preview action visible."
+    }
+  ],
+  "game_modal": {
+    "states": [
+      {
+        "step": "game-assist-ready",
+        "command": 100,
+        "difficulty": 5,
+        "ceiling": 3,
+        "human": 4,
+        "support": 5
+      },
+      {
+        "step": "game-assist-fixed-0",
+        "command": 102,
+        "difficulty": 0,
+        "ceiling": 0,
+        "human": 2,
+        "support": 7
+      },
+      {
+        "step": "game-assist-fixed-1",
+        "command": 104,
+        "difficulty": 1,
+        "ceiling": 1,
+        "human": 2,
+        "support": 7
+      },
+      {
+        "step": "game-assist-fixed-2",
+        "command": 106,
+        "difficulty": 2,
+        "ceiling": 2,
+        "human": 2,
+        "support": 7
+      },
+      {
+        "step": "game-assist-fixed-3",
+        "command": 108,
+        "difficulty": 3,
+        "ceiling": 3,
+        "human": 4,
+        "support": 5
+      },
+      {
+        "step": "game-assist-fixed-4",
+        "command": 110,
+        "difficulty": 4,
+        "ceiling": 4,
+        "human": 4,
+        "support": 5
+      },
+      {
+        "step": "game-assist-adaptive",
+        "command": 112,
+        "difficulty": 5,
+        "ceiling": 3,
+        "human": 4,
+        "support": 5
+      },
+      {
+        "step": "game-assist-ceiling",
+        "command": 114,
+        "difficulty": 5,
+        "ceiling": 0,
+        "human": 2,
+        "support": 7
+      },
+      {
+        "step": "game-assist-reopened",
+        "command": 122,
+        "difficulty": 5,
+        "ceiling": 3,
+        "human": 4,
+        "support": 5
+      }
+    ],
+    "geometry": {
+      "client": [
+        720,
+        510
+      ],
+      "dpi": 96,
+      "window_outer": [
+        288,
+        125,
+        1024,
+        674
+      ],
+      "client_screen": [
+        296,
+        156,
+        1016,
+        666
+      ],
+      "work_area": [
+        0,
+        0,
+        1024,
+        728
+      ]
+    },
+    "all_nine_outer_rects_within_work_area": true,
+    "all_nine_client_rects_within_outer": true,
+    "parent_disabled": true,
+    "buttons": {
+      "1110": {
+        "label": "Сохранить игровой разбор",
+        "enabled": false,
+        "visible": true,
+        "inside_client": true
+      },
+      "1111": {
+        "label": "Повышение пока не предложено",
+        "enabled": false,
+        "visible": true,
+        "inside_client": true
+      }
+    }
+  },
+  "saved_review": {
+    "command": 136,
+    "client_origin_screen": [
+      28,
+      51
+    ],
+    "first_event_uia_screen_xywh": [
+      248,
+      314,
+      1024,
+      42
+    ],
+    "first_event_client_xywh": [
+      220,
+      263,
+      1024,
+      42
+    ],
+    "probe_row_y": 284,
+    "pixels": {
+      "219": [
+        8,
+        9,
+        20
+      ],
+      "220": [
+        45,
+        77,
+        95
+      ],
+      "221": [
+        15,
+        23,
+        41
+      ],
+      "1242": [
+        15,
+        23,
+        41
+      ],
+      "1243": [
+        45,
+        77,
+        95
+      ],
+      "1244": [
+        8,
+        9,
+        20
+      ],
+      "1279": [
+        8,
+        9,
+        20
+      ]
+    },
+    "paint_left": 220,
+    "paint_right_exclusive": 1244,
+    "right_margin": 36,
+    "paint_matches_accessible_bounds": true
+  },
+  "native_assist": {
+    "passed": true,
+    "failures": [],
+    "cases": [
+      {
+        "name": "adaptive-pause-complete",
+        "result_ok": true,
+        "completed": true,
+        "scheduled_edges": 1,
+        "frame": 127890,
+        "duration": 127890,
+        "worker_joined": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true,
+        "error": null,
+        "target_edges": [
+          "down",
+          "up"
+        ],
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_started": true,
+        "observer_stopped": true,
+        "pause_clock_frozen": true,
+        "pause_released_owned_key": true
+      },
+      {
+        "name": "fixed-complete",
+        "result_ok": true,
+        "completed": true,
+        "scheduled_edges": 2,
+        "frame": 127890,
+        "duration": 127890,
+        "worker_joined": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true,
+        "error": null,
+        "target_edges": [
+          "down",
+          "up"
+        ],
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_started": true,
+        "observer_stopped": true
+      },
+      {
+        "name": "stop-owned-key",
+        "result_ok": true,
+        "completed": false,
+        "scheduled_edges": 1,
+        "frame": 84428,
+        "duration": 127890,
+        "worker_joined": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true,
+        "error": null,
+        "target_edges": [
+          "down",
+          "up"
+        ],
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_started": true,
+        "observer_stopped": true
+      },
+      {
+        "name": "focus-loss",
+        "result_ok": false,
+        "completed": false,
+        "scheduled_edges": 1,
+        "frame": 84333,
+        "duration": 127890,
+        "worker_joined": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true,
+        "error": "Игровое окно потеряло фокус; Assist остановлен.",
+        "target_edges": [
+          "down"
+        ],
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_started": true,
+        "observer_stopped": true,
+        "trace_note": "Original target trace has Down only after focus moved; target/global final key-state and helper FINAL separately confirm release. The focus fault is preserved."
+      },
+      {
+        "name": "drop-owned-key",
+        "result_ok": true,
+        "completed": false,
+        "scheduled_edges": 1,
+        "frame": 84168,
+        "duration": 127890,
+        "worker_joined": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true,
+        "error": null,
+        "target_edges": [
+          "down",
+          "up"
+        ],
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_started": true,
+        "observer_stopped": true,
+        "target_events": [
+          {
+            "sequence": 1,
+            "scan": 21,
+            "edge": "down",
+            "extra": 0,
+            "qpc_100ns": 4364885703
+          },
+          {
+            "sequence": 2,
+            "scan": 21,
+            "edge": "up",
+            "extra": 0,
+            "qpc_100ns": 4364934836
+          }
+        ],
+        "partial_attempt_not_completed": true
+      }
+    ],
+    "synthetic_injection_earns_no_points": true,
+    "observer_focus_return_rejected": true,
+    "physical_input_acceptance": false,
+    "real_game_acceptance": false
+  },
+  "windows_dib_test": {
+    "test": "canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi",
+    "status": "awaiting_source_bound_current_run_log",
+    "older_2f480a_execution_not_carried_forward": true,
+    "cross_compilation_counted_as_execution": false
+  },
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false
+}

@@ -1,5 +1,6 @@
 //! Contextual review replaces the roll only while the transport is idle.
 //! Logical coordinates are shared by painting and pointer hit testing.
+mod review_geometry;
 #[path = "lesson/toolbar.rs"]
 pub(super) mod toolbar;
 use super::*;
@@ -396,7 +397,10 @@ impl Layout {
                         y,
                         w - 72,
                         42,
-                        reviews::event_label(&detail.snapshot.events[index]),
+                        reviews::event_label_at(
+                            &detail.snapshot.events[index],
+                            detail.snapshot.plan.mode.origin_frame(),
+                        ),
                     );
                 }
             }
@@ -427,7 +431,7 @@ impl Layout {
         if app.state.busy() || app.placement.editing() {
             return None;
         }
-        let x = (x as f32 / self.scale) as i32;
+        let x = (x as f32 / self.scale) as i32 - self.offset;
         let y = (y as f32 / self.scale) as i32;
         let (w, h) = (self.w, self.h);
         let top = box_y(h);
@@ -723,11 +727,13 @@ impl Canvas<'_> {
         }
         for (id, bounds, text) in self.layout.accessible_review_text(t) {
             // These rectangles are produced once from the same logical rows
-            // used by UI Automation. Remove only the physical DPI multiplier.
-            let x = (bounds.x / f64::from(self.layout.scale)).round() as i32;
-            let y = (bounds.y / f64::from(self.layout.scale)).round() as i32;
-            let width = (bounds.width / f64::from(self.layout.scale)).round() as i32;
-            let height = (bounds.height / f64::from(self.layout.scale)).round() as i32;
+            // used by UI Automation. Undo both client DPI and workspace offset
+            // before Canvas adds them for painting.
+            let [x, y, width, height] = review_geometry::logical(
+                [bounds.x, bounds.y, bounds.width, bounds.height],
+                self.layout.scale,
+                self.layout.offset,
+            );
             if id.starts_with("review.event.") {
                 let selected = id == format!("review.event.{}", t.reviews.event);
                 self.panel(x, y, width, height, if selected { CYAN } else { BORDER });
@@ -1154,6 +1160,51 @@ mod tests {
                     assert!(problem.x + problem.width <= bounds.x);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi() {
+        let (training, _) = crate::training::saved_clip_fixture();
+        for dpi in [96, 120, 144, 192] {
+            let (width, height) = (1280 * dpi as i32 / 96, 720 * dpi as i32 / 96);
+            let mut layout = Layout::new(width, height, dpi);
+            layout.workspace = true;
+            layout.offset = 184;
+            layout.w -= layout.offset;
+            let (_, bounds, _) = layout
+                .accessible_review_text(&training)
+                .into_iter()
+                .find(|(id, _, _)| id.starts_with("review.event."))
+                .expect("saved event from the actual review fixture");
+            let [x, y, w, h] = review_geometry::logical(
+                [bounds.x, bounds.y, bounds.width, bounds.height],
+                layout.scale,
+                layout.offset,
+            );
+            let mut surface = Surface::new((width, height)).expect("native saved review test DIB");
+            surface.bitmap.pixels_mut().fill(0);
+            let mut canvas = Canvas {
+                dc: surface.bitmap.context(),
+                layout: &layout,
+                bitmap: &mut surface.bitmap,
+                letters: &mut surface.letters,
+                palette: Palette::Neon,
+            };
+            canvas.panel(x, y, w, h, CYAN);
+            let middle = (bounds.y + bounds.height / 2.) as usize;
+            let left = bounds.x as usize;
+            let right = (bounds.x + bounds.width) as usize;
+            let pixels = surface.bitmap.pixels_mut();
+            assert_ne!(pixels[middle * width as usize + left + 8], 0, "dpi={dpi}");
+            assert_ne!(pixels[middle * width as usize + right - 8], 0, "dpi={dpi}");
+            assert_eq!(pixels[middle * width as usize + left - 2], 0, "dpi={dpi}");
+            assert_eq!(pixels[middle * width as usize + right + 2], 0, "dpi={dpi}");
+            assert_eq!(layout.xpx(x), bounds.x as i32, "dpi={dpi}");
+            assert!(
+                right + 2 < width as usize,
+                "event must retain its right client margin"
+            );
         }
     }
 

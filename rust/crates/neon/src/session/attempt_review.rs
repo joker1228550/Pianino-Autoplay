@@ -1,7 +1,7 @@
 //! Selected P03 details, separate from PNLEARN1 and the fixed-local ranking.
 //! Reads never reconstruct a Session. Publications are create-only; deletion
 //! consumes the exact receipt the user reviewed, not a filename alone.
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use pianino_preview::{
     RATE,
     practice::{
@@ -20,6 +20,8 @@ use std::{
 
 const MAGIC: &[u8; 9] = b"PNREVIEW1";
 const PLAN_MAGIC: &[u8; 8] = b"PNRPLAN1";
+const GAME_MAGIC: &[u8; 9] = b"PNREVIEW2";
+const GAME_PLAN_MAGIC: &[u8; 8] = b"PNRPLAN2";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_DETAILS: usize = 500;
 pub const MAX_STORE_BYTES: u64 = 256 * 1024 * 1024;
@@ -28,11 +30,31 @@ const BAD: &str = "Подробности повреждены или имеют
 const CANCELLED: &str = "Чтение подробностей отменено.";
 
 fn read_allowed(stop: &AtomicBool) -> Result<(), &'static str> {
-    if stop.load(Ordering::Acquire) {
-        Err(CANCELLED)
-    } else {
-        Ok(())
+    read_check(&|| stop.load(Ordering::Acquire))
+}
+
+fn read_check(cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+    if cancelled() { Err(CANCELLED) } else { Ok(()) }
+}
+
+fn read_at(index: usize, cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+    if index % 256 == 0 {
+        read_check(cancelled)?;
     }
+    Ok(())
+}
+
+fn hash_cancellable(raw: &[u8], cancelled: &impl Fn() -> bool) -> Result<[u8; 32], &'static str> {
+    // The existing incremental digest preserves the archive bytes. Only
+    // cancellation between bounded input chunks is new.
+    let mut hash = Sha256::new();
+    for block in raw.chunks(64 * 1024) {
+        read_check(cancelled)?;
+        hash.update(block).map_err(|_| BAD)?;
+    }
+    let digest = hash.finish();
+    read_check(cancelled)?;
+    Ok(digest)
 }
 const IO: &str = "Проверьте доступ к папке подробностей и свободное место.";
 const BUSY: &str = "Подробности заняты другим окном. Повторите действие позже.";
@@ -106,6 +128,8 @@ fn mode(value: ReviewMode) -> u8 {
         ReviewMode::Adaptive => 1,
         ReviewMode::Fixed => 2,
         ReviewMode::Fragment => 3,
+        ReviewMode::GameAdaptive { .. } => 4,
+        ReviewMode::GameFixed { .. } => 5,
     }
 }
 
@@ -155,7 +179,12 @@ impl<'a> Reader<'a> {
 }
 
 fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
-    let mut raw = PLAN_MAGIC.to_vec();
+    let mut raw = if plan.mode.is_game() {
+        GAME_PLAN_MAGIC
+    } else {
+        PLAN_MAGIC
+    }
+    .to_vec();
     raw.extend(RATE.to_le_bytes());
     for value in [plan.source_duration, plan.range.start, plan.range.end] {
         raw.extend(value.to_le_bytes());
@@ -169,6 +198,9 @@ fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
     raw.push(u8::from(plan.virtual_keys) | (u8::from(plan.hints) << 1));
     raw.extend(plan.offset_ms.to_bits().to_le_bytes());
     raw.extend(plan.timing_identity.to_le_bytes());
+    if plan.mode.is_game() {
+        raw.extend(plan.mode.origin_frame().to_le_bytes());
+    }
     raw.extend((plan.targets.len() as u32).to_le_bytes());
     for target in &plan.targets {
         raw.extend(target.id.to_le_bytes());
@@ -196,9 +228,12 @@ fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
     raw
 }
 
-fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
+fn decode_plan(raw: &[u8], cancelled: &impl Fn() -> bool) -> Result<ReviewPlan, &'static str> {
+    read_check(cancelled)?;
     let mut r = Reader(raw);
-    if r.bytes(PLAN_MAGIC.len())? != PLAN_MAGIC || r.u32()? != RATE {
+    let magic = r.bytes(PLAN_MAGIC.len())?;
+    let game = magic == GAME_PLAN_MAGIC;
+    if (magic != PLAN_MAGIC && !game) || r.u32()? != RATE {
         return Err(BAD);
     }
     let source_duration = r.u64()?;
@@ -206,21 +241,26 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     let speed = r.u8()?;
     let ceiling = r.level()?;
     let level = r.level()?;
-    let mode = match r.u8()? {
-        1 => ReviewMode::Adaptive,
-        2 => ReviewMode::Fixed,
-        3 => ReviewMode::Fragment,
-        _ => return Err(BAD),
-    };
+    let mode_code = r.u8()?;
     let flags = r.u8()?;
     if flags & !3 != 0 {
         return Err(BAD);
     }
     let offset_ms = f64::from_bits(r.u64()?);
     let timing_identity = r.u64()?;
+    let origin_frame = if game { r.u64()? } else { 0 };
+    let mode = match (game, mode_code) {
+        (false, 1) => ReviewMode::Adaptive,
+        (false, 2) => ReviewMode::Fixed,
+        (false, 3) => ReviewMode::Fragment,
+        (true, 4) => ReviewMode::GameAdaptive { origin_frame },
+        (true, 5) => ReviewMode::GameFixed { origin_frame },
+        _ => return Err(BAD),
+    };
     let count = r.count(MAX_REVIEW_NOTES, 26)?;
     let mut targets = Vec::with_capacity(count);
-    for _ in 0..count {
+    for index in 0..count {
+        read_at(index, cancelled)?;
         targets.push(ReviewTarget {
             id: r.u64()?,
             pitch: r.u8()?,
@@ -231,12 +271,14 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     }
     let count = r.count(MAX_REVIEW_NOTES, 4)?;
     let mut mapping = Vec::with_capacity(count);
-    for _ in 0..count {
+    for index in 0..count {
+        read_at(index, cancelled)?;
         mapping.push(r.u32()?);
     }
     let count = r.count(MAX_REVIEW_WINDOWS, 20)?;
     let mut windows = Vec::with_capacity(count);
-    for _ in 0..count {
+    for index in 0..count {
+        read_at(index, cancelled)?;
         let (start, end, bar) = (r.u64()?, r.u64()?, r.u32()?);
         windows.push(ReviewWindow {
             start,
@@ -246,7 +288,8 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     }
     let count = r.count(MAX_REVIEW_NOTES, 9)?;
     let mut phrases = Vec::with_capacity(count);
-    for _ in 0..count {
+    for index in 0..count {
+        read_at(index, cancelled)?;
         phrases.push(ReviewPhrase {
             start: r.u32()?,
             end: r.u32()?,
@@ -256,6 +299,7 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     if !r.0.is_empty() {
         return Err(BAD);
     }
+    read_check(cancelled)?;
     Ok(ReviewPlan {
         source_duration,
         range,
@@ -276,6 +320,11 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
 
 impl Detail {
     pub fn validate(&self) -> Result<(), &'static str> {
+        self.validate_with(&|| false)
+    }
+
+    fn validate_with(&self, cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+        read_check(cancelled)?;
         if self.id == 0
             || self.created_ms == 0
             || self.created_ms > 253_402_300_799_999
@@ -287,7 +336,7 @@ impl Detail {
         {
             return Err(BAD);
         }
-        self.snapshot.validate()
+        self.snapshot.validate_cancellable(cancelled)
     }
 
     /// Canonical exact plan bytes. A digest alone cannot replace this payload.
@@ -304,7 +353,12 @@ impl Detail {
 
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        let mut raw = MAGIC.to_vec();
+        let mut raw = if self.snapshot.plan.mode.is_game() {
+            GAME_MAGIC
+        } else {
+            MAGIC
+        }
+        .to_vec();
         raw.extend(self.id.to_le_bytes());
         raw.extend(self.created_ms.to_le_bytes());
         raw.extend((self.title.len() as u16).to_le_bytes());
@@ -366,15 +420,26 @@ impl Detail {
     }
 
     pub fn decode(raw: &[u8]) -> Result<Self, &'static str> {
+        Self::decode_with(raw, &|| false)
+    }
+
+    pub fn decode_cancellable(raw: &[u8], stop: &AtomicBool) -> Result<Self, &'static str> {
+        Self::decode_with(raw, &|| stop.load(Ordering::Acquire))
+    }
+
+    fn decode_with(raw: &[u8], cancelled: &impl Fn() -> bool) -> Result<Self, &'static str> {
+        read_check(cancelled)?;
         if raw.len() > MAX_BYTES {
             return Err(BAD);
         }
         let (payload, digest) = raw.split_last_chunk::<32>().ok_or(BAD)?;
-        if sha256(payload) != *digest {
+        if hash_cancellable(payload, cancelled)? != *digest {
             return Err(BAD);
         }
         let mut r = Reader(payload);
-        if r.bytes(MAGIC.len())? != MAGIC {
+        let magic = r.bytes(MAGIC.len())?;
+        let game = magic == GAME_MAGIC;
+        if magic != MAGIC && !game {
             return Err(BAD);
         }
         let id = u128::from_le_bytes(r.array()?);
@@ -392,7 +457,7 @@ impl Detail {
             input_digest: r.array()?,
         };
         let length = r.u32()? as usize;
-        let plan = decode_plan(r.bytes(length)?)?;
+        let plan = decode_plan(r.bytes(length)?, cancelled)?;
         let outcome = match r.u8()? {
             1 => ReviewOutcome::Completed,
             2 => ReviewOutcome::Interrupted,
@@ -407,7 +472,8 @@ impl Detail {
         };
         let count = r.count(MAX_REVIEW_EVENTS, 10)?;
         let mut events = Vec::with_capacity(count);
-        for _ in 0..count {
+        for index in 0..count {
+            read_at(index, cancelled)?;
             let id = r.u64()?;
             let grade = match r.u8()? {
                 0 => Grade::Perfect,
@@ -458,7 +524,10 @@ impl Detail {
                 reached_frame,
             },
         };
-        value.validate()?;
+        if game != value.snapshot.plan.mode.is_game() {
+            return Err(BAD);
+        }
+        value.validate_with(cancelled)?;
         Ok(value)
     }
 
@@ -468,6 +537,14 @@ impl Detail {
             digest: sha256(raw),
             bytes: raw.len() as u64,
         }
+    }
+
+    fn receipt_cancellable(&self, raw: &[u8], stop: &AtomicBool) -> Result<Receipt, &'static str> {
+        Ok(Receipt {
+            id: self.id,
+            digest: hash_cancellable(raw, &|| stop.load(Ordering::Acquire))?,
+            bytes: raw.len() as u64,
+        })
     }
     fn summary(&self, receipt: Receipt) -> Summary {
         Summary {
@@ -783,12 +860,12 @@ impl Store {
                 return Err(LIMIT);
             }
             read_allowed(stop)?;
-            let detail = Detail::decode(&raw)?;
+            let detail = Detail::decode_cancellable(&raw, stop)?;
             if detail.id != id {
                 return Err(BAD);
             }
             read_allowed(stop)?;
-            rows.push(detail.summary(detail.receipt(&raw)));
+            rows.push(detail.summary(detail.receipt_cancellable(&raw, stop)?));
         }
         rows.sort_unstable_by(|a, b| {
             b.created_ms
@@ -809,11 +886,13 @@ impl Store {
         read_allowed(stop)?;
         directory(&self.root, false)?;
         let raw = read_file_cancellable(&self.path(receipt.id)?, stop)?;
-        if raw.len() as u64 != receipt.bytes || sha256(&raw) != receipt.digest {
+        if raw.len() as u64 != receipt.bytes
+            || hash_cancellable(&raw, &|| stop.load(Ordering::Acquire))? != receipt.digest
+        {
             return Err(CHANGED);
         }
         read_allowed(stop)?;
-        let value = Detail::decode(&raw)?;
+        let value = Detail::decode_cancellable(&raw, stop)?;
         if value.id != receipt.id {
             return Err(CHANGED);
         }

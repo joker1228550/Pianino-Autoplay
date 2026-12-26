@@ -1,0 +1,9 @@
+test_compact_only_restores_display_before_normal_close (test_compact_library_scope.CompactScopeTests.test_compact_only_restores_display_before_normal_close) ... ok
+test_failed_owned_check_still_restores_and_cannot_pass (test_compact_library_scope.CompactScopeTests.test_failed_owned_check_still_restores_and_cannot_pass) ... ok
+test_failed_restore_cannot_be_reported_as_a_clean_pass (test_compact_library_scope.CompactScopeTests.test_failed_restore_cannot_be_reported_as_a_clean_pass) ... ok
+test_unsupported_display_never_enters_or_passes_ui_scope (test_compact_library_scope.CompactScopeTests.test_unsupported_display_never_enters_or_passes_ui_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+OK

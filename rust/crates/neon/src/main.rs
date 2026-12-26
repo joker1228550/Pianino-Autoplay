@@ -7,6 +7,9 @@ mod accessibility;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod appearance_settings;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod assist_preferences;
+#[cfg(any(windows, test))]
 mod audit;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -119,6 +122,9 @@ mod preparation_settings;
 mod queue;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod quick_library;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod recognition_ui;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -139,6 +145,9 @@ mod shortcut_bindings;
 mod shortcuts;
 #[cfg(any(windows, test))]
 mod skill_test;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod studio_assistance;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod text_commands;

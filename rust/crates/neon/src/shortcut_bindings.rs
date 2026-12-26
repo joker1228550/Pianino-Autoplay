@@ -145,7 +145,7 @@ pub const ACTIONS: &[Action] = &[
     item(6, STUDIO | LESSON | REVIEW, 0x42, 0x42, "Отрезок и разбор"),
     item(6, STUDIO | LESSON, 0x21, 0x21, "Повысить темп"),
     item(6, STUDIO | LESSON, 0x22, 0x22, "Понизить темп"),
-    item(6, STUDIO, 0x4e, 0x4e, "Принять предложение"),
+    item(6, STUDIO, 0x4e, 0x4e, "Посмотреть следующий уровень"),
     item(6, LESSON, 0x4c, 0x4c, "Выбор партии"),
     item(6, LESSON, 0x54, 0x54, "Целевой темп"),
     item(7, REVIEW, 0x30, 0x30, "Все ноты"),

@@ -97,7 +97,7 @@ fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<
             accessibility::product_focus();
             let x = (lp as u16) as i16 as i32;
             let y = ((lp >> 16) as u16) as i16 as i32;
-            if let Some(action) = client_layout(hwnd).appearance_hit(x, y) {
+            if let Some(action) = app_layout(hwnd, app).appearance_hit(x, y) {
                 select(hwnd, app, action);
             }
             Some(0)

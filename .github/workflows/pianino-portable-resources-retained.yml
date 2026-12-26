@@ -55,7 +55,7 @@ jobs:
           python -B .github/scripts/retained_c4.py preflight --proof-commit $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Final C4 source or pins refused' }
       - name: Download exact retained successful M0 artifact
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:
           script: |
             await require('./.github/scripts/retained_c4_download.js')({github, context, core});

@@ -1,5 +1,6 @@
-//! The last explicitly started ordinary Assist choice, without live authority.
-//! Loading never creates a profile, starts playback or restores a Skill/device.
+//! Compatibility regression adapter for the historical choice-only API.
+//! Production loading and publication use the unified assist_preferences State.
+//! These tests preserve C8 path/choice guarantees against its shared codec.
 use super::setup::Choice;
 use crate::desktop_settings::disk::{self, Errors};
 use pianino_preview::practice::Level;
@@ -89,25 +90,32 @@ fn checked_path(path: &Path) -> Result<(), &'static str> {
 
 pub(crate) fn load(path: &Path) -> Result<Option<Choice>, &'static str> {
     checked_path(path)?;
-    disk::read(path, LIMIT, ERRORS)?
+    disk::read(path, pianino_assist::fixed::Skill::LIMIT + 16, ERRORS)?
         .as_deref()
-        .map(decode)
+        .map(|bytes| {
+            crate::assist_preferences::Settings::decode(bytes)
+                .map(|settings| settings.choice)
+                .map_err(|_| BAD)
+        })
         .transpose()
 }
 
 /// Called only after an explicit ordinary Start succeeds. Reject unknown old
 /// bytes instead of replacing a newer or damaged preference with defaults.
 pub(crate) fn save(path: &Path, choice: Choice) -> Result<(), &'static str> {
-    let bytes = encode(choice)?;
+    encode(choice)?;
     disk::publish(
         path,
-        LIMIT,
+        pianino_assist::fixed::Skill::LIMIT + 16,
         ERRORS,
         |before| {
-            if let Some(before) = before {
-                decode(before)?;
-            }
-            Ok((bytes.to_vec(), ()))
+            let mut settings = before
+                .map(crate::assist_preferences::Settings::decode)
+                .transpose()
+                .map_err(|_| BAD)?
+                .unwrap_or_default();
+            settings.choice = choice;
+            Ok((settings.encode().map_err(|_| BAD)?, ()))
         },
         || checked_path(path),
     )
@@ -171,7 +179,13 @@ mod tests {
                     // Each load opens the saved file anew; no cached Training,
                     // scoring history, selected Skill or output is consulted.
                     assert_eq!(load(&path).unwrap(), Some(choice));
-                    assert_eq!(fs::read(&path).unwrap(), encode(choice).unwrap());
+                    assert_eq!(
+                        crate::assist_preferences::Settings::decode(&fs::read(&path).unwrap())
+                            .unwrap()
+                            .choice,
+                        choice
+                    );
+                    assert_eq!(fs::read(&path).unwrap().len(), 16);
                     assert!(!root.stage().exists());
                 }
             }

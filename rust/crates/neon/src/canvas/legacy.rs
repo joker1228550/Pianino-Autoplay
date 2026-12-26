@@ -159,7 +159,18 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         let count = self.layout.legacy_count();
         let first = self.layout.legacy_first(pane);
-        self.label((298, 32, w - 568), "Сохранённые записи", 18, 700, WHITE, 0);
+        self.label(
+            if self.layout.workspace {
+                (440, 94, w - 636)
+            } else {
+                (298, 32, w - 568)
+            },
+            "Сохранённые записи",
+            if self.layout.workspace { 14 } else { 18 },
+            700,
+            WHITE,
+            0,
+        );
         self.label((LEFT, 132, w - 72), &pane.summary, 14, 600, CYAN, 0);
         if !pane.rows.is_empty() {
             self.label(

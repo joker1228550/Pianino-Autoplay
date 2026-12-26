@@ -12,19 +12,44 @@ use super::{
     continuous_cue::ContinuousCuePlan,
     input::{InputBackend, Ledger},
     launch::{Config, TransportKeys},
-    manual_sync::{ManualPlan, check_preparation},
+    manual_sync::ManualPlan,
+    operation::OperationError,
     performance::{Clock, Performance},
     profile::{Mode, Profile},
     scheduler::{Driver, KeyPlan, UnplacedPlan},
     voice_key::PhysicalKey,
 };
 use crate::keys::Mapping;
-use pianino_assist::majestic::{Layout, Review};
+use pianino_assist::majestic::{Layout, PrepareError, Review};
 use pianino_output::{Sink, StartGate};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+
+fn cancel_reader(reader: &mut impl VocalRead, faults: &FaultLog) -> OperationError {
+    reader.cancel_pending();
+    let finished =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| reader.finish_pending()))
+            .unwrap_or_else(|_| Err("Авария при завершении декодера.".into()));
+    for fault in reader.faults().iter() {
+        faults.record(fault);
+    }
+    match finished {
+        Ok(()) => OperationError::Cancelled,
+        Err(error) => {
+            faults.record(Fault::Decoder);
+            OperationError::Fault(error)
+        }
+    }
+}
+
+fn finish_recovery(reason: OperationError, finished: Result<(), String>) -> OperationError {
+    match (reason, finished) {
+        (OperationError::Cancelled, Err(error)) => OperationError::Fault(error),
+        (reason, _) => reason,
+    }
+}
 
 enum Execution {
     Automatic(Box<Driver>),
@@ -80,7 +105,31 @@ impl Plan {
         occupied: &[PhysicalKey],
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        Self::prepare_with_automatic(
+        Self::prepare_typed(
+            expected,
+            binding,
+            profile,
+            review,
+            mapping,
+            vocal_frames,
+            occupied,
+            stop,
+        )
+        .map_err(PrepareError::message)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare_typed(
+        expected: SongIdentity,
+        binding: &Binding,
+        profile: &Profile,
+        review: &Review,
+        mapping: Mapping,
+        vocal_frames: u64,
+        occupied: &[PhysicalKey],
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        Self::prepare_with_automatic_typed(
             expected,
             binding,
             profile,
@@ -94,7 +143,7 @@ impl Plan {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn prepare_with_automatic(
+    fn prepare_with_automatic_typed(
         expected: SongIdentity,
         binding: &Binding,
         profile: &Profile,
@@ -104,19 +153,19 @@ impl Plan {
         occupied: &[PhysicalKey],
         stop: &AtomicBool,
         automatic: Option<UnplacedPlan>,
-    ) -> Result<Self, &'static str> {
-        check_preparation(stop)?;
+    ) -> Result<Self, PrepareError> {
+        PrepareError::check_stop(stop)?;
         if automatic.is_some() && profile.mode != Mode::Automatic {
-            return Err("Не согласован подготовленный режим MIDI.");
+            return Err("Не согласован подготовленный режим MIDI.".into());
         }
         if binding.song() != expected || !binding.settings.enabled {
-            return Err("Нет включённой привязки для текущей композиции.");
+            return Err("Нет включённой привязки для текущей композиции.".into());
         }
         if binding.needs_relink() {
-            return Err("После переноса выберите соответствующий аудиофайл через «Найти».");
+            return Err("После переноса выберите соответствующий аудиофайл через «Найти».".into());
         }
         if binding.settings.volume > 100 || review.report.speed != 100 {
-            return Err("Проверьте громкость и сохранение исходного темпа.");
+            return Err("Проверьте громкость и сохранение исходного темпа.".into());
         }
         profile.validate(occupied)?;
         let route = profile.route()?;
@@ -126,9 +175,9 @@ impl Plan {
             Mode::Automatic => {
                 let plan = match automatic {
                     Some(plan) => {
-                        plan.place_vocal(vocal_frames, offset, profile.correction_ms, stop)?
+                        plan.place_vocal_typed(vocal_frames, offset, profile.correction_ms, stop)?
                     }
-                    None => KeyPlan::prepare_cancellable(
+                    None => KeyPlan::prepare_typed(
                         review,
                         &layout,
                         vocal_frames,
@@ -152,7 +201,7 @@ impl Plan {
                 if profile.mode == Mode::Chords {
                     (
                         timeline,
-                        Execution::Chords(ManualPlan::prepare_cancellable(
+                        Execution::Chords(ManualPlan::prepare_typed(
                             &review.song,
                             mapping,
                             timeline,
@@ -163,12 +212,8 @@ impl Plan {
                 } else {
                     // The guidance index is a prepared resource, not a
                     // second post-arm job. Its validation runs exactly once.
-                    let cue = ContinuousCuePlan::prepare_cancellable(
-                        &review.song,
-                        mapping,
-                        timeline,
-                        stop,
-                    )?;
+                    let cue =
+                        ContinuousCuePlan::prepare_typed(&review.song, mapping, timeline, stop)?;
                     (timeline, Execution::Continuous, Some(cue))
                 }
             }
@@ -177,9 +222,9 @@ impl Plan {
         // an open microphone indefinitely. Same 24-hour limit as the
         // prepared physical event plan, including both track tails.
         if timeline.duration() > MAX_PERFORMANCE_FRAMES {
-            return Err("Общая длительность выступления превышает 24 часа.");
+            return Err("Общая длительность выступления превышает 24 часа.".into());
         }
-        check_preparation(stop)?;
+        PrepareError::check_stop(stop)?;
         let mut shortcuts = occupied.to_vec();
         shortcuts.extend(profile.commands.active());
         Ok(Self {
@@ -231,20 +276,36 @@ impl Plan {
         gate: Arc<StartGate>,
         session: u64,
         cancel: Arc<AtomicBool>,
-        mut open: impl FnMut(&str) -> Result<S, String>,
+        open: impl FnMut(&str) -> Result<S, String>,
         faults: FaultLog,
     ) -> Result<Armed<R, S>, String> {
+        self.arm_with_faults_cancellable(reader, gate, session, cancel, open, faults)
+            .map_err(Into::into)
+    }
+
+    pub fn arm_with_faults_cancellable<R: VocalRead, S: Sink>(
+        self,
+        mut reader: R,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
+        mut open: impl FnMut(&str) -> Result<S, String>,
+        faults: FaultLog,
+    ) -> Result<Armed<R, S>, OperationError> {
         let live = || gate.is_current(session) && !cancel.load(Ordering::Acquire);
         if !live() {
-            return Err("Подготовка отменена или длительность дорожки изменилась.".into());
+            return Err(cancel_reader(&mut reader, &faults));
         }
         if reader.frames() != self.timeline.vocal_frames() {
             faults.record(Fault::SourceInvariant);
             return Err("Подготовка отменена или длительность дорожки изменилась.".into());
         }
+        if !live() {
+            return Err(cancel_reader(&mut reader, &faults));
+        }
         let cable = open(self.route.vocal()).inspect_err(|_| faults.record(Fault::CableOpen))?;
         if !live() {
-            return Err("Подготовка отменена.".into());
+            return Err(cancel_reader(&mut reader, &faults));
         }
         let monitor = self
             .route
@@ -253,9 +314,9 @@ impl Plan {
             .transpose()
             .inspect_err(|_| faults.record(Fault::MonitorOpen))?;
         if !live() {
-            return Err("Подготовка отменена.".into());
+            return Err(cancel_reader(&mut reader, &faults));
         }
-        let mut output = VocalOutput::prepare_with_faults(
+        let mut output = VocalOutput::prepare_with_faults_typed(
             reader,
             self.timeline,
             cable,
@@ -302,7 +363,11 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
     }
 
     pub fn check_health(&mut self) -> Result<(), String> {
-        self.output.check_quiet_health()
+        self.check_health_cancellable().map_err(Into::into)
+    }
+
+    pub fn check_health_cancellable(&mut self) -> Result<(), OperationError> {
+        self.output.check_quiet_health_typed().map_err(Into::into)
     }
 
     pub fn audio_faults(&self) -> Faults {
@@ -311,6 +376,10 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
 
     pub fn stop(&mut self) -> Result<(), String> {
         self.output.stop()
+    }
+
+    pub fn finish_source(&mut self) -> Result<(), String> {
+        self.output.finish_source()
     }
 
     pub fn bind<B: InputBackend, C: Clock>(
@@ -324,18 +393,46 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
         })
     }
 
+    pub fn bind_cancellable<B: InputBackend, C: Clock>(
+        self,
+        target: B,
+        clock: C,
+    ) -> Result<Performance<B, VocalOutput<R, S>, C>, OperationError> {
+        self.bind_with_recovery_cancellable(target, clock, |reason, stop| match stop() {
+            Ok(()) => reason,
+            Err(error) => match reason {
+                OperationError::Cancelled => OperationError::Fault(error),
+                OperationError::Fault(reason) => {
+                    OperationError::Fault(format!("{reason}; очистка: {error}"))
+                }
+            },
+        })
+    }
+
     /// Keep the last actual owner alive on every bind failure. The live
     /// caller retries a failed Reset before it reports terminal cleanup;
     /// a rejected target cannot consume the armed output via an early ?.
     pub(super) fn bind_with_recovery<B: InputBackend, C: Clock>(
-        mut self,
+        self,
         target: B,
         clock: C,
         recover: impl FnOnce(String, &mut dyn FnMut() -> Result<(), String>) -> String,
     ) -> Result<Performance<B, VocalOutput<R, S>, C>, String> {
+        self.bind_with_recovery_cancellable(target, clock, |error, stop| {
+            OperationError::Fault(recover(error.into(), stop))
+        })
+        .map_err(Into::into)
+    }
+
+    pub(super) fn bind_with_recovery_cancellable<B: InputBackend, C: Clock>(
+        mut self,
+        target: B,
+        clock: C,
+        recover: impl FnOnce(OperationError, &mut dyn FnMut() -> Result<(), String>) -> OperationError,
+    ) -> Result<Performance<B, VocalOutput<R, S>, C>, OperationError> {
         let config = self.plan.config;
         let session = self.output.session();
-        let keys = match Ledger::new(
+        let keys = match Ledger::new_cancellable(
             target,
             session,
             config.voice,
@@ -345,21 +442,28 @@ impl<R: VocalRead, S: Sink> Armed<R, S> {
             &self.plan.shortcuts,
         ) {
             Ok(keys) => keys,
-            Err(error) => return Err(recover(error, &mut || self.stop())),
+            Err(error) => {
+                let reason = recover(error, &mut || self.stop());
+                return Err(finish_recovery(reason, self.finish_source()));
+            }
         };
-        if let Err(error) =
-            Performance::<B, VocalOutput<R, S>, C>::validate_prepared(&keys, &self.output, config)
-        {
-            return Err(recover(error, &mut || self.stop()));
+        if let Err(error) = Performance::<B, VocalOutput<R, S>, C>::validate_prepared_cancellable(
+            &keys,
+            &self.output,
+            config,
+        ) {
+            let reason = recover(error, &mut || self.stop());
+            return Err(finish_recovery(reason, self.finish_source()));
         }
         let mut performance = Performance::from_prepared(keys, self.output, clock, config);
         let installed = match self.plan.execution {
-            Execution::Automatic(driver) => performance.install_driver(*driver),
-            Execution::Continuous => performance.install_manual_continuous(),
-            Execution::Chords(plan) => performance.install_manual_synchronized(plan),
+            Execution::Automatic(driver) => performance.install_driver(*driver).map_err(Into::into),
+            Execution::Continuous => performance.install_manual_continuous().map_err(Into::into),
+            Execution::Chords(plan) => performance.install_manual_synchronized_cancellable(plan),
         };
         if let Err(error) = installed {
-            return Err(recover(error, &mut || performance.stop(session)));
+            let reason = recover(error, &mut || performance.stop(session));
+            return Err(finish_recovery(reason, performance.finish_source(session)));
         }
         Ok(performance)
     }
@@ -383,6 +487,26 @@ pub fn arm_windows(
     scan: Arc<super::audio::analysis::ScanProgress>,
     faults: FaultLog,
 ) -> Result<WindowsArmed, String> {
+    arm_windows_cancellable(
+        expected, binding, profile, review, mapping, gate, session, cancel, scan, faults,
+    )
+    .map_err(Into::into)
+}
+
+#[cfg(windows)]
+#[allow(clippy::too_many_arguments)]
+pub fn arm_windows_cancellable(
+    expected: SongIdentity,
+    binding: Binding,
+    profile: &Profile,
+    review: &Review,
+    mapping: Mapping,
+    gate: Arc<StartGate>,
+    session: u64,
+    cancel: Arc<AtomicBool>,
+    scan: Arc<super::audio::analysis::ScanProgress>,
+    faults: FaultLog,
+) -> Result<WindowsArmed, OperationError> {
     // Verify cheap metadata before decoding a potentially large file.
     if binding.song() != expected || !binding.settings.enabled {
         return Err("Нет включённой привязки для текущей композиции.".into());
@@ -392,8 +516,11 @@ pub fn arm_windows(
     }
     profile.validate(&[])?;
     let route = profile.route()?;
-    if review.report.speed != 100 || !gate.is_current(session) {
+    if review.report.speed != 100 {
         return Err("Нужен исходный темп и актуальная сессия.".into());
+    }
+    if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
+        return Err(OperationError::Cancelled);
     }
     // Refuse missing saved endpoints before hashing/decoding a long track.
     // Plan::arm still opens the exact IDs after preparation; enumeration
@@ -411,22 +538,29 @@ pub fn arm_windows(
     }
     route.check_active(&active)?;
     if cancel.load(Ordering::Acquire) || !gate.is_current(session) {
-        return Err("Подготовка отменена.".into());
+        return Err(OperationError::Cancelled);
     }
     let captured = binding.clone();
     let observed = Arc::clone(&scan);
     // The physical deadline/seek index needs only the immutable reviewed
     // score. Build it on this owner while the existing PCM producer
     // independently performs the full verified vocal scan and read-ahead.
-    let (reader, automatic) = super::audio::prefetch::PrefetchedVocal::prepare_alongside(
-        move |stop| super::audio::analysis::Preparation::tracked(stop, &observed).open(captured),
+    let (mut reader, automatic) = super::audio::prefetch::PrefetchedVocal::prepare_alongside_typed(
+        move |stop| {
+            super::audio::analysis::Preparation::tracked(stop, &observed).open_typed(captured)
+        },
         &cancel,
         faults.clone(),
         || {
             if profile.mode == Mode::Automatic {
-                KeyPlan::prepare_unplaced(review, &mapping.preparation(), &cancel)
+                KeyPlan::prepare_unplaced_typed(review, &mapping.preparation(), &cancel)
                     .map(Some)
-                    .map_err(str::to_owned)
+                    .map_err(|error| match error {
+                        PrepareError::Cancelled => pianino_output::OperationError::Cancelled,
+                        PrepareError::Fault(error) => {
+                            pianino_output::OperationError::Fault(error.into())
+                        }
+                    })
             } else {
                 Ok(None)
             }
@@ -435,7 +569,7 @@ pub fn arm_windows(
     // The full PCM scan and initial read-ahead have succeeded. Do not
     // keep showing a stale scan while planning MIDI or opening devices.
     scan.clear();
-    let plan = Plan::prepare_with_automatic(
+    let prepared = Plan::prepare_with_automatic_typed(
         expected,
         &binding,
         profile,
@@ -445,8 +579,13 @@ pub fn arm_windows(
         &[],
         &cancel,
         automatic,
-    )?;
-    plan.arm_with_faults(
+    );
+    let plan = match prepared {
+        Ok(plan) => plan,
+        Err(PrepareError::Cancelled) => return Err(cancel_reader(&mut reader, &faults)),
+        Err(error) => return Err(error.into()),
+    };
+    plan.arm_with_faults_cancellable(
         reader,
         gate,
         session,
@@ -1142,6 +1281,131 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(faults.snapshot().is_empty());
+    }
+
+    #[test]
+    fn typed_endpoint_open_fault_is_not_replaced_by_the_stop_it_triggers() {
+        let fixture = Fixture::new();
+        for fail_monitor in [false, true] {
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let cancel = Arc::new(AtomicBool::new(false));
+            let faults = FaultLog::default();
+            let result = fixture.plan().unwrap().arm_with_faults_cancellable(
+                Reader,
+                gate,
+                session,
+                Arc::clone(&cancel),
+                |id| {
+                    if (id == "monitor") == fail_monitor {
+                        cancel.store(true, Ordering::Release);
+                        Err("endpoint open failed before Stop".into())
+                    } else {
+                        Ok(Device::default())
+                    }
+                },
+                faults.clone(),
+            );
+            assert_eq!(
+                result.err(),
+                Some(OperationError::Fault(
+                    "endpoint open failed before Stop".into()
+                ))
+            );
+            assert_eq!(
+                faults.snapshot().iter().collect::<Vec<_>>(),
+                [if fail_monitor {
+                    Fault::MonitorOpen
+                } else {
+                    Fault::CableOpen
+                }]
+            );
+        }
+    }
+
+    #[test]
+    fn changed_source_duration_is_a_fault_even_when_observation_also_sets_stop() {
+        struct ChangedReader(Arc<AtomicBool>);
+        impl VocalRead for ChangedReader {
+            fn frames(&self) -> u64 {
+                self.0.store(true, Ordering::Release);
+                44_099
+            }
+            fn read_at(&mut self, _: u64, _: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+                panic!("invalid duration must not decode")
+            }
+        }
+        let fixture = Fixture::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let faults = FaultLog::default();
+        let result = fixture
+            .plan()
+            .unwrap()
+            .arm_with_faults_cancellable::<_, Device>(
+                ChangedReader(Arc::clone(&cancel)),
+                gate,
+                session,
+                Arc::clone(&cancel),
+                |_| panic!("invalid duration must not open endpoints"),
+                faults.clone(),
+            );
+        assert!(matches!(result, Err(OperationError::Fault(_))));
+        assert!(cancel.load(Ordering::Acquire));
+        assert_eq!(
+            faults.snapshot().iter().collect::<Vec<_>>(),
+            [Fault::SourceInvariant]
+        );
+    }
+
+    #[test]
+    fn typed_bind_preserves_exact_cancellation_or_target_fault_while_retaining_cleanup_owner() {
+        for focus in [false, true] {
+            let fixture = Fixture::new();
+            let gate = Arc::new(StartGate::new());
+            let session = gate.request();
+            let cable = MatrixSink::default();
+            let monitor = MatrixSink::default();
+            let armed = fixture
+                .plan()
+                .unwrap()
+                .arm(
+                    Reader,
+                    Arc::clone(&gate),
+                    session,
+                    Arc::new(AtomicBool::new(false)),
+                    |id| {
+                        Ok(if id == "cable" {
+                            cable.clone()
+                        } else {
+                            monitor.clone()
+                        })
+                    },
+                )
+                .unwrap();
+            gate.cancel();
+            let target = MatrixTarget {
+                focused: Rc::new(Cell::new(focus)),
+                events: Backend::default(),
+            };
+            let result = armed.bind_with_recovery_cancellable(
+                target.clone(),
+                MatrixTime::default(),
+                |error, stop| {
+                    assert_eq!(matches!(error, OperationError::Cancelled), focus);
+                    stop().unwrap();
+                    assert_eq!(cable.0.borrow().resets, 1);
+                    assert_eq!(monitor.0.borrow().resets, 1);
+                    error
+                },
+            );
+            assert_eq!(matches!(result, Err(OperationError::Cancelled)), focus);
+            assert!(result.is_err());
+            assert!(target.events.0.borrow().is_empty());
+            assert!(cable.0.borrow().accepted.is_empty());
+            assert_eq!(cable.0.borrow().resets, 1);
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
-mod controls;
+pub(super) mod controls;
 pub(crate) mod indicators;
 pub(crate) mod picker;
 mod preview;
@@ -1360,10 +1360,7 @@ impl Panel {
                 } else {
                     match result {
                         Ok(()) => self.notice(
-                            if snapshot.midi_done
-                                && snapshot.frame == snapshot.duration
-                                && snapshot.duration != 0
-                            {
+                            if snapshot.completed {
                                 "Выступление завершено. Клавиши и звук освобождены."
                             } else {
                                 "Сеанс остановлен."

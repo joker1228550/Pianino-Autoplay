@@ -9,7 +9,7 @@ from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import checked
 from assist_owner_receipt import geometry
 from browser_receipt import png_pixels
-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree,
+from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, canonical_preferences, checked_binary, native_tree, prepared_start,
     source_binding as assist_sources, source_tree, skill_bytes, preferences, preview)
 from r2_personal_assist_inputs import (CI_BANK_FIXTURE, BANK_SHA256, CORRUPT_MIDI, fixture_bytes, variant_bytes)
 
@@ -150,7 +150,7 @@ def verify(root, commit):
             and files["variant.mid"] == variant_bytes() and files["corrupt.mid"] == CORRUPT_MIDI,
             "Settings changed its source/profile")
     require(files["assist-before.bin"] == files["assist-after.bin"]
-            and preferences(files["assist-before.bin"]) == dict(level=2, fixed=True, speed=100), "Settings changed Assist preferences")
+            and canonical_preferences(files["assist-before.bin"], skill_bytes()) == dict(level=2, fixed=True, speed=100), "Settings changed Assist preferences")
     inputs = parse_json(files["focused-inputs.json"])
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
@@ -268,6 +268,7 @@ def verify(root, commit):
     preview(snapshots[measured["command"]][0], 2, 2, 3, True, True)
     require(measured["panel_metrics"]["9"] == measured["panel_metrics"]["10"] == 1,
             "Settings did not explicitly select a measured Assist profile")
+    prepared_start(commands, observations, snapshots, "settings-assist")
     preserved(observations["assist-before-settings"], observations["assist-after-settings"])
     panels = {row["step"]: row for row in report.get("native_panels", [])}
     require(set(panels) == set(PANELS) and len(panels) == len(report["native_panels"]), "Settings native categories missing")
@@ -283,7 +284,7 @@ def verify(root, commit):
         "loaded-return-studio": "navigation.studio", "assist-open-settings": "navigation.settings",
         "assist-open-execution": "settings.execution", "assist-return-root": "settings.back",
         "assist-return-studio": "navigation.studio", "keyboard-focus-shortcuts": "settings.shortcuts",
-        "settings-assist-select-profile": "1009", "settings-assist-start": "1006", "settings-assist-stop": "studio.stop",
+        "settings-assist-select-profile": "1009", "settings-assist-prepare": "1006", "settings-assist-start": "studio.play", "settings-assist-stop": "studio.stop",
         "close-settings-open": "navigation.settings", "close-learning-open": "navigation.learning"}
     require(all(actions.get(label) == ident for label, ident in required_actions.items()), "Settings required native action missing")
     keys = report.get("owned_keys", [])
@@ -330,5 +331,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     encoded = json.dumps(verify(args.root, args.commit), ensure_ascii=False, indent=2) + "\n"
     if args.output:
-        args.output.write_text(encoded, encoding="utf-8")
+        args.output.write_text(encoded, encoding="utf-8", newline="\n")
     print(encoded)

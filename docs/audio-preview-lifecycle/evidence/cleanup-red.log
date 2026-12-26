@@ -1,0 +1,29 @@
+
+running 2 tests
+test first_reset_fault_survives_a_successful_retry ... FAILED
+test first_reset_fault_survives_other_failures ... FAILED
+
+failures:
+
+---- first_reset_fault_survives_a_successful_retry stdout ----
+
+thread 'first_reset_fault_survives_a_successful_retry' panicked at /tmp/pianino-93d0-audio-evidence/cleanup-red.rs:36:5:
+assertion `left == right` failed
+  left: Ok(())
+ right: Err("first reset failed")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- first_reset_fault_survives_other_failures stdout ----
+
+thread 'first_reset_fault_survives_other_failures' panicked at /tmp/pianino-93d0-audio-evidence/cleanup-red.rs:45:5:
+assertion `left == right` failed
+  left: Err("failure 4")
+ right: Err("failure 1")
+
+
+failures:
+    first_reset_fault_survives_a_successful_retry
+    first_reset_fault_survives_other_failures
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

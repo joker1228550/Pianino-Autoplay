@@ -302,7 +302,7 @@ class Proof(PersonalProof):
         self.choose("open-original")
         self.wait(lambda: self.metric(692) == 1 and self.metric(690) == self.metric(691) == 0, "chosen original installation", 20)
         original_nodes = self.observe("original-opened", phase="Ready", check=lambda nodes:
-            "studio.mode.assist" in nodes and "import.open-file" not in nodes and self.metric(70) == 9)
+            "studio.mode.semi" in nodes and "import.open-file" not in nodes and self.metric(70) == 9)
         original = self.evidence["observations"][-1]
         self.interrupt_scrub_with_import(original_nodes)
         self.resize(1366, 768)
@@ -328,7 +328,7 @@ class Proof(PersonalProof):
         self.open_assist("import-assist")
         self.invoke("assist-select-profile", "1009")
         self.choices("assist-preview", 2, 2, 3, True, True)
-        self.panel_close("assist-start", 1006)
+        self.prepare("assist", "assist-prepared")
         self.observe("assist-playing", phase="Playing")
         self.invoke("assist-stop", "studio.stop")
         self.observe("assist-before-import", phase="Stopped")

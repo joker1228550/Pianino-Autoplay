@@ -1,0 +1,201 @@
+{
+  "schema": "pianino.vocal-typed-cancellation.v1",
+  "date": "2026-12-26",
+  "base_commit": "c188cf85385957f51e54ba5f159fd0ff91583d24",
+  "source_binding": "Exact nine changed production source hashes, matching independent GREEN snapshot; commit containing this report adds these files over base_commit.",
+  "sources": [
+    {
+      "path": "rust/crates/neon/src/acapella/audio.rs",
+      "sha256": "67f987f6188ed0af525c019ef0322a325503e79658cf3e9fab2e6ca8f055f90f"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/prefetch.rs",
+      "sha256": "edfa008d05b81c1e5962e40581b0e2f4eb097eaf390a0c2a8e8d7f23b3463af4"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/output.rs",
+      "sha256": "cab5725760f664402c9e2ca3e6cbd28d79d26006f184e3b5cb61df80740c5dfa"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/live.rs",
+      "sha256": "f9ae3ec706510326eb98367654bfec8c0e47074079790830b8dfdae903d3912a"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/live_input.rs",
+      "sha256": "c69801393c7cfe1c0028349daae2fbe03833ab2f9315bb25016c6fb5c271fc3d"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/operation.rs",
+      "sha256": "880ceff7fd6210be80557d78cb72d3290aba5053bf22a8a522d1bc4753f5697e"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "sha256": "238c544497599dc3ca935604bd2a104fbe998822436921de34df654aabcf08ef"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/session_plan.rs",
+      "sha256": "2394d8f4675da3ce18901c69b8bb11ad28fda7f8c67cfb61c6bfba7d9fa69c16"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "sha256": "005bdb1adfa3fec22cff9d4be7354e56cf5c322e63595b5d8daf584b662aee5f"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Linux acapella unit tests",
+      "command": "cargo test -p pianino-neon --lib acapella:: -- --test-threads=2",
+      "result": "PASS",
+      "passed": 433,
+      "failed": 0,
+      "ignored": 5,
+      "log": "linux-acapella-tests.log"
+    },
+    {
+      "name": "Linux output unit tests",
+      "command": "cargo test -p pianino-output --lib",
+      "result": "PASS",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 1,
+      "log": "linux-output-tests.log"
+    },
+    {
+      "name": "Linux strict all-target lint",
+      "command": "cargo clippy -p pianino-neon -p pianino-output --all-targets -- -D warnings",
+      "result": "PASS",
+      "log": "linux-clippy.log"
+    },
+    {
+      "name": "Windows MSVC strict all-target lint",
+      "command": "cargo clippy --target x86_64-pc-windows-msvc -p pianino-neon -p pianino-output --all-targets -- -D warnings",
+      "result": "PASS",
+      "log": "windows-msvc-clippy.log",
+      "windows_execution": false
+    },
+    {
+      "name": "Unchanged original ten production cases",
+      "result": "PASS",
+      "red_failed": 7,
+      "red_passed": 3,
+      "green_passed": 10,
+      "green_failed": 0,
+      "harness_unchanged": true,
+      "log": "original-ten-green.log"
+    },
+    {
+      "name": "Independent exact terminal production cases",
+      "result": "PASS",
+      "red_failed": 2,
+      "red_passed": 2,
+      "green_passed": 4,
+      "green_failed": 0,
+      "harness_unchanged": true,
+      "fresh_source_builds": true,
+      "log": "terminal/green.log"
+    }
+  ],
+  "scope": {
+    "portable_production_execution": true,
+    "windows_cross_compilation": true,
+    "windows_tests_executed_here": false,
+    "physical_keyboard_acceptance": false,
+    "real_audio_acceptance": false,
+    "helper_FINAL_executed_here": false,
+    "full_P09_or_TZ_acceptance": false
+  },
+  "files": {
+    "linux-acapella-tests.log": {
+      "bytes": 60119,
+      "sha256": "c8554bbd9319656303257e930c9e4e54cc084ab8a5a1dd8bf4a308ae401c6c10"
+    },
+    "linux-clippy.log": {
+      "bytes": 13504,
+      "sha256": "b14b65fdcca17e1fcc302a48c8abd9c5669820edd3e0ae1b5ad0280137cd6aff"
+    },
+    "linux-output-tests.log": {
+      "bytes": 4057,
+      "sha256": "03f3225e113f0f63e2cbd9efd922381d43fb1d4ece92b71b1174183783d8565f"
+    },
+    "original-ten-green.log": {
+      "bytes": 17890,
+      "sha256": "df7f9beed5d3af0b496b47e59a09bcd5d9b5d4dd20df166ddad858e5ef574380"
+    },
+    "original-ten-harness.rs": {
+      "bytes": 15528,
+      "sha256": "241e531674f5797902e22af3f6ba96ea1b459595e0f5f560dae90756770144ec"
+    },
+    "original-ten-red-binding.json": {
+      "bytes": 4086,
+      "sha256": "7fd8cd4d23a1ad20299260d4144e0d32cb08d36ba2f86695ec9debc66ea6d37e"
+    },
+    "original-ten-red.log": {
+      "bytes": 20424,
+      "sha256": "8d2b2c0b69faeb521918c3a67c2d2e23ce9e5579b0da6fd520a1fc7c430517d7"
+    },
+    "terminal/REPORT.md": {
+      "bytes": 2749,
+      "sha256": "d9f5435993c88bc8428efda03c0cff0bd65d5dc6f0307a438cf6e49adb089f4b"
+    },
+    "terminal/green-build.log": {
+      "bytes": 382,
+      "sha256": "1a9548988c0397cd5c16c6edd4a66a9482e1079fb60cf26e9a6b801c57c6cf95"
+    },
+    "terminal/green-control.rs": {
+      "bytes": 8418,
+      "sha256": "1e8aa9cbc8b0c50c136eef1863db7fe3efcac60aa0818b80cb119aae15407e05"
+    },
+    "terminal/green-guarded.rs": {
+      "bytes": 784,
+      "sha256": "9b195278134422f50fbc9be1d7ba84f57f9b64bed71ebe79c6f009a341252859"
+    },
+    "terminal/green-source-binding.json": {
+      "bytes": 2899,
+      "sha256": "a772b83937d93b3d57c79fe66ccbf09f3be171f107cff9a03407ed9483f7960a"
+    },
+    "terminal/green-terminal.rs": {
+      "bytes": 3754,
+      "sha256": "d14c5554a38cac23276f3f3a30b93829dcb7a48701a5b455ee51587de8f70fc6"
+    },
+    "terminal/green.log": {
+      "bytes": 1757,
+      "sha256": "bc76790e86789d3799f1ffdf15543c514774f458cc3f179974a8115f9f42a68e"
+    },
+    "terminal/harness.rs": {
+      "bytes": 10032,
+      "sha256": "3ffb756781dbd113b1911ce1e5ee0124061f946e44cbf1919ca5f1178e0c7f7c"
+    },
+    "terminal/red-build.log": {
+      "bytes": 181,
+      "sha256": "e13d20e7fd27337f5e195c6fc9a89dfc0acea1dd9e80cd97b0ebdea2a444d0d4"
+    },
+    "terminal/red-control.rs": {
+      "bytes": 8140,
+      "sha256": "c3c60b9a22a14d4d7bb8031f82df0d680ae69f6ee02738f3f034a3ac4267566c"
+    },
+    "terminal/red-guarded.rs": {
+      "bytes": 365,
+      "sha256": "a3ac1b95a058d1b38f466e7e5d786cb557282e2890c1010c988e3e8bc6b24949"
+    },
+    "terminal/red-source-binding.json": {
+      "bytes": 1862,
+      "sha256": "337c124eb1306bcd874f8ad29efb850bdcc4606b05a5be90c35d9f784798ba5f"
+    },
+    "terminal/red-terminal.rs": {
+      "bytes": 3403,
+      "sha256": "bca7e6857d43415a68882aabb35819a446be7e0abf6b897279f430ca1f2833ac"
+    },
+    "terminal/red.log": {
+      "bytes": 2379,
+      "sha256": "7214d78004da312b1dea222a1deb28b84d1acbad744ae20d30af74f62ae9d1a0"
+    },
+    "windows-msvc-clippy.log": {
+      "bytes": 12981,
+      "sha256": "7ea207872144d075bd92060224412b0a0d349866ebbb43e8749e90cd4604f538"
+    },
+    "README.md": {
+      "bytes": 2206,
+      "sha256": "1478273285e5c604933ee35fbf70c3c5a1eb67b2bacb50653f8b94cdbbb421f7"
+    }
+  }
+}

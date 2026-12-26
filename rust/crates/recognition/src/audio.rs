@@ -1,5 +1,6 @@
 //! Local, little-endian RIFF/WAVE input for Basic Pitch. Decode in bounded
 //! blocks and keep only the final 22,050 Hz mono PCM. No loudness adjustment.
+use crate::operation::OperationError;
 use crate::{CANCELLED, SAMPLE_RATE};
 use std::{
     f64::consts::PI,
@@ -117,12 +118,12 @@ impl Format {
     /// The original native-rate float fold followed by PCM16 rounding.
     /// Integer WAV never needs a float round trip: both original PCM16
     /// channels and their half-sum are exactly representable in f32.
-    fn pcm16(self, bytes: &[u8], dst: &mut [i16], stop: &AtomicBool) -> Result<(), String> {
+    fn pcm16(self, bytes: &[u8], dst: &mut [i16], stop: &AtomicBool) -> Result<(), OperationError> {
         if bytes.len() != dst.len() * self.stride() {
             return Err(INVALID.into());
         }
         for (index, output) in dst.chunks_mut(BLOCK).enumerate() {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let first = index * BLOCK * self.stride();
             let input = &bytes[first..first + output.len() * self.stride()];
             match (self.sample_bytes, self.channels) {
@@ -157,7 +158,7 @@ impl Format {
                 _ => return Err(FORMAT.into()),
             }
         }
-        check(stop)
+        OperationError::check_stop(stop)
     }
 
     fn block(self, input: &mut impl Read, buf: &mut [u8], dst: &mut [f32]) -> Result<(), String> {
@@ -226,7 +227,17 @@ fn directory_bounded(
     seconds: usize,
     cancel: &AtomicBool,
 ) -> Result<Directory, String> {
-    check(cancel)?;
+    directory_bounded_typed(input, size, native, seconds, cancel).map_err(Into::into)
+}
+
+fn directory_bounded_typed(
+    input: &mut (impl Read + Seek),
+    size: u64,
+    native: bool,
+    seconds: usize,
+    cancel: &AtomicBool,
+) -> Result<Directory, OperationError> {
+    OperationError::check_stop(cancel)?;
     if size > LIMIT {
         return Err("Размер WAV превышает 512 МиБ".into());
     }
@@ -247,7 +258,7 @@ fn directory_bounded(
         if offset == size {
             break;
         }
-        check(cancel)?;
+        OperationError::check_stop(cancel)?;
         if size - offset < 8 {
             return Err(INVALID.into());
         }
@@ -740,7 +751,13 @@ impl SourceWav {
     pub const PCM16_BATCH: usize = 65_536;
 
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
-        check(stop)?;
+        Self::open_typed(path, stop).map_err(Into::into)
+    }
+
+    /// The source checkpoint reports cancellation without classifying an
+    /// existing I/O or format error by a later token or its message.
+    pub fn open_typed(path: &Path, stop: &AtomicBool) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
         if !fs::metadata(path).map_err(|_| READ)?.is_file() {
             return Err("Выберите обычный файл WAV".into());
         }
@@ -751,7 +768,8 @@ impl SourceWav {
         }
         let size = info.len();
         let modified = info.modified().map_err(|_| READ)?;
-        let (format, frames) = directory_kind(&mut input, size, true, stop)?;
+        let Directory { format, frames, .. } =
+            directory_bounded_typed(&mut input, size, true, SECONDS, stop)?;
         let start = input.stream_position().map_err(|_| READ)?;
         let result = Self {
             input,
@@ -762,6 +780,7 @@ impl SourceWav {
             modified,
         };
         result.unchanged()?;
+        OperationError::check_stop(stop)?;
         Ok(result)
     }
 
@@ -791,9 +810,20 @@ impl SourceWav {
         scratch: &mut [u8],
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        self.read_block_into_typed(start, dst, scratch, stop)
+            .map_err(Into::into)
+    }
+
+    pub fn read_block_into_typed(
+        &mut self,
+        start: usize,
+        dst: &mut [f32],
+        scratch: &mut [u8],
+        stop: &AtomicBool,
+    ) -> Result<(), OperationError> {
         dst.fill(0.);
         let result = (|| {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             if dst.is_empty()
                 || dst.len() > BLOCK
                 || start
@@ -808,7 +838,7 @@ impl SourceWav {
             self.input.seek(SeekFrom::Start(offset)).map_err(|_| READ)?;
             self.format.block(&mut self.input, scratch, dst)?;
             self.unchanged()?;
-            check(stop)
+            OperationError::check_stop(stop)
         })();
         if result.is_err() {
             dst.fill(0.);
@@ -827,9 +857,20 @@ impl SourceWav {
         scratch: &mut [u8],
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        self.read_pcm16_into_typed(start, dst, scratch, stop)
+            .map_err(Into::into)
+    }
+
+    pub fn read_pcm16_into_typed(
+        &mut self,
+        start: usize,
+        dst: &mut [i16],
+        scratch: &mut [u8],
+        stop: &AtomicBool,
+    ) -> Result<(), OperationError> {
         dst.fill(0);
         let result = (|| {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             if dst.is_empty()
                 || dst.len() > Self::PCM16_BATCH
                 || start
@@ -846,12 +887,12 @@ impl SourceWav {
             // Bound cancellation latency during a batched file read, even
             // though the file metadata is checked once around the batch.
             for block in bytes.chunks_mut(BLOCK * self.format.stride()) {
-                check(stop)?;
+                OperationError::check_stop(stop)?;
                 self.input.read_exact(block).map_err(|_| READ)?;
             }
             self.format.pcm16(bytes, dst, stop)?;
             self.unchanged()?;
-            check(stop)
+            OperationError::check_stop(stop)
         })();
         if result.is_err() {
             dst.fill(0);
@@ -881,6 +922,10 @@ impl SourceWav {
         Ok(pcm)
     }
 }
+
+#[cfg(test)]
+#[path = "audio/cancellation_tests.rs"]
+mod cancellation_tests;
 
 /// Native-rate ranges from a caller-owned, already verified queue image.
 /// No resampling or complete decoded recording allocation.
@@ -999,7 +1044,7 @@ mod tests {
     use super::*;
     use std::io::Cursor;
 
-    fn chunk(id: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
+    pub(super) fn chunk(id: &[u8; 4], bytes: &[u8]) -> Vec<u8> {
         let mut dst = id.to_vec();
         dst.extend((bytes.len() as u32).to_le_bytes());
         dst.extend(bytes);
@@ -1008,7 +1053,7 @@ mod tests {
         }
         dst
     }
-    fn riff(body: &[Vec<u8>]) -> Vec<u8> {
+    pub(super) fn riff(body: &[Vec<u8>]) -> Vec<u8> {
         let mut bytes = b"RIFF\0\0\0\0WAVE".to_vec();
         for block in body {
             bytes.extend(block);
@@ -1017,7 +1062,7 @@ mod tests {
         bytes[4..8].copy_from_slice(&size.to_le_bytes());
         bytes
     }
-    fn fmt(tag: u16, ch: u16, rate: u32) -> Vec<u8> {
+    pub(super) fn fmt(tag: u16, ch: u16, rate: u32) -> Vec<u8> {
         let bits = if tag == 1 { 16u16 } else { 32 };
         let stride = bits / 8 * ch;
         let mut data = tag.to_le_bytes().to_vec();

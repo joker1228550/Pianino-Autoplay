@@ -1,0 +1,9 @@
+{
+  "schema": "pianino.source-evidence-archive.v1",
+  "archive": "original-evidence.zip",
+  "bytes": 11370,
+  "sha256": "64a28f5e76c6e449e6c0f52778debd1c080778df5867221fe1281b1efe826975",
+  "files": 6,
+  "all_original_manifest_hashes_match": true,
+  "native_execution": false
+}

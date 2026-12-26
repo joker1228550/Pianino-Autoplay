@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-26",
+  "base_commit": "5a60258",
+  "baseline_live_sha256": "aebbfbd2b3f8ee7a9d00223fd7ce36213addaafccfe44d390c9ec33908e1622c",
+  "fixed_live_sha256": "85c3d54821f9637b72e25f1dffb05678811f511dcacfba154be5ee0cbb5bc017",
+  "unchanged_receipt_sha256": "14e839727cb61adf22a1de0cf4da14cb7155e0ec6379f2e7e3d2934a31e1431b",
+  "toolchain": "rustc 1.88.0; edition 2024",
+  "results": {
+    "baseline_common_scenarios": {
+      "passed": 7,
+      "failed": 1,
+      "exit": 101
+    },
+    "fixed_common_scenarios_and_exact_native_unit_tests": {
+      "passed": 16,
+      "failed": 0,
+      "exit": 0,
+      "common_scenarios": 8,
+      "exact_native_unit_tests": 8
+    },
+    "windows_msvc_all_targets_strict_clippy": {
+      "exit": 0,
+      "native_execution": false
+    },
+    "cargo_fmt_check": {
+      "exit": 0
+    },
+    "git_diff_check": {
+      "exit": 0
+    }
+  },
+  "boundaries": [
+    "The actual production Control, acceptance mutex and terminal methods are extracted unchanged.",
+    "A fixture wraps the real atomic StartGate solely to pause the generation read and permit a deterministic concurrent request.",
+    "The actual acceptance mutex is probed by try_lock; the fixture does not manufacture acceptance, fault or completion results.",
+    "The old API always accepted requests and returned unit; the adapter returns true only for that baseline API. The changed API returns its production boolean.",
+    "The eight common scenarios are unchanged; eight exact native unit test bodies are additionally extracted from the fixed production module.",
+    "Native unit tests use the actual Control and unwrapped StartGate in Windows CI; portable extraction uses the wrapper with no checkpoint for those unit tests.",
+    "No Win32, WASAPI, helper process or physical input/audio is executed locally."
+  ],
+  "commands": [
+    "python3 docs/vocal-completion/evidence/build_decision_race.py LIVE_SOURCE UI_SOURCE OUTPUT.rs",
+    "rustc --edition 2024 --test OUTPUT.rs --extern pianino_neon=PRODUCTION_RLIB --extern pianino_output=PRODUCTION_RLIB -L dependency=TARGET/debug/deps -o OUTPUT",
+    "OUTPUT --nocapture",
+    "cargo clippy -p pianino-neon --all-targets --target x86_64-pc-windows-msvc --offline -- -D warnings",
+    "cargo fmt --all -- --check",
+    "git diff --check"
+  ],
+  "artifacts": {
+    "red.rs": {
+      "sha256_uncompressed": "2ddbf2416e7c4c0da704e21bb50a1d5a76c5adce59b537ae97d27e622897aab5",
+      "bytes_uncompressed": 29505,
+      "bytes_gzip": 7467
+    },
+    "red.log": {
+      "sha256_uncompressed": "3505feb3b78a870f2fca1759e9a5fc9350aae27c9d44f01a9d8b42ffb10f047b",
+      "bytes_uncompressed": 1256,
+      "bytes_gzip": 621
+    },
+    "green.rs": {
+      "sha256_uncompressed": "33b338942b122180fa63079563414a1afbf3b1c1c0ab31c627f2dfbd055d9498",
+      "bytes_uncompressed": 41362,
+      "bytes_gzip": 9122
+    },
+    "green.log": {
+      "sha256_uncompressed": "c1ad45d495d3359106e2a8124965af8630f12278c341335517ddb534c58d4f81",
+      "bytes_uncompressed": 1564,
+      "bytes_gzip": 750
+    },
+    "windows-clippy.log": {
+      "sha256_uncompressed": "f24691a451445e7f6d4174c4a7eec138485229e4a67541847245ac3ee0b6b868",
+      "bytes_uncompressed": 12983,
+      "bytes_gzip": 1616
+    },
+    "fmt.log": {
+      "sha256_uncompressed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes_uncompressed": 0,
+      "bytes_gzip": 20
+    }
+  }
+}

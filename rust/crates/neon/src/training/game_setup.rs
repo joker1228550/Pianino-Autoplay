@@ -1,15 +1,16 @@
-//! Immutable personal game-Assist preflight. This is an offline gate, not
-//! the legacy ranked fixed allocation and not a live keyboard/input owner.
+//! Immutable personal game-Assist admission bound to the accepted Review.
+//! Calculation itself owns no physical input or output device.
 //!
 //! Production capture requires the closed token from `win::game`, whose
 //! accepted Review is bound to the current project and physical mapping.
 //! Preparing retains that Arc and exact profile bytes. Cancel, refusal and
 //! stale admission cannot replace the source, local take, score or profile.
-//! A future explicit Start must recheck the owner token, establish physical
-//! input provenance, and acquire the common keyboard/output owner separately.
-#![allow(dead_code)] // Live game Assist remains deliberately unavailable.
+//! The explicit Start rechecks the owner token, establishes physical
+//! input provenance, and acquires the common keyboard/output owner separately.
 
-use super::{Training, profile, setup::Choice};
+#[cfg(test)]
+use super::profile;
+use super::{Training, setup::Choice};
 use crate::keys;
 use pianino_assist::{
     fixed::Skill,
@@ -38,29 +39,52 @@ const PLAN: &str = "Нет неизменяемой партии для пров
 /// by the user; a missing or changed file never falls back to Base.
 #[derive(Clone)]
 pub(crate) enum Profile {
+    #[cfg(test)]
     Base,
+    #[cfg(test)]
     Measured(profile::Selection),
+    Retained {
+        bytes: Vec<u8>,
+        skill: Skill,
+    },
 }
 
 impl Profile {
     fn skill(&self) -> Option<&Skill> {
         match self {
+            #[cfg(test)]
             Self::Base => None,
+            #[cfg(test)]
             Self::Measured(selected) => Some(selected.skill()),
+            Self::Retained { skill, .. } => Some(skill),
         }
     }
 
     fn verify(&self, mapping: keys::Mapping) -> Result<(), Error> {
         match self {
+            #[cfg(test)]
             Self::Base => Ok(()),
+            #[cfg(test)]
             Self::Measured(selected) => selected.verify(mapping).map_err(Error::Context),
+            Self::Retained { bytes, skill } => {
+                let decoded = Skill::decode(bytes).map_err(Error::Context)?;
+                if !decoded.compatible_layout(&mapping.record_keys())
+                    || decoded.identity_bytes() != skill.identity_bytes()
+                {
+                    return Err(Error::Context(LAYOUT));
+                }
+                Ok(())
+            }
         }
     }
 
     pub(crate) fn bytes(&self) -> Option<&[u8]> {
         match self {
+            #[cfg(test)]
             Self::Base => None,
+            #[cfg(test)]
             Self::Measured(selected) => Some(selected.bytes()),
+            Self::Retained { bytes, .. } => Some(bytes),
         }
     }
 }
@@ -262,6 +286,26 @@ impl Input {
     /// input hook. The temporary unstarted Session reuses the proven unison,
     /// measured-profile and melodic-priority allocation, before any legacy
     /// restart_fixed()/restart_virtual() can consume or replace its plan.
+    pub(crate) fn prepare_choice(
+        &self,
+        choice: Choice,
+        cancel: &AtomicBool,
+    ) -> Result<Prepared, Error> {
+        if choice.speed != 100 {
+            return Err(Error::Context(TEMPO));
+        }
+        let mut selected = self.clone();
+        selected.parameters.choice = choice;
+        selected.settings.choice = if choice.fixed {
+            game_plan::Choice::Fixed(choice.level)
+        } else {
+            game_plan::Choice::Adaptive {
+                ceiling: choice.level,
+            }
+        };
+        selected.prepare(cancel)
+    }
+
     pub(crate) fn prepare(&self, cancel: &AtomicBool) -> Result<Prepared, Error> {
         cancelled(cancel)?;
         self.profile.verify(self.keyboard)?;
@@ -320,6 +364,7 @@ impl Input {
         self.identity
     }
 
+    #[cfg(test)]
     pub(crate) fn profile(&self) -> &Profile {
         &self.profile
     }
@@ -335,6 +380,7 @@ impl Prepared {
         &self.plan
     }
 
+    #[cfg(test)]
     pub(crate) fn input(&self) -> &Input {
         &self.input
     }

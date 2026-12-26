@@ -10,6 +10,7 @@ use crate::{
     },
 };
 use pianino_neon::acapella::{
+    assist_live as assist,
     chord_hint::ChordHint,
     commands::{CommandState, CommandTicket, ControlPhase, REQUEST_MAX_AGE, UiCommand},
     input::{
@@ -89,6 +90,7 @@ enum TransportUi {
     Vocal(UiHandle),
     Midi(notes::UiHandle),
     Manual(manual::UiHandle),
+    Assist(assist::UiHandle),
 }
 
 impl TransportUi {
@@ -97,6 +99,7 @@ impl TransportUi {
             Self::Vocal(h) => h.state(),
             Self::Midi(h) => h.state(),
             Self::Manual(h) => h.state(),
+            Self::Assist(h) => h.state(),
         }
     }
 
@@ -105,6 +108,7 @@ impl TransportUi {
             Self::Vocal(h) => h.request(ticket, command),
             Self::Midi(h) => h.request(ticket, command),
             Self::Manual(h) => h.request(ticket, command),
+            Self::Assist(h) => h.request(ticket, command),
         }
     }
 
@@ -113,6 +117,7 @@ impl TransportUi {
             Self::Vocal(h) => h.stopping(),
             Self::Midi(h) => h.stopping(),
             Self::Manual(h) => h.stopping(),
+            Self::Assist(h) => h.stopping(),
         }
     }
 
@@ -121,6 +126,7 @@ impl TransportUi {
             Self::Vocal(h) => h.stop(),
             Self::Midi(h) => h.stop(),
             Self::Manual(h) => h.stop(),
+            Self::Assist(h) => h.stop(),
         }
     }
 
@@ -129,6 +135,7 @@ impl TransportUi {
             Self::Vocal(h) => h.fail(reason),
             Self::Midi(h) => h.fail(reason),
             Self::Manual(h) => h.fail(reason),
+            Self::Assist(h) => h.fail(reason),
         }
     }
 }
@@ -450,7 +457,7 @@ fn create_popup() -> Result<Popup, String> {
     }
 }
 
-pub(super) struct Strip {
+pub(in crate::win::game) struct Strip {
     popup: Popup,
     state: Rc<RefCell<State>>,
     placement: Option<[i32; 4]>,
@@ -460,7 +467,11 @@ pub(super) struct Strip {
 impl Strip {
     /// Construct hidden before starting a worker. A missing control
     /// surface cannot leave an all-disabled profile armed without Start.
-    pub(super) fn new(target: &Selection, mapping: Mapping, mode: Mode) -> Result<Self, String> {
+    pub(in crate::win::game) fn new(
+        target: &Selection,
+        mapping: Mapping,
+        mode: Mode,
+    ) -> Result<Self, String> {
         let target = WindowInput::selected(target)?;
         let popup = create_popup()?;
         let state = Rc::new(RefCell::new(State {
@@ -508,6 +519,50 @@ impl Strip {
         let mut state = self.state.borrow_mut();
         state.attached_at = Some(unsafe { GetTickCount() });
         state.handle = Some(TransportUi::Manual(handle));
+    }
+
+    pub(in crate::win::game) fn attach_assist(&mut self, handle: assist::UiHandle) {
+        let mut state = self.state.borrow_mut();
+        state.attached_at = Some(unsafe { GetTickCount() });
+        state.handle = Some(TransportUi::Assist(handle));
+    }
+
+    pub(in crate::win::game) fn sync_assist(
+        &mut self,
+        snapshot: &assist::Snapshot,
+    ) -> Result<(), &'static str> {
+        let (controls, stopping) = {
+            let state = self.state.borrow();
+            (
+                state.handle.as_ref().map(TransportUi::state),
+                state.handle.as_ref().is_some_and(TransportUi::stopping),
+            )
+        };
+        let status = if stopping {
+            "Assist · освобождаем клавиши"
+        } else {
+            match snapshot.phase {
+                assist::Phase::AwaitingStart => "Assist · сядьте и нажмите Старт",
+                assist::Phase::Playing => "Assist · играйте свою партию",
+                assist::Phase::Paused => "Assist · пауза, партия сохранена",
+                assist::Phase::Cleaning => "Assist · освобождаем клавиши",
+                assist::Phase::Closed => "Assist · завершено",
+                assist::Phase::Preparing => "Assist · подготовка",
+            }
+        };
+        let chord = ChordHint::from_assist(
+            self.state.borrow().mapping,
+            controls.map_or(ControlPhase::Unavailable, |c| c.phase),
+            snapshot.cue,
+            snapshot.frame,
+        )?;
+        self.sync_surface(
+            snapshot.phase == assist::Phase::Closed,
+            controls,
+            stopping,
+            chord,
+            status,
+        )
     }
 
     pub(super) fn sync(&mut self, snapshot: &Snapshot) -> Result<(), &'static str> {
@@ -647,7 +702,12 @@ impl Strip {
                 let margin = 12;
                 // SAFETY: only the exact retained target's DPI is read.
                 let dpi = unsafe { GetDpiForWindow(state.target.window_id() as Handle) };
-                let g = Geometry::new(
+                let geometry = if matches!(state.handle, Some(TransportUi::Assist(_))) {
+                    Geometry::without_seeking
+                } else {
+                    Geometry::new
+                };
+                let g = geometry(
                     dpi,
                     [w - 2 * margin, h - 2 * margin],
                     controls.map_or(ControlPhase::Unavailable, |c| c.phase),

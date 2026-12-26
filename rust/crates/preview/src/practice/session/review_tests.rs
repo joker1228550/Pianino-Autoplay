@@ -207,6 +207,103 @@ fn t27_ties_omit_silent_and_perfect_bars_and_preserve_score_order() {
 }
 
 #[test]
+fn cooperative_top_three_matches_complete_window_ranking_and_event_order() {
+    let boundaries: Vec<_> = (0..=17).map(|i| i * 1000).collect();
+    let position = |event: &ReviewEvent| event.expected_frame.or(event.actual_frame).unwrap();
+    for speed in [50, 70, 85, 100] {
+        let mut events = Vec::new();
+        // Repeated ratios, imperfect-hit ties, a perfect-only window, an
+        // empty window and a release-tail extra all use the complete result.
+        for window in 0..16 {
+            for index in 0..12 {
+                let grade = if window == 15 {
+                    Grade::Perfect
+                } else {
+                    [
+                        Grade::Perfect,
+                        Grade::Great,
+                        Grade::Good,
+                        Grade::Miss,
+                        Grade::Wrong,
+                    ][(index + window % 3) % 5]
+                };
+                let at = scaled_frame(window as u64 * 1000 + (11 - index) as u64 * 50, speed);
+                let wrong = grade == Grade::Wrong;
+                let miss = grade == Grade::Miss;
+                let id = events.len() as u64 + 1;
+                events.push(ReviewEvent {
+                    id,
+                    attack_id: (!wrong).then_some(id),
+                    expected_frame: (!wrong).then_some(at),
+                    actual_frame: (!miss).then_some(at),
+                    expected_pitch: (!wrong).then_some(60),
+                    actual_pitch: (!miss).then_some(60),
+                    error_ms: (!wrong && !miss).then_some(0.),
+                    grade,
+                });
+            }
+        }
+        events.push(ReviewEvent {
+            id: events.len() as u64 + 1,
+            attack_id: None,
+            expected_frame: None,
+            actual_frame: Some(scaled_frame(18_000, speed)),
+            expected_pitch: None,
+            actual_pitch: Some(72),
+            error_ms: None,
+            grade: Grade::Wrong,
+        });
+        for metered in [false, true] {
+            let mut expected = Vec::new();
+            for (index, pair) in boundaries.windows(2).enumerate() {
+                let mut selected: Vec<_> = events
+                    .iter()
+                    .filter(|event| {
+                        let bucket = boundaries
+                            .windows(2)
+                            .position(|window| position(event) < scaled_frame(window[1], speed))
+                            .unwrap_or(boundaries.len() - 2);
+                        bucket == index
+                    })
+                    .copied()
+                    .collect();
+                let mut score = Score::default();
+                for event in &selected {
+                    score.apply(event.grade).unwrap();
+                }
+                let results = score.results;
+                if results.miss + results.wrong + results.great + results.good == 0 {
+                    continue;
+                }
+                selected.sort_unstable_by_key(|event| (position(event), event.id));
+                expected.push(Problem {
+                    bar: metered.then_some(index + 1),
+                    start: pair[0],
+                    end: pair[1],
+                    results,
+                    events: selected,
+                });
+            }
+            let errors = |r: Results| u128::from(r.miss) + u128::from(r.wrong);
+            let total = |r: Results| u128::from(r.expected()) + u128::from(r.wrong);
+            let timing = |r: Results| u64::from(r.great) + u64::from(r.good);
+            expected.sort_unstable_by(|a, b| {
+                (errors(b.results) * total(a.results))
+                    .cmp(&(errors(a.results) * total(b.results)))
+                    .then_with(|| timing(b.results).cmp(&timing(a.results)))
+                    .then_with(|| a.start.cmp(&b.start))
+            });
+            expected.truncate(3);
+            assert_eq!(
+                review::ranked_cancellable(&events, speed, &boundaries, metered, &|| false)
+                    .unwrap(),
+                expected,
+            );
+        }
+    }
+}
+
+#[test]
 fn t27_crossing_a_measure_line_and_unmetered_time_windows() {
     let mut s = four_bars();
     // Move the second measure's first attack exactly onto the bar line.

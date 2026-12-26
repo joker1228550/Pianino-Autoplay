@@ -203,16 +203,22 @@ impl Install {
             lib.apply_merge(merge)
         })();
         if let Err(e) = result {
-            let mut incomplete = false;
-            for (path, size, digest) in created {
-                if !installed_matches(&path, size, digest) || fs::remove_file(path).is_err() {
-                    incomplete = true;
-                }
-            }
-            if covers::require_dir(&dir).is_err() || fs::remove_dir(dir).is_err() {
-                incomplete = true;
-            }
-            return if incomplete {
+            let complete =
+                lib.rollback_unclaimed(created.iter().map(|(path, _, _)| path.as_path()), || {
+                    let mut complete = true;
+                    for (path, size, digest) in &created {
+                        if !installed_matches(path, *size, *digest)
+                            || fs::remove_file(path).is_err()
+                        {
+                            complete = false;
+                        }
+                    }
+                    if covers::require_dir(&dir).is_err() || fs::remove_dir(&dir).is_err() {
+                        complete = false;
+                    }
+                    complete
+                });
+            return if !complete {
                 Err(format!(
                     "{e} Часть подготовленных файлов сохранена для проверки; индекс не изменён."
                 ))

@@ -1,0 +1,9 @@
+Linux workspace/all-targets strict Clippy
+    Finished `dev` profile [unoptimized] target(s) in 10.65s
+
+Windows MSVC workspace/all-targets strict cross-Clippy
+    Finished `dev` profile [unoptimized] target(s) in 22.44s
+
+Python producer CLI --help: PASS
+Python producer syntax: PASS
+Actual Windows execution of compact-library-only: PENDING

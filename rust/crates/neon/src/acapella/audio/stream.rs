@@ -8,7 +8,8 @@ use super::{
     BLOCK, VocalRead,
     analysis::{Accumulator, Report, ScanObserver, ScanProgress},
 };
-use std::sync::atomic::{AtomicBool, Ordering};
+use pianino_output::OperationError;
+use std::sync::atomic::AtomicBool;
 
 #[path = "stream/history.rs"]
 mod history;
@@ -20,12 +21,28 @@ const CHANGED: &str = "Вокальная дорожка изменилась п
 pub trait Decoder {
     /// Read up to the provided buffer length; zero means end of stream.
     fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
+
+    fn read_frames_typed(
+        &mut self,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
+        self.read_frames(dst, stop).map_err(Into::into)
+    }
 }
 
 #[cfg(windows)]
 impl Decoder for super::MediaReader {
     fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         super::MediaReader::read_frames(self, dst, stop)
+    }
+
+    fn read_frames_typed(
+        &mut self,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
+        super::MediaReader::read_frames_typed(self, dst, stop)
     }
 }
 
@@ -36,21 +53,24 @@ pub struct Analysis {
     pub square_sum: u128,
 }
 
-fn check(stop: &AtomicBool) -> Result<(), String> {
-    if stop.load(Ordering::Acquire) {
-        Err(CANCELLED.into())
-    } else {
-        Ok(())
+fn legacy_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
     }
 }
 
-fn read<D: Decoder>(decoder: &mut D, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
-    check(stop)?;
-    let n = decoder.read_frames(dst, stop)?;
-    check(stop)?;
+fn read<D: Decoder>(
+    decoder: &mut D,
+    dst: &mut [i16],
+    stop: &AtomicBool,
+) -> Result<usize, OperationError> {
+    OperationError::check_stop(stop)?;
+    let n = decoder.read_frames_typed(dst, stop)?;
     if n > dst.len() {
         return Err("Декодер вернул неверный размер блока.".into());
     }
+    OperationError::check_stop(stop)?;
     Ok(n)
 }
 
@@ -60,6 +80,13 @@ pub fn analyze<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Analysi
 
 /// Collect duration, levels and a bounded waveform in one decoding pass.
 pub fn analyze_report<D: Decoder>(decoder: &mut D, stop: &AtomicBool) -> Result<Report, String> {
+    analyze_report_typed(decoder, stop).map_err(legacy_error)
+}
+
+pub fn analyze_report_typed<D: Decoder>(
+    decoder: &mut D,
+    stop: &AtomicBool,
+) -> Result<Report, OperationError> {
     analyze_report_tracked(decoder, stop, None, None)
 }
 
@@ -68,7 +95,7 @@ fn analyze_report_tracked<D: Decoder>(
     stop: &AtomicBool,
     total: Option<u64>,
     progress: Option<&ScanProgress>,
-) -> Result<Report, String> {
+) -> Result<Report, OperationError> {
     let mut scratch = [0; BLOCK];
     let mut accumulator = Accumulator::default();
     let mut frames = 0;
@@ -82,7 +109,7 @@ fn analyze_report_tracked<D: Decoder>(
         frames += n as u64;
         observer.accepted(frames);
     }
-    accumulator.finish()
+    Ok(accumulator.finish()?)
 }
 
 /// Each new decoder opens the same verified source. This owns no device
@@ -93,7 +120,7 @@ pub struct ExactStream<D, F> {
     open: F,
     report: Report,
     position: u64,
-    failed: bool,
+    failure: Option<OperationError>,
     history: Option<History>,
 }
 
@@ -103,29 +130,80 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
     }
 
     pub(super) fn prepare_tracked(
-        mut open: F,
+        open: F,
         stop: &AtomicBool,
         total: Option<u64>,
         progress: Option<&ScanProgress>,
     ) -> Result<Self, String> {
-        let report = analyze_report_tracked(&mut open(stop)?, stop, total, progress)?;
-        Self::from_verified_report(open, report, stop)
+        Self::prepare_core(open, stop, total, progress).map_err(legacy_error)
     }
 
     /// The caller must already have a fresh verified source lease and
     /// a matching native-codec report. This never accepts a disk cache.
+    #[cfg(test)]
     pub(super) fn from_verified_report(
         open: F,
         report: Report,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        check(stop)?;
+        Self::from_report_core(open, report, stop).map_err(legacy_error)
+    }
+}
+
+impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, OperationError>> ExactStream<D, F> {
+    pub fn prepare_typed(open: F, stop: &AtomicBool) -> Result<Self, OperationError> {
+        Self::prepare_tracked_typed(open, stop, None, None)
+    }
+
+    pub(super) fn prepare_tracked_typed(
+        open: F,
+        stop: &AtomicBool,
+        total: Option<u64>,
+        progress: Option<&ScanProgress>,
+    ) -> Result<Self, OperationError> {
+        Self::prepare_core(open, stop, total, progress)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(super) fn from_verified_report_typed(
+        open: F,
+        report: Report,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
+        Self::from_report_core(open, report, stop)
+    }
+}
+
+impl<D, F, E> ExactStream<D, F>
+where
+    D: Decoder,
+    F: FnMut(&AtomicBool) -> Result<D, E>,
+    E: Into<OperationError>,
+{
+    fn prepare_core(
+        mut open: F,
+        stop: &AtomicBool,
+        total: Option<u64>,
+        progress: Option<&ScanProgress>,
+    ) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
+        let report =
+            analyze_report_tracked(&mut open(stop).map_err(Into::into)?, stop, total, progress)?;
+        Self::from_report_core(open, report, stop)
+    }
+
+    fn from_report_core(
+        open: F,
+        report: Report,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
         Ok(Self {
             open,
             decoder: None,
             report,
             position: 0,
-            failed: false,
+            failure: None,
             history: None,
         })
     }
@@ -151,7 +229,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
         dst: &mut [i16],
         retain_from: u64,
         stop: &AtomicBool,
-    ) -> Result<(), String> {
+    ) -> Result<(), OperationError> {
         let decoder = self.decoder.as_mut().ok_or("Декодер ещё не открыт.")?;
         let mut written = 0;
         while written < dst.len() {
@@ -183,9 +261,10 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
         start: u64,
         dst: &mut [i16],
         stop: &AtomicBool,
-    ) -> Result<usize, String> {
-        check(stop)?;
-        if self.failed || start > self.report.analysis().frames || dst.len() > BLOCK {
+    ) -> Result<usize, OperationError> {
+        self.check_health_typed()?;
+        OperationError::check_stop(stop)?;
+        if start > self.report.analysis().frames || dst.len() > BLOCK {
             return Err("Недопустимый диапазон или остановленный декодер.".into());
         }
         let count = (self.report.analysis().frames - start).min(dst.len() as u64) as usize;
@@ -200,7 +279,7 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             .as_ref()
             .map_or(0, |history| history.copy(start, &mut dst[..count]));
         if cached == count {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             return Ok(count);
         }
         let next = start + cached as u64;
@@ -210,8 +289,8 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             if let Some(history) = &mut self.history {
                 history.clear();
             }
-            check(stop)?;
-            self.decoder = Some((self.open)(stop)?);
+            OperationError::check_stop(stop)?;
+            self.decoder = Some((self.open)(stop).map_err(Into::into)?);
             self.position = 0;
         }
         if self.position < next {
@@ -223,24 +302,43 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> ExactStream<D, F> {
             }
         }
         self.consume(&mut dst[cached..count], 0, stop)?;
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         Ok(count)
     }
 }
 
-impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for ExactStream<D, F> {
+impl<D, F, E> VocalRead for ExactStream<D, F>
+where
+    D: Decoder,
+    F: FnMut(&AtomicBool) -> Result<D, E>,
+    E: Into<OperationError>,
+{
     fn cancel_pending(&mut self) {
-        self.failed = true;
+        self.failure.get_or_insert(OperationError::Cancelled);
         self.decoder = None;
         self.history = None;
     }
 
     fn check_health(&self) -> Result<(), String> {
-        if self.failed {
-            Err("Вокальный декодер остановлен.".into())
-        } else {
-            Ok(())
+        self.check_health_typed().map_err(legacy_error)
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.failure.clone().map_or(Ok(()), Err)
+    }
+
+    fn begin_seek_typed(&mut self, start: u64, stop: &AtomicBool) -> Result<(), OperationError> {
+        self.check_health_typed()?;
+        if start > self.frames() {
+            return Err("Недопустимый диапазон вокальной дорожки.".into());
         }
+        OperationError::check_stop(stop)
+    }
+
+    fn seek_ready_typed(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
+        self.check_health_typed()?;
+        OperationError::check_stop(stop)?;
+        Ok(true)
     }
 
     fn frames(&self) -> u64 {
@@ -248,10 +346,19 @@ impl<D: Decoder, F: FnMut(&AtomicBool) -> Result<D, String>> VocalRead for Exact
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(legacy_error)
+    }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
         let result = self.read_range(start, dst, stop);
-        if result.is_err() {
-            self.failed = true;
+        if let Err(error) = &result {
+            self.failure.get_or_insert_with(|| error.clone());
             self.decoder = None;
             self.history = None;
             dst.fill(0);
@@ -284,14 +391,23 @@ pub(super) fn open_pinned_compressed_report(
     stop: &AtomicBool,
     progress: Option<&ScanProgress>,
 ) -> Result<(impl VocalRead + 'static, Report), String> {
+    open_pinned_compressed_report_typed(pin, stop, progress).map_err(legacy_error)
+}
+
+#[cfg(windows)]
+pub(super) fn open_pinned_compressed_report_typed(
+    pin: super::super::binding::PinnedSource,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<(impl VocalRead + 'static, Report), OperationError> {
     // The opener owns a read lease, including during later backward seeks.
     let pin = std::rc::Rc::new(pin);
     let captured = std::rc::Rc::clone(&pin);
-    let source = ExactStream::prepare_tracked(
+    let source = ExactStream::prepare_tracked_typed(
         move |cancel: &AtomicBool| {
-            captured.check_path(cancel)?;
-            let reader = super::MediaReader::open(captured.path(), cancel)?;
-            captured.check_path(cancel)?;
+            captured.check_path_typed(cancel)?;
+            let reader = super::MediaReader::open_typed(captured.path(), cancel)?;
+            captured.check_path_typed(cancel)?;
             Ok(reader)
         },
         stop,
@@ -299,7 +415,7 @@ pub(super) fn open_pinned_compressed_report(
         progress,
     )?
     .with_recent_seek_cache()?;
-    pin.check_path(stop)?;
+    pin.check_path_typed(stop)?;
     let report = source.report().clone();
     Ok((source, report))
 }
@@ -309,6 +425,7 @@ mod tests {
     use super::*;
     use crate::acapella::audio::{Timeline, render_vocal_at};
     use std::cell::Cell;
+    use std::sync::atomic::Ordering;
 
     struct Mock<'a> {
         samples: &'a [i16],

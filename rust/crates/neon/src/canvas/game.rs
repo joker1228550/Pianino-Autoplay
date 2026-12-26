@@ -86,6 +86,9 @@ impl Layout {
         self.studio_nav_button(4)
     }
     pub fn compose_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         app.practice.is_none() && self.compose_button(app).hit(x, y)
     }
@@ -94,6 +97,9 @@ impl Layout {
         self.accessible_rect(x, y, w, h)
     }
     pub(crate) fn performance_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         crate::win::game::entry_available(app) && self.studio_nav_button(0).hit(x, y)
     }
@@ -117,19 +123,10 @@ impl Layout {
     fn assist_button(&self, app: &App) -> Button {
         self.assist_button_rect(app.practice.is_some())
     }
-    pub(super) fn studio_note_button(&self, practice: bool) -> Button {
-        if practice {
-            let (x, width) = if self.r2 && self.w < 1050 {
-                (self.w - 507, 70)
-            } else {
-                (self.w - 547, 106)
-            };
-            Button(5, x, self.studio_top() + 9, width, 34)
-        } else {
-            self.studio_nav_button(5)
-        }
-    }
     pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         crate::win::game::assist_available(app) && self.assist_button(app).hit(x, y)
     }
@@ -259,9 +256,12 @@ impl Layout {
     }
 
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         app.practice.is_none()
             && self.game_entry(app).hit(
-                (x as f32 / self.scale) as i32,
+                (x as f32 / self.scale) as i32 - self.offset,
                 (y as f32 / self.scale) as i32,
             )
     }
@@ -269,11 +269,37 @@ impl Layout {
     // commands are disabled. Keep painting independent of hit-testing.
     fn game_cards(&self) -> [Button; 2] {
         let center = self.w / 2;
-        let height = self.h - 368;
+        let top = if self.workspace { 176 } else { 134 };
+        let height = self.h - top - 234;
         [
-            Button(0x41, 34, 134, center - 42, height),
-            Button(0x42, center + 8, 134, self.w - center - 42, height),
+            Button(0x41, 34, top, center - 42, height),
+            Button(0x42, center + 8, top, self.w - center - 42, height),
         ]
+    }
+    fn game_options_top(&self) -> i32 {
+        if self.workspace { 122 } else { 80 }
+    }
+    fn game_page_buttons(&self) -> [Button; 2] {
+        if self.workspace {
+            [
+                Button(p09::ENTRY, 34, 78, 184, 34),
+                Button(INSPECT, 230, 78, 168, 34),
+            ]
+        } else {
+            [
+                Button(p09::ENTRY, 298, 15, (self.w - 655).min(184), 34),
+                Button(INSPECT, self.w - 346, 15, 168, 34),
+            ]
+        }
+    }
+    // Reserve a positive roll even at 850×500 after moving the real page
+    // navigation below the common header. Footer/timing rows stay put.
+    fn game_card_rows(&self, Button(_, _, y, _, h): Button) -> (i32, i32, i32, i32) {
+        if self.workspace {
+            (y + 17, y + 35, h - 61, y + h - 13)
+        } else {
+            (y + 25, y + 49, h - 94, y + h - 23)
+        }
     }
     fn game_buttons(&self, app: &App) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
@@ -290,19 +316,20 @@ impl Layout {
         if p.active.is_some() {
             v.push(Button(0x52, 174, foot, 155, 42))
         }
-        v.push(Button(0x54, w - 300, 80, 266, 38));
-        v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
+        let options_top = self.game_options_top();
+        v.push(Button(0x54, w - 300, options_top, 266, 38));
+        v.push(Button(sc::POLICY, w - 508, options_top, 198, 38));
         if let Some(r) = &p.draft {
             let legacy_tails = r.report.acoustic.is_none() && r.report.clock != Clock::Beats;
             v.push(Button(
                 SUSTAIN,
                 w - 746,
-                80,
+                options_top,
                 if legacy_tails { 92 } else { 228 },
                 38,
             ));
             if legacy_tails {
-                v.push(Button(TAILS, w - 644, 80, 126, 38));
+                v.push(Button(TAILS, w - 644, options_top, 126, 38));
             }
             v.extend([
                 Button(0x25, 34, h - 224, 40, 32),
@@ -315,8 +342,7 @@ impl Layout {
             } else {
                 w - 575
             };
-            v.push(Button(p09::ENTRY, 298, 15, (w - 655).min(184), 34));
-            v.push(Button(INSPECT, w - 346, 15, 168, 34));
+            v.extend(self.game_page_buttons());
             v.push(Button(ENTRY, x, foot, w - 425 - x, 42));
             if r.report.playable() {
                 v.extend([
@@ -351,7 +377,7 @@ impl Layout {
             .chain(cards)
             .find(|b| {
                 b.hit(
-                    (x as f32 / self.scale) as i32,
+                    (x as f32 / self.scale) as i32 - self.offset,
                     (y as f32 / self.scale) as i32,
                 )
             })
@@ -426,6 +452,7 @@ impl Canvas<'_> {
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;
+        let (heading, roll_top, roll_height, footer) = self.layout.game_card_rows(b);
         let second = key == 0x42;
         let p = &app.game;
         let r = p.draft.as_ref().unwrap();
@@ -438,14 +465,14 @@ impl Canvas<'_> {
         }
         self.round(
             x + 16,
-            y + 12,
+            heading - 13,
             30,
             27,
             8,
             if active { c } else { mix(SURFACE, c, 1, 6) },
         );
         self.label(
-            (x + 16, y + 25, 30),
+            (x + 16, heading, 30),
             if second { "B" } else { "A" },
             15,
             700,
@@ -453,7 +480,7 @@ impl Canvas<'_> {
             1,
         );
         self.label(
-            (x + 58, y + 25, w - 170),
+            (x + 58, heading, w - 170),
             if second {
                 "Для Majestic"
             } else {
@@ -465,7 +492,7 @@ impl Canvas<'_> {
             0,
         );
         self.label(
-            (x + w - 103, y + 25, 85),
+            (x + w - 103, heading, 85),
             &format!("{}%", if second { r.report.speed } else { 100 }),
             18,
             700,
@@ -473,9 +500,9 @@ impl Canvas<'_> {
             2,
         );
         let x0 = x + 19;
-        let y0 = y + 49;
+        let y0 = roll_top;
         let width = w - 38;
-        let height = h - 94;
+        let height = roll_height;
         let first = p.anchor;
         let end = app
             .book
@@ -545,7 +572,7 @@ impl Canvas<'_> {
             );
         }
         self.label(
-            (x + 18, y + h - 23, w / 2),
+            (x + 18, footer, w / 2),
             &format!(
                 "{} нот   /   {}",
                 song.notes.len(),
@@ -563,7 +590,7 @@ impl Canvas<'_> {
                 r.report.before.worst_us()
             };
             self.label(
-                (x + w / 2 - 20, y + h - 23, w / 2 + 2),
+                (x + w / 2 - 20, footer, w / 2 + 2),
                 &format!("Опоздание {:.1} мс", late as f64 / 1e3),
                 14,
                 700,
@@ -577,8 +604,8 @@ impl Canvas<'_> {
             (true, _) => "Звучит",
             _ => "Слушать",
         };
-        self.triangle(x + w - 118, y + h - 23, c);
-        self.label((x + w - 101, y + h - 23, 83), name, 14, 700, c, 1);
+        self.triangle(x + w - 118, footer, c);
+        self.label((x + w - 101, footer, 83), name, 14, 700, c, 1);
     }
     pub(super) fn game(&mut self, app: &App) {
         let (w, h) = (self.layout.w, self.layout.h);
@@ -618,13 +645,22 @@ impl Canvas<'_> {
             None => title.to_owned(),
         };
         let tails = p.confirm == 0 && p.draft.is_some();
-        let title = if tails && w < 1130 {
+        let title = if !self.layout.workspace && tails && w < 1130 {
             "Ноты"
         } else {
             &title
         };
+        let title_pos = if self.layout.workspace {
+            if tails && !p.loading() {
+                (414, 95, w - 448)
+            } else {
+                (36, 95, w - 72)
+            }
+        } else {
+            (36, 99, if tails { w - 790 } else { w - 552 })
+        };
         self.label(
-            (36, 99, if tails { w - 790 } else { w - 552 }),
+            title_pos,
             title,
             if w < 1000 { 17 } else { 22 },
             700,
@@ -945,6 +981,45 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod studio_workflow_tests {
     use super::*;
+
+    #[test]
+    fn r2_review_navigation_and_music_clear_the_common_header_at_every_scale() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1280, 720),
+            (1584, 821),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let mut l = Layout::new(width, height, dpi);
+                l.workspace = true;
+                l.offset = if l.w < 1160 || l.h < 680 { 0 } else { 184 };
+                l.w -= l.offset;
+                let nav = l.game_page_buttons();
+                assert_eq!(nav[0].0, p09::ENTRY);
+                assert_eq!(nav[1].0, INSPECT);
+                for b in nav {
+                    assert!(b.2 >= 64 && b.2 + b.4 + 6 <= l.game_options_top());
+                    assert!(b.1 >= 34 && b.1 + b.3 <= 398);
+                    assert!(b.hit(b.1, b.2));
+                    assert!(b.hit(b.1 + b.3 - 1, b.2 + b.4 - 1));
+                    assert!(!b.hit(b.1 + b.3, b.2));
+                }
+                assert!(nav[0].1 + nav[0].3 + 8 <= nav[1].1);
+                for b in l.game_cards() {
+                    let (heading, top, height, footer) = l.game_card_rows(b);
+                    assert!(l.game_options_top() + 38 + 8 <= b.2);
+                    assert!(b.2 + b.4 + 8 <= l.h - 224);
+                    assert!(heading - 13 >= b.2 && heading + 14 < top);
+                    // A unison is drawn as a 14px stripe and clamps to this roll.
+                    assert!(height >= 14 && top + height + 8 <= footer);
+                    assert!(footer + 9 <= b.2 + b.4);
+                }
+            }
+        }
+    }
+
     #[test]
     fn primary_workflow_buttons_fit_and_do_not_overlap_at_every_scale() {
         for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {

@@ -4,6 +4,7 @@ on:
   push:
     branches-ignore:
       - 'implementation/autonomous-cycle-20261226-c5'
+      - 'implementation/autonomous-cycle-20261226-c9'
       - 'verification/clean-build-*'
       - 'verification/update-channel-*'
     paths:

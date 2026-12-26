@@ -3,6 +3,8 @@ use super::*;
 use crate::win::music::quick::{self, Command, EditAction, EditKind};
 use reflow::Rect;
 
+const ROW: i32 = 26;
+
 struct Quick {
     panel: Rect,
     actions: [(Command, Rect); 4],
@@ -11,23 +13,20 @@ struct Quick {
     rows_left: i32,
     rows_width: i32,
     row_count: usize,
-    row_height: i32,
 }
 impl Quick {
     fn new(l: &Layout) -> Self {
         let width = if l.w < 1050 { 210 } else { 242 };
         let x = l.w - 32 - width;
-        let y = if l.r2 {
-            l.studio_top() + 50
+        let y = if l.offset != 0 {
+            l.workspace_mode_y()
         } else if l.h < 680 {
             199
         } else {
             220
         };
         let bottom = l.h - 164;
-        let compact = l.r2 && l.h < 600;
-        let rows_at = y + if compact { 54 } else { 60 };
-        let row_height = if compact { 22 } else { 26 };
+        let rows_at = y + 60;
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
             panel: Rect::new(x, y, width, bottom - y),
@@ -47,9 +46,7 @@ impl Quick {
             rows_at,
             rows_left: x + 9,
             rows_width: width - 21,
-            row_count: ((bottom - rows_at - if compact { 12 } else { 20 }).max(0) / row_height)
-                as usize,
-            row_height,
+            row_count: ((bottom - rows_at - 20).max(0) / ROW) as usize,
         }
     }
     fn editor(&self) -> [(EditAction, Rect); 3] {
@@ -71,15 +68,15 @@ impl Quick {
     fn row(&self, index: usize) -> Rect {
         Rect::new(
             self.rows_left,
-            self.rows_at + index as i32 * self.row_height,
+            self.rows_at + index as i32 * ROW,
             self.rows_width,
-            self.row_height - 2,
+            ROW - 2,
         )
     }
 }
 impl Layout {
     pub(super) fn quick_score_right(&self, app: &App) -> i32 {
-        if quick::visible(app) {
+        if quick::visible(app) && !self.compact_workspace() {
             Quick::new(self).panel.x + 43
         } else {
             self.w
@@ -87,7 +84,7 @@ impl Layout {
     }
 
     pub(crate) fn quick_count(&self, app: &App) -> usize {
-        if quick::visible(app) {
+        if quick::visible(app) && !self.compact_workspace() {
             Quick::new(self).row_count
         } else {
             0
@@ -95,8 +92,7 @@ impl Layout {
     }
 
     pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
-        let offset = self.studio_offset();
-        self.accessible_rect(92 + offset, self.h - 131, self.w - 184 - offset, 29)
+        self.accessible_rect(92, self.workspace_timeline_y() - 14, self.w - 184, 29)
     }
 
     pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {
@@ -160,7 +156,7 @@ impl Layout {
     }
 
     pub(crate) fn compact_music_hit(&self, app: &App, x: i32, y: i32) -> Option<Command> {
-        if !quick::visible(app) {
+        if !quick::visible(app) || self.compact_workspace() {
             return None;
         }
         let l = Quick::new(self);
@@ -192,7 +188,7 @@ impl Layout {
 
 impl Canvas<'_> {
     pub(super) fn quick_music(&mut self, app: &App) {
-        if !quick::visible(app) {
+        if !quick::visible(app) || self.layout.compact_workspace() {
             return;
         }
         let l = Quick::new(self.layout);
@@ -300,7 +296,7 @@ impl Canvas<'_> {
                 0x222942,
             );
             for (index, (cmd, r)) in l.more.into_iter().enumerate() {
-                let enabled = quick::enabled(app, cmd);
+                let enabled = crate::win::music::quick::enabled(app, cmd);
                 if p.menu_cursor == index {
                     self.round_as(Role::Selection, (r.x, r.y, r.width, r.height), 4, 0x31445e);
                 }
@@ -329,7 +325,7 @@ impl Canvas<'_> {
             return;
         }
         for (cmd, r) in l.actions {
-            let enabled = quick::enabled(app, cmd);
+            let enabled = crate::win::music::quick::enabled(app, cmd);
             let main = cmd == Command::Open;
             let label = p.painted_label(cmd);
             self.round_as(
@@ -388,11 +384,7 @@ impl Canvas<'_> {
                 &song.title,
                 13,
                 if playing { 700 } else { 600 },
-                if quick::enabled(app, Command::Row(first + i)) {
-                    WHITE
-                } else {
-                    MUTED
-                },
+                WHITE,
                 0,
             );
             if song.favorite {
@@ -427,7 +419,7 @@ impl Canvas<'_> {
             );
         }
         if p.len() > l.row_count && l.row_count > 0 {
-            let span = l.row_count as i32 * l.row_height - 2;
+            let span = l.row_count as i32 * ROW - 2;
             let track = (span * l.row_count as i32 / p.len() as i32).max(8);
             let offset =
                 (span - track) * first as i32 / p.len().saturating_sub(l.row_count).max(1) as i32;
@@ -445,11 +437,7 @@ impl Canvas<'_> {
             &p.message
         };
         self.label(
-            (
-                x + 9,
-                y + height - if l.row_height < 26 { 6 } else { 10 },
-                width - 18,
-            ),
+            (x + 9, y + height - 10, width - 18),
             text,
             11,
             600,

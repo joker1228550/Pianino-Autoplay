@@ -29,12 +29,18 @@ impl Layout {
         (x, y)
     }
     pub fn music_entry_hit(&self, x: i32, y: i32) -> bool {
+        if self.workspace {
+            return false;
+        }
         let (x, y) = self.logical_point(x, y);
         let super::game::Button(_, l, t, w, h) = self.studio_nav_button(3);
         (l..l + w).contains(&x) && (t..t + h).contains(&y)
     }
     pub fn music_count(&self) -> usize {
-        ((self.h - TOP - 118) / HEIGHT).max(1) as usize
+        ((self.h - self.music_top() - 118) / HEIGHT).max(1) as usize
+    }
+    pub(super) fn music_top(&self) -> i32 {
+        TOP + if self.workspace { 48 } else { 0 }
     }
     fn music_header_buttons(&self, arranging: bool, saving: bool) -> Vec<Button> {
         // Keep every header action beyond the shared brand/bell/divider.
@@ -63,6 +69,17 @@ impl Layout {
                 (Archive, 589, 32, 65, "ZIP…"),
                 (Queue, self.w - 186, 32, 150, "Очередь"),
             ]);
+        }
+        if self.workspace {
+            for (action, x, y, width, _) in &mut buttons {
+                *y = 94;
+                if *action != Queue {
+                    *x -= 248;
+                }
+                if *action == SaveStudio {
+                    *width = self.w - 36 - *x;
+                }
+            }
         }
         buttons
     }
@@ -168,6 +185,13 @@ impl Layout {
                 (Restore, 635, b, w - 671, "Вернуть"),
             ]);
         }
+        if self.workspace {
+            for (_, _, y, _, _) in buttons.iter_mut().skip(if arranging { 4 } else { 5 }) {
+                if matches!(*y, 94 | 130) {
+                    *y += 48;
+                }
+            }
+        }
         buttons
     }
     pub fn music_hit(&self, p: &Panel, x: i32, y: i32) -> Option<Action> {
@@ -175,11 +199,11 @@ impl Layout {
         if let Some(action) = button_at(&self.music_buttons(p), x, y) {
             return Some(action);
         }
-        if p.name.is_some() || y < TOP || !(36..self.w - 36).contains(&x) {
+        if p.name.is_some() || y < self.music_top() || !(36..self.w - 36).contains(&x) {
             return None;
         }
         let n = self.music_count();
-        let row = ((y - TOP) / HEIGHT) as usize;
+        let row = ((y - self.music_top()) / HEIGHT) as usize;
         let i = p.view.first_row(n) + row;
         (row < n && i < p.view.rows().len()).then_some(if x < 80 {
             Mark(i)
@@ -242,12 +266,13 @@ impl Canvas<'_> {
     }
     fn music_rows(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
+        let top = self.layout.music_top();
         let n = self.layout.music_count();
         let view = &p.view;
         let first = view.first_row(n);
         let total = view.rows().len();
         if total == 0 {
-            self.panel(36, 150, w - 72, 177, PURPLE);
+            self.panel(36, top, w - 72, 177, PURPLE);
             let (a, b) = if p.lib.songs().is_empty() {
                 (
                     "Добавьте первую композицию",
@@ -259,13 +284,13 @@ impl Canvas<'_> {
                     "Измените запрос или нажмите «Сбросить фильтры».",
                 )
             };
-            self.label((60, 197, w - 120), a, 21, 700, WHITE, 1);
-            self.label((60, 242, w - 120), b, 14, 600, MUTED, 1);
+            self.label((60, top + 47, w - 120), a, 21, 700, WHITE, 1);
+            self.label((60, top + 92, w - 120), b, 14, 600, MUTED, 1);
             return;
         }
         for i in first..(first + n).min(total) {
             let s = view.song(&p.lib, i).unwrap();
-            let y = TOP + (i - first) as i32 * HEIGHT;
+            let y = top + (i - first) as i32 * HEIGHT;
             let selected = view.marked().contains(&s.id);
             if p.focus == Row(i) {
                 self.round(35, y - 1, w - 70, 39, 11, PURPLE);
@@ -586,7 +611,12 @@ impl Canvas<'_> {
             2,
         );
         self.panel(36, 84, w - 72, 121, PURPLE);
-        self.label((58, 111, w - 312), &first.title, 19, 700, WHITE, 0);
+        let title = if self.layout.workspace {
+            format!("Сведения · {}", first.title)
+        } else {
+            first.title.clone()
+        };
+        self.label((58, 111, w - 312), &title, 19, 700, WHITE, 0);
         let status = if single {
             if c.all_checked {
                 "Проверено"
@@ -794,6 +824,29 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn r2_library_actions_and_partial_cover_paint_share_the_content_rows() {
+        for (w, h) in [(880, 520), (1096, 720), (1400, 821)] {
+            let mut l = Layout::new(w, h, 96);
+            l.workspace = true;
+            for arranging in [false, true] {
+                let buttons = l.music_header_buttons(arranging, false);
+                for (i, &(action, x, y, width, _)) in buttons.iter().enumerate() {
+                    assert!(y - 20 > 64 && y + 20 < 142 - 18);
+                    assert!(x >= 36 && x + width <= l.w - 36 && width >= 65);
+                    assert_eq!(button_at(&buttons, x + width / 2, y), Some(action));
+                    assert!(!l.notification_bell_hit(l.xpx(x + width / 2), l.px(y), false));
+                    for &(_, next, _, span, _) in buttons.iter().skip(i + 1) {
+                        assert!(x + width + 4 <= next || next + span + 4 <= x);
+                    }
+                }
+            }
+            assert_eq!(l.music_top(), 198);
+            assert_eq!(l.accessible_music_list().y, f64::from(l.px(l.music_top())));
+            assert!(l.cover_region(0).t >= l.px(l.music_top()));
+            assert!(l.music_top() + l.music_count() as i32 * HEIGHT <= l.h - 118);
+        }
+    }
 
     #[test]
     fn library_header_actions_and_notifications_remain_separate_at_each_scale() {

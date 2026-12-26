@@ -1,0 +1,34 @@
+{
+  "schema": "pianino.autonomous.local-checkpoint.v1",
+  "code_equivalent_commit": "0f293cc24ab1a3d51cf376de75ec97e1015d5507",
+  "tested_rust_tree": "08c41b06d75b46fc6841fe481c189138b6c9c59e",
+  "linux": {
+    "passed": 3125,
+    "failed": 0,
+    "ignored": 86,
+    "suites": 52
+  },
+  "windows_msvc": {
+    "clippy": "passed all targets -D warnings",
+    "executed": false
+  },
+  "lifecycle_reader_controls_passed": 5,
+  "source_sha256": {
+    "rust/crates/neon/src/win.rs": "6411f3acb09323c370294ee30220449ba016e002e7381dc8a53a2410abe10cca",
+    "rust/crates/neon/src/win/recognition.rs": "6e82565c9a20891886819bbfaef7a21eb58f86fe63169f9280a7501907c35403",
+    "rust/crates/neon/src/win/recognition/lifetime_tests.rs": "f5e9ca7f50b3cce4e05664dd68fc2aff48277dabcd06e46de08dad424565c199",
+    "rust/crates/neon/src/win/recognition/reentrant_tests.rs": "270eb7bd887f5a97d0c479a06a60b4cc7f69074c31a6b26d1a844c90366e8d4d",
+    "rust/crates/neon/src/win/recognition/worker_tests.rs": "344964534e742ed4708ceca311afcaf087a89661357ae2942b288f5469ac5949",
+    "rust/crates/neon/src/win/midi_import_settings.rs": "3e8a42abe93b9f33b08f9e200d672cbc5f69b566bef636fb5e5053df2fe2ac54",
+    "rust/crates/neon/src/win/midi_import_settings/lifetime_tests.rs": "8b7988b17300a63322125cad2463e3054da7c66b823d3ffb72b825065b2ca572",
+    ".github/scripts/recognition_lifecycle.py": "05640602f4d1b90548d3b45c671a90d3fbb0bd14fec79cff01f83a7926f3674f",
+    ".github/scripts/test_recognition_lifecycle.py": "f8e2a736e7094d5723f9fcd23b74ae04a03999317c933a0eb73414ca1fab1dc9",
+    ".github/workflows/pianino-recognition-lifecycle.yml": "3acf095f07f783cd36c1a8a76f387ecad4c06ecc212e68b130bf8d770defb939"
+  },
+  "full_tz_accepted": false,
+  "publication": {
+    "authorized_in_current_chat": true,
+    "branch": "implementation/unified-r2-20261226",
+    "new_actions_started": false
+  }
+}

@@ -78,6 +78,60 @@ fn tap(session: &mut Session, keyboard: &Keyboard, pitch: u8) {
 }
 
 #[test]
+fn one_keyboard_sample_cannot_complete_future_chords() {
+    let project = Project::open(include_bytes!("../../../../../fixtures/t10-chords.mid")).unwrap();
+    let mut song = project.song().clone();
+    let mut positions: Vec<_> = Mapping::Virtual
+        .preparation()
+        .into_iter()
+        .enumerate()
+        .filter_map(|(pitch, key)| {
+            key.filter(|key| !key.shift)
+                .map(|key| (key.code, pitch as u8))
+        })
+        .collect();
+    positions.sort_unstable();
+    let pitches: Vec<_> = positions.iter().take(3).map(|(_, pitch)| *pitch).collect();
+    let template = song.notes[0].clone();
+    song.notes = pitches
+        .iter()
+        .enumerate()
+        .map(|(index, &pitch)| {
+            let mut note = template.clone();
+            note.pitch = pitch;
+            note.start_tick = index as u64 * 480;
+            note.end_tick = note.start_tick + 240;
+            note.start_us = song.tempo_map.tick_to_us(note.start_tick).unwrap();
+            note.end_us = song.tempo_map.tick_to_us(note.end_tick).unwrap();
+            note
+        })
+        .collect();
+    song.duration_ticks = 1440;
+    song.duration_us = song.tempo_map.tick_to_us(song.duration_ticks).unwrap();
+    let mut session = Session::prepare(&song, Mapping::Virtual, &AtomicBool::new(false)).unwrap();
+    let keyboard = Keyboard::default();
+    session.start(&keyboard).unwrap();
+    for &pitch in &pitches {
+        keyboard.pitch(pitch, true);
+    }
+    session.tick(&keyboard).unwrap();
+    assert_eq!(session.progress().chord, (1, 3));
+    assert_eq!(session.progress().hits, 1);
+    assert_eq!(session.progress().extras, 2);
+    for _ in 0..3 {
+        session.tick(&keyboard).unwrap();
+        assert_eq!(session.progress().chord, (1, 3));
+    }
+    for &pitch in &pitches[1..] {
+        keyboard.pitch(pitch, false);
+        session.tick(&keyboard).unwrap();
+        tap(&mut session, &keyboard, pitch);
+    }
+    assert_eq!(session.progress().state, State::Completed);
+    assert_eq!(session.progress().hits, 3);
+}
+
+#[test]
 fn explicit_start_seeds_held_keys_and_repeated_start_never_restarts_the_guide() {
     let mut session = session();
     let keyboard = Keyboard::default();

@@ -1,0 +1,20 @@
+{
+  "Schema": 1,
+  "Layout": "piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+  "TestedUtc": "2026-12-16T01:02:03.0000000Z",
+  "NotesPerSecond": 1,
+  "RepeatGapMs": 1000,
+  "MaxTravel": 8,
+  "ChordKeys": 3,
+  "TimingOffsetMs": 20.125,
+  "TimingSpreadMs": 0,
+  "Correct": 72,
+  "Total": 72,
+  "Wrong": 0,
+  "VerifiedChords": [
+    "0:69,84",
+    "0:69,84,85",
+    "0:73,80,89",
+    "0:82,85"
+  ]
+}

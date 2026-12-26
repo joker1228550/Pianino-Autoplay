@@ -43,6 +43,7 @@ pub struct Geometry {
     logical_height: i32,
     key_count: Option<usize>,
     seek_row: bool,
+    allow_seek: bool,
     scale: f32,
 }
 
@@ -53,8 +54,29 @@ impl Geometry {
         phase: ControlPhase,
         chord: Option<&ChordHint>,
     ) -> Option<Self> {
+        Self::with_seek(dpi, available, phase, chord, true)
+    }
+
+    /// Scored game attempts retain one immutable clock and cannot seek.
+    /// Keep the paused Resume/Stop controls without invisible seek targets.
+    pub fn without_seeking(
+        dpi: u32,
+        available: [i32; 2],
+        phase: ControlPhase,
+        chord: Option<&ChordHint>,
+    ) -> Option<Self> {
+        Self::with_seek(dpi, available, phase, chord, false)
+    }
+
+    fn with_seek(
+        dpi: u32,
+        available: [i32; 2],
+        phase: ControlPhase,
+        chord: Option<&ChordHint>,
+        allow_seek: bool,
+    ) -> Option<Self> {
         let key_count = chord.map(|hint| hint.keys().len());
-        let seek_row = matches!(phase, ControlPhase::Paused | ControlPhase::Seeking);
+        let seek_row = allow_seek && matches!(phase, ControlPhase::Paused | ControlPhase::Seeking);
         let logical_height = match key_count {
             None => HEIGHT,
             Some(0) => 116,
@@ -75,6 +97,7 @@ impl Geometry {
             logical_height,
             key_count,
             seek_row,
+            allow_seek,
             scale,
         })
     }
@@ -154,7 +177,9 @@ impl Painter {
         if geometry.key_count != chord.map(|hint| hint.keys().len()) {
             return false;
         }
-        if geometry.seek_row != matches!(state.phase, ControlPhase::Paused | ControlPhase::Seeking)
+        if geometry.seek_row
+            != (geometry.allow_seek
+                && matches!(state.phase, ControlPhase::Paused | ControlPhase::Seeking))
         {
             return false;
         }
@@ -306,6 +331,30 @@ impl Painter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scored_assist_pause_keeps_resume_and_stop_without_seek_pixels_or_hits() {
+        for dpi in [96, 144, 192, 288] {
+            let regular = Geometry::new(dpi, [1400, 600], ControlPhase::Paused, None).unwrap();
+            let assist =
+                Geometry::without_seeking(dpi, [1400, 600], ControlPhase::Paused, None).unwrap();
+            assert!(assist.height < regular.height);
+            assert!(!assist.seek_row);
+            assert_eq!(
+                primary(ControlPhase::Paused),
+                Some((UiCommand::Resume, "Продолжить"))
+            );
+            for (rect, hit) in [(PRIMARY, Hit::Primary), (STOP, Hit::Stop)] {
+                let [l, t, r, b] = assist.pixels(rect);
+                assert_eq!(assist.hit((l + r) / 2, (t + b) / 2), Some(hit));
+            }
+            for rect in [SEEK_BACKWARD, SEEK_FORWARD] {
+                let [l, t, r, b] = assist.pixels(rect);
+                assert_eq!(assist.hit((l + r) / 2, (t + b) / 2), None);
+            }
+            assert!(regular.seek_row);
+        }
+    }
 
     #[test]
     fn live_buttons_keep_disjoint_painted_hit_regions_at_supported_dpi() {

@@ -525,7 +525,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         p.notice(notice, false);
     }
     app.music = Some(p);
-    covers::sync(hwnd, app, &client_layout(hwnd));
+    covers::sync(hwnd, app, &app_layout(hwnd, app));
     app.hover = None;
     app.shifts = 0;
     sync_layer(hwnd, app);
@@ -556,10 +556,6 @@ pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), St
 
 fn supported_file(path: &Path) -> bool {
     crate::notes::loading::supported(path)
-}
-pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
-    let loaded = crate::notes::loading::read(path, true, &AtomicBool::new(false))?;
-    Ok((loaded.input, loaded.digest))
 }
 fn prepare(
     paths: Vec<PathBuf>,

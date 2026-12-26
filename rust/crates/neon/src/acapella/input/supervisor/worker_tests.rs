@@ -2,7 +2,7 @@
 //! -> independent owner. There is no production probe mode,
 //! target window, SendInput call or audio endpoint is enabled.
 use super::super::progress::{PULSE_INTERVAL, PulseBudget, STALL_TIMEOUT};
-use super::super::protocol::UP;
+use super::super::protocol::{ACK_CANCELLED, UP};
 use super::*;
 use crate::acapella::{
     recovery::{self, RecoveryState},
@@ -281,7 +281,17 @@ fn launch_owner(root: &Path, case: &str) {
     }
     assert!(pulse_budget.claim(Instant::now()));
     assert!(progress.signal());
-    if case.starts_with("midi-") {
+    if case == "midi-cancel-before-down" {
+        assert!(cancel.signal());
+        send_frame(&mut input, 1, DOWN, 0x1e, 0);
+        let refused = reply(&mut output, ACK, 1, ACK_CANCELLED);
+        assert_eq!(refused.key, 0x1e);
+        assert_eq!(refused.value, 0);
+        assert_eq!(refused.qpc, 0);
+        assert_lease_held(root); // refusing Down is not a final cleanup receipt
+        send_frame(&mut input, 2, FINISH, 0, 1);
+        reply(&mut output, FINAL, 2, 0);
+    } else if case.starts_with("midi-") {
         // Actual independent owner loop, but only the fake note backend.
         // A is the sole mapped note; PTT and E seating have no authority.
         send_frame(&mut input, 1, DOWN, 0x1e, 0);
@@ -340,16 +350,27 @@ fn launch_owner(root: &Path, case: &str) {
             std::process::exit(0);
         }
         reply(&mut output, ACK, 1, 0);
-        if case == "cancel" {
+        if matches!(case, "cancel" | "cancel-clean") {
             assert!(cancel.signal());
-            await_file(&root.join("release-blocked"));
-            assert_lease_held(root);
+            if case == "cancel" {
+                await_file(&root.join("release-blocked"));
+                assert_lease_held(root);
+            }
             send_frame(&mut input, 2, DOWN, 0x1e, 0);
-            fs::write(root.join("allow-up"), b"1").unwrap();
-            reply(&mut output, ACK, 2, 1);
+            let expected = if case == "cancel" {
+                fs::write(root.join("allow-up"), b"1").unwrap();
+                1 // the release failure remains a real fault after retry
+            } else {
+                ACK_CANCELLED
+            };
+            let refused = reply(&mut output, ACK, 2, expected);
+            assert_eq!(refused.key, 0x1e);
+            assert_eq!(refused.value, 0);
+            assert_eq!(refused.qpc, 0);
+            assert_lease_held(root);
             send_frame(&mut input, 3, FINISH, 0, 1);
             reply(&mut output, FINAL, 3, 0);
-        } else if matches!(case, "stalled" | "stalled-up") {
+        } else if matches!(case, "stalled" | "stalled-up" | "stalled-cancel") {
             // The parent remains alive, and its input/output pipes remain
             // open. Only absence of real control-loop progress can stop it.
             assert_eq!(
@@ -366,6 +387,9 @@ fn launch_owner(root: &Path, case: &str) {
                 );
             }
             assert_lease_held(root);
+            if case == "stalled-cancel" {
+                assert!(cancel.signal()); // must not relabel the prior STALLED
+            }
             // Even a resumed producer and fresh input cannot revive this
             // owner's expired session. Failed Up still retains its ledger.
             assert!(progress.signal());
@@ -509,6 +533,9 @@ fn run_owner(root: &Path, case: &str) -> i32 {
         written,
     };
     let notes = Rc::new(RefCell::new(NoteCounts::default()));
+    if case == "midi-cancel-before-down" {
+        fs::write(root.join("edges"), b"").unwrap();
+    }
     let fake = Fake {
         root: root.to_path_buf(),
         block_release: matches!(case, "cancel" | "stalled-up" | "midi-cancel"),
@@ -609,14 +636,15 @@ fn process_case(case: &str) {
     );
     let trace = fs::read_to_string(root.0.join("edges")).unwrap();
     if case.starts_with("midi-") {
+        let expected_edges = usize::from(case != "midi-cancel-before-down");
         assert_eq!(
             trace.lines().filter(|line| *line == "down:1e").count(),
-            1,
+            expected_edges,
             "{case}"
         );
         assert_eq!(
             trace.lines().filter(|line| *line == "up:1e").count(),
-            1,
+            expected_edges,
             "{case}"
         );
         assert!(
@@ -664,7 +692,7 @@ fn process_case(case: &str) {
     if case == "lost-ack" {
         assert!(root.0.join("launcher-alive-after-cleanup").exists());
     }
-    if matches!(case, "stalled" | "stalled-up") {
+    if matches!(case, "stalled" | "stalled-up" | "stalled-cancel") {
         assert!(root.0.join("stalled-observed").exists());
     }
     if case == "steady-progress" {
@@ -695,7 +723,14 @@ fn independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss
 
 #[test]
 fn alive_parent_requires_real_progress_and_late_pulses_never_restart_owner() {
-    for case in ["stalled", "stalled-up", "steady-progress"] {
+    for case in ["stalled", "stalled-up", "stalled-cancel", "steady-progress"] {
+        process_case(case);
+    }
+}
+
+#[test]
+fn cancellation_of_queued_down_is_explicit_and_still_requires_final() {
+    for case in ["midi-cancel-before-down", "cancel-clean"] {
         process_case(case);
     }
 }

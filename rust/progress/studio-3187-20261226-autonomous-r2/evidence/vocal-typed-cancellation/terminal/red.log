@@ -1,0 +1,30 @@
+
+running 4 tests
+SCENARIO CancelAfterCleanup: result=Ok(()); reason=Cancelled; cleanup=true; error=None; audio_faults=Faults(0); events=["42:Down", "12:Down", "12:Up", "audio:start", "read:entered", "owner:Stop", "audio:reset", "42:Up", "read:Cancelled", "reader:drop", "owner:returned"]
+SCENARIO FaultAfterCleanup: result=Ok(()); reason=Cancelled; cleanup=true; error=None; audio_faults=Faults(1); events=["42:Down", "12:Down", "12:Up", "audio:start", "read:entered", "owner:Stop", "audio:reset", "42:Up", "read:Fault", "reader:drop", "owner:returned"]
+SCENARIO FaultBeforeStop: result=Ok(()); reason=Cancelled; cleanup=true; error=None; audio_faults=Faults(1); events=["42:Down", "12:Down", "12:Up", "audio:start", "read:entered", "read:Fault", "reader:drop", "owner:Stop", "audio:reset", "42:Up", "owner:returned"]
+
+thread 'inflight_decoder_fault_joined_after_cleanup_must_reach_final_owner_outcome' panicked at /workspace/scratch/01742ca393fd/p09-producer-terminal-review/harness.rs:161:113:
+assertion `left == right` failed
+  left: Ok(())
+ right: Err("actual decoder read fault before finalization")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'returned_decoder_fault_before_stop_must_reach_final_owner_outcome' panicked at /workspace/scratch/01742ca393fd/p09-producer-terminal-review/harness.rs:156:107:
+assertion `left == right` failed
+  left: Ok(())
+ right: Err("actual decoder read fault before finalization")
+test actual_cancelled_read_remains_normal_with_acknowledged_cleanup ... ok
+SCENARIO PriorOwnerFault: result=Err("first returned owner fault"); reason=TransportFailure; cleanup=true; error=Some("first returned owner fault"); audio_faults=Faults(1); events=["42:Down", "12:Down", "12:Up", "audio:start", "read:entered", "owner:Stop", "audio:reset", "42:Up", "read:Fault", "reader:drop", "owner:returned"]
+test inflight_decoder_fault_joined_after_cleanup_must_reach_final_owner_outcome ... FAILED
+test returned_decoder_fault_before_stop_must_reach_final_owner_outcome ... FAILED
+test prior_owner_fault_remains_primary_after_late_decoder_fault ... ok
+
+failures:
+
+failures:
+    inflight_decoder_fault_joined_after_cleanup_must_reach_final_owner_outcome
+    returned_decoder_fault_before_stop_must_reach_final_owner_outcome
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

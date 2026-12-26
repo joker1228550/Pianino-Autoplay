@@ -1,0 +1,115 @@
+{
+  "schema": "pianino.autonomous-r2.actual-ci.v1",
+  "source_commit": "4095bfac6c267e15bb57b992f5b920e7e35ed05b",
+  "source_tree": "2b5f7a321fcb539fc85372296c127a91f9dae90e",
+  "local_source_commit": "e0afab62757a24e58ff4a559935457d17966e0d7",
+  "r2_run": 51920851689,
+  "r2_native_job": 160527486682,
+  "r2_linux_job": 160529485777,
+  "r2_native_and_linux_passed": true,
+  "r2_reports_byte_equal": true,
+  "source_binding_files_verified": 28,
+  "current_bundle_run": 51920851603,
+  "current_bundle_windows_and_linux_passed": true,
+  "rust_run": 51920851548,
+  "rust_matrix": "success_6_of_6",
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_m0_verified": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false,
+  "files": [
+    {
+      "file": "native-validation-summary.json",
+      "bytes": 8647,
+      "sha256": "9396ccf7db0279db97faf3b76762ad09d9817bd008be80601eb5736119ae8af4"
+    },
+    {
+      "file": "r2-artifact-api.json",
+      "bytes": 1221,
+      "sha256": "0bf899feb523aa46972e8bc51163132bd985fc7c5d69bce3a833d010755b46cb"
+    },
+    {
+      "file": "r2-detached-artifact-api.json",
+      "bytes": 1052,
+      "sha256": "75fe65a12d1581606df3594e6a25a601046856bc9ece848c43cb7705363c8912"
+    },
+    {
+      "file": "source-binding.json",
+      "bytes": 6982,
+      "sha256": "62e725a6cec7bd8fafb37b5fdc5d247605480eeaa491ac8f33c91ef34c0aa8cf"
+    },
+    {
+      "file": "r2-native-readback.json",
+      "bytes": 3489,
+      "sha256": "5fac4a4f9747f1588de05cb0b3fa6c48db6f90ccda706aaec43049117f13064d"
+    },
+    {
+      "file": "r2-linux-readback.json",
+      "bytes": 3489,
+      "sha256": "5fac4a4f9747f1588de05cb0b3fa6c48db6f90ccda706aaec43049117f13064d"
+    },
+    {
+      "file": "assist-native.json",
+      "bytes": 14429,
+      "sha256": "3799bfc3052828d0d554ed706ed21b7d26f43b0ce0641f7d7b5d42b631ce0564"
+    },
+    {
+      "file": "visual-review.json",
+      "bytes": 12867,
+      "sha256": "6a8edb48dfad87cd811f7c904bd807052b39565f437a72c5b0af20ca572b5b5f"
+    },
+    {
+      "file": "current-bundle-artifact-api.json",
+      "bytes": 946,
+      "sha256": "e9b088fa0b4f8f7e6c52527998962f7d2eb213f6e79f827bf39d9776abfc3edb"
+    },
+    {
+      "file": "current-bundle-detached-artifact-api.json",
+      "bytes": 945,
+      "sha256": "047ba37bfb979d6226ea455129a2453337c670378faf603d018143089f33544d"
+    },
+    {
+      "file": "current-bundle-linux-readback.json",
+      "bytes": 470,
+      "sha256": "9d36888902070404c269eb39b15ac5ad53872b26e702154f1af604b22e564d22"
+    },
+    {
+      "file": "music-profile-linux-readback.json",
+      "bytes": 409,
+      "sha256": "af617ebe26fea56bc27e395c2eb50502145a003ebb605fc8e5147f21ebbb14e4"
+    },
+    {
+      "file": "r2-native-job.log.gz",
+      "bytes": 21925,
+      "sha256": "0be469f026e411d1f8730cc453fb5b5efadb8d5af45786844e47a85acdbb1b3f",
+      "raw_sha256": "3baaf50a61db975147d268446b663722b0b006f8c4ec6f76cfee332a8ee94250",
+      "raw_bytes": 128633
+    },
+    {
+      "file": "windows-validation-summary.json",
+      "bytes": 25533,
+      "sha256": "29b9c5b0f30e24deb2fb97a3336e0fdaea3505246bed539cff49fa96c1da5a60",
+      "raw_sha256": "29b9c5b0f30e24deb2fb97a3336e0fdaea3505246bed539cff49fa96c1da5a60",
+      "raw_bytes": 25533
+    },
+    {
+      "file": "rust-api-receipt.json",
+      "bytes": 17226,
+      "sha256": "939ae276add84eed1bf242c0d720c6a8d5e4563426bf2ed0cab5ddc8114657f7",
+      "raw_sha256": "939ae276add84eed1bf242c0d720c6a8d5e4563426bf2ed0cab5ddc8114657f7",
+      "raw_bytes": 17226
+    },
+    {
+      "file": "windows-job.log.gz",
+      "bytes": 276461,
+      "sha256": "2f86476584faf14db95fe91acf80c5aa0c56fa3a96708e85ea2935073ab07a8a",
+      "raw_sha256": "d28ead7ec7fd1abd2bd6e8af6c1bdbc8b147bb95e8c2e8c91d5ea636160ede86",
+      "raw_bytes": 1224677
+    }
+  ],
+  "rust_windows_job": 160527486793,
+  "rust_numeric_review_job": 160534067900,
+  "current_source_dib_windows_debug_release": true
+}

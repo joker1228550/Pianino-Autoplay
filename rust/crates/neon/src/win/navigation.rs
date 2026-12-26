@@ -31,6 +31,10 @@ pub(crate) fn visible(app: &App) -> bool {
         && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
 }
 
+pub(crate) fn hub_visible(app: &App) -> bool {
+    visible(app) && (app.settings_page.is_some() || app.import_page)
+}
+
 pub(crate) fn enabled(app: &App, action: Action) -> bool {
     if !visible(app) || blocked(app) || app.loading.active() || app.pressed.is_some() {
         return false;
@@ -422,55 +426,11 @@ fn selected_range(app: &App) -> Option<std::ops::Range<u64>> {
     range
 }
 
-pub(crate) fn learning_summary(app: &App) -> Vec<String> {
-    let Some(training) = &app.practice else {
-        return vec![
-            if app.book.is_home() {
-                "Композиция не выбрана".into()
-            } else {
-                app.title.clone()
-            },
-            "Измеренный профиль для текущей партии не выбран.".into(),
-            if app.book.is_home() {
-                "Для обучения с помощью откройте композицию в Студии.".into()
-            } else {
-                "«Начать обучение с помощью» откроет профиль и распределение нот.".into()
-            },
-            if app.book.is_home() {
-                "Оценка навыков доступна без композиции.".into()
-            } else {
-                "Упражнение и разбор станут доступны после подготовки партии.".into()
-            },
-        ];
-    };
-    let choice = crate::training::setup::Choice::current(training);
-    let profile = crate::training::profile::summary(training.skill.as_ref());
-    let assigned = training.session.assigned();
-    let human = assigned.iter().filter(|&&human| human).count();
-    let mut lines = vec![format!(
-        "{} · {} · {}% · ваша партия {}, сопровождение {}",
-        if choice.fixed {
-            "Фиксированная помощь"
-        } else {
-            "Адаптивно, потолок"
-        },
-        choice.level.label(),
-        choice.speed,
-        human,
-        assigned.len() - human
-    )];
-    lines.extend(profile.lines().map(str::to_owned));
-    if lines.len() < 4 {
-        lines.push(format!("Композиция: {}", app.title));
-    }
-    lines
-}
-
 pub(crate) fn controls(
     app: &App,
     layout: &canvas::Layout,
 ) -> Vec<(Action, crate::accessibility::Bounds)> {
-    if !visible(app) || blocked(app) {
+    if !hub_visible(app) || blocked(app) {
         return Vec::new();
     }
     layout.navigation_controls(app)
@@ -484,10 +444,10 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
-    if !visible(app) || blocked(app) {
+    if !hub_visible(app) || blocked(app) {
         return false;
     }
-    let secondary = app.learning_page || app.settings_page.is_some() || app.import_page;
+    let secondary = app.settings_page.is_some() || app.import_page;
     if matches!(msg, 0x200..=0x202) {
         let hit = layout.navigation_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32);
         if let Some(action) = hit {

@@ -5,9 +5,9 @@ use pianino_assist::{Fingering, LocalPlan, MeasuredProfile, Owner, PartNote, Par
 pub use pianino_assist::{Grade, Level, Match, Results, Score};
 use pianino_midi::Song;
 pub use session::{
-    MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, Problem,
-    ReviewEvent, ReviewMode, ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget,
-    ReviewWindow, Session, TakeIdentity,
+    GameAttempt, GameContinuation, GameCue, GameError, MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES,
+    MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, Problem, ReviewEvent, ReviewMode, ReviewOutcome,
+    ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow, Session, TakeIdentity,
 };
 
 pub struct Practice {
@@ -46,6 +46,7 @@ fn preset() -> PartProfile {
 struct Source {
     profile: PartProfile,
     measured: Option<MeasuredProfile>,
+    measured_skill: Option<pianino_assist::fixed::Skill>,
     measured_identity: Option<Vec<u8>>,
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
@@ -139,6 +140,7 @@ impl Source {
         Ok(Self {
             profile,
             measured: None,
+            measured_skill: None,
             measured_identity: None,
             attacks,
             mapping,

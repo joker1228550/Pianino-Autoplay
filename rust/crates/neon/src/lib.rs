@@ -23,6 +23,9 @@ pub mod model_package;
 mod model_zip;
 pub mod notifications;
 pub mod queue_work;
+#[cfg(test)]
+#[path = "win/recognition/command/outcome.rs"]
+mod recognition_command_outcome;
 pub mod recognition_selection;
 pub mod recognition_source;
 pub mod saved_draft;

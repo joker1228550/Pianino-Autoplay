@@ -1,5 +1,5 @@
 //! Bounded text-scale reflow. Main header and unrelated panels keep their own
-//! existing geometry; eligible bodies use the same object for paint,
+//! existing geometry; the three eligible bodies use the same object for paint,
 //! pointer routing and UI Automation.
 use super::*;
 use std::{cell::RefCell, fmt::Write as _, io::Write as _};
@@ -8,25 +8,14 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
-        self.r2 = crate::win::navigation::visible(app);
-        if self.r2 && app.import_page {
-            self.text_scope = 5;
+        self.enable_workspace(app);
+        if crate::win::navigation::hub_visible(app) {
+            self.text_scope = if app.import_page { 5 } else { 4 };
             self.text_scale = app.appearance.applied.text_scale;
             return self;
         }
-        if self.r2 && app.settings_page.is_some() {
-            // The Settings cards have room for all supported text scales.
-            // Their typography must not depend on whether an Assist source
-            // happens to remain open behind the section page.
-            self.text_scope = 4;
+        if crate::win::workspace::primary(app) && app.practice.is_some() {
             self.text_scale = app.appearance.applied.text_scale;
-            return self;
-        }
-        if self.r2 && app.learning_page {
-            // The same overview remains scalable with a retained Assist take.
-            self.text_scope = 6;
-            self.text_scale = app.appearance.applied.text_scale;
-            return self;
         }
         if app.catalog.is_some()
             || app.music.is_some()
@@ -84,19 +73,8 @@ impl Layout {
             };
             match self.text_scope {
                 1 => {
-                    let offset = self.studio_offset();
-                    let mut home =
-                        reflow::home(self.w - offset, self.h, self.text_scale, &mut measure);
-                    home.panel.x += offset;
-                    home.title.x += offset;
-                    home.status.x += offset;
-                    for (rect, _) in &mut home.help {
-                        rect.x += offset;
-                    }
-                    for rect in &mut home.actions {
-                        rect.x += offset;
-                    }
-                    self.home_reflow = Some(home);
+                    self.home_reflow =
+                        Some(reflow::home(self.w, self.h, self.text_scale, &mut measure))
                 }
                 2 => {
                     let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
@@ -161,20 +139,6 @@ impl Layout {
         }
     }
     pub(super) fn transport_buttons(&self) -> [(i32, i32); 3] {
-        if self.r2 {
-            let offset = self.studio_offset();
-            let widths = if self.w < 1050 {
-                [156, 153, 100]
-            } else {
-                [188, 166, 145]
-            };
-            let mut x = 36 + offset;
-            return widths.map(|width| {
-                let item = (x, width);
-                x += width + 12;
-                item
-            });
-        }
         self.transport_reflow
             .as_ref()
             .map_or(BUTTONS, |g| g.actions.map(|r| (r.x, r.width)))

@@ -1,0 +1,177 @@
+{
+  "schema": "pianino.p09-terminal-regression.v1",
+  "base_commit": "070235da52f7ab879579da88ee9df8068257a4f4",
+  "candidate_commit": "b95568cbe0bd57772e35e42e0f5ef620b151536b",
+  "branch": "work/01742-p09-terminal-20261226",
+  "trigger": "reproducible source-level ordinary P09 terminal fault loss; no failing 4095 Windows run claimed",
+  "changes": [
+    "merge sticky supervisor fault only after finish/FINAL/exit observation",
+    "preserve first returned error and its EndReason",
+    "update snapshot error and existing pending receipt with allowed late watchdog reason",
+    "keep exact revision guard, resource cleanup facts and independent FINAL requirement"
+  ],
+  "source_files": {
+    "rust/crates/neon/src/acapella/live.rs": {
+      "base_sha256": "11e983b342efee573e26e73fa17d1522007d1e466451c8708736e431a88558f8",
+      "candidate_sha256": "2005a175228cff3814e2a82a1040de8736ee16d302252114b53d1f2767d8e7dd"
+    },
+    "rust/crates/neon/src/acapella/receipt.rs": {
+      "base_sha256": "08c1ada1342133cb1d5a91dbe7b073c609465eeb35567b7afdb3027b1ba1376e",
+      "candidate_sha256": "04c60607b6afee3d8503b2d0c8119f2776ce6650a0e1f179b7e5e5de0d4c1fbf"
+    }
+  },
+  "terminal_harness": {
+    "red": {
+      "passed": 1,
+      "failed": 4
+    },
+    "green": {
+      "passed": 5,
+      "failed": 0
+    },
+    "scope": "unmodified extracted production terminal tail, final_supervision when present, and Snapshot.confirm_finalization; mocked owner/receipt sink; controlled latch arrival, no Win32 execution"
+  },
+  "portable_receipt_tests": {
+    "passed": 10,
+    "failed": 0,
+    "exact_test_names": [
+      "acapella::receipt::tests::export_refuses_unknown_fields_even_with_a_matching_checksum",
+      "acapella::receipt::tests::finalization_failure_and_interruption_never_leave_a_completed_receipt",
+      "acapella::receipt::tests::interrupted_writer_and_tampering_are_not_overwritten",
+      "acapella::receipt::tests::late_finalize_cannot_overwrite_the_newer_identical_performance",
+      "acapella::receipt::tests::late_reason_cannot_replace_an_existing_fault_or_reclassify_a_normal_stop",
+      "acapella::receipt::tests::late_watchdog_cannot_replace_a_newer_pending_session",
+      "acapella::receipt::tests::late_watchdog_finalization_keeps_exact_receipt_metadata_and_resource_cleanup",
+      "acapella::receipt::tests::legacy_receipt_is_read_without_claiming_helper_finalization",
+      "acapella::receipt::tests::receipt_is_bounded_checksummed_and_replaces_only_own_format",
+      "acapella::receipt::tests::typed_faults_survive_cleanup_and_export_only_fixed_codes"
+    ],
+    "scope": "cargo tests of real file I/O, receipt encoding/decoding, metadata and revision guard"
+  },
+  "linux_strict_clippy": {
+    "passed": true,
+    "scope": "pianino-neon --lib --tests --no-deps -D warnings",
+    "elapsed_seconds": 16.37
+  },
+  "independent_review": {
+    "agent": "requirements_audit",
+    "result": "no concrete blocker found; source, tests and evidence scope reviewed"
+  },
+  "format_and_diff_check": "passed",
+  "new_windows_native_execution": false,
+  "physical_audio_acceptance": false,
+  "physical_game_acceptance": false,
+  "files": {
+    "build_harness.py": {
+      "bytes": 9388,
+      "sha256": "70650f302a75f8ab8de5d50d587d5d587d8c0f834ef08e93c28450d256d5e344"
+    },
+    "linux-clippy.log": {
+      "bytes": 13945,
+      "sha256": "f0ca18d25b42e5a2487c4147197c426e7c4c1a5222ed5f283174526b9f644489"
+    },
+    "receipt-tests.log": {
+      "bytes": 15192,
+      "sha256": "9f46823d3b0a02124dd787bf8828868dffce6905a628887735a706e2731714a0"
+    },
+    "terminal-green-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal-green.log": {
+      "bytes": 492,
+      "sha256": "8555a77f35eb73b7183ee2c80fe6ee1620a6f647840a7cd2c36c6c2db6f8d282"
+    },
+    "terminal-green.rs": {
+      "bytes": 14451,
+      "sha256": "c18cbf9ebaae9ab5a69a0701d43bd0eec50c51f0cdbee9c9924b49e1bf8abb6e"
+    },
+    "terminal-red-build.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "terminal-red.log": {
+      "bytes": 3338,
+      "sha256": "1093c0d6afa820fed2390a6bc1013d58531369a55b46f276868d2f9241357052"
+    },
+    "terminal-red.rs": {
+      "bytes": 14002,
+      "sha256": "4322d1d9f5a68aed8e5f36c0a4166d46d5b73853dff3e636199e1f3b2d29fb52"
+    }
+  },
+  "storage_files": [
+    {
+      "file": "build_harness.py",
+      "bytes": 9388,
+      "sha256": "70650f302a75f8ab8de5d50d587d5d587d8c0f834ef08e93c28450d256d5e344",
+      "raw_file": "build_harness.py",
+      "raw_bytes": 9388,
+      "raw_sha256": "70650f302a75f8ab8de5d50d587d5d587d8c0f834ef08e93c28450d256d5e344"
+    },
+    {
+      "file": "linux-clippy.log.gz",
+      "bytes": 1745,
+      "sha256": "5132ab5d9913f46d1ffe8abdb742b2618c4bde33e1eb1ac0a28f7811ced383b8",
+      "raw_file": "linux-clippy.log",
+      "raw_bytes": 13945,
+      "raw_sha256": "f0ca18d25b42e5a2487c4147197c426e7c4c1a5222ed5f283174526b9f644489"
+    },
+    {
+      "file": "receipt-tests.log.gz",
+      "bytes": 2224,
+      "sha256": "7a8ce216c9632b36d5807a1f7406d1544f1e927baea608ac404a4fc42e304bc3",
+      "raw_file": "receipt-tests.log",
+      "raw_bytes": 15192,
+      "raw_sha256": "9f46823d3b0a02124dd787bf8828868dffce6905a628887735a706e2731714a0"
+    },
+    {
+      "file": "terminal-green-build.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_file": "terminal-green-build.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "terminal-green.log.gz",
+      "bytes": 282,
+      "sha256": "2f4a331f730b54b70d714107d62b4d2fc1fa3be5840c9ee920b58758dcb5500e",
+      "raw_file": "terminal-green.log",
+      "raw_bytes": 492,
+      "raw_sha256": "8555a77f35eb73b7183ee2c80fe6ee1620a6f647840a7cd2c36c6c2db6f8d282"
+    },
+    {
+      "file": "terminal-green.rs",
+      "bytes": 14451,
+      "sha256": "c18cbf9ebaae9ab5a69a0701d43bd0eec50c51f0cdbee9c9924b49e1bf8abb6e",
+      "raw_file": "terminal-green.rs",
+      "raw_bytes": 14451,
+      "raw_sha256": "c18cbf9ebaae9ab5a69a0701d43bd0eec50c51f0cdbee9c9924b49e1bf8abb6e"
+    },
+    {
+      "file": "terminal-red-build.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_file": "terminal-red-build.log",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "terminal-red.log.gz",
+      "bytes": 843,
+      "sha256": "7d03a221abdc8daf34e36f80106b98df9d5620c6f79c96746ef023280f73125c",
+      "raw_file": "terminal-red.log",
+      "raw_bytes": 3338,
+      "raw_sha256": "1093c0d6afa820fed2390a6bc1013d58531369a55b46f276868d2f9241357052"
+    },
+    {
+      "file": "terminal-red.rs",
+      "bytes": 14002,
+      "sha256": "4322d1d9f5a68aed8e5f36c0a4166d46d5b73853dff3e636199e1f3b2d29fb52",
+      "raw_file": "terminal-red.rs",
+      "raw_bytes": 14002,
+      "raw_sha256": "4322d1d9f5a68aed8e5f36c0a4166d46d5b73853dff3e636199e1f3b2d29fb52"
+    }
+  ],
+  "merged_local_commit": "241ce7a0298156dbc96428e69f8df3b418fa1207"
+}

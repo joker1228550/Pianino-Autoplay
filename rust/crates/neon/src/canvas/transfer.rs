@@ -119,7 +119,12 @@ impl Canvas<'_> {
         };
         let retry = t.stage == Stage::Report && incomplete;
         let title_width = if retry { w - 352 } else { w - 112 };
-        self.label((56, 158, title_width), title, 18, 700, ink, 0);
+        let title = if self.layout.workspace {
+            format!("Перенос библиотеки · {title}")
+        } else {
+            title.to_owned()
+        };
+        self.label((56, 158, title_width), &title, 18, 700, ink, 0);
         if let Some(s) = &t.summary {
             self.label((56, 185, w - 112), &s.heading(), 15, 600, WHITE, 0);
             self.label((56, 212, w - 112), &s.details(), 14, 600, MUTED, 0);

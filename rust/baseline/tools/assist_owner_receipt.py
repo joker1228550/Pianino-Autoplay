@@ -105,11 +105,16 @@ def native_tree(snapshot, pid):
     selection items also have native (often empty) AutomationIds. Actual HWNDs,
     runtime IDs, roles and selected names bind these controls instead.
     """
+    return native_controls(snapshot, pid, known={str(i) for i in (*range(201, 206), *range(1001, 1008))},
+                           optional={"204", "1002"}, combos={"1001", "1002", "1003"}, buttons={"1006", "1007"})
+
+
+def native_controls(snapshot, pid, *, known, optional, combos, buttons):
+    """Shared structural reader; each caller supplies its exact owned panel IDs."""
     require(isinstance(snapshot, dict) and snapshot.get("process_id") == pid
             and type(pid) is int and pid > 0, "Assist native snapshot owner")
     rows = snapshot.get("nodes")
-    known = {str(i) for i in (*range(201, 206), *range(1001, 1008))}
-    required = known - {"204", "1002"}
+    required = known - optional
     require(isinstance(rows, list) and len(required) <= len(rows) <= len(known), "Assist native child bound")
     nodes, runtimes, handles = {}, set(), set()
     for row in rows:
@@ -120,8 +125,8 @@ def native_tree(snapshot, pid):
         require(isinstance(runtime, list) and 2 <= len(runtime) <= 16
                 and all(type(value) is int for value in runtime) and tuple(runtime) not in runtimes
                 and type(hwnd) is int and hwnd > 0 and hwnd not in handles, "Assist native child HWND/runtime identity")
-        role, klass = ((50003, "combobox") if ident in ("1001", "1002", "1003") else
-                       (50000, "button") if ident in ("1006", "1007") else (50020, "static"))
+        role, klass = ((50003, "combobox") if ident in combos else
+                       (50000, "button") if ident in buttons else (50020, "static"))
         require(row.get("control_type") == role and isinstance(row.get("class_name"), str)
                 and row["class_name"].casefold() == klass
                 and isinstance(row.get("name"), str) and 0 < len(row["name"]) <= 4096,
@@ -185,7 +190,16 @@ def choice_contract(result, control, index):
             "Assist selection is not a recorded native UIA item action")
 
 
-def transcript(root, report):
+def transcript(root, report, *, native_panels=None):
+    # Historical proofs still accept only the original Assist Settings class.
+    # New routes explicitly bind an exact class to its own structural/choice
+    # readers; broad native windows or arbitrary numeric controls remain refused.
+    panels = {PANEL_CLASS: (native_tree, choice_contract)}
+    if native_panels is not None:
+        require(isinstance(native_panels, dict) and PANEL_CLASS not in native_panels,
+                "Assist native panel extension cannot replace the historical reader")
+        panels.update(native_panels)
+    panel_reader, panel_choice = native_tree, choice_contract
     commands = report.get("commands", [])
     raw = checked(root, report.get("transcript", {})).splitlines(keepends=True)
     replies = [parse_json(line) for line in raw]
@@ -221,17 +235,18 @@ def transcript(root, report):
         elif op == "bind-native-settings":
             require(bound is not None and request.get("pid") == bound["pid"]
                     and response.get("ok") is True
-                    and response["result"].get("class_name") == PANEL_CLASS
+                    and response["result"].get("class_name") in panels
                     and response["result"].get("process_id") == bound["pid"]
                     and response["result"].get("native_window_handle") == request.get("hwnd")
                     and type(request.get("hwnd")) is int and request["hwnd"] > 0,
                     "Assist owned native panel binding")
             kind = "panel"
+            panel_reader, panel_choice = panels[response["result"]["class_name"]]
             binding_hwnd = request["hwnd"]
         elif op == "snapshot":
             require(bound is not None, "Assist snapshot before bind")
             if response.get("ok") is True:
-                read = native_tree if kind == "panel" else tree
+                read = panel_reader if kind == "panel" else tree
                 snapshots[ordinal] = (read(response["result"], bound["pid"]), bound, kind, binding_hwnd)
             else:
                 require(response.get("error") == "System.Windows.Automation.ElementNotAvailableException"
@@ -257,7 +272,7 @@ def transcript(root, report):
             actions.append((label, op, request.get("id")))
         elif op == "select-index":
             require(kind == "panel" and response.get("ok") is True, "Assist native selection failed")
-            choice_contract(response["result"], request.get("id"), request.get("number"))
+            panel_choice(response["result"], request.get("id"), request.get("number"))
             require(response["result"].get("process_id") == bound["pid"], "Assist selection PID")
             actions.append((label, op, request.get("id")))
         else:

@@ -1,0 +1,46 @@
+{
+  "schema": "pianino.autonomous.local-checkpoint.v1",
+  "code_equivalent_commit": "f83773df40d1c54c437f2d1d7139958dc5018294",
+  "linux": {
+    "passed": 3125,
+    "failed": 0,
+    "ignored": 86,
+    "suites": 52
+  },
+  "windows_msvc": {
+    "clippy": "passed all targets -D warnings",
+    "executed": false
+  },
+  "python_r2_passed": 76,
+  "lifecycle_reader_controls_passed": 4,
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/audio/analysis.rs": "4c0901507a0f4c9b2c05da18f0503483a2834d0caea025a606d0a78a07bd916c",
+    "rust/crates/neon/src/acapella/audio/audition.rs": "8990e3a4168018c9f1ae6d8ead938bb5e872b9a4ba079bb33de7a793ae305003",
+    "rust/crates/neon/src/acapella/audio/test_signal.rs": "f86ed16ff63d0a6cbae3330168a52a2779fede8721b0f49e034662291c5d0fb2",
+    "rust/crates/neon/src/bundle.rs": "eec75f8ea52201dc5e7d181559d8d9a06563ed4f2575aa11735b84e165d23f1f",
+    "rust/crates/neon/src/bundle/retry.rs": "735bce1c15ceee704b067af2d366c0eaea31631c9f2c2411ed2c2266a514adc8",
+    "rust/crates/neon/src/bundle/tests.rs": "efaa016ba7ceae4e283d43ca6cd24ff0916d4bf20b9ffaac8d36851a845b3779",
+    "rust/crates/neon/src/lib.rs": "7321b975997f50929cb301cdba4821d3167176818d87caac3db8bb51a15ae151",
+    "rust/crates/neon/src/library.rs": "d9570b32214db2a66573c3b32b1bedf89d1d9dfd52d18fe672c40df32b8e1527",
+    "rust/crates/neon/src/library/restore.rs": "b1faadde63e8b1b29b181b2df6a4062752ccc3b441d7c945a7fd7188a2e4a5da",
+    "rust/crates/neon/src/library/tests.rs": "940d094c53c256ff0dc1a918f22568a0d466568a4c53e286407d165488e0e89b",
+    "rust/crates/neon/src/library/tests/cancellation.rs": "7c53fb606c68a300aed005133e305081a34a5783e3655028296ee958a4f34cb6",
+    "rust/crates/neon/src/library/tests/rollback.rs": "b82c10e513c5e803a26cdc9d50c923faed981907a46ac9a7856f374cdfbd0ed9",
+    "rust/crates/neon/src/win.rs": "7373ec2fd1443e79c5059be872414ba23bfdf04925d38c6c7c92ddc3b21d57fc",
+    "rust/crates/neon/src/win/game/acapella/preview.rs": "dd71160ceea90f9aade543ee8286008bf4708c963cb07f88fd595a0b9dbf3df1",
+    "rust/crates/neon/src/win/recognition.rs": "2a1b01591b1fd6899f699b08a4cf64a1fec19b3668cb894ffd3eecd5d236c206",
+    "rust/crates/neon/src/win/recognition/command.rs": "012bba0f267ff209e67be016706b7ffd0700aea1a6037e37eb49fe3dc9f2cadb",
+    "rust/crates/neon/src/win/recognition/command/outcome.rs": "647f41f9d79546263265f652a0516cff2db46165c053f1c7b98fa88c42248074",
+    "rust/crates/neon/src/win/recognition/lifetime_tests.rs": "1ea9decfe8b6ff6c6bd357e6815c43a7584721421d26dcaa17f7593d1867050a",
+    "rust/crates/neon/src/win/recognition/options/native_tests.rs": "02d3691cb62d1b79b77a0045bcc4fef1439f4ef94ede124413fb6229a8cb9a51",
+    "rust/crates/neon/src/win/recognition/worker_tests.rs": "344964534e742ed4708ceca311afcaf087a89661357ae2942b288f5469ac5949",
+    "rust/crates/output/src/lib.rs": "8860c850fee559b352227c7ac1e75114d2a9dfd495be358f111e76d3dbfce65c"
+  },
+  "full_tz_accepted": false,
+  "publication": {
+    "attempt": "blocked_by_automatic_approval_review",
+    "branch": "implementation/unified-r2-20261226",
+    "reason": "explicit authorization required in current chat for public source and evidence publication",
+    "new_actions_started": false
+  }
+}

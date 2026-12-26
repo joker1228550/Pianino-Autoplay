@@ -21,9 +21,7 @@ pub(in crate::win) struct Startup {
 }
 
 struct Guard {
-    source: usize,
-    length: usize,
-    revision: u64,
+    project: pianino_midi::ProjectSnapshot,
     editor: Option<crate::notes::writing::EditorRevision>,
     link: Option<(crate::library::Id, [u8; 32])>,
     assist: Option<source::AssistStamp>,
@@ -32,11 +30,10 @@ impl Guard {
     fn capture(app: &App) -> Self {
         let project = &app.book.project;
         Self {
-            // The immutable source allocation is only compared, never dereferenced.
-            // Installation also invalidates the request epoch before replacing it.
-            source: project.bytes().as_ptr() as usize,
-            length: project.bytes().len(),
-            revision: project.revision(),
+            // Retain every immutable document owner, including edited views.
+            // Equal revision numbers and archive addresses are not sufficient
+            // to distinguish independently edited sibling documents.
+            project: project.snapshot(),
             editor: app
                 .book
                 .text
@@ -50,13 +47,31 @@ impl Guard {
         }
     }
     fn matches(&self, app: &App) -> bool {
-        let now = Self::capture(app);
-        self.source == now.source
-            && self.length == now.length
-            && self.revision == now.revision
-            && self.editor == now.editor
-            && self.link == now.link
-            && self.assist == now.assist
+        self.matches_context(
+            &app.book.project,
+            app.book
+                .text
+                .as_ref()
+                .map(|editor| editor.semantic_revision()),
+            app.music_link,
+            app.practice
+                .as_ref()
+                .map(|training| source::AssistStamp::capture(training, app.keyboard))
+                .as_ref(),
+        )
+    }
+
+    fn matches_context(
+        &self,
+        project: &pianino_midi::Project,
+        editor: Option<crate::notes::writing::EditorRevision>,
+        link: Option<(crate::library::Id, [u8; 32])>,
+        assist: Option<&source::AssistStamp>,
+    ) -> bool {
+        self.project.matches(project)
+            && self.editor == editor
+            && self.link == link
+            && self.assist.as_ref() == assist
     }
 }
 enum Destination {
@@ -406,6 +421,7 @@ fn ready_for(app: &App, destination: &Destination) -> Result<(), String> {
     }
     ready_to_change(app)
 }
+
 fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, error: bool) {
     let text = text.into();
     if kind == 6 && app.import.is_some() {
@@ -659,4 +675,64 @@ pub(crate) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
         return None;
     }
     matches!(msg, 0x100..=0x109 | 0x200..=0x20e | ime::CHARACTER | ime::UPDATE).then_some(0)
+}
+
+#[cfg(test)]
+mod guard_tests {
+    use super::*;
+    use pianino_midi::{Edit, Project};
+
+    fn guard(project: &Project) -> Guard {
+        Guard {
+            project: project.snapshot(),
+            editor: None,
+            link: None,
+            assist: None,
+        }
+    }
+
+    #[test]
+    fn document_load_guard_keeps_clones_but_refuses_byte_identical_reopened_owner() {
+        let bytes = include_bytes!("../../../../../fixtures/neon-etude.mid");
+        let project = Project::new(bytes).unwrap();
+        let captured = guard(&project);
+        let retained = project.clone();
+        assert!(captured.matches_context(&retained, None, None, None));
+        let reopened = Project::new(bytes).unwrap();
+        assert_eq!(project.bytes(), reopened.bytes());
+        assert_eq!(project.revision(), reopened.revision());
+        assert!(!captured.matches_context(&reopened, None, None, None));
+        assert!(!captured.matches_context(&retained, None, Some((1, [0; 32])), None));
+    }
+
+    #[test]
+    fn document_load_guard_refuses_sibling_edits_with_the_same_archive_and_revision() {
+        let bytes = include_bytes!("../../../../../fixtures/neon-etude.mid");
+        let mut first = Project::new(bytes).unwrap();
+        let mut second = first.clone();
+        let id = first.ids()[0];
+        first
+            .set(&[(
+                id,
+                Edit {
+                    transpose: 1,
+                    ..Edit::default()
+                },
+            )])
+            .unwrap();
+        second
+            .set(&[(
+                id,
+                Edit {
+                    transpose: 2,
+                    ..Edit::default()
+                },
+            )])
+            .unwrap();
+        assert!(std::ptr::eq(first.bytes(), second.bytes()));
+        assert_eq!(first.revision(), second.revision());
+        let captured = guard(&first);
+        assert!(captured.matches_context(&first.clone(), None, None, None));
+        assert!(!captured.matches_context(&second, None, None, None));
+    }
 }

@@ -1,10 +1,10 @@
 //! Ordinary local Assist preparation. The current take stays intact until an
-//! explicit Start publishes the exact previewed choice on the outer UI pump.
+//! explicit confirmation publishes the previewed choice on the outer UI pump.
 //! Native lists retain Windows keyboard navigation and accessibility roles.
 use super::playback_settings::theme;
 use super::*;
-use crate::training::setup::{Choice, preview_label};
-use crate::training::{preferences, profile};
+use crate::training::profile;
+use crate::training::setup::{Choice, Offer, preview_label};
 use pianino_midi::{Project, project_file};
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
@@ -21,6 +21,7 @@ const SELECT_PROFILE: usize = 1009;
 const BASE_PROFILE: usize = 1010;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
+const PREVIEW_REFRESH: u32 = 0x81e6;
 const WIDTH: i32 = 680;
 const HEIGHT: i32 = 510;
 const STYLE: u32 = 0x00ca0000;
@@ -39,6 +40,8 @@ unsafe extern "system" {
     fn EnableWindow(hwnd: Handle, value: i32) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn DestroyWindow(hwnd: Handle) -> i32;
     fn GetFocus() -> Handle;
     fn SetFocus(hwnd: Handle) -> Handle;
@@ -84,6 +87,7 @@ struct MonitorInfo {
 #[derive(Clone)]
 struct Input {
     project: Project,
+    prepare_only: bool,
     project_digest: [u8; 32],
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
@@ -95,6 +99,10 @@ struct Input {
     devices: String,
     hints: bool,
     training_owner: Option<u64>,
+    preferences: crate::assist_preferences::Settings,
+    preferences_generation: u64,
+    offer: Option<Offer>,
+    calibration: Option<(i64, u64)>,
 }
 
 fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
@@ -104,13 +112,17 @@ fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
 
 impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
+        let mut preferences = app.assist_preferences.settings().clone();
+        let hints = app.practice.as_ref().map_or(preferences.hints, |t| t.hints);
+        preferences.hints = hints;
         Ok(Self {
             project: app.book.project.clone(),
+            prepare_only: app.workspace.prepare_only,
             project_digest: project_digest(&app.book.project)?,
             bank: app.bank.clone(),
             tone: app.sound.applied,
             keyboard: app.keyboard,
-            skill: app.practice.as_ref().and_then(|t| t.skill.clone()),
+            skill: preferences.skill(),
             baseline_skill: app
                 .practice
                 .as_ref()
@@ -118,8 +130,12 @@ impl Input {
             selection: None,
             selection_error: None,
             devices: calibrate::keyboards(),
-            hints: app.practice.as_ref().is_none_or(|t| t.hints),
+            hints,
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
+            preferences,
+            preferences_generation: app.assist_preferences.generation(),
+            offer: None,
+            calibration: selected_calibration(app),
         })
     }
 
@@ -134,22 +150,41 @@ impl Input {
                     .practice
                     .as_ref()
                     .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes()))
+            && self.preferences_generation == app.assist_preferences.generation()
+            && app.assist_preferences.verify_current().is_ok()
+            && self.offer.as_ref().is_none_or(|offer| {
+                self.calibration == selected_calibration(app)
+                    && app.practice.as_ref().is_some_and(|training| {
+                        offer.matches(
+                            training,
+                            app.state,
+                            app.keyboard,
+                            app.assist_preferences
+                                .settings()
+                                .profile
+                                .as_ref()
+                                .map(|p| p.skill()),
+                        )
+                    })
+            })
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
         self.verify_profile()?;
+        if self
+            .offer
+            .as_ref()
+            .is_some_and(|offer| offer.choice != choice)
+        {
+            return Err("Предложение относится к показанному уровню и прежнему темпу.");
+        }
+        let mut preferences = self.preferences.clone();
+        preferences.choice = choice;
         source::PreparedDocument::with_training(
             &self.project,
             self.bank.clone(),
             self.tone,
-            Some(source::StartupTraining {
-                level: choice.name().into(),
-                speed: choice.speed,
-                hints: self.hints,
-                fixed: choice.fixed,
-                keyboard: self.keyboard,
-                skill: self.skill.clone(),
-            }),
+            Some(preferences.options(self.keyboard)),
         )
     }
 
@@ -167,6 +202,26 @@ impl Input {
     }
 }
 
+fn selected_calibration(app: &App) -> Option<(i64, u64)> {
+    app.calibration
+        .saved
+        .as_ref()
+        .map(|saved| (saved.offset_us(), saved.identity()))
+}
+
+pub(super) fn earned_offer(app: &App) -> Option<Offer> {
+    Offer::capture(
+        app.practice.as_ref()?,
+        app.state,
+        app.keyboard,
+        app.assist_preferences
+            .settings()
+            .profile
+            .as_ref()
+            .map(|p| p.skill()),
+    )
+}
+
 struct Panel {
     hwnd: Handle,
     owner: Handle,
@@ -174,10 +229,10 @@ struct Panel {
     input: Input,
     choice: Choice,
     preview: Result<source::PreparedDocument, &'static str>,
+    preview_pending: bool,
     accepted: bool,
     font: Handle,
     dpi: u32,
-    preference_path: Option<PathBuf>,
     warning: Option<String>,
 }
 impl Drop for Panel {
@@ -194,7 +249,6 @@ struct Pending {
     input: Input,
     prepared: source::PreparedDocument,
     choice: Choice,
-    preference_path: Option<PathBuf>,
 }
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
@@ -204,22 +258,12 @@ thread_local! {
     static PICK_PROFILE: Cell<bool> = const { Cell::new(false) };
 }
 
-fn preference_path(ci: bool) -> Option<PathBuf> {
-    if ci {
-        std::env::var_os("PIANINO_ASSIST_PREFERENCES")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    } else {
-        sc::location().map(|path| path.with_file_name(preferences::NAME))
-    }
-}
-
 pub(super) fn available(app: &App) -> bool {
     source_available(app) && app.game.active.is_none()
 }
 
-/// Shared stopped-owner guard. Local Assist requires the source version;
-/// offline game preparation separately requires an accepted game Review.
+/// A stopped, unchanged source. The game branch additionally requires the
+/// exact accepted Review; the ordinary branch requires the source version.
 pub(super) fn source_available(app: &App) -> bool {
     !app.state.busy()
         && !app.player.read().0.busy()
@@ -229,7 +273,7 @@ pub(super) fn source_available(app: &App) -> bool {
         && !app.loading.active()
         && app.pending.is_none()
         && app.pressed.is_none()
-        && app.manual.is_none()
+        && (app.manual.is_none() || app.workspace.prepare_only)
         && !app.placement.editing()
         && !app.calibration.active()
         && !app.game.open
@@ -260,6 +304,20 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
     usize::try_from(unsafe { SendMessageW(child(hwnd, id), 0x147, 0, 0) }).ok()
 }
 
+fn show_choice(hwnd: Handle, id: usize, visible: bool) {
+    let control = child(hwnd, id);
+    // Inspect the child's own visibility bit: IsWindowVisible also includes
+    // the not-yet-shown parent during initial setup. Re-showing an already
+    // visible native combo inside its CBN_SELCHANGE callback can disturb its
+    // popup/activation while Windows is still committing the selected item.
+    // A preview refresh must not activate or re-show the focused list.
+    unsafe {
+        if (GetWindowLongPtrW(control, -16) & 0x10000000 != 0) != visible {
+            ShowWindow(control, if visible { 8 } else { 0 });
+        }
+    }
+}
+
 impl Panel {
     fn update(&self) {
         put(
@@ -285,10 +343,17 @@ impl Panel {
             PREVIEW,
             &counts.map_or_else(
                 || "На старте: партия пока недоступна.".into(),
-                |(human, accompaniment)| preview_label(human, accompaniment),
+                |(human, accompaniment)| {
+                    self.input.offer.as_ref().map_or_else(
+                        || preview_label(human, accompaniment),
+                        |offer| offer.preview_label(human, accompaniment),
+                    )
+                },
             ),
         );
-        let status = if let Err(reason) = &self.preview {
+        let status = if self.preview_pending {
+            "Подготавливаю выбранную партию…"
+        } else if let Err(reason) = &self.preview {
             *reason
         } else if self.choice.fixed {
             "Фиксированная партия. Выбранная сложность сохраняется до конца исполнения."
@@ -301,17 +366,25 @@ impl Panel {
             status.to_owned()
         };
         put(self.hwnd, STATUS, &status);
+        show_choice(self.hwnd, LEVEL, !self.choice.fixed);
+        show_choice(self.hwnd, LEVEL_LABEL, !self.choice.fixed);
         unsafe {
-            ShowWindow(
+            EnableWindow(
+                child(self.hwnd, DIFFICULTY),
+                i32::from(self.input.offer.is_none()),
+            );
+            EnableWindow(
                 child(self.hwnd, LEVEL),
-                if self.choice.fixed { 0 } else { 5 },
+                i32::from(!self.choice.fixed && self.input.offer.is_none()),
             );
-            ShowWindow(
-                child(self.hwnd, LEVEL_LABEL),
-                if self.choice.fixed { 0 } else { 5 },
+            EnableWindow(
+                child(self.hwnd, SPEED),
+                i32::from(self.input.offer.is_none()),
             );
-            EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
-            EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
+            EnableWindow(
+                child(self.hwnd, START),
+                i32::from(!self.preview_pending && self.preview.is_ok()),
+            );
             EnableWindow(
                 child(self.hwnd, BASE_PROFILE),
                 i32::from(self.input.skill.is_some() || self.input.selection_error.is_some()),
@@ -329,6 +402,7 @@ impl Panel {
         }
         if id == BASE_PROFILE && notification == 0 {
             self.input.skill = None;
+            self.input.preferences.profile = None;
             self.input.selection = None;
             self.input.selection_error = None;
             self.warning = None;
@@ -341,13 +415,16 @@ impl Panel {
             return true;
         }
         if matches!(id, START | 1) && notification == 0 {
-            if self.preview.is_ok() {
+            if !self.preview_pending && self.preview.is_ok() {
                 self.accepted = true;
                 return true;
             }
             return false;
         }
         if matches!(id, DIFFICULTY | LEVEL | SPEED) && notification == 1 {
+            if self.input.offer.is_some() {
+                return false;
+            }
             let choice = selection(self.hwnd, DIFFICULTY)
                 .zip(selection(self.hwnd, LEVEL))
                 .zip(selection(self.hwnd, SPEED))
@@ -356,11 +433,32 @@ impl Panel {
                 });
             if let Some(choice) = choice {
                 self.choice = choice;
-                self.preview = self.input.prepare(choice);
+                // Windows' system SelectionItem provider is still inside its
+                // list/combobox transaction here. Coalesce to the latest real
+                // choice and prepare only after the outer pump unwinds that
+                // callback. An older preview must never be accepted meanwhile.
+                if !self.preview_pending {
+                    self.preview_pending = true;
+                    if unsafe { PostMessageW(self.hwnd, PREVIEW_REFRESH, 0, 0) } == 0 {
+                        self.preview_pending = false;
+                        self.preview = Err("Не удалось обновить партию. Выберите уровень ещё раз.");
+                    }
+                }
+                unsafe { EnableWindow(child(self.hwnd, START), 0) };
+                put(
+                    self.hwnd,
+                    STATUS,
+                    if self.preview_pending {
+                        "Подготавливаю выбранную партию…"
+                    } else {
+                        "Не удалось обновить партию. Выберите уровень ещё раз."
+                    },
+                );
             } else {
+                self.preview_pending = false;
                 self.preview = Err("Выберите доступную сложность, уровень и темп.");
+                self.update();
             }
-            self.update();
         }
         false
     }
@@ -372,7 +470,7 @@ impl Panel {
             .ok()
             .and_then(|prepared| prepared.assist_counts());
         match key {
-            1 => isize::from(self.preview.is_ok()),
+            1 => isize::from(!self.preview_pending && self.preview.is_ok()),
             2 => self.choice.difficulty() as isize,
             3 => self.choice.level as isize,
             4 => self.choice.speed as isize,
@@ -580,7 +678,6 @@ pub(super) fn reap(hwnd: Handle) {
                         input,
                         prepared,
                         choice: panel.choice,
-                        preference_path: panel.preference_path.clone(),
                     }))
                 });
             }
@@ -596,6 +693,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         return value;
     }
     match msg {
+        // Wake only. drain() owns preparation after all native callbacks have
+        // returned, including a UI Automation provider's synchronous call.
+        PREVIEW_REFRESH => 0,
         0x111 => {
             let close = modal_owner::open_for(hwnd)
                 && PANEL.with(|slot| {
@@ -654,7 +754,15 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
+pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
+    open_with(owner, app, false)
+}
+
+pub(super) fn open_offer(owner: Handle, app: &mut App) -> Result<(), String> {
+    open_with(owner, app, true)
+}
+
+fn open_with(owner: Handle, app: &mut App, next_level: bool) -> Result<(), String> {
     let existing = WINDOW.get();
     if existing != 0 {
         unsafe { SetForegroundWindow(existing) };
@@ -663,20 +771,22 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     if !available(app) || unsafe { IsWindowEnabled(owner) == 0 } {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
-    let input = Input::capture(app).map_err(str::to_owned)?;
-    let preference_path = preference_path(app.ci);
-    let (saved, warning) = match preference_path
-        .as_deref()
-        .map(preferences::load)
-        .transpose()
-    {
-        Ok(saved) => (saved.flatten(), None),
-        Err(error) => (None, Some(error.to_owned())),
+    app.assist_preferences.retry_read()?;
+    let mut input = Input::capture(app).map_err(str::to_owned)?;
+    let choice = if next_level {
+        let offer = earned_offer(app)
+            .ok_or("Предложение устарело. Завершите попытку с текущей партией и профилем.")?;
+        let choice = offer.choice;
+        input.offer = Some(offer);
+        input.prepare_only = true;
+        choice
+    } else {
+        app.practice
+            .as_ref()
+            .map_or(app.assist_preferences.settings().choice, Choice::current)
     };
-    let choice = app
-        .practice
-        .as_ref()
-        .map_or_else(|| saved.unwrap_or_default(), Choice::current);
+    let prepare_only = input.prepare_only;
+    let warning = app.assist_preferences.warning.clone();
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -727,10 +837,10 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             input,
             choice,
             preview,
+            preview_pending: false,
             accepted: false,
             font: 0,
             dpi: 96,
-            preference_path,
             warning,
         }))
     });
@@ -740,7 +850,18 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             CreateWindowExW(
                 0,
                 wide(control.class).as_ptr(),
-                wide(control.text).as_ptr(),
+                wide(if prepare_only && control.id == START {
+                    "Подготовить"
+                } else if next_level && control.id == 201 {
+                    "Assist · Следующий уровень"
+                } else if next_level && control.id == 202 {
+                    "Предпросмотр следующего уровня. Темп прежний; отмена сохранит завершённую попытку."
+                } else if prepare_only && control.id == 202 {
+                    "Выберите помощь и темп. Исполнение начнётся после отдельного нажатия «Начать»."
+                } else {
+                    control.text
+                })
+                .as_ptr(),
                 0x50000000 | control.style,
                 0,
                 0,
@@ -819,7 +940,7 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
-        SetFocus(child(hwnd, DIFFICULTY));
+        SetFocus(child(hwnd, if next_level { START } else { DIFFICULTY }));
     }
     Ok(())
 }
@@ -889,6 +1010,8 @@ fn pick_profile() {
         match selected {
             Ok(Some(selection)) => {
                 panel.input.skill = Some(selection.skill().clone());
+                panel.input.preferences.profile =
+                    crate::assist_preferences::Profile::read(selection.bytes().to_vec()).ok();
                 panel.input.selection = Some(selection);
                 panel.input.selection_error = None;
                 panel.input.devices = devices;
@@ -907,11 +1030,27 @@ fn pick_profile() {
     });
 }
 
+pub(super) fn opened() -> bool {
+    WINDOW.get() != 0 || PENDING.with(|slot| slot.borrow().is_some())
+}
+
 pub(super) fn drain() {
     pick_profile();
     let hwnd = WINDOW.get();
     if hwnd != 0 {
         reap(hwnd);
+        if modal_owner::open_for(hwnd) {
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(panel) = slot.as_mut().filter(|p| p.hwnd == hwnd)
+                    && panel.preview_pending
+                {
+                    panel.preview_pending = false;
+                    panel.preview = panel.input.prepare(panel.choice);
+                    panel.update();
+                }
+            });
+        }
     }
     if !modal_owner::close_guard() {
         return;
@@ -935,16 +1074,23 @@ pub(super) fn drain() {
                 .input
                 .verify_profile()
                 .and_then(|()| pending.prepared.finish_assist(app, &app.title))
+                .and_then(|take| {
+                    let mut next = pending.input.preferences.clone();
+                    next.choice = pending.choice;
+                    next.hints = pending.input.hints;
+                    app.assist_preferences.save(next)?;
+                    Ok(take)
+                })
         } else {
             Err("Партия или настройки изменились. Выберите сложность ещё раз.")
         };
         match result {
             Ok(mut take) => {
-                let preference_error = pending
-                    .preference_path
-                    .as_deref()
-                    .and_then(|path| preferences::save(path, pending.choice).err());
                 take.ordinary_assist();
+                if pending.input.prepare_only && app.manual.is_some() {
+                    manual::leave(pending.owner, app);
+                    app.game.open = false;
+                }
                 if let Some(training) = &mut app.practice {
                     training.close_history();
                 }
@@ -952,7 +1098,7 @@ pub(super) fn drain() {
                 app.learning_page = false;
                 app.focus = None;
                 app.hover = None;
-                app.hud_error = preference_error.map(str::to_owned);
+                app.hud_error = None;
                 // finish_assist has already configured the exact previewed
                 // Session and Player. Only endpoint calibration remains;
                 // never rebuild or silently replace the selected plan here.
@@ -960,7 +1106,14 @@ pub(super) fn drain() {
                 if let Some(training) = &mut app.practice {
                     training.active = true;
                 }
-                app.player.action(0);
+                if pending.input.prepare_only {
+                    if let Some(training) = &mut app.practice {
+                        training.active = false;
+                    }
+                    workspace::prepared(pending.owner, app);
+                } else {
+                    app.player.action(0);
+                }
                 refresh(pending.owner, app);
                 sync_layer(pending.owner, app);
             }

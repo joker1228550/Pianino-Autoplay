@@ -1,0 +1,36 @@
+{
+  "schema": "pianino.autonomous.local-checkpoint.v1",
+  "code_equivalent_commit": "53908c84d6df7efe7353ac84cde76f50a3526137",
+  "tested_rust_tree": "11230d0aff38e3ac4b0fe0c79a57dca176ad3e90",
+  "linux": {
+    "passed": 3134,
+    "failed": 0,
+    "ignored": 86,
+    "suites": 52
+  },
+  "windows_msvc": {
+    "clippy": "passed all targets -D warnings",
+    "executed": false
+  },
+  "midi_release_tail": {
+    "red_source": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+    "red_passed": 2,
+    "red_failed": 4,
+    "green_passed": 6,
+    "green_failed": 0,
+    "probe_and_readers_changed": false,
+    "max_late_ms": 90
+  },
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/live.rs": "85c3d54821f9637b72e25f1dffb05678811f511dcacfba154be5ee0cbb5bc017",
+    "rust/crates/neon/src/acapella/receipt.rs": "14e839727cb61adf22a1de0cf4da14cb7155e0ec6379f2e7e3d2934a31e1431b",
+    "rust/crates/neon/src/acapella/midi_only.rs": "4c00844f1c9d7b95c482179d93438720646ffb91d6d6fbaa2a20b28107928123",
+    "rust/crates/neon/src/acapella/scheduler.rs": "53ffa379793650b041f7d19921c0b5f441b4c7b8ba1eb7b3b4008d1dd2a687a3",
+    "rust/crates/neon/src/acapella/midi_only/tests/release_tail.rs": "dd70b9bbb2a28e9a53c339f9a65c36cc6b517945cb9f223f810609d8efd5ef1b",
+    "rust/crates/neon/src/win/game/acapella.rs": "160fad746d666dbbc03edbbd447de4cf3d21cfa32657e5cd95872e277352bfd2",
+    ".github/workflows/pianino-unified-r2.yml": "dcba6f9f620f957251fd797c44daafff44f434a339b56c83ed017b4b6723978f",
+    ".github/workflows/pianino-recognition-lifecycle.yml": "e0ff82000eefcdbbd66e9821c4f18c89dda8e7fa609f4e74e63c7038ea19c0d6"
+  },
+  "full_tz_accepted": false,
+  "native_r2": "pending exact new published source run"
+}

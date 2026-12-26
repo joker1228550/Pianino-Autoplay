@@ -1,0 +1,10 @@
+{
+  "source": "/workspace/scratch/01742ca393fd/game-geometry/rust/crates/neon/src/acapella/midi_only_live.rs",
+  "source_sha256": "5c1909ede1dbae8c9430c9a62ebaa9b7cf884ff32a47c086349e50c691ab8c65",
+  "harness": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/current-harness.rs",
+  "harness_sha256": "69bcdf3f47edfda4a992167f20401e359859f7326598c8ee8fc3dbb5699b150d",
+  "production_terminal_bytes": 2159,
+  "production_control_bytes": 1996,
+  "production_unit_tests": 0,
+  "scope": "Verbatim production terminal flow and Control; mocked Supervisor/Win32/commands; no native input or physical acceptance"
+}

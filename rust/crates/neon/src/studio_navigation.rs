@@ -363,6 +363,14 @@ impl Geometry {
             rail: if width < 1100 { 138 } else { 170 },
         }
     }
+    /// Content coordinates after the workspace has already reserved its rail.
+    pub fn embedded(width: i32, height: i32) -> Self {
+        Self {
+            width,
+            height,
+            rail: 0,
+        }
+    }
     pub fn left(self) -> i32 {
         self.rail + 18
     }
@@ -637,6 +645,31 @@ mod tests {
                     }
                     for (_, rail) in geometry.sections() {
                         assert!(!overlap(rect, rail));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn embedded_hubs_share_one_workspace_offset_and_keep_body_targets_disjoint() {
+        for (window_width, height, rail) in [
+            (880, 520, 0),
+            (1024, 768, 0),
+            (1366, 768, 184),
+            (1920, 1080, 184),
+        ] {
+            let g = Geometry::embedded(window_width - rail, height);
+            for controls in [
+                g.settings(SettingsPage::General),
+                g.settings(SettingsPage::Execution),
+                g.imports().to_vec(),
+            ] {
+                for (i, (_, rect)) in controls.iter().enumerate() {
+                    assert!(rect.x >= 36 && rect.right() + rail <= window_width - 36);
+                    assert!(rect.y >= 154 && rect.bottom() <= height - 24);
+                    for (_, other) in &controls[i + 1..] {
+                        assert!(!overlap(*rect, *other));
                     }
                 }
             }

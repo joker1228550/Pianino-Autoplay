@@ -1,0 +1,389 @@
+{
+  "baseline_commit": "9e61647cb04f165f7fc1873e1b80edd3f5eef924",
+  "fixture": "Original synthetic GameFixed archive: 250000 notes, 500000 events, 23375343 bytes",
+  "environment": {
+    "os": "Linux",
+    "machine": "x86_64",
+    "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+    "profile": "release,overflow-checks=true,debug=0",
+    "conditions": "shared Linux workspace; warm local files; other development workloads may overlap"
+  },
+  "timing_scope": "from AtomicBool.store(cancel) through worker.join, including destructors",
+  "diagnostic_reference_ms": 100,
+  "production_hardware_gate": false,
+  "physical_or_native_acceptance": false,
+  "series": {
+    "baseline_40": [
+      {
+        "notes": 250000,
+        "events": 500000,
+        "bytes": 23375343,
+        "profile": "release"
+      },
+      {
+        "case": "uncancelled_load",
+        "elapsed_ms": 246.355
+      },
+      {
+        "case": "uncancelled_list",
+        "elapsed_ms": 183.567
+      },
+      {
+        "case": "uncancelled_problems",
+        "elapsed_ms": 107.871,
+        "problems": 1
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 0,
+        "cancel_after_ms": 40,
+        "join_ms": 35.869,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 1,
+        "cancel_after_ms": 40,
+        "join_ms": 32.788,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 2,
+        "cancel_after_ms": 40,
+        "join_ms": 31.688,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 0,
+        "cancel_after_ms": 40,
+        "join_ms": 84.504,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 1,
+        "cancel_after_ms": 40,
+        "join_ms": 98.796,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 2,
+        "cancel_after_ms": 40,
+        "join_ms": 75.855,
+        "cancelled": true,
+        "within_100ms": true
+      }
+    ],
+    "baseline_90": [
+      {
+        "notes": 250000,
+        "events": 500000,
+        "bytes": 23375343,
+        "profile": "release"
+      },
+      {
+        "case": "uncancelled_load",
+        "elapsed_ms": 245.035
+      },
+      {
+        "case": "uncancelled_list",
+        "elapsed_ms": 187.815
+      },
+      {
+        "case": "uncancelled_problems",
+        "elapsed_ms": 109.652,
+        "problems": 1
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 0,
+        "cancel_after_ms": 90,
+        "join_ms": 113.713,
+        "cancelled": true,
+        "within_100ms": false
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 1,
+        "cancel_after_ms": 90,
+        "join_ms": 178.543,
+        "cancelled": true,
+        "within_100ms": false
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 2,
+        "cancel_after_ms": 90,
+        "join_ms": 193.073,
+        "cancelled": true,
+        "within_100ms": false
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 0,
+        "cancel_after_ms": 90,
+        "join_ms": 38.28,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 1,
+        "cancel_after_ms": 90,
+        "join_ms": 35.968,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 2,
+        "cancel_after_ms": 90,
+        "join_ms": 74.338,
+        "cancelled": true,
+        "within_100ms": true
+      }
+    ],
+    "first_green_40": [
+      {
+        "notes": 250000,
+        "events": 500000,
+        "bytes": 23375343,
+        "profile": "release"
+      },
+      {
+        "case": "uncancelled_load",
+        "elapsed_ms": 197.179
+      },
+      {
+        "case": "uncancelled_list",
+        "elapsed_ms": 191.332
+      },
+      {
+        "case": "uncancelled_problems",
+        "elapsed_ms": 116.842,
+        "problems": 1
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 0,
+        "cancel_after_ms": 40,
+        "join_ms": 0.513,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 1,
+        "cancel_after_ms": 40,
+        "join_ms": 0.108,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 2,
+        "cancel_after_ms": 40,
+        "join_ms": 0.206,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 0,
+        "cancel_after_ms": 40,
+        "join_ms": 0.225,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 1,
+        "cancel_after_ms": 40,
+        "join_ms": 0.202,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 2,
+        "cancel_after_ms": 40,
+        "join_ms": 0.168,
+        "cancelled": true,
+        "within_100ms": true
+      }
+    ],
+    "first_green_90": [
+      {
+        "notes": 250000,
+        "events": 500000,
+        "bytes": 23375343,
+        "profile": "release"
+      },
+      {
+        "case": "uncancelled_load",
+        "elapsed_ms": 201.622
+      },
+      {
+        "case": "uncancelled_list",
+        "elapsed_ms": 215.51
+      },
+      {
+        "case": "uncancelled_problems",
+        "elapsed_ms": 112.717,
+        "problems": 1
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 0,
+        "cancel_after_ms": 90,
+        "join_ms": 0.225,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 1,
+        "cancel_after_ms": 90,
+        "join_ms": 0.071,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_load",
+        "iteration": 2,
+        "cancel_after_ms": 90,
+        "join_ms": 0.203,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 0,
+        "cancel_after_ms": 90,
+        "join_ms": 0.091,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 1,
+        "cancel_after_ms": 90,
+        "join_ms": 0.151,
+        "cancelled": true,
+        "within_100ms": true
+      },
+      {
+        "case": "cancel_list",
+        "iteration": 2,
+        "cancel_after_ms": 90,
+        "join_ms": 0.228,
+        "cancelled": true,
+        "within_100ms": true
+      }
+    ]
+  },
+  "final_paired_runs": "paired.jsonl",
+  "paired_method": "Five before/after repetitions interleaved; each includes three load and three list cancellations at 40 ms. All observations are retained.",
+  "checks": {
+    "preview_session_passed": 58,
+    "preview_session_ignored": 1,
+    "neon_archive_passed": 13,
+    "neon_archive_ignored": 1,
+    "neon_training_reviews_passed": 8,
+    "full_bound_release_measurement": "passed",
+    "event_ordering_release_measurement": "passed",
+    "linux_all_targets_strict_clippy": "passed",
+    "windows_cross_all_targets_strict_clippy": "passed"
+  },
+  "candidate_rust_source_sha256": {
+    "rust/crates/neon/src/session/attempt_review.rs": "fa1fce2a4d29df34528572109a3a1a101184c80139973e137454a15441689be6",
+    "rust/crates/neon/src/session/attempt_review/cancellation.rs": "a75ba02b087de83ea4f589ad64969a18b1a06cd41a011bb99448cb5101bf0f64",
+    "rust/crates/neon/src/session/attempt_review/tests.rs": "d1f320e815e3c024bcb55db9945f0cc208bb5e1dd4a32fb6ac7d034636e9b802",
+    "rust/crates/neon/src/training/reviews.rs": "8dd936e57ab3505c5c140b3df50e1caec7db0c32e4f2aab27908f0f41da66739",
+    "rust/crates/preview/src/practice/session/archive.rs": "54a70a4460a784107a063aca66192ff5cb56533db8262d9dabd6c820535f37e5",
+    "rust/crates/preview/src/practice/session/archive/cancellation.rs": "9288dd5a02a2b36c01e0237666a3bc5ad57e4a0676177dffa2b699aea90ad861",
+    "rust/crates/preview/src/practice/session/review.rs": "e8d52fa6208862f459894b85b8e95b08589f25698b498f493dc61e7e9ac65984",
+    "rust/crates/preview/src/practice/session/review/sorting.rs": "1cfb443930c9fc6e13c2ac724320ad11333605b2c738fa4e5a956c361aaa7a1b",
+    "rust/crates/preview/src/practice/session/review_tests.rs": "001cb29de42b9a8f0dc44bac1953f62f5bbb82a3501f204c15dcda9de49b9cdb",
+    "rust/progress/studio-3187-20261226-autonomous-r2/read-cancel-measure/src/main.rs": "684ee6147c1eea8834ecb2f295e95e6534eade9b748e98ed040a592a21857556"
+  },
+  "baseline_executable_sha256": "fd32dd988c6e55a77f641e0c3264cf8636f2a858314dc75fd60d321b067b17d7",
+  "source_identity_scope": "Local code under review, bound by file digests. The incorporating Git commit is supplied separately.",
+  "portable_harness_final_smoke": [
+    {
+      "notes": 250000,
+      "events": 500000,
+      "bytes": 23375343,
+      "profile": "release"
+    },
+    {
+      "case": "uncancelled_load",
+      "elapsed_ms": 191.57
+    },
+    {
+      "case": "uncancelled_list",
+      "elapsed_ms": 184.736
+    },
+    {
+      "case": "uncancelled_problems",
+      "elapsed_ms": 107.86,
+      "problems": 1
+    },
+    {
+      "case": "cancel_load",
+      "iteration": 0,
+      "cancel_after_ms": 90,
+      "join_ms": 0.119,
+      "cancelled": true,
+      "within_100ms": true
+    },
+    {
+      "case": "cancel_load",
+      "iteration": 1,
+      "cancel_after_ms": 90,
+      "join_ms": 1.103,
+      "cancelled": true,
+      "within_100ms": true
+    },
+    {
+      "case": "cancel_load",
+      "iteration": 2,
+      "cancel_after_ms": 90,
+      "join_ms": 0.214,
+      "cancelled": true,
+      "within_100ms": true
+    },
+    {
+      "case": "cancel_list",
+      "iteration": 0,
+      "cancel_after_ms": 90,
+      "join_ms": 0.516,
+      "cancelled": true,
+      "within_100ms": true
+    },
+    {
+      "case": "cancel_list",
+      "iteration": 1,
+      "cancel_after_ms": 90,
+      "join_ms": 0.518,
+      "cancelled": true,
+      "within_100ms": true
+    },
+    {
+      "case": "cancel_list",
+      "iteration": 2,
+      "cancel_after_ms": 90,
+      "join_ms": 1.666,
+      "cancelled": true,
+      "within_100ms": true
+    }
+  ]
+}

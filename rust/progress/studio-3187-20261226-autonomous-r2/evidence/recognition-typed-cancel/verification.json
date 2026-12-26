@@ -1,0 +1,62 @@
+{
+  "schema": "pianino.recognition-typed-cancel.component.v1",
+  "source_commit": "7fc53e069786e618399b02a0adea1de49d9af41e",
+  "red_base_commit": "8a3fef7",
+  "red_adapter": "Transparent typed adapters around unchanged legacy producers; cancellation strings remain Fault until producer checkpoints are typed.",
+  "red": {
+    "passed": 1,
+    "failed": 3
+  },
+  "green": {
+    "recognition_library_passed": 232,
+    "failed": 0,
+    "ignored": 25,
+    "new_audio_cases": 6,
+    "new_operation_cases": 1
+  },
+  "strict_clippy": {
+    "linux": "passed",
+    "windows_msvc_cross": "passed"
+  },
+  "peer_review": "No blocker; I/O, seek and format errors propagate before subsequent Stop checks; numeric expressions and PCM order unchanged.",
+  "files": [
+    {
+      "file": "recognition-typed-red.log.gz",
+      "raw_bytes": 2369,
+      "raw_sha256": "2bfd9c1dd635073e45950fe424d0e568340fd9eca906309e836261f0cbfcbcd6",
+      "stored_bytes": 806,
+      "stored_sha256": "f23c145b31e7dc92645c310c1680bfc5013c378b19aff5daeb8006c837fdd68c"
+    },
+    {
+      "file": "recognition-typed-red.patch.gz",
+      "raw_bytes": 10025,
+      "raw_sha256": "95a8b8448a6535cb263ba70158b5138fd6d3a0fbb91a2a7a1e15a188959c0249",
+      "stored_bytes": 3068,
+      "stored_sha256": "713d9177039a228d89e91732eaa0f7b2d6fa2a18e3f0fddc3a314a4247296232"
+    },
+    {
+      "file": "recognition-typed-green.log.gz",
+      "raw_bytes": 26648,
+      "raw_sha256": "6743e9e33ecdb3402c98dc7b59ca0966115486f8de7f217f496a6637f7e663d4",
+      "stored_bytes": 7198,
+      "stored_sha256": "612d1b780533f79842880e696168aa1b3a9e69ab685a0a7cf624fbac3660bde0"
+    },
+    {
+      "file": "recognition-typed-clippy.log.gz",
+      "raw_bytes": 390,
+      "raw_sha256": "e715ac042215105e222907e8dee5ebef2279bd1b1303c895679e67bedac89fb2",
+      "stored_bytes": 185,
+      "stored_sha256": "a6eb3a680192dc168f022d9d525d5504ea6b1d2b48c2e5c057293005392a37fe"
+    },
+    {
+      "file": "recognition-typed-windows-clippy.log.gz",
+      "raw_bytes": 492,
+      "raw_sha256": "0d9d418aecc3db5dd41a08f01986e6418222ab20fac0fe82a4267582225261dd",
+      "stored_bytes": 194,
+      "stored_sha256": "e87fbe441ffd6bef113cd87226be409495b105b8d3d75cfdf71faa5e96e1367a"
+    }
+  ],
+  "windows_execution": false,
+  "physical_audio": false,
+  "model_quality_claim": false
+}

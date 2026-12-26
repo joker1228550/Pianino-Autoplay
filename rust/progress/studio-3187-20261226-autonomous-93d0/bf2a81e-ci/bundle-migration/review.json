@@ -1,0 +1,103 @@
+{
+  "schema": "pianino.library-ci-log-review.v1",
+  "source_commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "runs": [
+    51931085214,
+    51931085208
+  ],
+  "logs": {
+    "160560038134": {
+      "file": "job-160560038134.log.gz",
+      "decoded_bytes": 202117,
+      "decoded_sha256": "2573dcf836610d719645ad85e7d43a6afd9406b6cbd7388c1a2cfa674d549a2c"
+    },
+    "160562957375": {
+      "file": "job-160562957375.log.gz",
+      "decoded_bytes": 18963,
+      "decoded_sha256": "3a10d92efe470ae8b0b12248bc0de9385b7ad5455d44b0b566b5525c62390e89"
+    },
+    "160560038352": {
+      "file": "job-160560038352.log.gz",
+      "decoded_bytes": 82286,
+      "decoded_sha256": "4442dd956e72ac866227b8d48b755d85954e1584c751dbe29085dd3d5fd7f918"
+    },
+    "160561826254": {
+      "file": "job-160561826254.log.gz",
+      "decoded_bytes": 18532,
+      "decoded_sha256": "6e8582a3121c0c154f69cb6b909e12f496bbe0f6c23a4d564cde21f4348b8930"
+    }
+  },
+  "checks": [
+    {
+      "name": "current-bundle",
+      "native_job": 160560038134,
+      "linux_job": 160562957375,
+      "identical_readback": true,
+      "record": {
+        "schema": "pianino.current-bundle.readback.v1",
+        "passed": true,
+        "commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+        "native": true,
+        "tracks": 1,
+        "frames": 5,
+        "commands": 36,
+        "source_files": 911,
+        "source_preserved": true,
+        "active_profile_preserved": true,
+        "copy_after_preview_only": true,
+        "collision_preserved": true,
+        "controlled_package_fixture": true,
+        "portable_accepted": false,
+        "full_release_accepted": false,
+        "musical_acceptance": false,
+        "negative_controls": 30
+      }
+    },
+    {
+      "name": "music-profile",
+      "native_job": 160560038134,
+      "linux_job": 160562957375,
+      "identical_readback": true,
+      "record": {
+        "active": 1,
+        "commands": 72,
+        "commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+        "frames": 5,
+        "missing_optional_auto": 1,
+        "native_route": true,
+        "negative_controls_refused": 9,
+        "observations": 22,
+        "physical_acceptance": false,
+        "receipt_sha256": "6a4228a386ceac6d280dc93d46e78ee6fe993339eb4d0c6c125c8af366bbf83c",
+        "schema": "pianino.music-profile.native.readback.v1",
+        "settings_migrated": false,
+        "trash": 2
+      }
+    },
+    {
+      "name": "migration",
+      "native_job": 160560038352,
+      "linux_job": 160561826254,
+      "identical_readback": true,
+      "record": {
+        "schema": "pianino.migration-diagnostics.readback.v1",
+        "passed": true,
+        "commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+        "objects": 3,
+        "valid": 1,
+        "independent_dependency_failures": 3,
+        "pages": 2,
+        "frames": 4,
+        "commands": 22,
+        "plan_sha256": "1d2d7ad4476c87d2b5298718c37a52406d6030714233adafea4abffeb816a455",
+        "source_files": 906,
+        "native": true,
+        "source_preserved": true,
+        "staging_blocked": true,
+        "musical_acceptance": false,
+        "negative_controls": 25
+      }
+    }
+  ],
+  "local_code_changes": false
+}

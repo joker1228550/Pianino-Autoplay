@@ -1,0 +1,45 @@
+{
+  "source_commit": "e0afab62757a24e58ff4a559935457d17966e0d7",
+  "source_tree": "2b5f7a321fcb539fc85372296c127a91f9dae90e",
+  "linux": {
+    "suites": 47,
+    "passed": 2983,
+    "failed": 0,
+    "ignored": 86,
+    "exit_code": 0
+  },
+  "windows_cross_clippy": {
+    "passed": true,
+    "scope": "workspace/all-targets x86_64-pc-windows-msvc no-deps -D warnings",
+    "native_execution": false
+  },
+  "python": {
+    "passed": 56,
+    "failed": 0
+  },
+  "fmt_check": true,
+  "diff_check": true,
+  "logs": {
+    "linux-integrated-cycle3.log": {
+      "bytes": 334763,
+      "sha256": "cdff076042a737c9447151386f988849dc08069f7d617bbf6e013d39ae9ee0d6",
+      "stored_as": "linux-integrated-cycle3.log.gz",
+      "stored_sha256": "c8ef6edb3ef69fbbdbc93aec34f553211fa9438dba9c6a5d567869a17113ffce"
+    },
+    "windows-clippy-cycle3.log": {
+      "bytes": 13314,
+      "sha256": "f15582f61dd1a9937866bd9f21ed1c7c70ed8637cb8d4cbde46e1a44eb2a55a3",
+      "stored_as": "windows-clippy-cycle3.log.gz",
+      "stored_sha256": "6bf723b2742867860b71e615b0a8fc0c11893ea948f0630d38db15c65385a76d"
+    },
+    "python-cycle3.log": {
+      "bytes": 155,
+      "sha256": "8447d4dc5523fd324168d92ea9d8e043dbadf533d09e1c61b78b4d4ae69a5b6b",
+      "stored_as": "python-cycle3.log.gz",
+      "stored_sha256": "6a1f22b2ceafe13ab4a1db0d991ab82e609e68bf85ace75c9f789bb1f6e5cc43"
+    }
+  },
+  "native_windows_execution": "pending exact published source",
+  "full_tz_accepted": false,
+  "published_commit": "4095bfac6c267e15bb57b992f5b920e7e35ed05b"
+}

@@ -204,6 +204,38 @@ impl Skill {
         self.offset
     }
 
+    /// The measured record belongs exclusively to piano61-v1. MIDI pitch
+    /// numbers and scan codes must never be mistaken for its physical keys.
+    pub fn fingering(pitch: u8) -> Option<crate::Fingering> {
+        if !(36..=96).contains(&pitch) {
+            return None;
+        }
+        let relative = usize::from(pitch - 36);
+        let position = relative / 12 * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][relative % 12];
+        Some(crate::Fingering {
+            key: b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM"[position],
+            shift: matches!(pitch % 12, 1 | 3 | 6 | 8 | 10),
+        })
+    }
+
+    /// Complete record layout associated with a piano61 measurement.
+    /// White-key positions are kept distinct from ASCII legends.
+    pub fn record_layout() -> [Option<(i32, i32, i32)>; 128] {
+        std::array::from_fn(|pitch| {
+            Self::fingering(pitch as u8).map(|input| {
+                let position = b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM"
+                    .iter()
+                    .position(|&key| key == input.key)
+                    .expect("known piano key");
+                (
+                    i32::from(input.key),
+                    i32::from(input.shift),
+                    position as i32,
+                )
+            })
+        })
+    }
+
     pub(super) fn covers(&self, n: &Assignment, notes: &[Assignment], held: &[usize]) -> bool {
         if held.is_empty() {
             return true;

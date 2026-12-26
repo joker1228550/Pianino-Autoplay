@@ -142,7 +142,8 @@ impl Canvas<'_> {
         rounded_gradient(
             self.bitmap.pixels_mut(),
             size,
-            [x, y, x + w, y + h].map(|v| v as f32 * scale),
+            [x + self.layout.offset, y, x + w + self.layout.offset, y + h]
+                .map(|v| v as f32 * scale),
             radius.max(0) as f32 * scale,
             (a, b),
         );
@@ -157,12 +158,13 @@ impl Canvas<'_> {
     ) {
         let scale = self.layout.scale;
         let size = (self.layout.width, self.layout.height);
+        let offset = self.layout.offset;
         let pixels = self.bitmap.pixels_mut();
         let mut draw = |(x, y, w, h): (i32, i32, i32, i32), radius: f32, colors| {
             rounded_gradient(
                 pixels,
                 size,
-                [x, y, x + w, y + h].map(|v| v as f32 * scale),
+                [x + offset, y, x + w + offset, y + h].map(|v| v as f32 * scale),
                 radius * scale,
                 colors,
             );
@@ -258,7 +260,8 @@ impl Canvas<'_> {
             rounded_halo(
                 self.bitmap.pixels_mut(),
                 (self.layout.width, self.layout.height),
-                [x, y, x + w, y + h].map(|v| v as f32 * scale),
+                [x + self.layout.offset, y, x + w + self.layout.offset, y + h]
+                    .map(|v| v as f32 * scale),
                 2. * scale,
                 2. * scale,
                 accent,
@@ -277,7 +280,13 @@ impl Canvas<'_> {
         rounded_halo(
             self.bitmap.pixels_mut(),
             (self.layout.width, self.layout.height),
-            [x - r, y - r, x + r, y + r].map(|v| v as f32 * scale),
+            [
+                x - r + self.layout.offset,
+                y - r,
+                x + r + self.layout.offset,
+                y + r,
+            ]
+            .map(|v| v as f32 * scale),
             r as f32 * scale,
             6. * scale,
             accent,
@@ -287,7 +296,7 @@ impl Canvas<'_> {
     }
 
     pub(super) fn brand(&mut self, label: &str) {
-        let x = 36;
+        let x = 36 - self.layout.offset;
         // Four smooth piano-key cuts carry the same cyan-to-violet accents
         // as interactive controls, not a second unrelated accent palette.
         for (i, (start, end)) in [(0, (24, 44)), (1, (18, 46)), (2, (22, 40)), (3, (17, 35))] {
@@ -298,7 +307,7 @@ impl Canvas<'_> {
                 self.round(x + i * 9, start, 7, end - start, 3, color);
             }
         }
-        self.label((85, 32, 151), label, 18, 500, WHITE, 0);
+        self.label((85 - self.layout.offset, 32, 151), label, 18, 500, WHITE, 0);
     }
 }
 

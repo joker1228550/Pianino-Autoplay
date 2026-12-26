@@ -1,6 +1,11 @@
 import unittest
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 
-from c6_native_lifetimes import exact_pass
+from c6_native_lifetimes import CASES, SCHEMA, digest, exact_pass, verify
 
 
 class NativeResultTests(unittest.TestCase):
@@ -25,12 +30,57 @@ class NativeResultTests(unittest.TestCase):
     def test_failure_timeout_and_duplicate_summary_are_rejected(self):
         for code, output in (
             (101, self.output()),
+            (False, self.output()),
             (None, self.output()),
             (0, self.output() + self.output()),
             (0, self.output(result="FAILED. 0 passed; 1 failed; 0 ignored", line="FAILED")),
         ):
             with self.assertRaises(ValueError):
                 exact_pass(self.name, code, output)
+
+    def test_detached_reader_requires_every_exact_case_and_original_bytes(self):
+        # Deliberately synthetic small files exercise the refusal reader only.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "bin").mkdir()
+            proof = dict(schema=SCHEMA, commit="a"*40, tree="b"*40, sources=[{"synthetic": True}],
+                         completed=True, passed=True, errors=[], platform="Windows-test-control",
+                         physical_input=False, physical_sound=False, owner_acceptance=False,
+                         full_tz_accepted=False, binaries=[], tests=[])
+            for name in ("pianino-neon-lifetimes.exe", "pianino-profile.exe"):
+                raw = b"MZ synthetic negative-control bytes"
+                (root / "bin" / name).write_bytes(raw)
+                proof["binaries"].append(dict(file="bin/"+name, bytes=len(raw), sha256=digest(raw)))
+            for index, (name, ignored) in enumerate(CASES):
+                raw = (f"running 1 test\ntest {name} ... ok\n"
+                       "test result: ok. 1 passed; 0 failed; 0 ignored; 16 filtered out; finished in 0.01s\n").encode()
+                path = f"case-{index+1:02d}.log"
+                (root / path).write_bytes(raw)
+                proof["tests"].append(dict(name=name, ignored_selected=ignored, passed=True, pid=100+index,
+                    seconds=.01, file=path, bytes=len(raw), sha256=digest(raw), exit_code=0))
+            def read(value):
+                (root / "readback.json").write_text(json.dumps(value))
+                return verify(root, "a"*40)
+            with patch("c6_native_lifetimes.source_binding", return_value=proof["sources"]), \
+                    patch("c6_native_lifetimes.subprocess.check_output", return_value="b"*40+"\n"):
+                self.assertEqual(read(proof)["native_cases"], len(CASES))
+                for key, value in (("passed", False), ("full_tz_accepted", True), ("platform", "Linux"),
+                        ("tests", proof["tests"][:-1]), ("sources", [])):
+                    with self.subTest(report=key), self.assertRaises(ValueError):
+                        read(dict(proof, **{key: value}))
+                for key, value in (("passed", False), ("exit_code", False), ("name", "other-case"),
+                        ("ignored_selected", False), ("seconds", 121), ("seconds", float("nan")),
+                        ("sha256", "0"*64), ("file", "../case-01.log"), ("termination", {})):
+                    changed = deepcopy(proof)
+                    changed["tests"][0][key] = value
+                    with self.subTest(case=key), self.assertRaises(ValueError):
+                        read(changed)
+                path = root / proof["tests"][0]["file"]
+                path.write_bytes(path.read_bytes().replace(b"running 1 test", b"running 0 tests"))
+                changed = deepcopy(proof)
+                changed["tests"][0].update(bytes=path.stat().st_size, sha256=digest(path.read_bytes()))
+                with self.assertRaisesRegex(ValueError, "exactly one test"):
+                    read(changed)
 
 
 if __name__ == "__main__":

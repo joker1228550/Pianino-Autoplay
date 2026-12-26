@@ -5,7 +5,7 @@ use super::{
     Edge, InputBackend, PhysicalKey, slot,
     windows::{Selection, WindowInput},
 };
-use crate::acapella::launch::Config;
+use crate::acapella::{launch::Config, operation::OperationError};
 use pianino_assist::majestic::Layout;
 use std::{
     io::{Read, Write},
@@ -29,10 +29,15 @@ mod protocol;
 mod worker;
 use hello::Hello;
 use progress::PulseBudget;
-use protocol::{ACK, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED, UP};
+use protocol::{
+    ACK, ACK_CANCELLED, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED, UP,
+};
 
 pub(super) const FLAG: &str = "--p09-input-owner-v1";
 const START_TIMEOUT: Duration = Duration::from_secs(5);
+/// A coordinator may wait for accepted-key cleanup for the same bounded
+/// handshake budget. Expiry does not release the independent helper lease.
+pub(crate) const COORDINATOR_CLEANUP_TIMEOUT: Duration = START_TIMEOUT;
 const ACK_TIMEOUT: Duration = Duration::from_millis(250);
 pub(super) const CLEAN_EXIT: i32 = 0;
 pub(super) const INTERRUPTED_CLEAN_EXIT: i32 = 72;
@@ -127,6 +132,15 @@ impl Shared {
                         reply.sequence == request.sequence
                             && reply.key == request.key
                             && reply.kind == if request.kind == FINISH { FINAL } else { ACK }
+                            && if reply.status == ACK_CANCELLED {
+                                request.kind == DOWN
+                                    && reply.kind == ACK
+                                    && reply.value == 0
+                                    && reply.qpc == 0
+                                    && slot(PhysicalKey(reply.key)).is_some()
+                            } else {
+                                reply.status <= 1
+                            }
                             && if reply.kind == FINAL {
                                 reply.value == 0 && reply.qpc == 0
                             } else {
@@ -181,14 +195,40 @@ impl Client {
         value: u64,
         stamp: &mut Option<u64>,
     ) -> Result<(), String> {
+        self.observed_request_cancellable(kind, key, value, stamp, None)
+            .map_err(String::from)
+    }
+
+    fn observed_request_cancellable(
+        &self,
+        kind: u8,
+        key: u16,
+        value: u64,
+        stamp: &mut Option<u64>,
+        explicit_stop: Option<&AtomicBool>,
+    ) -> Result<(), OperationError> {
         *stamp = None;
         if kind == UP && self.shared.keys_clean() {
             return Ok(());
         }
-        if kind == DOWN && self.shared.cancel.cancelled.load(Ordering::Acquire) {
+        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.failed || state.exit.is_some() {
             return Err(FAILED.into());
         }
-        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        if kind == DOWN {
+            // Classify only this new request's admission. A later Stop must
+            // not rename a missing or rejected acknowledgement below.
+            if state.supervision_failure.is_some() {
+                return Err(FAILED.into());
+            }
+            if let Some(stop) = explicit_stop {
+                OperationError::check_stop(stop)?;
+            }
+            if self.shared.cancel.cancelled.load(Ordering::Acquire) {
+                return Err(FAILED.into());
+            }
+        }
         *sequence = sequence.checked_add(1).ok_or(FAILED)?;
         let request = Frame {
             kind,
@@ -199,10 +239,6 @@ impl Client {
             value,
             qpc: 0,
         };
-        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
-        if state.failed || state.exit.is_some() {
-            return Err(FAILED.into());
-        }
         state.reply = None;
         state.pending = Some(request);
         if self.outgoing.try_send(request).is_err() {
@@ -215,6 +251,28 @@ impl Client {
             if let Some(reply) = state.reply
                 && reply.sequence == request.sequence
             {
+                if reply.status == ACK_CANCELLED {
+                    // This exact response proves only that this DOWN was
+                    // refused before delivery because of the cancel event.
+                    // It cannot acknowledge an Up, erase a real fault, or
+                    // substitute for the later FINISH/FINAL transaction.
+                    if kind != DOWN
+                        || reply.kind != ACK
+                        || reply.key != request.key
+                        || reply.value != 0
+                        || reply.qpc != 0
+                        || state.failed
+                        || state.exit.is_some()
+                        || state.supervision_failure.is_some()
+                        || !explicit_stop.is_some_and(|stop| stop.load(Ordering::Acquire))
+                    {
+                        drop(state);
+                        self.shared.fail();
+                        return Err(FAILED.into());
+                    }
+                    state.pending = None;
+                    return Err(OperationError::Cancelled);
+                }
                 *stamp = (reply.qpc != 0).then_some(reply.qpc);
                 if reply.key != request.key
                     || reply.kind != if kind == FINISH { FINAL } else { ACK }
@@ -227,10 +285,13 @@ impl Client {
                 state.pending = None;
                 return Ok(());
             }
-            if kind == UP && state.keys_clean {
-                return Ok(());
-            }
-            if state.failed || state.exit.is_some() || Instant::now() >= until {
+            // Once sent, this request owns its sequence until the exact
+            // ACK/FINAL is consumed. KEYS_CLEAN confirms the helper ledger,
+            // not an in-flight Up: returning early lets FINISH overwrite
+            // pending before the valid Up ACK reaches the pipe reader.
+            // The exit watcher can also precede a buffered final reply.
+            // Reader failure/EOF or the bound still rejects any missing ACK.
+            if state.failed || Instant::now() >= until {
                 drop(state);
                 self.shared.fail();
                 return Err(FAILED.into());
@@ -252,9 +313,38 @@ pub struct BrokerInput {
     client: Arc<Client>,
     progress: Rc<ProgressPulse>,
     delivered_qpc: Option<u64>,
+    explicit_stop: Option<Arc<AtomicBool>>,
 }
 
 impl BrokerInput {
+    pub fn check_owner(&self) -> Result<(), OperationError> {
+        let state = self
+            .client
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !state.ready
+            || state.failed
+            || state.exit.is_some()
+            || state.supervision_failure.is_some()
+        {
+            return Err(FAILED.into());
+        }
+        if let Some(stop) = &self.explicit_stop {
+            OperationError::check_stop(stop)?;
+        }
+        if self.client.shared.cancel.cancelled.load(Ordering::Acquire) {
+            return Err(FAILED.into());
+        }
+        Ok(())
+    }
+
+    pub fn with_stop_token(mut self, stop: Arc<AtomicBool>) -> Self {
+        self.explicit_stop = Some(stop);
+        self
+    }
+
     /// Called by the actual live control loop, including ordinary pause
     /// and manual/chord waiting. Never call from a background timer.
     /// Reuse the loop's monotonic timestamp; native signaling is limited
@@ -301,6 +391,50 @@ impl BrokerInput {
 }
 
 impl InputBackend for BrokerInput {
+    fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+        // An armed reader may ignore absent foreground, but must not use
+        // helper eligibility as that foreground fact. Only the retained
+        // WindowInput answers it; owner faults and explicit Stop stay typed.
+        if !self.target.target_current() {
+            return Ok(false);
+        }
+        self.check_owner()?;
+        Ok(true)
+    }
+
+    fn check_target(&self) -> Result<(), OperationError> {
+        // Foreground/identity and actual helper faults are independent of
+        // the coordinator token. Shared cancellation alone is never normal
+        // Stop: it also represents protocol and supervision failures.
+        if !self.target.target_current() {
+            return Err("Игровое окно больше не является активной целью.".into());
+        }
+        self.check_owner()
+    }
+
+    fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+        self.check_target()?;
+        self.target.already_down(key).map_err(OperationError::from)
+    }
+
+    fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+        self.client.observed_request_cancellable(
+            if edge == Edge::Down { DOWN } else { UP },
+            key.0,
+            0,
+            &mut self.delivered_qpc,
+            self.explicit_stop.as_deref(),
+        )
+    }
+
+    fn confirmed_keys_clean(&self) -> bool {
+        self.client.shared.keys_clean()
+    }
+
+    fn target_identity(&self) -> Option<super::TargetIdentity> {
+        self.target.target_identity()
+    }
+
     fn target_current(&self) -> bool {
         self.helper_available() && self.target.target_current()
     }
@@ -548,6 +682,7 @@ impl Supervisor {
                 client,
                 progress,
                 delivered_qpc: None,
+                explicit_stop: None,
             },
         };
         let shared = &supervisor.backend.client.shared;
@@ -717,8 +852,154 @@ mod tests {
         assert!(!shared.keys_clean());
         assert!(client.request(UP, 0x1e, 0).is_err());
         assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let sequence = *client.sequence.lock().unwrap();
         assert!(client.request(UP, 0x1e, 0).is_ok());
+        assert_eq!(*client.sequence.lock().unwrap(), sequence);
         assert!(client.request(DOWN, 0x1e, 0).is_err());
+    }
+
+    #[test]
+    fn keys_clean_before_up_ack_does_not_overtake_finish() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let down = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(down.kind, DOWN);
+            assert!(reader.response(down.response(ACK, true, 1)));
+            let up = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(up.kind, UP);
+            // The helper's Stop releases its ledger and publishes cleanup
+            // before acknowledging this already queued, now harmless Up.
+            assert!(reader.response(Frame::signal(5, KEYS_CLEAN)));
+            let premature_finish = requests.recv_timeout(Duration::from_millis(50)).ok();
+            let acknowledged_up = reader.response(up.response(ACK, true, 0));
+            if !acknowledged_up {
+                // The real pipe reader terminates on an unmatched reply.
+                reader.fail();
+            }
+            let finish = premature_finish
+                .or_else(|| requests.recv_timeout(START_TIMEOUT).ok())
+                .expect("parent FINISH after its Up exchange");
+            assert_eq!(finish.kind, FINISH);
+            if acknowledged_up {
+                assert!(reader.response(finish.response(FINAL, true, 0)));
+            }
+            (premature_finish.is_some(), acknowledged_up)
+        });
+        client.request(DOWN, 0x1e, 0).unwrap();
+        shared.cancel.cancel();
+        client.request(UP, 0x1e, 0).unwrap();
+        let final_ack = client.request(FINISH, 0, 1);
+        let (premature_finish, acknowledged_up) = helper.join().unwrap();
+        assert_eq!(
+            (premature_finish, acknowledged_up, final_ack.is_ok()),
+            (false, true, true),
+            "KEYS_CLEAN must not replace an in-flight Up ACK or lose the real FINAL"
+        );
+        assert!(shared.keys_clean());
+        assert!(!shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn missing_up_ack_is_not_replaced_by_keys_clean() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let up = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(up.kind, UP);
+            assert!(reader.response(Frame::signal(5, KEYS_CLEAN)));
+            up // The helper's individual Up ACK never reaches the client.
+        });
+        let result = client.request(UP, 0x1e, 0);
+        let up = helper.join().unwrap();
+        assert!(result.is_err(), "cleanup is not the missing request ACK");
+        assert!(shared.keys_clean());
+        assert!(shared.state.lock().unwrap().failed);
+        // A late response cannot repair the failed transport or authorize
+        // another Down/FINISH after the bounded exchange already failed.
+        let _ = shared.response(up.response(ACK, true, 0));
+        assert!(client.request(FINISH, 0, 1).is_err());
+        assert!(client.request(DOWN, 0x1e, 0).is_err());
+    }
+
+    #[test]
+    fn clean_exit_before_buffered_final_still_requires_exact_final() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let (returned, observed_return) = mpsc::sync_channel(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(finish.kind, FINISH);
+            // The exit watcher can run before the stdout reader drains
+            // FINAL that the helper has already written to the real pipe.
+            reader.state.lock().unwrap().exit = Some(CLEAN_EXIT);
+            reader.changed.notify_all();
+            let premature_return = observed_return
+                .recv_timeout(Duration::from_millis(50))
+                .is_ok();
+            let acknowledged = reader.response(finish.response(FINAL, true, 0));
+            (premature_return, acknowledged)
+        });
+        let final_ack = client.request(FINISH, 0, 1);
+        let _ = returned.send(());
+        let (premature_return, acknowledged) = helper.join().unwrap();
+        assert_eq!(
+            (premature_return, acknowledged, final_ack.is_ok()),
+            (false, true, true),
+            "the child exit cannot discard its still buffered exact FINAL"
+        );
+        assert!(!shared.state.lock().unwrap().failed);
+        // No new request is permitted after the observed process exit.
+        assert!(client.request(FINISH, 0, 1).is_err());
+    }
+
+    #[test]
+    fn clean_exit_without_final_cannot_complete_the_exchange() {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        let (outgoing, requests) = mpsc::sync_channel::<Frame>(1);
+        let client = Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        };
+        let reader = Arc::clone(&shared);
+        let helper = thread::spawn(move || {
+            let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+            assert_eq!(finish.kind, FINISH);
+            reader.state.lock().unwrap().exit = Some(CLEAN_EXIT);
+            reader.changed.notify_all();
+            // No FINAL is supplied. Even this clean exit plus KEYS_CLEAN
+            // cannot settle the request in place of its missing reply.
+        });
+        let result = client.request(FINISH, 0, 1);
+        helper.join().unwrap();
+        assert!(result.is_err());
+        assert!(shared.keys_clean());
+        assert!(shared.state.lock().unwrap().failed);
     }
 
     #[test]
@@ -796,5 +1077,191 @@ mod tests {
         assert!(pulse.emit(start + progress::PULSE_INTERVAL * 2));
         assert_eq!(pulse.event.wait(0), 0);
         assert_eq!(pulse.event.wait(0), os::TIMEOUT); // No queued pulses.
+    }
+
+    fn exchange_fixture() -> (Arc<Shared>, Arc<Client>, mpsc::Receiver<Frame>) {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel(1);
+        let client = Arc::new(Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        });
+        (shared, client, requests)
+    }
+
+    fn cancelled_ack(request: Frame) -> Frame {
+        Frame {
+            kind: ACK,
+            status: ACK_CANCELLED,
+            value: 0,
+            qpc: 0,
+            ..request
+        }
+    }
+
+    #[test]
+    fn explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence() {
+        let (shared, client, requests) = exchange_fixture();
+        shared.cancel.cancel();
+        let stop = AtomicBool::new(true);
+        let mut stamp = Some(42);
+        assert_eq!(
+            client.observed_request_cancellable(DOWN, 0x1e, 0, &mut stamp, Some(&stop)),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(stamp, None);
+        assert_eq!(*client.sequence.lock().unwrap(), 0);
+        assert!(requests.try_recv().is_err());
+        assert!(!shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn helper_failure_or_unowned_cancellation_is_not_a_normal_stop() {
+        for explicit in [false, true] {
+            let (shared, client, requests) = exchange_fixture();
+            shared.cancel.cancel();
+            if explicit {
+                shared.state.lock().unwrap().failed = true;
+            }
+            let stop = AtomicBool::new(explicit);
+            assert!(matches!(
+                client.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&stop)),
+                Err(OperationError::Fault(_))
+            ));
+            assert!(requests.try_recv().is_err());
+            assert_eq!(*client.sequence.lock().unwrap(), 0);
+        }
+    }
+
+    #[test]
+    fn exact_cancelled_down_ack_is_drained_before_the_required_finish() {
+        let (shared, client, requests) = exchange_fixture();
+        let stop = Arc::new(AtomicBool::new(false));
+        let child = Arc::clone(&client);
+        let child_stop = Arc::clone(&stop);
+        let worker = thread::spawn(move || {
+            let down =
+                child.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&child_stop));
+            let finish = child.request(FINISH, 0, 1);
+            (down, finish)
+        });
+        let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert_eq!(request.kind, DOWN);
+        stop.store(true, Ordering::Release);
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        assert!(requests.recv_timeout(Duration::from_millis(50)).is_err());
+        assert!(!worker.is_finished());
+        assert!(shared.response(cancelled_ack(request)));
+        let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert_eq!(
+            (finish.kind, finish.sequence),
+            (FINISH, request.sequence + 1)
+        );
+        assert!(!worker.is_finished());
+        assert!(shared.response(finish.response(FINAL, true, 0)));
+        assert_eq!(
+            worker.join().unwrap(),
+            (Err(OperationError::Cancelled), Ok(()))
+        );
+        let state = shared.state.lock().unwrap();
+        assert!(state.pending.is_none() && !state.failed);
+    }
+
+    #[test]
+    fn ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop() {
+        for rejected_ack in [false, true] {
+            let (shared, client, requests) = exchange_fixture();
+            let stop = Arc::new(AtomicBool::new(false));
+            let child = Arc::clone(&client);
+            let child_stop = Arc::clone(&stop);
+            let worker = thread::spawn(move || {
+                child.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&child_stop))
+            });
+            let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+            stop.store(true, Ordering::Release);
+            assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+            if rejected_ack {
+                assert!(shared.response(request.response(ACK, false, 0)));
+            }
+            assert!(matches!(
+                worker.join().unwrap(),
+                Err(OperationError::Fault(_))
+            ));
+            assert!(shared.state.lock().unwrap().failed);
+            assert!(client.request(FINISH, 0, 1).is_err());
+        }
+    }
+
+    #[test]
+    fn cancelled_down_ack_without_explicit_control_stop_remains_a_fault() {
+        let (shared, client, requests) = exchange_fixture();
+        let child = Arc::clone(&client);
+        let worker = thread::spawn(move || {
+            child.observed_request_cancellable(
+                DOWN,
+                0x1e,
+                0,
+                &mut None,
+                Some(&AtomicBool::new(false)),
+            )
+        });
+        let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert!(shared.response(cancelled_ack(request)));
+        assert!(matches!(
+            worker.join().unwrap(),
+            Err(OperationError::Fault(_))
+        ));
+        assert!(shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery() {
+        let (shared, _, _) = exchange_fixture();
+        let request = Frame {
+            kind: DOWN,
+            status: 0,
+            key: 0x1e,
+            session: 5,
+            sequence: 1,
+            value: 0,
+            qpc: 0,
+        };
+        for pending in [
+            Frame {
+                kind: UP,
+                ..request
+            },
+            Frame {
+                kind: FINISH,
+                ..request
+            },
+        ] {
+            shared.state.lock().unwrap().pending = Some(pending);
+            assert!(!shared.response(cancelled_ack(pending)));
+        }
+        shared.state.lock().unwrap().pending = Some(request);
+        let reply = cancelled_ack(request);
+        for invalid in [
+            Frame {
+                sequence: 2,
+                ..reply
+            },
+            Frame {
+                session: 6,
+                ..reply
+            },
+            Frame { key: 0x20, ..reply },
+            Frame { qpc: 1, ..reply },
+            Frame { value: 1, ..reply },
+            Frame {
+                kind: FINAL,
+                ..reply
+            },
+        ] {
+            assert!(!shared.response(invalid));
+        }
+        assert!(shared.state.lock().unwrap().reply.is_none());
     }
 }

@@ -3,6 +3,13 @@ use super::*;
 use pianino_neon::studio_navigation::{Action, Geometry, SettingsPage};
 
 impl Layout {
+    fn hub_geometry(&self) -> Geometry {
+        if self.workspace {
+            Geometry::embedded(self.w, self.h)
+        } else {
+            Geometry::new(self.w, self.h)
+        }
+    }
     pub(super) fn studio_offset(&self) -> i32 {
         if self.r2 {
             Geometry::new(self.w, self.h).rail
@@ -21,23 +28,16 @@ impl Layout {
     pub(super) fn studio_phase_width(&self) -> i32 {
         if self.r2 && self.w < 1050 { 106 } else { 194 }
     }
-    pub(crate) fn accessible_learning_profile(&self) -> crate::accessibility::Bounds {
-        let r = Geometry::new(self.w, self.h).learning_profile();
-        self.accessible_rect(r.x, r.y, r.width, r.height)
-    }
-    pub(super) fn studio_meta_right(&self) -> i32 {
-        if self.r2 {
-            Geometry::new(self.w, self.h).main_learning()[0].1.x
-        } else {
-            self.w
-        }
-    }
     pub(crate) fn navigation_controls(
         &self,
         app: &App,
     ) -> Vec<(Action, crate::accessibility::Bounds)> {
-        let g = Geometry::new(self.w, self.h);
-        let mut controls = g.sections().to_vec();
+        let g = self.hub_geometry();
+        let mut controls = if self.workspace {
+            Vec::new()
+        } else {
+            g.sections().to_vec()
+        };
         if app.import_page {
             controls.extend(g.imports());
         } else if let Some(page) = app.settings_page {
@@ -109,102 +109,8 @@ impl Canvas<'_> {
             1,
         );
     }
-    pub(super) fn navigation(&mut self, app: &App) {
-        if !self.layout.r2 {
-            return;
-        }
-        let g = Geometry::new(self.layout.w, self.layout.h);
-        self.bar(0, 64, g.rail, g.height - 64, 0x0b0d20);
-        self.bar(g.rail, 64, 1, g.height - 64, BORDER);
-        for (i, (action, rect)) in g.sections().into_iter().enumerate() {
-            self.navigation_button(app, action, rect, i);
-        }
-        if !app.learning_page
-            && app.settings_page.is_none()
-            && !app.import_page
-            && !app.book.is_home()
-        {
-            for (i, (action, rect)) in g.modes().into_iter().enumerate() {
-                self.navigation_button(app, action, rect, 8 + i);
-            }
-            for (i, (action, rect)) in g.main_learning().into_iter().enumerate() {
-                self.navigation_button(app, action, rect, 13 + i);
-            }
-        }
-    }
-    pub(super) fn learning(&mut self, app: &App) {
-        let g = Geometry::new(self.layout.w, self.layout.h);
-        let left = g.left() + 26;
-        self.label(
-            (left, 100, g.width - left - 38),
-            "Обучение",
-            26,
-            700,
-            WHITE,
-            0,
-        );
-        let profile = g.learning_profile();
-        self.panel(profile.x, profile.y, profile.width, profile.height, CYAN);
-        for (index, line) in crate::win::navigation::learning_summary(app)
-            .into_iter()
-            .enumerate()
-        {
-            self.label(
-                (
-                    profile.x + 12,
-                    profile.y + 14 + index as i32 * if g.height < 600 { 18 } else { 24 },
-                    profile.width - 24,
-                ),
-                &line,
-                if g.height < 600 { 12 } else { 14 },
-                if index == 0 { 700 } else { 500 },
-                if index == 0 { WHITE } else { MUTED },
-                0,
-            );
-        }
-        self.label(
-            (left, 133, g.width - left - 38),
-            "Оценка → упражнение → разбор → повтор",
-            15,
-            600,
-            MUTED,
-            0,
-        );
-        let tips = [
-            "Выберите профиль, сложность и свою партию в предпросмотре",
-            "Измерьте скорость, повторы и устойчивые аккорды",
-            "Выберите партию, темп и участок без автозапуска",
-            "Посмотрите ранние, поздние, пропущенные и лишние атаки",
-            "Сверьте временную поправку текущего выхода",
-        ];
-        for (i, (action, rect)) in g.learning().into_iter().enumerate() {
-            self.navigation_button(app, action, rect, 8 + i);
-            if g.height >= 600 {
-                self.label(
-                    (rect.x + 8, rect.bottom() + 13, rect.width - 16),
-                    tips[i],
-                    12,
-                    500,
-                    MUTED,
-                    0,
-                );
-            }
-        }
-        if let Some(error) = &app.hud_error {
-            let status = g.learning_status();
-            self.label(
-                (status.x, status.center_y(), status.width),
-                error,
-                12,
-                500,
-                MUTED,
-                0,
-            );
-        }
-    }
-
     pub(super) fn settings(&mut self, app: &App, page: SettingsPage) {
-        let g = Geometry::new(self.layout.w, self.layout.h);
+        let g = self.layout.hub_geometry();
         let left = g.left() + 26;
         self.label(
             (left, 100, g.width - left - 38),
@@ -230,7 +136,11 @@ impl Canvas<'_> {
                 continue;
             };
             let enabled = crate::win::navigation::enabled(app, action);
-            let focused = app.focus == Some(crate::win::navigation::FOCUS_BASE + 8 + i);
+            let focused = app.focus
+                == Some(
+                    crate::win::navigation::FOCUS_BASE
+                        + if self.layout.workspace { i } else { 8 + i },
+                );
             if focused {
                 self.round(
                     rect.x - 2,
@@ -290,7 +200,7 @@ impl Canvas<'_> {
     }
 
     pub(super) fn import_hub(&mut self, app: &App) {
-        let g = Geometry::new(self.layout.w, self.layout.h);
+        let g = self.layout.hub_geometry();
         let left = g.left() + 26;
         self.label(
             (left, 100, g.width - left - 38),
@@ -316,11 +226,29 @@ impl Canvas<'_> {
                 continue;
             };
             if index >= 9 {
-                self.navigation_button(app, action, rect, 8 + index);
+                self.navigation_button(
+                    app,
+                    action,
+                    rect,
+                    if self.layout.workspace {
+                        index
+                    } else {
+                        8 + index
+                    },
+                );
                 continue;
             }
             let enabled = crate::win::navigation::enabled(app, action);
-            if app.focus == Some(crate::win::navigation::FOCUS_BASE + 8 + index) {
+            if app.focus
+                == Some(
+                    crate::win::navigation::FOCUS_BASE
+                        + if self.layout.workspace {
+                            index
+                        } else {
+                            8 + index
+                        },
+                )
+            {
                 self.round(
                     rect.x - 2,
                     rect.y - 2,

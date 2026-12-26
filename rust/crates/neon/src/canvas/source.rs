@@ -306,7 +306,7 @@ impl Layout {
         top + (2 * (i as i32 / 2) + 1) * (self.h - 139 - top) / 8
     }
     pub fn note_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        let x = (x as f32 / self.scale) as i32;
+        let x = (x as f32 / self.scale) as i32 - self.offset;
         let y = (y as f32 / self.scale) as i32;
         let b = &app.book;
         if b.text.is_some() {
@@ -339,9 +339,14 @@ impl Layout {
             }
             return None;
         }
-        let super::game::Button(_, left, top, width, height) =
-            self.studio_note_button(app.practice.is_some());
-        if (left..left + width).contains(&x) && (top..top + height).contains(&y) {
+        let top = if self.h < 680 { 149 } else { 170 };
+        let super::game::Button(_, left, _, width, _) = self.studio_nav_button(5);
+        let (left, width) = if app.practice.is_some() {
+            (self.w - 547, 106)
+        } else {
+            (left, width)
+        };
+        if !self.workspace && (left..left + width).contains(&x) && (y - top - 26).abs() < 18 {
             return Some(0x45);
         }
         if app.staged() {
@@ -386,7 +391,7 @@ impl Layout {
             }
         }
         if (self.h - 153 - if self.h < 680 { 76 } else { 96 }..self.h - 169).contains(&y) {
-            let keyboard = studio_keys(app, self.w, 0);
+            let keyboard = studio_keys(app, self.w);
             for black in [true, false] {
                 for pitch in keyboard.first..=keyboard.last {
                     let k = keyboard.key(pitch);

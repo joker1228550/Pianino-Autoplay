@@ -1,5 +1,5 @@
-//! Bounded, read-only presentation of the manual Guide and Continuous
-//! onset cue. No clock, input history, advancing cursor or command authority.
+//! Bounded, read-only presentation of manual Guide/Continuous cues and the
+//! scored Assist human onset. No clock, advancing cursor or command authority.
 use super::{
     commands::ControlPhase,
     continuous_cue::{ContinuousCue, CuePosition},
@@ -35,6 +35,7 @@ pub struct ChordHint {
     pub completed: usize,
     pub total: usize,
     continuous_position: Option<CuePosition>,
+    game_onset: Option<u64>,
     keys: [KeyHint; 61],
     len: usize,
 }
@@ -70,6 +71,7 @@ impl ChordHint {
             completed,
             total,
             continuous_position: None,
+            game_onset: None,
             keys: [KeyHint::default(); 61],
             len: 0,
         };
@@ -123,12 +125,56 @@ impl ChordHint {
             completed: cue.ordinal,
             total: cue.total,
             continuous_position: Some(cue.position),
+            game_onset: None,
             keys: [KeyHint::default(); 61],
             len: 0,
         };
         if !empty {
             hint.set_keys(mapping, cue.keys().map(|pitch| (pitch, false)))?;
         }
+        Ok(Some(hint))
+    }
+
+    /// The game scorer supplies only the next unresolved human onset from
+    /// its committed assignment. Presentation cannot advance the attempt,
+    /// manufacture an accepted key, or turn accompaniment into a prompt.
+    pub fn from_assist(
+        mapping: Mapping,
+        phase: ControlPhase,
+        cue: Option<pianino_preview::practice::GameCue>,
+        frame: u64,
+    ) -> Result<Option<Self>, &'static str> {
+        if !matches!(phase, ControlPhase::Playing | ControlPhase::Paused) {
+            return Ok(None);
+        }
+        let Some(cue) = cue else {
+            return Ok(None);
+        };
+        if cue.pitches == 0 || cue.remaining == 0 || cue.remaining & !cue.pitches != 0 {
+            return Err(INVALID);
+        }
+        let state = if phase == ControlPhase::Paused {
+            CueState::Paused
+        } else if frame >= cue.frame {
+            CueState::Current
+        } else {
+            CueState::Upcoming
+        };
+        let mut hint = Self {
+            state,
+            completed: 0,
+            total: 0,
+            continuous_position: None,
+            game_onset: Some(cue.frame),
+            keys: [KeyHint::default(); 61],
+            len: 0,
+        };
+        hint.set_keys(
+            mapping,
+            (0..128u8)
+                .filter(|&pitch| cue.pitches & (1u128 << pitch) != 0)
+                .map(|pitch| (pitch, cue.remaining & (1u128 << pitch) == 0)),
+        )?;
         Ok(Some(hint))
     }
 
@@ -172,6 +218,13 @@ impl ChordHint {
     }
 
     pub fn title(&self) -> &'static str {
+        if self.game_onset.is_some() {
+            return match self.state {
+                CueState::Paused => "Ваша партия · пауза",
+                CueState::Current => "Ваша партия · сейчас",
+                _ => "Ваша партия · следующее нажатие",
+            };
+        }
         if let Some(position) = self.continuous_position {
             return match (self.state, position) {
                 (CueState::Paused, CuePosition::BeforeMidi) => "Пауза · до начала MIDI",
@@ -196,6 +249,14 @@ impl ChordHint {
     }
 
     pub fn detail(&self, phase: ControlPhase) -> String {
+        if self.game_onset.is_some() {
+            return format!(
+                "Нажатие по ритму · принято {}/{} · осталось {}",
+                self.accepted(),
+                self.keys().len(),
+                self.remaining()
+            );
+        }
         if let Some(position) = self.continuous_position {
             return if matches!(position, CuePosition::Rest | CuePosition::Completed) {
                 "Ориентир · без ожидания".to_owned()
@@ -231,6 +292,13 @@ impl ChordHint {
     }
 
     pub fn footer(&self) -> &'static str {
+        if self.game_onset.is_some() {
+            return if self.state == CueState::Paused {
+                "↑ = Shift + клавиша · сначала продолжите"
+            } else {
+                "↑ = Shift + клавиша · нужны новые нажатия"
+            };
+        }
         if self.continuous_position.is_some() {
             return if self.state == CueState::Paused {
                 "↑ = Shift + клавиша · транспорт на паузе"
@@ -254,6 +322,72 @@ mod tests {
         audio::Timeline, continuous_cue::ContinuousCuePlan, manual_sync::ManualPlan,
     };
     use pianino_midi::{Project, Song};
+
+    #[test]
+    fn game_hint_preserves_scorer_owned_partial_chord_and_never_claims_a_manual_wait() {
+        let cue = pianino_preview::practice::GameCue {
+            frame: 44_100,
+            pitches: (1u128 << 60) | (1u128 << 64),
+            remaining: 1u128 << 64,
+        };
+        let upcoming =
+            ChordHint::from_assist(Mapping::Virtual, ControlPhase::Playing, Some(cue), 44_000)
+                .unwrap()
+                .unwrap();
+        assert_eq!(
+            upcoming
+                .keys()
+                .iter()
+                .map(|key| (key.pitch, key.accepted))
+                .collect::<Vec<_>>(),
+            [(60, true), (64, false)]
+        );
+        assert_eq!(upcoming.remaining(), 1);
+        assert_eq!(upcoming.title(), "Ваша партия · следующее нажатие");
+        assert!(!upcoming.footer().contains("остановки"));
+        let now = ChordHint::from_assist(
+            Mapping::Virtual,
+            ControlPhase::Playing,
+            Some(cue),
+            cue.frame,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(now.title(), "Ваша партия · сейчас");
+        let paused =
+            ChordHint::from_assist(Mapping::Virtual, ControlPhase::Paused, Some(cue), cue.frame)
+                .unwrap()
+                .unwrap();
+        assert_eq!(paused.keys(), now.keys());
+        assert_eq!(paused.title(), "Ваша партия · пауза");
+        assert!(
+            ChordHint::from_assist(
+                Mapping::Virtual,
+                ControlPhase::Unavailable,
+                Some(cue),
+                cue.frame
+            )
+            .unwrap()
+            .is_none()
+        );
+        assert!(
+            ChordHint::from_assist(Mapping::Virtual, ControlPhase::Playing, None, cue.frame)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            ChordHint::from_assist(
+                Mapping::Virtual,
+                ControlPhase::Playing,
+                Some(pianino_preview::practice::GameCue {
+                    remaining: 1u128 << 62,
+                    ..cue
+                }),
+                cue.frame
+            )
+            .is_err()
+        );
+    }
 
     fn song() -> Song {
         Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))

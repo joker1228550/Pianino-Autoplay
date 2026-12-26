@@ -401,6 +401,7 @@ def main():
     parser.add_argument("paths", nargs="*")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--negative-controls", action="store_true")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.self_test:
         print(json.dumps(self_test(), sort_keys=True))
@@ -409,7 +410,10 @@ def main():
         result = verify(*args.paths)
         if args.negative_controls:
             result["negative_controls_refused"] = negative_controls(*args.paths)
-        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+        encoded = json.dumps(result, ensure_ascii=False, sort_keys=True) + "\n"
+        if args.output:
+            args.output.write_text(encoded, encoding="utf-8", newline="\n")
+        print(encoded, end="")
 
 
 if __name__ == "__main__":

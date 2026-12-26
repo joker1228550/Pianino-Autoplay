@@ -43,6 +43,7 @@ mod source;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
+pub(crate) mod workspace;
 mod writing;
 use super::{
     canvas,
@@ -204,6 +205,7 @@ pub struct App {
     pub learning_page: bool,
     pub settings_page: Option<pianino_neon::studio_navigation::SettingsPage>,
     pub import_page: bool,
+    pub workspace: workspace::State,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -218,6 +220,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub(crate) assist_preferences: crate::assist_preferences::State,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -331,6 +334,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     if ci {
         args.next();
     }
+    let mut assist_preferences = crate::assist_preferences::State::new(ci);
     // Read the saved choice without scheduling any work. The ordinary channel
     // has no trusted source or setup owner; the page reloads this same profile.
     let updates_warning = updates::defaults(ci).err();
@@ -385,7 +389,9 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             return Err("Профиль 3.18.7 доступен для Assist с раскладкой Virtual Piano".into());
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
-        Some(calibrate::exercise::load_skill(Path::new(&path))?.0)
+        let (skill, raw) = calibrate::exercise::load_skill(Path::new(&path))?;
+        assist_preferences.stage_profile(crate::assist_preferences::Profile::read(raw)?);
+        Some(skill)
     } else {
         None
     };
@@ -525,13 +531,18 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             audition: None,
             player,
             practice,
+            hud_error: desktop
+                .warning
+                .clone()
+                .or_else(|| assist_preferences.warning.clone()),
+            assist_preferences,
             saved_review_visit: None,
             manual: None,
+            workspace: workspace::State::default(),
             focused: false,
             layer: layer::Layer::default(),
             placement: Placement::from_stored(desktop.initial.hud),
             overlay: canvas::overlay::Storage::default(),
-            hud_error: desktop.warning.clone(),
             hud_layer_error: crate::hud::LayerError::default(),
             import: None,
             catalog: None,
@@ -823,7 +834,7 @@ fn window_title(app: &App) -> Vec<u16> {
     } else if app.state == Phase::Error && crate::runtime::selected_output().is_some() {
         wide("Pianino Studio · Проверьте аудиовыход в разделе «Звучание»")
     } else {
-        wide("Pianino Studio · Горячие клавиши в разделе «Управление»")
+        wide("Pianino Studio R2 · Горячие клавиши в разделе «Управление»")
     }
 }
 fn caption(hwnd: Handle, app: &App) {
@@ -836,7 +847,7 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
-        || app.learning_page
+        || app.workspace.learning
         || app.settings_page.is_some()
         || app.import_page
         || app.import.is_some()
@@ -1033,7 +1044,6 @@ enum Setup {
     Play,
     SwitchMode,
     Speed(u8),
-    Accept,
 }
 
 fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
@@ -1048,7 +1058,6 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
         Setup::Play => t.adaptive(app.keyboard, t.session.speed()),
         Setup::Speed(speed) => t.adaptive(app.keyboard, speed),
-        Setup::Accept => t.accept_offer(app.keyboard),
     }
     .and_then(|()| t.apply(&mut app.chart, &mut app.player));
     match result {
@@ -1069,6 +1078,8 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    app.workspace.focus = None;
+    app.workspace.more = false;
     if k == 2 {
         recognition::stop_audition(hwnd);
     }
@@ -1274,6 +1285,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         return Some(0);
     }
     let layout = app_layout(hwnd, app);
+    if workspace::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if app.scrub_frame.is_some() && playback::scrub(hwnd, app, &layout, msg, lp) {
         return Some(0);
     }
@@ -2228,6 +2242,7 @@ pub fn launch() -> Result<(), String> {
             self.cleaned = true;
             accessibility::shutdown();
             preparation_settings::close_all();
+            game::assist::close_all();
             assist_settings::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
@@ -2329,6 +2344,7 @@ pub fn launch() -> Result<(), String> {
         loop {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
+            game::assist::drain();
             modal_owner::drain();
             updates::drain();
             assist_settings::drain();
@@ -2336,6 +2352,7 @@ pub fn launch() -> Result<(), String> {
             audio_diagnostics::drain();
             recognition::drain();
             model_manager::drain();
+            midi_import_settings::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
@@ -2353,7 +2370,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !assist_settings::dialog_message(&mut m)
+                    if !game::assist::dialog_message(&mut m)
+                        && !assist_settings::dialog_message(&mut m)
                         && !catalog::transfer::dialog_message(&mut m)
                         && !legacy_timing::dialog_message(&mut m)
                         && !updates::dialog_message(&mut m)

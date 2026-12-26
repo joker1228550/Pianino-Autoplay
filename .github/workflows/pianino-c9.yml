@@ -1,0 +1,497 @@
+# One scoped cycle for the merged C9 product. Native GUI inputs are owned local
+# exercises and existing immutable repository assets; no music corpus is fetched.
+name: Pianino C9 unified Studio, local hubs and native ownership
+'on':
+  push:
+    branches:
+    - implementation/autonomous-cycle-20261226-c9
+    paths:
+    - .github/**
+    - rust/crates/**
+    - rust/baseline/tools/**
+    - rust/baseline/fixtures/**
+    - rust/baseline/unified-r2-assets.json
+    - rust/fixtures/**
+    - rust/vendor/**
+    - rust/Cargo.toml
+    - rust/Cargo.lock
+    - rust/rust-toolchain.toml
+    - rust/.cargo/config.toml
+    - Release3187Package/**
+    - Release3187Upgrade/Current/**
+    - Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**
+  workflow_dispatch: null
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-c9-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  CARGO_INCREMENTAL: '0'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  workspace-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - windows-2022
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Workspace debug tests
+      working-directory: rust
+      run: cargo test --frozen --offline --workspace
+    - name: Workspace release tests
+      working-directory: rust
+      run: cargo test --frozen --offline --release --workspace
+    - name: Strict retained-byte reader refusal controls
+      run: python -B rust/baseline/tools/test_r2_personal_assist_receipt.py
+    - name: Require one actually executed native case per lifecycle process
+      run: python -B rust/baseline/tools/test_c6_native_lifetimes.py
+    - name: Settings retained-state reader refusal controls
+      run: python -B rust/baseline/tools/test_r2_settings_receipt.py
+    - name: Import retained-state and native chooser refusal controls
+      run: python -B rust/baseline/tools/test_r2_import_receipt.py
+    - name: Unified R2 readers and retained source controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'
+    - name: Compact deferred-source and posted UIA transition controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py'
+    - name: Current bundle posted transition controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_current_bundle_barriers.py'
+    - name: Retained Portable input mutation controls
+      run: python -B -m unittest discover -s .github/scripts -p 'test_c9_retained_inputs.py'
+    - name: Native ownership log refusal controls
+      run: python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+        - ubuntu-24.04
+        - windows-2022
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Format
+      working-directory: rust
+      run: cargo fmt --all -- --check
+    - name: Workspace lint
+      working-directory: rust
+      run: cargo clippy --frozen --offline --workspace --all-targets -- -D warnings
+  native-build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Build one exact release Studio, companion and owned Assist/MIDI probe
+      working-directory: rust
+      run: cargo build --frozen --offline --release --bin pianino-neon --bin pianino-profile --bin assist_native_probe
+    - name: Share these exact executable bytes between both native routes
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: pianino-c9-release-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        if-no-files-found: error
+        retention-days: 14
+        path: |-
+          rust/target/release/pianino-neon.exe
+          rust/target/release/pianino-profile.exe
+          rust/target/release/assist_native_probe.exe
+  native-local:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Read the common exact release executables from this run
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pianino-c9-release-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: rust/target/release
+    - name: Bind local synthetic bank, exercise, binaries and pinned fonts
+      id: native_inputs
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/r2_personal_assist_inputs.py $root $bin $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Exact native input binding failed' }
+    - name: Exercise ordinary native navigation, profile refusal and durable choice
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/r2_personal_assist_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/personal-assist" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native R2 personal Assist proof failed; inspect retained observations' }
+        python -B rust/baseline/tools/r2_personal_assist_receipt.py "$root/proof/personal-assist" $env:GITHUB_SHA --output "$root/proof/personal-assist-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent R2 retained-byte readback failed' }
+    - name: Exercise Settings categories, retained input and ordinary close
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/r2_settings_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/settings" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native R2 Settings proof failed; inspect retained observations' }
+        python -B rust/baseline/tools/r2_settings_receipt.py "$root/proof/settings" $env:GITHUB_SHA --output "$root/proof/settings-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent R2 Settings readback failed' }
+    - name: Exercise Import choices, owned file dialogs and retained source
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/r2_import_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/import" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native I01 Import scenario failed; inspect retained observations' }
+        python -B rust/baseline/tools/r2_import_receipt.py "$root/proof/import" $env:GITHUB_SHA --output "$root/proof/import-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent I01 Import retained-byte readback failed' }
+    - name: Retain owned window screenshots, raw UIA and exact inputs
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: pianino-c9-local-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        if-no-files-found: error
+        retention-days: 14
+        path: ${{ runner.temp }}/r2-personal-assist/proof/**
+    needs: native-build
+  local-readback:
+    needs: native-local
+    if: always() && needs.native-local.result != 'cancelled' && needs.native-local.result != 'skipped'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - scenario: personal-assist
+          reader: r2_personal_assist_receipt.py
+        - scenario: settings
+          reader: r2_settings_receipt.py
+        - scenario: import
+          reader: r2_import_receipt.py
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pianino-c9-local-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: proof
+    - name: Read retained native ownership, geometry and source bytes independently
+      run: |
+        python -B rust/baseline/tools/${{ matrix.reader }} proof/${{ matrix.scenario }} "$GITHUB_SHA" --output result-linux.json
+        cmp proof/${{ matrix.scenario }}-readback.json result-linux.json
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: pianino-c9-${{ matrix.scenario }}-readback-${{ github.run_id }}-${{ github.run_attempt }}
+        path: result-linux.json
+        if-no-files-found: error
+        retention-days: 14
+  native-portable:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Read the common exact release executables from this run
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pianino-c9-release-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: rust/target/release
+    - name: Check focused readback refusal controls
+      run: |
+        python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
+        if ($LASTEXITCODE -ne 0) { throw 'R2 readback refusal controls failed' }
+        python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py' -v
+        if ($LASTEXITCODE -ne 0) { throw 'Compact library scope and cleanup controls failed' }
+    - name: Download and verify immutable C4 assets
+      uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+      with:
+        script: |
+          await require('./.github/scripts/unified_r2_download.js')({github, context, core});
+    - name: Verify native ownership, terminal faults and compact navigation
+      working-directory: rust
+      timeout-minutes: 5
+      run: |
+        cargo test --frozen --offline --release -p pianino-neon --lib acapella::input::supervisor:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'P09 supervision, cancellation and acknowledgment regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --lib acapella::assist_live::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Assist cancellation and final supervision regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --lib acapella::live::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'P09 terminal watchdog and receipt supervision regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --lib acapella::midi_only_live::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'MIDI-only terminal watchdog and first-fault regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --lib acapella::midi_only::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'MIDI transport, final release deadline and physical hold regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --lib typed_producer_ -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Typed source cancellation, pinned PCM and first decoder fault regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --bin pianino-neon quick_library::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Compact library navigation, cancellation and byte preservation regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --bin pianino-neon win::catalog::downloads::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Catalog queue identity and pending gesture regressions failed' }
+        cargo test --frozen --offline --release -p pianino-neon --bin pianino-neon win::playlist::reader::tests:: -- --test-threads=1
+        if ($LASTEXITCODE -ne 0) { throw 'Playlist source cancellation, real file reads and source identity regressions failed' }
+    - name: Assemble strict fifteen-file R2 Portable and extract it
+      id: package
+      run: |
+        python -B .github/scripts/unified_r2_package.py build --commit $env:GITHUB_SHA `
+          --work "$env:RUNNER_TEMP/unified-r2-assets" --binary-dir rust/target/release `
+          --output "$env:RUNNER_TEMP/unified-r2-proof"
+        if ($LASTEXITCODE -ne 0) { throw 'R2 Portable contract refused current binaries or C4 assets' }
+    - name: Bind current bundle routes to these same Portable executables and immutable assets
+      id: current_inputs
+      if: '!cancelled() && steps.package.outcome == ''success'''
+      run: |
+        python -B .github/scripts/c9_retained_inputs.py prepare --commit $env:GITHUB_SHA `
+          --portable "$env:RUNNER_TEMP/unified-r2-proof" --output "$env:RUNNER_TEMP/unified-r2-proof/current" `
+          --report "$env:RUNNER_TEMP/unified-r2-proof/current-inputs-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'C9 current routes are not bound to the exact Portable' }
+    - name: Exercise Assist and MIDI lifecycle on owned native target windows
+      id: assist
+      timeout-minutes: 3
+      run: |
+        python -B .github/scripts/unified_r2_package.py run-probe --commit $env:GITHUB_SHA `
+          --binary-dir rust/target/release --output "$env:RUNNER_TEMP/unified-r2-proof"
+        $assistExit = $LASTEXITCODE
+        Get-Content "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stderr.log" -ErrorAction SilentlyContinue
+        if ($assistExit -ne 0) { throw 'Owned Windows Assist or MIDI probe failed; preserve actual evidence' }
+    - name: Exercise actual extracted R2 Home, modes, learning and saved review
+      id: capture
+      if: always() && steps.package.outcome == 'success'
+      timeout-minutes: 7
+      run: |
+        python -B .github/scripts/unified_r2_package.py run --commit $env:GITHUB_SHA `
+          --output "$env:RUNNER_TEMP/unified-r2-proof"
+        $r2Exit = $LASTEXITCODE
+        Get-Content "$env:RUNNER_TEMP/unified-r2-proof/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/stderr.log" -ErrorAction SilentlyContinue
+        if ($r2Exit -ne 0) { throw 'R2 native route failed; retain original captures and transcript' }
+    - name: Preserve compact library filter across actual deferred Open
+      id: compact
+      if: always() && steps.package.outcome == 'success'
+      timeout-minutes: 4
+      run: |
+        python -B .github/scripts/unified_r2_package.py run-compact --commit $env:GITHUB_SHA `
+          --output "$env:RUNNER_TEMP/unified-r2-proof"
+        $compactExit = $LASTEXITCODE
+        Get-Content "$env:RUNNER_TEMP/unified-r2-proof/compact-stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/compact-stderr.log" -ErrorAction SilentlyContinue
+        if ($compactExit -ne 0) { throw 'Compact library route failed; retain original UIA and filter evidence' }
+    - name: Read exact native output independently
+      if: always() && steps.package.outcome == 'success' && steps.capture.outcome != 'skipped'
+      run: |
+        python -B .github/scripts/unified_r2_package.py verify --commit $env:GITHUB_SHA `
+          --output "$env:RUNNER_TEMP/unified-r2-proof" --report "$env:RUNNER_TEMP/unified-r2-proof/result-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'R2 native readback refused evidence' }
+    - name: Exercise current Full wrapper, preview, cancel, real copy and collision
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      timeout-minutes: 6
+      run: |
+        $root = "$env:RUNNER_TEMP/unified-r2-proof/current/proof"
+        $bin = "$root/bin"
+        $env:PIANINO_CURRENT_BUNDLE_COMPANION = "$bin/pianino-profile.exe"
+        python -B -m unittest Release3187Package.test_current_delivery -v
+        if ($LASTEXITCODE -ne 0) { throw 'Current bundle actual wrapper and companion regressions failed' }
+        python -B rust/baseline/tools/current_bundle_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Current bundle protocol refusal controls failed' }
+        python -B rust/baseline/tools/current_bundle_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$root/window" $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Current bundle native copy or UIA revision barrier failed' }
+        python -B rust/baseline/tools/current_bundle_receipt.py "$root/window/current-bundle" "$bin/pianino-neon.exe" "$bin/piano.bin" $env:GITHUB_SHA --negative-controls --output "$root/current-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Current bundle retained native readback failed' }
+    - name: Import owned local exercises from both profile formats and reopen relocated copy
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      timeout-minutes: 6
+      run: |
+        $root = "$env:RUNNER_TEMP/unified-r2-proof/current/proof"
+        $bin = "$root/bin"
+        python -B rust/baseline/tools/music_profile_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Music-only local source reader controls failed' }
+        python -B rust/baseline/tools/music_profile_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" rust/fixtures/neon-etude.mid "$root/window" $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Owned local profile import, copy or reopen failed' }
+        python -B rust/baseline/tools/music_profile_receipt.py "$root/window/music-profile/check.json" "$bin/pianino-neon.exe" "$bin/pianino-profile.exe" $env:GITHUB_SHA --negative-controls --output "$root/music-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Local music-profile retained native readback failed' }
+    - name: Inspect every rejected migration page and preserve the source without activation
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      timeout-minutes: 4
+      run: |
+        $root = "$env:RUNNER_TEMP/unified-r2-proof/current/proof"
+        $bin = "$root/bin"
+        python -B rust/baseline/tools/migration_diagnostics_receipt.py --self-test
+        if ($LASTEXITCODE -ne 0) { throw 'Migration refusal protocol controls failed' }
+        python -B rust/baseline/tools/migration_diagnostics_window.py "$bin/pianino-neon.exe" "$bin/piano.bin" "$root/window" $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Blocked migration native viewer failed' }
+        python -B rust/baseline/tools/migration_diagnostics_receipt.py "$root/window/migration-diagnostics" "$bin/pianino-neon.exe" "$bin/piano.bin" $env:GITHUB_SHA --negative-controls --output "$root/migration-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Blocked migration retained native readback failed' }
+    - name: Retain actual package and evidence, including failures
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: pianino-c9-portable-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        if-no-files-found: error
+        retention-days: 14
+        path: ${{ runner.temp }}/unified-r2-proof/**
+    needs: native-build
+  portable-readback:
+    needs: native-portable
+    if: always() && needs.native-portable.result != 'cancelled' && needs.native-portable.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pianino-c9-portable-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: proof
+      id: proof
+    - name: Detached byte and UIA readback without running the Windows binary
+      run: |
+        python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
+        python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py' -v
+        python -B .github/scripts/unified_r2_package.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
+        cmp proof/result-native.json result-linux.json
+    - name: Verify current bundle inputs are byte-for-byte from the same Portable
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      id: current_inputs
+      run: |
+        python -B .github/scripts/c9_retained_inputs.py verify --commit "$GITHUB_SHA" --portable proof --output proof/current --report current-inputs-linux.json
+        cmp proof/current-inputs-native.json current-inputs-linux.json
+    - name: Read current bundle copy and collision without executing Windows binaries
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      run: |
+        python -B rust/baseline/tools/current_bundle_receipt.py proof/current/proof/window/current-bundle proof/current/proof/bin/pianino-neon.exe proof/current/proof/bin/piano.bin "$GITHUB_SHA" --negative-controls --output current-linux.json
+        cmp proof/current/proof/current-native.json current-linux.json
+    - name: Read local music-profile source preservation and relocation independently
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      run: |
+        python -B rust/baseline/tools/music_profile_receipt.py proof/current/proof/window/music-profile/check.json proof/current/proof/bin/pianino-neon.exe proof/current/proof/bin/pianino-profile.exe "$GITHUB_SHA" --negative-controls --output music-linux.json
+        cmp proof/current/proof/music-native.json music-linux.json
+    - name: Read blocked migration diagnostics and unchanged source independently
+      if: '!cancelled() && steps.current_inputs.outcome == ''success'''
+      run: |
+        python -B rust/baseline/tools/migration_diagnostics_receipt.py proof/current/proof/window/migration-diagnostics proof/current/proof/bin/pianino-neon.exe proof/current/proof/bin/piano.bin "$GITHUB_SHA" --negative-controls --output migration-linux.json
+        cmp proof/current/proof/migration-native.json migration-linux.json
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: pianino-c9-portable-readback-${{ github.run_id }}-${{ github.run_attempt }}
+        if-no-files-found: error
+        retention-days: 14
+        path: |-
+          result-linux.json
+          current-inputs-linux.json
+          current-linux.json
+          music-linux.json
+          migration-linux.json
+  native-lifetimes:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - name: Verify isolated-result refusal controls
+      run: |
+        python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py' -v
+        if ($LASTEXITCODE -ne 0) { throw 'Lifecycle readback refusal controls failed' }
+    - name: Run every C8 owned close and shutdown case in an isolated native process
+      if: '!cancelled()'
+      run: |
+        python -B rust/baseline/tools/c6_native_lifetimes.py "$env:RUNNER_TEMP/c9-lifetimes/c8" $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'C8 native ownership and shutdown regressions failed' }
+        python -B rust/baseline/tools/c6_native_lifetimes.py "$env:RUNNER_TEMP/c9-lifetimes/c8" $env:GITHUB_SHA --verify --report "$env:RUNNER_TEMP/c9-lifetimes/c8/result-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'C8 native ownership independent readback failed' }
+    - name: Build exact native tests and their own companion
+      run: |
+        python -B .github/scripts/recognition_lifecycle.py build --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/c9-lifetimes/recognition"
+        if ($LASTEXITCODE -ne 0) { throw 'Lifecycle native build failed' }
+      id: recognition_build
+      if: '!cancelled()'
+    - name: Exercise each forced window transition in its own process
+      run: |
+        python -B .github/scripts/recognition_lifecycle.py run --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/c9-lifetimes/recognition"
+        if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle scenarios failed; preserve all original outputs' }
+      if: '!cancelled() && steps.recognition_build.outcome == ''success'''
+    - name: Verify exact source and executable evidence
+      run: |
+        python -B .github/scripts/recognition_lifecycle.py verify --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/c9-lifetimes/recognition" --report "$env:RUNNER_TEMP/c9-lifetimes/recognition/result-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle readback refused the evidence' }
+      if: '!cancelled() && steps.recognition_build.outcome == ''success'''
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: pianino-c9-lifetimes-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |-
+          ${{ runner.temp }}/c9-lifetimes/c8/**
+          ${{ runner.temp }}/c9-lifetimes/recognition/**
+        if-no-files-found: error
+        retention-days: 14
+  lifetime-readback:
+    needs: native-lifetimes
+    if: always() && needs.native-lifetimes.result != 'cancelled' && needs.native-lifetimes.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: pianino-c9-lifetimes-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: proof
+      id: proof
+    - name: Read Windows evidence without executing its binaries
+      run: |
+        python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py' -v
+        python -B .github/scripts/recognition_lifecycle.py verify --commit "$GITHUB_SHA" --output proof/recognition --report result-linux.json
+        cmp proof/recognition/result-native.json result-linux.json
+    - name: Read all C8 isolated cases and exact native bytes on Linux
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: |
+        python -B rust/baseline/tools/test_c6_native_lifetimes.py
+        python -B rust/baseline/tools/c6_native_lifetimes.py proof/c8 "$GITHUB_SHA" --verify --report c8-result-linux.json
+        cmp proof/c8/result-native.json c8-result-linux.json
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: pianino-c9-lifetimes-readback-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |-
+          result-linux.json
+          c8-result-linux.json
+        if-no-files-found: error
+        retention-days: 14

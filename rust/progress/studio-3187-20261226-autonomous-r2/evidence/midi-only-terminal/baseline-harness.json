@@ -1,0 +1,10 @@
+{
+  "source": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/baseline/midi_only_live.rs",
+  "source_sha256": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+  "harness": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/baseline-harness.rs",
+  "harness_sha256": "48ae7ff16ade01b8fa37a580b749ddb62c53fb2e8a09e3ed9fe8b0e023fdcb48",
+  "production_terminal_bytes": 1696,
+  "production_control_bytes": 1853,
+  "production_unit_tests": 0,
+  "scope": "Verbatim production terminal flow and Control; mocked Supervisor/Win32/commands; no native input or physical acceptance"
+}

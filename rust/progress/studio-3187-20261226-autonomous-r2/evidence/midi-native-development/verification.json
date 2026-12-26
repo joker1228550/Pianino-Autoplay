@@ -1,0 +1,177 @@
+{
+  "schema": "pianino-midi-native-development-evidence-v1",
+  "date": "2026-12-26",
+  "base": "899fd9000f1397746d50ee59593e1c72c6a9e970",
+  "source_commit": "c81d5f63bcdd44bfe40f64d1873ff91a04368464",
+  "ordered_commits": [
+    "6a8076c1e6850e2fa0b5319d3ea703eceac63e8a",
+    "c81d5f63bcdd44bfe40f64d1873ff91a04368464"
+  ],
+  "native_execution": false,
+  "physical_input_acceptance": false,
+  "real_game_acceptance": false,
+  "red": [
+    {
+      "test": "midi_drop_waits_for_actual_worker_and_publishes_its_terminal_state",
+      "result": "failed assertion",
+      "scope": "exact prior Windows coordinator module, panic-only native entrypoint stubs; no Windows process or input executed",
+      "log": "drop-red.log",
+      "source": "midi_only_live.red.rs"
+    },
+    {
+      "test": "midi_final_frame_candidate_is_not_published_before_confirmed_close",
+      "result": "failed assertion",
+      "scope": "exact prior publication method plus regression, panic-only native entrypoint stubs",
+      "log": "publication-red.log",
+      "source": "publication.red.rs"
+    }
+  ],
+  "green": {
+    "tests": 16,
+    "failed": 0,
+    "names": [
+      "acapella::midi_only_live::tests::cancelled_midi_preparation_preserves_independent_ui_failure",
+      "acapella::midi_only_live::tests::explicit_stop_cannot_reclassify_a_preparation_or_runtime_fault",
+      "acapella::midi_only_live::tests::midi_clean_stop_and_completion_without_watchdog_are_unchanged",
+      "acapella::midi_only_live::tests::midi_cleanup_deadline_never_certifies_keys_or_overwrites_first_failure",
+      "acapella::midi_only_live::tests::midi_drop_retains_worker_fault_and_never_invents_final_ack",
+      "acapella::midi_only_live::tests::midi_drop_waits_for_actual_worker_and_publishes_its_terminal_state",
+      "acapella::midi_only_live::tests::midi_final_frame_candidate_is_not_published_before_confirmed_close",
+      "acapella::midi_only_live::tests::midi_first_run_error_survives_ui_stalled_and_failed_final",
+      "acapella::midi_only_live::tests::midi_join_cannot_inherit_false_completion_after_worker_panic",
+      "acapella::midi_only_live::tests::midi_late_ui_failure_survives_stalled_and_failed_final",
+      "acapella::midi_only_live::tests::midi_missing_final_never_confirms_cleanup_or_completion",
+      "acapella::midi_only_live::tests::midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume",
+      "acapella::midi_only_live::tests::midi_reported_ui_failure_is_retained_before_cleanup",
+      "acapella::midi_only_live::tests::midi_stop_and_completed_cannot_hide_stalled_after_clean_final",
+      "acapella::midi_only_live::tests::typed_stop_clears_completion_but_never_acknowledges_cleanup",
+      "acapella::midi_only_live::tests::typed_stop_does_not_hide_a_missing_release_ack_or_an_earlier_fault"
+    ],
+    "log": "drop-green.log",
+    "source": "midi_only_live.green.rs",
+    "scope": "exact current Windows coordinator module tests executed on Linux; native helper/selection methods panic if invoked"
+  },
+  "msvc": {
+    "result": "PASS",
+    "execution": false,
+    "command": "cargo clippy --frozen --target x86_64-pc-windows-msvc -p pianino-neon --all-targets -- -D warnings",
+    "log": "windows-clippy.log",
+    "scope": "cross-target compile/lint including actual MIDI module, probe, and test code"
+  },
+  "fixture": {
+    "music_scans": [
+      20,
+      21
+    ],
+    "sample_rate": 44100,
+    "plan_total": 4,
+    "duration": 92611,
+    "hold_ms": 500,
+    "events": [
+      [
+        0,
+        20,
+        "down"
+      ],
+      [
+        22050,
+        20,
+        "up"
+      ],
+      [
+        70560,
+        21,
+        "down"
+      ],
+      [
+        92610,
+        21,
+        "up"
+      ]
+    ],
+    "max_late_ms": 90,
+    "max_due_lag_frames": 3969
+  },
+  "transport_fixture": {
+    "scope": "actual production KeyPlan/Ledger/Transport with a recording backend, portable host execution",
+    "log": "transport-fixture.log",
+    "final_frame": 92611,
+    "total": 4,
+    "processed": 4,
+    "delivered": 5,
+    "restored": 0,
+    "skipped": 0,
+    "down": 3,
+    "up": 3
+  },
+  "review": {
+    "product": "root reviewed join, deadline, finalization, actual helper lease retention",
+    "probe": "root independently checked producer against strict Python contract"
+  },
+  "files": {
+    "drop-boundary/Cargo.lock": {
+      "bytes": 1171,
+      "sha256": "a15c9c771d5f1786baa842422c1ab394a965f5ad9f66f0a73a433dcba3a02221"
+    },
+    "drop-boundary/Cargo.toml": {
+      "bytes": 335,
+      "sha256": "50e74acf4ba9d7a1762e58848d0d223d8d5db22294df3357b62f7d765b56001e"
+    },
+    "drop-boundary/src/main.current.rs": {
+      "bytes": 3659,
+      "sha256": "5a56bc8f26d61e7047091d0a8cfd87b5cde7a274a2c83e3959dd459ccf22c39d"
+    },
+    "drop-boundary/src/main.rs": {
+      "bytes": 3659,
+      "sha256": "5a56bc8f26d61e7047091d0a8cfd87b5cde7a274a2c83e3959dd459ccf22c39d"
+    },
+    "drop-green.log": {
+      "bytes": 18304,
+      "sha256": "dd06e4f72787c83b84f825c650461ec2eb4ee08b11b53c5dada26b90f7701218"
+    },
+    "drop-intermediate-read-before-join.log": {
+      "bytes": 19350,
+      "sha256": "de92483c07540861bd03ddd6fa68ee012f7cc48662f4ccd23182460aeda6cc45"
+    },
+    "drop-red.log": {
+      "bytes": 17356,
+      "sha256": "8c2d0e29591d20d73849300cb094bd983b9f7bf3d33601a54889ee37e5404cdb"
+    },
+    "fixture.source.rs": {
+      "bytes": 1041,
+      "sha256": "4401d98861f19d831f886304e30c3f2c07045361159e382e855480620bcf5e3d"
+    },
+    "midi.native.source.rs": {
+      "bytes": 18801,
+      "sha256": "8121726d3170055817f0ba6212782e7f1c84989df273d3911c9106de5b795326"
+    },
+    "midi_only_live.green.rs": {
+      "bytes": 40250,
+      "sha256": "090f7d5cfc90da01fadab44589421584994f5674887b069f28c986087c5c7bee"
+    },
+    "midi_only_live.red.rs": {
+      "bytes": 34557,
+      "sha256": "aff3474dc17df35f322fef76cc0160e0e3528a6888e390942114f83e5c421f44"
+    },
+    "publication-red.log": {
+      "bytes": 17337,
+      "sha256": "32a83b3a5851bca388e9a71d50e67256cc8acb90562f3c1388d558ca45073276"
+    },
+    "publication.red.rs": {
+      "bytes": 35328,
+      "sha256": "4f3b230364b42aa9762fdb1016f4dcf14dff7cc5f9a52ba60dbf99e43dba2869"
+    },
+    "transport-fixture.log": {
+      "bytes": 17350,
+      "sha256": "6073cfda2a61ebf7bb28d7efbe7a83004bae1c2fe44d5fb4bdda6675abc9743b"
+    },
+    "transport-fixture.source.rs": {
+      "bytes": 2431,
+      "sha256": "145448f0ed2de87f40f0315b597df44259916f19b0ce6dd910c59d437089c146"
+    },
+    "windows-clippy.log": {
+      "bytes": 12984,
+      "sha256": "5eb9cc61cb844b3c13c7ec82eedc0b08749cc3a294c9f2f41830eb7610e101e5"
+    }
+  }
+}

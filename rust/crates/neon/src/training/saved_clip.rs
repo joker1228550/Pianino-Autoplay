@@ -348,6 +348,169 @@ pub(super) mod tests {
         (training, project)
     }
 
+    fn opened_measured() -> (Training, Project) {
+        let project = super::super::tests::fixture_project();
+        let song = project.song();
+        let chart = Chart::new(song);
+        let length = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let skill = pianino_assist::fixed::Skill::decode(br#"{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm","TestedUtc":"2026-12-26T01:00:00.0000000Z","NotesPerSecond":8,"RepeatGapMs":100,"MaxTravel":60,"ChordKeys":1,"TimingOffsetMs":-0.125,"TimingSpreadMs":1,"Correct":12,"Total":12,"Wrong":0,"VerifiedChords":[]}"#).unwrap();
+        let mut training =
+            Training::new_with_skill(song, &chart, length, "expert", 100, true, &skill).unwrap();
+        training.title = "Measured basic exercise".into();
+        training.source = project_file::sha256(project.bytes());
+        training.bind_review_project(&project).unwrap();
+        training.session.stage_skill(skill.offset_ms()).unwrap();
+        training.session.advance(0, 2048).unwrap();
+        training.session.press(84, 0).unwrap();
+        training.capture_review(false);
+        let raw = training
+            .review_candidate
+            .as_ref()
+            .unwrap()
+            .encode()
+            .unwrap();
+        let detail = ReviewDetail::decode(&raw).unwrap();
+        assert_eq!(detail.encode().unwrap(), raw);
+        training.reviews.problems = detail.snapshot.problems().unwrap();
+        assert!(!training.reviews.problems.is_empty());
+        training.reviews.detail = Some((
+            Receipt {
+                id: detail.id,
+                bytes: raw.len() as u64,
+                digest: project_file::sha256(&raw),
+            },
+            Box::new(detail),
+        ));
+        training.reviews.view = reviews::View::Detail;
+        (training, project)
+    }
+
+    #[test]
+    fn measured_adaptive_and_lesson_round_trip_keeps_profile_without_reinterpreting_wire_flag() {
+        use pianino_preview::practice::ReviewMode;
+        let (mut training, project) = opened_measured();
+        let identity = training.skill.as_ref().unwrap().identity_bytes();
+        let old_score = training.session.score();
+        let old_events = training.session.events().to_vec();
+        let archived = training
+            .reviews
+            .detail
+            .as_ref()
+            .unwrap()
+            .1
+            .encode()
+            .unwrap();
+        let detail = &training.reviews.detail.as_ref().unwrap().1;
+        assert_eq!(detail.snapshot.plan.mode, ReviewMode::Adaptive);
+        assert!(!detail.snapshot.plan.virtual_keys);
+        assert_eq!(detail.snapshot.plan.offset_ms, -0.125);
+        let prepared = training.prepare_saved_clip(&project, false).unwrap();
+        assert_eq!(
+            prepared.session.measured_skill().unwrap().identity_bytes(),
+            identity
+        );
+        let mut chart = Chart::new(&training.song);
+        let (visit, _) = training
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        training.session.advance(0, 2048).unwrap();
+        training.session.press(84, 0).unwrap();
+        training.capture_review(false);
+        let raw = training
+            .review_candidate
+            .as_ref()
+            .unwrap()
+            .encode()
+            .unwrap();
+        let lesson = ReviewDetail::decode(&raw).unwrap();
+        assert_eq!(lesson.encode().unwrap(), raw);
+        assert_eq!(lesson.snapshot.plan.mode, ReviewMode::Fragment);
+        assert!(!lesson.snapshot.plan.virtual_keys);
+        assert_eq!(lesson.snapshot.plan.offset_ms, -0.125);
+        assert_eq!(
+            training.session.measured_skill().unwrap().identity_bytes(),
+            identity
+        );
+        let mut invalid = lesson.clone();
+        invalid.snapshot.plan.virtual_keys = true;
+        assert!(
+            invalid.encode().is_err(),
+            "PNREVIEW1 still refuses the false flag combination"
+        );
+        training.exit_saved_clip(visit, &project).unwrap();
+        assert_eq!(training.session.score(), old_score);
+        assert_eq!(training.session.events(), old_events);
+        assert_eq!(
+            training
+                .reviews
+                .detail
+                .as_ref()
+                .unwrap()
+                .1
+                .encode()
+                .unwrap(),
+            archived
+        );
+
+        // Load the serialized lesson as a fresh historical detail. Its false
+        // legacy flag must not strip the context-matched measured profile.
+        training.reviews.problems = lesson.snapshot.problems().unwrap();
+        training.reviews.detail = Some((
+            Receipt {
+                id: lesson.id,
+                bytes: raw.len() as u64,
+                digest: project_file::sha256(&raw),
+            },
+            Box::new(lesson),
+        ));
+        let repeated = training.prepare_saved_clip(&project, false).unwrap();
+        assert_eq!(
+            repeated.session.measured_skill().unwrap().identity_bytes(),
+            identity
+        );
+        assert_eq!(repeated.offset_ms, -0.125);
+        assert!(repeated.session.events().is_empty());
+    }
+
+    #[test]
+    fn measured_saved_lesson_refuses_changed_skill_layout_or_input_context_before_commit() {
+        for change in 0..3 {
+            let (mut training, project) = opened_measured();
+            let prepared = training.prepare_saved_clip(&project, false).unwrap();
+            let score = training.session.score();
+            let events = training.session.events().to_vec();
+            let mask = training.session.assigned().to_vec();
+            match change {
+                0 => training.skill = Some(pianino_assist::fixed::Skill::default()),
+                1 => training.layout = crate::keys::Mapping::Studio,
+                _ => {
+                    // Even a well-formed, re-encoded detail with a fresh
+                    // receipt cannot authorize a different input context.
+                    let (receipt, detail) = training.reviews.detail.as_mut().unwrap();
+                    detail.context.input_digest[0] ^= 1;
+                    let raw = detail.encode().unwrap();
+                    receipt.bytes = raw.len() as u64;
+                    receipt.digest = project_file::sha256(&raw);
+                }
+            }
+            assert!(!training.can_saved_clip());
+            assert!(training.prepare_saved_clip(&project, false).is_err());
+            let mut chart = Chart::new(&training.song);
+            assert!(
+                training
+                    .commit_saved_clip(prepared, &project, &mut chart)
+                    .is_err()
+            );
+            assert!(!training.is_saved_clip_active());
+            assert_eq!(training.session.score(), score);
+            assert_eq!(training.session.events(), events);
+            assert_eq!(training.session.assigned(), mask);
+        }
+    }
+
     #[test]
     fn saved_clip_prepare_commit_return_moves_the_live_take_without_changing_the_archive() {
         let (mut training, project) = opened();

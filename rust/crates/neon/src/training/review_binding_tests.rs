@@ -244,3 +244,55 @@ fn current_context_retains_the_original_serialized_input_layout() {
         }
     );
 }
+
+#[test]
+fn measured_local_repeat_binds_the_applied_skill_after_selection_changes() {
+    let mut training = tests::fixture();
+    training.skill =
+        Some(pianino_assist::fixed::Skill::decode(&super::profile::fixture(0.0)).unwrap());
+    training.restart(keys::Mapping::Virtual, 100).unwrap();
+    let mut chart = Chart::new(&training.song);
+    training.reset_chart(&mut chart, 0..training.length);
+    let applied = training.review_context();
+    let applied_input = training.attempt_binding.as_ref().unwrap().input;
+    let identity = training.session.measured_skill().unwrap().identity_bytes();
+    training.session.stage_skill(0.0).unwrap();
+    training.session.advance(0, 2048).unwrap();
+    training.session.press(84, 0).unwrap();
+    training.record_attempt(false);
+    let old_events = training.session.events().to_vec();
+    training.desk = Some(Desk::new(&training.song, &training.session, false, false));
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    training.skill = None;
+    assert_ne!(training.review_context(), applied);
+    training.layout = keys::Mapping::Studio;
+    assert!(training.start_clip(&mut chart, &mut player).is_err());
+    assert_eq!(training.session.events(), old_events);
+    training.layout = keys::Mapping::Virtual;
+    let duration = training.start_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(
+        training.session.measured_skill().unwrap().identity_bytes(),
+        identity
+    );
+    assert_eq!(
+        training.attempt_binding.as_ref().unwrap().input,
+        applied_input
+    );
+    training
+        .sync(&mut player, &mut chart, Phase::Finished, duration)
+        .unwrap();
+    let detail = training.review_candidate.as_ref().unwrap();
+    assert_eq!(detail.context, applied);
+    assert_eq!(
+        detail.snapshot.plan.mode,
+        pianino_preview::practice::ReviewMode::Fragment
+    );
+    assert!(!detail.context.matches(&training.review_context()));
+    assert!(
+        training.skill.is_none(),
+        "selection for the next full take remains unchanged"
+    );
+}

@@ -10,6 +10,11 @@ pub struct Visit {
     chart: Chart,
     duration: u64,
     return_to_game: bool,
+    training: Option<Training>,
+}
+
+pub(super) fn returns_to_semi(app: &App) -> bool {
+    app.manual.as_ref().is_some_and(|v| v.training.is_some())
 }
 
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
@@ -24,10 +29,11 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
     player.manual()?;
     app.manual = Some(Visit {
         guide,
+        return_to_game: true,
+        training: app.practice.take(),
         player: std::mem::replace(&mut app.player, player),
         chart: std::mem::replace(&mut app.chart, Chart::new(&draft.song)),
         duration: std::mem::replace(&mut app.duration, duration),
-        return_to_game: true,
     });
     app.game.open = false;
     reset_view(hwnd, app);
@@ -53,21 +59,13 @@ pub(super) fn enter_local(hwnd: Handle, app: &mut App) -> Result<(), &'static st
     let (mut player, duration) = game::make(app, song, 0)?;
     player.rehearse = app.player.rehearse;
     player.manual()?;
-    let chart = Chart::new(song);
-    // The new Guide and stopped Player must both be valid before replacing
-    // an existing Assist take. Failed preparation leaves that take intact.
-    if app.practice.is_some() {
-        game::toggle_assist(hwnd, app);
-        if app.practice.is_some() {
-            return Err("Не удалось завершить текущий Assist.");
-        }
-    }
     app.manual = Some(Visit {
         guide,
-        player: std::mem::replace(&mut app.player, player),
-        chart: std::mem::replace(&mut app.chart, chart),
-        duration: std::mem::replace(&mut app.duration, duration),
         return_to_game: false,
+        training: app.practice.take(),
+        player: std::mem::replace(&mut app.player, player),
+        chart: std::mem::replace(&mut app.chart, Chart::new(song)),
+        duration: std::mem::replace(&mut app.duration, duration),
     });
     reset_view(hwnd, app);
     Ok(())
@@ -79,7 +77,7 @@ fn reset_view(hwnd: Handle, app: &mut App) {
     app.pressed = None;
     refresh_view(hwnd, app, true);
 }
-fn leave(hwnd: Handle, app: &mut App) {
+pub(super) fn leave(hwnd: Handle, app: &mut App) {
     if let Some(v) = app.manual.take() {
         app.player.silence();
         app.player.action(2);
@@ -87,6 +85,7 @@ fn leave(hwnd: Handle, app: &mut App) {
         app.player = v.player;
         app.chart = v.chart;
         app.duration = v.duration;
+        app.practice = v.training;
         app.game.open = v.return_to_game;
         reset_view(hwnd, app);
     }

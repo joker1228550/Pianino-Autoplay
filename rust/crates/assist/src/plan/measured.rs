@@ -95,6 +95,15 @@ impl MeasuredProfile {
         })
     }
 
+    pub(super) fn covers_mask(&self, shifted: bool, mask: u128) -> bool {
+        let chords = if shifted {
+            &self.shifted_chords
+        } else {
+            &self.base.chords
+        };
+        mask.count_ones() <= 1 || chords.iter().any(|keys| keys & mask == mask)
+    }
+
     pub fn profile(&self) -> &PartProfile {
         &self.base
     }

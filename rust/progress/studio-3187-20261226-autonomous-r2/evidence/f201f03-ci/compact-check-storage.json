@@ -1,0 +1,8 @@
+{
+  "original_file": "compact-library/check.json",
+  "bytes": 44721,
+  "sha256": "09262c7e24e52e79bef8cafd158b88e91223629918d907b1b2cf84ebca36c0c6",
+  "stored_file": "compact-check.json.gz",
+  "stored_sha256": "736ebe0add73841c6121bc9478676a3d237ea0fed790766f4d4838b48aba0373",
+  "note": "Gzip preserves original CRLF bytes; adjacent JSON is the repository text representation."
+}

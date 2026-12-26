@@ -1,9 +1,15 @@
 //! One application-owned queue outlives the browsing panel. The UI sends
 //! captured commands and reads immutable snapshots; it never reopens its store.
 use super::*;
-use crate::catalog_download::{Command, Config, Runner, Stage, View};
+use crate::catalog_download::{
+    Command, Config, Runner, Stage, View,
+    selection::{Position, same_order},
+};
 use crate::library::Id;
 use std::sync::atomic::AtomicU64;
+
+#[cfg(test)]
+mod tests;
 
 pub(super) const TIMER: usize = 42;
 static NEXT_ENQUEUE: AtomicU64 = AtomicU64::new(1);
@@ -102,25 +108,56 @@ fn blocked(app: &App) -> bool {
         })
 }
 
+fn accept_view(panel: &mut Panel, view: &Arc<View>) -> bool {
+    let changed = panel.downloads.revision != view.revision
+        || panel.downloads.commands_pending != view.commands_pending;
+    // The list may shrink while the user browses another row, a material
+    // card, or an enqueue form. Capture identities before replacing it.
+    let position = (changed && panel.tab == 3 && !same_order(&panel.downloads.jobs, &view.jobs))
+        .then(|| {
+            Position {
+                row: panel.row,
+                top: panel.top,
+                focused: match panel.focus {
+                    Hit::Row(at) => Some(at),
+                    _ => None,
+                },
+            }
+            .reconcile(&panel.downloads.jobs, &view.jobs)
+        });
+    panel.downloads = view.clone();
+    let acknowledged = accept_draft_result(panel, view);
+    // A real enqueue transition from another tab has no captured queue
+    // position. On tab 3, both accepted and rejected forms retain its jobs;
+    // the acknowledgement still owns its explicit button focus and notice.
+    if let Some(position) = position {
+        panel.row = position.row;
+        panel.top = position.top;
+        if matches!(panel.focus, Hit::Row(_)) {
+            panel.focus = position.focused.map_or(Hit::Tab(3), Hit::Row);
+        }
+        if !panel.material.open && panel.queue_draft.is_none() {
+            // A Down/Up gesture captured before the rows changed cannot
+            // activate the new occupant of the same screen coordinates.
+            panel.pressed = None;
+        }
+    }
+    if changed && !acknowledged && panel.tab == 3 && panel.queue_draft.is_none() {
+        panel.message(view.message.clone(), view.error);
+    }
+    changed || acknowledged
+}
+
 fn synchronize(hwnd: Handle, app: &mut App) -> bool {
     let Some(runner) = &app.catalog_download else {
         return false;
     };
     runner.set_blocked(blocked(app));
     let view = runner.view();
-    let mut changed = false;
-    if let Some(panel) = &mut app.catalog {
-        changed = panel.downloads.revision != view.revision
-            || panel.downloads.commands_pending != view.commands_pending;
-        panel.downloads = view.clone();
-        let acknowledged = accept_draft_result(panel, &view);
-        changed |= acknowledged;
-        if changed && !acknowledged && panel.tab == 3 && panel.queue_draft.is_none() {
-            panel.message(view.message.clone(), view.error);
-            panel.row = panel.row.min(panel.rows().saturating_sub(1));
-            panel.top = panel.top.min(panel.row);
-        }
-    }
+    let mut changed = app
+        .catalog
+        .as_mut()
+        .is_some_and(|panel| accept_view(panel, &view));
     if view.library_revision > app.catalog_library_revision {
         app.catalog_library_revision = view.library_revision;
         if let Some(panel) = &mut app.music {

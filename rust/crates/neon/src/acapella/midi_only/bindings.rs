@@ -2,7 +2,9 @@
 //! P09 has its own voice-safe assignments. An unsupported game shortcut is
 //! never silently replaced by a default or by a musical key.
 use crate::{
-    acapella::{input::InputBackend, live_input::Command, voice_key::PhysicalKey},
+    acapella::{
+        input::InputBackend, live_input::Command, operation::OperationError, voice_key::PhysicalKey,
+    },
     shortcut_key::{self, CTRL},
 };
 use pianino_assist::majestic::Layout;
@@ -106,6 +108,24 @@ impl MidiCommands {
             .zip(self.bindings)
             .any(|(&raw, binding)| raw != 0 && binding.is_none())
     }
+
+    /// Assist must not turn a transport shortcut into Ctrl plus a live
+    /// automatically held piano key. Other routes retain their own policy.
+    pub fn has_ctrl_binding(&self) -> bool {
+        self.bindings.iter().flatten().any(|binding| binding.ctrl)
+    }
+
+    /// The physical Assist observer admits only plain, non-musical keys.
+    /// Keep disabled slots in place so optional shortcuts retain their role.
+    #[cfg(any(windows, test))]
+    pub(crate) fn plain_keys(self) -> Result<[Option<PhysicalKey>; 3], &'static str> {
+        if self.has_ctrl_binding() {
+            return Err("Игровой Assist требует команду без Ctrl.");
+        }
+        Ok(self
+            .bindings
+            .map(|binding| binding.map(|binding| binding.key)))
+    }
 }
 
 #[derive(Default)]
@@ -114,15 +134,8 @@ pub struct MidiControls {
 }
 
 impl MidiControls {
-    fn read(target: &impl InputBackend, key: PhysicalKey) -> Result<Option<bool>, String> {
-        if !target.target_current() {
-            return Ok(None);
-        }
-        let result = target.already_down(key);
-        if !target.target_current() {
-            return Ok(None);
-        }
-        result.map(Some)
+    fn read(target: &impl InputBackend, key: PhysicalKey) -> Result<Option<bool>, OperationError> {
+        target.read_physical_cancellable(key)
     }
 
     pub fn sample(
@@ -130,6 +143,15 @@ impl MidiControls {
         target: &impl InputBackend,
         commands: MidiCommands,
     ) -> Result<Option<Command>, String> {
+        self.sample_cancellable(target, commands)
+            .map_err(Into::into)
+    }
+
+    pub fn sample_cancellable(
+        &mut self,
+        target: &impl InputBackend,
+        commands: MidiCommands,
+    ) -> Result<Option<Command>, OperationError> {
         let result = self.sample_current(target, commands);
         match result {
             Ok(Some(command)) => Ok(command),
@@ -149,8 +171,8 @@ impl MidiControls {
         &mut self,
         target: &impl InputBackend,
         commands: MidiCommands,
-    ) -> Result<Option<Option<Command>>, String> {
-        if !target.target_current() {
+    ) -> Result<Option<Option<Command>>, OperationError> {
+        if !target.check_physical_cancellable()? {
             return Ok(None);
         }
         let mut now = [false; 3];
@@ -162,7 +184,7 @@ impl MidiControls {
                 *slot = down;
             }
         }
-        if !target.target_current() {
+        if !target.check_physical_cancellable()? {
             return Ok(None);
         }
         let Some(before) = self.previous.replace(now) else {
@@ -185,7 +207,7 @@ impl MidiControls {
             };
             *slot = down;
         }
-        if !target.target_current() {
+        if !target.check_physical_cancellable()? {
             return Ok(None);
         }
         if modifiers[2..].iter().any(|&down| down) {
@@ -214,9 +236,12 @@ mod tests {
     #[derive(Default)]
     struct Target {
         focus: Cell<bool>,
+        stopped: Cell<bool>,
         keys: RefCell<BTreeSet<u16>>,
         reads: RefCell<Vec<u16>>,
         lose_on: Cell<Option<u16>>,
+        stop_on: Cell<Option<u16>>,
+        fault_on: Cell<Option<u16>>,
     }
 
     impl Target {
@@ -234,13 +259,29 @@ mod tests {
 
     impl InputBackend for Target {
         fn target_current(&self) -> bool {
-            self.focus.get()
+            self.focus.get() && !self.stopped.get()
+        }
+
+        fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+            if !self.focus.get() {
+                Ok(false)
+            } else if self.stopped.get() {
+                Err(OperationError::Cancelled)
+            } else {
+                Ok(true)
+            }
         }
 
         fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
             self.reads.borrow_mut().push(key.0);
             if self.lose_on.get() == Some(key.0) {
                 self.focus.set(false);
+            }
+            if self.stop_on.get() == Some(key.0) {
+                self.stopped.set(true);
+            }
+            if self.fault_on.get() == Some(key.0) {
+                return Err("physical command read fault".into());
             }
             Ok(self.keys.borrow().contains(&key.0))
         }
@@ -291,6 +332,8 @@ mod tests {
         let defaults = MidiCommands::from_shortcuts([0x71, 0x72, 0x73]);
         assert_eq!(defaults.label(0), "F2");
         assert_eq!(defaults.label(2), "F4");
+        assert!(!defaults.has_ctrl_binding());
+        assert!(!MidiCommands::from_shortcuts([0, 0, 0]).has_ctrl_binding());
     }
 
     #[test]
@@ -307,6 +350,7 @@ mod tests {
         assert_eq!(unavailable.start_hint(), "«Старт» на панели");
         let commands = MidiCommands::from_shortcuts([0x71, CTRL + 0x71, 0x73]);
         assert!(commands.validate(&[None; 128]).is_ok());
+        assert!(commands.has_ctrl_binding());
         let duplicate = MidiCommands::from_shortcuts([0x71, 0x71, 0]);
         assert!(duplicate.validate(&[None; 128]).is_err());
         let mut layout: Layout = [None; 128];
@@ -369,5 +413,64 @@ mod tests {
                 Some(Command::Start)
             );
         }
+    }
+
+    #[test]
+    fn command_read_fault_survives_a_later_stop_or_focus_change_and_resets_baseline() {
+        let commands = MidiCommands::from_shortcuts([0x71, 0, 0x73]);
+        for code in [0x3c, 0x1d] {
+            for lose_focus in [false, true] {
+                let target = Target::current();
+                let mut controls = MidiControls::default();
+                controls.sample_cancellable(&target, commands).unwrap();
+                target.down(&[0x3c]);
+                target.fault_on.set(Some(code));
+                target.stop_on.set(Some(code));
+                target.lose_on.set(lose_focus.then_some(code));
+                assert_eq!(
+                    controls.sample_cancellable(&target, commands),
+                    Err(OperationError::Fault("physical command read fault".into()))
+                );
+                assert!(controls.previous.is_none());
+                target.fault_on.set(None);
+                target.stop_on.set(None);
+                target.lose_on.set(None);
+                target.stopped.set(false);
+                target.focus.set(true);
+                assert_eq!(controls.sample_cancellable(&target, commands), Ok(None));
+                target.down(&[]);
+                controls.sample_cancellable(&target, commands).unwrap();
+                target.down(&[0x3c]);
+                assert_eq!(
+                    controls.sample_cancellable(&target, commands),
+                    Ok(Some(Command::Start))
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn stop_during_successful_command_read_is_typed_cancellation_not_focus_discard() {
+        let commands = MidiCommands::from_shortcuts([0x71, 0, 0x73]);
+        for code in [0x3c, 0x1d] {
+            let target = Target::current();
+            let mut controls = MidiControls::default();
+            controls.sample_cancellable(&target, commands).unwrap();
+            target.down(&[0x3c]);
+            target.stop_on.set(Some(code));
+            assert_eq!(
+                controls.sample_cancellable(&target, commands),
+                Err(OperationError::Cancelled)
+            );
+            assert!(controls.previous.is_none());
+        }
+        let target = Target::current();
+        target.stopped.set(true);
+        assert_eq!(
+            MidiControls::default()
+                .sample_cancellable(&target, MidiCommands::from_shortcuts([0, 0, 0])),
+            Err(OperationError::Cancelled)
+        );
+        assert!(target.reads.borrow().is_empty());
     }
 }

@@ -1,6 +1,9 @@
 //! P09 foundation. These components do not start a game, emit input or
 //! open an audio device on their own. The existing session owner must
 //! integrate them before the game mode can be enabled.
+pub mod assist;
+#[cfg(windows)]
+pub mod assist_live;
 pub mod audio;
 pub mod binding;
 pub mod chord_hint;
@@ -20,6 +23,7 @@ pub(crate) mod metadata_writer;
 pub mod midi_only;
 #[cfg(windows)]
 pub mod midi_only_live;
+pub mod operation;
 pub mod performance;
 pub mod profile;
 pub mod receipt;

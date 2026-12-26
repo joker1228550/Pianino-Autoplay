@@ -135,14 +135,13 @@ impl Canvas<'_> {
         );
 
         self.round(LEFT, 122, w - 196, 44, 8, SURFACE);
-        self.label(
-            (LEFT + 12, 134, w - 224),
-            panel.mode.map_or("Область не выбрана", Mode::label),
-            11,
-            600,
-            MUTED,
-            0,
-        );
+        let scope = panel.mode.map_or("Область не выбрана", Mode::label);
+        let scope = if self.layout.workspace {
+            format!("Данные и место на диске · {scope}")
+        } else {
+            scope.to_owned()
+        };
+        self.label((LEFT + 12, 134, w - 224), &scope, 11, 600, MUTED, 0);
         let path = panel.root.as_ref().map(|path| path.to_string_lossy());
         self.label(
             (LEFT + 12, 153, w - 224),

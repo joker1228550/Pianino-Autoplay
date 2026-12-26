@@ -1,0 +1,34 @@
+{
+  "source_commit": "9e61647cb04f165f7fc1873e1b80edd3f5eef924",
+  "source_tree": "1d5f9fcd110cc23128e052cc22c8e48cdbdfc89a",
+  "checks": [
+    {
+      "kind": "linux-workspace-all-targets",
+      "exit_code": 0,
+      "log": "linux-integrated-cycle2.log.gz",
+      "uncompressed_bytes": 329044,
+      "uncompressed_sha256": "4566176a2020f8d044a5dcbb9b46b6af660965b8ae03faea0b4c10eaf1ceccd9",
+      "suites": 47,
+      "passed": 2944,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "kind": "windows-msvc-cross-all-targets-clippy",
+      "exit_code": 0,
+      "log": "windows-clippy-cycle2.log.gz",
+      "uncompressed_bytes": 13935,
+      "uncompressed_sha256": "e8c02010ce18b588be8ef4f040a070d3952e517bc459580f5d98cf57f3d2c8a6",
+      "native_execution": false
+    }
+  ],
+  "focused_python": {
+    "r2": 52,
+    "current_bundle_barriers": 4,
+    "failed": 0
+  },
+  "format": "pass",
+  "whitespace": "pass",
+  "windows_native": "pending new exact commit",
+  "physical_game_acceptance": "not_run"
+}

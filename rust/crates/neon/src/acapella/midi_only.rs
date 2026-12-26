@@ -4,7 +4,8 @@
 mod bindings;
 use super::{
     input::{Edge, InputBackend, Ledger},
-    scheduler::{Driver, TimingStats},
+    operation::OperationError,
+    scheduler::{DeliveryKind, Driver, TimingStats},
 };
 pub use bindings::{MidiCommands, MidiControls};
 use pianino_preview::RATE;
@@ -30,6 +31,10 @@ pub struct Transport<B: InputBackend> {
     last_ns: u64,
     frame: u64,
     cleanup_confirmed: bool,
+    // A positive Down ACK can precede a terminal post-delivery admission
+    // result. Driver cannot commit that failed callback's cursor, but the
+    // acknowledged input must remain visible in delivery diagnostics.
+    terminal_acks: [usize; 2],
 }
 
 impl<B: InputBackend> Transport<B> {
@@ -47,6 +52,7 @@ impl<B: InputBackend> Transport<B> {
             last_ns: 0,
             frame: 0,
             cleanup_confirmed: true,
+            terminal_acks: [0; 2],
         })
     }
 
@@ -60,7 +66,10 @@ impl<B: InputBackend> Transport<B> {
         self.driver.duration()
     }
     pub fn stats(&self) -> TimingStats {
-        self.driver.stats()
+        let mut stats = self.driver.stats();
+        stats.delivered += self.terminal_acks[0];
+        stats.restored += self.terminal_acks[1];
+        stats
     }
     /// Local ledger only; the supervising child must confirm independently.
     pub fn cleanup_confirmed(&self) -> bool {
@@ -68,11 +77,20 @@ impl<B: InputBackend> Transport<B> {
     }
 
     pub fn start(&mut self, now_ns: u64, explicit_ready: bool) -> Result<(), String> {
+        self.start_cancellable(now_ns, explicit_ready)
+            .map_err(Into::into)
+    }
+
+    pub fn start_cancellable(
+        &mut self,
+        now_ns: u64,
+        explicit_ready: bool,
+    ) -> Result<(), OperationError> {
         if self.state != State::Armed || !explicit_ready {
             return Err("Подтвердите ручную посадку и запуск MIDI.".into());
         }
-        if let Err(error) = self.ledger.enter_playing(self.ledger.session()) {
-            return self.fail(error);
+        if let Err(error) = self.ledger.enter_playing_cancellable(self.ledger.session()) {
+            return self.fail_cancellable(error);
         }
         self.anchor_ns = now_ns;
         self.last_ns = now_ns;
@@ -81,19 +99,26 @@ impl<B: InputBackend> Transport<B> {
         Ok(())
     }
 
-    fn current(&mut self, now_ns: u64) -> Result<(), String> {
-        if now_ns < self.last_ns || !self.ledger.target_current() {
-            return self.fail("Игровое окно потеряло фокус или изменились часы.".into());
+    fn current_cancellable(&mut self, now_ns: u64) -> Result<(), OperationError> {
+        if now_ns < self.last_ns {
+            return self.fail_cancellable("Обратное движение часов MIDI.".into());
+        }
+        if let Err(error) = self.ledger.check_target() {
+            return self.fail_cancellable(error);
         }
         self.last_ns = now_ns;
         Ok(())
     }
 
     pub fn tick(&mut self, now_ns: impl Fn() -> u64) -> Result<(), String> {
+        self.tick_cancellable(now_ns).map_err(Into::into)
+    }
+
+    pub fn tick_cancellable(&mut self, now_ns: impl Fn() -> u64) -> Result<(), OperationError> {
         if !matches!(self.state, State::Playing | State::Paused) {
             return Ok(());
         }
-        self.current(now_ns())?;
+        self.current_cancellable(now_ns())?;
         if self.state == State::Paused {
             return Ok(());
         }
@@ -103,34 +128,58 @@ impl<B: InputBackend> Transport<B> {
         let ledger = &mut self.ledger;
         let last_ns = &mut self.last_ns;
         let frame = &mut self.frame;
-        if let Err(error) = self.driver.advance_clocked(
+        let terminal_acks = &mut self.terminal_acks;
+        if let Err(error) = self.driver.advance_midi_clocked_delivery_cancellable(
             || {
                 let now = now_ns();
                 if now < *last_ns {
                     return Err("Обратное движение часов MIDI.".into());
                 }
                 *last_ns = now;
-                *frame = Self::position_from(anchor, duration, now).0;
-                Ok(*frame)
+                // Display stops at the reviewed duration. The deadline
+                // clock must not: a last release can still owe its physical
+                // hold after a slightly late accepted Down, and a genuinely
+                // overdue Up must retain its full observed lateness.
+                let source = Self::position_from(anchor, u64::MAX, now).0;
+                *frame = source.min(duration);
+                Ok(source)
             },
             || now_ns() / 1_000_000,
-            |key, edge| match edge {
-                Edge::Down => ledger.music_down(session, key),
-                Edge::Up => ledger.music_up(session, key),
-            },
+            |key, edge, kind| Self::scheduled_edge(ledger, session, key, edge, kind, terminal_acks),
         ) {
-            return self.fail(error);
+            return self.fail_cancellable(error);
         }
         if self.frame == self.duration() && self.driver.finished() {
-            self.stop()?;
+            self.stop_cancellable()?;
         }
         Ok(())
+    }
+
+    fn scheduled_edge(
+        ledger: &mut Ledger<B>,
+        session: u64,
+        key: super::voice_key::PhysicalKey,
+        edge: Edge,
+        kind: DeliveryKind,
+        terminal_acks: &mut [usize; 2],
+    ) -> Result<(), OperationError> {
+        let owned_before = ledger.owned_music(key);
+        let result = match edge {
+            Edge::Down => ledger.music_down_cancellable(session, key),
+            Edge::Up => ledger.music_up_cancellable(session, key),
+        };
+        // Only the accepted transition creates ownership. Never count a
+        // missing/rejected ACK, an already-owned conflict or cleanup Up.
+        if result.is_err() && edge == Edge::Down && !owned_before && ledger.owned_music(key) {
+            terminal_acks[usize::from(kind == DeliveryKind::Restore)] += 1;
+        }
+        result
     }
 
     fn position_at(&self, now_ns: u64) -> (u64, u32) {
         Self::position_from(
             (self.anchor_ns, self.anchor_frame, self.anchor_fraction),
-            self.duration(),
+            u64::MAX,
             now_ns,
         )
     }
@@ -151,16 +200,25 @@ impl<B: InputBackend> Transport<B> {
     /// attacks. Actual key-release acknowledgement has a separate clock:
     /// a slow helper must never shorten the next physical key gap.
     pub fn pause(&mut self, now_ns: u64, acknowledged_ms: impl Fn() -> u64) -> Result<(), String> {
+        self.pause_cancellable(now_ns, acknowledged_ms)
+            .map_err(Into::into)
+    }
+
+    pub fn pause_cancellable(
+        &mut self,
+        now_ns: u64,
+        acknowledged_ms: impl Fn() -> u64,
+    ) -> Result<(), OperationError> {
         if self.state != State::Playing {
             return Err("MIDI не воспроизводится.".into());
         }
-        self.current(now_ns)?;
+        self.current_cancellable(now_ns)?;
         let (frame, fraction) = self.position_at(now_ns);
-        if let Err(error) = self.ledger.pause(self.ledger.session()) {
-            return self.fail(error);
+        if let Err(error) = self.ledger.pause_cancellable(self.ledger.session()) {
+            return self.fail_cancellable(error);
         }
         self.driver.pause(acknowledged_ms());
-        self.frame = frame;
+        self.frame = frame.min(self.duration());
         self.anchor_frame = frame;
         self.anchor_fraction = fraction;
         self.anchor_ns = now_ns;
@@ -172,11 +230,15 @@ impl<B: InputBackend> Transport<B> {
     /// The driver retains the exact physical timing constraints. No key
     /// is injected until a fresh explicit Resume.
     pub fn seek(&mut self, now_ns: u64, frame: u64) -> Result<(), String> {
+        self.seek_cancellable(now_ns, frame).map_err(Into::into)
+    }
+
+    pub fn seek_cancellable(&mut self, now_ns: u64, frame: u64) -> Result<(), OperationError> {
         if self.state != State::Paused || frame > self.duration() {
             return Err("Перемотка MIDI доступна только на паузе.".into());
         }
-        self.current(now_ns)?;
-        self.driver.seek(frame).map_err(str::to_owned)?;
+        self.current_cancellable(now_ns)?;
+        self.driver.seek(frame)?;
         self.frame = frame;
         self.anchor_frame = frame;
         self.anchor_fraction = 0;
@@ -185,14 +247,20 @@ impl<B: InputBackend> Transport<B> {
     }
 
     pub fn resume(&mut self, now_ns: u64) -> Result<(), String> {
+        self.resume_cancellable(now_ns).map_err(Into::into)
+    }
+
+    pub fn resume_cancellable(&mut self, now_ns: u64) -> Result<(), OperationError> {
         if self.state != State::Paused {
             return Err("MIDI не на паузе.".into());
         }
-        self.current(now_ns)?;
-        if let Err(error) = self.ledger.resume(self.ledger.session()) {
-            return self.fail(error);
+        self.current_cancellable(now_ns)?;
+        if let Err(error) = self.ledger.resume_cancellable(self.ledger.session()) {
+            return self.fail_cancellable(error);
         }
-        self.anchor_frame = self.frame;
+        // Pause/Seek already retained the exact source anchor. The public
+        // frame may be clamped during the final release and cannot replace
+        // that anchor without rewinding the deadline clock on Resume.
         self.anchor_ns = now_ns;
         self.driver.resume();
         self.state = State::Playing;
@@ -200,20 +268,28 @@ impl<B: InputBackend> Transport<B> {
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
-        let result = self.ledger.stop(self.ledger.session());
+        self.stop_cancellable().map_err(Into::into)
+    }
+
+    pub fn stop_cancellable(&mut self) -> Result<(), OperationError> {
+        let result = self.ledger.stop_cancellable(self.ledger.session());
         self.cleanup_confirmed = result.is_ok();
-        if result.is_err() {
+        if matches!(result, Err(OperationError::Fault(_))) {
             self.state = State::Faulted;
-        } else if self.state != State::Faulted {
+        } else if result.is_ok() && self.state != State::Faulted {
             self.state = State::Closed;
         }
         result
     }
 
-    fn fail<T>(&mut self, error: String) -> Result<T, String> {
-        self.state = State::Faulted;
-        let _ = self.stop();
-        Err(error)
+    fn fail_cancellable<T>(&mut self, error: OperationError) -> Result<T, OperationError> {
+        if matches!(error, OperationError::Fault(_)) {
+            self.state = State::Faulted;
+        }
+        match (error, self.stop_cancellable()) {
+            (OperationError::Cancelled, Err(error @ OperationError::Fault(_))) => Err(error),
+            (error, _) => Err(error),
+        }
     }
 }
 
@@ -224,32 +300,73 @@ mod tests {
     use pianino_assist::majestic::{Key, KeyDeadline, Layout, Timing};
     use std::{cell::RefCell, rc::Rc};
 
+    mod release_tail;
+
     #[derive(Default)]
     struct Mock {
         focus: bool,
+        stopped: bool,
         edges: Vec<(PhysicalKey, Edge)>,
         now_ms: u64,
         release_delay_ms: u64,
         attack_delay_ms: u64,
+        stop_after_read: bool,
+        read_fault: bool,
+        fail_edge: Option<Edge>,
+        stop_after_edge: Option<Edge>,
+        lose_after_down: bool,
     }
     #[derive(Clone)]
     struct Backend(Rc<RefCell<Mock>>);
     impl InputBackend for Backend {
         fn target_current(&self) -> bool {
-            self.0.borrow().focus
+            let state = self.0.borrow();
+            state.focus && !state.stopped
+        }
+        fn check_target(&self) -> Result<(), OperationError> {
+            let state = self.0.borrow();
+            if !state.focus {
+                Err("focus fault".into())
+            } else if state.stopped {
+                Err(OperationError::Cancelled)
+            } else {
+                Ok(())
+            }
         }
         fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            let mut state = self.0.borrow_mut();
+            if state.stop_after_read {
+                state.stopped = true;
+            }
+            if state.read_fault {
+                return Err("physical read fault".into());
+            }
             Ok(false)
         }
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
             let mut state = self.0.borrow_mut();
+            if state.stop_after_edge == Some(edge) {
+                state.stopped = true;
+            }
+            if state.fail_edge == Some(edge) {
+                return Err("edge ACK fault".into());
+            }
             state.edges.push((key, edge));
             if edge == Edge::Up {
                 state.now_ms += state.release_delay_ms;
             } else {
                 state.now_ms += state.attack_delay_ms;
+                if state.lose_after_down {
+                    state.focus = false;
+                }
             }
             Ok(())
+        }
+        fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+            if edge == Edge::Down {
+                self.check_target()?;
+            }
+            self.send(key, edge).map_err(Into::into)
         }
     }
 
@@ -503,5 +620,228 @@ mod tests {
             Some(&(PhysicalKey(30), Edge::Down))
         );
         assert!(!t.stats().deadline_failed);
+    }
+
+    #[test]
+    fn explicit_stop_inside_clock_callback_is_cancellation_without_a_focus_fault() {
+        use std::cell::Cell;
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        let calls = Cell::new(0);
+        let result = transport.tick_cancellable(|| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                state.borrow_mut().stopped = true;
+            }
+            100_000_000
+        });
+        assert_eq!(result, Err(OperationError::Cancelled));
+        assert_eq!(transport.state(), State::Closed);
+        assert!(transport.cleanup_confirmed());
+        assert!(state.borrow().edges.is_empty());
+        assert_eq!(transport.stats().delivered, 0);
+    }
+
+    #[test]
+    fn acknowledged_down_then_stop_is_counted_once_and_still_released() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        state.borrow_mut().stop_after_edge = Some(Edge::Down);
+        assert_eq!(
+            transport.tick_cancellable(|| 100_000_000),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(transport.state(), State::Closed);
+        assert!(transport.cleanup_confirmed());
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(transport.stats().restored, 0);
+        assert_eq!(transport.stats().processed, 0);
+        assert_eq!(transport.ledger.held_count(), 0);
+        transport.stop_cancellable().unwrap();
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(
+            state.borrow().edges,
+            [(PhysicalKey(30), Edge::Down), (PhysicalKey(30), Edge::Up)]
+        );
+    }
+
+    #[test]
+    fn acknowledged_down_real_focus_fault_is_not_changed_by_concurrent_stop() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        state.borrow_mut().stop_after_edge = Some(Edge::Down);
+        state.borrow_mut().lose_after_down = true;
+        assert_eq!(
+            transport.tick_cancellable(|| 100_000_000),
+            Err(OperationError::Fault("focus fault".into()))
+        );
+        assert_eq!(transport.state(), State::Faulted);
+        assert!(transport.cleanup_confirmed());
+        assert_eq!(transport.stats().delivered, 1);
+        transport.stop_cancellable().unwrap();
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(state.borrow().edges.len(), 2);
+    }
+
+    #[test]
+    fn failed_read_or_missing_down_ack_is_not_counted_or_erased_by_stop() {
+        for read_fault in [false, true] {
+            let (mut transport, state) = fixture();
+            transport.start_cancellable(0, true).unwrap();
+            {
+                let mut mock = state.borrow_mut();
+                mock.read_fault = read_fault;
+                mock.stop_after_read = read_fault;
+                mock.fail_edge = (!read_fault).then_some(Edge::Down);
+                mock.stop_after_edge = (!read_fault).then_some(Edge::Down);
+            }
+            let expected = if read_fault {
+                "physical read fault"
+            } else {
+                "edge ACK fault"
+            };
+            assert_eq!(
+                transport.tick_cancellable(|| 100_000_000),
+                Err(OperationError::Fault(expected.into()))
+            );
+            assert_eq!(transport.state(), State::Faulted);
+            assert_eq!(transport.stats().delivered, 0);
+            assert_eq!(transport.stats().restored, 0);
+            assert!(state.borrow().edges.is_empty());
+        }
+    }
+
+    #[test]
+    fn missing_release_ack_after_cancel_remains_a_fault_and_keeps_ownership() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        state.borrow_mut().stop_after_edge = Some(Edge::Down);
+        state.borrow_mut().fail_edge = Some(Edge::Up);
+        assert_eq!(
+            transport.tick_cancellable(|| 100_000_000),
+            Err(OperationError::Fault("edge ACK fault".into()))
+        );
+        assert_eq!(transport.state(), State::Faulted);
+        assert!(!transport.cleanup_confirmed());
+        assert_eq!(transport.ledger.held_count(), 1);
+        assert_eq!(transport.stats().delivered, 1);
+        state.borrow_mut().fail_edge = None;
+        transport.stop_cancellable().unwrap();
+        assert_eq!(transport.state(), State::Faulted);
+        assert!(transport.cleanup_confirmed());
+        assert_eq!(transport.ledger.held_count(), 0);
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(state.borrow().edges.len(), 2);
+    }
+
+    #[test]
+    fn duplicate_owned_down_never_increments_terminal_ack_count() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        transport.tick_cancellable(|| 100_000_000).unwrap();
+        let before = transport.stats();
+        let result = Transport::<Backend>::scheduled_edge(
+            &mut transport.ledger,
+            1,
+            PhysicalKey(30),
+            Edge::Down,
+            DeliveryKind::Planned,
+            &mut transport.terminal_acks,
+        );
+        assert!(matches!(result, Err(OperationError::Fault(_))));
+        assert_eq!(transport.stats(), before);
+        assert_eq!(state.borrow().edges.len(), 1);
+        transport.stop_cancellable().unwrap();
+        assert_eq!(transport.stats(), before);
+    }
+
+    #[test]
+    fn restored_down_ack_then_stop_stays_in_restore_counter_and_cleanup_is_not_delivery() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        transport.tick_cancellable(|| 100_000_000).unwrap();
+        transport.pause_cancellable(110_000_000, || 110).unwrap();
+        transport.seek_cancellable(200_000_000, 5292).unwrap();
+        transport.resume_cancellable(600_000_000).unwrap();
+        state.borrow_mut().stop_after_edge = Some(Edge::Down);
+        assert_eq!(
+            transport.tick_cancellable(|| 600_000_000),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(transport.state(), State::Closed);
+        assert!(transport.cleanup_confirmed());
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(transport.stats().restored, 1);
+        assert_eq!(state.borrow().edges.len(), 4);
+        transport.stop_cancellable().unwrap();
+        assert_eq!(transport.stats().delivered + transport.stats().restored, 2);
+        assert_eq!(state.borrow().edges.len(), 4);
+    }
+
+    #[test]
+    fn typed_stop_during_start_pause_seek_and_resume_is_clean_and_silent() {
+        for operation in 0..4 {
+            let (mut transport, state) = fixture();
+            if operation > 0 {
+                transport.start_cancellable(0, true).unwrap();
+            }
+            if operation > 1 {
+                transport.pause_cancellable(1, || 0).unwrap();
+            }
+            state.borrow_mut().stopped = true;
+            let result = match operation {
+                0 => transport.start_cancellable(2, true),
+                1 => transport.pause_cancellable(2, || 0),
+                2 => transport.seek_cancellable(2, 0),
+                _ => transport.resume_cancellable(2),
+            };
+            assert_eq!(
+                result,
+                Err(OperationError::Cancelled),
+                "operation={operation}"
+            );
+            assert_eq!(transport.state(), State::Closed);
+            assert!(transport.cleanup_confirmed());
+            assert!(state.borrow().edges.is_empty());
+        }
+    }
+
+    #[test]
+    fn stop_after_pause_up_does_not_create_a_failed_or_resumable_transport() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(0, true).unwrap();
+        transport.tick_cancellable(|| 100_000_000).unwrap();
+        state.borrow_mut().stop_after_edge = Some(Edge::Up);
+        assert_eq!(
+            transport.pause_cancellable(110_000_000, || 110),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(transport.state(), State::Closed);
+        assert!(transport.cleanup_confirmed());
+        assert_eq!(transport.stats().delivered, 1);
+        assert_eq!(transport.stats().restored, 0);
+        assert_eq!(transport.ledger.held_count(), 0);
+        assert_eq!(state.borrow().edges.len(), 2);
+        assert!(matches!(
+            transport.resume_cancellable(120_000_000),
+            Err(OperationError::Fault(_))
+        ));
+        assert_eq!(state.borrow().edges.len(), 2);
+    }
+
+    #[test]
+    fn observed_clock_regression_remains_a_fault_with_a_concurrent_stop() {
+        let (mut transport, state) = fixture();
+        transport.start_cancellable(100, true).unwrap();
+        state.borrow_mut().stopped = true;
+        assert_eq!(
+            transport.tick_cancellable(|| 99),
+            Err(OperationError::Fault(
+                "Обратное движение часов MIDI.".into()
+            ))
+        );
+        assert_eq!(transport.state(), State::Faulted);
+        assert!(transport.cleanup_confirmed());
+        assert!(state.borrow().edges.is_empty());
     }
 }

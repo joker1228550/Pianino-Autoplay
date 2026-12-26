@@ -30,8 +30,8 @@ impl Layout {
     pub fn hud_tools_y(&self, extended: bool) -> i32 {
         if extended {
             146
-        } else if self.r2 {
-            if self.h < 680 { 86 } else { 101 }
+        } else if self.compact_workspace() && self.h < 680 {
+            96
         } else if self.h < 680 {
             106
         } else {
@@ -81,7 +81,7 @@ impl Layout {
         self.hud_areas(extended)
             .into_iter()
             .find(|(_, l, t, w, h, _)| {
-                (self.px(*l)..self.px(l + w)).contains(&x)
+                (self.xpx(*l)..self.xpx(l + w)).contains(&x)
                     && (self.px(*t)..self.px(t + h)).contains(&y)
             })
             .map(|a| a.0)

@@ -1,0 +1,14 @@
+{
+  "baseline_commit": "5ca62b7be9b58b3f6e62909bd1d8e56242f37ec5",
+  "baseline_tests": {
+    "passed": 1,
+    "failed": 1
+  },
+  "current_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "worker": "Actual JoinHandle + cancellation channel retained by production PreparedVocal; native endpoint is not opened.",
+  "windows_msvc_all_targets_clippy": "PASS (cross check only)",
+  "source_sha256": "dd71160ceea90f9aade543ee8286008bf4708c963cb07f88fd595a0b9dbf3df1"
+}

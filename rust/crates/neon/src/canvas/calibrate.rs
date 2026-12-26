@@ -4,10 +4,119 @@ mod skills;
 use super::*;
 use crate::calibration::{MIN_TRIALS, Method};
 use crate::win::calibrate::Step;
-use crate::win::calibrate::exercise;
+use crate::win::calibrate::exercise::{self, Page};
 
 const TOP: i32 = 150;
 impl Layout {
+    pub(crate) fn accessible_calibration(
+        &self,
+        app: &App,
+    ) -> Vec<(
+        usize,
+        &'static str,
+        &'static str,
+        crate::accessibility::Bounds,
+    )> {
+        let mut out = vec![(
+            27,
+            "calibration.back",
+            "Назад к студии",
+            self.accessible_rect(36, self.h - 78, 158, 44),
+        )];
+        let mut add = |key, id, name, x, width| {
+            out.push((
+                key,
+                id,
+                name,
+                self.accessible_rect(x, self.h - 78, width, 44),
+            ))
+        };
+        if app.calibration.step == Step::Skill {
+            match app.calibration.exercise {
+                Page::Ready => {
+                    add(
+                        0x25,
+                        "calibration.profile.choose",
+                        "Открыть профиль навыков",
+                        208,
+                        170,
+                    );
+                    if app.practice.as_ref().is_some_and(|t| t.skill.is_some()) {
+                        add(
+                            0x27,
+                            "calibration.profile.reset",
+                            "Вернуться к базовым настройкам",
+                            392,
+                            170,
+                        );
+                    }
+                    add(
+                        13,
+                        "calibration.skill.start",
+                        "Начать оценку навыков",
+                        self.w - 258,
+                        222,
+                    );
+                }
+                Page::Choice(_) => add(
+                    13,
+                    "calibration.profile.confirm",
+                    "Применить выбранный профиль",
+                    self.w - 258,
+                    222,
+                ),
+                Page::Review(_) => {
+                    add(
+                        0x52,
+                        "calibration.skill.repeat",
+                        "Повторить оценку",
+                        208,
+                        170,
+                    );
+                    add(
+                        13,
+                        "calibration.profile.save",
+                        "Сохранить и применить измеренный профиль",
+                        self.w - 258,
+                        222,
+                    );
+                }
+                Page::Rejected(_) => add(
+                    0x52,
+                    "calibration.skill.repeat",
+                    "Повторить оценку",
+                    208,
+                    170,
+                ),
+                Page::Playing(..) => {}
+            }
+        } else {
+            if matches!(app.calibration.step, Step::Error | Step::Review) {
+                add(0x52, "calibration.repeat", "Повторить калибровку", 208, 170);
+            }
+            if app.calibration.step == Step::Review {
+                add(
+                    13,
+                    "calibration.apply",
+                    "Применить калибровку",
+                    self.w - 258,
+                    222,
+                );
+            }
+            if matches!(app.calibration.step, Step::Screen | Step::Error)
+                && exercise::available(app)
+            {
+                add(
+                    9,
+                    "calibration.skill.open",
+                    "Оценить навыки",
+                    self.w - 258,
+                    222,
+                );
+            }
+        }
+        out
+    }
     pub(crate) fn assessment_view(&self, app: &App) -> crate::skill_test::surface::View {
         exercise::view(app, self.w, self.h)
     }

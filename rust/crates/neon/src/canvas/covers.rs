@@ -16,11 +16,11 @@ mod online;
 type Control = (Button, i32, i32, i32, &'static str);
 impl Layout {
     pub fn cover_region(&self, row: usize) -> Rect {
-        let top = 150 + 40 * row as i32;
+        let top = self.music_top() + 40 * row as i32;
         Rect {
-            l: self.px(78),
+            l: self.xpx(78),
             t: self.px(top),
-            r: self.px(117),
+            r: self.xpx(117),
             b: self.px(top + 37),
         }
     }
@@ -78,7 +78,7 @@ impl Canvas<'_> {
                 [cx + r, cy - 2 * r + 1],
                 [cx + 2 * r, cy - r],
             ]
-            .map(|point| point.map(|v| v as f32 * scale));
+            .map(|[x, y]| [(x + self.layout.offset) as f32 * scale, y as f32 * scale]);
             stroke(
                 self.bitmap.pixels_mut(),
                 (self.layout.width, self.layout.height),
@@ -163,7 +163,12 @@ impl Canvas<'_> {
             Mode::Auto => "Обложка не выбрана",
         };
         self.label((48, 374, 238), mode, 14, 600, CYAN, 1);
-        self.label((326, 119, w - 390), e.title(), 21, 700, WHITE, 0);
+        let title = if self.layout.workspace {
+            format!("Обложка · {}", e.title())
+        } else {
+            e.title().to_owned()
+        };
+        self.label((326, 119, w - 390), &title, 21, 700, WHITE, 0);
         self.label(
             (326, 146, w - 390),
             "PNG, JPEG, GIF или BMP   ·   до 16 МиБ",
@@ -275,7 +280,7 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
             p,
             song.id,
             i,
-            150 + 40 * offset as i32,
+            l.music_top() + 40 * offset as i32,
             p.view.marked().contains(&song.id),
         );
     }

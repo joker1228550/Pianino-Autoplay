@@ -65,11 +65,22 @@ impl Session {
         }
         let mut source = Source::read(song, self.source.profile.clone())?;
         source.measured = self.source.measured.clone();
+        source.measured_skill = self.source.measured_skill.clone();
         source.measured_identity = self.source.measured_identity.clone();
         let mut exercise =
             Self::exercise_source(source, song, assigned, range, self.ceiling(), speed)?;
         exercise.pending = self.take.timing.unwrap_or(self.pending);
         Ok(exercise)
+    }
+
+    pub fn exercise_from(
+        &self,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        self.exercise_selected(song, assigned, range, speed)
     }
 
     /// The caller has verified the saved review's full input context. Recheck
@@ -88,6 +99,7 @@ impl Session {
             .map_err(|_| "Профиль навыков несовместим с выбранной раскладкой")?;
         let mut source = Source::read(song, measured.profile().clone())?;
         source.measured = Some(measured);
+        source.measured_skill = Some(skill.clone());
         source.measured_identity = Some(skill.identity_bytes());
         Self::exercise_source(source, song, assigned, range, level, speed)
     }

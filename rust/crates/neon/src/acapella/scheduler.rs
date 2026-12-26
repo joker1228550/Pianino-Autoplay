@@ -1,12 +1,15 @@
 //! B07.2: absolute PCM-frame deadlines from the existing Majestic timing
-//! plan. The vocal output is the master clock; no second running timer.
+//! plan. Vocal playback uses consumed output frames as its only source
+//! clock. Standalone MIDI has a separate entry for its monotonic source.
 //! Physical dispatch minima use acknowledged monotonic milliseconds.
 //! A missed deadline fails closed instead of dumping overdue notes.
 
 use super::{audio::Timeline, input::Edge, voice_key::PhysicalKey};
-use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
+use pianino_assist::majestic::{KeyDeadline, Layout, PrepareError, Profile, Review, Timing};
 use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+mod game;
 
 fn check(stop: &AtomicBool) -> Result<(), &'static str> {
     if stop.load(Ordering::Acquire) {
@@ -42,6 +45,9 @@ pub struct KeyPlan {
     // State before each complete block of SEEK_BLOCK edges.
     // An exact seek decodes at most SEEK_BLOCK - 1 additional edges.
     seek_masks: Vec<u64>,
+    // Existing P09 plans retain zero. Game Assist reserves a physical
+    // modifier tail after the acknowledged last note release.
+    modifier_tail_ms: u16,
 }
 
 /// An exact reviewed musical plan in source PCM frames, before placing
@@ -61,6 +67,17 @@ impl UnplacedPlan {
         correction_ms: i64,
         stop: &AtomicBool,
     ) -> Result<KeyPlan, &'static str> {
+        self.place_vocal_typed(vocal_frames, offset_ms, correction_ms, stop)
+            .map_err(PrepareError::message)
+    }
+
+    pub(super) fn place_vocal_typed(
+        self,
+        vocal_frames: u64,
+        offset_ms: i64,
+        correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<KeyPlan, PrepareError> {
         let offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
         self.place(|frames| Timeline::new(frames, vocal_frames, offset), stop)
     }
@@ -69,21 +86,22 @@ impl UnplacedPlan {
         mut self,
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
         stop: &AtomicBool,
-    ) -> Result<KeyPlan, &'static str> {
-        check(stop)?;
+    ) -> Result<KeyPlan, PrepareError> {
+        PrepareError::check_stop(stop)?;
         let timeline = timeline(self.midi_frames)?;
         for (index, e) in self.events.iter_mut().enumerate() {
             if index % 256 == 0 {
-                check(stop)?;
+                PrepareError::check_stop(stop)?;
             }
             e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
         }
-        check(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(KeyPlan {
             timeline,
             timing: self.timing,
             events: self.events,
             seek_masks: self.seek_masks,
+            modifier_tail_ms: 0,
         })
     }
 }
@@ -126,12 +144,36 @@ impl KeyPlan {
         )
     }
 
+    pub fn prepare_typed(
+        review: &Review,
+        layout: &Layout,
+        vocal_frames: u64,
+        offset_ms: i64,
+        midi_correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        Self::prepare_unplaced_typed(review, layout, stop)?.place_vocal_typed(
+            vocal_frames,
+            offset_ms,
+            midi_correction_ms,
+            stop,
+        )
+    }
+
     pub(super) fn prepare_unplaced(
         review: &Review,
         layout: &Layout,
         stop: &AtomicBool,
     ) -> Result<UnplacedPlan, &'static str> {
-        let deadlines = review.key_deadlines_cancellable(layout, stop)?;
+        Self::prepare_unplaced_typed(review, layout, stop).map_err(PrepareError::message)
+    }
+
+    pub(super) fn prepare_unplaced_typed(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<UnplacedPlan, PrepareError> {
+        let deadlines = review.key_deadlines_typed(layout, stop)?;
         let duration = review
             .song
             .tempo_map
@@ -149,7 +191,15 @@ impl KeyPlan {
         layout: &Layout,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        let deadlines = review.midi_only_deadlines_cancellable(layout, stop)?;
+        Self::prepare_midi_only_typed(review, layout, stop).map_err(PrepareError::message)
+    }
+
+    pub fn prepare_midi_only_typed(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        let deadlines = review.midi_only_deadlines_typed(layout, stop)?;
         let duration = review
             .song
             .tempo_map
@@ -182,7 +232,9 @@ impl KeyPlan {
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
         let stop = AtomicBool::new(false);
-        Self::unplaced(deadlines, midi_frames, timing, &stop)?.place(timeline, &stop)
+        Self::unplaced(deadlines, midi_frames, timing, &stop)
+            .and_then(|plan| plan.place(timeline, &stop))
+            .map_err(PrepareError::message)
     }
 
     fn unplaced(
@@ -190,10 +242,10 @@ impl KeyPlan {
         midi_frames: u64,
         timing: Timing,
         stop: &AtomicBool,
-    ) -> Result<UnplacedPlan, &'static str> {
-        check(stop)?;
+    ) -> Result<UnplacedPlan, PrepareError> {
+        PrepareError::check_stop(stop)?;
         if deadlines.is_empty() || midi_frames == 0 || !timing.fits() {
-            return Err(INVALID);
+            return Err(INVALID.into());
         }
         let mut events = Vec::new();
         events
@@ -208,16 +260,16 @@ impl KeyPlan {
         let mut last_us = 0;
         for (index, edge) in deadlines.iter().enumerate() {
             if index % 256 == 0 {
-                check(stop)?;
+                PrepareError::check_stop(stop)?;
             }
             if edge.at_us < last_us || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53) {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             let bit = 1u64 << edge.code;
             if (held_mask & bit != 0) == edge.down
                 || edge.code == SHIFT && held_mask & !(1u64 << SHIFT) != 0
             {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             // Modifier changes never overlap an existing note hold.
             if edge.down {
@@ -236,7 +288,7 @@ impl KeyPlan {
             }
         }
         if held_mask != 0 {
-            return Err(INVALID);
+            return Err(INVALID.into());
         }
         // Preserve a minimum one-frame tail after the last physical edge.
         let physical_end = events
@@ -245,7 +297,7 @@ impl KeyPlan {
             .frame
             .checked_add(1)
             .ok_or(INVALID)?;
-        check(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(UnplacedPlan {
             midi_frames: midi_frames.max(physical_end),
             timing,
@@ -295,6 +347,7 @@ impl KeyPlan {
             restore_frame: 0,
             shift_at: None,
             last_attack: None,
+            last_music_up: None,
             paused: false,
             failed: false,
             delivered: 0,
@@ -319,6 +372,20 @@ pub struct TimingStats {
     pub deadline_failed: bool,
 }
 
+/// The source of a scheduled edge, including the modifier/sustain restored
+/// after an explicit resume. Cleanup and pause releases never pass here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum DeliveryKind {
+    Planned,
+    Restore,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SourceClock {
+    ConsumedAudio,
+    MonotonicMidi,
+}
+
 pub struct Driver {
     plan: KeyPlan,
     next: usize,
@@ -332,6 +399,7 @@ pub struct Driver {
     restore_frame: u64,
     shift_at: Option<u64>,
     last_attack: Option<(u64, u64)>,
+    last_music_up: Option<u64>,
     paused: bool,
     failed: bool,
     delivered: usize,
@@ -341,11 +409,52 @@ pub struct Driver {
     deadline_failed: bool,
 }
 
+/// Physical ACK times survive an adaptive phrase boundary. Source rests
+/// do not erase delivery latency observed by the preceding driver.
+pub(super) struct DispatchHistory {
+    down_at: [Option<u64>; 64],
+    up_at: [Option<u64>; 64],
+    shift_at: Option<u64>,
+    last_attack: Option<(u64, u64)>,
+    last_music_up: Option<u64>,
+    last_frame: u64,
+}
+
 fn elapsed(now: u64, since: Option<u64>, minimum: u16) -> bool {
     since.is_none_or(|at| now.checked_sub(at).is_some_and(|n| n >= u64::from(minimum)))
 }
 
 impl Driver {
+    pub(super) fn dispatch_history(&self) -> Result<DispatchHistory, &'static str> {
+        if !self.finished() {
+            return Err(INVALID);
+        }
+        Ok(DispatchHistory {
+            down_at: self.down_at,
+            up_at: self.up_at,
+            shift_at: self.shift_at,
+            last_attack: self.last_attack,
+            last_music_up: self.last_music_up,
+            last_frame: self.last_frame,
+        })
+    }
+
+    pub(super) fn inherit_dispatch_history(
+        &mut self,
+        history: DispatchHistory,
+    ) -> Result<(), &'static str> {
+        if self.next != 0 || self.held != 0 || self.failed || self.paused {
+            return Err(INVALID);
+        }
+        self.down_at = history.down_at;
+        self.up_at = history.up_at;
+        self.shift_at = history.shift_at;
+        self.last_attack = history.last_attack;
+        self.last_music_up = history.last_music_up;
+        self.last_frame = history.last_frame;
+        Ok(())
+    }
+
     pub fn duration(&self) -> u64 {
         self.plan.timeline.duration()
     }
@@ -382,6 +491,8 @@ impl Driver {
             self.up_at[i] = Some(now_ms);
             if i == SHIFT as usize {
                 self.shift_at = Some(now_ms);
+            } else {
+                self.last_music_up = Some(now_ms);
             }
             self.held &= self.held - 1;
         }
@@ -436,7 +547,10 @@ impl Driver {
         let i = e.code as usize;
         let t = self.plan.timing;
         if e.code == SHIFT {
-            return self.held & !(1u64 << SHIFT) == 0;
+            return self.held & !(1u64 << SHIFT) == 0
+                && (self.plan.modifier_tail_ms == 0
+                    || e.down
+                    || elapsed(now, self.last_music_up, self.plan.modifier_tail_ms));
         }
         let held = self.held & (1u64 << e.code) != 0;
         if !e.down {
@@ -454,12 +568,12 @@ impl Driver {
 
     /// After a successful backend edge, sample time again. This accounts
     /// for real dispatch cost and never shortens the next key hold.
-    fn deliver(
+    fn deliver<E: From<String> + From<&'static str>>(
         &mut self,
         e: TimedEdge,
         clock: &impl Fn() -> u64,
-        emit: &mut impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
-    ) -> Result<(), String> {
+        emit: &mut impl FnMut(PhysicalKey, Edge) -> Result<(), E>,
+    ) -> Result<(), E> {
         let i = e.code as usize;
         emit(
             PhysicalKey(u16::from(e.code)),
@@ -472,6 +586,9 @@ impl Driver {
         } else {
             self.held &= !(1u64 << e.code);
             self.up_at[i] = Some(at);
+            if e.code != SHIFT {
+                self.last_music_up = Some(at);
+            }
         }
         if e.code == SHIFT {
             self.shift_at = Some(at);
@@ -484,8 +601,11 @@ impl Driver {
     // A consumed frame clock cannot advance past its final frame.
     // Waiting for another real-time hold or gap there would leave the
     // session indefinitely alive with unfinished musical input.
-    fn wait_for_restore(&mut self, frame: u64) -> Result<(), String> {
-        if frame == self.duration() {
+    fn wait_for_restore<E: From<String> + From<&'static str>>(
+        &mut self,
+        frame: u64,
+    ) -> Result<(), E> {
+        if frame >= self.duration() {
             self.deadline_failed = true;
             Err(LATE.into())
         } else {
@@ -493,15 +613,18 @@ impl Driver {
         }
     }
 
-    fn observe_frame(
+    fn observe_frame<E: From<String> + From<&'static str>>(
         &mut self,
-        observe: &mut impl FnMut() -> Result<u64, String>,
-    ) -> Result<u64, String> {
+        source: SourceClock,
+        observe: &mut impl FnMut() -> Result<u64, E>,
+    ) -> Result<u64, E> {
         if self.failed {
             return Err(INVALID.into());
         }
         let frame = observe()?;
-        if frame < self.last_frame || frame > self.duration() {
+        if frame < self.last_frame
+            || source == SourceClock::ConsumedAudio && frame > self.duration()
+        {
             return Err(INVALID.into());
         }
         if self.paused && frame != self.last_frame {
@@ -511,12 +634,16 @@ impl Driver {
         Ok(frame)
     }
 
-    fn check_due(&mut self, event: TimedEdge, frame: u64) -> Result<(), String> {
+    fn check_due<E: From<String> + From<&'static str>>(
+        &mut self,
+        event: TimedEdge,
+        frame: u64,
+    ) -> Result<(), E> {
         let lag = frame.saturating_sub(event.frame);
         self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
         // A final consumed frame never authorizes a new attack, even if
         // the outer audio owner has not polled its Finished state yet.
-        if lag > self.max_late || event.down && frame == self.duration() {
+        if lag > self.max_late || event.down && frame >= self.duration() {
             self.deadline_failed = true;
             Err(LATE.into())
         } else {
@@ -524,13 +651,14 @@ impl Driver {
         }
     }
 
-    fn advance_inner(
+    fn advance_inner<E: From<String> + From<&'static str>>(
         &mut self,
-        mut observe: impl FnMut() -> Result<u64, String>,
+        source: SourceClock,
+        mut observe: impl FnMut() -> Result<u64, E>,
         clock: impl Fn() -> u64,
-        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let mut frame = self.observe_frame(&mut observe)?;
+        mut emit: impl FnMut(PhysicalKey, Edge, DeliveryKind) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let mut frame = self.observe_frame::<E>(source, &mut observe)?;
         if self.paused {
             return Ok(());
         }
@@ -542,38 +670,42 @@ impl Driver {
                     code: SHIFT,
                     down: true,
                 };
-                self.check_due(shift, frame)?;
+                self.check_due::<E>(shift, frame)?;
                 if !self.ready(shift, clock()) {
-                    return self.wait_for_restore(frame);
+                    return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver(shift, &clock, &mut emit)?;
+                self.deliver::<E>(shift, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restored += 1;
                 count += 1;
             }
             while self.restore_notes != 0 {
-                frame = self.observe_frame(&mut observe)?;
+                frame = self.observe_frame::<E>(source, &mut observe)?;
                 let code = self.restore_notes.trailing_zeros() as u8;
                 let edge = TimedEdge {
                     frame: self.restore_frame,
                     code,
                     down: true,
                 };
-                self.check_due(edge, frame)?;
+                self.check_due::<E>(edge, frame)?;
                 if !self.ready(edge, clock()) {
-                    return self.wait_for_restore(frame);
+                    return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver(edge, &clock, &mut emit)?;
+                self.deliver::<E>(edge, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restore_notes &= !(1u64 << code);
                 self.restored += 1;
                 count += 1;
             }
         }
         while let Some(&e) = self.plan.events.get(self.next) {
-            frame = self.observe_frame(&mut observe)?;
+            frame = self.observe_frame::<E>(source, &mut observe)?;
             if e.frame > frame {
                 break;
             }
-            self.check_due(e, frame)?;
+            self.check_due::<E>(e, frame)?;
             if count >= MAX_DUE_EDGES {
                 self.deadline_failed = true;
                 return Err(LATE.into());
@@ -598,7 +730,9 @@ impl Driver {
                 if !self.ready(restore, clock()) {
                     break;
                 }
-                self.deliver(restore, &clock, &mut emit)?;
+                self.deliver::<E>(restore, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restored += 1;
                 count += 1;
                 // A restored Shift consumes the same physical dispatch
@@ -609,8 +743,8 @@ impl Driver {
                 }
                 // The modifier's positive ACK may arrive after the audio
                 // has advanced. Never use its pre-send frame for the note.
-                frame = self.observe_frame(&mut observe)?;
-                self.check_due(e, frame)?;
+                frame = self.observe_frame::<E>(source, &mut observe)?;
+                self.check_due::<E>(e, frame)?;
             }
             if !self.ready(e, clock()) {
                 break;
@@ -618,14 +752,16 @@ impl Driver {
             if e.code == SHIFT {
                 self.logical_shift = e.down;
             }
-            self.deliver(e, &clock, &mut emit)?;
+            self.deliver::<E>(e, &clock, &mut |key, edge| {
+                emit(key, edge, DeliveryKind::Planned)
+            })?;
             self.delivered += 1;
             self.next += 1;
             count += 1;
         }
         // At drain no more consumed frames are available. Any unfinished
         // physical edge is an error rather than a stuck silent session.
-        if frame == self.duration() && !self.finished() {
+        if source == SourceClock::ConsumedAudio && frame == self.duration() && !self.finished() {
             self.deadline_failed = true;
             return Err(LATE.into());
         }
@@ -650,9 +786,71 @@ impl Driver {
         &mut self,
         observe: impl FnMut() -> Result<u64, String>,
         clock: impl Fn() -> u64,
-        emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
+        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
-        let result = self.advance_inner(observe, clock, emit);
+        let result = self.advance_inner(
+            SourceClock::ConsumedAudio,
+            observe,
+            clock,
+            |key, edge, _| emit(key, edge),
+        );
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
+    }
+
+    /// Preserve an explicit cancellation from an admitted game owner without
+    /// converting a backend/clock fault into a normal transport Stop.
+    pub fn advance_clocked_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        mut emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
+        self.advance_clocked_delivery_cancellable(observe, clock, |key, edge, _| emit(key, edge))
+    }
+
+    pub(super) fn advance_clocked_delivery_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+            DeliveryKind,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
+        let result = self.advance_inner(SourceClock::ConsumedAudio, observe, clock, emit);
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
+    }
+
+    /// The standalone MIDI source clock keeps advancing after its reviewed
+    /// final frame. Only an already-owned release may wait there for its
+    /// physical hold. check_due still sees the actual, unclamped source
+    /// position and enforces the same event deadline; Down and Restore
+    /// remain forbidden at or beyond the end. No audio clock uses this path.
+    pub(super) fn advance_midi_clocked_delivery_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+            DeliveryKind,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
+        if self.plan.timeline.vocal_frames() != 0 {
+            self.failed = true;
+            return Err(INVALID.into());
+        }
+        let result = self.advance_inner(SourceClock::MonotonicMidi, observe, clock, emit);
         if result.is_err() {
             self.failed = true;
         }
@@ -725,6 +923,64 @@ mod tests {
         let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
         stop.store(true, Ordering::Release);
         assert!(unplaced.place_vocal(4410, 0, 0, &stop).is_err());
+    }
+
+    #[test]
+    fn typed_placement_keeps_timeline_fault_before_a_later_stop() {
+        let stop = AtomicBool::new(false);
+        let edges = dense_seek_fixture(1);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        let result = unplaced.place(
+            |_| {
+                stop.store(true, Ordering::Release);
+                Err("timeline fault")
+            },
+            &stop,
+        );
+        assert_eq!(result.unwrap_err(), PrepareError::Fault("timeline fault"));
+        assert_eq!(
+            crate::acapella::operation::OperationError::from(PrepareError::Fault("timeline fault")),
+            crate::acapella::operation::OperationError::Fault("timeline fault".into())
+        );
+    }
+
+    #[test]
+    fn typed_placement_cancels_after_a_successful_timeline_without_returning_a_plan() {
+        let stop = AtomicBool::new(false);
+        let edges = dense_seek_fixture(1);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        let result = unplaced.place(
+            |frames| {
+                stop.store(true, Ordering::Release);
+                Timeline::midi_only(frames)
+            },
+            &stop,
+        );
+        assert_eq!(result.unwrap_err(), PrepareError::Cancelled);
+        assert_eq!(
+            crate::acapella::operation::OperationError::from(PrepareError::Cancelled),
+            crate::acapella::operation::OperationError::Cancelled
+        );
+        stop.store(false, Ordering::Release);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            unplaced.place_vocal(4410, 0, 0, &stop).unwrap_err(),
+            PrepareError::Cancelled.message()
+        );
+    }
+
+    #[test]
+    fn typed_placement_preserves_invalid_offset_before_stop_admission() {
+        let stop = AtomicBool::new(false);
+        let unplaced = KeyPlan::unplaced(&dense_seek_fixture(1), 4410, timing(), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            unplaced
+                .place_vocal_typed(4410, i64::MIN, 1, &stop)
+                .unwrap_err(),
+            PrepareError::Fault(INVALID)
+        );
     }
 
     #[test]

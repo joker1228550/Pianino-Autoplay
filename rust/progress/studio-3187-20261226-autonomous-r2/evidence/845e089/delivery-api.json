@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.unified-r2.delivery-api.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run": {
+    "id": 51906898669,
+    "run_attempt": 1,
+    "head_sha": "845e089031533551d99cb971bab8d17f596cb47a",
+    "path": ".github/workflows/pianino-unified-r2.yml",
+    "status": "completed",
+    "conclusion": "success",
+    "tree_id": "fd5b257eacfca1a09a72b899dee039d8746ac008",
+    "repository": "joker1228550/Pianino-Autoplay",
+    "head_repository": "joker1228550/Pianino-Autoplay"
+  },
+  "jobs": [
+    {
+      "id": 160482949655,
+      "name": "native",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160484689812,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": {
+    "native": {
+      "id": 17895677643,
+      "name": "pianino-unified-r2-51906898669-1",
+      "size_in_bytes": 63521814,
+      "digest": "sha256:730097cacd53da518d87b8122002d41f62530fbef2a3d96b56fa4649f2219bd0",
+      "expired": false,
+      "workflow_run": {
+        "id": 51906898669,
+        "head_sha": "845e089031533551d99cb971bab8d17f596cb47a"
+      }
+    },
+    "readback": {
+      "id": 17896590820,
+      "name": "pianino-unified-r2-readback-51906898669-1",
+      "size_in_bytes": 1104,
+      "digest": "sha256:760890164aa238da1805c27c6cabe1fda4c0ab8f28c851dceb114235a9491044",
+      "expired": false,
+      "workflow_run": {
+        "id": 51906898669,
+        "head_sha": "845e089031533551d99cb971bab8d17f596cb47a"
+      }
+    }
+  }
+}

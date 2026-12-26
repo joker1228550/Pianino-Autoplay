@@ -3,6 +3,7 @@
 //! Normalization is non-destructive, separate from playback volume.
 
 use super::{BLOCK, MAX_PERFORMANCE_FRAMES, VocalRead, stream::Analysis};
+use pianino_output::OperationError;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 pub const MAX_BINS: usize = 512;
@@ -342,12 +343,22 @@ impl Accumulator {
     }
 }
 
-fn check(stop: &AtomicBool) -> Result<(), String> {
-    if stop.load(Ordering::Acquire) {
-        Err(CANCELLED.into())
-    } else {
-        Ok(())
+fn legacy_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
     }
+}
+
+#[cfg(any(windows, test))]
+pub(super) fn finish_codec_fallback<T>(
+    native_fault: String,
+    fallback: Result<T, OperationError>,
+) -> Result<T, OperationError> {
+    fallback.map_err(|error| match error {
+        OperationError::Cancelled => OperationError::Fault(native_fault),
+        fault => fault,
+    })
 }
 
 /// For native range-readable PCM, use the existing reader without a
@@ -364,6 +375,21 @@ fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
     stop: &AtomicBool,
     progress: Option<&ScanProgress>,
 ) -> Result<Report, String> {
+    analyze_vocal_tracked_typed(reader, stop, progress).map_err(legacy_error)
+}
+
+pub fn analyze_vocal_typed<R: VocalRead + ?Sized>(
+    reader: &mut R,
+    stop: &AtomicBool,
+) -> Result<Report, OperationError> {
+    analyze_vocal_tracked_typed(reader, stop, None)
+}
+
+fn analyze_vocal_tracked_typed<R: VocalRead + ?Sized>(
+    reader: &mut R,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<Report, OperationError> {
     let mut pcm = [0; BLOCK];
     let mut acc = Accumulator::default();
     let mut at = 0;
@@ -373,32 +399,42 @@ fn analyze_vocal_tracked<R: VocalRead + ?Sized>(
     }
     let mut observer = ScanObserver::new(progress, Some(frames));
     while at < frames {
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         let n = (frames - at).min(BLOCK as u64) as usize;
-        if reader.read_at(at, &mut pcm[..n], stop)? != n {
+        if reader.read_at_typed(at, &mut pcm[..n], stop)? != n {
             return Err("Вокал закончился до заявленной длительности.".into());
         }
+        OperationError::check_stop(stop)?;
         acc.push(&pcm[..n])?;
         at += n as u64;
         observer.accepted(at);
     }
-    check(stop)?;
-    acc.finish()
+    OperationError::check_stop(stop)?;
+    Ok(acc.finish()?)
 }
 
 /// Native WAV preflight reads every frame and retains the same exact
 /// bounded waveform accumulator. The extra scratch belongs only to
 /// preparation and is released before opening any output device.
-#[cfg(any(windows, test))]
+#[cfg(test)]
 pub(super) fn analyze_wav_tracked(
     reader: &mut super::WavVocal,
     stop: &AtomicBool,
     progress: Option<&ScanProgress>,
 ) -> Result<Report, String> {
+    analyze_wav_tracked_typed(reader, stop, progress).map_err(legacy_error)
+}
+
+#[cfg(any(windows, test))]
+fn analyze_wav_tracked_typed(
+    reader: &mut super::WavVocal,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<Report, OperationError> {
     if !reader.native_rate() {
-        return analyze_vocal_tracked(reader, stop, progress);
+        return analyze_vocal_tracked_typed(reader, stop, progress);
     }
-    check(stop)?;
+    OperationError::check_stop(stop)?;
     let frames = reader.frames();
     if frames == 0 || frames > MAX_PERFORMANCE_FRAMES {
         return Err(TOO_LONG.into());
@@ -417,15 +453,15 @@ pub(super) fn analyze_wav_tracked(
     let mut observer = ScanObserver::new(progress, Some(frames));
     let mut at = 0;
     while at < frames {
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         let count = (frames - at).min(capacity as u64) as usize;
-        reader.read_native_batch(at, &mut pcm[..count], &mut scratch, stop)?;
+        reader.read_native_batch_typed(at, &mut pcm[..count], &mut scratch, stop)?;
         accumulator.push(&pcm[..count])?;
         at += count as u64;
         observer.accepted(at);
     }
-    check(stop)?;
-    accumulator.finish()
+    OperationError::check_stop(stop)?;
+    Ok(accumulator.finish()?)
 }
 
 #[cfg(windows)]
@@ -477,11 +513,19 @@ pub struct PreparedVocal {
 
 impl PreparedVocal {
     pub fn prepare<R: VocalRead + 'static>(
-        mut reader: R,
+        reader: R,
         normalize: bool,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        let report = analyze_vocal(&mut reader, stop)?;
+        Self::prepare_typed(reader, normalize, stop).map_err(legacy_error)
+    }
+
+    pub fn prepare_typed<R: VocalRead + 'static>(
+        mut reader: R,
+        normalize: bool,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
+        let report = analyze_vocal_typed(&mut reader, stop)?;
         Ok(Self::from_report(reader, report, normalize))
     }
 
@@ -525,6 +569,14 @@ impl PreparedVocal {
         stop: &AtomicBool,
     ) -> Result<Self, String> {
         Preparation::untracked(stop).open(binding)
+    }
+
+    #[cfg(windows)]
+    pub fn open_typed(
+        binding: super::super::binding::Binding,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
+        Preparation::untracked(stop).open_typed(binding)
     }
 
     /// Only local audition may reuse an in-memory analysis. A fresh
@@ -579,7 +631,18 @@ impl PreparedVocal {
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
     ) -> Result<Self, String> {
-        pin.check_path(stop)?;
+        Self::open_pinned_typed(binding, pin, cached, stop, progress).map_err(legacy_error)
+    }
+
+    #[cfg(windows)]
+    fn open_pinned_typed(
+        binding: &super::super::binding::Binding,
+        pin: super::super::binding::PinnedSource,
+        cached: Option<&VerifiedReport>,
+        stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
+    ) -> Result<Self, OperationError> {
+        pin.check_path_typed(stop)?;
         let normalize = binding.settings.normalize;
         let is_ext = |expected| {
             pin.path()
@@ -592,11 +655,11 @@ impl PreparedVocal {
             let report = cached
                 .filter(|r| r.codec == Codec::Vorbis)
                 .map(|r| &r.report);
-            let (reader, report) = super::ogg::open_pinned(pin, report, stop, progress)?;
+            let (reader, report) = super::ogg::open_pinned_typed(pin, report, stop, progress)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::Vorbis;
         } else if is_ext("wav") {
-            match super::WavVocal::open(pin.path(), stop) {
+            match super::WavVocal::open_typed(pin.path(), stop) {
                 Ok(wav) => {
                     result = if let Some(cached) = cached.filter(|r| r.codec == Codec::Wav) {
                         if wav.frames() != cached.report.analysis().frames {
@@ -605,32 +668,37 @@ impl PreparedVocal {
                         Self::from_report(wav, cached.report.clone(), normalize)
                     } else {
                         let mut wav = wav;
-                        let report = analyze_wav_tracked(&mut wav, stop, progress)?;
+                        let report = analyze_wav_tracked_typed(&mut wav, stop, progress)?;
                         Self::from_report(wav, report, normalize)
                     };
-                    pin.check_path(stop)?;
+                    pin.check_path_typed(stop)?;
                     result._pin = Some(pin);
                     codec = Codec::Wav;
                 }
                 Err(error) if cached.is_some_and(|r| r.codec == Codec::Wav) => {
                     return Err(error);
                 }
-                Err(_) => {
-                    check(stop)?;
-                    let (reader, report) =
-                        super::stream::open_pinned_compressed_report(pin, stop, progress)?;
+                Err(OperationError::Cancelled) => return Err(OperationError::Cancelled),
+                Err(OperationError::Fault(error)) => {
+                    // The system codec remains the established fallback for
+                    // WAV encodings outside the native reader. A subsequent
+                    // Stop cannot erase a fault already returned by that read.
+                    let (reader, report) = finish_codec_fallback(
+                        error,
+                        super::stream::open_pinned_compressed_report_typed(pin, stop, progress),
+                    )?;
                     result = Self::from_report(reader, report, normalize);
                     codec = Codec::System;
                 }
             }
         } else {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let (reader, report) =
-                super::stream::open_pinned_compressed_report(pin, stop, progress)?;
+                super::stream::open_pinned_compressed_report_typed(pin, stop, progress)?;
             result = Self::from_report(reader, report, normalize);
             codec = Codec::System;
         }
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         result.verified = Some((binding.clone(), codec));
         Ok(result)
     }
@@ -661,7 +729,14 @@ impl<'a> Preparation<'a> {
     }
 
     pub fn open(&self, binding: super::super::binding::Binding) -> Result<PreparedVocal, String> {
-        self.open_for_preview(binding, None)
+        self.open_typed(binding).map_err(legacy_error)
+    }
+
+    pub fn open_typed(
+        &self,
+        binding: super::super::binding::Binding,
+    ) -> Result<PreparedVocal, OperationError> {
+        self.open_for_preview_typed(binding, None)
     }
 
     pub fn open_for_preview(
@@ -669,10 +744,19 @@ impl<'a> Preparation<'a> {
         binding: super::super::binding::Binding,
         cached: Option<&VerifiedReport>,
     ) -> Result<PreparedVocal, String> {
-        check(self.stop)?;
-        let pin = binding.pin_tracked(self.stop, self.progress)?;
+        self.open_for_preview_typed(binding, cached)
+            .map_err(legacy_error)
+    }
+
+    pub fn open_for_preview_typed(
+        &self,
+        binding: super::super::binding::Binding,
+        cached: Option<&VerifiedReport>,
+    ) -> Result<PreparedVocal, OperationError> {
+        OperationError::check_stop(self.stop)?;
+        let pin = binding.pin_tracked_typed(self.stop, self.progress)?;
         let cached = cached.filter(|r| r.matches(&binding) && r.codec != Codec::System);
-        PreparedVocal::open_pinned(&binding, pin, cached, self.stop, self.progress)
+        PreparedVocal::open_pinned_typed(&binding, pin, cached, self.stop, self.progress)
     }
 
     pub fn attach(
@@ -719,8 +803,24 @@ impl VocalRead for PreparedVocal {
         self.reader.cancel_pending();
     }
 
+    fn finish_pending(&mut self) -> Result<(), String> {
+        self.reader.finish_pending()
+    }
+
     fn check_health(&self) -> Result<(), String> {
         self.reader.check_health()
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.reader.check_health_typed()
+    }
+
+    fn begin_seek_typed(&mut self, start: u64, stop: &AtomicBool) -> Result<(), OperationError> {
+        self.reader.begin_seek_typed(start, stop)
+    }
+
+    fn seek_ready_typed(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
+        self.reader.seek_ready_typed(stop)
     }
 
     fn frames(&self) -> u64 {
@@ -728,8 +828,18 @@ impl VocalRead for PreparedVocal {
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(legacy_error)
+    }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
-        check(stop)?;
+        self.reader.check_health_typed()?;
+        OperationError::check_stop(stop)?;
         if start > self.frames() || dst.len() > BLOCK {
             return Err("Недопустимый диапазон вокальной дорожки.".into());
         }
@@ -737,26 +847,65 @@ impl VocalRead for PreparedVocal {
         if count == 0 {
             return Ok(0);
         }
-        match self.reader.read_at(start, &mut dst[..count], stop) {
-            Ok(n) if n == count && !stop.load(Ordering::Acquire) => {
-                self.gain.apply(&mut dst[..n]);
-                Ok(n)
+        let result = (|| {
+            let n = self.reader.read_at_typed(start, &mut dst[..count], stop)?;
+            if n != count {
+                return Err("Некорректный PCM-блок.".into());
             }
-            Ok(_) => {
-                dst.fill(0);
-                Err("Некорректный или отменённый PCM-блок.".into())
-            }
-            Err(error) => {
-                dst.fill(0);
-                Err(error)
-            }
+            OperationError::check_stop(stop)?;
+            self.gain.apply(&mut dst[..n]);
+            OperationError::check_stop(stop)?;
+            Ok(n)
+        })();
+        if result.is_err() {
+            dst.fill(0);
         }
+        result
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prepared_vocal_forwards_final_producer_failure_after_cancellation() {
+        struct FinalReader {
+            cancelled: bool,
+        }
+        impl VocalRead for FinalReader {
+            fn frames(&self) -> u64 {
+                8
+            }
+            fn read_at(
+                &mut self,
+                _: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                dst.fill(7);
+                Ok(dst.len())
+            }
+            fn cancel_pending(&mut self) {
+                self.cancelled = true;
+            }
+            fn finish_pending(&mut self) -> Result<(), String> {
+                assert!(self.cancelled);
+                Err("final producer failure".into())
+            }
+        }
+        let mut reader = PreparedVocal::prepare(
+            FinalReader { cancelled: false },
+            false,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        reader.cancel_pending();
+        assert_eq!(
+            reader.finish_pending(),
+            Err("final producer failure".into())
+        );
+    }
 
     struct Reader(Vec<i16>);
     impl VocalRead for Reader {

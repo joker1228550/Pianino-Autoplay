@@ -509,7 +509,33 @@ impl Receipt {
 impl PendingReceipt {
     /// A newer session may have acquired the lease after helper FINISH.
     /// Never replace its report, including an otherwise identical result.
-    pub fn finish(mut self, confirmed: bool) -> Result<(), &'static str> {
+    pub fn finish(self, confirmed: bool) -> Result<(), &'static str> {
+        let reason = self.receipt.reason;
+        self.finish_with_reason(confirmed, reason)
+    }
+
+    /// A late watchdog or UI failure may promote a normal outcome to a
+    /// fault after FINAL. An explicit Stop may revoke only a candidate
+    /// Completed outcome. Never replace an existing fault or promote a
+    /// stopped session to completion. The original pending revision still
+    /// owns the only allowed on-disk replacement.
+    pub fn finish_with_reason(
+        mut self,
+        confirmed: bool,
+        reason: EndReason,
+    ) -> Result<(), &'static str> {
+        if reason != self.receipt.reason
+            && !matches!(
+                (self.receipt.reason, reason),
+                (
+                    EndReason::Completed | EndReason::Cancelled | EndReason::StopKey,
+                    EndReason::WorkerUnresponsive | EndReason::UiUnavailable
+                ) | (EndReason::Completed, EndReason::Cancelled)
+            )
+        {
+            return Err(BAD);
+        }
+        self.receipt.reason = reason;
         if !confirmed && self.receipt.reason == EndReason::Completed {
             self.receipt.reason = EndReason::FinalizationFailure;
         }
@@ -648,6 +674,204 @@ mod tests {
         new.finish(true).unwrap();
         let parsed = Record::decode(&fs::read(root.0.join(FILE_NAME)).unwrap()).unwrap();
         assert_eq!(parsed.revision, 2);
+        assert_eq!(parsed.finalization, Finalization::Confirmed);
+    }
+
+    #[test]
+    fn late_watchdog_finalization_keeps_exact_receipt_metadata_and_resource_cleanup() {
+        for initial in [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+        ] {
+            for confirmed in [true, false] {
+                let root = TestDir::new("p09-late-watchdog-receipt");
+                let mut receipt = record(initial);
+                receipt.monitor = true;
+                receipt.start.cleaned_ms = Some(2007);
+                receipt.timing = Some(TimingStats {
+                    total: 12,
+                    processed: 10,
+                    delivered: 9,
+                    skipped: 1,
+                    restored: 2,
+                    max_due_lag_frames: 17,
+                    deadline_failed: false,
+                });
+                let pending = receipt.begin(&root.0).unwrap();
+                let path = root.0.join(FILE_NAME);
+                let begun = Record::decode(&fs::read(&path).unwrap()).unwrap();
+                assert_eq!(begun.finalization, Finalization::Pending);
+                pending
+                    .finish_with_reason(confirmed, EndReason::WorkerUnresponsive)
+                    .unwrap();
+                let actual = fs::read(&path).unwrap();
+                receipt.reason = EndReason::WorkerUnresponsive;
+                let expected = Record {
+                    receipt,
+                    build: begun.build,
+                    revision: begun.revision,
+                    finalization: if confirmed {
+                        Finalization::Confirmed
+                    } else {
+                        Finalization::Failed
+                    },
+                };
+                assert_eq!(actual, expected.encode().as_bytes());
+                let parsed = Record::decode(&actual).unwrap();
+                assert_eq!(parsed.receipt.reason, EndReason::WorkerUnresponsive);
+                assert_eq!(parsed.receipt.audio_cleanup, Some(true));
+                assert_eq!(parsed.receipt.input_cleanup, Some(true));
+                assert!(parsed.receipt.cleanup_confirmed);
+            }
+        }
+    }
+
+    #[test]
+    fn late_stop_revokes_only_candidate_completion_and_preserves_receipt_metadata() {
+        for confirmed in [false, true] {
+            let root = TestDir::new("p09-late-stop-receipt");
+            let mut receipt = record(EndReason::Completed);
+            receipt.frame = receipt.duration;
+            receipt.monitor = true;
+            receipt.start.cleaned_ms = Some(2007);
+            let pending = receipt.begin(&root.0).unwrap();
+            let path = root.0.join(FILE_NAME);
+            let begun = Record::decode(&fs::read(&path).unwrap()).unwrap();
+            assert_eq!(begun.receipt.reason, EndReason::FinalizationPending);
+            pending
+                .finish_with_reason(confirmed, EndReason::Cancelled)
+                .unwrap();
+            receipt.reason = EndReason::Cancelled;
+            let expected = Record {
+                receipt,
+                build: begun.build,
+                revision: begun.revision,
+                finalization: if confirmed {
+                    Finalization::Confirmed
+                } else {
+                    Finalization::Failed
+                },
+            };
+            assert_eq!(fs::read(path).unwrap(), expected.encode().as_bytes());
+        }
+    }
+
+    #[test]
+    fn late_ui_failure_promotes_only_normal_outcomes_without_losing_cleanup() {
+        for initial in [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+        ] {
+            for confirmed in [false, true] {
+                let root = TestDir::new("p09-late-ui-receipt");
+                let receipt = record(initial);
+                receipt
+                    .begin(&root.0)
+                    .unwrap()
+                    .finish_with_reason(confirmed, EndReason::UiUnavailable)
+                    .unwrap();
+                let parsed = Record::decode(&fs::read(root.0.join(FILE_NAME)).unwrap()).unwrap();
+                assert_eq!(parsed.receipt.reason, EndReason::UiUnavailable);
+                assert_eq!(parsed.receipt.frame, receipt.frame);
+                assert_eq!(parsed.receipt.start, receipt.start);
+                assert_eq!(parsed.receipt.audio_cleanup, Some(true));
+                assert_eq!(parsed.receipt.input_cleanup, Some(true));
+                assert_eq!(
+                    parsed.finalization,
+                    if confirmed {
+                        Finalization::Confirmed
+                    } else {
+                        Finalization::Failed
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn late_reason_cannot_replace_a_fault_or_promote_stopped_playback_to_completed() {
+        let faults = [
+            EndReason::PreparationFailure,
+            EndReason::WaitFailure,
+            EndReason::WaitTimeout,
+            EndReason::TargetLost,
+            EndReason::VoiceLost,
+            EndReason::BindFailure,
+            EndReason::TransportFailure,
+            EndReason::WorkerPanic,
+            EndReason::WorkerUnresponsive,
+            EndReason::InputOwnerLost,
+            EndReason::UiUnavailable,
+            EndReason::SeekFailure,
+            EndReason::FinalizationFailure,
+        ];
+        let normal = [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+        ];
+        for previous in faults.into_iter().chain(normal) {
+            for next in normal
+                .into_iter()
+                .chain([EndReason::WorkerUnresponsive, EndReason::UiUnavailable])
+            {
+                if next == previous
+                    || (normal.contains(&previous)
+                        && matches!(
+                            next,
+                            EndReason::WorkerUnresponsive | EndReason::UiUnavailable
+                        ))
+                    || (previous == EndReason::Completed && next == EndReason::Cancelled)
+                {
+                    continue;
+                }
+                let root = TestDir::new("p09-no-terminal-downgrade");
+                let pending = record(previous).begin(&root.0).unwrap();
+                let path = root.0.join(FILE_NAME);
+                let original = fs::read(&path).unwrap();
+                assert_eq!(pending.finish_with_reason(true, next), Err(BAD));
+                assert_eq!(fs::read(&path).unwrap(), original);
+                assert!(!root.0.join(STAGE_NAME).exists());
+            }
+        }
+    }
+
+    #[test]
+    fn late_stop_cannot_replace_a_newer_pending_session() {
+        let root = TestDir::new("p09-late-stop-order");
+        let old = record(EndReason::Completed).begin(&root.0).unwrap();
+        let new = record(EndReason::StopKey).begin(&root.0).unwrap();
+        let path = root.0.join(FILE_NAME);
+        let newer = fs::read(&path).unwrap();
+        assert_eq!(
+            old.finish_with_reason(true, EndReason::Cancelled),
+            Err(STALE)
+        );
+        assert_eq!(fs::read(&path).unwrap(), newer);
+        new.finish(true).unwrap();
+        let parsed = Record::decode(&fs::read(path).unwrap()).unwrap();
+        assert_eq!(parsed.revision, 2);
+        assert_eq!(parsed.receipt.reason, EndReason::StopKey);
+    }
+
+    #[test]
+    fn late_watchdog_cannot_replace_a_newer_pending_session() {
+        let root = TestDir::new("p09-late-watchdog-order");
+        let old = record(EndReason::Completed).begin(&root.0).unwrap();
+        let new = record(EndReason::Cancelled).begin(&root.0).unwrap();
+        let path = root.0.join(FILE_NAME);
+        let newer = fs::read(&path).unwrap();
+        assert_eq!(
+            old.finish_with_reason(true, EndReason::WorkerUnresponsive),
+            Err(STALE)
+        );
+        assert_eq!(fs::read(&path).unwrap(), newer);
+        new.finish(true).unwrap();
+        let parsed = Record::decode(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(parsed.revision, 2);
+        assert_eq!(parsed.receipt.reason, EndReason::Cancelled);
         assert_eq!(parsed.finalization, Finalization::Confirmed);
     }
 

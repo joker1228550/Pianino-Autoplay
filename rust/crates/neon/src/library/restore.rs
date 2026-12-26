@@ -78,7 +78,8 @@ impl Library {
                     "Метаданные сохранённой записи требуют отдельного согласования.".into(),
                 );
             }
-            let digest = sha256(&entry.bytes);
+            let digest = pianino_midi::project_file::sha256_reader(&entry.bytes[..], cancel)
+                .map_err(|_| "Восстановление отменено.")?;
             if !seen.insert(digest) {
                 return Err(DUPLICATE.into());
             }
@@ -197,6 +198,7 @@ impl Library {
                         id,
                         bytes,
                         reserved.as_ref().ok_or(CONFLICT)?,
+                        Some(cancel),
                     )?;
                     created.push(song.clone());
                 }
@@ -211,16 +213,19 @@ impl Library {
             self.commit(next)
         })();
         if let Err(reason) = result {
-            let mut incomplete = false;
-            for song in created {
-                // The same bounded verification is used during rollback,
-                // without observing the cancellation that caused rollback.
-                // A changed/redirected file is retained and reported.
-                if !source_matches(&song) || fs::remove_file(&song.path).is_err() {
-                    incomplete = true;
-                }
-            }
-            return if incomplete {
+            let complete =
+                self.rollback_unclaimed(created.iter().map(|song| song.path.as_path()), || {
+                    let mut complete = true;
+                    for song in &created {
+                        // Rollback deliberately ignores the cancellation that
+                        // caused it, but never removes a changed replacement.
+                        if !source_matches(song) || fs::remove_file(&song.path).is_err() {
+                            complete = false;
+                        }
+                    }
+                    complete
+                });
+            return if !complete {
                 Err(format!(
                     "{reason} Созданные копии проекта не удалось убрать полностью; индекс не изменён."
                 ))

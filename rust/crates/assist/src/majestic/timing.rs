@@ -380,7 +380,7 @@ fn build(
 ) {
     // Unchanged offline analyzer. The checked builder is also the sole
     // implementation used by the live preparation route.
-    build_checked(
+    build_checked::<&'static str>(
         notes,
         keys,
         speed,
@@ -395,14 +395,14 @@ fn build(
     .expect("infallible analyzer callback");
 }
 
-fn build_checked(
+fn build_checked<E>(
     notes: &[Note],
     keys: &[(usize, super::Key, usize)],
     speed: u16,
     result: &mut Timing,
     mut emit: impl FnMut(Deadline),
-    mut check: impl FnMut() -> Result<(), &'static str>,
-) -> Result<(), &'static str> {
+    mut check: impl FnMut() -> Result<(), E>,
+) -> Result<(), E> {
     check()?;
     let us = |ms: u16| u64::from(ms) * 1000;
     let headroom = us(result.headroom_ms());
@@ -501,20 +501,23 @@ pub struct KeyDeadline {
 /// Export the existing timing calculation rather than create a second
 /// note-to-key algorithm. The final Shift release is explicit. The input
 /// must be the immutable prepared song and its accepted timing profile.
+#[cfg(test)]
 pub(super) fn key_deadlines(
     notes: &[Note],
     layout: &Layout,
     timing: Timing,
     stop: &std::sync::atomic::AtomicBool,
 ) -> Result<Vec<KeyDeadline>, &'static str> {
-    use std::sync::atomic::Ordering;
-    let check = || {
-        if stop.load(Ordering::Acquire) {
-            Err("Подготовка музыкальной партии отменена.")
-        } else {
-            Ok(())
-        }
-    };
+    key_deadlines_typed(notes, layout, timing, stop).map_err(super::PrepareError::message)
+}
+
+pub(super) fn key_deadlines_typed(
+    notes: &[Note],
+    layout: &Layout,
+    timing: Timing,
+    stop: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<KeyDeadline>, super::PrepareError> {
+    let check = || super::PrepareError::check_stop(stop);
     let keys = validated_keys(notes, layout, timing, check)?;
     let mut calculated = timing;
     calculated.late_us = 0;
@@ -530,20 +533,20 @@ pub(super) fn key_deadlines(
         check,
     )?;
     if calculated.late_us > 90_000 {
-        return Err("Текущая раскладка не выдерживает исходный темп.");
+        return Err("Текущая раскладка не выдерживает исходный темп.".into());
     }
     streams.finish(check)
 }
 
-fn validated_keys(
+fn validated_keys<E: From<&'static str>>(
     notes: &[Note],
     layout: &Layout,
     timing: Timing,
-    mut check: impl FnMut() -> Result<(), &'static str>,
-) -> Result<Vec<(usize, super::Key, usize)>, &'static str> {
+    mut check: impl FnMut() -> Result<(), E>,
+) -> Result<Vec<(usize, super::Key, usize)>, E> {
     check()?;
     if notes.is_empty() || notes.len() > pianino_midi::MAX_NOTES || timing.validate().is_err() {
-        return Err("Игровая партия или профиль не прошли проверку.");
+        return Err("Игровая партия или профиль не прошли проверку.".into());
     }
     let mut keys = Vec::with_capacity(notes.len());
     // Only validated scan codes below 64 are possible. Two masks
@@ -559,7 +562,7 @@ fn validated_keys(
             || note.end_us < note.start_us
             || (i > 0 && note.start_us < notes[i - 1].start_us)
         {
-            return Err("Некорректное время музыкального события.");
+            return Err("Некорректное время музыкального события.".into());
         }
         if note.start_us != notes[start].start_us {
             start = i;
@@ -571,12 +574,12 @@ fn validated_keys(
             .flatten()
             .ok_or("Нет назначения клавиши.")?;
         if !matches!(key.code, 2..=13 | 16..=27 | 30..=41 | 43..=53) {
-            return Err("Недопустимая музыкальная клавиша.");
+            return Err("Недопустимая музыкальная клавиша.".into());
         }
         let mask = &mut seen[usize::from(key.shift)];
         let bit = 1u64 << key.code;
         if *mask & bit != 0 {
-            return Err("Повтор физической клавиши в одном аккорде.");
+            return Err("Повтор физической клавиши в одном аккорде.".into());
         }
         *mask |= bit;
         keys.push((start, key, i));
@@ -624,10 +627,10 @@ impl DeadlineStreams {
         });
     }
 
-    fn finish(
+    fn finish<E: From<&'static str>>(
         self,
-        mut check: impl FnMut() -> Result<(), &'static str>,
-    ) -> Result<Vec<KeyDeadline>, &'static str> {
+        mut check: impl FnMut() -> Result<(), E>,
+    ) -> Result<Vec<KeyDeadline>, E> {
         check()?;
         // A nonmonotone stream means the shared builder's invariant was
         // violated. Refuse before a live owner is armed; never silently
@@ -638,7 +641,7 @@ impl DeadlineStreams {
                     check()?;
                 }
                 if pair[0].at_us > pair[1].at_us {
-                    return Err("Нарушен порядок музыкальных событий.");
+                    return Err("Нарушен порядок музыкальных событий.".into());
                 }
             }
         }
@@ -731,7 +734,7 @@ mod deadline_tests {
         layout: &Layout,
         timing: Timing,
     ) -> Result<Vec<KeyDeadline>, &'static str> {
-        let keys = validated_keys(notes, layout, timing, || Ok(()))?;
+        let keys = validated_keys::<&'static str>(notes, layout, timing, || Ok(()))?;
         let mut calculated = timing;
         calculated.late_us = 0;
         calculated.shifts = 0;
@@ -805,7 +808,7 @@ mod deadline_tests {
         let (notes, layout) = fixture(1024, true);
         let timing = Timing::baseline(Profile::Preparation, None).unwrap();
         assert!(key_deadlines(&notes, &layout, timing, &AtomicBool::new(true)).is_err());
-        let keys = validated_keys(&notes, &layout, timing, || Ok(())).unwrap();
+        let keys = validated_keys::<&'static str>(&notes, &layout, timing, || Ok(())).unwrap();
         let calls = Cell::new(0);
         let check = || {
             let count = calls.get() + 1;
@@ -835,7 +838,7 @@ mod deadline_tests {
             Err("cancelled")
         );
         let mut streams = DeadlineStreams::new(notes.len());
-        build_checked(
+        build_checked::<&'static str>(
             &notes,
             &keys,
             100,
@@ -849,7 +852,7 @@ mod deadline_tests {
         // The monotonicity pass itself can be interrupted; after it has
         // completed, cancellation also stops a partially merged result.
         let mut streams = DeadlineStreams::new(notes.len());
-        build_checked(
+        build_checked::<&'static str>(
             &notes,
             &keys,
             100,
@@ -877,6 +880,74 @@ mod deadline_tests {
                 })
                 .unwrap_err(),
             "cancelled during merge"
+        );
+    }
+
+    #[test]
+    fn typed_preparation_distinguishes_stop_at_each_builder_boundary() {
+        use super::super::PrepareError;
+        use std::cell::Cell;
+        let (notes, layout) = fixture(1024, true);
+        let timing = Timing::baseline(Profile::Preparation, None).unwrap();
+        assert_eq!(
+            key_deadlines_typed(&notes, &layout, timing, &AtomicBool::new(true)),
+            Err(PrepareError::Cancelled)
+        );
+        let keys = validated_keys::<PrepareError>(&notes, &layout, timing, || Ok(())).unwrap();
+        let calls = Cell::new(0);
+        let check = || {
+            calls.set(calls.get() + 1);
+            if calls.get() == 3 {
+                Err(PrepareError::Cancelled)
+            } else {
+                Ok(())
+            }
+        };
+        assert_eq!(
+            validated_keys(&notes, &layout, timing, check).unwrap_err(),
+            PrepareError::Cancelled
+        );
+        calls.set(0);
+        let mut calculated = timing;
+        assert_eq!(
+            build_checked(&notes, &keys, 100, &mut calculated, |_| {}, check),
+            Err(PrepareError::Cancelled)
+        );
+        let mut streams = DeadlineStreams::new(notes.len());
+        build_checked::<PrepareError>(
+            &notes,
+            &keys,
+            100,
+            &mut calculated,
+            |edge| streams.push(edge),
+            || Ok(()),
+        )
+        .unwrap();
+        calls.set(0);
+        assert_eq!(streams.finish(check), Err(PrepareError::Cancelled));
+    }
+
+    #[test]
+    fn typed_preparation_keeps_validation_fault_when_stop_arrives_after_admission() {
+        use super::super::PrepareError;
+        use std::{cell::Cell, sync::atomic::Ordering};
+        let (mut notes, layout) = fixture(1, false);
+        notes[0].end_us = notes[0].start_us - 1;
+        let timing = Timing::baseline(Profile::Preparation, None).unwrap();
+        let stop = AtomicBool::new(false);
+        let calls = Cell::new(0);
+        let result = validated_keys(&notes, &layout, timing, || {
+            PrepareError::check_stop(&stop)?;
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                stop.store(true, Ordering::Release);
+            }
+            Ok::<(), PrepareError>(())
+        });
+        assert!(stop.load(Ordering::Acquire));
+        assert_eq!(
+            result.unwrap_err(),
+            PrepareError::Fault("Некорректное время музыкального события.")
         );
     }
 

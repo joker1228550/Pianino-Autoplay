@@ -1,0 +1,480 @@
+warning: `#[must_use]` has no effect when applied to a provided trait method
+ --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/array/const_generic_impl.rs:8:3
+  |
+8 |   #[must_use]
+  |   ^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_attributes)]` on by default
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/array/const_generic_impl.rs:14:3
+   |
+14 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:158:3
+    |
+158 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:166:3
+    |
+166 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:175:3
+    |
+175 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:183:3
+    |
+183 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1308:3
+     |
+1308 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1316:3
+     |
+1316 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1324:3
+     |
+1324 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1332:3
+     |
+1332 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1349:3
+     |
+1349 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1410:3
+     |
+1410 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1447:3
+     |
+1447 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1527:3
+     |
+1527 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1537:3
+     |
+1537 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1547:3
+     |
+1547 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1558:3
+     |
+1558 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1570:3
+     |
+1570 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1580:3
+     |
+1580 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1591:3
+     |
+1591 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/arrayvec.rs:1602:3
+     |
+1602 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:23:3
+   |
+23 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:32:3
+   |
+32 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:40:3
+   |
+40 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:52:3
+   |
+52 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+  --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:63:3
+   |
+63 |   #[must_use]
+   |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:755:3
+    |
+755 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:763:3
+    |
+763 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:771:3
+    |
+771 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:779:3
+    |
+779 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:798:3
+    |
+798 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:809:3
+    |
+809 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:821:3
+    |
+821 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:831:3
+    |
+831 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/slicevec.rs:842:3
+    |
+842 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:133:3
+    |
+133 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:162:3
+    |
+162 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:170:3
+    |
+170 |   #[must_use]
+    |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1225:3
+     |
+1225 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1233:3
+     |
+1233 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1241:3
+     |
+1241 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1249:3
+     |
+1249 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1284:3
+     |
+1284 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1303:3
+     |
+1303 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1319:3
+     |
+1319 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1327:3
+     |
+1327 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1414:3
+     |
+1414 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1427:3
+     |
+1427 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1437:3
+     |
+1437 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1448:3
+     |
+1448 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1460:3
+     |
+1460 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1470:3
+     |
+1470 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1481:3
+     |
+1481 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `#[must_use]` has no effect when applied to a provided trait method
+    --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/tinyvec/src/tinyvec.rs:1492:3
+     |
+1492 |   #[must_use]
+     |   ^^^^^^^^^^^
+
+warning: `tinyvec` (lib) generated 54 warnings
+warning: unexpected `cfg` condition name: `cargo_c`
+ --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/lib.rs:9:17
+  |
+9 | #![cfg_attr(not(cargo_c), forbid(unsafe_code))]
+  |                 ^^^^^^^
+  |
+  = help: expected names are: `docsrs`, `feature`, and `test` and 31 more
+  = help: consider using a Cargo feature instead
+  = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+           [lints.rust]
+           unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+  = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+  = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+  = note: `#[warn(unexpected_cfgs)]` on by default
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/lib.rs:111:7
+    |
+111 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: unexpected `cfg` condition name: `cargo_c`
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/lib.rs:114:7
+    |
+114 | #[cfg(cargo_c)]
+    |       ^^^^^^^
+    |
+    = help: consider using a Cargo feature instead
+    = help: or consider adding in `Cargo.toml` the `check-cfg` lint config for the lint:
+             [lints.rust]
+             unexpected_cfgs = { level = "warn", check-cfg = ['cfg(cargo_c)'] }
+    = help: or consider adding `println!("cargo::rustc-check-cfg=cfg(cargo_c)");` to the top of the `build.rs`
+    = note: see <https://doc.rust-lang.org/nightly/rustc/check-cfg/cargo-specifics.html> for more information about checking conditional configuration
+
+warning: elided lifetime has a name
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/bitpacking.rs:364:31
+    |
+361 | impl <'a> BitpackCursor <'a> {
+    |       -- lifetime `'a` declared here
+...
+364 |     pub fn new(arr : &'a[u8]) -> BitpackCursor {
+    |                                  ^^^^^^^^^^^^^ this elided lifetime gets resolved as `'a`
+    |
+    = note: `#[warn(elided_named_lifetimes)]` on by default
+
+warning: field `codebook_entries` is never read
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/header.rs:363:6
+    |
+361 | pub(crate) struct Codebook {
+    |                   -------- field in this struct
+362 |     pub codebook_dimensions :u16,
+363 |     pub codebook_entries :u32,
+    |         ^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: field `mapping_submaps` is never read
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/header.rs:382:6
+    |
+381 | pub(crate) struct Mapping {
+    |                   ------- field in this struct
+382 |     pub mapping_submaps :u8,
+    |         ^^^^^^^^^^^^^^^
+
+warning: fields `floor0_rate` and `floor0_bark_map_size` are never read
+   --> /workspace/scratch/01742ca393fd/native-ack-repair/rust/vendor/lewton/src/header.rs:402:6
+    |
+400 | pub(crate) struct FloorTypeZero {
+    |                   ------------- fields in this struct
+401 |     pub floor0_order :u8,
+402 |     pub floor0_rate :u16,
+    |         ^^^^^^^^^^^
+403 |     pub floor0_bark_map_size :u16,
+    |         ^^^^^^^^^^^^^^^^^^^^
+
+warning: `lewton` (lib) generated 7 warnings
+   Compiling p09-cancel-investigation v0.0.0 (/workspace/scratch/01742ca393fd/p09-cancel-investigation)
+    Finished `test` profile [unoptimized] target(s) in 0.56s
+     Running unittests src/lib.rs (/workspace/scratch/01742ca393fd/target-native/debug/deps/p09_cancel_investigation-bf663fd0727713e5)
+
+running 10 tests
+test tests::manual_note_read_fault_is_not_replaced_by_a_false_focus_fault ... 
+thread 'tests::manual_note_read_fault_is_not_replaced_by_a_false_focus_fault' panicked at src/lib.rs:261:9:
+assertion `left == right` failed: manual note sampling replaced the first fault after explicit Stop
+  left: Err("Игровое окно потеряло фокус.")
+ right: Err("fixture physical read fault")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test tests::midi_missing_up_ack_after_accepted_down_cannot_confirm_cleanup ... ok
+test tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault ... MIDI_CANCEL_AFTER_ACK result=Err("Операция Assist отменена.") state=Faulted delivered=0
+
+thread 'tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault' panicked at src/lib.rs:164:9:
+assertion `left != right` failed: the typed post-ACK Cancelled was flattened into Faulted
+  left: Faulted
+ right: Faulted
+FAILED
+test tests::midi_real_focus_read_and_down_ack_faults_survive_a_concurrent_stop ... ok
+test tests::midi_stop_inside_clock_callback_is_not_a_focus_fault ... MIDI_CANCEL_CALLBACK result=Err("Игровое окно потеряло фокус или изменились часы.") state=Faulted
+
+thread 'tests::midi_stop_inside_clock_callback_is_not_a_focus_fault' panicked at src/lib.rs:141:9:
+assertion `left != right` failed: explicit cancellation with unchanged focus was classified as a fault
+  left: Faulted
+ right: Faulted
+FAILED
+test tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop ... 
+thread 'tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop' panicked at src/lib.rs:226:9:
+assertion `left == right` failed: MIDI command sampling erased an already returned read fault
+  left: Ok(None)
+ right: Err("fixture physical read fault")
+FAILED
+test tests::vocal_actual_endpoint_fault_remains_a_fault_when_it_also_triggers_stop ... ok
+test tests::vocal_command_read_fault_cannot_be_erased_by_its_post_read_stop ... 
+thread 'tests::vocal_command_read_fault_cannot_be_erased_by_its_post_read_stop' panicked at src/lib.rs:246:9:
+assertion `left == right` failed: P09 command sampling erased an already returned read fault
+  left: Ok(None)
+ right: Err("fixture physical read fault")
+FAILED
+test tests::vocal_positive_voice_ack_then_stop_keeps_cancellation_distinct ... VOCAL_CANCEL_AFTER_ACK result=Err("Операция Assist отменена.") stage=Error
+
+thread 'tests::vocal_positive_voice_ack_then_stop_keeps_cancellation_distinct' panicked at src/lib.rs:410:9:
+assertion `left != right` failed: the typed Cancelled was flattened by the voice String API
+  left: Error
+ right: Error
+FAILED
+test tests::vocal_stop_between_live_guard_and_poll_is_not_target_or_audio_failure ... VOCAL_CANCEL_BEFORE_POLL result=Err("Сессия, голосовая клавиша или игровая цель недоступны.") stage=Error
+
+thread 'tests::vocal_stop_between_live_guard_and_poll_is_not_target_or_audio_failure' panicked at src/lib.rs:388:9:
+assertion `left != right` failed: the explicit Stop became a source/focus error
+  left: Error
+ right: Error
+FAILED
+
+failures:
+
+failures:
+    tests::manual_note_read_fault_is_not_replaced_by_a_false_focus_fault
+    tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault
+    tests::midi_stop_inside_clock_callback_is_not_a_focus_fault
+    tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop
+    tests::vocal_command_read_fault_cannot_be_erased_by_its_post_read_stop
+    tests::vocal_positive_voice_ack_then_stop_keeps_cancellation_distinct
+    tests::vocal_stop_between_live_guard_and_poll_is_not_target_or_audio_failure
+
+test result: FAILED. 3 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

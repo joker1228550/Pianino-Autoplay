@@ -46,21 +46,28 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
         if next.devices != keyboards() {
             return Err("Состав клавиатур изменился. Выберите профиль снова.");
         }
-        let (skill, bytes) = load_skill(&next.path).map_err(|_| "Профиль больше недоступен.")?;
+        let (_, bytes) = load_skill(&next.path).map_err(|_| "Профиль больше недоступен.")?;
         if bytes != next.bytes {
             return Err("Файл изменился. Откройте его заново и проверьте значения.");
         }
-        Some(skill)
+        Some(crate::assist_preferences::Profile::read(bytes)?)
     } else {
         None
     };
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
-    t.skill = profile;
-    t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей фиксированной или адаптивной партии Virtual Piano."
+    app.assist_preferences.retry_read()?;
+    app.assist_preferences.select_profile(profile)?;
+    let skill = app.assist_preferences.settings().skill();
+    let message = if skill.is_some() {
+        "Профиль сохранён для следующего полуавтоматического исполнения Virtual Piano; нажмите Старт."
     } else {
         "Возвращены базовые настройки. Файлы профилей сохранены."
-    });
+    };
+    if let Some(t) = app.practice.as_mut() {
+        t.skill = skill;
+        t.notice = Some(message);
+    } else {
+        app.hud_error = Some(message.into());
+    }
     Ok(())
 }
 
@@ -292,16 +299,19 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     .ok_or("Папка Practice недоступна.")?;
     let now = crate::session::attempts::clock();
     let utc = crate::session::attempts::skill_date(now)?;
-    let skill = card.save(&dir, now, &utc)?;
+    let selected = crate::assist_preferences::Profile::read(card.encode(&utc).into_bytes())?;
+    card.save(&dir, now, &utc)?;
+    app.assist_preferences.retry_read()?;
+    app.assist_preferences.select_profile(Some(selected)).map_err(|_| {
+        "Профиль сохранён в Practice/Skills, но выбрать его не удалось. Прежний выбор сохранён; проверьте папку настроек."
+    })?;
     if let Some(t) = app.practice.as_mut() {
-        t.skill = Some(skill);
-        t.notice =
-            Some("Профиль сохранён в Practice/Skills. Применится при следующем старте Assist.");
-    } else {
-        app.hud_error = Some(
-            "Профиль сохранён в Practice/Skills. Откройте композицию и выберите его в настройке Assist."
-                .into(),
+        t.skill = app.assist_preferences.settings().skill();
+        t.notice = Some(
+            "Профиль сохранён в Practice/Skills и выбран для следующих исполнений Virtual Piano. Текущий результат не изменён.",
         );
+    } else {
+        app.hud_error = Some("Профиль сохранён в Practice/Skills и выбран. Откройте композицию для следующего исполнения Virtual Piano.".into());
     }
     Ok(())
 }

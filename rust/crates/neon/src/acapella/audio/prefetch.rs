@@ -7,6 +7,7 @@ use super::{
     BLOCK, MAX_PERFORMANCE_FRAMES, VocalRead,
     fault::{Fault, FaultLog, Faults},
 };
+use pianino_output::OperationError;
 use std::{
     collections::VecDeque,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -20,6 +21,7 @@ use std::{
 
 const CAPACITY: usize = 8 * BLOCK;
 const WAIT: Duration = Duration::from_millis(25);
+#[cfg(test)]
 const CANCELLED: &str = "Буферизация вокала отменена.";
 const UNDERRUN: &str = "Декодер не успел подготовить PCM. Выступление остановлено.";
 const INVALID: &str = "Неверная последовательная позиция PCM.";
@@ -28,7 +30,7 @@ const INVALID: &str = "Неверная последовательная поз�
 struct Queue {
     frames: Option<u64>,
     samples: VecDeque<i16>,
-    error: Option<String>,
+    error: Option<OperationError>,
     waiting_for: usize,
     fill_exact: bool,
     generation: u64,
@@ -88,25 +90,17 @@ impl Shared {
         self.changed.notify_all();
     }
 
-    fn check(&self) -> Result<(), String> {
-        if self.stop.load(Ordering::Acquire) {
-            Err(CANCELLED.into())
-        } else {
-            Ok(())
-        }
+    fn check_typed(&self) -> Result<(), OperationError> {
+        OperationError::check_stop(&self.stop)
     }
 }
 
 fn produce<R: VocalRead>(
     shared: &Shared,
-    open: impl FnOnce(&AtomicBool) -> Result<R, String>,
-) -> Result<(), String> {
-    shared.check()?;
-    let mut reader = open(&shared.stop).inspect_err(|_| {
-        if !shared.stop.load(Ordering::Acquire) {
-            shared.faults.record(Fault::Decoder);
-        }
-    })?;
+    open: impl FnOnce(&AtomicBool) -> Result<R, OperationError>,
+) -> Result<(), OperationError> {
+    shared.check_typed()?;
+    let mut reader = open(&shared.stop)?;
     let frames = reader.frames();
     // A malformed or excessive duration cannot start allocating or
     // decoding PCM outside the same bound as the live transport.
@@ -122,7 +116,7 @@ fn produce<R: VocalRead>(
         let count = {
             let mut queue = shared.lock();
             loop {
-                shared.check()?;
+                shared.check_typed()?;
                 if let Some((next_generation, position)) = queue.seek.take() {
                     generation = next_generation;
                     at = position;
@@ -152,23 +146,25 @@ fn produce<R: VocalRead>(
             }
         };
         // No shared lock during file access, hash verification or codec I/O.
-        shared.check()?;
-        let read = reader.read_at(at, &mut pcm[..count], &shared.stop);
+        shared.check_typed()?;
+        let read = reader.read_at_typed(at, &mut pcm[..count], &shared.stop);
         shared.faults.extend(reader.faults());
-        let read = read.inspect_err(|_| {
-            if !shared.stop.load(Ordering::Acquire) && reader.faults().is_empty() {
+        let read = read.inspect_err(|error| {
+            if matches!(error, OperationError::Fault(_))
+                && reader.faults().is_empty()
+                && shared.faults.snapshot().is_empty()
+            {
                 shared.faults.record(Fault::Decoder);
             }
         })?;
-        shared.check()?;
         if read != count {
             shared.faults.record(Fault::SourceInvariant);
             return Err(INVALID.into());
         }
-        shared.check()?;
+        shared.check_typed()?;
         {
             let mut queue = shared.lock();
-            shared.check()?;
+            shared.check_typed()?;
             // A seek can overlap codec I/O. Its new queue must never
             // receive the already in-flight block from the old position.
             if queue.generation == generation {
@@ -218,9 +214,22 @@ impl PrefetchedVocal {
         faults: FaultLog,
         task: impl FnOnce() -> Result<T, String>,
     ) -> Result<(Self, T), String> {
-        if cancel.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
-        }
+        Self::prepare_alongside_typed(
+            move |stop| open(stop).map_err(Into::into),
+            cancel,
+            faults,
+            || task().map_err(Into::into),
+        )
+        .map_err(Into::into)
+    }
+
+    pub(crate) fn prepare_alongside_typed<R: VocalRead + 'static, T>(
+        open: impl FnOnce(&AtomicBool) -> Result<R, OperationError> + Send + 'static,
+        cancel: &AtomicBool,
+        faults: FaultLog,
+        task: impl FnOnce() -> Result<T, OperationError>,
+    ) -> Result<(Self, T), OperationError> {
+        OperationError::check_stop(cancel)?;
         let shared = Arc::new(Shared {
             queue: Mutex::new(Queue {
                 samples: VecDeque::with_capacity(CAPACITY),
@@ -237,19 +246,20 @@ impl PrefetchedVocal {
             .spawn(move || {
                 let result = catch_unwind(AssertUnwindSafe(|| produce(&owner, open)))
                     .unwrap_or_else(|_| {
-                        if !owner.stop.load(Ordering::Acquire) {
-                            owner.faults.record(Fault::Decoder);
-                        }
+                        owner.faults.record(Fault::Decoder);
                         Err("Рабочий поток декодера прерван.".into())
                     });
                 if let Err(error) = result {
                     let mut queue = owner.lock();
                     queue.samples.clear();
                     queue.waiting_for = 0;
-                    if !owner.stop.load(Ordering::Acquire) {
-                        queue.error = Some(error);
-                        owner.producer_failed.store(true, Ordering::Release);
+                    if matches!(error, OperationError::Fault(_))
+                        && owner.faults.snapshot().is_empty()
+                    {
+                        owner.faults.record(Fault::Decoder);
                     }
+                    queue.error = Some(error);
+                    owner.producer_failed.store(true, Ordering::Release);
                 }
                 owner.changed.notify_all();
             })
@@ -268,27 +278,42 @@ impl PrefetchedVocal {
         // The decoder now owns its thread. This task needs neither its
         // result nor a queue lock. Failure unwinds through the source's
         // existing cancellation and join path.
-        let prepared = task()?;
-        // Preparation may wait, but no voice, device or game key is active.
-        let frames = {
+        let prepared = (|| {
+            let prepared = task()?;
+            // Preparation may wait, but no voice, device or game key is active.
             let mut queue = source.shared.lock();
             loop {
-                if cancel.load(Ordering::Acquire) {
-                    return Err(CANCELLED.into());
-                }
                 if let Some(error) = &queue.error {
                     return Err(error.clone());
                 }
+                OperationError::check_stop(cancel)?;
                 if let Some(frames) = queue.frames
                     && queue.samples.len() >= frames.min(CAPACITY as u64) as usize
                 {
-                    break frames;
+                    break Ok((frames, prepared));
                 }
                 queue = source.shared.wait(queue);
             }
+        })();
+        let (frames, prepared) = match prepared {
+            Ok(prepared) => prepared,
+            Err(error) => return Err(source.close_preparation(error)),
         };
         source.frames = frames;
         Ok((source, prepared))
+    }
+
+    fn close_preparation(&mut self, error: OperationError) -> OperationError {
+        // A producer may return its real read/open fault while the caller
+        // is cancelling a separate preparation. Join before deciding that
+        // cancellation was the only outcome. A prior caller fault wins.
+        let finished = self.finish_pending();
+        if error == OperationError::Cancelled
+            && let Err(error) = finished
+        {
+            return OperationError::Fault(error);
+        }
+        error
     }
 }
 
@@ -297,20 +322,39 @@ impl VocalRead for PrefetchedVocal {
         self.shared.cancel();
     }
 
-    fn check_health(&self) -> Result<(), String> {
+    fn finish_pending(&mut self) -> Result<(), String> {
+        self.shared.cancel();
+        let joined = self.worker.take().map(|worker| worker.join());
+        if let Some(OperationError::Fault(error)) = &self.shared.lock().error {
+            return Err(error.clone());
+        }
+        if joined.is_some_and(|result| result.is_err()) {
+            self.shared.faults.record(Fault::Decoder);
+            return Err("Рабочий поток декодера прерван.".into());
+        }
         if self.failed {
             return Err(INVALID.into());
         }
-        self.shared.check()?;
+        Ok(())
+    }
+
+    fn check_health(&self) -> Result<(), String> {
+        self.check_health_typed().map_err(Into::into)
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        if self.failed {
+            return Err(INVALID.into());
+        }
         // The producer publishes a terminal error exactly once. A normal
         // health poll never contends with the producer's PCM copy.
-        if !self.shared.producer_failed.load(Ordering::Acquire) {
-            return Ok(());
+        if self.shared.producer_failed.load(Ordering::Acquire) {
+            return match &self.shared.lock().error {
+                Some(error) => Err(error.clone()),
+                None => Err(INVALID.into()),
+            };
         }
-        match &self.shared.lock().error {
-            Some(error) => Err(error.clone()),
-            None => Err(INVALID.into()),
-        }
+        self.shared.check_typed()
     }
 
     fn faults(&self) -> Faults {
@@ -322,20 +366,22 @@ impl VocalRead for PrefetchedVocal {
     }
 
     fn begin_seek(&mut self, start: u64, stop: &AtomicBool) -> Result<(), String> {
-        self.check_health()?;
-        if stop.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
-        }
+        self.begin_seek_typed(start, stop).map_err(Into::into)
+    }
+
+    fn begin_seek_typed(&mut self, start: u64, stop: &AtomicBool) -> Result<(), OperationError> {
+        self.check_health_typed()?;
+        OperationError::check_stop(stop)?;
         if self.seeking || start > self.frames {
             self.shared.faults.record(Fault::SourceInvariant);
             return Err("Недопустимая или незавершённая перемотка PCM.".into());
         }
         {
             let mut queue = self.shared.lock();
-            self.shared.check()?;
             if let Some(error) = &queue.error {
                 return Err(error.clone());
             }
+            self.shared.check_typed()?;
             // The queued PCM is contiguous from self.position. A forward
             // seek within that exact interval needs only to discard its
             // prefix. The producer's in-flight block starts after the
@@ -367,10 +413,12 @@ impl VocalRead for PrefetchedVocal {
     }
 
     fn seek_ready(&mut self, stop: &AtomicBool) -> Result<bool, String> {
-        self.check_health()?;
-        if stop.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
-        }
+        self.seek_ready_typed(stop).map_err(Into::into)
+    }
+
+    fn seek_ready_typed(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
+        self.check_health_typed()?;
+        OperationError::check_stop(stop)?;
         if !self.seeking {
             return Ok(true);
         }
@@ -394,12 +442,19 @@ impl VocalRead for PrefetchedVocal {
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(Into::into)
+    }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
         let result = (|| {
-            if stop.load(Ordering::Acquire) {
-                return Err(CANCELLED.into());
-            }
-            self.shared.check()?;
+            self.check_health_typed()?;
+            OperationError::check_stop(stop)?;
             if self.failed
                 || self.seeking
                 || start != self.position
@@ -412,10 +467,10 @@ impl VocalRead for PrefetchedVocal {
             let count = (self.frames - start).min(dst.len() as u64) as usize;
             let wake = {
                 let mut queue = self.shared.lock();
-                self.shared.check()?;
                 if let Some(error) = &queue.error {
                     return Err(error.clone());
                 }
+                self.shared.check_typed()?;
                 if queue.samples.len() < count {
                     self.shared.faults.record(Fault::Underrun);
                     return Err(UNDERRUN.into());
@@ -425,15 +480,13 @@ impl VocalRead for PrefetchedVocal {
             if wake {
                 self.shared.changed.notify_all();
             }
-            self.shared.check()?;
-            if stop.load(Ordering::Acquire) {
-                return Err(CANCELLED.into());
-            }
+            self.check_health_typed()?;
+            OperationError::check_stop(stop)?;
             self.position += count as u64;
             Ok(count)
         })();
         if result.is_err() {
-            self.failed = true;
+            self.failed = matches!(result, Err(OperationError::Fault(_)));
             // A terminal consumer failure must also stop the producer.
             // Keep its cancellation local; do not rewrite the caller's flag.
             self.shared.cancel();
@@ -448,16 +501,144 @@ impl Drop for PrefetchedVocal {
         // Decoder cancellation is local: a decoder failure must not be
         // mistaken for a user-cancelled performance. This join occurs on
         // the session owner after its audio and key cleanup, never on GUI.
-        self.shared.cancel();
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
+        let _ = self.finish_pending();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancelled_parallel_plan_waits_for_a_real_open_fault_before_returning() {
+        let cancel = AtomicBool::new(false);
+        let faults = FaultLog::default();
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let opened = Arc::clone(&barrier);
+        let result = PrefetchedVocal::prepare_alongside_typed::<Reader, ()>(
+            move |_| {
+                opened.wait();
+                Err(OperationError::Fault(
+                    "open failed before cancellation cleanup".into(),
+                ))
+            },
+            &cancel,
+            faults.clone(),
+            || {
+                barrier.wait();
+                cancel.store(true, Ordering::Release);
+                Err(OperationError::Cancelled)
+            },
+        );
+        assert_eq!(
+            result.err(),
+            Some(OperationError::Fault(
+                "open failed before cancellation cleanup".into()
+            ))
+        );
+        assert!(faults.snapshot().contains(Fault::Decoder));
+    }
+
+    #[test]
+    fn exact_producer_cancellation_is_not_a_decoder_fault() {
+        let faults = FaultLog::default();
+        let result = PrefetchedVocal::prepare_alongside_typed::<Reader, ()>(
+            |_| Err(OperationError::Cancelled),
+            &AtomicBool::new(false),
+            faults.clone(),
+            || Ok(()),
+        );
+        assert_eq!(result.err(), Some(OperationError::Cancelled));
+        assert!(faults.snapshot().is_empty());
+    }
+
+    #[test]
+    fn parallel_plan_fault_is_not_replaced_by_its_later_stop_or_producer_error() {
+        let cancel = AtomicBool::new(false);
+        let result = PrefetchedVocal::prepare_alongside_typed::<Reader, ()>(
+            |_| Err(OperationError::Fault("independent open fault".into())),
+            &cancel,
+            FaultLog::default(),
+            || {
+                cancel.store(true, Ordering::Release);
+                Err(OperationError::Fault("first returned plan fault".into()))
+            },
+        );
+        assert_eq!(
+            result.err(),
+            Some(OperationError::Fault("first returned plan fault".into()))
+        );
+    }
+
+    #[test]
+    fn producer_read_fault_remains_visible_after_local_cancel_and_actual_join() {
+        struct FailingReader {
+            entered: std::sync::mpsc::Sender<()>,
+            release: std::sync::mpsc::Receiver<()>,
+        }
+        impl VocalRead for FailingReader {
+            fn frames(&self) -> u64 {
+                CAPACITY as u64 + BLOCK as u64
+            }
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                if start >= CAPACITY as u64 {
+                    self.entered.send(()).unwrap();
+                    self.release.recv_timeout(Duration::from_secs(3)).unwrap();
+                    return Err("read fault returned after local cancel".into());
+                }
+                dst.fill(17);
+                Ok(dst.len())
+            }
+        }
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let stop = AtomicBool::new(false);
+        let mut source = PrefetchedVocal::prepare(
+            move |_| {
+                Ok(FailingReader {
+                    entered: entered_tx,
+                    release: release_rx,
+                })
+            },
+            &stop,
+        )
+        .unwrap();
+        let mut block = [0; BLOCK];
+        source.read_at_typed(0, &mut block, &stop).unwrap();
+        entered_rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        source.shared.cancel();
+        stop.store(true, Ordering::Release);
+        release_tx.send(()).unwrap();
+        assert_eq!(
+            source.finish_pending(),
+            Err("read fault returned after local cancel".into())
+        );
+        assert!(source.worker.is_none());
+        assert_eq!(
+            source.finish_pending(),
+            Err("read fault returned after local cancel".into())
+        );
+        assert_eq!(
+            source.check_health_typed(),
+            Err(OperationError::Fault(
+                "read fault returned after local cancel".into()
+            ))
+        );
+        assert!(source.faults().contains(Fault::Decoder));
+        block.fill(99);
+        assert_eq!(
+            source.read_at_typed(BLOCK as u64, &mut block, &stop),
+            Err(OperationError::Fault(
+                "read fault returned after local cancel".into()
+            ))
+        );
+        assert_eq!(block, [0; BLOCK]);
+    }
 
     struct Reader {
         frames: u64,
@@ -749,10 +930,34 @@ mod tests {
 
     #[test]
     fn producer_failure_is_visible_without_waiting_for_another_read() {
+        struct DelayedFailure(std::sync::mpsc::Receiver<()>);
+        impl VocalRead for DelayedFailure {
+            fn frames(&self) -> u64 {
+                CAPACITY as u64 + BLOCK as u64
+            }
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                if start >= CAPACITY as u64 {
+                    self.0.recv_timeout(Duration::from_secs(3)).unwrap();
+                    return Err("fixture decoder failed".into());
+                }
+                dst.fill(17);
+                Ok(dst.len())
+            }
+        }
         let stop = AtomicBool::new(false);
-        let mut source = fixture(CAPACITY as u64 + BLOCK as u64, false, true);
+        let (release, waiting) = std::sync::mpsc::channel();
+        let mut source =
+            PrefetchedVocal::prepare(move |_| Ok(DelayedFailure(waiting)), &stop).unwrap();
         let mut pcm = [0; BLOCK];
         source.read_at(0, &mut pcm, &stop).unwrap();
+        // Keep the failure after this successful read; the consumer may
+        // otherwise correctly observe it during its post-read guard.
+        release.send(()).unwrap();
         let deadline = std::time::Instant::now() + Duration::from_secs(3);
         {
             let mut queue = source.shared.lock();

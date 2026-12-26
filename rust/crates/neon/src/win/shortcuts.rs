@@ -283,7 +283,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
     invalidate(hwnd);
 }
 pub(super) fn quick_action(hwnd: Handle, app: &mut App, k: usize) {
-    if matches!(k, 0x50 | sc::CATALOG) {
+    if matches!(k, 0x50 | 0x4e | sc::CATALOG) {
         let Some(panel) = app.preferences.as_mut() else {
             return;
         };
@@ -308,9 +308,13 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
             sync_layer(hwnd, app);
             invalidate(hwnd);
         }
-        0x21 | 0x22 | 0x4e
-            if !app.state.busy() && !lesson::running(app) && app.pending.is_none() =>
-        {
+        0x4e => {
+            if let Err(error) = assist_settings::open_offer(hwnd, app) {
+                app.hud_error = Some(error);
+                invalidate(hwnd);
+            }
+        }
+        0x21 | 0x22 if !app.state.busy() && !lesson::running(app) && app.pending.is_none() => {
             if let Some(t) = &app.practice {
                 let speed = t.session.speed();
                 let setup = match k {
@@ -324,12 +328,6 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
                         85 => 70,
                         _ => 50,
                     }),
-                    0x4e if t.hints
-                        && t.session.offer().is_some()
-                        && app.state == Phase::Finished =>
-                    {
-                        Setup::Accept
-                    }
                     _ => return,
                 };
                 if prepare(hwnd, app, setup) {
@@ -785,13 +783,18 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     slots.push(return_review);
                 }
                 if !app.state.busy() {
-                    slots.push(4);
+                    if app_layout(hwnd, app).legacy_workspace() {
+                        slots.push(4);
+                    }
                     if app.practice.is_none() {
                         slots.push(5);
                     }
                 }
                 slots.push(6);
-                if !app.state.busy() && app.practice.is_none() {
+                if app_layout(hwnd, app).legacy_workspace()
+                    && !app.state.busy()
+                    && app.practice.is_none()
+                {
                     slots.extend([7, 8, 9]);
                     if source::available(app) {
                         slots.push(11);
@@ -800,14 +803,16 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         }
                     }
                 }
-                if game::assist_available(app) {
+                if app_layout(hwnd, app).legacy_workspace() && game::assist_available(app) {
                     slots.push(game::ASSIST_FOCUS);
                 }
-                slots.push(10);
+                if app_layout(hwnd, app).legacy_workspace() {
+                    slots.push(10);
+                }
                 if playback::seek_visible(app) {
                     slots.push(playback::SEEK_FOCUS);
                 }
-                if music::quick::visible(app) {
+                if app_layout(hwnd, app).quick_count(app) > 0 {
                     slots.push(music::quick::FOCUS);
                 }
                 if navigation::visible(app) {

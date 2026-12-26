@@ -1,0 +1,8 @@
+
+running 3 tests
+test preview_finalization_keeps_operational_failure_separate_from_cleanup ... ok
+test cleanup_retries_transient_error_and_unwind_without_inventing_success ... ok
+test cleanup_reports_first_failure_when_every_retry_fails ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

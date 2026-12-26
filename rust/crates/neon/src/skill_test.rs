@@ -259,7 +259,7 @@ impl Run {
 }
 
 impl ResultCard {
-    fn encode(&self, utc: &str) -> String {
+    pub(crate) fn encode(&self, utc: &str) -> String {
         // Chords contain only decimal keys and the two ASCII separators.
         let chords = self
             .chords

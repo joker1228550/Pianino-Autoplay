@@ -2,8 +2,7 @@
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
 pub(crate) mod acapella;
-// Offline preparation only. No game-input owner or user entry is enabled.
-#[allow(dead_code)]
+pub(crate) mod assist;
 pub(crate) mod assist_setup;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
@@ -902,7 +901,7 @@ fn clear_review_focus(p: &mut Panel) {
 }
 
 pub(super) fn review_action_enabled(hwnd: Handle, app: &App, key: usize) -> bool {
-    client_layout(hwnd)
+    app_layout(hwnd, app)
         .accessible_game_review(app)
         .iter()
         .any(|a| a.key == key && a.enabled)
@@ -939,7 +938,7 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
         // Preserve the established first four destinations and extend the
         // sequence to the other visible controls. The inspection page keeps
         // Tab as its existing "other source" command.
-        let actions = client_layout(hwnd).accessible_game_review(app);
+        let actions = app_layout(hwnd, app).accessible_game_review(app);
         let mut order = Vec::new();
         for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY, SUSTAIN] {
             if actions.iter().any(|a| a.key == key && a.enabled) {

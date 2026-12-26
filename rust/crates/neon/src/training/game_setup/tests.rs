@@ -533,3 +533,108 @@ fn playable_review_with_contiguous_program_holds_is_refused_without_repair() {
     assert_eq!(training.session.take_identity(), take);
     assert!(!training.active && training.skill.is_none());
 }
+
+#[test]
+fn retained_profile_binds_exact_bytes_without_substituting_an_equal_measurement() {
+    let fixture = Fixture::new();
+    let file = ProfileFile::new();
+    let raw = fs::read(file.path()).unwrap();
+    let skill = Skill::decode(&raw).unwrap();
+    let input = Input::capture_current(
+        fixture.current(None),
+        Profile::Retained {
+            bytes: raw.clone(),
+            skill: skill.clone(),
+        },
+        parameters(true),
+    )
+    .unwrap();
+    let ready = input.prepare(&AtomicBool::new(false)).unwrap();
+    assert_eq!(ready.input().profile().bytes(), Some(raw.as_slice()));
+    assert_eq!(
+        ready.input().identity().profile_file,
+        Some(project_file::sha256(&raw))
+    );
+    let mut changed = raw.clone();
+    changed.push(b' ');
+    let changed_skill = Skill::decode(&changed).unwrap();
+    assert_eq!(changed_skill.identity_bytes(), skill.identity_bytes());
+    let other = Input::capture_current(
+        fixture.current(None),
+        Profile::Retained {
+            bytes: changed.clone(),
+            skill: changed_skill,
+        },
+        parameters(true),
+    )
+    .unwrap();
+    assert_ne!(input.identity().profile_file, other.identity().profile_file);
+    let mut invalid = raw;
+    invalid[0] = b'[';
+    assert!(
+        Input::capture_current(
+            fixture.current(None),
+            Profile::Retained {
+                bytes: invalid,
+                skill
+            },
+            parameters(true),
+        )
+        .is_err()
+    );
+    input
+        .verify_current(fixture.current(None), &AtomicBool::new(false))
+        .unwrap();
+}
+
+#[test]
+fn live_preparation_uses_the_accepted_review_song_timing_and_original_take() {
+    let fixture = Fixture::new();
+    let training = fixture.training();
+    let original_take = training.session.take_identity();
+    let raw = profile::fixture(12.25);
+    let skill = Skill::decode(&raw).unwrap();
+    let cancel = AtomicBool::new(false);
+    for fixed in [true, false] {
+        let input = Input::capture_current(
+            fixture.current(Some(&training)),
+            Profile::Retained {
+                bytes: raw.clone(),
+                skill: skill.clone(),
+            },
+            Parameters {
+                lookahead_ms: super::super::game::LOOKAHEAD_MS,
+                ..parameters(fixed)
+            },
+        )
+        .unwrap();
+        let game = super::super::game::Input::accepted_fixture(
+            &fixture.project,
+            &fixture.review,
+            skill.clone(),
+            input.clone(),
+        );
+        let ready = game.prepare(parameters(fixed).choice, &cancel).unwrap();
+        assert!(ready.attempt.is_fresh());
+        assert_eq!(
+            ready.attempt.prepared().accepted_timing(),
+            Some(fixture.review.report.after)
+        );
+        assert_eq!(
+            ready.attempt.prepared().notes().len(),
+            fixture.review.song.notes.len()
+        );
+        for note in ready.attempt.prepared().notes() {
+            let accepted = &fixture.review.song.notes[note.id as usize];
+            assert_eq!(
+                (note.pitch, note.start_us, note.end_us),
+                (accepted.pitch, accepted.start_us, accepted.end_us)
+            );
+        }
+        input
+            .verify_current(fixture.current(Some(&training)), &cancel)
+            .unwrap();
+        assert_eq!(training.session.take_identity(), original_take);
+        assert!(training.session.events().is_empty());
+    }
+}

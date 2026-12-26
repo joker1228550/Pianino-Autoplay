@@ -144,6 +144,15 @@ pub struct Match {
     pub grade: Grade,
 }
 
+/// Read-only view of the earliest unresolved human onset. A resolved note
+/// stays in `pitches` for a partially played chord, but not in `remaining`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PendingChord {
+    pub attack_id: u64,
+    pub pitches: u128,
+    pub remaining: u128,
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Target {
     attack: Attack,
@@ -158,6 +167,7 @@ pub struct Rhythm {
     lanes: [Vec<usize>; 128],
     deadlines: Vec<usize>,
     expired: usize,
+    first_pending: usize,
     offset: f64,
     now: f64,
     last_input: Option<u64>,
@@ -224,6 +234,7 @@ impl Rhythm {
             lanes,
             deadlines,
             expired: 0,
+            first_pending: 0,
             offset: offset_ms,
             now: f64::NEG_INFINITY,
             last_input: None,
@@ -235,6 +246,45 @@ impl Rhythm {
 
     pub fn snapshot(&self) -> Score {
         self.score
+    }
+
+    /// This never advances time or changes a grade. The retained cursor
+    /// skips each resolved target once; reads inspect at most one 128-pitch
+    /// onset after a binary search, rather than rescanning a whole song.
+    pub fn pending_chord(&self) -> Option<PendingChord> {
+        if self.finished {
+            return None;
+        }
+        let first = self.targets.get(self.first_pending)?.attack;
+        let start = self
+            .targets
+            .partition_point(|t| t.attack.time_ms < first.time_ms);
+        let mut chord = PendingChord {
+            attack_id: first.id,
+            pitches: 0,
+            remaining: 0,
+        };
+        for target in self.targets[start..]
+            .iter()
+            .take_while(|t| t.attack.time_ms == first.time_ms)
+        {
+            let bit = 1u128 << target.attack.pitch;
+            chord.pitches |= bit;
+            if !target.done {
+                chord.remaining |= bit;
+            }
+        }
+        Some(chord)
+    }
+
+    fn skip_resolved(&mut self) {
+        while self
+            .targets
+            .get(self.first_pending)
+            .is_some_and(|target| target.done)
+        {
+            self.first_pending += 1;
+        }
     }
     pub fn set_paused(&mut self, paused: bool) {
         self.paused = paused;
@@ -272,6 +322,7 @@ impl Rhythm {
             }
             self.expired += 1;
         }
+        self.skip_resolved();
         Ok(())
     }
 
@@ -331,6 +382,7 @@ impl Rhythm {
             }
         };
         self.score.apply(result.grade)?;
+        self.skip_resolved();
         Ok(Some(result))
     }
 
@@ -353,6 +405,64 @@ impl Rhythm {
             }
         }
         self.finished = true;
+        self.first_pending = self.targets.len();
         Ok(self.score)
+    }
+}
+
+#[cfg(test)]
+mod cue_tests {
+    use super::*;
+
+    fn target(id: u64, pitch: u8, time_ms: f64) -> Attack {
+        Attack { id, pitch, time_ms }
+    }
+
+    #[test]
+    fn partial_chord_keeps_accepted_pitch_but_never_reinvites_it() {
+        let mut rhythm = Rhythm::new(
+            vec![
+                target(0, 60, 1000.0),
+                target(1, 64, 1000.0),
+                target(2, 67, 2000.0),
+            ],
+            0.0,
+        )
+        .unwrap();
+        let before = rhythm.pending_chord().unwrap();
+        assert_eq!(before.pitches, (1u128 << 60) | (1u128 << 64));
+        assert_eq!(before.remaining, before.pitches);
+        for _ in 0..1000 {
+            assert_eq!(rhythm.pending_chord(), Some(before));
+            assert_eq!(rhythm.snapshot(), Score::default());
+        }
+        rhythm.observe(1, 60, 1000.0, true).unwrap();
+        let partial = rhythm.pending_chord().unwrap();
+        assert_eq!(partial.pitches, before.pitches);
+        assert_eq!(partial.remaining, 1u128 << 64);
+        rhythm.set_paused(true);
+        rhythm.advance(5000.0).unwrap();
+        assert_eq!(rhythm.pending_chord(), Some(partial));
+        rhythm.set_paused(false);
+        rhythm.observe(2, 64, 1000.0, true).unwrap();
+        assert_eq!(rhythm.pending_chord().unwrap().pitches, 1u128 << 67);
+        rhythm.advance(2131.0).unwrap();
+        assert_eq!(rhythm.pending_chord(), None);
+        assert_eq!(rhythm.snapshot().results.hits(), 2);
+        assert_eq!(rhythm.snapshot().results.miss, 1);
+    }
+
+    #[test]
+    fn future_early_hit_and_injected_input_cannot_skip_an_earlier_pending_note() {
+        let mut rhythm =
+            Rhythm::new(vec![target(0, 60, 1000.0), target(1, 64, 1100.0)], 0.0).unwrap();
+        rhythm.observe(1, 60, 1000.0, false).unwrap();
+        assert_eq!(rhythm.pending_chord().unwrap().attack_id, 0);
+        rhythm.observe(2, 64, 1000.0, true).unwrap();
+        assert_eq!(rhythm.pending_chord().unwrap().attack_id, 0);
+        rhythm.observe(3, 60, 1000.0, true).unwrap();
+        assert_eq!(rhythm.pending_chord(), None);
+        rhythm.finish().unwrap();
+        assert_eq!(rhythm.pending_chord(), None);
     }
 }

@@ -11,12 +11,14 @@ use std::sync::Arc;
 
 mod archive;
 mod exercise;
+mod game;
 mod review;
 pub use archive::{
     MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, ReviewMode,
     ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
+pub use game::{GameAttempt, GameContinuation, GameCue, GameError};
 use review::Journal;
 pub use review::{Problem, ReviewEvent};
 
@@ -46,6 +48,7 @@ impl Section {
         plan: &LocalPlan,
         speed: u8,
         index: usize,
+        origin_frame: u64,
     ) -> Result<Self, &'static str> {
         let range = plan.parts()[index].clone();
         let end = plan.notes()[range.clone()]
@@ -58,7 +61,7 @@ impl Section {
             .map(|i| Attack {
                 id: plan.notes()[i].id,
                 pitch: plan.notes()[i].pitch,
-                time_ms: millis(scaled_frame(source.frames[i], speed)),
+                time_ms: millis(scaled_frame(source.frames[i], speed) + origin_frame),
             })
             .collect();
         let exercise = match targets.as_slice() {
@@ -90,6 +93,7 @@ impl Timing {
     }
 }
 
+#[derive(Clone)]
 struct Previous {
     owners: Vec<Owner>,
     levels: Vec<Level>,
@@ -137,6 +141,9 @@ struct Take {
     total: usize,
     changed_from: usize,
     frame: u64,
+    // Zero for every local take. A private GameAttempt may install an
+    // explicit clock origin, without moving any source note or calibration.
+    origin_frame: u64,
     frozen_us: u64,
     input_id: u64,
     score: Score,
@@ -156,7 +163,7 @@ impl Take {
             (None, section, assigned, clip.count)
         } else {
             let plan = source.plan(ceiling, speed)?;
-            let section = Section::new(source, &plan, speed, 0)?;
+            let section = Section::new(source, &plan, speed, 0, 0)?;
             let total = plan.counts().human;
             let assigned = source.assigned(&plan);
             (Some(plan), section, assigned, total)
@@ -165,7 +172,7 @@ impl Take {
             identity: TakeIdentity(Arc::new(())),
             total,
             assigned,
-            virtual_keys: false,
+            virtual_keys: source.measured.is_some(),
             journal: Journal::new(total),
             timing: None,
             changed_from: source.mapping.len(),
@@ -174,6 +181,7 @@ impl Take {
             ceiling,
             speed,
             frame: 0,
+            origin_frame: 0,
             frozen_us: 0,
             input_id: 0,
             score: Score::default(),
@@ -184,6 +192,12 @@ impl Take {
             offer_total: None,
             highlight: None,
         })
+    }
+
+    fn source_us(&self) -> u64 {
+        // Before the source origin no phrase can be reviewed or adapted.
+        // Scoring still uses the full origin-based frame, never this bound.
+        micros(self.frame.saturating_sub(self.origin_frame))
     }
 
     // Rhythm resolves only the current, already committed phrase. The song
@@ -208,9 +222,10 @@ impl Take {
     fn review(&mut self) -> Result<(), &'static str> {
         let i = self.section.index;
         let result = self.section.rhythm.snapshot().results;
+        let source_us = self.source_us();
         let plan = self.plan.as_mut().ok_or(INVALID)?;
         let reviewed = plan
-            .review(i, result, false, micros(self.frame))
+            .review(i, result, false, source_us)
             .map_err(|_| INVALID)?;
         if matches!(reviewed, Review::Waiting | Review::AlreadyReviewed) {
             return Err(INVALID);
@@ -294,10 +309,15 @@ impl Session {
             .map_err(|_| "Профиль навыков несовместим с выбранной раскладкой")?;
         let mut source = Source::read(song, profile.profile().clone())?;
         source.measured = Some(profile);
+        source.measured_skill = Some(skill.clone());
         source.measured_identity = Some(skill.identity_bytes());
         let mut session = Self::prepare(source, level(name)?, speed)?;
         session.stage_skill(skill.offset_ms())?;
         Ok(session)
+    }
+
+    pub fn measured_skill(&self) -> Option<&pianino_assist::fixed::Skill> {
+        self.source.measured_skill.as_ref()
     }
 
     pub fn has_measured_skill(&self) -> bool {
@@ -528,8 +548,19 @@ impl Session {
     }
 
     pub fn accept_offer(&mut self) -> Result<(), &'static str> {
+        self.accept_offer_with(|_| Ok(()))
+    }
+
+    /// Admit the exact next mask before consuming a completed result.
+    /// A refused player or preview keeps its score, timing and earned offer.
+    pub fn accept_offer_with(
+        &mut self,
+        admit: impl FnOnce(&[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         let next = self.offer().ok_or("Нет предложения сменить уровень")?;
-        self.take = Take::new(&self.source, next, self.speed())?;
+        let take = Take::new(&self.source, next, self.speed())?;
+        admit(&take.assigned)?;
+        self.take = take;
         self.series = Series::default();
         Ok(())
     }
@@ -586,8 +617,10 @@ impl Session {
         // Cover truncation of the original frame and scaling at up to 2x
         // duration, plus the rounding from the tempo map to microseconds.
         let end = frozen_until_frame.max(played_frame.saturating_add(u64::from(RATE) * 17 / 4));
-        t.frozen_us = t.frozen_us.max(micros(end.saturating_add(4)));
-        let now = micros(played_frame);
+        t.frozen_us = t
+            .frozen_us
+            .max(micros(end.saturating_add(4).saturating_sub(t.origin_frame)));
+        let now = t.source_us();
         let mut modified = false;
         loop {
             t.expire(&self.source, false)?;
@@ -599,7 +632,13 @@ impl Session {
             t.review()?;
             let plan = t.plan.as_mut().ok_or(INVALID)?;
             modified |= plan.adapt(now, t.frozen_us) == Transition::Safe;
-            t.section = Section::new(&self.source, plan, t.speed, t.section.index + 1)?;
+            t.section = Section::new(
+                &self.source,
+                plan,
+                t.speed,
+                t.section.index + 1,
+                t.origin_frame,
+            )?;
         }
         if modified {
             let plan = t.plan.as_ref().ok_or(INVALID)?;
@@ -686,7 +725,7 @@ impl Session {
             return Ok(());
         }
         if t.paused
-            || micros(t.frame) <= t.section.due_us
+            || t.source_us() <= t.section.due_us
             || t.section.index + 1 != t.plan.as_ref().ok_or(INVALID)?.parts().len()
             || t.score.results.expected() != t.total as u64
         {
@@ -702,3 +741,6 @@ mod tests;
 
 #[cfg(test)]
 mod review_tests;
+
+#[cfg(test)]
+mod measured_tests;

@@ -7,6 +7,7 @@ filter, an ignored test or a failed child is never accepted as a passing case.
 import argparse
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -36,6 +37,7 @@ SOURCE_ROOTS = (
     "rust/baseline/tools/c6_native_lifetimes.py",
     "rust/baseline/tools/test_c6_native_lifetimes.py",
     ".github/workflows/pianino-r2-personal-assist.yml",
+    ".github/workflows/pianino-c9.yml",
 )
 
 
@@ -50,7 +52,7 @@ def digest(data):
 
 def exact_pass(name, code, output):
     """Read libtest's actual named case and terminal result independently."""
-    require(code == 0, "native test process failed: " + name)
+    require(type(code) is int and code == 0, "native test process failed: " + name)
     require(len(re.findall(r"^running 1 test\s*$", output, re.M)) == 1,
             "native filter did not select exactly one test: " + name)
     require(re.search(r"^test " + re.escape(name) + r" \.\.\. (?:.*\n)*?ok\s*$", output, re.M)
@@ -59,6 +61,55 @@ def exact_pass(name, code, output):
     results = re.findall(
         r"^test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.M)
     require(results == [("ok", "1", "0", "0")], "native terminal counts differ: " + name)
+
+
+def retained_file(root, row, expected, limit):
+    require(row.get("file") == expected, "native retained path differs")
+    path = root / expected
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= limit,
+            "native retained file is missing, linked or too large")
+    raw = path.read_bytes()
+    require(type(row.get("bytes")) is int and row["bytes"] == len(raw)
+            and row.get("sha256") == digest(raw), "native retained bytes differ")
+    return raw
+
+
+def verify(root, commit):
+    """Read isolated Windows case output on either OS without executing a PE."""
+    root = Path(root)
+    path = root / "readback.json"
+    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= 32*1024*1024,
+            "native lifecycle report is missing or unbounded")
+    proof = json.loads(path.read_bytes())
+    require(proof.get("schema") == SCHEMA and proof.get("commit") == commit
+            and proof.get("completed") is True and proof.get("passed") is True
+            and proof.get("errors") == [] and str(proof.get("platform", "")).startswith("Windows"),
+            "native lifecycle execution did not complete successfully on Windows")
+    require(proof.get("sources") == source_binding(commit)
+            and proof.get("tree") == subprocess.check_output(
+                ["git", "rev-parse", commit + "^{tree}"], cwd=ROOT, text=True).strip(),
+            "native lifecycle exact sources differ")
+    require(all(proof.get(key) is False for key in
+            ("physical_input", "physical_sound", "owner_acceptance", "full_tz_accepted")),
+            "native lifecycle overstates acceptance")
+    binaries = proof.get("binaries", [])
+    require(len(binaries) == 2, "native lifecycle binary inventory differs")
+    for row, name in zip(binaries, ("pianino-neon-lifetimes.exe", "pianino-profile.exe")):
+        raw = retained_file(root, row, "bin/" + name, 128*1024*1024)
+        require(raw[:2] == b"MZ", "native lifecycle retained binary is not a PE")
+    cases = proof.get("tests", [])
+    require(len(cases) == len(CASES), "native lifecycle case inventory differs")
+    for index, (row, (name, ignored)) in enumerate(zip(cases, CASES)):
+        require(row.get("name") == name and row.get("ignored_selected") is ignored
+                and row.get("passed") is True and "termination" not in row and "error" not in row
+                and type(row.get("pid")) is int and row["pid"] > 0
+                and type(row.get("seconds")) in (int, float) and math.isfinite(row["seconds"])
+                and 0 <= row["seconds"] <= 120, "native lifecycle case was failed, skipped or timed out")
+        raw = retained_file(root, row, f"case-{index + 1:02d}.log", 2*1024*1024)
+        exact_pass(name, row.get("exit_code"), raw.decode("utf-8", errors="strict"))
+    return dict(schema=SCHEMA, commit=commit, tree=proof["tree"], passed=True,
+                native_cases=len(CASES), binaries=binaries, physical_input=False,
+                physical_sound=False, owner_acceptance=False, full_tz_accepted=False)
 
 
 def source_binding(commit):
@@ -197,5 +248,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output")
     parser.add_argument("commit")
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--report", type=Path)
     options = parser.parse_args()
-    raise SystemExit(run(options.output, options.commit))
+    if options.verify:
+        result = verify(options.output, options.commit)
+        raw = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
+        if options.report:
+            with options.report.open("x", encoding="utf-8", newline="\n") as output:
+                output.write(raw)
+        print(raw, end="")
+    else:
+        raise SystemExit(run(options.output, options.commit))

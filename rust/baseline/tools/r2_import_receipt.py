@@ -10,7 +10,7 @@ from appearance_receipt import checked
 from assist_owner_receipt import geometry
 from browser_receipt import png_pixels
 from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes
-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree, preferences,
+from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, canonical_preferences, checked_binary, native_tree, preferences, prepared_start,
     preview, skill_bytes, source_binding as assist_sources, source_tree)
 from r2_settings_receipt import editor_ready, native_panel
 
@@ -190,7 +190,7 @@ def verify(root, commit):
             and files["library-before.bin"] == files["library-after.bin"],
             "Import cancellation changed a bound source/profile/library")
     require(files["assist-before.bin"] == files["assist-after.bin"]
-            and preferences(files["assist-before.bin"]) == dict(level=2, fixed=True, speed=100),
+            and canonical_preferences(files["assist-before.bin"], skill_bytes()) == dict(level=2, fixed=True, speed=100),
             "Import changed durable Assist choice")
     inputs = parse_json(files["focused-inputs.json"])
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
@@ -335,6 +335,7 @@ def verify(root, commit):
         editor_ready(row, "midi-import")
         require(actions.get(row["step"]+"-open") == ("import.midi-settings", row["command"], "import"),
                 "Import MIDI editor lacks its explicit entry")
+    prepared_start(commands, observations, snapshots, "assist")
     required = {"home-open-import": "navigation.import", "home-import-reopen": "navigation.import",
         "home-open-archive": "import.archive", "home-archive-back": "library.action.back",
         "home-open-legacy": "import.legacy", "home-legacy-back": "import.back",
@@ -342,7 +343,7 @@ def verify(root, commit):
         "loaded-open-import": "navigation.import", "loaded-new": "import.new", "loaded-new-cancel": "source.text.back",
         "loaded-open-legacy": "import.legacy", "loaded-legacy-back": "import.back", "loaded-return-studio": "import.back",
         "assist-open-import": "navigation.import", "assist-open-legacy": "import.legacy", "assist-legacy-back": "import.back",
-        "assist-return-studio": "import.back", "assist-select-profile": "1009", "assist-start": "1006",
+        "assist-return-studio": "import.back", "assist-select-profile": "1009", "assist-prepare": "1006", "assist-start": "studio.play",
         "assist-stop": "studio.stop", "close-import-open": "navigation.import"}
     require(all(actions.get(label, (None,))[0] == ident for label, ident in required.items()), "Import required action missing")
     require(report.get("owned_keys") == [dict(step=step, key=key, physical=False) for step, key in
@@ -376,5 +377,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     encoded = json.dumps(verify(args.root, args.commit), ensure_ascii=False, indent=2) + "\n"
     if args.output:
-        args.output.write_text(encoded, encoding="utf-8")
+        args.output.write_text(encoded, encoding="utf-8", newline="\n")
     print(encoded)

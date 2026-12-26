@@ -348,21 +348,25 @@ impl Take {
         })
     }
 
-    pub(super) fn activate(mut self, app: &mut App) {
+    pub(super) fn activate(self, app: &mut App) {
+        let _ = self.exchange(app);
+    }
+    /// Swapping an idle take keeps its measured session and review available
+    /// when the user returns to the same composition and sound configuration.
+    pub(super) fn exchange(mut self, app: &mut App) -> Self {
         if let Some(t) = &mut self.practice {
-            // Document installation sets its final title before publishing
-            // the take, including a loaded copy with a different name.
             t.set_title(&app.title);
             t.focused = app.practice.as_ref().map_or(app.focused, |old| old.focused);
         }
         self.player.rehearse = app.player.rehearse;
         self.player.set_volume(app.player.volume());
-        app.player = self.player;
-        app.practice = self.practice;
-        app.duration = self.duration;
-        app.chart = self.chart;
+        std::mem::swap(&mut app.player, &mut self.player);
+        std::mem::swap(&mut app.practice, &mut self.practice);
+        std::mem::swap(&mut app.chart, &mut self.chart);
+        std::mem::swap(&mut app.duration, &mut self.duration);
         app.frame = app.player.read().1;
         app.overlay = canvas::overlay::Storage::default();
+        self
     }
 }
 pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> {
@@ -570,6 +574,7 @@ fn stream(app: &mut App, k: usize) -> Result<(), String> {
 }
 
 fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
+    let layout = app_layout(hwnd, app);
     let b = &mut app.book;
     b.follow_cursor();
     b.message = None;
@@ -588,7 +593,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             t::APPLY => apply(app, k).map_err(str::to_string),
             sc::STOP => Ok(()),
             _ => b
-                .rack_action(k, client_layout(hwnd).track_page())
+                .rack_action(k, layout.track_page())
                 .map_err(str::to_string),
         };
     }
@@ -613,7 +618,7 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
         }
         let k = match k {
             PREV_PAGE | 0x21 | NEXT_PAGE | 0x22 => {
-                client_layout(hwnd).selection_page(b, matches!(k, PREV_PAGE | 0x21))
+                layout.selection_page(b, matches!(k, PREV_PAGE | 0x21))
             }
             _ => k,
         };

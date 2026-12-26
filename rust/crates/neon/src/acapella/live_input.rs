@@ -3,7 +3,9 @@
 //! key collection. The caller must sample only while the chosen target
 //! is foreground. Held keys across focus changes never trigger commands.
 
-use super::{input::InputBackend, launch::TransportKeys, voice_key::PhysicalKey};
+use super::{
+    input::InputBackend, launch::TransportKeys, operation::OperationError, voice_key::PhysicalKey,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -43,40 +45,48 @@ impl Controls {
         target: &impl InputBackend,
         keys: TransportKeys,
     ) -> Result<Option<Command>, String> {
-        if !target.target_current() {
-            self.forget();
-            return Ok(None);
-        }
-        let mut now = [false; 3];
-        for (slot, key) in now.iter_mut().zip(keys.keys()) {
-            let Some(key) = key else {
-                continue;
-            };
-            if !target.target_current() {
-                self.forget();
+        self.sample_cancellable(target, keys).map_err(Into::into)
+    }
+
+    pub fn sample_cancellable(
+        &mut self,
+        target: &impl InputBackend,
+        keys: TransportKeys,
+    ) -> Result<Option<Command>, OperationError> {
+        let sample = (|| {
+            if !target.check_physical_cancellable()? {
                 return Ok(None);
             }
-            let read = target.already_down(key);
-            // The real adapter can reject a read when focus changes between
-            // our preflight and its own check. That is not a broken key while
-            // armed: discard the whole sample, including previous edges.
-            if !target.target_current() {
-                self.forget();
+            let mut now = [false; 3];
+            for (slot, key) in now.iter_mut().zip(keys.keys()) {
+                let Some(key) = key else {
+                    continue;
+                };
+                // A completed read fault belongs to this sample even if Stop
+                // or a foreground change occurs before the next boundary.
+                let Some(down) = target.read_physical_cancellable(key)? else {
+                    return Ok(None);
+                };
+                *slot = down;
+            }
+            // Disabled shortcuts still have an admission boundary; an empty
+            // sample must not hide a helper fault or explicit cancellation.
+            if !target.check_physical_cancellable()? {
                 return Ok(None);
             }
-            *slot = match read {
-                Ok(down) => down,
-                Err(error) => {
-                    self.forget();
-                    return Err(error);
-                }
-            };
+            Ok(Some(now))
+        })();
+        match sample {
+            Ok(Some(now)) => Ok(self.observe(now)),
+            Ok(None) => {
+                self.forget();
+                Ok(None)
+            }
+            Err(error) => {
+                self.forget();
+                Err(error)
+            }
         }
-        if !target.target_current() {
-            self.forget();
-            return Ok(None);
-        }
-        Ok(self.observe(now))
     }
 }
 
@@ -84,10 +94,14 @@ impl Controls {
 /// single configured PTT key. This is Windows' logical down state, not
 /// proof that Majestic accepted or transmitted microphone audio.
 pub fn voice_still_down(target: &impl InputBackend, voice: PhysicalKey) -> Result<bool, String> {
-    if !target.target_current() {
-        return Ok(false);
-    }
-    Ok(target.already_down(voice)? && target.target_current())
+    voice_still_down_cancellable(target, voice).map_err(Into::into)
+}
+
+pub fn voice_still_down_cancellable(
+    target: &impl InputBackend,
+    voice: PhysicalKey,
+) -> Result<bool, OperationError> {
+    Ok(target.read_physical_cancellable(voice)?.unwrap_or(false))
 }
 
 /// Chord mode observes only the configured piano positions and Shift.
@@ -148,8 +162,15 @@ impl Notes {
     }
 
     pub fn sample(&mut self, target: &impl InputBackend) -> Result<Vec<(u8, bool)>, String> {
+        self.sample_cancellable(target).map_err(Into::into)
+    }
+
+    pub fn sample_cancellable(
+        &mut self,
+        target: &impl InputBackend,
+    ) -> Result<Vec<(u8, bool)>, OperationError> {
         let mut edges = Vec::new();
-        self.sample_into(target, &mut edges)?;
+        self.sample_into_cancellable(target, &mut edges)?;
         Ok(edges)
     }
 
@@ -158,19 +179,23 @@ impl Notes {
         target: &impl InputBackend,
         edges: &mut Vec<(u8, bool)>,
     ) -> Result<(), String> {
+        self.sample_into_cancellable(target, edges)
+            .map_err(Into::into)
+    }
+
+    pub fn sample_into_cancellable(
+        &mut self,
+        target: &impl InputBackend,
+        edges: &mut Vec<(u8, bool)>,
+    ) -> Result<(), OperationError> {
         edges.clear();
-        if !target.target_current() {
+        if !target.check_physical_cancellable()? {
             return Err("Игровое окно потеряло фокус.".into());
         }
         let read = |key| {
-            if !target.target_current() {
-                return Err("Игровое окно потеряло фокус.".into());
-            }
-            let result = target.already_down(key);
-            if !target.target_current() {
-                return Err("Игровое окно потеряло фокус.".into());
-            }
-            result
+            target
+                .read_physical_cancellable(key)?
+                .ok_or_else(|| OperationError::from("Игровое окно потеряло фокус."))
         };
         let shift = read(PhysicalKey(0x2a))? || read(PhysicalKey(0x36))?;
         let mut now = [false; 54];
@@ -179,7 +204,7 @@ impl Notes {
                 *slot = read(PhysicalKey(code as u16))?;
             }
         }
-        if !target.target_current() {
+        if !target.check_physical_cancellable()? {
             return Err("Игровое окно потеряло фокус.".into());
         }
         self.observe_into(now, shift, edges);
@@ -365,7 +390,7 @@ mod tests {
     }
 
     #[test]
-    fn read_rejection_during_focus_loss_discards_sample_but_real_error_surfaces() {
+    fn completed_read_fault_survives_focus_loss_and_invalidates_baseline() {
         let keys = TransportKeys::for_voice(Config::default().voice);
         let mut controls = Controls::default();
         assert_eq!(controls.observe([false; 3]), None);
@@ -375,7 +400,10 @@ mod tests {
             lose_during_read: true,
             fail_read: true,
         };
-        assert_eq!(controls.sample(&losing, keys).unwrap(), None);
+        assert_eq!(
+            controls.sample_cancellable(&losing, keys),
+            Err(OperationError::Fault("fixture read rejected".into()))
+        );
         assert_eq!(losing.reads.get(), 1);
         assert_eq!(controls.observe([true, false, false]), None);
 
@@ -403,5 +431,105 @@ mod tests {
         };
         assert!(notes.sample(&losing).is_err());
         assert_eq!(losing.reads.get(), 1);
+    }
+
+    struct StoppingRead {
+        stopped: Cell<bool>,
+        fail: bool,
+        reads: Cell<usize>,
+    }
+
+    impl InputBackend for StoppingRead {
+        fn target_current(&self) -> bool {
+            !self.stopped.get()
+        }
+
+        fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+            if self.stopped.get() {
+                Err(OperationError::Cancelled)
+            } else {
+                Ok(true)
+            }
+        }
+
+        fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
+            self.reads.set(self.reads.get() + 1);
+            self.stopped.set(true);
+            if self.fail {
+                Err("physical read failed before Stop".into())
+            } else {
+                Ok(true)
+            }
+        }
+
+        fn send(&mut self, _: PhysicalKey, _: Edge) -> Result<(), String> {
+            panic!("observation must not send input")
+        }
+    }
+
+    #[test]
+    fn controls_notes_and_voice_preserve_read_fault_before_post_read_stop() {
+        for fail in [false, true] {
+            let target = StoppingRead {
+                stopped: Cell::new(false),
+                fail,
+                reads: Cell::new(0),
+            };
+            let expected = if fail {
+                OperationError::Fault("physical read failed before Stop".into())
+            } else {
+                OperationError::Cancelled
+            };
+            let mut controls = Controls::default();
+            controls.observe([false; 3]);
+            assert_eq!(
+                controls
+                    .sample_cancellable(&target, TransportKeys::for_voice(Config::default().voice)),
+                Err(expected.clone())
+            );
+            assert_eq!(controls.observe([true; 3]), None);
+            assert_eq!(target.reads.get(), 1);
+
+            target.stopped.set(false);
+            let mut notes = Notes::new(crate::keys::Mapping::Virtual);
+            let mut edges = vec![(60, true)];
+            assert_eq!(
+                notes.sample_into_cancellable(&target, &mut edges),
+                Err(expected.clone())
+            );
+            assert!(edges.is_empty());
+            assert_eq!(target.reads.get(), 2);
+
+            target.stopped.set(false);
+            assert_eq!(
+                voice_still_down_cancellable(&target, Config::default().voice.physical()),
+                Err(expected)
+            );
+            assert_eq!(target.reads.get(), 3);
+        }
+    }
+
+    #[test]
+    fn disabled_controls_still_observe_typed_cancellation_without_reading_keys() {
+        let target = StoppingRead {
+            stopped: Cell::new(true),
+            fail: false,
+            reads: Cell::new(0),
+        };
+        let mut controls = Controls::default();
+        controls.observe([false; 3]);
+        assert_eq!(
+            controls.sample_cancellable(
+                &target,
+                TransportKeys {
+                    start: None,
+                    pause: None,
+                    stop: None,
+                }
+            ),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(target.reads.get(), 0);
+        assert_eq!(controls.observe([true; 3]), None);
     }
 }

@@ -12,9 +12,11 @@ use pianino_preview::{
     practice::{Grade, Session},
     scaled_frame,
 };
-use std::time::Instant;
+use std::{cell::Cell, time::Instant};
 
+pub(crate) mod game;
 pub(crate) mod game_setup;
+#[cfg(test)]
 pub(crate) mod preferences;
 pub(crate) mod profile;
 mod review_binding;
@@ -101,6 +103,10 @@ pub struct Training {
     pub(crate) combo_event: Option<(u64, ComboEvent)>,
     pub(crate) score_event: Option<(u64, i64)>,
     pub active: bool,
+    preparation_generation: u64,
+    offer_human_count: Cell<Option<(u64, usize)>>,
+    #[cfg(test)]
+    offer_count_passes: Cell<u64>,
     pub song: Song,
     pub desk: Option<Desk>,
     pub restored: bool,
@@ -142,6 +148,24 @@ impl Training {
         Ok(Self::from_session(song, chart, length, session, hints))
     }
 
+    #[cfg(test)]
+    fn new_with_skill(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        name: &str,
+        speed: u8,
+        hints: bool,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        let layout = keys::Mapping::Virtual;
+        let session = Session::with_skill(song, name, speed, skill, &layout.record_keys())?;
+        let mut training = Self::from_session(song, chart, length, session, hints);
+        training.layout = layout;
+        training.skill = Some(skill.clone());
+        Ok(training)
+    }
+
     pub(crate) fn from_session(
         song: &Song,
         chart: &Chart,
@@ -165,6 +189,10 @@ impl Training {
             combo_event: None,
             score_event: None,
             active: false,
+            preparation_generation: 0,
+            offer_human_count: Cell::new(None),
+            #[cfg(test)]
+            offer_count_passes: Cell::new(0),
             song: song.clone(),
             desk: None,
             restored: false,
@@ -227,11 +255,37 @@ impl Training {
         }
         Ok(())
     }
+    /// An explicit repeat of a played take retains that take's measurement,
+    /// even when the next full preparation has a different selected profile.
+    /// An unstarted take cannot acquire that privilege; neither can a changed
+    /// physical layout or a saved review with a different input context.
+    fn verify_clip_profile(&self) -> Result<(), &'static str> {
+        let scored = self
+            .desk
+            .as_ref()
+            .and_then(|desk| desk.backup.as_ref())
+            .unwrap_or(&self.session);
+        if self.saved_clip.is_none()
+            && self.layout == keys::Mapping::Virtual
+            && scored.applied_timing().is_some()
+            && self
+                .session
+                .measured_skill()
+                .is_some_and(|skill| scored.matches_skill(skill, &self.layout.record_keys()))
+        {
+            return Ok(());
+        }
+        self.verify_selected_profile()
+    }
+
     pub fn start_clip(
         &mut self,
         chart: &mut Chart,
         player: &mut Player,
     ) -> Result<u64, &'static str> {
+        if self.session.measured_skill().is_some() && self.layout != keys::Mapping::Virtual {
+            return Err(setup::SKILL_LAYOUT_ERROR);
+        }
         if self
             .saved_clip
             .as_ref()
@@ -239,7 +293,7 @@ impl Training {
         {
             return Err("Профиль ввода изменился. Вернитесь к сохранённому разбору");
         }
-        self.verify_selected_profile()?;
+        self.verify_clip_profile()?;
         let d = self.desk.as_mut().ok_or("Сначала выберите отрезок")?;
         let range = d.range();
         if d.backup.is_none() {
@@ -329,6 +383,8 @@ impl Training {
         Ok(self.reset_chart(chart, 0..self.length))
     }
     fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
+        self.preparation_generation = self.preparation_generation.wrapping_add(1);
+        self.offer_human_count.set(None);
         let speed = self.session.speed();
         let duration = scaled_frame(range.end - range.start, speed);
         chart.channels = [false; 16];
@@ -348,22 +404,47 @@ impl Training {
         duration
     }
 
+    /// The caller has already established a completed, earned offer. Its
+    /// assignment is immutable until another preparation changes generation.
+    /// Count original MIDI notes once, including folded unisons; Session's
+    /// scoring total instead counts unique attacks and cannot replace this.
+    fn raw_human_count_for_offer(&self) -> usize {
+        if let Some((generation, count)) = self.offer_human_count.get()
+            && generation == self.preparation_generation
+        {
+            return count;
+        }
+        let count = self
+            .session
+            .assigned()
+            .iter()
+            .filter(|&&human| human)
+            .count();
+        #[cfg(test)]
+        self.offer_count_passes
+            .set(self.offer_count_passes.get() + 1);
+        self.offer_human_count
+            .set(Some((self.preparation_generation, count)));
+        count
+    }
+
     fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {
         self.review_binding = ReviewBinding::capture(self);
         self.attempt_binding =
             self.review_project
                 .filter(|_| self.source != [0; 32])
                 .map(|project| {
-                    let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
+                    let (layout, skill) = self.take_input();
+                    let skill = skill.map(|skill| skill.identity_bytes());
                     attempt_plan::Binding {
                         source: self.source,
                         project,
                         input: attempt_plan::input_identity(
-                            match self.layout {
+                            match layout {
                                 keys::Mapping::Studio => 0,
                                 keys::Mapping::Virtual => 1,
                             },
-                            &self.layout.record_keys(),
+                            &layout.record_keys(),
                             skill.as_deref(),
                         ),
                         calibration: (self.timing.1 != 0).then_some(self.timing),
@@ -424,10 +505,18 @@ impl Training {
             Phase::Playing if !player.accepts_input() => return Ok(()),
             Phase::Playing | Phase::Finished => {
                 if self.session.applied_offset_us().is_none() {
-                    self.verify_selected_profile()?;
+                    if self.desk.as_ref().is_some_and(|desk| desk.backup.is_some()) {
+                        self.verify_clip_profile()?;
+                    } else {
+                        self.verify_selected_profile()?;
+                    }
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
+                    } else if let Some(offset) =
+                        self.session.measured_skill().map(|skill| skill.offset_ms())
+                    {
+                        self.session.stage_skill(offset)?;
                     } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                         && (self.session.fixed_song()
@@ -738,11 +827,33 @@ impl Training {
         }
     }
 
+    fn skill_changed(&self) -> bool {
+        self.session
+            .measured_skill()
+            .map(|skill| skill.identity_bytes())
+            != self.skill.as_ref().map(|skill| skill.identity_bytes())
+    }
+
+    fn take_input(&self) -> (keys::Mapping, Option<&pianino_assist::fixed::Skill>) {
+        self.session.measured_skill().map_or_else(
+            || (self.layout, self.skill.as_ref()),
+            |skill| (keys::Mapping::Virtual, Some(skill)),
+        )
+    }
+
+    #[cfg(test)]
+    pub fn restart(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        self.adaptive(layout, speed)
+    }
+
     fn selected_session(
         &self,
         layout: keys::Mapping,
         speed: u8,
     ) -> Result<Option<Session>, &'static str> {
+        if self.skill.is_some() && layout != keys::Mapping::Virtual {
+            return Err(setup::SKILL_LAYOUT_ERROR);
+        }
         let name =
             ["beginner", "easy", "medium", "hard", "expert"][self.session.ceiling() as usize];
         let mut next = match &self.skill {
@@ -773,19 +884,6 @@ impl Training {
         }
         self.layout = layout;
         Ok(())
-    }
-
-    /// A recommendation belongs to the measured series which produced it.
-    /// Selecting another profile never transfers that recommendation.
-    pub fn accept_offer(&mut self, layout: keys::Mapping) -> Result<(), &'static str> {
-        let same_profile = self.skill.as_ref().map_or_else(
-            || !self.session.has_measured_skill(),
-            |skill| self.session.matches_skill(skill, &layout.record_keys()),
-        );
-        if layout != self.layout || !same_profile {
-            return Err("Профиль ввода изменился. Начните новую попытку перед повышением уровня.");
-        }
-        self.session.accept_offer()
     }
 
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {

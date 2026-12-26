@@ -18,12 +18,12 @@ import traceback
 from accessibility_receipt import parse_json, require, tree
 from accessibility_window import Client
 from assist_owner_window import Proof as AssistProof, window_owner
-from attempt_review_receipt import fixture_bytes, summary
+from attempt_review_receipt import fixture_bytes
 from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import is_enabled
 from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
-    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, playing_studio, preferences, preview, skill_bytes,
+    canonical_preferences, completed_library_history, geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, playing_studio, preferences, preview, skill_bytes,
     source_binding, source_tree)
 from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
 
@@ -173,11 +173,35 @@ class Proof(AssistProof):
         require(not stage.exists() and exists == (expected is not None), "preference publication timing: " + step)
         if exists:
             raw = self.preference.read_bytes()
-            require(preferences(raw) == expected, "unexpected persisted Assist choice: " + step)
+            require(canonical_preferences(raw, expected.get("profile", skill_bytes()))
+                    == {key: expected[key] for key in ("level", "fixed", "speed")},
+                    "unexpected persisted Assist choice/profile: " + step)
             row.update(bytes=len(raw), sha256=digest(raw))
         self.evidence["preference_checks"].append(row)
         if retain:
             self.retain(self.preference, retain)
+
+    def invoke(self, label, identity):
+        if self.kind == "studio" and identity.startswith("navigation.") and identity != "navigation.menu":
+            # Only the drawn compact menu exposes its destinations. Read the
+            # owned tree first, invoke the drawer once, and read it afresh.
+            nodes = self.observe(label + "-navigation-before")
+            if identity not in nodes:
+                require(nodes.get("navigation.menu", {}).get("enabled") is True,
+                        "navigation destination has no visible compact menu: " + identity)
+                super().invoke(label + "-navigation-menu", "navigation.menu")
+                nodes = self.observe(label + "-navigation-drawer", check=lambda n: identity in n)
+            require(nodes[identity].get("enabled") is True and nodes[identity].get("offscreen") is False,
+                    "navigation destination is not available: " + identity)
+        super().invoke(label, identity)
+
+    def prepare(self, label, step):
+        self.panel_close(label + "-prepare", 1006)
+        self.observe(step, phase="Ready", check=lambda n:
+            n.get("studio.play", {}).get("enabled") is True
+            and n.get("studio.mode.semi", {}).get("selected") is True
+            and self.metric(981) == 1 and self.metric(0) == 0)
+        self.invoke(label + "-start", "studio.play")
 
     def load_library(self):
         self.observe(self.label + "-home", check=lambda n: "home.music" in n)
@@ -185,10 +209,10 @@ class Proof(AssistProof):
         self.observe(self.label + "-library", check=lambda n: "library.song.43" in n)
         self.invoke(self.label + "-open-song", "library.song.43")
         self.observe(self.label + "-studio", phase="Ready", check=lambda n:
-            "studio.mode.assist" in n and self.metric(286) == 43 and self.metric(70) == 9 and not self.metric(981))
+            "studio.mode.semi" in n and self.metric(286) == 43 and self.metric(70) == 9 and not self.metric(981))
 
     def open_assist(self, label):
-        self.invoke(label + "-open-assist", "studio.mode.assist")
+        self.invoke(label + "-open-assist", "studio.mode.semi")
         self.bind_panel(label + "-panel-bind")
 
     def learning(self, step, *, enabled=True, phase=None):
@@ -235,7 +259,7 @@ class Proof(AssistProof):
         self.owned()
         self.key(27)
         self.evidence["owned_keys"].append(dict(step="leave-local-manual", key=27, physical=False))
-        self.observe("manual-returned", phase="Ready", check=lambda n: "studio.mode.assist" in n and self.metric(140) == -1)
+        self.observe("manual-returned", phase="Ready", check=lambda n: "studio.mode.semi" in n and self.metric(140) == -1)
 
     def empty_assessment(self):
         def ready(nodes):
@@ -267,7 +291,7 @@ class Proof(AssistProof):
         self.observe("empty-assessment-playing", check=playing)
         self.invoke("empty-cancel-assessment", "learning.assessment.cancel")
         self.observe("empty-assessment-cancelled", check=lambda n:
-            "home.music" in n and "navigation.studio" in n and self.metric(400) == 0)
+            "learning.assist" in n and self.metric(400) == 0)
         self.invoke("empty-reopen-learning", "navigation.learning")
         self.learning("empty-learning-again", enabled=False)
         self.invoke("empty-reopen-assessment", "learning.assess")
@@ -277,7 +301,7 @@ class Proof(AssistProof):
         self.key(27)
         self.evidence["owned_keys"].append(dict(step="leave-empty-assessment", key=27, physical=False))
         self.observe("empty-assessment-returned", check=lambda n:
-            "home.music" in n and "navigation.studio" in n and self.metric(400) == 0)
+            "learning.assist" in n and self.metric(400) == 0)
         self.invoke("empty-return-studio", "navigation.studio")
 
     def library_switch(self, adaptive):
@@ -301,8 +325,7 @@ class Proof(AssistProof):
         self.observe("assist-library-playing", phase="Playing")
         self.observe("assist-library-finished", phase="Finished")
         history = self.practice / "practice.pnh"
-        self.wait(lambda: history.is_file() and any(row["fields"][0] == VARIANT_TITLE
-                  and row["fields"][2] == "Завершено" for row in summary(history.read_bytes())),
+        self.wait(lambda: history.is_file() and completed_library_history(history.read_bytes()),
                   "completed local Assist history publication", 20)
         self.retain(history, "history-before-library-refusal.bin")
         self.observe("assist-library-before-refusal", phase="Finished", check=list_ready)
@@ -317,8 +340,8 @@ class Proof(AssistProof):
         self.shot("assist-library-refused-1366x768.png")
 
     def run(self):
-        fixed = dict(level=4, fixed=True, speed=85)
-        adaptive = dict(level=1, fixed=False, speed=70)
+        fixed = dict(level=4, fixed=True, speed=85, profile=skill_bytes())
+        adaptive = dict(level=1, fixed=False, speed=70, profile=skill_bytes(13.25))
         self.launch("first")
         self.observe("initial-home", check=lambda n: "home.music" in n)
         self.shot("home-880x520.png")
@@ -360,7 +383,7 @@ class Proof(AssistProof):
         self.choices("fixed-selected", 4, 4, 2, True, True)
         self.shot("personal-fixed-panel.png")
         self.check_preferences("fixed-preview")
-        self.panel_close("fixed-start", 1006)
+        self.prepare("fixed", "fixed-prepared")
         self.observe("fixed-playing", phase="Playing", check=playing_studio)
         self.invoke("fixed-stop", "studio.stop")
         self.observe("fixed-stopped", phase="Stopped")
@@ -387,7 +410,7 @@ class Proof(AssistProof):
         self.invoke("adaptive-select-profile", "1009")
         self.choices("adaptive-selected", 5, 1, 1, True, True)
         self.shot("personal-adaptive-panel.png")
-        self.panel_close("adaptive-start", 1006)
+        self.prepare("adaptive", "adaptive-prepared")
         self.observe("adaptive-playing", phase="Playing")
         self.invoke("adaptive-stop", "studio.stop")
         self.observe("adaptive-stopped", phase="Stopped")
@@ -409,7 +432,7 @@ class Proof(AssistProof):
         self.check_preferences("restarted", adaptive, "preferences-restarted.bin")
         self.load_library()
         self.open_assist("restart")
-        self.choices("restart-saved", 5, 1, 1, False, False)
+        self.choices("restart-saved", 5, 1, 1, True, False)
         self.shot("restarted-choice-panel.png")
         self.panel_close("restart-cancel", 1007)
         self.observe("restart-cancelled", phase="Ready")

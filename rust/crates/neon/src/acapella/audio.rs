@@ -3,6 +3,7 @@
 //! Compressed sources use the bounded scan/stream adapter. Physical device
 //! scheduling and runtime/UI integration remain separate work.
 
+use pianino_output::OperationError;
 use pianino_preview::RATE;
 use pianino_recognition::{audio::SourceWav, dettato::resample::RangeRate};
 use std::{
@@ -229,16 +230,39 @@ pub struct WavVocal {
     scratch: Box<[u8; BLOCK * 8]>,
 }
 
+fn recognition_error(error: pianino_recognition::operation::OperationError) -> OperationError {
+    match error {
+        pianino_recognition::operation::OperationError::Cancelled => OperationError::Cancelled,
+        pianino_recognition::operation::OperationError::Fault(error) => {
+            OperationError::Fault(error)
+        }
+    }
+}
+
+fn wav_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => "Воспроизведение вокала отменено.".into(),
+        OperationError::Fault(error) => error,
+    }
+}
+
 impl WavVocal {
     /// Reuse the existing RIFF reader and sinc kernel. Native 44.1 kHz
     /// preserves its original PCM conversion; other accepted rates use
     /// bounded absolute source windows, not a full decoded song.
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
-        let source = SourceWav::open(path, stop)?;
+        Self::open_typed(path, stop).map_err(wav_error)
+    }
+
+    pub fn open_typed(path: &Path, stop: &AtomicBool) -> Result<Self, OperationError> {
+        let source = SourceWav::open_typed(path, stop).map_err(recognition_error)?;
         let rate = if source.rate() == RATE {
             None
         } else {
-            Some(RangeRate::new(source.rate(), RATE, source.frames(), stop)?)
+            Some(
+                RangeRate::new_typed(source.rate(), RATE, source.frames(), stop)
+                    .map_err(recognition_error)?,
+            )
         };
         let capacity = rate.as_ref().map_or(0, RangeRate::window_capacity);
         let mut pcm = Vec::new();
@@ -270,19 +294,21 @@ impl WavVocal {
     }
 
     #[cfg(any(windows, test))]
-    pub(super) fn read_native_batch(
+    pub(super) fn read_native_batch_typed(
         &mut self,
         start: u64,
         dst: &mut [i16],
         scratch: &mut [u8],
         stop: &AtomicBool,
-    ) -> Result<(), String> {
+    ) -> Result<(), OperationError> {
         dst.fill(0);
         if !self.native_rate() {
             return Err("Нативный пакет WAV требует частоту 44 100 Гц.".into());
         }
         let start = usize::try_from(start).map_err(|_| "Неверная позиция WAV.")?;
-        self.source.read_pcm16_into(start, dst, scratch, stop)
+        self.source
+            .read_pcm16_into_typed(start, dst, scratch, stop)
+            .map_err(recognition_error)
     }
 
     /// Decode only the requested source range on a worker, never in an audio
@@ -293,10 +319,17 @@ impl WavVocal {
         dst: &mut [i16],
         stop: &AtomicBool,
     ) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(wav_error)
+    }
+
+    pub fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
-        if stop.load(Ordering::Acquire) {
-            return Err("Воспроизведение вокала отменено.".into());
-        }
+        OperationError::check_stop(stop)?;
         if dst.len() > BLOCK || start > self.frames() {
             return Err("Недопустимый диапазон вокальной дорожки.".into());
         }
@@ -308,34 +341,37 @@ impl WavVocal {
             let window = rate.source_window(start as usize, count)?;
             let pcm = &mut self.pcm[..window.len()];
             for (i, part) in pcm.chunks_mut(BLOCK).enumerate() {
-                self.source.read_block_into(
-                    window.start + i * BLOCK,
-                    part,
-                    self.scratch.as_mut_slice(),
-                    stop,
-                )?;
+                self.source
+                    .read_block_into_typed(
+                        window.start + i * BLOCK,
+                        part,
+                        self.scratch.as_mut_slice(),
+                        stop,
+                    )
+                    .map_err(recognition_error)?;
             }
             let converted = &mut self.converted.as_mut().expect("rate buffer")[..count];
-            rate.render(start as usize, pcm, converted, stop)?;
+            rate.render_typed(start as usize, pcm, converted, stop)
+                .map_err(recognition_error)?;
             &converted[..]
         } else {
-            self.source.read_pcm16_into(
-                start as usize,
-                &mut dst[..count],
-                self.scratch.as_mut_slice(),
-                stop,
-            )?;
+            self.source
+                .read_pcm16_into_typed(
+                    start as usize,
+                    &mut dst[..count],
+                    self.scratch.as_mut_slice(),
+                    stop,
+                )
+                .map_err(recognition_error)?;
             return Ok(count);
         };
-        if stop.load(Ordering::Acquire) {
-            return Err("Воспроизведение вокала отменено.".into());
-        }
+        OperationError::check_stop(stop)?;
         for (out, &sample) in dst.iter_mut().zip(pcm.iter()) {
             *out = (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
         }
         if stop.load(Ordering::Acquire) {
             dst.fill(0);
-            return Err("Воспроизведение вокала отменено.".into());
+            return Err(OperationError::Cancelled);
         }
         Ok(count)
     }
@@ -358,8 +394,19 @@ pub trait VocalRead {
     /// Ordinary seekable readers have no independent work to cancel.
     fn cancel_pending(&mut self) {}
 
+    /// Join an already stopped producer and retain its actual terminal
+    /// fault. The live owner invokes this after audio and key cleanup;
+    /// ordinary synchronous readers have no independent worker to join.
+    fn finish_pending(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
     fn check_health(&self) -> Result<(), String> {
         Ok(())
+    }
+
+    fn check_health_typed(&self) -> Result<(), pianino_output::OperationError> {
+        self.check_health().map_err(Into::into)
     }
 
     /// Bounded typed causes, retained after a terminal source failure.
@@ -388,7 +435,31 @@ pub trait VocalRead {
         Ok(true)
     }
 
+    fn begin_seek_typed(
+        &mut self,
+        start: u64,
+        stop: &AtomicBool,
+    ) -> Result<(), pianino_output::OperationError> {
+        self.begin_seek(start, stop).map_err(Into::into)
+    }
+
+    fn seek_ready_typed(
+        &mut self,
+        stop: &AtomicBool,
+    ) -> Result<bool, pianino_output::OperationError> {
+        self.seek_ready(stop).map_err(Into::into)
+    }
+
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String>;
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, pianino_output::OperationError> {
+        self.read_at(start, dst, stop).map_err(Into::into)
+    }
 }
 
 impl VocalRead for WavVocal {
@@ -399,7 +470,32 @@ impl VocalRead for WavVocal {
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
         WavVocal::read_at(self, start, dst, stop)
     }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
+        WavVocal::read_at_typed(self, start, dst, stop)
+    }
+
+    fn begin_seek_typed(&mut self, start: u64, stop: &AtomicBool) -> Result<(), OperationError> {
+        if start > self.frames() {
+            return Err("Недопустимый диапазон вокальной дорожки.".into());
+        }
+        OperationError::check_stop(stop)
+    }
+
+    fn seek_ready_typed(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
+        OperationError::check_stop(stop)?;
+        Ok(true)
+    }
 }
+
+#[cfg(test)]
+#[path = "audio/producer_tests.rs"]
+mod producer_tests;
 
 /// Render a bounded block on the transport's shared clock. Silence precedes
 /// a delayed vocal and follows its end. Errors never leak partial samples.
@@ -410,10 +506,18 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
     dst: &mut [i16],
     stop: &AtomicBool,
 ) -> Result<usize, String> {
+    render_vocal_at_typed(source, timeline, frame, dst, stop).map_err(Into::into)
+}
+
+pub fn render_vocal_at_typed<S: VocalRead + ?Sized>(
+    source: &mut S,
+    timeline: Timeline,
+    frame: u64,
+    dst: &mut [i16],
+    stop: &AtomicBool,
+) -> Result<usize, pianino_output::OperationError> {
     dst.fill(0);
-    if stop.load(Ordering::Acquire) {
-        return Err("Воспроизведение вокала отменено.".into());
-    }
+    pianino_output::OperationError::check_stop(stop)?;
     if dst.len() > BLOCK || timeline.vocal_frames != source.frames() || frame > timeline.duration {
         return Err("Вокальная дорожка не соответствует шкале выступления.".into());
     }
@@ -423,7 +527,7 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
     if first < end {
         let offset = (first - frame) as usize;
         let n = (end - first) as usize;
-        match source.read_at(
+        match source.read_at_typed(
             first - timeline.vocal_start,
             &mut dst[offset..offset + n],
             stop,
@@ -441,7 +545,7 @@ pub fn render_vocal_at<S: VocalRead + ?Sized>(
     }
     if stop.load(Ordering::Acquire) {
         dst.fill(0);
-        return Err("Воспроизведение вокала отменено.".into());
+        return Err(pianino_output::OperationError::Cancelled);
     }
     Ok(count)
 }

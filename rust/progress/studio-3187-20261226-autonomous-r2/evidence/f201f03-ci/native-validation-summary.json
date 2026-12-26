@@ -1,0 +1,436 @@
+{
+  "schema": "pianino.unified-r2.native-validation.v1",
+  "source_commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "run_id": 51924334099,
+  "job_id": 160538726813,
+  "passed": 95,
+  "failed": 0,
+  "groups": [
+    {
+      "prefix": "acapella::input::supervisor::",
+      "passed": 39,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "acapella::input::supervisor::hello::tests::bounded_handshake_rejects_aliases_truncation_and_invalid_identity",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::hello::tests::music_only_handshake_is_distinct_and_refuses_partial_or_downgraded_policy",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::late_last_up_cannot_erase_the_deadline_that_expired_while_held",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::no_input_has_no_deadline_and_late_pulses_never_revive_expiry",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::pulse_emission_and_busy_owner_probes_have_fixed_budgets",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::real_progress_keeps_paused_holds_live_and_last_up_disarms_deadline",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancelled_down_cannot_hide_malformed_or_mismatched_requests",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::delivery_clock_is_from_sender_and_cannot_be_injected_by_request",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::malformed_replayed_and_unowned_requests_never_send_extra_input",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::observed_protocol_focus_and_physical_faults_survive_later_cancel",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::queued_valid_down_after_cancel_is_distinct_and_never_sent",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::successful_release_retry_does_not_erase_the_prior_release_fault",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::unacknowledged_down_remains_owned_and_cleanup_orders_voice_last",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_down_ack_without_explicit_control_stop_remains_a_fault",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_cancelled_down_ack_is_drained_before_the_required_finish",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::helper_failure_or_unowned_cancellation_is_not_a_normal_stop",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::progress_event_coalesces_and_clones_share_one_emission_budget",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::startup_failure_distinguishes_pre_hello_from_unconfirmed_owner",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::alive_parent_requires_real_progress_and_late_pulses_never_restart_owner",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::cancellation_of_queued_down_is_explicit_and_still_requires_final",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_music_only_owner_rejects_voice_and_interaction_releases_notes",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::owner_process_fixture",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "prefix": "acapella::assist_live::tests::",
+      "passed": 9,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "acapella::assist_live::tests::assist_commands_reject_seek_voice_stale_owner_and_late_resume",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_drop_stops_and_joins_the_actual_worker",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_finish_joins_and_preserves_independent_failure",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_join_cannot_inherit_completion_after_panic_or_missing_receipt",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_cancel_before_admission_does_not_read_or_admit_start",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_observer_and_actual_focus_faults_survive_a_concurrent_stop",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::completed_flag_without_retained_owner_result_is_refused_after_join",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_drop_between_command_checks_is_cancelled_without_focus_loss",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_stop_cannot_hide_stalled_owner_after_successful_final_cleanup",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "prefix": "acapella::live::tests::",
+      "passed": 17,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "acapella::live::tests::accepted_chord_keys_are_urgent_even_without_a_step_change",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::armed_health_has_bounded_cadence_without_throttling_keyboard_polling",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::armed_reset_failure_retains_owner_until_success_and_keeps_original_error",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::caught_unwind_keeps_armed_cleanup_available_for_retry",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::closed_snapshot_requires_both_owners_and_clears_only_confirmed_indicators",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::early_completion_reports_error_and_never_invents_cleanup",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::late_watchdog_preserves_the_first_real_fault_and_its_reason",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::lease_finalization_failure_is_not_a_clean_ui_completion",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::live_preparation_progress_disappears_on_stop_or_new_phase",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::lost_ready_never_reports_clean_vocal_startup",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::parent_cleanup_is_not_reported_until_independent_input_is_confirmed",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::progress_cadence_never_delays_critical_state_changes",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::seek_phase_is_published_urgently_and_invalidates_resume_without_playing",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::stop_or_completed_cannot_hide_watchdog_after_confirmed_final_cleanup",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::stop_wakes_a_waiting_worker_without_waiting_for_timeout",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::vocal_join_requires_actual_terminal_owner_even_after_optimistic_snapshot",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::live::tests::watchdog_fault_and_unconfirmed_final_remain_separate_terminal_evidence",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "prefix": "acapella::midi_only_live::tests::",
+      "passed": 9,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "acapella::midi_only_live::tests::cancelled_midi_preparation_preserves_independent_ui_failure",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_clean_stop_and_completion_without_watchdog_are_unchanged",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_first_run_error_survives_ui_stalled_and_failed_final",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_join_cannot_inherit_false_completion_after_worker_panic",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_late_ui_failure_survives_stalled_and_failed_final",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_missing_final_never_confirms_cleanup_or_completion",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_reported_ui_failure_is_retained_before_cleanup",
+          "result": "ok"
+        },
+        {
+          "name": "acapella::midi_only_live::tests::midi_stop_and_completed_cannot_hide_stalled_after_clean_final",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "prefix": "quick_library::tests::",
+      "passed": 13,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "quick_library::tests::active_editors_keep_navigation_disabled",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::admitted_navigation_keeps_filtered_order_and_reveals_the_selected_row",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::cached_title_filter_preserves_order_and_unicode_at_library_limit",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::deferred_open_ready_keeps_pinned_id_and_filtered_view",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::deferred_open_timeout_or_hidden_panel_keeps_filtered_view",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::disabled_navigation_does_not_change_selection_viewport_or_row_intents",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::escape_cancels_finished_unjoined_import_before_owner_commit",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::escape_cancels_pending_open_without_clearing_the_filter",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::navigation_rejects_missing_rows_and_zero_viewport_without_mutation",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::pending_completion_returns_original_id_even_if_external_state_changed",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::running_import_cancel_retains_view_until_owner_observes_worker_exit",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::search_editor_cancel_restores_applied_view_and_menu_escape_keeps_it",
+          "result": "ok"
+        },
+        {
+          "name": "quick_library::tests::successful_import_commits_once_and_keeps_applied_filter_and_selection",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "prefix": "win::catalog::downloads::tests::",
+      "passed": 8,
+      "failed": 0,
+      "tests": [
+        {
+          "name": "win::catalog::downloads::tests::accepted_enqueue_on_the_queue_retains_selection_and_its_new_button_focus",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::accepted_enqueue_retains_its_explicit_navigation",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::background_download_revision_cannot_change_another_catalog_tab",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::clearing_all_rows_has_no_phantom_focused_job",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::material_card_keeps_its_focus_while_the_underlying_queue_changes",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::rejected_enqueue_keeps_its_form_and_reconciles_the_underlying_queue",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::snapshot_replacement_retains_row_top_focus_and_retires_old_mouse_gesture",
+          "result": "ok"
+        },
+        {
+          "name": "win::catalog::downloads::tests::status_only_updates_preserve_a_current_mouse_gesture_and_transport_focus",
+          "result": "ok"
+        }
+      ]
+    }
+  ],
+  "log_bytes": 244126,
+  "log_sha256": "1e70a8105134b302c278f9120f29cbffeb14f04e63088275ffbad054dabb8941",
+  "actual_windows_execution": true,
+  "physical_acceptance": false
+}

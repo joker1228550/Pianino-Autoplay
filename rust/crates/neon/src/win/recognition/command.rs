@@ -18,9 +18,8 @@ use std::{
 
 const OUTPUT_LIMIT: usize = 16 * 1024 * 1024;
 const ERROR_LIMIT: usize = 256 * 1024;
-const CANCELLED: &str = "Операция остановлена. Повторно проверьте исходные данные и результат.";
-const TIMEOUT: &str = "Операция превысила допустимое время и остановлена. Повторно проверьте исходные данные и результат.";
-const BAD: &str = "Локальный модуль не подтвердил результат подготовки.";
+mod outcome;
+use outcome::{BAD, CANCELLED};
 const WAV_UNCONFIRMED: &str = "Остановка WAV не подтверждена. Проверьте итоговый и временный файлы; автоматически ничего не удалено.";
 const WAV_GRACE: Duration = Duration::from_secs(30);
 const LINK_CANCELLED: &str = "Получение исходника отменено до публикации.";
@@ -347,6 +346,27 @@ fn run_mode(
         cancellation_sent = Some(Instant::now());
     }
     let status = loop {
+        // Observe an already exited process before issuing a new Stop. A
+        // completed refusal must not become an apparently normal cancellation.
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                if !cooperative && status.success() && refusal.is_none() {
+                    // Observing exit first must not extend the preparation
+                    // deadline or accept a reply from an already failed pipe.
+                    refusal = outcome::hard_refusal(
+                        failed.load(Ordering::Acquire),
+                        false,
+                        start.elapsed() >= budget,
+                    );
+                }
+                break Ok(status);
+            }
+            Ok(None) => {}
+            Err(_) => {
+                let _ = child.kill();
+                break Err(BAD);
+            }
+        }
         if cooperative {
             if cancellation_sent.is_none()
                 && (stop.load(Ordering::Acquire)
@@ -363,71 +383,35 @@ fn run_mode(
                 }
             }
         } else if refusal.is_none() {
-            refusal = if stop.load(Ordering::Acquire) {
-                Some(CANCELLED)
-            } else if start.elapsed() >= budget {
-                Some(TIMEOUT)
-            } else if failed.load(Ordering::Acquire) {
-                Some(BAD)
-            } else {
-                None
-            };
+            refusal = outcome::hard_refusal(
+                failed.load(Ordering::Acquire),
+                stop.load(Ordering::Acquire),
+                start.elapsed() >= budget,
+            );
             if refusal.is_some() && child.kill().is_err() {
                 break Err(BAD);
             }
         }
-        match child.try_wait() {
-            Ok(Some(status)) => break Ok(status),
-            Ok(None) => thread::sleep(Duration::from_millis(20)),
-            Err(_) => {
-                let _ = child.kill();
-                break Err(BAD);
-            }
-        }
+        thread::sleep(Duration::from_millis(20));
     };
     // Process closes the private job before a successful wait returns, so an
     // inherited descendant cannot hold either reader open after parent exit.
     // The error path must close it too before either reader is joined.
     drop(child);
-    // Observe both owners even if the first reader panicked. Returning via
-    // `?` before the second join would detach a still-live pipe reader.
-    let stdout = out.join();
-    let stderr = err.join();
-    let stdout = stdout.map_err(|_| BAD)?;
-    let stderr = stderr.map_err(|_| BAD)?;
+    let (stdout, stderr) = outcome::join_readers(out, err)?;
     let status = status?;
-    if let Some(reason) = refusal {
-        return Err(reason.into());
-    }
+    outcome::joined_refusal(refusal, failed.load(Ordering::Acquire))?;
     // If atomic publication won the race, accept the actual successful
     // receipt even after Cancel was requested. Never label a saved WAV as
     // cancelled simply because the UI has set its flag.
-    if !cooperative && stop.load(Ordering::Acquire) {
-        return Err(CANCELLED.into());
-    }
-    if failed.load(Ordering::Acquire) {
-        return Err(BAD.into());
-    }
-    if !status.success() {
-        if cooperative
-            && String::from_utf8_lossy(&stderr).trim()
-                == format!("Стенд переключения: {}", mode.cancelled())
-        {
-            return Err(mode.cancelled().into());
-        }
-        let reason: String = String::from_utf8_lossy(&stderr)
-            .trim()
-            .chars()
-            .filter(|c| !c.is_control())
-            .take(240)
-            .collect();
-        return Err(if reason.is_empty() {
-            BAD.into()
-        } else {
-            reason
-        });
-    }
-    String::from_utf8(stdout).map_err(|_| BAD.into())
+    outcome::complete(
+        status.success(),
+        stdout,
+        stderr,
+        failed.load(Ordering::Acquire),
+        cooperative.then(|| mode.cancelled()),
+        stop.load(Ordering::Acquire),
+    )
 }
 
 #[cfg(test)]
@@ -512,7 +496,7 @@ mod tests {
             8192,
             8192,
         );
-        assert_eq!(result.unwrap_err(), TIMEOUT);
+        assert_eq!(result.unwrap_err(), outcome::TIMEOUT);
         assert!(started.elapsed() < Duration::from_secs(10));
     }
 }

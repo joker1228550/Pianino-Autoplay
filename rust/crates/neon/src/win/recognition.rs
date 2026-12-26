@@ -5,7 +5,11 @@ pub(super) mod command;
 #[cfg(test)]
 mod lifetime_tests;
 mod options;
+#[cfg(test)]
+mod reentrant_tests;
 mod theme;
+#[cfg(test)]
+mod worker_tests;
 use crate::recognition_ui::{
     self as protocol, Action, Cache, Engine, Job, Progress, VerifiedResult,
 };
@@ -78,6 +82,12 @@ unsafe extern "system" {
     fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn SetForegroundWindow(hwnd: Handle) -> i32;
     fn GetAncestor(hwnd: Handle, flags: u32) -> Handle;
+    fn IsWindow(hwnd: Handle) -> i32;
+    fn PostThreadMessageW(thread: u32, message: u32, wp: usize, lp: isize) -> i32;
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetCurrentThreadId() -> u32;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -172,7 +182,7 @@ struct Worker {
     job: Job,
     work: Work,
     progress: Arc<Mutex<Progress>>,
-    cancel: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
 }
 
 struct Listening {
@@ -186,6 +196,7 @@ struct Panel {
     hwnd: Handle,
     owner: Handle,
     serial: usize,
+    closing: bool,
     ci: bool,
     exe: PathBuf,
     root: Option<PathBuf>,
@@ -209,73 +220,27 @@ struct Panel {
     model_snapshot: Option<crate::model_selection_store::Snapshot>,
 }
 
-struct Transfer {
-    owner: Handle,
-    window: Handle,
-    root: PathBuf,
-    job: Job,
-    verified: VerifiedResult,
-    path: PathBuf,
-    digest: [u8; 32],
-    audition: bool,
-    epoch: u64,
-}
-
-thread_local! {
-    static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
-    static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
-    static REGISTERED: Cell<bool> = const { Cell::new(false) };
-    static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
-    static FOCUS_PAUSE: Cell<bool> = const { Cell::new(false) };
-    static NEXT_SERIAL: Cell<usize> = const { Cell::new(0) };
-    static IDENTITY: Cell<Option<PanelIdentity>> = const { Cell::new(None) };
-    static RETIRED: Cell<Option<PanelIdentity>> = const { Cell::new(None) };
-    static DRAINING: Cell<bool> = const { Cell::new(false) };
-    static OPENING: Cell<bool> = const { Cell::new(false) };
-    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
-    static REAP_TIMER: Cell<usize> = const { Cell::new(0) };
-    static CLOSED_WORK: RefCell<Option<String>> = const { RefCell::new(None) };
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct PanelIdentity {
-    hwnd: Handle,
-    owner: Handle,
-    serial: usize,
-}
-
-impl PanelIdentity {
-    fn alive(self) -> bool {
-        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
-    }
-}
-
-struct DrainGuard;
-impl Drop for DrainGuard {
-    fn drop(&mut self) {
-        DRAINING.set(false);
-    }
-}
-
 impl Panel {
-    fn identity(&self) -> PanelIdentity {
-        PanelIdentity {
+    fn identity(&self) -> WindowIdentity {
+        WindowIdentity {
             hwnd: self.hwnd,
             owner: self.owner,
             serial: self.serial,
         }
     }
 
-    fn cancel_owned_work(&mut self) {
-        if let Some(cancel) = self
-            .pending
-            .as_ref()
-            .and_then(|pending| pending.cancel.as_ref())
+    fn request_close(&mut self) {
+        if self.closing {
+            return;
+        }
+        self.closing = true;
+        if let Some(pending) = &self.pending
+            && let Some(cancel) = &pending.cancel
         {
             cancel.request();
         }
         if let Some(worker) = &self.worker {
-            worker.cancel.store(true, Ordering::Release);
+            worker.stop.store(true, Ordering::Release);
         }
         if let Some(listening) = &mut self.listening {
             listening.player.action(2);
@@ -283,17 +248,12 @@ impl Panel {
     }
 
     fn work_finished(&self) -> bool {
-        self.pending
-            .as_ref()
-            .is_none_or(|pending| pending.work.is_finished())
-            && self
-                .worker
-                .as_ref()
-                .is_none_or(|worker| worker.work.is_finished())
+        self.pending.as_ref().is_none_or(|p| p.work.is_finished())
+            && self.worker.as_ref().is_none_or(|w| w.work.is_finished())
     }
 
     fn finish_owned_work(&mut self) -> Option<String> {
-        self.cancel_owned_work();
+        self.request_close();
         let mut results = Vec::new();
         if let Some(pending) = self.pending.take() {
             let completed = pending
@@ -311,8 +271,7 @@ impl Panel {
                 .work
                 .join()
                 .unwrap_or_else(|_| Err("Фоновое распознавание прервано.".into()));
-            // Preserve both terminal replies: a late inference fault must
-            // neither replace nor hide an earlier export/command failure.
+            // A late inference reply must not hide an earlier command failure.
             results.push(
                 completed
                     .err()
@@ -332,38 +291,105 @@ impl Panel {
 
 impl Drop for Panel {
     fn drop(&mut self) {
-        // Thread teardown must retain ownership too. Normal retirement reaches
-        // this only after both handles are finished and has already joined them.
+        // This runs on the outer pump or during final Studio shutdown,
+        // never from a native destruction callback. Retain process owners
+        // until their actual threads have returned, even on forced closure.
         let _ = self.finish_owned_work();
+        self.listening.take();
         if self.font != 0 {
             unsafe { DeleteObject(self.font) };
         }
     }
 }
 
-/// Win32 destruction only retires the exact window generation. Cancellation,
-/// joining, and font disposal run after the current callback has unwound.
-/// Finished workers stay owned even if their HWND or its host has disappeared.
+struct Transfer {
+    owner: Handle,
+    window: Handle,
+    serial: usize,
+    root: PathBuf,
+    job: Job,
+    verified: VerifiedResult,
+    path: PathBuf,
+    digest: [u8; 32],
+    audition: bool,
+    epoch: u64,
+}
+
+thread_local! {
+    static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
+    static PREVIEW_DPI: Cell<Option<u32>> = const { Cell::new(None) };
+    static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
+    static FOCUS_PAUSE: Cell<bool> = const { Cell::new(false) };
+    static NEXT_SERIAL: Cell<usize> = const { Cell::new(0) };
+    static IDENTITY: Cell<Option<WindowIdentity>> = const { Cell::new(None) };
+    static RETIRED: Cell<Option<WindowIdentity>> = const { Cell::new(None) };
+    static DRAINING: Cell<bool> = const { Cell::new(false) };
+    static OPENING: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static PENDING_LAYOUT: Cell<Option<(WindowIdentity, u32)>> = const { Cell::new(None) };
+    static REAP_TIMER: Cell<usize> = const { Cell::new(0) };
+    static CLOSED_WORK: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+struct DrainGuard;
+impl Drop for DrainGuard {
+    fn drop(&mut self) {
+        DRAINING.set(false);
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct WindowIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+impl WindowIdentity {
+    fn alive(self) -> bool {
+        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
+    }
+}
+
+fn retire(hwnd: Handle) {
+    if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
+        RETIRED.set(Some(identity));
+        unsafe {
+            PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0);
+        }
+    }
+}
+
+/// Destruction records the HWND generation only. Cancellation, completion
+/// and resource reclamation belong to the outer message pump.
 pub(super) fn drain() {
-    if OPENING.get() || LAYOUT_ACTIVE.get() {
+    if OPENING.get() || LAYOUT_ACTIVE.get() || DRAINING.get() {
         return;
     }
-    let Some(retired) = RETIRED.get() else { return };
+    let Some(retired) = RETIRED.get() else {
+        if let Some((identity, dpi)) = PENDING_LAYOUT.take()
+            && identity.alive()
+        {
+            layout(identity.hwnd, dpi);
+        }
+        return;
+    };
     if DRAINING.replace(true) {
         return;
     }
     let _guard = DrainGuard;
     let taken = PANEL.with(|slot| {
         let mut slot = slot.try_borrow_mut().ok()?;
-        if let Some(panel) = slot.as_mut().filter(|panel| panel.identity() == retired) {
-            panel.cancel_owned_work();
+        if let Some(panel) = slot.as_mut().filter(|p| p.identity() == retired) {
+            panel.request_close();
             if !panel.work_finished() {
                 if REAP_TIMER.get() == 0 {
                     REAP_TIMER.set(unsafe { SetTimer(0, 0, 40, 0) });
                     if REAP_TIMER.get() == 0 {
                         unsafe {
-                            PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0)
-                        };
+                            PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0);
+                        }
                     }
                 }
                 return None;
@@ -373,17 +399,33 @@ pub(super) fn drain() {
             Some(None)
         }
     });
-    let Some(panel) = taken else { return };
+    let Some(panel) = taken else {
+        return;
+    };
     if RETIRED.get() == Some(retired) {
         RETIRED.set(None);
     }
     if IDENTITY.get() == Some(retired) {
         IDENTITY.set(None);
     }
+    if PENDING_LAYOUT
+        .get()
+        .is_some_and(|(identity, _)| identity == retired)
+    {
+        PENDING_LAYOUT.set(None);
+    }
     let timer = REAP_TIMER.replace(0);
     if timer != 0 {
         unsafe { KillTimer(0, timer) };
     }
+    options::close();
+    HANDOFF.with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut()
+            && slot.as_ref().is_some_and(|p| p.window == retired.hwnd)
+        {
+            slot.take();
+        }
+    });
     let owned = panel.is_some();
     if let Some(mut panel) = panel {
         if let Some(result) = panel.finish_owned_work() {
@@ -391,8 +433,8 @@ pub(super) fn drain() {
         }
         drop(panel);
     }
+    // Standalone recognition may quit only after its actual workers joined.
     if owned && retired.owner == 0 {
-        // The standalone queue must keep pumping until all work is joined.
         unsafe { PostQuitMessage(0) };
     }
 }
@@ -410,14 +452,15 @@ pub(super) fn companion() -> Result<PathBuf> {
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     let result = (|| {
         drain();
-        if OPENING.get() || DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() {
-            return Err("Дождитесь завершения закрытия очереди распознавания.".into());
+        if RETIRED.get().is_some() || DRAINING.get() || OPENING.get() || LAYOUT_ACTIVE.get() {
+            return Err("Дождитесь завершения закрытия окна распознавания.".into());
         }
-        if let Some(window) = PANEL.with(|slot| {
+        let existing = PANEL.with(|slot| {
             slot.try_borrow()
-                .ok()
-                .and_then(|slot| slot.as_ref().map(|p| p.hwnd))
-        }) {
+                .map(|slot| slot.as_ref().map(|p| p.hwnd))
+                .map_err(|_| "Окно распознавания занято.")
+        })?;
+        if let Some(window) = existing {
             unsafe {
                 ShowWindow(window, 9); // Restore a minimized queue before focus.
                 SetForegroundWindow(window);
@@ -608,12 +651,12 @@ fn spawn_worker(
 ) -> Result<Worker> {
     let progress = Arc::new(Mutex::new(Progress::for_worker(engine, action)));
     let shared = Arc::clone(&progress);
-    let cancel = Arc::new(AtomicBool::new(false));
-    let stop = Arc::clone(&cancel);
+    let stop = Arc::new(AtomicBool::new(false));
+    let cancelled = Arc::clone(&stop);
     let work = thread::Builder::new()
         .name("recognition-worker".into())
         .spawn(move || {
-            if stop.load(Ordering::Acquire) {
+            if cancelled.load(Ordering::Acquire) {
                 return Err("Окно распознавания закрыто до запуска процесса.".into());
             }
             let mut child = super::data::process::Process::spawn(&exe, &args)
@@ -642,32 +685,35 @@ fn spawn_worker(
             };
             // Observe exit first: Process closes its private job here, ending
             // descendants that could otherwise retain inherited pipe handles.
+            let mut forced_stop = false;
             let status = loop {
-                if stop.load(Ordering::Acquire) {
-                    let _ = child.kill();
-                    break Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "queue owner closed"));
-                }
                 match child.try_wait() {
                     Ok(Some(status)) => break Ok(status),
-                    Ok(None) => thread::sleep(Duration::from_millis(20)),
                     Err(error) => break Err(error),
+                    Ok(None) => {}
                 }
+                if cancelled.load(Ordering::Acquire) {
+                    // Only the exact private process job is terminated. The
+                    // durable recognition journal keeps its ordinary recovery
+                    // state; a forced close never publishes a Ready result.
+                    forced_stop = true;
+                    break child.kill().and_then(|()| child.wait());
+                }
+                thread::sleep(Duration::from_millis(20));
             };
             if status.is_err() {
                 let _ = child.kill();
             }
             drop(child);
-            let output = out.join();
-            let diagnostics = err.join();
-            output.map_err(|_| "Поток прогресса был прерван.")?;
-            diagnostics
-                .map_err(|_| "Поток диагностики был прерван.")?
+            let out = out.join();
+            let err = err.join();
+            out.map_err(|_| "Поток прогресса был прерван.")?;
+            err.map_err(|_| "Поток диагностики был прерван.")?
                 .map_err(|_| "Диагностика процесса не дочитана.")?;
-            if stop.load(Ordering::Acquire) {
-                return Err("Окно распознавания закрыто; процесс остановлен. Готовность результата не подтверждена.".into());
-            }
             let status = status.map_err(|_| "Не удалось дождаться процесса.")?;
-            if status.success() {
+            if forced_stop {
+                Err("Окно распознавания закрыто; процесс остановлен. Готовность результата не подтверждена.".into())
+            } else if status.success() {
                 Ok(String::new())
             } else {
                 Err("Процесс прерван или отклонил запуск. Обновите очередь.".into())
@@ -678,7 +724,7 @@ fn spawn_worker(
         job,
         work,
         progress,
-        cancel,
+        stop,
     })
 }
 
@@ -695,6 +741,9 @@ fn job_args(command: &str, root: &Path, job: &Job) -> Result<Vec<OsString>> {
 }
 
 fn item(hwnd: Handle, id: usize) -> Handle {
+    if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) {
+        return 0;
+    }
     // SAFETY: all IDs belong to children of this owner-thread window.
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
@@ -766,8 +815,12 @@ fn selected_range(hwnd: Handle) -> Result<Option<Selection>> {
 }
 
 fn selected(hwnd: Handle) -> Option<usize> {
+    let child = item(hwnd, LIST);
+    if child == 0 {
+        return None;
+    }
     // SAFETY: LB_GETCURSEL is a read-only message with no pointer.
-    usize::try_from(unsafe { SendMessageW(item(hwnd, LIST), 0x188, 0, 0) }).ok()
+    usize::try_from(unsafe { SendMessageW(child, 0x188, 0, 0) }).ok()
 }
 
 fn enabled(hwnd: Handle, id: usize, value: bool) {
@@ -832,16 +885,21 @@ impl Panel {
         HANDOFF.with(|slot| {
             slot.try_borrow().map_or(true, |slot| {
                 slot.as_ref().is_some_and(|transfer| {
-                    transfer.owner == self.owner && transfer.window == self.hwnd
+                    transfer.owner == self.owner
+                        && transfer.window == self.hwnd
+                        && transfer.serial == self.serial
                 })
             })
         })
     }
 
     fn accepts_transfer(&self, owner: Handle, transfer: &Transfer) -> bool {
-        transfer.owner == owner
+        !self.closing
+            && RETIRED.get().is_none_or(|p| p.hwnd != self.hwnd)
+            && transfer.owner == owner
             && self.owner == owner
             && self.hwnd == transfer.window
+            && self.serial == transfer.serial
             && self.root.as_ref() == Some(&transfer.root)
             && path(self.hwnd, ROOT).ok().as_ref() == Some(&transfer.root)
             && self.row(self.hwnd) == Some(&transfer.job)
@@ -1923,6 +1981,7 @@ impl Panel {
                         let transfer = Transfer {
                             owner: self.owner,
                             window: hwnd,
+                            serial: self.serial,
                             path: selected_path,
                             digest,
                             root,
@@ -2256,11 +2315,12 @@ fn resize_client(hwnd: Handle, os_dpi: u32) -> u32 {
 }
 
 fn layout(hwnd: Handle, dpi: u32) {
-    let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) else {
+    let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd && p.alive()) else {
         return;
     };
-    if !identity.alive() || LAYOUT_ACTIVE.get() || PANEL.with(|slot| slot.try_borrow_mut().is_err())
-    {
+    if LAYOUT_ACTIVE.get() || PANEL.with(|slot| slot.try_borrow_mut().is_err()) {
+        PENDING_LAYOUT.set(Some((identity, dpi)));
+        unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
         return;
     }
     struct LayoutGuard;
@@ -2271,6 +2331,7 @@ fn layout(hwnd: Handle, dpi: u32) {
     }
     LAYOUT_ACTIVE.set(true);
     let _guard = LayoutGuard;
+    PENDING_LAYOUT.set(None);
     // Segoe UI follows the monitor's DPI rather than retaining a tiny stock
     // font after a DPI transition. All child controls share one owned HFONT.
     let font = unsafe {
@@ -2318,8 +2379,8 @@ fn layout(hwnd: Handle, dpi: u32) {
             .filter(|p| p.identity() == identity && identity.alive())
             .map(|p| std::mem::replace(&mut p.font, font))
     });
-    // Reentrant destruction leaves this font unadopted. Never install it in
-    // a later generation, and never drop the prior font during that callback.
+    // A synchronous child message can destroy the queue during layout.
+    // An unadopted font still belongs to this invocation, not to a new HWND.
     let discard = adopted.unwrap_or(font);
     if discard != 0 {
         unsafe { DeleteObject(discard) };
@@ -2327,6 +2388,9 @@ fn layout(hwnd: Handle, dpi: u32) {
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) && !matches!(msg, 0x2 | 0x82) {
+        return unsafe { DefWindowProcW(hwnd, msg, wp, lp) };
+    }
     if let Some(result) = theme::message(hwnd, msg, wp, lp) {
         return result;
     }
@@ -2424,7 +2488,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
                 }
             });
         }
-        0x2e0 => {
+        0x2e0 if lp != 0 => {
             // SAFETY: WM_DPICHANGED provides a live RECT for this dispatch.
             let r = unsafe { &*(lp as *const Rect) };
             unsafe { SetWindowPos(hwnd, 0, r.l, r.t, r.r - r.l, r.b - r.t, 0x14) };
@@ -2469,25 +2533,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x2 => {
-            // Standalone quit is posted by drain after its owned work exits.
             unsafe { KillTimer(hwnd, 1) };
+            retire(hwnd);
             return 0;
         }
         0x82 => {
-            options::close();
-            if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
-                RETIRED.set(Some(identity));
-                HANDOFF.with(|pending| {
-                    if let Ok(mut pending) = pending.try_borrow_mut()
-                        && pending
-                            .as_ref()
-                            .is_some_and(|p| p.window == hwnd && p.owner == identity.owner)
-                    {
-                        pending.take();
-                    }
-                });
-                unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
-            }
+            retire(hwnd);
         }
         AUDITION_METRIC => {
             return PANEL.with(|slot| {
@@ -2529,7 +2580,25 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
     }
     let _owner = QueueOwner;
     let ci = matches!(values, [flag] if flag == "--ci");
-    create_window(if ci { &[] } else { values }, 0, ci)?;
+    launch_with(|| create_window(if ci { &[] } else { values }, 0, ci))
+}
+
+fn launch_with(open: impl FnOnce() -> Result<Handle>) -> Result<()> {
+    struct StandaloneCleanup(Option<WindowIdentity>);
+    impl Drop for StandaloneCleanup {
+        fn drop(&mut self) {
+            // Only this launch's installed generation is ours to close. This
+            // also covers failure after creation but before a pump exists.
+            if IDENTITY
+                .get()
+                .is_some_and(|identity| Some(identity) != self.0)
+            {
+                shutdown();
+            }
+        }
+    }
+    let _cleanup = StandaloneCleanup(IDENTITY.get());
+    open()?;
     let mut message = Msg::default();
     unsafe {
         loop {
@@ -2550,19 +2619,16 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
 
 fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle> {
     drain();
-    if OPENING.get()
-        || DRAINING.get()
-        || LAYOUT_ACTIVE.get()
-        || RETIRED.get().is_some()
-        || PANEL.with(|slot| slot.try_borrow().map_or(true, |slot| slot.is_some()))
-    {
-        return Err("Дождитесь завершения предыдущего окна распознавания.".into());
+    if OPENING.get() || DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() {
+        return Err("Дождитесь завершения закрытия окна распознавания.".into());
+    }
+    if PANEL.with(|slot| slot.try_borrow().map_or(true, |slot| slot.is_some())) {
+        return Err("Окно распознавания уже открыто или занято.".into());
     }
     struct OpeningGuard;
     impl Drop for OpeningGuard {
         fn drop(&mut self) {
             OPENING.set(false);
-            drain();
         }
     }
     OPENING.set(true);
@@ -2606,6 +2672,7 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
             hwnd: 0,
             owner,
             serial,
+            closing: false,
             ci,
             exe,
             root: None,
@@ -2676,8 +2743,20 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
                 IDENTITY.set(Some(panel.identity()));
             }
         });
-        let identity = IDENTITY.get().ok_or("Окно распознавания недоступно.")?;
+        let identity = WindowIdentity {
+            hwnd,
+            owner,
+            serial,
+        };
+        let alive = || {
+            if identity.alive() && IsWindow(hwnd) != 0 {
+                Ok(())
+            } else {
+                Err("Окно распознавания закрыто во время открытия. Повторите команду.")
+            }
+        };
         let dpi = resize_client(hwnd, GetDpiForWindow(hwnd).max(96));
+        alive()?;
         for c in controls() {
             if !identity.alive() {
                 return Err("Окно распознавания закрыто во время открытия.".into());
@@ -2700,12 +2779,12 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
                 DestroyWindow(hwnd);
                 return Err("Не удалось создать элементы очереди.".into());
             }
+            alive()?;
         }
         theme::refresh(hwnd);
+        alive()?;
         layout(hwnd, dpi);
-        if !identity.alive() {
-            return Err("Окно распознавания закрыто во время открытия.".into());
-        }
+        alive()?;
         for id in [ROOT, MODEL, WAV, OUTPUT] {
             SendMessageW(item(hwnd, id), 0xc5, 32767, 0);
         }
@@ -2726,20 +2805,17 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
                 }
             }
         });
-        if !identity.alive() {
-            return Err("Окно распознавания закрыто во время открытия.".into());
-        }
+        alive()?;
         if SetTimer(hwnd, 1, 250, 0) == 0 {
             DestroyWindow(hwnd);
             return Err("Таймер обновления очереди недоступен.".into());
         }
         ShowWindow(hwnd, 5);
-        if !identity.alive() {
-            return Err("Окно распознавания закрыто во время открытия.".into());
-        }
+        alive()?;
         if let Some(result) = CLOSED_WORK.with(|slot| slot.take()) {
             notice(hwnd, &result);
         }
+        alive()?;
         Ok(hwnd)
     }
 }
@@ -2759,13 +2835,7 @@ pub(super) fn translate(message: &mut Msg) -> bool {
     if options::translate(message) {
         return true;
     }
-    let hwnd = PANEL
-        .with(|slot| {
-            slot.try_borrow()
-                .ok()
-                .and_then(|slot| slot.as_ref().map(|p| p.hwnd))
-        })
-        .unwrap_or(0);
+    let hwnd = IDENTITY.get().filter(|p| p.alive()).map_or(0, |p| p.hwnd);
     // Dialog navigation belongs only to this window and its real children.
     hwnd != 0
         && unsafe { GetAncestor(message.hwnd, 2) } == hwnd
@@ -2773,6 +2843,9 @@ pub(super) fn translate(message: &mut Msg) -> bool {
 }
 
 pub(super) fn busy(owner: Handle) -> bool {
+    if RETIRED.get().is_some_and(|p| p.owner == owner) {
+        return true;
+    }
     // A reentrant observation cannot prove that the owner is idle.
     PANEL.with(|slot| {
         slot.try_borrow().map_or(true, |panel| {
@@ -2795,19 +2868,21 @@ pub(super) fn close_guard(owner: Handle) -> bool {
     if RETIRED.get().is_some_and(|p| p.owner == owner) || DRAINING.get() {
         return false;
     }
-    let busy = PANEL.with(|slot| {
-        let Ok(slot) = slot.try_borrow() else {
-            return Some(0);
-        };
-        slot.as_ref()
-            .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
-            .map(|p| {
-                if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
-                    cancel.request();
-                }
-                p.hwnd
-            })
-    });
+    let Ok(busy) = PANEL.with(|slot| {
+        let slot = slot.try_borrow().map_err(|_| ())?;
+        Ok::<_, ()>(
+            slot.as_ref()
+                .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
+                .map(|p| {
+                    if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
+                        cancel.request();
+                    }
+                    p.hwnd
+                }),
+        )
+    }) else {
+        return false;
+    };
     if let Some(hwnd) = busy {
         notice(
             hwnd,
@@ -2835,20 +2910,18 @@ pub(super) fn close_all() {
     drain();
 }
 
-/// Final process shutdown, called only after the native message pump and all
-/// callbacks have unwound. Unlike close_all(), this does not depend on another
-/// timer message or on Windows running TLS destructors during process exit.
+/// Called after the native message pump and its callbacks have unwound.
+/// Unlike close_all(), completion never depends on another timer message.
 pub(super) fn shutdown() {
     if DRAINING.replace(true) {
         return;
     }
     let _guard = DrainGuard;
-    // The guard keeps close_all's nonblocking reaper from consuming ownership.
-    // No RefCell is held while native destruction dispatches its callbacks.
     close_all();
     let panel = PANEL.with(|slot| slot.take());
     IDENTITY.set(None);
     RETIRED.set(None);
+    PENDING_LAYOUT.set(None);
     let timer = REAP_TIMER.replace(0);
     if timer != 0 {
         unsafe { KillTimer(0, timer) };
@@ -2857,9 +2930,6 @@ pub(super) fn shutdown() {
         if let Some(result) = panel.finish_owned_work() {
             CLOSED_WORK.with(|slot| slot.replace(Some(result)));
         }
-        // Both work handles have been joined before font/audio owner teardown.
-        // Cooperative commands have their existing cancellation grace; final
-        // Process teardown waits for the OS to confirm exit, not a hard limit.
         drop(panel);
     }
 }
@@ -2995,6 +3065,13 @@ pub(super) fn receive(owner: Handle, app: &mut App) {
         return;
     }
     stop_audition(owner);
+    if !workspace::leave_for_navigation(owner, app) {
+        notice(
+            transfer.window,
+            "Остановите исполнение и сохраните правки перед открытием MIDI. Результат распознавания сохранён.",
+        );
+        return;
+    }
     match document::open_verified(owner, app, transfer.path, transfer.digest) {
         Ok(()) => {
             notice(
@@ -3142,12 +3219,13 @@ mod tests {
                 Engine::BasicPitch,
                 Action::Run,
             ))),
-            cancel: Arc::new(AtomicBool::new(false)),
+            stop: Arc::new(AtomicBool::new(false)),
         };
         let mut panel = Panel {
             hwnd: window.panel,
             owner: window.owner,
             serial: 0,
+            closing: false,
             ci: true,
             exe: root.join("absent-profile.exe"),
             root: Some(root.clone()),
@@ -3231,6 +3309,12 @@ mod tests {
         assert!(panel.pending.is_none() && panel.fresh);
         let transfer = HANDOFF.with(|slot| slot.take().unwrap());
         assert!(panel.accepts_transfer(window.owner, &transfer));
+        panel.serial += 1;
+        assert!(
+            !panel.accepts_transfer(window.owner, &transfer),
+            "reused HWND and matching result do not restore a prior window generation"
+        );
+        panel.serial -= 1;
         assert!(!panel.accepts_transfer(window.panel, &transfer));
         panel.fresh = false;
         assert!(!panel.accepts_transfer(window.owner, &transfer));

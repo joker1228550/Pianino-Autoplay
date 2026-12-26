@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.p09-cancellation-investigation.v1",
+  "source_commit": "b95568cbe0bd57772e35e42e0f5ef620b151536b",
+  "product_tree_clean": true,
+  "product_changes": false,
+  "test_method": "external Cargo path dependencies execute unchanged production transports, Ledger, scheduler and readers; external input/audio/clock fixtures only",
+  "test_command": "cargo test --frozen --manifest-path p09-cancel-investigation/Cargo.toml -- --test-threads=1 --nocapture",
+  "result": {
+    "exit_code": 101,
+    "expected_red": true,
+    "passed": 3,
+    "failed": 7,
+    "passed_tests": [
+      "tests::midi_missing_up_ack_after_accepted_down_cannot_confirm_cleanup",
+      "tests::midi_real_focus_read_and_down_ack_faults_survive_a_concurrent_stop",
+      "tests::vocal_actual_endpoint_fault_remains_a_fault_when_it_also_triggers_stop"
+    ],
+    "failed_tests": [
+      "tests::manual_note_read_fault_is_not_replaced_by_a_false_focus_fault",
+      "tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault",
+      "tests::midi_stop_inside_clock_callback_is_not_a_focus_fault",
+      "tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop",
+      "tests::vocal_command_read_fault_cannot_be_erased_by_its_post_read_stop",
+      "tests::vocal_positive_voice_ack_then_stop_keeps_cancellation_distinct",
+      "tests::vocal_stop_between_live_guard_and_poll_is_not_target_or_audio_failure"
+    ]
+  },
+  "observations": {
+    "real_foreground_retained_in_cancellation_cases": true,
+    "accepted_down_released_exactly_once": true,
+    "missing_up_ack_keeps_local_cleanup_unconfirmed": true,
+    "first_fault_preserved_in_ledger_and_audio_controls": true,
+    "first_fault_not_preserved_in_current_command_and_notes_readers": true,
+    "scheduled_accepted_down_counter_before_repair": 0
+  },
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/midi_only.rs": "0d37984a99e2c1a0c40217115a89b8b717cec5a816f5f5ef73bdd8b35772b89e",
+    "rust/crates/neon/src/acapella/midi_only_live.rs": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+    "rust/crates/neon/src/acapella/midi_only/bindings.rs": "325e2f3cfd3e1f1d81bb7ae0ce28ce845b948b72b10b91b754c1df9daf3e5833",
+    "rust/crates/neon/src/acapella/input.rs": "155efb7739aa17dae6184be791ed980b5b11950680dbc91b4d0d69ab5f93268c",
+    "rust/crates/neon/src/acapella/input/supervisor.rs": "18ab812b65fb6bf66e9a83f0ab09181334698edb5d6148ebfa15d1d92cdfea87",
+    "rust/crates/neon/src/acapella/performance.rs": "b77bea3a7693a22a31d54b46683eaa1f59b1703750a98b6f06f7d5deb6471a3b",
+    "rust/crates/neon/src/acapella/live.rs": "2005a175228cff3814e2a82a1040de8736ee16d302252114b53d1f2767d8e7dd",
+    "rust/crates/neon/src/acapella/live_input.rs": "a4346af14e8a65d7652549a4241335d74110130ca3af830f8e6e187835789cec",
+    "rust/crates/neon/src/acapella/audio/output.rs": "5b1911945830134d753038e8881ccbc262a0b21dd9afaaded7bb381ca13aafbf",
+    "rust/crates/neon/src/acapella/session_plan.rs": "b9067ec6c39a716471a5d70a3c8fa75f51a6a0c26509acd3a5c5bf8f56f195fa",
+    "rust/crates/neon/src/acapella/scheduler.rs": "a4ec938b3c43e39b92d4a62fe87bcb62dfe49d74a501566107cc58fd7168b315"
+  },
+  "files": {
+    "Cargo.toml": {
+      "bytes": 396,
+      "sha256": "c55814d397e8943be126ca94753a232d996bc886cf42a878e11e768c919e3cfd"
+    },
+    "Cargo.lock": {
+      "bytes": 1193,
+      "sha256": "b2220f0a57ee2ab8fe0195a253dfdbb01ec8c1bc0679092672fc45dee90fc573"
+    },
+    "src/lib.rs": {
+      "bytes": 15528,
+      "sha256": "241e531674f5797902e22af3f6ba96ea1b459595e0f5f560dae90756770144ec"
+    },
+    "production-red.log": {
+      "bytes": 20424,
+      "sha256": "8d2b2c0b69faeb521918c3a67c2d2e23ce9e5579b0da6fd520a1fc7c430517d7"
+    },
+    "README.md": {
+      "bytes": 4188,
+      "sha256": "234f6b8005aacb21dbf6c5843afbec2e3106cfcb5dd20758571524a734ab746d"
+    }
+  },
+  "scope": {
+    "portable_production_execution": true,
+    "win32_input": false,
+    "real_audio": false,
+    "native_final_handshake_executed_here": false,
+    "physical_acceptance": false
+  },
+  "repair_authorized": false
+}

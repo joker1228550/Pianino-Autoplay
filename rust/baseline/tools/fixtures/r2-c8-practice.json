@@ -1,0 +1,14 @@
+{
+  "repository": "joker1228550/Pianino-Autoplay",
+  "commit": "550fe7d76dd0f572651102b240ad28f5adeac40b",
+  "run_id": 51962752164,
+  "job_id": 160659525525,
+  "artifact_id": 17918325295,
+  "artifact_bytes": 10078273,
+  "artifact_sha256": "339f869f497e67e147875a455fcb1ae8eec53cc0de4d5efec5ddc8e9eeed1980",
+  "member": "personal-assist/work/profile/Practice/practice.pnh",
+  "bytes": 609,
+  "sha256": "df89d9ca62564fd048d26eb65966b417401d5846727866c8c939998bbb49cbd0",
+  "original_failure": "timeout: completed local Assist history publication",
+  "scope": "Retained history metadata of the original nine-note CI exercise; no audio, notes or user profile."
+}

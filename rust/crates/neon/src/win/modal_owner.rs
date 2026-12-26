@@ -186,6 +186,10 @@ pub(super) fn drain() {
         super::legacy_timing::reap(modal.panel);
         super::playback_settings::reap(modal.panel);
         super::assist_settings::reap(modal.panel);
+        if !super::game::assist::reap(modal.panel) {
+            DRAINING.set(false);
+            return;
+        }
         if unsafe { IsWindow(modal.owner) != 0 } {
             unsafe {
                 EnableWindow(modal.owner, 1);

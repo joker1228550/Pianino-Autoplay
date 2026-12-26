@@ -1,0 +1,25 @@
+{
+  "schema": "pianino.autonomous.local-checkpoint.v1",
+  "code_equivalent_commit": "ccb0a88352bb55c9f02bd91633e03d082bf521fe",
+  "tested_rust_tree": "4b09c91f51e05c6b877ef2c0f28057282bca7ed5",
+  "linux": {
+    "passed": 3128,
+    "failed": 0,
+    "ignored": 86,
+    "suites": 52
+  },
+  "windows_msvc": {
+    "clippy": "passed all targets -D warnings",
+    "executed": false
+  },
+  "python_r2_passed": 76,
+  "lifecycle_reader_controls_passed": 5,
+  "source_sha256": {
+    "rust/crates/neon/src/acapella/live.rs": "85c3d54821f9637b72e25f1dffb05678811f511dcacfba154be5ee0cbb5bc017",
+    "rust/crates/neon/src/acapella/receipt.rs": "14e839727cb61adf22a1de0cf4da14cb7155e0ec6379f2e7e3d2934a31e1431b",
+    "rust/crates/neon/src/win/game/acapella.rs": "160fad746d666dbbc03edbbd447de4cf3d21cfa32657e5cd95872e277352bfd2"
+  },
+  "full_tz_accepted": false,
+  "previous_published_source": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "new_vocal_native_execution": "pending publication and exact Windows CI"
+}

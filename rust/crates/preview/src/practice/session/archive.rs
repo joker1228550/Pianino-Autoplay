@@ -9,6 +9,24 @@ pub const MAX_REVIEW_WINDOWS: usize = 65_536;
 pub const MAX_REVIEW_FRAMES: u64 = RATE as u64 * 60 * 60 * 4;
 const BAD: &str = "Подробности не соответствуют сохранённой партии.";
 const LIMIT: &str = "Подробности превышают допустимый объём или длительность.";
+const CANCELLED: &str = "Чтение подробностей отменено.";
+
+#[cfg(test)]
+mod cancellation;
+
+pub(super) fn check_read(cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+    if cancelled() { Err(CANCELLED) } else { Ok(()) }
+}
+
+pub(super) fn check_read_at(
+    index: usize,
+    cancelled: &impl Fn() -> bool,
+) -> Result<(), &'static str> {
+    if index % 256 == 0 {
+        check_read(cancelled)?;
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReviewOutcome {
@@ -21,6 +39,26 @@ pub enum ReviewMode {
     Adaptive,
     Fixed,
     Fragment,
+    /// Game transport retains the preroll separately from source time.
+    GameAdaptive {
+        origin_frame: u64,
+    },
+    GameFixed {
+        origin_frame: u64,
+    },
+}
+
+impl ReviewMode {
+    pub fn origin_frame(self) -> u64 {
+        match self {
+            Self::GameAdaptive { origin_frame } | Self::GameFixed { origin_frame } => origin_frame,
+            _ => 0,
+        }
+    }
+
+    pub fn is_game(self) -> bool {
+        matches!(self, Self::GameAdaptive { .. } | Self::GameFixed { .. })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,6 +96,9 @@ pub struct ReviewPlan {
     pub ceiling: Level,
     pub level: Level,
     pub mode: ReviewMode,
+    /// PNREVIEW1 legacy flag for a fixed Virtual Piano ranking. This is not
+    /// the runtime input layout: measured adaptive takes and lessons keep
+    /// it false, with their selected profile bound by the archive context.
     pub virtual_keys: bool,
     pub hints: bool,
     /// Preserve the actual fractional legacy offset, not rounded microseconds.
@@ -135,7 +176,7 @@ impl ReviewPlan {
         Ok(())
     }
 
-    /// Prepare a *new* fragment from the saved assignments. Historical
+    /// Prepare a new fragment from the saved assignments. Historical
     /// attacks, score and progress never enter this new Session.
     pub fn exercise(&self, song: &Song, range: Range<u64>) -> Result<Session, &'static str> {
         self.validate_song(song)?;
@@ -147,6 +188,23 @@ impl ReviewPlan {
         session.stage_exercise_timing(self.offset_ms, self.timing_identity)?;
         session.set_hints(self.hints);
         Ok(session)
+    }
+
+    pub fn exercise_with_optional_skill(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+        skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> Result<Session, &'static str> {
+        match skill {
+            Some(skill) => self.exercise_with_skill(
+                song,
+                range,
+                skill,
+                &pianino_assist::fixed::Skill::record_layout(),
+            ),
+            None => self.exercise(song, range),
+        }
     }
 
     /// The caller must first match the saved full input context, including
@@ -164,6 +222,9 @@ impl ReviewPlan {
         if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
             return Err(BAD);
         }
+        if self.mode == ReviewMode::Fixed && !self.virtual_keys {
+            return Err("Профиль навыков Virtual Piano не относится к сохранённой раскладке");
+        }
         let mut session = Session::measured_exercise(
             song,
             &self.assigned(),
@@ -179,6 +240,11 @@ impl ReviewPlan {
     }
 
     fn validate(&self) -> Result<(), &'static str> {
+        self.validate_with(&|| false)
+    }
+
+    fn validate_with(&self, cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+        check_read(cancelled)?;
         if self.mapping.is_empty()
             || self.mapping.len() > MAX_REVIEW_NOTES
             || self.targets.is_empty()
@@ -199,22 +265,30 @@ impl ReviewPlan {
             || self.level > self.ceiling
             || !self.offset_ms.is_finite()
             || self.offset_ms.abs() > 250.0
-            || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
             || (self.virtual_keys && self.mode != ReviewMode::Fixed)
+            || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
+            || (self.mode.is_game()
+                && (self.speed != 100 || self.mode.origin_frame() > 5 * u64::from(RATE)))
         {
             return Err(BAD);
         }
         let mut used = vec![false; self.targets.len()];
-        for &index in &self.mapping {
+        for (at, &index) in self.mapping.iter().enumerate() {
+            check_read_at(at, cancelled)?;
             let slot = used.get_mut(index as usize).ok_or(BAD)?;
             *slot = true;
         }
-        if used.contains(&false) {
-            return Err(BAD);
+        for chunk in used.chunks(256) {
+            check_read(cancelled)?;
+            if chunk.contains(&false) {
+                return Err(BAD);
+            }
         }
         let mut ids = BTreeSet::new();
         let mut previous_start = 0;
+        let mut human_count = 0;
         for (index, target) in self.targets.iter().enumerate() {
+            check_read_at(index, cancelled)?;
             if target.id >= self.mapping.len() as u64
                 || !ids.insert(target.id)
                 || self.mapping[target.id as usize] != index as u32
@@ -227,14 +301,17 @@ impl ReviewPlan {
                 return Err(BAD);
             }
             previous_start = target.start;
+            human_count += usize::from(target.human);
         }
-        if !self.targets.iter().any(|n| n.human)
-            || (self.mode != ReviewMode::Fragment && self.targets.iter().all(|n| n.human))
+        if human_count == 0
+            || (self.mode != ReviewMode::Fragment && human_count == self.targets.len())
         {
             return Err(BAD);
         }
         let mut next_target = 0;
-        for phrase in &self.phrases {
+        let mut fixed_levels = true;
+        for (index, phrase) in self.phrases.iter().enumerate() {
+            check_read_at(index, cancelled)?;
             if phrase.start != next_target
                 || phrase.start >= phrase.end
                 || phrase.end as usize > self.targets.len()
@@ -243,17 +320,22 @@ impl ReviewPlan {
                 return Err(BAD);
             }
             next_target = phrase.end;
+            fixed_levels &= phrase.level == self.ceiling;
         }
         if next_target as usize != self.targets.len()
-            || (self.mode != ReviewMode::Adaptive
+            || (!self.mode.is_game()
+                && self.mode != ReviewMode::Adaptive
                 && (self.phrases.len() != 1 || self.phrases[0].level != self.level))
+            || (matches!(self.mode, ReviewMode::GameFixed { .. })
+                && (self.level != self.ceiling || !fixed_levels))
         {
             return Err(BAD);
         }
         let mut edge = self.range.start;
         let mut previous_bar = None;
         let metered = self.windows[0].bar.is_some();
-        for window in &self.windows {
+        for (index, window) in self.windows.iter().enumerate() {
+            check_read_at(index, cancelled)?;
             if window.start != edge
                 || window.start >= window.end
                 || window.end > self.range.end
@@ -269,16 +351,19 @@ impl ReviewPlan {
         if edge != self.range.end {
             return Err(BAD);
         }
-        Ok(())
+        check_read(cancelled)
     }
 
     /// Identical per-pitch 49% spacing to Rhythm. The neighbor relation is
     /// local to a committed phrase, not the whole adaptive performance.
-    fn hit_windows(&self) -> Result<Vec<f64>, &'static str> {
+    fn hit_windows(&self, cancelled: &impl Fn() -> bool) -> Result<Vec<f64>, &'static str> {
+        check_read(cancelled)?;
         let mut windows = vec![130.0_f64; self.targets.len()];
-        for phrase in &self.phrases {
+        for (phrase_index, phrase) in self.phrases.iter().enumerate() {
+            check_read_at(phrase_index, cancelled)?;
             let mut previous = [None::<usize>; 128];
             for index in phrase.start as usize..phrase.end as usize {
+                check_read_at(index, cancelled)?;
                 let target = &self.targets[index];
                 if !target.human {
                     continue;
@@ -301,6 +386,7 @@ impl ReviewPlan {
                 }
             }
         }
+        check_read(cancelled)?;
         Ok(windows)
     }
 }
@@ -318,18 +404,36 @@ impl ReviewSnapshot {
     /// Validate relationships, not just the outer checksum. Grades belong to
     /// actual targets; each target resolves at most once; score is recomputed.
     pub fn validate(&self) -> Result<(), &'static str> {
-        self.plan.validate()?;
+        self.validate_cancellable(&|| false)
+    }
+
+    /// Read-only validation observes cancellation in every bounded CPU pass.
+    /// An interrupted validation cannot authorize a partial snapshot.
+    pub fn validate_cancellable(&self, cancelled: &impl Fn() -> bool) -> Result<(), &'static str> {
+        self.plan.validate_with(cancelled)?;
+        // Source MIDI tick conversion floors a fractional sample; the game
+        // scheduler rounds its final microsecond deadline up. Keep that
+        // exact final sample without changing the local playback contract.
+        let terminal_rounding = u64::from(self.plan.mode.is_game());
         if self.events.is_empty()
             || self.events.len() > MAX_REVIEW_EVENTS
-            || self.reached_frame > self.plan.duration().saturating_add(crate::RELEASE)
+            || self.reached_frame
+                > self
+                    .plan
+                    .duration()
+                    .saturating_add(crate::RELEASE)
+                    .saturating_add(self.plan.mode.origin_frame())
+                    .saturating_add(terminal_rounding)
+            || (self.plan.mode.is_game() && self.outcome != ReviewOutcome::Completed)
         {
             return Err(LIMIT);
         }
-        let hit_windows = self.plan.hit_windows()?;
+        let hit_windows = self.plan.hit_windows(cancelled)?;
         let mut resolved = BTreeSet::new();
         let mut score = Score::default();
         let mut actual_frame = None;
         for (index, event) in self.events.iter().enumerate() {
+            check_read_at(index, cancelled)?;
             if event.id != index as u64 + 1 {
                 return Err(BAD);
             }
@@ -363,7 +467,8 @@ impl ReviewSnapshot {
                         return Err(BAD);
                     }
                     let expected =
-                        scaled_frame(target.start - self.plan.range.start, self.plan.speed);
+                        scaled_frame(target.start - self.plan.range.start, self.plan.speed)
+                            + self.plan.mode.origin_frame();
                     if event.expected_pitch != Some(target.pitch)
                         || event.expected_frame != Some(expected)
                     {
@@ -406,43 +511,69 @@ impl ReviewSnapshot {
             }
             score.apply(event.grade).map_err(|_| BAD)?;
         }
-        if score != self.score
-            || (self.outcome == ReviewOutcome::Completed
-                && (resolved.len() != self.plan.targets.iter().filter(|n| n.human).count()
-                    || self.reached_frame
-                        < self
-                            .plan
-                            .targets
-                            .iter()
-                            .filter(|n| n.human)
-                            .map(|n| scaled_frame(n.start - self.plan.range.start, self.plan.speed))
-                            .max()
-                            .unwrap_or(0)))
-        {
+        if score != self.score {
             return Err(BAD);
         }
-        Ok(())
+        if self.outcome == ReviewOutcome::Completed {
+            let mut expected = 0;
+            let mut last = 0;
+            for (index, target) in self.plan.targets.iter().enumerate() {
+                check_read_at(index, cancelled)?;
+                if target.human {
+                    expected += 1;
+                    last = last.max(
+                        scaled_frame(target.start - self.plan.range.start, self.plan.speed)
+                            + self.plan.mode.origin_frame(),
+                    );
+                }
+            }
+            if resolved.len() != expected || self.reached_frame < last {
+                return Err(BAD);
+            }
+        }
+        check_read(cancelled)
     }
 
     /// Use the same P03 ranking on the retained musical clock. No current
     /// document, Session, keyboard, or audio device participates in reading it.
     pub fn problems(&self) -> Result<Vec<Problem>, &'static str> {
-        self.validate()?;
+        self.problems_cancellable(&|| false)
+    }
+
+    /// Build a complete historical view, or return cancellation without
+    /// publishing any rows or changing the retained source snapshot.
+    pub fn problems_cancellable(
+        &self,
+        cancelled: &impl Fn() -> bool,
+    ) -> Result<Vec<Problem>, &'static str> {
+        self.validate_cancellable(cancelled)?;
         let origin = self.plan.range.start;
-        let mut edges: Vec<_> = self.plan.windows.iter().map(|w| w.start - origin).collect();
-        edges.push(self.plan.range.end - origin);
-        let mut problems = super::review::ranked(&self.events, self.plan.speed, &edges, false);
+        let transport = self.plan.mode.origin_frame();
+        let mut edges = Vec::with_capacity(self.plan.windows.len() + 1);
+        for (index, window) in self.plan.windows.iter().enumerate() {
+            check_read_at(index, cancelled)?;
+            edges.push(window.start - origin + transport);
+        }
+        edges.push(self.plan.range.end - origin + transport);
+        let mut problems = super::review::ranked_cancellable(
+            &self.events,
+            self.plan.speed,
+            &edges,
+            false,
+            cancelled,
+        )?;
         for part in &mut problems {
-            part.start += origin;
-            part.end += origin;
+            part.start = part.start - transport + origin;
+            part.end = part.end - transport + origin;
             part.bar = self
                 .plan
                 .windows
-                .iter()
-                .find(|w| w.start == part.start)
-                .and_then(|w| w.bar)
+                .binary_search_by_key(&part.start, |window| window.start)
+                .ok()
+                .and_then(|index| self.plan.windows[index].bar)
                 .map(|v| v as usize);
         }
+        check_read(cancelled)?;
         Ok(problems)
     }
 }
@@ -454,6 +585,18 @@ impl Session {
         &self,
         song: &Song,
         outcome: ReviewOutcome,
+    ) -> Result<ReviewSnapshot, &'static str> {
+        if self.take.origin_frame != 0 {
+            return Err(BAD);
+        }
+        self.snapshot_for_mode(song, outcome, None)
+    }
+
+    pub(super) fn snapshot_for_mode(
+        &self,
+        song: &Song,
+        outcome: ReviewOutcome,
+        game_mode: Option<ReviewMode>,
     ) -> Result<ReviewSnapshot, &'static str> {
         if !self.source.matches_song(song)
             || (outcome == ReviewOutcome::Completed && !self.take.closed)
@@ -541,14 +684,19 @@ impl Session {
                 speed: self.speed(),
                 ceiling: self.ceiling(),
                 level: self.level(),
-                mode: if self.source.fixed.is_some() {
-                    ReviewMode::Fragment
-                } else if self.fixed_song() {
-                    ReviewMode::Fixed
-                } else {
-                    ReviewMode::Adaptive
-                },
-                virtual_keys: self.take.virtual_keys,
+                mode: game_mode.unwrap_or_else(|| {
+                    if self.source.fixed.is_some() {
+                        ReviewMode::Fragment
+                    } else if self.fixed_song() {
+                        ReviewMode::Fixed
+                    } else {
+                        ReviewMode::Adaptive
+                    }
+                }),
+                // Preserve PNREVIEW1's Fixed-only wire meaning. The live
+                // take keeps its separate physical-layout flag for input
+                // pitch admission and fractional measured timing.
+                virtual_keys: self.take.virtual_keys && self.fixed_song(),
                 hints: self.hints,
                 offset_ms: f64::from_bits(timing.offset_bits),
                 timing_identity: timing.identity,

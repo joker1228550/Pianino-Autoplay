@@ -1,7 +1,7 @@
 //! The only production entry to personal game-Assist preparation. The
 //! existing owner publishes `active` only after an explicit review action;
 //! a caller cannot label an arbitrary Review as accepted with a boolean.
-use super::super::{App, assist_settings};
+use super::super::{App, assist_settings, workspace};
 use crate::{keys, training::Training};
 use pianino_assist::majestic::Review;
 use pianino_midi::Project;
@@ -40,8 +40,9 @@ impl<'a> Source<'a> {
     }
 }
 
-/// This guard grants only an offline snapshot. A future live Start still
-/// needs real input provenance and the shared keyboard/output owner.
+/// The same stopped-owner guard is checked when capturing and immediately
+/// before native Start. A cached Review is published only by explicit Apply;
+/// physical input and the shared output owner are acquired separately.
 pub(crate) fn source(app: &App) -> Result<Source<'_>, &'static str> {
     if !assist_settings::source_available(app) || app.audition.is_some() {
         return Err(
@@ -52,6 +53,7 @@ pub(crate) fn source(app: &App) -> Result<Source<'_>, &'static str> {
         .game
         .active
         .as_ref()
+        .or_else(|| workspace::accepted_game_assist(app))
         .ok_or("Сначала явно примите проверенную игровую партию.")?;
     if !review.matches_prepared_project(&app.book.project, &app.keyboard.preparation()) {
         return Err("Принятая игровая партия не соответствует текущему источнику или раскладке.");

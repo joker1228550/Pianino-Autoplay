@@ -1,6 +1,6 @@
-//! Native queue lifecycle checks without any model or audio input. The
-//! hidden-window tests require the exact adjacent pianino-profile.exe for
-//! normal companion admission. The child-process test runs this test binary.
+//! Real owned HWNDs and process jobs. No model, recording or device is opened.
+//! Window tests run in separate native invocations with the exact adjacent
+//! pianino-profile.exe; a failed callback cannot poison a later scenario.
 use super::*;
 use std::{io::Write, sync::mpsc};
 
@@ -14,36 +14,34 @@ unsafe extern "system" {
     fn GetObjectW(object: Handle, bytes: i32, value: *mut std::ffi::c_void) -> i32;
 }
 
-fn font_bytes(font: Handle) -> i32 {
-    let mut logfont = [0u32; 23];
+type Subclass = extern "system" fn(Handle, u32, usize, isize, usize, usize) -> isize;
+#[link(name = "comctl32")]
+unsafe extern "system" {
+    fn SetWindowSubclass(hwnd: Handle, proc: Subclass, id: usize, data: usize) -> i32;
+    fn RemoveWindowSubclass(hwnd: Handle, proc: Subclass, id: usize) -> i32;
+    fn DefSubclassProc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize;
+}
+
+pub(super) fn font_bytes(font: Handle) -> i32 {
+    let mut value = [0u32; 23];
     unsafe {
         GetObjectW(
             font,
-            std::mem::size_of_val(&logfont) as i32,
-            logfont.as_mut_ptr().cast(),
+            std::mem::size_of_val(&value) as i32,
+            value.as_mut_ptr().cast(),
         )
     }
 }
 
-struct Owner(Handle);
+pub(super) struct Owner(pub(super) Handle);
 impl Owner {
-    fn new() -> Self {
-        let hwnd = unsafe {
-            CreateWindowExW(
-                0,
-                wide("STATIC").as_ptr(),
-                wide("Recognition lifetime owner").as_ptr(),
-                0x00cf0000,
-                0,
-                0,
-                400,
-                300,
-                0,
-                0,
-                GetModuleHandleW(null()),
-                0,
-            )
-        };
+    pub(super) fn new() -> Self {
+        let hwnd = native_window(
+            0,
+            unsafe { GetModuleHandleW(null()) },
+            &wide("STATIC"),
+            &wide("Recognition lifetime owner"),
+        );
         assert_ne!(hwnd, 0);
         Self(hwnd)
     }
@@ -55,19 +53,169 @@ impl Drop for Owner {
     }
 }
 
-fn opened(owner: Handle) -> (Handle, Handle) {
+pub(super) fn opened(owner: Handle) -> (Handle, Handle) {
     let hwnd = create_window(&[], owner, true).unwrap();
     unsafe { ShowWindow(hwnd, 0) };
-    PANEL.with(|slot| {
-        let panel = slot.borrow();
-        let panel = panel.as_ref().unwrap();
-        assert_eq!(panel.hwnd, hwnd);
-        assert!(panel.pending.is_none());
-        assert!(panel.worker.is_none());
-        (hwnd, panel.font)
-    })
+    let font = PANEL.with(|slot| slot.borrow().as_ref().unwrap().font);
+    assert_ne!(font, 0);
+    assert_eq!(font_bytes(font), 92);
+    (hwnd, font)
 }
 
+fn deferred() -> (Pending, mpsc::Sender<()>) {
+    let (rejected, cancel) = command::spawn(
+        PathBuf::from("relative-fixture-must-not-start.exe"),
+        Vec::new(),
+        Duration::ZERO,
+    )
+    .unwrap();
+    assert!(rejected.join().unwrap().is_err());
+    let (release, held) = mpsc::channel();
+    let work = thread::spawn(move || {
+        held.recv_timeout(Duration::from_secs(8))
+            .map_err(|e| e.to_string())?;
+        Ok("late completion must not populate a new queue".into())
+    });
+    (
+        Pending {
+            task: Task::List,
+            work,
+            cancel: Some(cancel),
+        },
+        release,
+    )
+}
+
+#[test]
+#[ignore = "isolated native invocation requires exact adjacent pianino-profile.exe"]
+fn native_recognition_destroy_during_update_retains_pending_and_font_until_join() {
+    let owner = Owner::new();
+    let (hwnd, font) = opened(owner.0);
+    let (pending, release) = deferred();
+    PANEL.with(|slot| {
+        let mut held = slot.borrow_mut();
+        let panel = held.as_mut().unwrap();
+        panel.pending = Some(pending);
+        let started = Instant::now();
+        eprintln!("PN_RECOGNITION_DESTROY_DURING_UPDATE");
+        assert_ne!(unsafe { DestroyWindow(hwnd) }, 0);
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert_eq!(unsafe { IsWindow(hwnd) }, 0);
+        assert!(panel.pending.is_some());
+        assert!(
+            !panel
+                .pending
+                .as_ref()
+                .unwrap()
+                .cancel
+                .as_ref()
+                .unwrap()
+                .requested()
+        );
+        assert_eq!(font_bytes(font), 92);
+    });
+    let started = Instant::now();
+    assert!(!translate(&mut Msg::default()));
+    assert!(started.elapsed() < Duration::from_secs(1));
+    PANEL.with(|slot| {
+        let held = slot.borrow();
+        let pending = held.as_ref().unwrap().pending.as_ref().unwrap();
+        assert!(pending.cancel.as_ref().unwrap().requested());
+        assert!(!pending.work.is_finished());
+    });
+    assert!(!close_guard(owner.0));
+    assert!(create_window(&[], owner.0, true).is_err());
+    assert_eq!(font_bytes(font), 92);
+    release.send(()).unwrap();
+    let until = Instant::now() + Duration::from_secs(3);
+    while PANEL.with(|slot| {
+        slot.borrow()
+            .as_ref()
+            .is_some_and(|p| !p.pending.as_ref().unwrap().work.is_finished())
+    }) {
+        assert!(Instant::now() < until);
+        thread::yield_now();
+    }
+    assert!(!translate(&mut Msg::default()));
+    assert!(PANEL.with(|slot| slot.borrow().is_none()));
+    assert_eq!(font_bytes(font), 0);
+    assert!(HANDOFF.with(|slot| slot.borrow().is_none()));
+    let (next, next_font) = opened(owner.0);
+    assert_ne!(unsafe { IsWindow(next) }, 0);
+    close_all();
+    assert_eq!(font_bytes(next_font), 0);
+}
+
+#[test]
+#[ignore = "isolated native invocation requires exact adjacent pianino-profile.exe"]
+fn native_recognition_layout_during_borrow_keeps_font_and_repeated_close_releases_it() {
+    let owner = Owner::new();
+    for _ in 0..8 {
+        let (hwnd, font) = opened(owner.0);
+        PANEL.with(|slot| {
+            let held = slot.borrow_mut();
+            eprintln!("PN_RECOGNITION_LAYOUT_DURING_UPDATE");
+            layout(hwnd, 96);
+            assert_eq!(held.as_ref().unwrap().font, font);
+            assert_eq!(font_bytes(font), 92);
+        });
+        layout(hwnd, 120);
+        let current = PANEL.with(|slot| slot.borrow().as_ref().unwrap().font);
+        assert_eq!(font_bytes(font), 0);
+        assert_eq!(font_bytes(current), 92);
+        close_all();
+        assert_eq!(unsafe { IsWindow(hwnd) }, 0);
+        assert_eq!(font_bytes(current), 0);
+        assert!(PANEL.with(|slot| slot.borrow().is_none()));
+    }
+}
+
+thread_local! {
+    static OBSERVED_FONT: Cell<Handle> = const { Cell::new(0) };
+}
+
+extern "system" fn destroy_on_font(
+    hwnd: Handle,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+    id: usize,
+    parent: usize,
+) -> isize {
+    if msg == 0x30 {
+        OBSERVED_FONT.set(wp as Handle);
+        unsafe {
+            RemoveWindowSubclass(hwnd, destroy_on_font, id);
+            DestroyWindow(parent as Handle);
+        }
+        return 0;
+    }
+    unsafe { DefSubclassProc(hwnd, msg, wp, lp) }
+}
+
+#[test]
+#[ignore = "isolated native invocation requires exact adjacent pianino-profile.exe"]
+fn native_recognition_destroy_during_font_adoption_releases_unadopted_font() {
+    let owner = Owner::new();
+    let (hwnd, font) = opened(owner.0);
+    let child = item(hwnd, controls()[0].id);
+    assert_ne!(
+        unsafe { SetWindowSubclass(child, destroy_on_font, 1, hwnd) },
+        0
+    );
+    eprintln!("PN_RECOGNITION_DESTROY_DURING_FONT_ADOPTION");
+    layout(hwnd, 120);
+    assert_eq!(unsafe { IsWindow(hwnd) }, 0);
+    let unadopted = OBSERVED_FONT.get();
+    assert_ne!(unadopted, 0);
+    assert_ne!(unadopted, font);
+    assert_eq!(font_bytes(unadopted), 0);
+    assert!(!translate(&mut Msg::default()));
+    assert!(PANEL.with(|slot| slot.borrow().is_none()));
+    assert_eq!(font_bytes(font), 0);
+}
+
+// C8 guarantees: preserve late failures and join after the message pump exits.
 fn deferred_pending() -> (Pending, mpsc::Sender<()>) {
     let (release, blocked) = mpsc::channel();
     let (started, ready) = mpsc::channel();
@@ -202,7 +350,7 @@ fn native_recognition_forced_close_retains_worker_and_terminal_failure() {
                     Engine::BasicPitch,
                     Action::Run,
                 ))),
-                cancel: Arc::clone(&cancel),
+                stop: Arc::clone(&cancel),
             });
         });
         eprintln!("PN_RECOGNITION_LIFETIME_WORKER_BOUNDARY");
@@ -299,7 +447,7 @@ fn native_recognition_owner_cancel_reaps_actual_process() {
             self.0.store(true, Ordering::Release);
         }
     }
-    let _cancel_on_unwind = CancelOnDrop(Arc::clone(&worker.cancel));
+    let _cancel_on_unwind = CancelOnDrop(Arc::clone(&worker.stop));
     let deadline = Instant::now() + Duration::from_secs(10);
     while worker.progress.lock().unwrap().done != 1 {
         assert!(
@@ -313,7 +461,7 @@ fn native_recognition_owner_cancel_reaps_actual_process() {
         thread::sleep(Duration::from_millis(5));
     }
     eprintln!("PN_RECOGNITION_LIFETIME_PROCESS_BOUNDARY");
-    worker.cancel.store(true, Ordering::Release);
+    worker.stop.store(true, Ordering::Release);
     let started = Instant::now();
     while !worker.work.is_finished() {
         assert!(
@@ -371,7 +519,7 @@ fn native_recognition_shutdown_after_quit_joins_pending_and_process() {
             Action::Run,
         )
         .unwrap();
-        let stopped = Arc::clone(&worker.cancel);
+        let stopped = Arc::clone(&worker.stop);
         let progress = Arc::clone(&worker.progress);
         PANEL.with(|slot| {
             let mut held = slot.borrow_mut();

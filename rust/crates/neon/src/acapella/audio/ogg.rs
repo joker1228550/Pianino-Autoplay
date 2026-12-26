@@ -12,6 +12,7 @@ use lewton::{
     header::{IdentHeader, SetupHeader, read_header_ident, read_header_setup},
 };
 use pianino_midi::project_file::sha256;
+use pianino_output::OperationError;
 use pianino_preview::RATE;
 use pianino_recognition::dettato::resample::RangeRate;
 use std::{
@@ -20,7 +21,7 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     path::Path,
     rc::Rc,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::AtomicBool,
 };
 
 const BAD: &str = "Повреждённый или неподдерживаемый Ogg/Vorbis.";
@@ -31,15 +32,18 @@ const MAX_PAGE_BYTES: usize = 27 + 255 + MAX_PAGE;
 const MAX_FILE: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_EMPTY: usize = 64;
 
-fn check(stop: &AtomicBool) -> Result<(), String> {
-    if stop.load(Ordering::Acquire) {
-        Err(CANCELLED.into())
-    } else {
-        Ok(())
+fn check(stop: &AtomicBool) -> Result<(), OperationError> {
+    OperationError::check_stop(stop)
+}
+
+fn legacy_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
     }
 }
 
-fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+fn guarded<T>(f: impl FnOnce() -> Result<T, OperationError>) -> Result<T, OperationError> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(BAD.into()))
 }
 
@@ -101,11 +105,11 @@ struct Packets {
 }
 
 impl Packets {
-    fn open(path: &Path) -> Result<Self, String> {
+    fn open(path: &Path) -> Result<Self, OperationError> {
         Self::from_file(File::open(path).map_err(|_| BAD)?)
     }
 
-    fn from_file(mut file: File) -> Result<Self, String> {
+    fn from_file(mut file: File) -> Result<Self, OperationError> {
         let info = file.metadata().map_err(|_| BAD)?;
         if !info.is_file() || info.len() == 0 || info.len() > MAX_FILE {
             return Err("Недопустимый размер файла OGG.".into());
@@ -127,7 +131,7 @@ impl Packets {
         })
     }
 
-    fn next_page(&mut self, partial: bool, stop: &AtomicBool) -> Result<bool, String> {
+    fn next_page(&mut self, partial: bool, stop: &AtomicBool) -> Result<bool, OperationError> {
         check(stop)?;
         if self.ended {
             return Ok(false);
@@ -200,7 +204,7 @@ impl Packets {
         &mut self,
         dst: &mut Vec<u8>,
         stop: &AtomicBool,
-    ) -> Result<Option<PacketMeta>, String> {
+    ) -> Result<Option<PacketMeta>, OperationError> {
         dst.clear();
         self.packet_inner(Some(dst), stop)
     }
@@ -208,7 +212,7 @@ impl Packets {
     /// The duration/CRC pass only needs framing after the three headers.
     /// Avoid copying every compressed packet into the inspection scratch.
     #[cfg(test)]
-    fn skip_packet(&mut self, stop: &AtomicBool) -> Result<Option<PacketMeta>, String> {
+    fn skip_packet(&mut self, stop: &AtomicBool) -> Result<Option<PacketMeta>, OperationError> {
         self.packet_inner(None, stop)
     }
 
@@ -216,7 +220,7 @@ impl Packets {
         &mut self,
         mut dst: Option<&mut Vec<u8>>,
         stop: &AtomicBool,
-    ) -> Result<Option<PacketMeta>, String> {
+    ) -> Result<Option<PacketMeta>, OperationError> {
         let mut partial = false;
         let mut bytes = 0;
         loop {
@@ -257,7 +261,7 @@ struct Info {
     frames: usize,
 }
 
-fn ident(packet: &[u8]) -> Result<IdentHeader, String> {
+fn ident(packet: &[u8]) -> Result<IdentHeader, OperationError> {
     let h = read_header_ident(packet).map_err(|_| BAD)?;
     if !(1..=2).contains(&h.audio_channels) || !(8000..=192_000).contains(&h.audio_sample_rate) {
         return Err("OGG: требуется Vorbis mono/stereo 8–192 кГц.".into());
@@ -265,16 +269,16 @@ fn ident(packet: &[u8]) -> Result<IdentHeader, String> {
     Ok(h)
 }
 
-fn comment(packet: &[u8]) -> Result<(), String> {
+fn comment(packet: &[u8]) -> Result<(), OperationError> {
     // Metadata is not retained. Validate all declared lengths before moving
     // the cursor, rather than allocating strings from untrusted u32 counts.
     let mut rest = packet.strip_prefix(b"\x03vorbis").ok_or(BAD)?;
-    fn take_u32(rest: &mut &[u8]) -> Result<usize, String> {
+    fn take_u32(rest: &mut &[u8]) -> Result<usize, OperationError> {
         let (head, tail) = rest.split_first_chunk::<4>().ok_or(BAD)?;
         *rest = tail;
         Ok(u32::from_le_bytes(*head) as usize)
     }
-    fn skip(rest: &mut &[u8]) -> Result<(), String> {
+    fn skip(rest: &mut &[u8]) -> Result<(), OperationError> {
         let n = take_u32(rest)?;
         *rest = rest.get(n..).ok_or(BAD)?;
         Ok(())
@@ -295,7 +299,7 @@ fn comment(packet: &[u8]) -> Result<(), String> {
 
 // The complete compressed-only scan is retained as a test oracle.
 #[cfg(test)]
-fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
+fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, OperationError> {
     let mut packets = Packets::open(path)?;
     let mut bytes = Vec::new();
     let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
@@ -345,7 +349,7 @@ fn inspect(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
 /// Discover the duration in a bounded footer read. This is not an
 /// acceptance decision: the subsequent full PCM scan still checks every
 /// page CRC, serial, sequence, granule, decoded length and physical EOF.
-fn inspect_tail(path: &Path, stop: &AtomicBool) -> Result<Info, String> {
+fn inspect_tail(path: &Path, stop: &AtomicBool) -> Result<Info, OperationError> {
     let mut packets = Packets::open(path)?;
     let mut bytes = Vec::new();
     let first = packets.packet(&mut bytes, stop)?.ok_or(BAD)?;
@@ -365,7 +369,7 @@ fn footer_info(
     header: &IdentHeader,
     serial: u32,
     stop: &AtomicBool,
-) -> Result<Info, String> {
+) -> Result<Info, OperationError> {
     let position = file.stream_position().map_err(|_| BAD)?;
     let len = file.get_ref().metadata().map_err(|_| BAD)?.len();
     let count = len.min(MAX_PAGE_BYTES as u64) as usize;
@@ -438,7 +442,7 @@ struct CodecPlan {
 }
 
 impl CodecPlan {
-    fn new(path: &Path, info: Info, stop: &AtomicBool) -> Result<Rc<Self>, String> {
+    fn new(path: &Path, info: Info, stop: &AtomicBool) -> Result<Rc<Self>, OperationError> {
         Self::new_kind(path, info, true, stop)
     }
 
@@ -447,7 +451,7 @@ impl CodecPlan {
         info: Info,
         resample: bool,
         stop: &AtomicBool,
-    ) -> Result<Rc<Self>, String> {
+    ) -> Result<Rc<Self>, OperationError> {
         guarded(|| {
             let mut packets = Packets::open(path)?;
             let mut bytes = Vec::new();
@@ -467,7 +471,7 @@ impl CodecPlan {
         info: Info,
         resample: bool,
         stop: &AtomicBool,
-    ) -> Result<Rc<Self>, String> {
+    ) -> Result<Rc<Self>, OperationError> {
         if header.audio_sample_rate != info.rate || header.audio_channels != info.channels {
             return Err(BAD.into());
         }
@@ -493,7 +497,10 @@ impl CodecPlan {
         let rate = if !resample || info.rate == RATE {
             None
         } else {
-            Some(Rc::new(RangeRate::new(info.rate, RATE, info.frames, stop)?))
+            Some(Rc::new(
+                RangeRate::new_typed(info.rate, RATE, info.frames, stop)
+                    .map_err(super::recognition_error)?,
+            ))
         };
         check(stop)?;
         Ok(Rc::new(Self {
@@ -521,7 +528,7 @@ struct Native {
 }
 
 impl Native {
-    fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, String> {
+    fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, OperationError> {
         Self::open_channels(path, plan, 1, stop)
     }
 
@@ -530,7 +537,7 @@ impl Native {
         plan: Rc<CodecPlan>,
         output_channels: usize,
         stop: &AtomicBool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, OperationError> {
         let mut packets = Packets::open(path)?;
         let mut bytes = Vec::new();
         for expected in plan.hashes {
@@ -569,7 +576,7 @@ impl Native {
         }
     }
 
-    fn refill(&mut self, stop: &AtomicBool) -> Result<bool, String> {
+    fn refill(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
         self.pending.clear();
         self.cursor = 0;
         if self.eos {
@@ -639,7 +646,7 @@ impl Native {
         Err(BAD.into())
     }
 
-    fn read_exact(&mut self, mut dst: &mut [f32], stop: &AtomicBool) -> Result<(), String> {
+    fn read_exact(&mut self, mut dst: &mut [f32], stop: &AtomicBool) -> Result<(), OperationError> {
         if dst.len() % self.output_channels != 0
             || dst.len() / self.output_channels > self.info.frames.saturating_sub(self.delivered)
         {
@@ -659,7 +666,7 @@ impl Native {
         check(stop)
     }
 
-    fn finish(&mut self, stop: &AtomicBool) -> Result<(), String> {
+    fn finish(&mut self, stop: &AtomicBool) -> Result<(), OperationError> {
         let mut discard = [0.; BLOCK];
         while self.delivered < self.info.frames {
             let n = (self.info.frames - self.delivered).min(BLOCK / self.output_channels);
@@ -696,7 +703,7 @@ impl NativeReader {
 
     // Retain the old independent three-pass route as the exact PCM oracle.
     #[cfg(test)]
-    pub(crate) fn open_reference(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
+    pub(crate) fn open_reference(path: &Path, stop: &AtomicBool) -> Result<Self, OperationError> {
         guarded(|| {
             let info = inspect_tail(path, stop)?;
             let plan = CodecPlan::new_kind(path, info, false, stop)?;
@@ -710,6 +717,10 @@ impl NativeReader {
     /// One already admitted descriptor, one setup parse, and one continuous
     /// packet assembler. No path reopening between digest, headers and PCM.
     pub(crate) fn open_file(file: File, stop: &AtomicBool) -> Result<Self, String> {
+        Self::open_file_typed(file, stop).map_err(legacy_error)
+    }
+
+    pub(crate) fn open_file_typed(file: File, stop: &AtomicBool) -> Result<Self, OperationError> {
         guarded(|| {
             check(stop)?;
             let mut packets = Packets::from_file(file)?;
@@ -746,6 +757,14 @@ impl NativeReader {
         dst: &mut [f32],
         stop: &AtomicBool,
     ) -> Result<usize, String> {
+        self.read_frames_typed(dst, stop).map_err(legacy_error)
+    }
+
+    pub(crate) fn read_frames_typed(
+        &mut self,
+        dst: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0.);
         let channels = usize::from(self.channels());
         let result = guarded(|| {
@@ -785,7 +804,16 @@ struct OggDecoder {
 }
 
 impl OggDecoder {
+    #[cfg(test)]
     fn open(path: &Path, plan: Rc<CodecPlan>, stop: &AtomicBool) -> Result<Self, String> {
+        Self::open_typed(path, plan, stop).map_err(legacy_error)
+    }
+
+    fn open_typed(
+        path: &Path,
+        plan: Rc<CodecPlan>,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
         guarded(|| {
             let info = plan.info;
             let rate = plan.rate.clone();
@@ -810,7 +838,7 @@ impl OggDecoder {
         })
     }
 
-    fn fill(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+    fn fill(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, OperationError> {
         check(stop)?;
         if self.failed || dst.len() > BLOCK || dst.is_empty() {
             return Err(BAD.into());
@@ -843,7 +871,8 @@ impl OggDecoder {
             self.window.truncate(old);
             self.window.resize(needed.len(), 0.);
             self.native.read_exact(&mut self.window[old..], stop)?;
-            rate.render(self.at, &self.window, out, stop)?;
+            rate.render_typed(self.at, &self.window, out, stop)
+                .map_err(super::recognition_error)?;
         } else {
             self.native.read_exact(out, stop)?;
         }
@@ -862,6 +891,14 @@ impl OggDecoder {
 
 impl Decoder for OggDecoder {
     fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_frames_typed(dst, stop).map_err(legacy_error)
+    }
+
+    fn read_frames_typed(
+        &mut self,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
         let result = guarded(|| self.fill(dst, stop));
         if result.is_err() {
@@ -873,34 +910,34 @@ impl Decoder for OggDecoder {
 }
 
 #[cfg(windows)]
-pub(super) fn open_pinned(
+pub(super) fn open_pinned_typed(
     pin: super::super::binding::PinnedSource,
     cached: Option<&Report>,
     stop: &AtomicBool,
     progress: Option<&ScanProgress>,
-) -> Result<(impl VocalRead + 'static, Report), String> {
-    pin.check_path(stop)?;
+) -> Result<(impl VocalRead + 'static, Report), OperationError> {
+    pin.check_path_typed(stop)?;
     let info = guarded(|| inspect_tail(pin.path(), stop))?;
     let plan = CodecPlan::new(pin.path(), info, stop)?;
     let frames = plan.rate.as_deref().map_or(info.frames, RangeRate::frames) as u64;
     let pin = Rc::new(pin);
     let captured = Rc::clone(&pin);
     let open = move |cancel: &AtomicBool| {
-        captured.check_path(cancel)?;
-        let decoder = OggDecoder::open(captured.path(), Rc::clone(&plan), cancel)?;
-        captured.check_path(cancel)?;
+        captured.check_path_typed(cancel)?;
+        let decoder = OggDecoder::open_typed(captured.path(), Rc::clone(&plan), cancel)?;
+        captured.check_path_typed(cancel)?;
         Ok(decoder)
     };
     let source = if let Some(report) = cached {
         if report.analysis().frames != frames {
             return Err("Длительность OGG изменилась после проверки.".into());
         }
-        ExactStream::from_verified_report(open, report.clone(), stop)?
+        ExactStream::from_verified_report_typed(open, report.clone(), stop)?
     } else {
-        ExactStream::prepare_tracked(open, stop, Some(frames), progress)?
+        ExactStream::prepare_tracked_typed(open, stop, Some(frames), progress)?
     }
     .with_recent_seek_cache()?;
-    pin.check_path(stop)?;
+    pin.check_path_typed(stop)?;
     let report = source.report().clone();
     Ok((source, report))
 }
@@ -909,8 +946,43 @@ pub(super) fn open_pinned(
 mod tests {
     use super::*;
     use crate::acapella::test_fs::TestDir;
+    use std::sync::atomic::Ordering;
 
     const OGG: &[u8] = include_bytes!("../../../../../fixtures/p09/synthetic.ogg");
+
+    #[test]
+    fn typed_producer_ogg_reuses_actual_decoder_with_explicit_cancellation() {
+        let root = TestDir::new("typed-producer-ogg");
+        let path = root.file("source.ogg", OGG);
+        let stop = AtomicBool::new(false);
+        let info = inspect_tail(&path, &stop).unwrap();
+        let plan = CodecPlan::new(&path, info, &stop).unwrap();
+        let mut decoder = OggDecoder::open_typed(&path, Rc::clone(&plan), &stop).unwrap();
+        let mut out = [99; 137];
+        assert_eq!(decoder.read_frames_typed(&mut out, &stop), Ok(137));
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            decoder.read_frames_typed(&mut out, &stop),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(out, [0; 137]);
+        assert!(matches!(
+            OggDecoder::open_typed(&path, Rc::clone(&plan), &stop),
+            Err(OperationError::Cancelled)
+        ));
+        stop.store(false, Ordering::Release);
+        drop(decoder);
+        std::fs::write(&path, &OGG[..OGG.len() - 1]).unwrap();
+        let mut decoder = OggDecoder::open_typed(&path, plan, &stop).unwrap();
+        let failure = loop {
+            match decoder.read_frames_typed(&mut out, &stop) {
+                Ok(count) => assert_ne!(count, 0, "truncated source cannot complete"),
+                Err(error) => break error,
+            }
+        };
+        assert!(matches!(failure, OperationError::Fault(_)));
+        assert_eq!(out, [0; 137]);
+    }
 
     #[test]
     fn independent_vorbis_decodes_exact_44100_clock_and_seeks() {

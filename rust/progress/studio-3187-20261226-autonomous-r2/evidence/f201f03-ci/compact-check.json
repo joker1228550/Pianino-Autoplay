@@ -1,0 +1,1486 @@
+{
+  "schema": "pianino.compact-library.native.v1",
+  "scope": "compact-library-only",
+  "passed": true,
+  "commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "portable_sha256": "57ba5bcbad39d3954490234055a4fa4d120b3f3990cfaedea3b4227c145ca077",
+  "exe_sha256": "7b985dcce15f82c98e34d08bdbf7871b143ab9c7814218bb2c14682aaf4acee8",
+  "physical_audio": false,
+  "physical_game": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false,
+  "forced_completion": false,
+  "fixture_clocked_output": true,
+  "captures": [
+    {
+      "file": "compact-filtered-ready.png",
+      "width": 1584,
+      "height": 821,
+      "dpi": 96,
+      "sha256": "fdc61afffef635ec951242e10e515339055fbfef4eb83ab2e64d67c563839e81",
+      "colors": 5948,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "compact-library.png",
+      "width": 1584,
+      "height": 821,
+      "dpi": 96,
+      "sha256": "6b85241a835d0da0089fb70f1a123b0f9a9e90efd6fe7c9c3265a785f2364df7",
+      "colors": 5976,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    }
+  ],
+  "files": [
+    {
+      "file": "compact-before.pnlib",
+      "bytes": 358,
+      "sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+    },
+    {
+      "file": "compact-after.pnlib",
+      "bytes": 358,
+      "sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701"
+    }
+  ],
+  "observations": [
+    {
+      "step": "UIA fractional seek",
+      "frame": 5513,
+      "phase": 0
+    },
+    {
+      "step": "UIA exact end",
+      "frame": 48509,
+      "phase": 0
+    },
+    {
+      "step": "UIA zero",
+      "frame": 0,
+      "phase": 0
+    },
+    {
+      "step": "compact filtered deferred open",
+      "during_decode": {
+        "row_count": 1,
+        "row_ids": [
+          1
+        ],
+        "selected_id": 1,
+        "loaded_id": 2,
+        "pending_or_import": 0,
+        "player_phase": 4,
+        "load_active": 1,
+        "decode_waiting": 1,
+        "load_cancellations": 0,
+        "editor_kind": 0,
+        "menu_open": 0,
+        "filter_query": "A",
+        "filter_help": "Фильтр по названию: A",
+        "command": 39
+      },
+      "after_open": {
+        "row_count": 1,
+        "row_ids": [
+          1
+        ],
+        "selected_id": 1,
+        "loaded_id": 1,
+        "pending_or_import": 0,
+        "player_phase": 0,
+        "load_active": 0,
+        "decode_waiting": 0,
+        "load_cancellations": 0,
+        "editor_kind": 0,
+        "menu_open": 0,
+        "filter_query": "A",
+        "filter_help": "Фильтр по названию: A",
+        "command": 40
+      }
+    },
+    {
+      "step": "compact real UIA text, precise seek and modal isolation"
+    }
+  ],
+  "clean_exits": 1,
+  "compact_display": {
+    "prepared": {
+      "schema": "pianino-r2-display-v1",
+      "supported": true,
+      "reason": "temporary_enumerated_mode",
+      "changed": true,
+      "client": [
+        1584,
+        821
+      ],
+      "work_area": [
+        0,
+        0,
+        1600,
+        860
+      ],
+      "window_outer": [
+        0,
+        0,
+        1600,
+        860
+      ],
+      "dpi": 96,
+      "original": {
+        "window": {
+          "hwnd": 589904,
+          "pid": 5676,
+          "thread": 4048,
+          "class_name": "Pianino.Neon.Preview.M1",
+          "client": [
+            880,
+            520
+          ],
+          "window_outer": [
+            20,
+            20,
+            916,
+            579
+          ],
+          "dpi": 96
+        },
+        "desktop": {
+          "device": "\\\\.\\DISPLAY1",
+          "monitor_area": [
+            0,
+            0,
+            1024,
+            768
+          ],
+          "work_area": [
+            0,
+            0,
+            1024,
+            728
+          ],
+          "monitor_flags": 1,
+          "max_track": [
+            1044,
+            788
+          ]
+        },
+        "mode": {
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 544997536,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1024,
+          "height": 768,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 96,
+          "device": "CDD",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "4300440044000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc000000a0007c20000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600020000000000400000003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "selected_mode": {
+        "index": 9,
+        "size": 220,
+        "driver_extra": 0,
+        "fields": 8126592,
+        "spec_version": 1025,
+        "driver_version": 1025,
+        "width": 1600,
+        "height": 900,
+        "bpp": 32,
+        "frequency": 64,
+        "orientation": 0,
+        "fixed_output": 0,
+        "display_flags": 0,
+        "log_pixels": 0,
+        "device": "cdd",
+        "position": [
+          0,
+          0
+        ],
+        "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000400600008403000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "actual_mode": {
+        "size": 220,
+        "driver_extra": 0,
+        "fields": 544997536,
+        "spec_version": 1025,
+        "driver_version": 1025,
+        "width": 1600,
+        "height": 900,
+        "bpp": 32,
+        "frequency": 64,
+        "orientation": 0,
+        "fixed_output": 0,
+        "display_flags": 0,
+        "log_pixels": 96,
+        "device": "CDD",
+        "position": [
+          0,
+          0
+        ],
+        "public_bytes_hex": "4300440044000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc000000a0007c20000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600020000000400600008403000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "modes": [
+        {
+          "index": 0,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 640,
+          "height": 480,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000080020000e001000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 1,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 800,
+          "height": 600,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000200300005802000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 2,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1024,
+          "height": 768,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000400000003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 3,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1152,
+          "height": 864,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000800400006003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 4,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1280,
+          "height": 720,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000000050000d002000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 5,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1280,
+          "height": 800,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000500002003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 6,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1280,
+          "height": 1024,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000500000004000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 7,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1366,
+          "height": 768,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000560500000003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 8,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1440,
+          "height": 900,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000a00500008403000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 9,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1600,
+          "height": 900,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000400600008403000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 10,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1600,
+          "height": 1200,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002000000040060000b004000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 11,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1680,
+          "height": 1050,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000900600001a04000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "index": 12,
+          "size": 220,
+          "driver_extra": 0,
+          "fields": 8126592,
+          "spec_version": 1025,
+          "driver_version": 1025,
+          "width": 1920,
+          "height": 1080,
+          "bpp": 32,
+          "frequency": 64,
+          "orientation": 0,
+          "fixed_output": 0,
+          "display_flags": 0,
+          "log_pixels": 0,
+          "device": "cdd",
+          "position": [
+            0,
+            0
+          ],
+          "public_bytes_hex": "6300640064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc00000080007c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000800700003804000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ],
+      "enumeration_exhausted": true,
+      "test_results": [
+        {
+          "index": 9,
+          "result": 0
+        }
+      ],
+      "change_result": 0,
+      "change_authorized": true
+    },
+    "restored": {
+      "ok": true,
+      "changed": true,
+      "change_result": 0,
+      "display_matches_original": true,
+      "actual_mode": {
+        "size": 220,
+        "driver_extra": 0,
+        "fields": 544997536,
+        "spec_version": 1025,
+        "driver_version": 1025,
+        "width": 1024,
+        "height": 768,
+        "bpp": 32,
+        "frequency": 64,
+        "orientation": 0,
+        "fixed_output": 0,
+        "display_flags": 0,
+        "log_pixels": 96,
+        "device": "CDD",
+        "position": [
+          0,
+          0
+        ],
+        "public_bytes_hex": "4300440044000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001040104dc000000a0007c20000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600020000000000400000003000000000000400000000000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "window_restored": true,
+      "errors": []
+    }
+  },
+  "compact_uia": {
+    "schema": "pianino.compact-uia.owner-barriers.v1",
+    "commands": [
+      {
+        "ordinal": 1,
+        "label": "bind",
+        "request": {
+          "op": "bind",
+          "hwnd": 589904,
+          "pid": 5676
+        },
+        "response_bytes": 457,
+        "response_sha256": "8fd79c247536930320115f182db6ceb23f9e1f6982141cef821fd08b4c87bc9a"
+      },
+      {
+        "ordinal": 2,
+        "label": "initialize loaded B",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.song.2",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "85a4cf938d0c7a808d78a2f9d003fafaadf51bc28b863d8c3b3c57ac5ac56cf5"
+      },
+      {
+        "ordinal": 3,
+        "label": "initialize selected A",
+        "request": {
+          "op": "select",
+          "id": "studio.compact.song.1",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "f83b84d4e4233e4999b20d83f8b847a34f75464611f4be068758d4bf88efd3e6"
+      },
+      {
+        "ordinal": 4,
+        "label": "first title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 528,
+        "response_sha256": "aa8f3d11acff335ae031cfc0ebbb03056174ffd3aef0c1c1453123d6fd818112"
+      },
+      {
+        "ordinal": 5,
+        "label": "retain transport",
+        "request": {
+          "op": "keep",
+          "id": "studio.play",
+          "key": "old-play"
+        },
+        "response_bytes": 559,
+        "response_sha256": "02c17b50dfc518af35710248bf11b6ed78ccf60aa81e6d1dc4c5f37accb28b7e"
+      },
+      {
+        "ordinal": 6,
+        "label": "precise seek",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 0.125,
+          "text": ""
+        },
+        "response_bytes": 47,
+        "response_sha256": "d49cda1dd3510138dd40d069c87319dd4501e3956342879fabc92b0a1eb29fa0"
+      },
+      {
+        "ordinal": 7,
+        "label": "seek range",
+        "request": {
+          "op": "node",
+          "id": "studio.seek"
+        },
+        "response_bytes": 660,
+        "response_sha256": "1afa1952824095670a82d876ced4a764e4f45d04ad9dc348dcc3507df78f2cfe"
+      },
+      {
+        "ordinal": 8,
+        "label": "seek exact end",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 1.0999773242630386,
+          "text": ""
+        },
+        "response_bytes": 47,
+        "response_sha256": "e4158042fdf3419b56b45a65b31a5d6ae38e582004028265541964053ae6d9b1"
+      },
+      {
+        "ordinal": 9,
+        "label": "seek start",
+        "request": {
+          "op": "range",
+          "id": "studio.seek",
+          "number": 0,
+          "text": ""
+        },
+        "response_bytes": 58,
+        "response_sha256": "f2a216e464d2ddb740ff3d597fadb0450839ceee2e7494f2cf24a725443524ea"
+      },
+      {
+        "ordinal": 10,
+        "label": "menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "c24c159bb5c8fb862f64c9df2babc10b4117989506e0a86303d7f62bb7f52299"
+      },
+      {
+        "ordinal": 11,
+        "label": "hidden transport",
+        "request": {
+          "op": "retained-invoke",
+          "key": "old-play"
+        },
+        "response_bytes": 165,
+        "response_sha256": "0cfd23555c0255ad614bbd78fa61133d82bb4c87da787c3473700143826b50f1"
+      },
+      {
+        "ordinal": 12,
+        "label": "search",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "fca96894f75c6099e6dd6bc02e7c3a408a780931d8d5ae2b4d7d0292e69a47f0"
+      },
+      {
+        "ordinal": 13,
+        "label": "retain search",
+        "request": {
+          "op": "keep",
+          "id": "studio.compact.editor.value",
+          "key": "old-search"
+        },
+        "response_bytes": 629,
+        "response_sha256": "0f26ff4be18155601566b1d841bfb52f11ee812b16569cf38e4737a5902337fb"
+      },
+      {
+        "ordinal": 14,
+        "label": "bad search",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "number": 0
+        },
+        "response_bytes": 151,
+        "response_sha256": "d6b89efb9d7286b6f366d9c961d474358b49706ca2cdc48205002a48bed454a1"
+      },
+      {
+        "ordinal": 15,
+        "label": "search B",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "B",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "330b81aeed5368baf0ff4cef8a98be188aeb5447cd11fa40cec395a289ec04d0"
+      },
+      {
+        "ordinal": 16,
+        "label": "apply",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "1de8d9cc7b542b7788a634c915f6700a17f8e8dea1d41f37908d9ba4f16ddc0a"
+      },
+      {
+        "ordinal": 17,
+        "label": "choose A",
+        "request": {
+          "op": "select",
+          "id": "studio.compact.song.1",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 58,
+        "response_sha256": "9cc91ae406477056bb0a1c5ac46f89b37c317b35a48edf891ca75fc1ae1421ea"
+      },
+      {
+        "ordinal": 18,
+        "label": "menu for rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 46,
+        "response_sha256": "67d8c9d53f03845db1383b12d0e2a86688de74c062b044c5ff08d0074edfb45d"
+      },
+      {
+        "ordinal": 19,
+        "label": "rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "4a12f4f6c0582cab73c5b37c3202cd87060be87c751985654b326522a7ed0052"
+      },
+      {
+        "ordinal": 20,
+        "label": "retired search",
+        "request": {
+          "op": "retained",
+          "key": "old-search"
+        },
+        "response_bytes": 153,
+        "response_sha256": "dc668b7f8bca11adebc3d3dbb5e0b0ec2444f21f16b93401bdddc7b472143fdb"
+      },
+      {
+        "ordinal": 21,
+        "label": "new text",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Временное имя 🎹",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "68c4b57831da6f78a30d0c30c4ef1c043c48dadac216ac3967b188c173a62e80"
+      },
+      {
+        "ordinal": 22,
+        "label": "cancel rename",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.cancel",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "a517bfb9d69a586da1073e418312c7760990e73e08379d84fd3c30810a2a61e8"
+      },
+      {
+        "ordinal": 23,
+        "label": "rename menu again",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 45,
+        "response_sha256": "de9f8aaa256281b17699595ead0a943fe4753d4e85e48a8a6e9702b7bd5591c4"
+      },
+      {
+        "ordinal": 24,
+        "label": "rename again",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "2042345f4f4c5c06489360b2414d614958cdc6aba4a8d61f3798f3897a015199"
+      },
+      {
+        "ordinal": 25,
+        "label": "Unicode title",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Проверка A 🎹",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "68ac3f4e08c96d4ae4e804023159dcc37db8d10ce97486df83f8af3eb353cacf"
+      },
+      {
+        "ordinal": 26,
+        "label": "save",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "1846c146e944a41f309a2466a499db1e21a2d9888918b1791528b0527e45b4c1"
+      },
+      {
+        "ordinal": 27,
+        "label": "saved title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 538,
+        "response_sha256": "1c46171c625078625d8875ab4f65a5293a2fd71cb63f13a516d842bafa9e6c3b"
+      },
+      {
+        "ordinal": 28,
+        "label": "restore menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "db95d2c50783d1bbc0f93253f2b96558839fccb79baca582bf24a334a4e9ea7d"
+      },
+      {
+        "ordinal": 29,
+        "label": "restore original name",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.rename",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "832922a3bb251556732461cf0609d406e7a6d9abb44da908b4a2c826bc3c94e4"
+      },
+      {
+        "ordinal": 30,
+        "label": "original text",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "Повтор A",
+          "number": 0
+        },
+        "response_bytes": 46,
+        "response_sha256": "3d4d5f2d620b64489d269e9d0da2a822bf2d303e6bfb02cfbc724041dff5c9c3"
+      },
+      {
+        "ordinal": 31,
+        "label": "restore",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "1e3e10eeddab1a5761e011805e7b0788818a8dae5129d588b7bf5279bc417a1a"
+      },
+      {
+        "ordinal": 32,
+        "label": "restored title",
+        "request": {
+          "op": "node",
+          "id": "studio.compact.song.1"
+        },
+        "response_bytes": 540,
+        "response_sha256": "e35e9a238843471a304d40567159741198dfb31410b1609414c5ed0e7c8ddbe8"
+      },
+      {
+        "ordinal": 33,
+        "label": "switch search menu",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.more",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "2c2e62893bbf4c5833f91fcf314a3cd2b6721f27c0a19220fc0db84a47e87c95"
+      },
+      {
+        "ordinal": 34,
+        "label": "switch search editor",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.search",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "fd36a0f50fb33f92d428fbb24c1bc610c32ca36672f8910f6b19ebb63da35521"
+      },
+      {
+        "ordinal": 35,
+        "label": "filter deferred switch",
+        "request": {
+          "op": "set-value",
+          "id": "studio.compact.editor.value",
+          "text": "A",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "5da10106a4df02afdfe8dcbc44a732f783a94e164e257444fc7e5ee74ef7760d"
+      },
+      {
+        "ordinal": 36,
+        "label": "apply switch filter",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.editor.accept",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 59,
+        "response_sha256": "8ef4e4790d285af3ebe7d0d6335651d5ad75bc5b060d48168704f0fd4d932efb"
+      },
+      {
+        "ordinal": 37,
+        "label": "before open actual compact filter",
+        "request": {
+          "op": "node",
+          "id": "studio.compact"
+        },
+        "response_bytes": 799,
+        "response_sha256": "801532250f90d9eeb79ba198481f4985e173fde797b84c660113045861317bd1"
+      },
+      {
+        "ordinal": 38,
+        "label": "open filtered A while B paused",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.open",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "1f1c6be7a5c8e44c7885f98caef42025f959a09801d8acd7ddf91c355a322369"
+      },
+      {
+        "ordinal": 39,
+        "label": "during decode actual compact filter",
+        "request": {
+          "op": "node",
+          "id": "studio.compact"
+        },
+        "response_bytes": 811,
+        "response_sha256": "45363bcc5cddceab97ee93f8d9bddb80b6a87b2a0034ebe2fabbc5c670da0ee5"
+      },
+      {
+        "ordinal": 40,
+        "label": "after open actual compact filter",
+        "request": {
+          "op": "node",
+          "id": "studio.compact"
+        },
+        "response_bytes": 799,
+        "response_sha256": "f19f1e27736bb77b7796f43b4279924bde9ce661a38ff32263edcd1d1fc59710"
+      },
+      {
+        "ordinal": 41,
+        "label": "after explicit clear actual compact filter",
+        "request": {
+          "op": "node",
+          "id": "studio.compact"
+        },
+        "response_bytes": 762,
+        "response_sha256": "8c1fc7f22868b015fd4b68d3750f7778dbccad019e8bfbca108c6d6a5d2fb497"
+      },
+      {
+        "ordinal": 42,
+        "label": "restore B after filtered switch",
+        "request": {
+          "op": "invoke",
+          "id": "studio.compact.song.2",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 47,
+        "response_sha256": "cd23e752097cdaaacb949b81ed2f5982b39b67fc55350414df3d2c858a62c3c3"
+      },
+      {
+        "ordinal": 43,
+        "label": "restore selected A after filtered switch",
+        "request": {
+          "op": "select",
+          "id": "studio.compact.song.1",
+          "text": "",
+          "number": 0
+        },
+        "response_bytes": 48,
+        "response_sha256": "5a1fc8787791c7cc2e6dadf291a9e412907da18cdf88e985c9b68c74613d3230"
+      },
+      {
+        "ordinal": 44,
+        "label": "restored actual compact filter",
+        "request": {
+          "op": "node",
+          "id": "studio.compact"
+        },
+        "response_bytes": 773,
+        "response_sha256": "022dfd5708dd45857015ac0bfc33cebf308edf4254f9dfb13544e2873bf7a154"
+      },
+      {
+        "ordinal": 45,
+        "label": "client_quit",
+        "request": {
+          "op": "quit"
+        },
+        "response_bytes": 47,
+        "response_sha256": "7be1613670ec5b6773996bbf01833e5135dfdb2243cf5cd5141e879c46be39e8"
+      }
+    ],
+    "barriers": [
+      {
+        "label": "menu",
+        "command": 10,
+        "before": [
+          0,
+          0,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          0,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "search",
+        "command": 12,
+        "before": [
+          0,
+          0,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          1,
+          1,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "apply",
+        "command": 16,
+        "before": [
+          1,
+          1,
+          0,
+          2,
+          2
+        ],
+        "after": [
+          0,
+          2,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "label": "menu for rename",
+        "command": 18,
+        "before": [
+          0,
+          2,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          2,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename",
+        "command": 19,
+        "before": [
+          0,
+          2,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          3,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "cancel rename",
+        "command": 22,
+        "before": [
+          2,
+          3,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          4,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename menu again",
+        "command": 23,
+        "before": [
+          0,
+          4,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          4,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "rename again",
+        "command": 24,
+        "before": [
+          0,
+          4,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          5,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "save",
+        "command": 26,
+        "before": [
+          2,
+          5,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          6,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore menu",
+        "command": 28,
+        "before": [
+          0,
+          6,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          6,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore original name",
+        "command": 29,
+        "before": [
+          0,
+          6,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          2,
+          7,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "restore",
+        "command": 31,
+        "before": [
+          2,
+          7,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          8,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "switch search menu",
+        "command": 33,
+        "before": [
+          0,
+          8,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          8,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "switch search editor",
+        "command": 34,
+        "before": [
+          0,
+          8,
+          1,
+          1,
+          2
+        ],
+        "after": [
+          1,
+          9,
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "label": "apply switch filter",
+        "command": 36,
+        "before": [
+          1,
+          9,
+          0,
+          1,
+          2
+        ],
+        "after": [
+          0,
+          10,
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "pid": 5676,
+    "hwnd": 589904,
+    "selected_song": 1,
+    "loaded_song": 2,
+    "client_startup": {
+      "phase": "client-bootstrap",
+      "timeout_ms": 30000,
+      "startup_ms": 375,
+      "pid": 856,
+      "exit_code": null,
+      "ready": true
+    },
+    "client": {
+      "ready": true,
+      "apartment": "MTA",
+      "api": "System.Windows.Automation"
+    },
+    "original_title": "Повтор A",
+    "library_before_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "library_after_cancel_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "saved_title": "Проверка A 🎹",
+    "restored_title": "Повтор A",
+    "final_state": [
+      0,
+      10,
+      0,
+      1,
+      2
+    ],
+    "client_exit": 0,
+    "transcript": {
+      "file": "accessibility-client-transcript.jsonl",
+      "bytes": 9883,
+      "sha256": "5aa9b89c3e6277e5c37b15095aaac61118e6ee00886e473f3a85fdf865c152f2"
+    }
+  },
+  "filtered_deferred_open": {
+    "schema": "pianino.compact-library.filtered-deferred-open.v1",
+    "filter_query": "A",
+    "target_id": 1,
+    "original_loaded_id": 2,
+    "library_before_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "before_open": {
+      "row_count": 1,
+      "row_ids": [
+        1
+      ],
+      "selected_id": 1,
+      "loaded_id": 2,
+      "pending_or_import": 0,
+      "player_phase": 3,
+      "load_active": 0,
+      "decode_waiting": 0,
+      "load_cancellations": 0,
+      "editor_kind": 0,
+      "menu_open": 0,
+      "filter_query": "A",
+      "filter_help": "Фильтр по названию: A",
+      "command": 37
+    },
+    "during_decode": {
+      "row_count": 1,
+      "row_ids": [
+        1
+      ],
+      "selected_id": 1,
+      "loaded_id": 2,
+      "pending_or_import": 0,
+      "player_phase": 4,
+      "load_active": 1,
+      "decode_waiting": 1,
+      "load_cancellations": 0,
+      "editor_kind": 0,
+      "menu_open": 0,
+      "filter_query": "A",
+      "filter_help": "Фильтр по названию: A",
+      "command": 39
+    },
+    "after_open": {
+      "row_count": 1,
+      "row_ids": [
+        1
+      ],
+      "selected_id": 1,
+      "loaded_id": 1,
+      "pending_or_import": 0,
+      "player_phase": 0,
+      "load_active": 0,
+      "decode_waiting": 0,
+      "load_cancellations": 0,
+      "editor_kind": 0,
+      "menu_open": 0,
+      "filter_query": "A",
+      "filter_help": "Фильтр по названию: A",
+      "command": 40
+    },
+    "library_after_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+    "after_explicit_filter_clear": {
+      "row_count": 2,
+      "row_ids": [
+        1,
+        2
+      ],
+      "selected_id": 1,
+      "loaded_id": 1,
+      "pending_or_import": 0,
+      "player_phase": 0,
+      "load_active": 0,
+      "decode_waiting": 0,
+      "load_cancellations": 0,
+      "editor_kind": 0,
+      "menu_open": 0,
+      "filter_query": "",
+      "filter_help": "",
+      "command": 41
+    },
+    "restored": {
+      "row_count": 2,
+      "row_ids": [
+        1,
+        2
+      ],
+      "selected_id": 1,
+      "loaded_id": 2,
+      "pending_or_import": 0,
+      "player_phase": 0,
+      "load_active": 0,
+      "decode_waiting": 0,
+      "load_cancellations": 0,
+      "editor_kind": 0,
+      "menu_open": 0,
+      "filter_query": "",
+      "filter_help": "",
+      "command": 44
+    }
+  }
+}

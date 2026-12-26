@@ -3,6 +3,7 @@ pub mod audio;
 pub mod checkpoint;
 pub mod decode;
 pub mod dettato;
+pub mod operation;
 pub mod options;
 #[cfg(test)]
 mod options_oracle_tests;

@@ -1,0 +1,26 @@
+full_bound
+review_bound notes=250000 events=500000 bytes=26750330
+review_load_ms=231.831
+review_cancel kind=load delay_ms=40 iteration=0 join_ms=0.147 result=Err("Чтение подробностей отменено.")
+review_cancel kind=load delay_ms=40 iteration=1 join_ms=0.177 result=Err("Чтение подробностей отменено.")
+review_cancel kind=load delay_ms=40 iteration=2 join_ms=0.083 result=Err("Чтение подробностей отменено.")
+review_cancel kind=load delay_ms=90 iteration=0 join_ms=0.187 result=Err("Чтение подробностей отменено.")
+review_cancel kind=load delay_ms=90 iteration=1 join_ms=0.256 result=Err("Чтение подробностей отменено.")
+review_cancel kind=load delay_ms=90 iteration=2 join_ms=0.267 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=40 iteration=0 join_ms=0.309 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=40 iteration=1 join_ms=0.543 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=40 iteration=2 join_ms=0.200 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=90 iteration=0 join_ms=0.259 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=90 iteration=1 join_ms=0.128 result=Err("Чтение подробностей отменено.")
+review_cancel kind=list delay_ms=90 iteration=2 join_ms=0.101 result=Err("Чтение подробностей отменено.")
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 926 filtered out; finished in 1.68s
+initial_heap_sort
+review_sort shape=mixed events=500000 reference_ms=27.014 cancellable_ms=112.022
+review_sort shape=sorted events=500000 reference_ms=1.143 cancellable_ms=1.085
+review_sort shape=reverse events=500000 reference_ms=2.186 cancellable_ms=71.830
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.36s
+final_bounded_sort
+review_sort shape=mixed events=500000 reference_ms=26.482 cancellable_ms=39.321
+review_sort shape=sorted events=500000 reference_ms=1.145 cancellable_ms=1.127
+review_sort shape=reverse events=500000 reference_ms=2.123 cancellable_ms=2.202
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.21s

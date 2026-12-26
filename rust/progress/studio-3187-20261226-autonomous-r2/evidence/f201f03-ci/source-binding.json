@@ -1,0 +1,207 @@
+{
+  "schema": "pianino.unified-r2.source.v1",
+  "commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "tree": "ce6f14b8a25924ed7e6d423fb60df44cd4724c2a",
+  "design_revision": "unified-r2",
+  "design_approval_commit": "706fba1d903b14a6625b0e4c093715c40c825356",
+  "files": [
+    {
+      "path": "rust/baseline/unified-r2-assets.json",
+      "git_blob": "cabac6a3a53ebd273c08a8ea83079b5f2d574e17",
+      "bytes": 942,
+      "sha256": "f92dc3aaa2d8b0410e5d41ddeda0c200c8b03d09345fd5f78139eab60b9c1c6f"
+    },
+    {
+      "path": ".github/scripts/unified_r2_package.py",
+      "git_blob": "cc8bb6402343e8afdd7560b5f9085d7226719390",
+      "bytes": 16732,
+      "sha256": "5b232000987b883b3dfdddb4d24fc016c0adbc02ff797cd29bd1bca3513ef8db"
+    },
+    {
+      "path": ".github/scripts/unified_r2_download.js",
+      "git_blob": "fc68c5bf368b212166b03d3bb7bf21c79bc000f6",
+      "bytes": 3954,
+      "sha256": "98969033d2a67a09aa2d7670a66675e6f1f11afe070571bd33c08391a237f664"
+    },
+    {
+      "path": ".github/scripts/retained_c4.py",
+      "git_blob": "d4336f46b0c2ccf4fa6a9f3ec6ca7e2061b043c3",
+      "bytes": 14739,
+      "sha256": "23f457636bb18d6776431a003bbefa6209c345e2b2b20fb908cd68c6da5ca079"
+    },
+    {
+      "path": ".github/workflows/pianino-unified-r2.yml",
+      "git_blob": "5621d89f339b5e574f54185f1f7809a2123f46bc",
+      "bytes": 8988,
+      "sha256": "904b16e4443f13b5298441adba713546c1cc0f2b4e222eaf8626294687521011"
+    },
+    {
+      "path": "Release3187Package/rust_contract.py",
+      "git_blob": "df5789b48d2d52508e97afa428f3043df647a40a",
+      "bytes": 18114,
+      "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+    },
+    {
+      "path": "rust/baseline/tools/unified_r2_window.py",
+      "git_blob": "777a116e2e358f6e39bef66c32fa7e3e6509db90",
+      "bytes": 45286,
+      "sha256": "6313a8dfd7c25df319dcf5ed23c0f996ca09c68b6c41cdd6714d3c2db2013bc4"
+    },
+    {
+      "path": "rust/baseline/tools/unified_r2_receipt.py",
+      "git_blob": "f471e4e6cae55450e2315211f97abf28baf245e4",
+      "bytes": 87413,
+      "sha256": "4123c6ffd48aeda94c9e89366ea5c96f4d8bd9c8f3c8ec5cfa97dd17895f5648"
+    },
+    {
+      "path": "rust/baseline/tools/test_unified_r2_receipt.py",
+      "git_blob": "146bfadc5a7b9e9ca495f9adeeaba9db5604db3d",
+      "bytes": 47836,
+      "sha256": "19bfca1dccf2d8dcacf6d6de41b26a1521b450f708671fa186a9d005f51ec604"
+    },
+    {
+      "path": "rust/baseline/tools/unified_r2_assist_probe.py",
+      "git_blob": "2a3b41ad50c249dc84513a8861b2c43996aca85e",
+      "bytes": 14865,
+      "sha256": "934d378cc74831f333a6121a2f5c234c89ad07535823ea0367c920562198b000"
+    },
+    {
+      "path": "rust/baseline/tools/test_unified_r2_assist_probe.py",
+      "git_blob": "432e71fea8d58b026521a94956d19f50cff74b3b",
+      "bytes": 9841,
+      "sha256": "c98a2493209fc52ed6b7fb3908836e2dd857bd7d80ce8a024deacca79b5cd6ef"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/assist_native_probe.rs",
+      "git_blob": "d2863aa3118eb4a8912dbbce9fd2771a039f61f6",
+      "bytes": 625,
+      "sha256": "f5020c7ec4a72e39e31b7996ce8c8c9f868dd46f04527d35e6a437bbcb8fcfca"
+    },
+    {
+      "path": "rust/crates/neon/src/bin/assist_native_probe/windows.rs",
+      "git_blob": "783fb2ebebfcb09275d43d4d9c93ccdafae3eb41",
+      "bytes": 38353,
+      "sha256": "94d5272a43062820b8a3f6c6a7e214b136475cc3305ee7b37fd5dacb7d4f4701"
+    },
+    {
+      "path": "rust/baseline/tools/unified_r2_display.py",
+      "git_blob": "5c5e7b7a782c234946798009d71588e9d7cf5872",
+      "bytes": 26156,
+      "sha256": "69f84b85318c2231aeeb11b3700c966fa77fcc0eb54c3bba2ff0285dd61a048f"
+    },
+    {
+      "path": "rust/baseline/tools/test_unified_r2_display.py",
+      "git_blob": "5dd16af9f624eff36318e0b9504ad32e932481ee",
+      "bytes": 206,
+      "sha256": "47ce68a85b3facc6e99cf697949a5690a6d509555592e1c440781e08a81d3d16"
+    },
+    {
+      "path": "rust/fixtures/assist-next-level.hex",
+      "git_blob": "239a4b8bf935d586ce852ecc897253e1621c8cf3",
+      "bytes": 273,
+      "sha256": "e81471d1ef335e6d5c2d183a167f57a05e8e783ea8f3cefdc670e15d94c5a92e"
+    },
+    {
+      "path": "rust/baseline/fixtures/unified-r2-skill.json",
+      "git_blob": "66bd0690f827938d63ff41feca42f4385d9452ee",
+      "bytes": 399,
+      "sha256": "1711f3bee20f32795b19800876c8ced864c25a6577d0c893a4389844fc5a495f"
+    },
+    {
+      "path": "rust/baseline/tools/library_dialog.ps1",
+      "git_blob": "909241c7df9abaae9baadc3d2b2f6d3ef6b40f10",
+      "bytes": 10529,
+      "sha256": "7f1d126f1decb87d819d195011ea7219681304bbdf666f999dcf33476d1230ef"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_client.ps1",
+      "git_blob": "dbabe6e5117422a0396e6122572fbbb8c13ba79f",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_client.cs",
+      "git_blob": "9a7db7199769d588101df47b216a2394bf332978",
+      "bytes": 41211,
+      "sha256": "6a55e9bf2a421d3c6acd965e159765f4bc3f445f86b147186fe3126243273fdb"
+    },
+    {
+      "path": "rust/baseline/tools/accessibility_window.py",
+      "git_blob": "6d19f376d26b915a86f00256e318c9b486a1f967",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "path": "rust/baseline/tools/assist_owner_window.py",
+      "git_blob": "33980b810af0cca78d3c1b35f6c699d40b5811d3",
+      "bytes": 18475,
+      "sha256": "d9f999be1d0f35ebe42cdef63cb38f7d84f5eba29b450c91f4a3646722655281"
+    },
+    {
+      "path": "rust/baseline/tools/assist_owner_receipt.py",
+      "git_blob": "4b9c158ac13b5e06b169a886fd7933da9707a43a",
+      "bytes": 28316,
+      "sha256": "9d464ea961022071c50cc9c0f25d91a33948bd4b149006f15445f982be3753c1"
+    },
+    {
+      "path": "rust/baseline/tools/attempt_review_window.py",
+      "git_blob": "e13764ea18ebafe4364fb98ddc248c6f073d0b48",
+      "bytes": 20153,
+      "sha256": "b9ecdee584290f6dcf982017d594e25ace3eb587f4c00cd86ed0b4c83b260638"
+    },
+    {
+      "path": "rust/baseline/tools/attempt_review_receipt.py",
+      "git_blob": "f95bc6a89a455e84ed692b6a82a4d2ad2e4ae63b",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "path": "rust/baseline/tools/desktop_settings_window.py",
+      "git_blob": "bead7c1cb7edda60afe8842f5d983e3a6504012f",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "path": "rust/baseline/tools/browser_window.py",
+      "git_blob": "bdcb5c5a186cec088dedb13ffd424b3a9b72abaa",
+      "bytes": 44655,
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "path": "rust/baseline/tools/browser_receipt.py",
+      "git_blob": "41cf18a1853cf15f6fa9a4ee2b0fb772ae7ae72a",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "path": "rust/baseline/tools/manual_feedback_window.py",
+      "git_blob": "456d5cd46b8b2deb58c244513338d69415fe9f6b",
+      "bytes": 35238,
+      "sha256": "58951f654e497c47a646d9f754423a656d1118acd2721dca49debd371e4ba49f"
+    },
+    {
+      "path": "rust/baseline/tools/playback_repeat_receipt.py",
+      "git_blob": "1757d02a26cf7be7a877cd0b905c43d8f6132e96",
+      "bytes": 37511,
+      "sha256": "4fec2bce7d491bae29d11e6fd18bea8cc45c949852bf052dfb11084e6f6026fa"
+    },
+    {
+      "path": "rust/baseline/tools/unified_r2_compact_receipt.py",
+      "git_blob": "e70d91ed812f37842d1c460a3a3b421947103102",
+      "bytes": 12418,
+      "sha256": "7f435cdd9eaf20fed6fa8b669119de89eeba9deef766dbd04e32f1b357104867"
+    },
+    {
+      "path": "rust/baseline/tools/test_unified_r2_compact.py",
+      "git_blob": "ebbb6f76d41f6a363373593782ce1392a83498bb",
+      "bytes": 13353,
+      "sha256": "2536d6a66d3b56f8c35a4d5a04d4709fa085f58ecbc5700f837dfd9540887782"
+    },
+    {
+      "path": "rust/baseline/tools/test_compact_library_scope.py",
+      "git_blob": "1abc7a6d6b572f57b36a10d735eb0dcab9ad2ff8",
+      "bytes": 3377,
+      "sha256": "3c8491de4c88590ca6d4410b3b7f4f37a07e31a194943a9203626705ca8feba0"
+    }
+  ]
+}

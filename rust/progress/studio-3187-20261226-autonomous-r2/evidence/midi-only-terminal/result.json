@@ -1,0 +1,67 @@
+{
+  "schema": "pianino.midi-only-terminal-source.v1",
+  "baseline_commit": "241ce7a0298156dbc96428e69f8df3b418fa1207",
+  "current_source_sha256": "5c1909ede1dbae8c9430c9a62ebaa9b7cf884ff32a47c086349e50c691ab8c65",
+  "builder_sha256": "0302ee4be45b491bc3a7616b903ca97e289b36cb6f31476c181ffc0f8ae8a96a",
+  "results": [
+    {
+      "name": "baseline",
+      "exit_code": 101,
+      "passed": 3,
+      "failed": 6,
+      "metadata": {
+        "source": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/baseline/midi_only_live.rs",
+        "source_sha256": "5bdaa2cd6a5ad73f3433c5c1c8120dd409c49c9e8f37ddd954fe0948296999d4",
+        "harness": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/baseline-harness.rs",
+        "harness_sha256": "48ae7ff16ade01b8fa37a580b749ddb62c53fb2e8a09e3ed9fe8b0e023fdcb48",
+        "production_terminal_bytes": 1696,
+        "production_control_bytes": 1853,
+        "production_unit_tests": 0,
+        "scope": "Verbatim production terminal flow and Control; mocked Supervisor/Win32/commands; no native input or physical acceptance"
+      },
+      "log": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/baseline.log",
+      "log_sha256": "96c546c3d5e449c50458b0c9632b7cb18826b84f30550a9822423206adb0466b"
+    },
+    {
+      "name": "current",
+      "exit_code": 0,
+      "passed": 9,
+      "failed": 0,
+      "metadata": {
+        "source": "/workspace/scratch/01742ca393fd/game-geometry/rust/crates/neon/src/acapella/midi_only_live.rs",
+        "source_sha256": "5c1909ede1dbae8c9430c9a62ebaa9b7cf884ff32a47c086349e50c691ab8c65",
+        "harness": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/current-harness.rs",
+        "harness_sha256": "69bcdf3f47edfda4a992167f20401e359859f7326598c8ee8fc3dbb5699b150d",
+        "production_terminal_bytes": 2159,
+        "production_control_bytes": 1996,
+        "production_unit_tests": 0,
+        "scope": "Verbatim production terminal flow and Control; mocked Supervisor/Win32/commands; no native input or physical acceptance"
+      },
+      "log": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/current.log",
+      "log_sha256": "a697f7b02772983bbe1ec7e56f3729fde639159a160117de76000d6b6f5afa01"
+    },
+    {
+      "name": "unit-source",
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "metadata": {
+        "source": "/workspace/scratch/01742ca393fd/game-geometry/rust/crates/neon/src/acapella/midi_only_live.rs",
+        "source_sha256": "5c1909ede1dbae8c9430c9a62ebaa9b7cf884ff32a47c086349e50c691ab8c65",
+        "harness": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/unit-source-harness.rs",
+        "harness_sha256": "68e8e0a9d133f44e6879cedf227ad2d641920dd9f81817489cac05d16045e756",
+        "production_terminal_bytes": 2159,
+        "production_control_bytes": 1996,
+        "production_unit_tests": 6,
+        "scope": "Verbatim production terminal flow and Control; mocked Supervisor/Win32/commands; no native input or physical acceptance"
+      },
+      "log": "/workspace/scratch/01742ca393fd/midi-only-terminal-evidence/unit-source.log",
+      "log_sha256": "59041e281832b4fdfee6686f75fcad69895c8a95de750453f707c34e7c488c62"
+    }
+  ],
+  "scope": "Exact production terminal tail, Control and final reducer; deterministic Supervisor/commands/Win32 stubs. Six production unit test bodies additionally compiled/executed against these stubs.",
+  "actual_windows_execution": false,
+  "physical_input": false,
+  "physical_game": false,
+  "production_acceptance": false
+}

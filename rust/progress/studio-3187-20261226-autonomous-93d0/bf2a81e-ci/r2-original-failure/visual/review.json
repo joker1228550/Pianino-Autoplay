@@ -1,0 +1,25 @@
+{
+  "commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "inspected_pngs": [
+    {
+      "path": "native/r2-home-1280.png",
+      "sha256": "a7a77c6d5457a655dd3e2d84f4950f35d4100ca80a740796711ea365cd99e00a"
+    },
+    {
+      "path": "native/r2-learning-880.png",
+      "sha256": "ce78696d038559c607af63688d438caec4fac4c2214ec574a255ded608271fbf"
+    },
+    {
+      "path": "compact-library/compact-library.png",
+      "sha256": "6b85241a835d0da0089fb70f1a123b0f9a9e90efd6fe7c9c3265a785f2364df7"
+    }
+  ],
+  "observations": [
+    "Empty Studio page has readable controls with no visible overlap in the inspected frame.",
+    "Learning at 880x520 keeps all four tabs, source controls, piano and Start/return controls visible.",
+    "Compact library, selected composition, seek bar and transport fit the inspected desktop frame."
+  ],
+  "scope": "three original frames only; not the complete visual or physical DPI acceptance",
+  "overall_r2_passed": false,
+  "full_tz_accepted": false
+}

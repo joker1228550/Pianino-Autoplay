@@ -1,0 +1,133 @@
+{
+  "schema": "pianino.manual-r2.binding.v1",
+  "binding_state": "ready_for_manual_test",
+  "product": {
+    "commit": "845e089031533551d99cb971bab8d17f596cb47a",
+    "tree": "fd5b257eacfca1a09a72b899dee039d8746ac008"
+  },
+  "design_revision": "unified-r2",
+  "original_portable": {
+    "filename": "Pianino_Studio_3.18.7_R2_Portable.zip",
+    "bytes": 30370419,
+    "sha256": "fd2523da183054d688f6fac716af86a58e827f99b4e4f130eeca1740dd9dbf25",
+    "studio_exe_sha256": "b34c8d7ae08031481b0d3ee9501185a12768b1b581a8b00a3c60a61e015354bb"
+  },
+  "github": {
+    "schema": "pianino.unified-r2.delivery-api.v1",
+    "repository": "joker1228550/Pianino-Autoplay",
+    "run": {
+      "id": 51906898669,
+      "run_attempt": 1,
+      "head_sha": "845e089031533551d99cb971bab8d17f596cb47a",
+      "path": ".github/workflows/pianino-unified-r2.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "tree_id": "fd5b257eacfca1a09a72b899dee039d8746ac008",
+      "repository": "joker1228550/Pianino-Autoplay",
+      "head_repository": "joker1228550/Pianino-Autoplay"
+    },
+    "jobs": [
+      {
+        "id": 160482949655,
+        "name": "native",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 160484689812,
+        "name": "readback",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": {
+      "native": {
+        "id": 17895677643,
+        "name": "pianino-unified-r2-51906898669-1",
+        "size_in_bytes": 63521814,
+        "digest": "sha256:730097cacd53da518d87b8122002d41f62530fbef2a3d96b56fa4649f2219bd0",
+        "expired": false,
+        "workflow_run": {
+          "id": 51906898669,
+          "head_sha": "845e089031533551d99cb971bab8d17f596cb47a"
+        }
+      },
+      "readback": {
+        "id": 17896590820,
+        "name": "pianino-unified-r2-readback-51906898669-1",
+        "size_in_bytes": 1104,
+        "digest": "sha256:760890164aa238da1805c27c6cabe1fda4c0ab8f28c851dceb114235a9491044",
+        "expired": false,
+        "workflow_run": {
+          "id": 51906898669,
+          "head_sha": "845e089031533551d99cb971bab8d17f596cb47a"
+        }
+      }
+    }
+  },
+  "automation": {
+    "passed": true,
+    "native_linux_fresh_same_bytes": true,
+    "result_file": "Automation_Readback_R2.json",
+    "result_sha256": "22dd2734762875c967b6814688a247dc000e9010b42ce53e2564ab501a118323",
+    "scope": "focused-r2-ordinary-native-route",
+    "full_m0_verified": false
+  },
+  "complete_source": {
+    "schema": "pianino.source-archive.git-readback.v1",
+    "passed": true,
+    "commit": "845e089031533551d99cb971bab8d17f596cb47a",
+    "files": 13194,
+    "source_bytes": 286461679,
+    "filename": "Pianino_Studio_3.18.7_R2_Source.zip",
+    "bytes": 117302722,
+    "sha256": "c2c5cfc3f56802deecf46ce584f8ab7365d9b80123db4e2a52070332fa9f296b",
+    "exact_git_blobs": true,
+    "crc_verified": true
+  },
+  "launcher": {
+    "filename": "Start_Test.cmd",
+    "sha256": "ae4449c489c4a3f05947c04e98917c98344254931e0ea4835492dcf0b8f5d067",
+    "logic_changed": false
+  },
+  "app_manifest": {
+    "filename": "App_Manifest_R2.json",
+    "expected_file_count": 15,
+    "sha256": "786969ea9ae07d6a5a2ff6d8c6377511adec849111ad26f6f823546ca2f66950",
+    "app_bytes_changed": false
+  },
+  "acceptance": {
+    "manual_smoke": "not_run",
+    "physical_keyboard_verified": false,
+    "physical_game_verified": false,
+    "physical_audio_verified": false,
+    "physical_skill_assessment": false,
+    "full_m0_verified": false,
+    "production_acceptance": false,
+    "t18_accepted": false,
+    "t24_accepted": false,
+    "t34_accepted": false,
+    "t43_accepted": false,
+    "p09_accepted": false,
+    "full_tz_accepted": false
+  },
+  "manual_observations": {
+    "isolated_launch": "not_run",
+    "home_navigation": "not_run",
+    "automatic": "not_run",
+    "semi_choices": "not_run",
+    "measured_profile": "not_run",
+    "retained_take": "not_run",
+    "earned_offer": "not_run",
+    "restart": "not_run",
+    "mapping": "not_run",
+    "learning_tabs": "not_run",
+    "exercise": "not_run",
+    "saved_review": "not_run",
+    "manual": "not_run",
+    "compact": "not_run",
+    "physical_audio": "not_run",
+    "game": "not_run",
+    "close_report": "not_run"
+  }
+}

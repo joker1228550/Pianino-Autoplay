@@ -9,14 +9,15 @@ from unittest.mock import patch
 
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
-from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, checked_binary, digest, invalid_selection,
+from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, canonical_preferences, checked_binary, completed_library_history, digest, invalid_selection,
     learning_assist, learning_cancel_preserved, library_list, library_refusal, measured_adaptive_constraint, native_tree, preferences,
-    playing_studio, preview, skill_bytes, transcript, verify)
+    playing_studio, prepared_start, preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
 
 
 def personal_panel(mode=5, ceiling=1, speed=1, measured=True, selected=True):
     nodes = panel(mode, ceiling, speed)
+    nodes["1006"]["name"] = "Подготовить"
     nodes["1004"]["name"] = "На старте: ваша партия 3 из 9 нот (33.3%); сопровождение 6 (66.7%)."
     for ident in ("1008", "1009", "1010"):
         nodes[ident] = dict(name="Profile", control_type=50020 if ident == "1008" else 50000,
@@ -67,6 +68,69 @@ def protocol_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_prepare_requires_a_stopped_snapshot_before_a_separate_start(self):
+        commands = [dict(label="assist-prepare", ordinal=1, request=dict(op="invoke", id="1006")),
+                    dict(label="assist-start", ordinal=3, request=dict(op="invoke", id="studio.play"))]
+        before = dict(command=2, kind="studio", phase="Ready", process="first", pid=17, hwnd=100,
+                      values={"0": 0, "43": 0, "981": 1}, game_open=0,
+                      project_sha256=digest(fixture_bytes()), document_metrics={"18": 0, "19": 0})
+        after = dict(before, command=4, phase="Playing")
+        observations = {"assist-prepared": before, "assist-playing": after}
+        snapshots = {2: ({"studio.play": dict(enabled=True), "studio.mode.semi": dict(selected=True)},)}
+        prepared_start(commands, observations, snapshots, "assist")
+        for field, value in (("phase", "Playing"), ("game_open", 1), ("kind", "panel")):
+            wrong = deepcopy(observations)
+            wrong["assist-prepared"][field] = value
+            with self.subTest(prepared=field), self.assertRaises(ValueError):
+                prepared_start(commands, wrong, snapshots, "assist")
+        for key, value in (("0", 1), ("43", 1), ("981", 0)):
+            wrong = deepcopy(observations)
+            wrong["assist-prepared"]["values"][key] = value
+            with self.subTest(metric=key), self.assertRaises(ValueError):
+                prepared_start(commands, wrong, snapshots, "assist")
+        for field, value in (("pid", 18), ("phase", "Ready"), ("project_sha256", digest(variant_bytes()))):
+            wrong = deepcopy(observations)
+            wrong["assist-playing"][field] = value
+            with self.subTest(started=field), self.assertRaises(ValueError):
+                prepared_start(commands, wrong, snapshots, "assist")
+        for replacement in ([], [commands[0], dict(commands[1], ordinal=2)],
+                [commands[0], dict(commands[1], request=dict(op="invoke", id="1006"))]):
+            with self.subTest(commands=replacement), self.assertRaises(ValueError):
+                prepared_start(replacement, observations, snapshots, "assist")
+
+    def test_actual_c8_completed_history_uses_title_and_outcome_after_timestamp(self):
+        from attempt_review_receipt import summary
+        from hashlib import sha256
+        fixture = Path(__file__).with_name("fixtures") / "r2-c8-practice.pnh"
+        raw = fixture.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "df89d9ca62564fd048d26eb65966b417401d5846727866c8c939998bbb49cbd0")
+        rows = summary(raw)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1]["fields"][:4],
+                         ["1798296287510", "Variant nine-note exercise", "Пьеса", "Завершено"])
+        self.assertFalse(any(row["fields"][0] == "Variant nine-note exercise"
+                             and row["fields"][2] == "Завершено" for row in rows))
+        self.assertTrue(completed_library_history(raw))
+        # Retain the real binary row layout while independently changing its
+        # title, kind, result, checksum, or removing the completed row.
+        def encode(items):
+            body = bytearray(b"PNLEARN1")
+            for row in items:
+                body += row["id"].to_bytes(16, "little")
+                for field in row["fields"]:
+                    encoded = field.encode("utf-8")
+                    body += struct.pack("<H", len(encoded)) + encoded
+            return bytes(body) + sha256(body).digest()
+        self.assertFalse(completed_library_history(encode(rows[:1])))
+        for index, value in ((1, "Other exercise"), (2, "Фрагмент"), (3, "Прервано")):
+            changed = deepcopy(rows)
+            changed[1]["fields"][index] = value
+            with self.subTest(field=index):
+                self.assertFalse(completed_library_history(encode(changed)))
+        with self.assertRaisesRegex(ValueError, "checksum/header"):
+            completed_library_history(raw[:-1] + bytes((raw[-1] ^ 1,)))
+
     def test_measured_constraint_rejects_equal_counts_or_inequivalent_preview_settings(self):
         before = dict(phase="Ready",kind="panel",process="first",pid=17,hwnd=100,panel_hwnd=200,
             panel_owner=100,parent_enabled=False,project_sha256=digest(fixture_bytes()),
@@ -97,8 +161,8 @@ class Refusals(unittest.TestCase):
     def test_studio_start_allows_real_disabled_learning_shortcuts_but_not_the_learning_page(self):
         good = {name:dict(control_type=50000, enabled=enabled, offscreen=False, patterns=[10000])
             for name,enabled in (("studio.stop",True), ("studio.pause",True), ("studio.play",False),
-                                 ("learning.assess",False), ("learning.review",False), ("learning.fragment",False))}
-        good.update({"navigation.studio":dict(help="Выбрано."), "studio.mode.assist":dict(enabled=False),
+                                 ("studio.skill.assess",False), ("studio.skill.review",False), ("studio.learn.fragment",False))}
+        good.update({"navigation.studio":dict(name="Студия · выбран", selected=True, enabled=True, offscreen=False), "studio.mode.semi":dict(enabled=False),
                      "screen.status":dict(name="Воспроизведение")})
         self.assertTrue(playing_studio(good))
         for name in ("learning.assist", "learning.profile", "learning.calibration", "learning.assessment.playing"):
@@ -107,9 +171,9 @@ class Refusals(unittest.TestCase):
             with self.subTest(hidden=name):
                 self.assertFalse(playing_studio(wrong))
         for name,field,value in (("studio.stop","enabled",False), ("studio.pause","offscreen",True),
-                ("studio.play","enabled",True), ("learning.review","enabled",True),
-                ("learning.assess","control_type",50020), ("learning.fragment","patterns",[]),
-                ("navigation.studio","help",""), ("studio.mode.assist","enabled",True),
+                ("studio.play","enabled",True), ("studio.skill.review","enabled",True),
+                ("studio.skill.assess","control_type",50020), ("studio.learn.fragment","patterns",[]),
+                ("navigation.studio","selected",False), ("studio.mode.semi","enabled",True),
                 ("screen.status","name","Завершено")):
             wrong = deepcopy(good)
             wrong[name][field] = value
@@ -167,8 +231,8 @@ class Refusals(unittest.TestCase):
                 self.assertEqual((root/"inputs/proof/bin"/name).read_bytes(),expected)
 
     def test_learning_assist_has_a_real_entry_and_explains_the_empty_home_refusal(self):
-        good = {"navigation.learning": {}, "learning.assist": dict(control_type=50000, enabled=True,
-            offscreen=False, patterns=[10000], name="Начать обучение с помощью", help="Откройте композицию.")}
+        good = {"navigation.learning": dict(name="Обучение · выбран", selected=True, offscreen=False), "learning.assist": dict(control_type=50000, enabled=True,
+            offscreen=False, patterns=[10000], name="Настроить помощь", help="Откройте композицию.")}
         learning_assist(good, enabled=True)
         empty = deepcopy(good)
         empty["learning.assist"]["enabled"] = False
@@ -209,7 +273,8 @@ class Refusals(unittest.TestCase):
             learning_cancel_preserved(wrong_baseline, deepcopy(wrong_baseline))
 
     def test_assessment_ready_requires_the_visible_skills_page_and_both_real_actions(self):
-        good = {"pianino.studio": {}}
+        good = {"pianino.studio": {}, "navigation.menu": dict(control_type=50000, name="Разделы",
+                offscreen=False, enabled=True, patterns=[10000])}
         for name, caption in (("title", "Тест навыков"),
                 ("ready", "Играйте в момент подсветки. Для чёрных клавиш удерживайте Shift."),
                 ("status", "Пройдите тест и сохраните профиль.")):
@@ -243,7 +308,8 @@ class Refusals(unittest.TestCase):
             assessment_ready(previous_failure)
 
     def test_assessment_start_requires_playing_surface_and_keeps_cancel_available(self):
-        good = {"pianino.studio": {}}
+        good = {"pianino.studio": {}, "navigation.menu": dict(control_type=50000, name="Разделы",
+                offscreen=False, enabled=True, patterns=[10000])}
         for name, caption in (("title", "Тест навыков"), ("playing", "Группа 1 из 72"),
                 ("status", "Играйте в момент подсветки")):
             good["learning.assessment."+name] = dict(control_type=50020, name=caption, enabled=True, offscreen=False)
@@ -366,6 +432,25 @@ class Refusals(unittest.TestCase):
                     valid[:9]+b"\x02\x46", valid[:-1]+b"\x47"):
             with self.subTest(bad=bad[:12]), self.assertRaises(ValueError):
                 preferences(bad)
+
+    def test_canonical_preferences_keep_exact_measured_bytes_and_reject_legacy_as_a_new_save(self):
+        profile = skill_bytes(13.25)
+        raw = b"PNASST1\0" + bytes((1, 0, 70, 1)) + struct.pack("<I", len(profile)) + profile
+        self.assertEqual(canonical_preferences(raw, profile), dict(level=1, fixed=False, speed=70))
+        legacy = b"PNASST1\0" + bytes((1, 0, 70))
+        self.assertEqual(preferences(legacy), preferences(raw))
+        with self.assertRaisesRegex(ValueError, "lost their exact selected profile"):
+            canonical_preferences(legacy, profile)
+        with self.assertRaisesRegex(ValueError, "lost their exact selected profile"):
+            canonical_preferences(raw, skill_bytes())
+        for changed in (raw[:-1], raw+b"x", raw[:11]+b"\x02"+raw[12:],
+                        raw[:12]+struct.pack("<I", len(profile)-1)+profile,
+                        raw[:16]+profile.replace(b'"Schema":1', b'"Schema":9')):
+            with self.subTest(changed=changed[:16]), self.assertRaises(ValueError):
+                preferences(changed)
+        no_hints = raw[:11]+b"\0"+raw[12:]
+        with self.assertRaisesRegex(ValueError, "lost their exact selected profile"):
+            canonical_preferences(no_hints, profile)
 
     def test_native_profile_controls_bind_to_owned_real_classes_and_patterns(self):
         snapshot = native_snapshot()

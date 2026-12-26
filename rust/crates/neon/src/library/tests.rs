@@ -1962,6 +1962,12 @@ fn measured_batch_library_identity_10000() {
 #[path = "tests/restore_batch.rs"]
 mod restore_batch;
 
+#[path = "tests/cancellation.rs"]
+mod cancellation;
+
+#[path = "tests/rollback.rs"]
+mod rollback;
+
 #[test]
 fn streaming_source_verification_refuses_prefixes_growth_and_mid_read_cancellation() {
     let bytes: Vec<_> = (0..SOURCE_BLOCK * 3 + 17)

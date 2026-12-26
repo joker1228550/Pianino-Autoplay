@@ -456,7 +456,16 @@ fn interrupted_index_write_and_concurrent_edit_remove_only_staged_music() {
     let plan = import(&lib, f.zip(), &GO).unwrap();
     fs::write(&writing, b"in progress").unwrap();
     assert!(plan.apply(&mut lib).is_err());
-    assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+    // The ordinary persistent lease also protects destructive rollback.
+    // No imported song or sidecar may survive this unclaimed failed attempt.
+    assert_eq!(
+        fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect::<std::collections::BTreeSet<_>>(),
+        std::collections::BTreeSet::from([writing.clone(), dir.join("music.pnlib.lease")])
+    );
+    assert_eq!(fs::read(dir.join("music.pnlib.lease")).unwrap(), b"");
     assert_eq!(fs::read(&writing).unwrap(), b"in progress");
     fs::remove_file(writing).unwrap();
     let plan = import(&lib, f.zip(), &GO).unwrap();
@@ -583,6 +592,45 @@ fn archive_read_hashes_exact_bytes_and_stops_before_returning_a_prefix() {
 }
 
 #[test]
+fn cancelled_migration_returns_before_reading_archive_and_never_writes() {
+    let f = Temp::new();
+    let lib = f.target();
+    let stop = AtomicBool::new(true);
+    let unparsed = b"this source must never be decoded after cancellation";
+    assert_eq!(
+        verify_migrated(&lib, unparsed, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+    assert_eq!(
+        verify_initial(&lib, unparsed, &stop).unwrap_err(),
+        "Проверка отменена."
+    );
+    assert!(!lib.directory().exists());
+    assert!(!f.zip().exists());
+    assert_ne!(
+        verify_initial(&lib, unparsed, &GO).unwrap_err(),
+        "Проверка отменена."
+    );
+}
+
+#[test]
+fn source_read_error_is_not_relabelled_when_stop_arrives_during_read() {
+    struct FailedRead<'a>(&'a AtomicBool);
+    impl Read for FailedRead<'_> {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            self.0.store(true, Ordering::Release);
+            Err(std::io::ErrorKind::PermissionDenied.into())
+        }
+    }
+    let stop = AtomicBool::new(false);
+    assert_eq!(
+        read_archive_from(FailedRead(&stop), 0, 4096, &stop).unwrap_err(),
+        IO
+    );
+    assert!(stop.load(Ordering::Acquire));
+}
+
+#[test]
 fn streamed_publication_preserves_existing_destination_and_cleans_owned_stage() {
     let f = Temp::new();
     let target = f.0.join("stream.zip");
@@ -702,4 +750,56 @@ fn archive_rollback_retains_replaced_output_and_refuses_false_writer_success() {
         .unwrap();
     assert_eq!(target.songs().len(), 3);
     assert_eq!(fs::read(path).unwrap(), b"external replacement");
+}
+
+#[test]
+fn archive_rollback_keeps_files_adopted_by_another_published_library() {
+    for removed in [false, true] {
+        let f = Temp::new();
+        let mut target = f.ready();
+        let mut adopted = None;
+        let mut index = None;
+        let mut installed = Vec::new();
+        let result =
+            import(&target, f.zip(), &GO)
+                .unwrap()
+                .apply_with(&mut target, |path, bytes| {
+                    create(path, bytes)?;
+                    installed.push((path.to_owned(), bytes.to_vec()));
+                    if adopted.is_none() && ext(path, "mid") {
+                        let mut other = f.target();
+                        other.add(vec![(path.to_owned(), sha256(bytes))]).unwrap();
+                        other.rename(1, "Принято другим окном").unwrap();
+                        if removed {
+                            other.remove(&[1]).unwrap();
+                        }
+                        index = Some(fs::read(other.directory().join("music.pnlib")).unwrap());
+                        adopted = Some((path.to_owned(), bytes.to_vec()));
+                    }
+                    Ok(())
+                });
+        assert!(result.is_err());
+        let (path, bytes) = adopted.unwrap();
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            bytes,
+            "rollback must retain a file adopted by an active or removed row"
+        );
+        // All the imported sidecars share the retained song's directory.
+        // Keeping just its main bytes would still detach metadata/assets.
+        for (path, bytes) in installed {
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
+        assert_eq!(
+            fs::read(target.directory().join("music.pnlib")).unwrap(),
+            index.unwrap()
+        );
+        let mut reopened = f.target();
+        if removed {
+            reopened.undo().unwrap();
+        }
+        assert_eq!(reopened.songs()[0].title, "Принято другим окном");
+        assert_eq!(reopened.songs()[0].path, path);
+        assert_eq!(fs::read(&reopened.songs()[0].path).unwrap(), bytes);
+    }
 }

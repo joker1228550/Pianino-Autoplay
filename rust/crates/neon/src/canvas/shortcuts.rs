@@ -58,7 +58,11 @@ impl Layout {
             v.push(Area(C::OpenKeyboardTiming, 275, 118 + 6 * step, 280, 38));
         }
         v.extend([
-            Area(C::OpenHelp, w - 140, 16, 108, 34),
+            if self.workspace {
+                Area(C::OpenHelp, 275, 73, 108, 34)
+            } else {
+                Area(C::OpenHelp, w - 140, 16, 108, 34)
+            },
             Area(C::Reset, 32, h - 63, 142, 40),
             Area(C::Extended, 182, h - 63, 158, 40),
             Area(C::Empty, 348, h - 63, 146, 40),
@@ -73,7 +77,7 @@ impl Layout {
         self.shortcut_controls(p)
             .into_iter()
             .find(|&Area(_, l, t, w, h)| {
-                (self.px(l)..self.px(l + w)).contains(&x)
+                (self.xpx(l)..self.xpx(l + w)).contains(&x)
                     && (self.px(t)..self.px(t + h)).contains(&y)
             })
             .map(|a| a.0)
@@ -88,7 +92,12 @@ impl Layout {
                 (crate::hud::IMPORT, 32, 168, "Прежний HUD…"),
             ];
         }
-        self.playback_tools(app.practice.as_ref(), app.state, app.placement.visible())
+        let mut tools =
+            self.playback_tools(app.practice.as_ref(), app.state, app.placement.visible());
+        if self.workspace {
+            tools.retain(|&(key, _, _, _)| key != 0x804);
+        }
+        tools
     }
     pub(super) fn playback_tools(
         &self,
@@ -139,7 +148,7 @@ impl Layout {
         }
         self.tools(app)
             .into_iter()
-            .find(|&(_, l, width, _)| (self.px(l)..self.px(l + width)).contains(&x))
+            .find(|&(_, l, width, _)| (self.xpx(l)..self.xpx(l + width)).contains(&x))
             .map(|r| r.0)
     }
     pub fn quick(&self, app: &App) -> Vec<(usize, i32, i32, String)> {
@@ -163,11 +172,11 @@ impl Layout {
         if app.practice.is_none() {
             add(sc::CATALOG, 140, "Источники нот".into());
         }
-        if let Some(t) = &app.practice {
+        if app.practice.is_some() {
             add(0x22, 40, "−".into());
             add(0x21, 40, "+".into());
-            if t.session.offer().is_some() && t.hints && app.state == Phase::Finished {
-                add(0x4e, 162, "Принять темп".into());
+            if let Some(offer) = crate::win::workspace::offer(app) {
+                add(0x4e, 162, offer.label());
             }
         }
         items
@@ -179,7 +188,7 @@ impl Layout {
         }
         self.quick(app)
             .into_iter()
-            .find(|&(_, l, width, _)| (self.px(l)..self.px(l + width)).contains(&x))
+            .find(|&(_, l, width, _)| (self.xpx(l)..self.xpx(l + width)).contains(&x))
             .map(|r| r.0)
     }
 }
@@ -197,7 +206,20 @@ impl Canvas<'_> {
         );
         self.label((49, 90, 118), "Разделы ↕", 14, 700, MUTED, 0);
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
-        self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
+        // In R2 the real Help action occupies the old group-title slot;
+        // the selected group remains named in the left column at all sizes.
+        let group_left = if self.layout.workspace { 397 } else { 275 };
+        let group_width = w - 405 - group_left;
+        if group_width >= 100 {
+            self.label(
+                (group_left, 90, group_width),
+                GROUPS[p.group],
+                17,
+                700,
+                WHITE,
+                0,
+            );
+        }
         let searching = p.focus == C::Find;
         if p.swap.is_some() {
             self.label(
@@ -510,6 +532,40 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r2_help_is_visible_below_the_common_header_with_a_real_hit_target() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1280, 720, 96),
+            (1920, 1080, 144),
+        ] {
+            let mut layout = Layout::new(w, h, dpi);
+            layout.workspace = true;
+            layout.offset = if layout.w < 1160 || layout.h < 680 {
+                0
+            } else {
+                184
+            };
+            layout.w -= layout.offset;
+            let panel = Editor::new(sc::Bindings::default());
+            let areas = layout.shortcut_controls(&panel);
+            let &Area(_, x, y, width, height) = areas.iter().find(|a| a.0 == C::OpenHelp).unwrap();
+            assert!(y >= 64 && x + width <= layout.w);
+            assert_eq!(
+                layout.shortcut_hit(&panel, layout.xpx(x + width / 2), layout.px(y + height / 2)),
+                Some(C::OpenHelp)
+            );
+            for &Area(c, left, top, bw, bh) in &areas {
+                if c != C::OpenHelp {
+                    assert!(
+                        x + width <= left || left + bw <= x || y + height <= top || top + bh <= y
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn named_setting_search_has_one_visible_destination_without_hidden_binding_actions() {

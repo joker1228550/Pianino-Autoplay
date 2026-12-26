@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 from pathlib import Path, PureWindowsPath
 import re
+import struct
 import subprocess
 
 from accessibility_receipt import node_bounds, parse_json, require, tree
@@ -59,20 +60,20 @@ FILES = ("original.mid", "source-after.mid", "skill-initial.json", "skill-change
          "skill-after.json", "preferences-fixed.bin", "preferences-adaptive.bin",
          "preferences-restarted.bin", "focused-inputs.json", "variant.mid", "variant-after.mid",
          "corrupt.mid", "corrupt-after.mid", "history-before-library-refusal.bin", "history-after-library-refusal.bin")
-SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/tools/" + name
+SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", ".github/workflows/pianino-c9.yml", *("rust/baseline/tools/" + name
     for name in ("r2_personal_assist_window.py", "r2_personal_assist_receipt.py",
-                 "r2_personal_assist_inputs.py",
+                 "r2_personal_assist_inputs.py", "fixtures/r2-c8-practice.pnh", "fixtures/r2-c8-practice.json",
                  "test_r2_personal_assist_receipt.py", "assist_owner_window.py",
                  "accessibility_client.cs", "accessibility_client.ps1", "accessibility_window.py",
                  "assist_owner_receipt.py", "attempt_review_receipt.py", "desktop_settings_window.py")),
-    *("rust/crates/neon/src/" + name for name in ("win/assist_settings.rs", "win/document.rs",
+    *("rust/crates/neon/src/" + name for name in ("win/assist_settings.rs", "win/document.rs", "assist_preferences.rs", "assist_preferences/tests.rs",
         "training.rs", "training/setup.rs", "training/game_setup.rs", "training/game_setup/tests.rs",
         "training/profile.rs", "training/preferences.rs", "keys.rs", "win/game.rs", "win/game/assist_setup.rs",
         "training/clip_tests.rs", "training/saved_clip.rs", "studio_navigation.rs", "canvas.rs", "desk.rs", "help.rs", "lib.rs", "bank_input.rs",
-        "canvas/navigation.rs", "canvas/home.rs", "canvas/manual.rs", "canvas/quick_music.rs", "canvas/source.rs",
+        "canvas/navigation.rs", "canvas/workspace.rs", "canvas/workspace/learning.rs", "canvas/home.rs", "canvas/manual.rs", "canvas/quick_music.rs", "canvas/source.rs",
         "canvas/game.rs", "canvas/hud_controls.rs", "canvas/text_layout.rs", "canvas/calibrate.rs",
         "canvas/calibrate/skills.rs", "skill_test.rs", "skill_test/surface.rs", "canvas/lesson.rs", "win.rs", "win/accessibility/actions.rs",
-        "win/accessibility/scene.rs", "win/navigation.rs", "win/manual.rs", "win/home.rs", "win/shortcuts.rs",
+        "win/accessibility/scene.rs", "win/workspace.rs", "win/workspace/learning.rs", "win/navigation.rs", "win/manual.rs", "win/home.rs", "win/shortcuts.rs",
         "win/calibrate.rs", "win/calibrate/exercise.rs", "win/help.rs", "win/music.rs", "win/music/quick.rs",
         "win/document/loading.rs", "win/source.rs", "win/catalog.rs", "notes.rs")),
     *("rust/crates/midi/" + name for name in ("src/lib.rs", "src/editor.rs", "src/song_identity.rs", "tests/identities.rs")),
@@ -89,6 +90,18 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
 
 def digest(raw):
     return sha256(raw).hexdigest()
+
+
+def completed_library_history(raw):
+    """Read the PNLEARN1 title and completion fields after its timestamp.
+
+    The checked 23-field row layout is timestamp, title, kind, outcome, ... .
+    C8 accidentally treated timestamp as title and kind as outcome, rejecting
+    the real completed row even after the application had durably saved it.
+    """
+    return any(row["fields"][1] == VARIANT_TITLE
+               and row["fields"][2] == "Пьеса"
+               and row["fields"][3] == "Завершено" for row in summary(raw))
 
 
 def checked_binary(root, name, inputs, prefix):
@@ -122,15 +135,51 @@ def checked_binary(root, name, inputs, prefix):
     return raw
 
 
+def active_section(nodes, section):
+    """Require the selected rail destination, or the closed compact drawer."""
+    destination = nodes.get("navigation." + section)
+    if destination is not None:
+        label = {"studio": "Студия", "learning": "Обучение"}[section]
+        return (destination.get("selected") is True
+                and destination.get("name") == label + " · выбран"
+                and destination.get("offscreen") is False)
+    menu = nodes.get("navigation.menu", {})
+    return (menu.get("control_type") == 50000 and menu.get("name") == "Разделы"
+            and menu.get("offscreen") is False and menu.get("enabled") is True
+            and 10000 in menu.get("patterns", [])
+            and not any(key.startswith("navigation.") and key != "navigation.menu" for key in nodes))
+
+
+def prepared_start(commands, observations, snapshots, prefix, *, prepared="assist-prepared", playing="assist-playing"):
+    """Separate accepted setup from the later, explicit transport command."""
+    row, started = observations[prepared], observations[playing]
+    nodes = snapshots[row["command"]][0]
+    expected = {prefix + "-prepare": "1006", prefix + "-start": "studio.play"}
+    actions = {command["label"]: command for command in commands if command["label"] in expected}
+    require(set(actions) == set(expected) and all(actions[label]["request"] == dict(op="invoke", id=identity)
+            for label, identity in expected.items()), "Assist lacks explicit Prepare then Start")
+    require(actions[prefix + "-prepare"]["ordinal"] < row["command"]
+            < actions[prefix + "-start"]["ordinal"] < started["command"],
+            "Assist started before the prepared state was observed")
+    require(row["kind"] == "studio" and row["phase"] == "Ready"
+            and row["values"]["0"] == row["values"]["43"] == row["game_open"] == 0
+            and row["values"]["981"] == 1 and nodes.get("studio.play", {}).get("enabled") is True
+            and nodes.get("studio.mode.semi", {}).get("selected") is True,
+            "Assist preparation started output or failed to install the selected take")
+    require(started["phase"] == "Playing" and started["values"]["981"] == 1
+            and all(row[key] == started[key] for key in ("process", "pid", "hwnd", "project_sha256", "document_metrics")),
+            "Assist Start changed its prepared owner or source")
+
+
 def playing_studio(nodes):
     """Studio has three Learning shortcuts; the full Learning page does not have transport."""
     controls = (("studio.stop", True), ("studio.pause", True), ("studio.play", False),
-                ("learning.assess", False), ("learning.review", False), ("learning.fragment", False))
+                ("studio.skill.assess", False), ("studio.skill.review", False), ("studio.learn.fragment", False))
     return (all(nodes.get(name, {}).get("control_type") == 50000
                 and nodes[name].get("enabled") is enabled and nodes[name].get("offscreen") is False
                 and 10000 in nodes[name].get("patterns", []) for name, enabled in controls)
-            and "Выбрано." in nodes.get("navigation.studio", {}).get("help", "")
-            and nodes.get("studio.mode.assist", {}).get("enabled") is False
+            and active_section(nodes, "studio")
+            and nodes.get("studio.mode.semi", {}).get("enabled") is False
             and nodes.get("screen.status", {}).get("name") == "Воспроизведение"
             and not any(name in nodes for name in ("learning.assist", "learning.profile", "learning.calibration"))
             and not any(name.startswith("learning.assessment.") for name in nodes))
@@ -163,8 +212,9 @@ def assessment_ready(nodes):
     expected = {"learning.assessment." + name for name in ("title", "ready", "status", "start", "cancel")}
     require({name for name in nodes if name.startswith("learning.assessment.")} == expected,
             "assessment Ready semantics are missing or belong to another stage")
-    require(not any(name.startswith(("home.", "navigation.", "studio.", "piano.")) for name in nodes),
+    require(not any(name.startswith(("home.", "studio.", "piano.")) for name in nodes),
             "assessment Ready exposes an unrelated Home or Studio surface")
+    require(active_section(nodes, "learning"), "assessment Ready lost its unified navigation")
     for name in ("title", "ready", "status"):
         row = nodes["learning.assessment." + name]
         require(row.get("control_type") == 50020 and row.get("name")
@@ -184,8 +234,9 @@ def assessment_ready(nodes):
 def assessment_playing(nodes):
     expected = {"learning.assessment." + name for name in ("title", "playing", "status", "cancel")}
     require({name for name in nodes if name.startswith("learning.assessment.")} == expected
-            and not any(name.startswith(("home.", "navigation.", "studio.", "piano.")) for name in nodes),
+            and not any(name.startswith(("home.", "studio.", "piano.")) for name in nodes),
             "assessment Start did not expose the playing skills stage")
+    require(active_section(nodes, "learning"), "assessment playing lost its unified navigation")
     for name in ("title", "playing", "status"):
         row = nodes["learning.assessment."+name]
         require(row.get("control_type") == 50020 and row.get("name")
@@ -202,8 +253,8 @@ def learning_assist(nodes, *, enabled):
     row = nodes.get("learning.assist", {})
     require(row.get("control_type") == 50000 and row.get("enabled") is enabled
             and row.get("offscreen") is False and 10000 in row.get("patterns", [])
-            and row.get("name", "").startswith("Начать обучение с помощью")
-            and "navigation.learning" in nodes,
+            and row.get("name") == "Настроить помощь"
+            and active_section(nodes, "learning"),
             "Learning Assist entry is missing or unavailable")
     if not enabled:
         require(row.get("help"), "Learning Assist refusal has no explanation")
@@ -252,10 +303,25 @@ def skill_bytes(offset=12.25):
 
 
 def preferences(raw):
-    require(len(raw) == 11 and raw[:8] == b"PNASST1\0" and raw[8] < 5
+    require((len(raw) == 11 or 16 <= len(raw) <= 128*1024+16)
+            and raw[:8] == b"PNASST1\0" and raw[8] < 5
             and raw[9] in (0, 1) and raw[10] in (50, 70, 85, 100),
             "invalid strict Assist preference bytes")
+    if len(raw) != 11:
+        require(raw[11] in (0, 1) and struct.unpack_from("<I", raw, 12)[0] == len(raw)-16,
+                "invalid canonical Assist preference length or hints")
+        if raw[16:]:
+            profile = parse_json(raw[16:])
+            require(isinstance(profile, dict) and profile.get("Schema") == 1,
+                    "invalid canonical Assist profile")
     return dict(level=raw[8], fixed=bool(raw[9]), speed=raw[10])
+
+
+def canonical_preferences(raw, profile):
+    choice = preferences(raw)
+    require(len(raw) == 16 + len(profile) and raw[11] == 1 and raw[16:] == profile,
+            "saved Assist preferences lost their exact selected profile or hints")
+    return choice
 
 
 def source_binding(commit):
@@ -354,8 +420,8 @@ def preview(nodes, mode, level, speed, measured, selected):
     require(nodes["1010"]["enabled"] == measured and nodes["1009"]["enabled"]
             and nodes["1009"]["name"].startswith("Профиль: " if selected else "Выбрать профиль навыка"),
             "profile controls differ")
-    require(nodes["1006"]["enabled"] and nodes["1006"]["name"] == "Начать"
-            and nodes["1007"]["enabled"] and nodes["1007"]["name"] == "Отмена", "ordinary Start/Cancel")
+    require(nodes["1006"]["enabled"] and nodes["1006"]["name"] == "Подготовить"
+            and nodes["1007"]["enabled"] and nodes["1007"]["name"] == "Отмена", "ordinary Prepare/Cancel")
     return dict(human=human, total=total, backing=backing)
 
 
@@ -476,14 +542,13 @@ def verify(root, commit):
             and files["corrupt.mid"] == files["corrupt-after.mid"] == CORRUPT_MIDI,
             "R2 local library source fixtures changed")
     require(files["history-before-library-refusal.bin"] == files["history-after-library-refusal.bin"]
-            and any(row["fields"][0] == VARIANT_TITLE and row["fields"][2] == "Завершено"
-                    for row in summary(files["history-before-library-refusal.bin"])),
+            and completed_library_history(files["history-before-library-refusal.bin"]),
             "corrupt library request changed non-empty completed attempt history")
     require(files["skill-initial.json"] == skill_bytes()
             and files["skill-changed.json"] == files["skill-after.json"] == skill_bytes(13.25),
             "R2 measured fixture changed unexpectedly")
-    require(preferences(files["preferences-fixed.bin"]) == dict(level=4, fixed=True, speed=85)
-            and preferences(files["preferences-adaptive.bin"]) == dict(level=1, fixed=False, speed=70)
+    require(canonical_preferences(files["preferences-fixed.bin"], skill_bytes()) == dict(level=4, fixed=True, speed=85)
+            and canonical_preferences(files["preferences-adaptive.bin"], skill_bytes(13.25)) == dict(level=1, fixed=False, speed=70)
             and files["preferences-adaptive.bin"] == files["preferences-restarted.bin"], "R2 persisted choices")
     inputs = parse_json(files["focused-inputs.json"])
     require(inputs.get("schema") == INPUT_SCHEMA
@@ -520,9 +585,9 @@ def verify(root, commit):
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 clean owned exits")
     commands, replies, invocations, snapshots = transcript(root, report)
-    required_actions = {("cancel-choice", "1007"), ("fixed-start", "1006"),
+    required_actions = {("cancel-choice", "1007"), ("fixed-prepare", "1006"), ("fixed-start", "studio.play"),
         ("fixed-stop", "studio.stop"), ("stale-start", "1006"),
-        ("adaptive-start", "1006"), ("adaptive-stop", "studio.stop"),
+        ("adaptive-prepare", "1006"), ("adaptive-start", "studio.play"), ("adaptive-stop", "studio.stop"),
         ("cancel-replacement", "1007"), ("restart-cancel", "1007"),
         ("select-invalid-profile", "1009"), ("clear-invalid-with-base", "1010"),
         ("open-learning", "navigation.learning"), ("return-to-studio", "navigation.studio"),
@@ -552,7 +617,7 @@ def verify(root, commit):
         "stale-selected": (5, 1, 1, True, True),
         "retained-fixed": (4, 4, 2, True, False),
         "adaptive-selected": (5, 1, 1, True, True),
-        "restart-saved": (5, 1, 1, False, False),
+        "restart-saved": (5, 1, 1, True, False),
     }
     counts = {}
     for step, row in observations.items():
@@ -596,6 +661,8 @@ def verify(root, commit):
         row = observations[step]
         require(row["phase"] == "Ready" and row["values"]["0"] == 0 and row["values"]["981"] == 0,
                 "cancel or restart activated a take")
+    for prefix in ("fixed", "adaptive"):
+        prepared_start(commands, observations, snapshots, prefix, prepared=prefix + "-prepared", playing=prefix + "-playing")
     for step in ("fixed-playing", "adaptive-playing"):
         row = observations[step]
         require(row["phase"] == "Playing" and row["values"]["981"] == 1, "explicit Start failed")
@@ -623,7 +690,7 @@ def verify(root, commit):
     learning_nodes = tree(replies[learning["command"]]["result"], learning["pid"])
     learning_assist(learning_nodes, enabled=True)
     require(not learning_nodes["learning.review"]["enabled"]
-            and all(learning_nodes[key]["enabled"] for key in ("learning.assess", "learning.fragment", "learning.calibration")),
+            and all(learning_nodes[key]["enabled"] for key in ("learning.assess", "learning.song", "learning.keyboard", "learning.input")),
             "R2 learning entry or pre-attempt Review guard differs")
     for step in ("empty-learning", "empty-learning-again"):
         learning_assist(snapshots[observations[step]["command"]][0], enabled=False)
@@ -676,9 +743,10 @@ def verify(root, commit):
             require(row["values"]["400"] == 2 and row["values"]["402"] == 0,
                     "assessment Start did not run without synthetic responses")
         else:
-            require(row["values"]["400"] == 0 and "home.music" in nodes and "navigation.studio" in nodes
+            require(row["values"]["400"] == 0
                     and not any(name.startswith("learning.assessment.") for name in nodes),
-                    "assessment Cancel or Escape did not restore Home")
+                    "assessment Cancel or Escape left the assessment active")
+            learning_assist(nodes, enabled=False)
     assessment_commands = {command["label"]: command["ordinal"] for command in commands}
     require(observations["empty-assessment-ready"]["command"]
             < assessment_commands.get("empty-focus-assessment-cancel", 0)
@@ -698,10 +766,10 @@ def verify(root, commit):
                 "preference file written before successful Start")
     for step in ("fixed-started", "learning-retained-cancelled", "stale-rejected"):
         require(checks[step]["sha256"] == digest(files["preferences-fixed.bin"])
-                and checks[step]["bytes"] == 11 and not checks[step]["stage_exists"], "stale Start changed preferences")
+                and checks[step]["bytes"] == len(files["preferences-fixed.bin"]) and not checks[step]["stage_exists"], "stale Start changed preferences")
     for step in ("adaptive-started", "replacement-cancelled", "library-switched", "library-refused", "restarted", "restart-cancelled"):
         require(checks[step]["sha256"] == digest(files["preferences-adaptive.bin"])
-                and checks[step]["bytes"] == 11 and not checks[step]["stage_exists"], "cancel/restart changed preferences")
+                and checks[step]["bytes"] == len(files["preferences-adaptive.bin"]) and not checks[step]["stage_exists"], "cancel/restart changed preferences")
     captures = {row["file"]: row for row in report["captures"]}
     require(set(captures) == set(CAPTURES) and len(captures) == len(report["captures"]), "R2 capture set")
     for name, size in CAPTURES.items():
@@ -731,5 +799,5 @@ if __name__ == "__main__":
     result = verify(args.root, args.commit)
     encoded = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
-        args.output.write_text(encoded, encoding="utf-8")
+        args.output.write_text(encoded, encoding="utf-8", newline="\n")
     print(encoded)

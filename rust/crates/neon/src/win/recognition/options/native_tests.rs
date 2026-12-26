@@ -66,6 +66,7 @@ impl QueueWindow {
                 serial: 0,
                 hwnd,
                 owner: 0,
+                closing: false,
                 ci: true,
                 exe: PathBuf::new(),
                 root: Some(root.clone()),
