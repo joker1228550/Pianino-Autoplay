@@ -837,10 +837,23 @@ def g01_storage(stages, files):
             "G01 did not retain the earlier confirmed Assist preferences separately")
     for step in G01_STEPS[G01_STEPS.index("g01-cued"):]:
         actual = stages[step].get("g01_storage", {})
+        require(isinstance(actual.get("p09_files"), dict)
+                and all(isinstance(value, dict) and set(value) == {"bytes", "sha256"}
+                    and type(value["bytes"]) is int and 0 <= value["bytes"] <= 1024 * 1024
+                    and type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None
+                    for value in actual["p09_files"].values()),
+                "G01 P09 file identity is not an exact bounded byte observation")
         expected = dict(original)
         name, _ = g01_saved_profile(step)
         if name is not None:
-            expected["p09_files"] = {"acapella.v1": dict(bytes=len(files[name]), sha256=sha256(files[name]).hexdigest())}
+            # The production metadata writer retains its empty lease inode.
+            # Its OS lock ends when the File closes; deleting the pathname
+            # would undermine the cooperating writer's identity contract.
+            # Require this exact empty file only after an explicit Save.
+            expected["p09_files"] = {
+                ".p09-writer.lease": dict(bytes=0, sha256=sha256(b"").hexdigest()),
+                "acapella.v1": dict(bytes=len(files[name]), sha256=sha256(files[name]).hexdigest()),
+            }
         require(actual == expected,
                 "G01 wrote before explicit Save, lost its saved mode, or changed source/Assist/settings: " + step)
 

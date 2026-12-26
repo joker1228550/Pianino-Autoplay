@@ -305,7 +305,8 @@ def g01_fixture():
         stage["game_runtime"] = runtime
         name, saved_mode = reader.g01_saved_profile(step)
         if name:
-            stage["g01_storage"]["p09_files"] = {"acapella.v1": identity(files[name])}
+            stage["g01_storage"]["p09_files"] = {
+                ".p09-writer.lease": identity(b""), "acapella.v1": identity(files[name])}
         if pane == "settings":
             stage["values"]["0"] = 0
             runtime.update({str(key): 0 for key in reader.GAME_METRICS if key >= 129})
@@ -517,6 +518,36 @@ class ReadbackRefusals(unittest.TestCase):
             changed[group][field] = value
             with self.subTest(group=group, field=field, value=value), self.assertRaises(ValueError):
                 reader.g01_state(before, changed)
+
+    def test_actual_g01_save_retains_only_the_exact_empty_writer_lease(self):
+        raw = (Path(__file__).parent / "fixtures/c10-g01-storage-native.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "829e57431390cc601710a5ca344b32a2cdfaf7f00a86081a49a7f9b671bafbfa")
+        capture = json.loads(raw)
+        self.assertEqual(capture["origin"]["commit"], "a059fca959a9a61d6ad51449a8a319355d0b9dbf")
+        stages = capture["stages"]
+        files = {name: bytes.fromhex(value) for name, value in capture["files_hex"].items()}
+        reader.g01_storage(stages, files)
+        lease = {"bytes": 0, "sha256": sha256(b"").hexdigest()}
+        for mutation in ("early", "missing", "nonempty", "boolean", "renamed", "extra", "changed-source"):
+            changed = copy.deepcopy(stages)
+            current = changed["g01-manual-saved"]["g01_storage"]
+            if mutation == "early":
+                changed["g01-cued"]["g01_storage"]["p09_files"][".p09-writer.lease"] = lease
+            elif mutation == "missing":
+                del current["p09_files"][".p09-writer.lease"]
+            elif mutation == "nonempty":
+                current["p09_files"][".p09-writer.lease"] = {"bytes": 1, "sha256": sha256(b"x").hexdigest()}
+            elif mutation == "boolean":
+                current["p09_files"][".p09-writer.lease"]["bytes"] = False
+            elif mutation == "renamed":
+                current["p09_files"]["wrong.lease"] = current["p09_files"].pop(".p09-writer.lease")
+            elif mutation == "extra":
+                current["p09_files"]["another.file"] = lease
+            else:
+                current["source"]["sha256"] = "f" * 64
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                reader.g01_storage(changed, files)
 
     def test_g01_mode_handoff_preserves_source_cursor_cancel_and_explicit_profile_saves(self):
         commands, stages, states, files = g01_fixture()

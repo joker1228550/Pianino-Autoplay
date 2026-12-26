@@ -6,13 +6,17 @@ mod ffi;
 mod provider;
 mod scene;
 use super::*;
-use crate::accessibility::{CaptureKind, CapturePolicy, Node, PollStamp, Published, Ticket};
+use crate::accessibility::{
+    CaptureKind, CapturePolicy, Node, PollStamp, Published, RangeValueUpdate, Ticket,
+};
 use std::{
     collections::{BTreeMap, VecDeque},
     ptr::null_mut,
     sync::{Arc, Mutex, MutexGuard},
+    time::{Duration, Instant},
 };
 const WAKE: u32 = 0x81d0;
+const SEEK_ID: &str = "studio.seek";
 
 struct Bridge {
     hwnd: Handle,
@@ -175,6 +179,74 @@ enum Event {
     Selected(Ticket, bool),
     Text(Ticket, i32),
 }
+
+#[derive(Default)]
+struct CursorEvents {
+    last: Option<(u32, Instant)>,
+}
+
+impl CursorEvents {
+    fn full_publication(&mut self, state: &Published, now: Instant) {
+        self.last = state
+            .lookup_node(SEEK_ID)
+            .filter(|(node, _)| node.enabled && !node.offscreen && node.range.is_some())
+            .map(|(_, serial)| (serial, now));
+    }
+
+    fn due(&self, serial: u32, now: Instant) -> bool {
+        self.last.is_none_or(|(last_serial, last)| {
+            serial != last_serial
+                || now.saturating_duration_since(last) >= Duration::from_millis(250)
+        })
+    }
+}
+
+fn queue_cursor_property(events: &mut Vec<Event>, ticket: Ticket, before: f64, after: f64) -> bool {
+    if let Some(Event::Property(_, values, _)) = events
+        .iter_mut()
+        .find(|event| matches!(event, Event::Property(existing, _, 30047) if *existing == ticket))
+    {
+        values.1 = EventValue::Number(after);
+        return true;
+    }
+    if events.len() >= 128 {
+        return false;
+    }
+    events.push(Event::Property(
+        ticket,
+        Box::new((EventValue::Number(before), EventValue::Number(after))),
+        30047,
+    ));
+    true
+}
+
+fn publish_cursor(
+    bridge: &Bridge,
+    cursor_events: &mut CursorEvents,
+    events: &mut Vec<Event>,
+    update: RangeValueUpdate,
+    now: Instant,
+) {
+    if !bridge.lock().apply_range_value_update(&update) {
+        return;
+    }
+    let (before, after) = update.values();
+    // Keep a pending event's newest value without allocating another event.
+    // The getter is updated on every tick; unsolicited progress notifications
+    // are bounded to four per second, independent of the audio buffer rate.
+    if let Some(Event::Property(_, values, _)) = events.iter_mut().find(
+        |event| matches!(event, Event::Property(ticket, _, 30047) if *ticket == update.ticket),
+    ) {
+        values.1 = EventValue::Number(after);
+        cursor_events.last = Some((update.ticket.serial, now));
+    } else if cursor_events.due(update.ticket.serial, now) {
+        let serial = update.ticket.serial;
+        if queue_cursor_property(events, update.ticket, before, after) {
+            cursor_events.last = Some((serial, now));
+        }
+    }
+}
+
 struct Request {
     ticket: Ticket,
     operation: actions::Operation,
@@ -189,10 +261,23 @@ struct Runtime {
     events: Vec<Event>,
     focus: Option<Ticket>,
     capture: CapturePolicy,
+    cursor_events: CursorEvents,
 }
 thread_local! {static RUNTIME:RefCell<Option<Runtime>>=const{RefCell::new(None)};}
 /// A skipped paint/hover/CI read has no new semantic data to publish.
-pub struct Frame(Option<scene::Frame>);
+pub struct Frame {
+    scene: Option<scene::Frame>,
+    cursor: Option<RangeValueUpdate>,
+}
+
+impl Frame {
+    fn full(scene: scene::Frame) -> Self {
+        Self {
+            scene: Some(scene),
+            cursor: None,
+        }
+    }
+}
 
 /// Read-only diagnostics for --ci. Counts actual live provider callbacks;
 /// normal application instances allocate no trace and expose no metric route.
@@ -253,7 +338,7 @@ fn poll_stamp(hwnd: Handle, app: &App) -> PollStamp {
 }
 
 pub fn initial_frame(hwnd: Handle, app: &App) -> Frame {
-    Frame(Some(scene::build(hwnd, app)))
+    Frame::full(scene::build(hwnd, app))
 }
 
 pub fn capture_dispatch(hwnd: Handle, app: &App, msg: u32, wp: usize) -> Frame {
@@ -267,18 +352,31 @@ pub fn capture_after_mutation(hwnd: Handle, app: &App) -> Frame {
 }
 
 fn capture_with_kind(hwnd: Handle, app: &App, kind: CaptureKind) -> Frame {
-    let capture = RUNTIME.with(|slot| {
+    let (capture, cursor) = RUNTIME.with(|slot| {
         let Ok(mut owner) = slot.try_borrow_mut() else {
-            return true;
+            return (true, None);
         };
-        owner
-            .as_mut()
-            .is_none_or(|r| r.capture.after_dispatch(kind, || poll_stamp(hwnd, app)))
+        let Some(runtime) = owner.as_mut().filter(|r| r.bridge.hwnd == hwnd) else {
+            return (true, None);
+        };
+        let capture = runtime
+            .capture
+            .after_dispatch(kind, || poll_stamp(hwnd, app));
+        let cursor = if !capture && matches!(kind, CaptureKind::TransportPoll) {
+            scene::seek_range(app)
+                .and_then(|next| runtime.bridge.lock().range_value_update(SEEK_ID, next))
+        } else {
+            None
+        };
+        (capture, cursor)
     });
-    Frame(capture.then(|| scene::build(hwnd, app)))
+    Frame {
+        scene: capture.then(|| scene::build(hwnd, app)),
+        cursor,
+    }
 }
 pub fn attach(hwnd: Handle, frame: Frame) {
-    let Some(mut frame) = frame.0 else {
+    let Some(mut frame) = frame.scene else {
         return;
     };
     let (mut kind, mut qualifier) = (0, 0);
@@ -291,6 +389,8 @@ pub fn attach(hwnd: Handle, frame: Frame) {
     if !state.publish(std::mem::take(&mut frame.scene)) {
         return;
     }
+    let mut cursor_events = CursorEvents::default();
+    cursor_events.full_publication(&state, Instant::now());
     let bridge = Arc::new(Bridge {
         hwnd,
         thread: unsafe { ffi::GetCurrentThreadId() },
@@ -308,11 +408,27 @@ pub fn attach(hwnd: Handle, frame: Frame) {
             events: vec![],
             focus: None,
             capture: CapturePolicy::default(),
+            cursor_events,
         });
     });
 }
 pub fn publish(hwnd: Handle, frame: Frame) {
-    let Some(mut frame) = frame.0 else {
+    let Some(mut frame) = frame.scene else {
+        if let Some(update) = frame.cursor {
+            RUNTIME.with(|slot| {
+                if let Ok(mut owner) = slot.try_borrow_mut()
+                    && let Some(runtime) = owner.as_mut().filter(|r| r.bridge.hwnd == hwnd)
+                {
+                    publish_cursor(
+                        &runtime.bridge,
+                        &mut runtime.cursor_events,
+                        &mut runtime.events,
+                        update,
+                        Instant::now(),
+                    );
+                }
+            });
+        }
         return;
     };
     RUNTIME.with(|slot| {
@@ -331,6 +447,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.pending.clear();
             r.focus = None;
             r.events.clear();
+            r.cursor_events = CursorEvents::default();
             r.retired
                 .extend(std::mem::take(&mut r.objects).into_values());
             r.frame = frame;
@@ -370,8 +487,9 @@ pub fn publish(hwnd: Handle, frame: Frame) {
             r.events.retain(|e| !matches!(e, Event::Focus(_)));
             r.events.push(Event::Focus(ticket));
         }
-        // Animation positions, playhead frames, and hover are intentionally
-        // absent. Only semantic values used by an assistive client raise events.
+        // Decorative animation and hover do not raise events. The exposed
+        // functional seek value is semantic; timer-only updates use its bounded
+        // scalar path, while explicit/phase changes publish immediately here.
         let old_nodes = structural.then(|| {
             old.nodes
                 .iter()
@@ -460,7 +578,13 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 ),
             ];
             for (property, changed) in changes {
-                if changed && r.events.len() < 128 {
+                if changed
+                    && property == 30047
+                    && node.id == SEEK_ID
+                    && let (Some(before), Some(after)) = (before.range, node.range)
+                {
+                    queue_cursor_property(&mut r.events, ticket(), before.value, after.value);
+                } else if changed && r.events.len() < 128 {
                     r.events.push(Event::Property(
                         ticket(),
                         Box::new((
@@ -493,6 +617,7 @@ pub fn publish(hwnd: Handle, frame: Frame) {
                 }
             });
         }
+        r.cursor_events.full_publication(&state, Instant::now());
         r.frame = frame;
     });
 }
@@ -669,7 +794,7 @@ fn publish_command_scene(hwnd: Handle, app: &App) {
             runtime.capture.invalidate_poll();
         }
     });
-    publish(hwnd, Frame(Some(scene::build(hwnd, app))));
+    publish(hwnd, Frame::full(scene::build(hwnd, app)));
 }
 
 fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
@@ -878,6 +1003,7 @@ pub fn closing(hwnd: Handle) {
             r.pending.clear();
             r.events.clear();
             r.focus = None;
+            r.cursor_events = CursorEvents::default();
         }
     });
 }
@@ -1018,6 +1144,268 @@ pub fn shutdown() {
     r.retired.extend(r.objects.into_values());
     // AppOwner is dropped after the outer dispatch unwound, before COM leaves.
     disconnect(r.retired);
+}
+
+#[cfg(test)]
+mod cursor_publication_tests {
+    use super::*;
+    use crate::accessibility::{Bounds, Range, Role, Scene};
+    use std::sync::atomic::Ordering::Relaxed;
+
+    fn range(value: f64) -> Range {
+        Range {
+            value,
+            min: 0.,
+            max: 5.,
+            step: 5.,
+        }
+    }
+
+    fn fixture() -> Arc<Bridge> {
+        let mut seek = Node::new(
+            SEEK_ID,
+            "Позиция",
+            Role::Slider,
+            Bounds {
+                x: 36.,
+                y: 400.,
+                width: 700.,
+                height: 20.,
+            },
+        );
+        seek.range = Some(range(1.25));
+        seek.range_continuous = true;
+        let mut state = Published::default();
+        assert!(state.publish(Scene {
+            context: "source-one".into(),
+            nodes: vec![
+                Node::new("pianino.studio", "Студия", Role::Pane, Bounds::default()),
+                seek,
+            ],
+        }));
+        Arc::new(Bridge {
+            hwnd: 0,
+            // SAFETY: a scalar query binds the test provider to this thread.
+            thread: unsafe { ffi::GetCurrentThreadId() },
+            state: Mutex::new(state),
+            ci_callbacks: None,
+            ci_lifetime: Some(Lifetime::default()),
+        })
+    }
+
+    struct RetainedRange {
+        object: *mut provider::Object,
+        pattern: *mut ffi::Interface,
+    }
+
+    impl RetainedRange {
+        fn new(bridge: &Arc<Bridge>) -> Self {
+            let (ticket, node) = {
+                let state = bridge.lock();
+                let ticket = state.ticket(SEEK_ID).unwrap();
+                let node = state.resolve(&ticket).unwrap().clone();
+                (ticket, node)
+            };
+            let object = provider::create(bridge.clone(), ticket, &node);
+            let mut retained = Self {
+                object,
+                pattern: null_mut(),
+            };
+            let simple = provider::interface(object, provider::SIMPLE_SLOT);
+            // SAFETY: the test owns this real provider and its ABI tables;
+            // GetPatternProvider adds the reference released by Drop below.
+            let table = unsafe { &*(*simple).vtable.cast::<ffi::SimpleVtable>() };
+            assert_eq!(
+                (table.pattern)(simple, 10003, &mut retained.pattern),
+                ffi::OK
+            );
+            assert!(!retained.pattern.is_null());
+            retained
+        }
+
+        fn value(&self) -> Result<f64, ffi::Hr> {
+            // SAFETY: the retained RangeValuePattern owns a live COM reference.
+            let table = unsafe { &*(*self.pattern).vtable.cast::<ffi::RangeVtable>() };
+            let mut value = -1.;
+            let result = (table.value)(self.pattern, &mut value);
+            if result < 0 { Err(result) } else { Ok(value) }
+        }
+    }
+
+    impl Drop for RetainedRange {
+        fn drop(&mut self) {
+            if !self.pattern.is_null() {
+                provider::release_interface(self.pattern);
+            }
+            provider::release_owner(self.object);
+        }
+    }
+
+    fn tick(
+        bridge: &Bridge,
+        events: &mut Vec<Event>,
+        notices: &mut CursorEvents,
+        value: f64,
+        now: Instant,
+    ) {
+        let update = bridge
+            .lock()
+            .range_value_update(SEEK_ID, range(value))
+            .unwrap();
+        publish_cursor(bridge, notices, events, update, now);
+    }
+
+    #[test]
+    fn timer_only_progress_reaches_the_same_native_range_value_provider() {
+        let bridge = fixture();
+        let retained = RetainedRange::new(&bridge);
+        let ticket = bridge.lock().ticket(SEEK_ID).unwrap();
+        let serials = bridge.lock().serial_ceiling();
+        let mut policy = CapturePolicy::default();
+        let stamp = PollStamp {
+            phase: Phase::Playing as u8,
+            ..PollStamp::default()
+        };
+        let message = CaptureKind::win32_message(0x113, 1);
+        assert!(policy.after_dispatch(message, || stamp.clone()));
+        let start = Instant::now();
+        let mut notices = CursorEvents::default();
+        notices.full_publication(&bridge.lock(), start);
+        let mut events = Vec::new();
+        assert_eq!(retained.value(), Ok(1.25));
+        for (millis, value) in [(16, 1.266), (32, 1.282), (64, 1.314), (250, 1.5)] {
+            // These are ordinary TIMER1 decisions after the initial Playing
+            // scene. No diagnostic GET, Invoke, paint or full scene is used.
+            assert!(!policy.after_dispatch(message, || stamp.clone()));
+            tick(
+                &bridge,
+                &mut events,
+                &mut notices,
+                value,
+                start + Duration::from_millis(millis),
+            );
+            assert_eq!(retained.value(), Ok(value));
+            assert_eq!(bridge.lock().ticket(SEEK_ID), Some(ticket.clone()));
+            assert_eq!(bridge.lock().serial_ceiling(), serials);
+        }
+        assert_eq!(
+            bridge.ci_lifetime.as_ref().unwrap().created.load(Relaxed),
+            1
+        );
+        assert_eq!(events.len(), 1);
+        let pending = bridge
+            .lock()
+            .range_value_update(SEEK_ID, range(1.75))
+            .unwrap();
+        let mut next = bridge.lock().scene().clone();
+        next.context = "source-two".into();
+        next.nodes[1].range = Some(range(0.));
+        assert!(bridge.lock().publish(next));
+        publish_cursor(
+            &bridge,
+            &mut notices,
+            &mut events,
+            pending,
+            start + Duration::from_millis(500),
+        );
+        assert_eq!(retained.value(), Err(ffi::UNAVAILABLE));
+        assert_eq!(bridge.lock().scene().nodes[1].range, Some(range(0.)));
+        let replacement = RetainedRange::new(&bridge);
+        assert_eq!(replacement.value(), Ok(0.));
+        bridge.lock().close();
+        assert_eq!(replacement.value(), Err(ffi::UNAVAILABLE));
+    }
+
+    #[test]
+    fn timer_cursor_notifications_are_bounded_coalesced_and_quiet_when_hidden_or_idle() {
+        let bridge = fixture();
+        let retained = RetainedRange::new(&bridge);
+        let start = Instant::now();
+        let mut notices = CursorEvents::default();
+        notices.full_publication(&bridge.lock(), start);
+        let mut events = Vec::new();
+        for millis in [16, 64, 249] {
+            tick(
+                &bridge,
+                &mut events,
+                &mut notices,
+                1.25 + millis as f64 / 1000.,
+                start + Duration::from_millis(millis),
+            );
+            assert!(events.is_empty());
+        }
+        tick(
+            &bridge,
+            &mut events,
+            &mut notices,
+            1.5,
+            start + Duration::from_millis(250),
+        );
+        assert_eq!(events.len(), 1);
+        tick(
+            &bridge,
+            &mut events,
+            &mut notices,
+            1.516,
+            start + Duration::from_millis(266),
+        );
+        assert_eq!(events.len(), 1);
+        assert!(matches!(&events[0], Event::Property(_, values, 30047)
+            if values.1 == EventValue::Number(1.516)));
+        events.clear(); // The outer owner pump emitted the coalesced event.
+        tick(
+            &bridge,
+            &mut events,
+            &mut notices,
+            1.75,
+            start + Duration::from_millis(500),
+        );
+        assert!(events.is_empty());
+        assert_eq!(retained.value(), Ok(1.75));
+        tick(
+            &bridge,
+            &mut events,
+            &mut notices,
+            1.766,
+            start + Duration::from_millis(516),
+        );
+        assert_eq!(events.len(), 1);
+        for _ in 0..1000 {
+            assert!(
+                bridge
+                    .lock()
+                    .range_value_update(SEEK_ID, range(1.766))
+                    .is_none()
+            );
+        }
+        assert_eq!(events.len(), 1);
+        let update = bridge
+            .lock()
+            .range_value_update(SEEK_ID, range(2.))
+            .unwrap();
+        let mut hidden = bridge.lock().scene().clone();
+        hidden.nodes[1].offscreen = true;
+        assert!(bridge.lock().publish(hidden));
+        publish_cursor(
+            &bridge,
+            &mut notices,
+            &mut events,
+            update,
+            start + Duration::from_secs(1),
+        );
+        assert_eq!(retained.value(), Ok(1.766));
+        assert!(
+            bridge
+                .lock()
+                .range_value_update(SEEK_ID, range(2.))
+                .is_none()
+        );
+        assert_eq!(
+            bridge.ci_lifetime.as_ref().unwrap().created.load(Relaxed),
+            1
+        );
+        assert_eq!(events.len(), 1);
+    }
 }
 
 #[cfg(test)]

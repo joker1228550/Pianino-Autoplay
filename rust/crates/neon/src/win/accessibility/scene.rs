@@ -114,6 +114,21 @@ pub struct Frame {
     // A replacement allocation therefore cannot reuse the live identity.
     pub(super) _documents: [pianino_midi::Project; 2],
 }
+
+pub(super) fn seek_range(app: &App) -> Option<Range> {
+    if !playback::seek_visible(app) {
+        return None;
+    }
+    let rate = f64::from(pianino_preview::RATE);
+    let end = app.duration.saturating_sub(1);
+    Some(Range {
+        value: app.scrub_frame.unwrap_or(app.frame).min(end) as f64 / rate,
+        min: 0.,
+        max: end as f64 / rate,
+        step: 5.,
+    })
+}
+
 struct Builder<'a> {
     app: &'a App,
     layout: canvas::Layout,
@@ -441,22 +456,15 @@ impl Builder<'_> {
             n.focused = self.app.focus == Some(index);
             self.add(n, Some(Command::Transport(index)));
         }
-        if playback::seek_visible(self.app) {
+        if let Some(range) = seek_range(self.app) {
             let mut n = Node::new(
                 "studio.seek",
                 "Позиция воспроизведения, секунды",
                 Role::Slider,
                 self.layout.accessible_seek(),
             );
-            let rate = f64::from(pianino_preview::RATE);
-            let end = self.app.duration.saturating_sub(1);
             n.range_continuous = true;
-            n.range = Some(Range {
-                value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
-                min: 0.,
-                max: end as f64 / rate,
-                step: 5.,
-            });
+            n.range = Some(range);
             n.focusable = true;
             n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
             n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();

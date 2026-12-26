@@ -47,9 +47,10 @@ pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
                 app.cache = canvas::Cache::default();
                 if let Some(panel) = &mut app.preferences {
                     panel.notice = format!(
-                        "Оформление сохранено: текст {}, навигация — {}",
+                        "Оформление сохранено: текст {}, навигация — {}, движение — {}",
                         app.appearance.applied.text_scale.label(),
-                        app.appearance.applied.navigation.label()
+                        app.appearance.applied.navigation.label(),
+                        app.appearance.applied.motion.label()
                     );
                 }
             }
@@ -105,6 +106,8 @@ fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<
 
 pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<isize> {
     if matches!(msg, 0x15 | 0x1a | 0x31a) {
+        // WM_SETTINGCHANGE can have NULL lParam. Re-read every appearance
+        // parameter used here without dereferencing or filtering that pointer.
         FIXTURE.set(0);
         if system::refresh() {
             app.cache = canvas::Cache::default();
@@ -185,6 +188,15 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
                 .write_text_layout(&app_layout(hwnd, app))
                 .is_some(),
         ),
+        41 => app.appearance.applied.motion as isize,
+        42 => app
+            .appearance
+            .panel
+            .as_ref()
+            .map_or(-1, |panel| panel.editor.draft.motion as isize),
+        43 => system::client_area_animation().map_or(-1, isize::from),
+        44 => isize::from(canvas::overlay::decorative_motion(app)),
+        45 => system::read().client_area_animation.map_or(-1, isize::from),
         _ => -1,
     })
 }

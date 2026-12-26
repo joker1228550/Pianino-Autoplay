@@ -1,8 +1,8 @@
-//! Explicit application text scale and navigation preference. The OS
-//! high-contrast preference is never stored here. Reading and cancelling do not
+//! Explicit application text scale, navigation and decorative motion. The OS
+//! observations are never stored here. Reading and cancelling do not
 //! create a profile or settings file.
 use crate::desktop_settings::disk::{self, Errors};
-use pianino_neon::appearance::TextScale;
+use pianino_neon::appearance::{MotionPreference, TextScale};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -11,6 +11,7 @@ use std::{
 pub const NAME: &str = "appearance-settings.v1";
 const MAGIC: &[u8; 8] = b"PNAPPR1\0";
 const NAVIGATION_MAGIC: &[u8; 8] = b"PNAPPR2\0";
+const MOTION_MAGIC: &[u8; 8] = b"PNAPPR3\0";
 const LIMIT: usize = 512;
 const BAD: &str =
     "Файл appearance-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -46,11 +47,23 @@ impl Navigation {
 pub struct Settings {
     pub text_scale: TextScale,
     pub navigation: Navigation,
+    pub motion: MotionPreference,
 }
 impl Settings {
     pub fn encode(self) -> Vec<u8> {
-        // Preserve the exact existing representation for ordinary labelled
-        // navigation. Only the explicit new preference needs the v2 body.
+        // System motion keeps the exact existing v1/v2 representation. Only
+        // an explicit Reduced save needs v3; no observed OS value is stored.
+        if self.motion == MotionPreference::Reduced {
+            return [
+                MOTION_MAGIC.as_slice(),
+                &[
+                    self.text_scale.percent(),
+                    u8::from(self.navigation == Navigation::Compact),
+                    self.motion as u8,
+                ],
+            ]
+            .concat();
+        }
         let mut bytes = match self.navigation {
             Navigation::Labelled => MAGIC.to_vec(),
             Navigation::Compact => NAVIGATION_MAGIC.to_vec(),
@@ -62,20 +75,27 @@ impl Settings {
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        let navigation = match bytes {
-            [header @ .., _] if bytes.len() == 9 && header == MAGIC => Navigation::Labelled,
-            [header @ .., _, choice] if bytes.len() == 10 && header == NAVIGATION_MAGIC => {
-                match choice {
-                    0 => Navigation::Labelled,
-                    1 => Navigation::Compact,
-                    _ => return Err(BAD),
-                }
+        let (choice, motion) = match bytes {
+            [header @ .., _] if bytes.len() == 9 && header == MAGIC => {
+                (0, MotionPreference::System)
             }
+            [header @ .., _, choice] if bytes.len() == 10 && header == NAVIGATION_MAGIC => {
+                (*choice, MotionPreference::System)
+            }
+            [header @ .., _, choice, motion] if bytes.len() == 11 && header == MOTION_MAGIC => {
+                (*choice, MotionPreference::from_byte(*motion).ok_or(BAD)?)
+            }
+            _ => return Err(BAD),
+        };
+        let navigation = match choice {
+            0 => Navigation::Labelled,
+            1 => Navigation::Compact,
             _ => return Err(BAD),
         };
         Ok(Self {
             text_scale: TextScale::from_percent(bytes[8]).ok_or(BAD)?,
             navigation,
+            motion,
         })
     }
 }
@@ -191,17 +211,20 @@ pub fn location() -> Option<PathBuf> {
 pub enum Action {
     Scale(TextScale),
     Navigation(Navigation),
+    Motion(MotionPreference),
     Reset,
     Cancel,
     Save,
 }
 impl Action {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Scale(TextScale::Normal),
         Self::Scale(TextScale::Large),
         Self::Scale(TextScale::Larger),
         Self::Navigation(Navigation::Labelled),
         Self::Navigation(Navigation::Compact),
+        Self::Motion(MotionPreference::System),
+        Self::Motion(MotionPreference::Reduced),
         Self::Reset,
         Self::Cancel,
         Self::Save,
@@ -213,6 +236,8 @@ impl Action {
             Self::Scale(TextScale::Larger) => "appearance.scale.125",
             Self::Navigation(Navigation::Labelled) => "appearance.navigation.labelled",
             Self::Navigation(Navigation::Compact) => "appearance.navigation.compact",
+            Self::Motion(MotionPreference::System) => "appearance.motion.system",
+            Self::Motion(MotionPreference::Reduced) => "appearance.motion.reduced",
             Self::Reset => "appearance.reset",
             Self::Cancel => "appearance.cancel",
             Self::Save => "appearance.save",
@@ -222,15 +247,25 @@ impl Action {
         match self {
             Self::Scale(scale) => scale.label(),
             Self::Navigation(navigation) => navigation.label(),
+            Self::Motion(motion) => motion.label(),
             Self::Reset => "По умолчанию",
             Self::Cancel => "Отмена",
             Self::Save => "Сохранить",
+        }
+    }
+    pub const fn group(self) -> Option<&'static str> {
+        match self {
+            Self::Scale(_) => Some("appearance.scales"),
+            Self::Navigation(_) => Some("appearance.navigation"),
+            Self::Motion(_) => Some("appearance.motion"),
+            _ => None,
         }
     }
     pub fn selected(self, settings: Settings) -> Option<bool> {
         match self {
             Self::Scale(scale) => Some(scale == settings.text_scale),
             Self::Navigation(navigation) => Some(navigation == settings.navigation),
+            Self::Motion(motion) => Some(motion == settings.motion),
             _ => None,
         }
     }
@@ -246,6 +281,14 @@ impl Action {
                 let i = Navigation::ALL.iter().position(|&value| value == current)?;
                 Some(Self::Navigation(
                     Navigation::ALL[(i + 1) % Navigation::ALL.len()],
+                ))
+            }
+            Self::Motion(current) => {
+                let i = MotionPreference::ALL
+                    .iter()
+                    .position(|&value| value == current)?;
+                Some(Self::Motion(
+                    MotionPreference::ALL[(i + 1) % MotionPreference::ALL.len()],
                 ))
             }
             _ => None,
@@ -299,6 +342,7 @@ impl State {
         match action {
             Action::Scale(scale) => panel.editor.set_text_scale(scale),
             Action::Navigation(navigation) => panel.editor.set_navigation(navigation),
+            Action::Motion(motion) => panel.editor.set_motion(motion),
             Action::Reset => panel.editor.reset(),
             Action::Cancel => self.panel = None,
             Action::Save => {
@@ -338,6 +382,9 @@ impl Editor {
     }
     pub fn set_navigation(&mut self, value: Navigation) {
         self.draft.navigation = value;
+    }
+    pub fn set_motion(&mut self, value: MotionPreference) {
+        self.draft.motion = value;
     }
     pub fn reset(&mut self) {
         self.draft = Settings::default();

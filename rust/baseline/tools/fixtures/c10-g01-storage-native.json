@@ -1,0 +1,947 @@
+{
+  "schema": "pianino.c10.g01-storage-native.v1",
+  "origin": {
+    "commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+    "run_id": 51996446513,
+    "job_id": 160767683749,
+    "artifact_id": 17930124431,
+    "artifact_sha256": "46e23bfffbf353726d327f9a2f5c293f36df251b91c92e7a5f88ea70d7009945",
+    "check": {
+      "file": "native/check.json",
+      "bytes": 649337,
+      "sha256": "de34a9c0f09605db89fe4c0e5f4af7fcf2670eaa4eee1115546e4fe8d00895ea"
+    },
+    "extract_kind": "Unmodified g01_storage objects and exact retained bytes; original full-reader failure remains failure",
+    "original_failure": "G01 wrote before explicit Save, lost its saved mode, or changed source/Assist/settings: g01-manual-saved"
+  },
+  "stages": {
+    "g01-home": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-library": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-studio": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-learning": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-virtual": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-ready": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-cued": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-menu": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-draft": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-review": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-cancelled": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-apply-menu": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-apply-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-apply-draft": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {},
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-manual-saved": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-manual": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-manual-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-manual-draft": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-manual-cancelled": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-apply-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-apply-draft": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-auto-saved": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-automatic": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-menu": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-review": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-manual": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-manual-settings": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-manual-draft": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-cancelled": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-nested-returned": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    },
+    "g01-studio-returned": {
+      "g01_storage": {
+        "settings": {
+          "desktop-settings.v1": null,
+          "shortcuts.v1": null,
+          "preparation-settings.v1": null,
+          "keyboard-timing-settings.v1": null
+        },
+        "assist": {
+          "bytes": 415,
+          "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+        },
+        "p09_files": {
+          ".p09-writer.lease": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "acapella.v1": {
+            "bytes": 78,
+            "sha256": "a36046a7e98d86bee06950ae7445074856d66cea2ca0e043d2ae97738b020235"
+          }
+        },
+        "source": {
+          "bytes": 126,
+          "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+        },
+        "library": {
+          "bytes": 216,
+          "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+        }
+      }
+    }
+  },
+  "files_hex": {
+    "g01-manual-profile.v1": "504e414341503031380012003c003d00400001fa0000000000000001000000000000000014000000000000000000bbdb7d7980663e88556ad340048fc4f64f71c2af8c04bb1d16ea6a3d322589ad",
+    "g01-automatic-profile.v1": "504e414341503031380012003c003d00400001fa00000000000000000000000000000000140000000000000000001cebd4036f9636bdfb3f881dd78ad40220e39722a325906668c63829eea1c47f",
+    "g01-original.mid": "4d546864000000060000000100644d54726b0000006800ff030e417474656d70742072657669657700ff510307a12000c0000090243c64903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c551480240000803c0000ff2f00",
+    "g01-source-after.mid": "4d546864000000060000000100644d54726b0000006800ff030e417474656d70742072657669657700ff510307a12000c0000090243c64903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c551480240000803c0000ff2f00",
+    "offer-assist-prepared.v1": "504e415353543100040064018f0100007b0a202022536368656d61223a20312c0a2020224c61796f7574223a20227069616e6f36312d76313a3132333435363738393071776572747975696f706173646667686a6b6c7a786376626e6d222c0a202022546573746564557463223a2022323032362d31322d31365430313a30323a30332e303030303030305a222c0a2020224e6f7465735065725365636f6e64223a20312c0a2020225265706561744761704d73223a20313030302c0a2020224d617854726176656c223a20382c0a20202243686f72644b657973223a20332c0a20202254696d696e674f66667365744d73223a2032302e3132352c0a20202254696d696e675370726561644d73223a20302c0a202022436f7272656374223a2037322c0a202022546f74616c223a2037322c0a20202257726f6e67223a20302c0a202022566572696669656443686f726473223a205b0a2020202022303a36392c3834222c0a2020202022303a36392c38342c3835222c0a2020202022303a37332c38302c3839222c0a2020202022303a38322c3835220a20205d0a7d0a"
+  }
+}

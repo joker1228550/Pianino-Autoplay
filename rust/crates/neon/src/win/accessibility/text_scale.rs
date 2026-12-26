@@ -1,4 +1,4 @@
-//! Explicit text-scale draft uses the same controls as paint and pointer input.
+//! Appearance drafts use the same controls as paint and pointer input.
 use super::*;
 use crate::appearance_settings::Action;
 
@@ -32,23 +32,32 @@ impl Builder<'_> {
         );
         navigation.selection_required = true;
         self.add(navigation, None);
+        let first = controls[5].1;
+        let last = controls[6].1;
+        let mut motion = Node::new(
+            "appearance.motion",
+            "Декоративное движение",
+            Role::List,
+            Bounds {
+                width: last.x + last.width - first.x,
+                ..first
+            },
+        );
+        motion.selection_required = true;
+        self.add(motion, None);
         for (action, bounds) in controls {
             let mut node = Node::button(action.id(), action.label(), bounds);
             node.identity = format!("{}:{}", panel.revision, action.id());
             node.focused = action == panel.focus;
             if let Some(selected) = action.selected(panel.editor.draft) {
                 node.role = Role::ListItem;
-                node.parent = if matches!(action, Action::Scale(_)) {
-                    "appearance.scales"
-                } else {
-                    "appearance.navigation"
-                }
-                .into();
+                node.parent = action.group().expect("appearance choice group").into();
                 node.selected = Some(selected);
-                node.help = if matches!(action, Action::Scale(_)) {
-                    "Изменяет только образец; применяется после сохранения"
-                } else {
-                    "Применяется после сохранения. В малом окне разделы всегда открываются через меню; широкая библиотека сохраняется."
+                node.help = match action {
+                    Action::Scale(_) => "Изменяет только образец; применяется после сохранения",
+                    Action::Navigation(_) => "Применяется после сохранения. В малом окне разделы всегда открываются через меню; широкая библиотека сохраняется.",
+                    Action::Motion(_) => "Применяется после сохранения. Уменьшает декоративные эффекты; ноты, курсор, звуковые сигналы и ввод сохраняются. Не меняет настройку Windows.",
+                    _ => unreachable!("appearance choice"),
                 }.into();
             }
             self.add(
@@ -60,9 +69,16 @@ impl Builder<'_> {
             );
         }
         self.status(if panel.notice.is_empty() {
-            format!("Черновик: текст {}, навигация — {}. Применено: текст {}, навигация — {}. Главная, студия, обучение, настройки и ноты; шапка, HUD и другие панели — 100%.",
+            let observed = match pianino_neon::appearance::system::client_area_animation() {
+                Some(true) => "включена",
+                Some(false) => "выключена",
+                None => "состояние неизвестно; декоративное движение отключено",
+            };
+            format!("Черновик: текст {}, навигация — {}, движение — {}. Применено: текст {}, навигация — {}, движение — {}. Анимация Windows: {}. Главная, студия, обучение, настройки и ноты; шапка, HUD и другие панели — 100%.",
                 panel.editor.draft.text_scale.label(), panel.editor.draft.navigation.label(),
-                self.app.appearance.applied.text_scale.label(), self.app.appearance.applied.navigation.label())
+                panel.editor.draft.motion.label(),
+                self.app.appearance.applied.text_scale.label(), self.app.appearance.applied.navigation.label(),
+                self.app.appearance.applied.motion.label(), observed)
         } else { panel.notice.clone() });
     }
 }

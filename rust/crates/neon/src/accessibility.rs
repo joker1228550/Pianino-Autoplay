@@ -3,9 +3,9 @@
 use std::collections::{BTreeMap, HashSet};
 pub mod text;
 
-/// Only properties that the transport timer can change in the exposed tree.
-/// Playback frames are intentionally absent; reaching Ready with a nonzero
-/// position matters only because it enables the Stop button.
+/// Properties that require rebuilding the transport's exposed tree.
+/// The live seek value uses a separate validated scalar update; reaching Ready
+/// with a nonzero position still matters because it enables the Stop button.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PollStamp {
     pub phase: u8,
@@ -386,6 +386,45 @@ pub struct Ticket {
     pub id: String,
     pub serial: u32,
 }
+
+/// A value-only update to an already published continuous slider. Retain both
+/// the authority and the previous range so a delayed update cannot overwrite a
+/// replacement document, a new range, or a more recent value.
+#[cfg(any(windows, test))]
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct RangeValueUpdate {
+    pub(crate) ticket: Ticket,
+    before: Range,
+    after: Range,
+}
+
+#[cfg(any(windows, test))]
+impl RangeValueUpdate {
+    pub(crate) fn values(&self) -> (f64, f64) {
+        (self.before.value, self.after.value)
+    }
+}
+
+#[cfg(any(windows, test))]
+fn range_value_update_allowed(node: &Node, next: Range) -> bool {
+    node.role == Role::Slider
+        && node.range_continuous
+        && node.enabled
+        && !node.offscreen
+        && !node.read_only
+        && [next.value, next.min, next.max, next.step]
+            .into_iter()
+            .all(f64::is_finite)
+        && next.step > 0.
+        && next.contains(next.value)
+        && node.range.is_some_and(|before| {
+            before.min == next.min
+                && before.max == next.max
+                && before.step == next.step
+                && before.value != next.value
+        })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Entry {
     index: usize,
@@ -397,7 +436,8 @@ const NO_LINK: usize = usize::MAX;
 
 #[derive(Default)]
 pub struct Published {
-    // Only a validated replacement may mutate this authority snapshot.
+    // A validated replacement owns topology and authority. A checked scalar
+    // update can only change an existing slider's value within its old range.
     scene: Scene,
     pub live: bool,
     serial: u32,
@@ -535,6 +575,43 @@ impl Published {
             return None;
         }
         self.scene.nodes.get(entry.index)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn range_value_update(&self, id: &str, next: Range) -> Option<RangeValueUpdate> {
+        let (node, serial) = self.lookup_node(id)?;
+        if !range_value_update_allowed(node, next) {
+            return None;
+        }
+        Some(RangeValueUpdate {
+            ticket: Ticket {
+                id: node.id.clone(),
+                serial,
+            },
+            before: node.range?,
+            after: next,
+        })
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn apply_range_value_update(&mut self, update: &RangeValueUpdate) -> bool {
+        if !self.live {
+            return false;
+        }
+        let Some(entry) = self.entries.get(&update.ticket.id) else {
+            return false;
+        };
+        if entry.serial != update.ticket.serial {
+            return false;
+        }
+        let Some(node) = self.scene.nodes.get_mut(entry.index) else {
+            return false;
+        };
+        if node.range != Some(update.before) || !range_value_update_allowed(node, update.after) {
+            return false;
+        }
+        node.range.as_mut().expect("validated slider range").value = update.after.value;
+        true
     }
 
     /// Borrow the current validated descriptor while the scene is held.
@@ -712,6 +789,172 @@ mod tests {
             ],
         }
     }
+
+    fn seek_scene(value: f64) -> Scene {
+        let mut next = scene("studio-source-one");
+        let mut seek = Node::new(
+            "studio.seek",
+            "Позиция",
+            Role::Slider,
+            Bounds {
+                x: 36.,
+                y: 400.,
+                width: 700.,
+                height: 20.,
+            },
+        );
+        seek.range_continuous = true;
+        seek.range = Some(Range {
+            value,
+            min: 0.,
+            max: 5.,
+            step: 5.,
+        });
+        next.nodes.push(seek);
+        next
+    }
+
+    #[test]
+    fn transport_ticks_update_seek_without_rebuilding_tree_or_idle_authority() {
+        let mut policy = CapturePolicy::default();
+        let mut stamp = PollStamp {
+            phase: 2,
+            ..PollStamp::default()
+        };
+        let mut published = Published::default();
+        let kind = CaptureKind::win32_message(0x113, 1);
+        assert!(policy.after_dispatch(kind, || stamp.clone()));
+        assert!(published.publish(seek_scene(1.25)));
+        let ticket = published.ticket("studio.seek").unwrap();
+        let entries = published.entries.clone();
+        let links = published.links.clone();
+        let serial = published.serial;
+        let storage = published.scene.nodes.as_ptr();
+        let unchanged = published.scene.nodes[..2].to_vec();
+        for value in [1.251, 1.5, 1.875, 2.75] {
+            assert!(
+                !policy.after_dispatch(kind, || stamp.clone()),
+                "a frame is not a rebuild"
+            );
+            let next = Range {
+                value,
+                min: 0.,
+                max: 5.,
+                step: 5.,
+            };
+            let update = published.range_value_update("studio.seek", next).unwrap();
+            assert_eq!(update.ticket, ticket);
+            assert_eq!(update.values().1, value);
+            assert!(published.apply_range_value_update(&update));
+            assert_eq!(published.resolve(&ticket).unwrap().range, Some(next));
+            assert_eq!(published.scene.nodes.as_ptr(), storage);
+            assert_eq!(published.entries, entries);
+            assert_eq!(published.links, links);
+            assert_eq!(published.serial, serial);
+            assert_eq!(&published.scene.nodes[..2], unchanged.as_slice());
+        }
+        // Phase transitions keep the original full-publication path. Repeated
+        // idle/paused ticks then allocate no update and no new authority.
+        for phase in [3, 4, 0] {
+            stamp.phase = phase;
+            assert!(policy.after_dispatch(kind, || stamp.clone()));
+            assert!(published.publish(seek_scene(0.)));
+            let idle = published.scene.clone();
+            let range = published.resolve(&ticket).unwrap().range.unwrap();
+            for _ in 0..100 {
+                assert!(!policy.after_dispatch(kind, || stamp.clone()));
+                assert!(published.range_value_update("studio.seek", range).is_none());
+            }
+            assert_eq!(published.scene, idle);
+            assert_eq!(published.serial, serial);
+        }
+    }
+
+    #[test]
+    fn seek_scalar_updates_refuse_hidden_replaced_stale_or_changed_ranges() {
+        for case in 0..8 {
+            let original = seek_scene(1.25);
+            let mut published = Published::default();
+            assert!(published.publish(original.clone()));
+            let update = published
+                .range_value_update(
+                    "studio.seek",
+                    Range {
+                        value: 1.5,
+                        min: 0.,
+                        max: 5.,
+                        step: 5.,
+                    },
+                )
+                .unwrap();
+            let mut changed = original;
+            let node = &mut changed.nodes[2];
+            match case {
+                0 => node.offscreen = true,
+                1 => node.enabled = false,
+                2 => node.read_only = true,
+                3 => node.range.as_mut().unwrap().max = 6.,
+                4 => node.range.as_mut().unwrap().value = 2.,
+                5 => node.identity = "replacement-control".into(),
+                6 => changed.context = "replacement-document".into(),
+                _ => {
+                    changed.nodes.pop();
+                }
+            }
+            assert!(published.publish(changed.clone()));
+            assert!(!published.apply_range_value_update(&update), "case {case}");
+            assert_eq!(published.scene, changed);
+        }
+        let mut published = Published::default();
+        assert!(published.publish(seek_scene(1.25)));
+        for value in [f64::NAN, f64::INFINITY, -0.1, 5.1, 1.25] {
+            assert!(
+                published
+                    .range_value_update(
+                        "studio.seek",
+                        Range {
+                            value,
+                            min: 0.,
+                            max: 5.,
+                            step: 5.,
+                        }
+                    )
+                    .is_none()
+            );
+        }
+        let update = published
+            .range_value_update(
+                "studio.seek",
+                Range {
+                    value: 1.5,
+                    min: 0.,
+                    max: 5.,
+                    step: 5.,
+                },
+            )
+            .unwrap();
+        assert!(published.apply_range_value_update(&update));
+        assert!(
+            !published.apply_range_value_update(&update),
+            "a stale scalar cannot be replayed"
+        );
+        published.close();
+        assert!(!published.apply_range_value_update(&update));
+        assert!(
+            published
+                .range_value_update(
+                    "studio.seek",
+                    Range {
+                        value: 2.,
+                        min: 0.,
+                        max: 5.,
+                        step: 5.,
+                    }
+                )
+                .is_none()
+        );
+    }
+
     #[test]
     fn owned_stable_publication_keeps_exact_original_authority_and_old_scene() {
         let first = scene("studio");

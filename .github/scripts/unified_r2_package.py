@@ -34,6 +34,7 @@ PROOF_FILES = (
     "rust/baseline/tools/fixtures/.gitattributes",
     "rust/baseline/tools/fixtures/c9-assist-native-response.json",
     "rust/baseline/tools/fixtures/c10-g01-manual-native.json",
+    "rust/baseline/tools/fixtures/c10-g01-storage-native.json",
     "rust/baseline/tools/unified_r2_assist_probe.py", "rust/baseline/tools/test_unified_r2_assist_probe.py",
     "rust/baseline/tools/unified_r2_midi_probe.py", "rust/baseline/tools/test_unified_r2_midi_probe.py",
     "rust/crates/neon/src/bin/assist_native_probe.rs", "rust/crates/neon/src/bin/assist_native_probe/windows.rs",

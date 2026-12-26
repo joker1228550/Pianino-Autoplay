@@ -9,34 +9,45 @@ impl Layout {
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
     }
-    fn appearance_areas(&self) -> [(Action, reflow::Rect); 8] {
+    fn appearance_areas(&self) -> [(Action, reflow::Rect); 10] {
         let left = 48;
         let span = (self.w - 120) / 3;
-        let navigation_span = (self.w - 108) / 2;
+        let choice_span = (self.w - 108) / 2;
         std::array::from_fn(|i| {
             let rect = if i < 3 {
-                reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 44)
-            } else if i < 5 {
+                reflow::Rect::new(left + i as i32 * (span + 12), 154, span, 42)
+            } else if i < 7 {
                 reflow::Rect::new(
-                    left + (i - 3) as i32 * (navigation_span + 12),
-                    314,
-                    navigation_span,
+                    left + ((i - 3) % 2) as i32 * (choice_span + 12),
+                    if i < 5 { 272 } else { 351 },
+                    choice_span,
                     42,
                 )
             } else {
                 reflow::Rect::new(
-                    if i == 5 {
+                    if i == 7 {
                         48
                     } else {
-                        self.w - if i == 6 { 344 } else { 192 }
+                        self.w - if i == 8 { 344 } else { 192 }
                     },
                     self.h - 66,
-                    if i == 5 { 190 } else { 144 },
+                    if i == 7 { 190 } else { 144 },
                     42,
                 )
             };
             (Action::ALL[i], rect)
         })
+    }
+    fn appearance_text_areas(&self) -> [reflow::Rect; 7] {
+        [
+            reflow::Rect::new(48, 86, self.w - 96, 34),
+            reflow::Rect::new(48, 125, self.w - 96, 22),
+            reflow::Rect::new(48, 205, self.w - 96, 30),
+            reflow::Rect::new(48, 242, self.w - 96, 24),
+            reflow::Rect::new(48, 321, self.w / 2 - 60, 24),
+            reflow::Rect::new(self.w / 2, 321, self.w / 2 - 48, 24),
+            reflow::Rect::new(48, self.h - 100, self.w - 96, 24),
+        ]
     }
     pub fn appearance_hit(&self, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
@@ -49,18 +60,27 @@ impl Layout {
 
 impl Canvas<'_> {
     pub(super) fn appearance_panel(&mut self, panel: &Panel) {
-        let (w, h) = (self.layout.w, self.layout.h);
+        let w = self.layout.w;
+        let [
+            heading,
+            explanation,
+            preview,
+            navigation,
+            motion,
+            observed,
+            notice,
+        ] = self.layout.appearance_text_areas();
         self.label((298, 32, w - 330), "Оформление", 16, 600, WHITE, 0);
         self.label(
-            (48, 101, w - 96),
-            "Масштаб текста и навигация",
+            (heading.x, heading.center_y(), heading.width),
+            "Масштаб, навигация и движение",
             25,
             700,
             WHITE,
             0,
         );
         self.label(
-            (48, 136, w - 96),
+            (explanation.x, explanation.center_y(), explanation.width),
             "Выбор сохраняется только после нажатия «Сохранить».",
             14,
             600,
@@ -101,32 +121,58 @@ impl Canvas<'_> {
                 1,
             );
         }
-        self.round(48, 224, w - 96, 48, 12, SURFACE);
+        self.round(
+            preview.x,
+            preview.y,
+            preview.width,
+            preview.height,
+            10,
+            SURFACE,
+        );
         self.label(
-            (66, 248, w - 132),
+            (preview.x + 18, preview.center_y(), preview.width - 36),
             "Ноты · Слушать · Сохранить",
             reflow::font(panel.editor.draft.text_scale, 16),
             700,
             WHITE,
             0,
         );
-        self.label((48, 292, w - 96), "Левая навигация", 16, 700, WHITE, 0);
         self.label(
-            (48, 375, w - 96),
-            "Контрастность — из Windows. В малом окне разделы открываются через меню.",
-            13,
-            600,
-            MUTED,
+            (navigation.x, navigation.center_y(), navigation.width),
+            "Левая навигация",
+            16,
+            700,
+            WHITE,
             0,
         );
         self.label(
-            (48, h - 98, w - 96),
+            (motion.x, motion.center_y(), motion.width),
+            "Декоративное движение",
+            16,
+            700,
+            WHITE,
+            0,
+        );
+        self.label(
+            (observed.x, observed.center_y(), observed.width),
+            match pianino_neon::appearance::system::client_area_animation() {
+                Some(true) => "Windows: анимация включена",
+                Some(false) => "Windows: анимация выключена",
+                None => "Windows: состояние неизвестно",
+            },
+            12,
+            600,
+            MUTED,
+            2,
+        );
+        self.label(
+            (notice.x, notice.center_y(), notice.width),
             if !panel.notice.is_empty() {
                 &panel.notice
             } else if panel.editor.dirty() {
                 "Изменения пока не сохранены"
             } else {
-                "Tab — выбор действия · Enter — выполнить · Esc — отмена"
+                "Контрастность — из Windows. Движение не меняет ноты, звук и ввод."
             },
             13,
             600,
@@ -152,7 +198,7 @@ mod tests {
             (1920, 1080),
             (2560, 1440),
         ] {
-            for dpi in [96, 120, 144, 192] {
+            for dpi in [96, 120, 144, 168, 192] {
                 for navigation in Navigation::ALL {
                     let mut layout = Layout::new(width, height, dpi);
                     layout.enable_workspace_navigation(navigation);
@@ -169,7 +215,7 @@ mod tests {
                         areas.iter().zip(controls.iter()).enumerate()
                     {
                         assert!(rect.x >= 48 && rect.right() <= layout.w - 48);
-                        assert!(rect.y >= 163 && rect.bottom() <= layout.h - 24);
+                        assert!(rect.y >= 154 && rect.bottom() <= layout.h - 24);
                         assert!(rect.width >= 144 && rect.height >= 42);
                         assert!(bounds.x >= 0.0 && bounds.y >= 0.0);
                         assert!(bounds.x + bounds.width <= f64::from(width));
@@ -186,10 +232,29 @@ mod tests {
                             );
                         }
                     }
-                    assert!(areas[2].1.bottom() + 16 <= 224);
-                    assert!(272 + 16 <= areas[3].1.y);
-                    assert!(areas[4].1.bottom() + 16 <= 375);
-                    assert!(375 + 16 <= layout.h - 98);
+                    let texts = layout.appearance_text_areas();
+                    for (i, text) in texts.iter().enumerate() {
+                        assert!(text.x >= 48 && text.right() <= layout.w - 48);
+                        assert!(text.y >= 86 && text.bottom() <= layout.h - 76);
+                        for other in texts
+                            .iter()
+                            .skip(i + 1)
+                            .chain(areas.iter().map(|(_, area)| area))
+                        {
+                            assert!(
+                                text.right() <= other.x
+                                    || other.right() <= text.x
+                                    || text.bottom() <= other.y
+                                    || other.bottom() <= text.y,
+                                "Appearance caption overlaps {text:?} / {other:?}"
+                            );
+                        }
+                    }
+                    assert!(areas[2].1.bottom() + 8 <= texts[2].y);
+                    assert!(texts[3].bottom() + 6 <= areas[3].1.y);
+                    assert!(texts[4].bottom() + 6 <= areas[5].1.y);
+                    assert!(areas[6].1.bottom() + 7 <= texts[6].y);
+                    assert!(texts[6].bottom() + 10 <= areas[7].1.y);
                 }
             }
         }

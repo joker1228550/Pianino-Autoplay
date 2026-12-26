@@ -57,6 +57,7 @@ fn appearance_navigation_codec_preserves_v1_and_rejects_unsupported_v2() {
         let settings = Settings {
             text_scale,
             navigation: Navigation::Compact,
+            ..Settings::default()
         };
         let encoded = settings.encode();
         assert_eq!(encoded.len(), 10);
@@ -209,7 +210,7 @@ fn appearance_navigation_keyboard_stays_within_the_selected_group_and_cancel_is_
                 .iter()
                 .filter(|a| a.selected(draft) == Some(true))
                 .count(),
-            2
+            3
         );
         assert_eq!(state.applied, Settings::default());
     }
@@ -218,10 +219,177 @@ fn appearance_navigation_keyboard_stays_within_the_selected_group_and_cancel_is_
         assert!(matches!(next, Action::Scale(_)));
         assert_eq!(next.adjacent(true), Some(Action::Scale(scale)));
     }
+    for motion in MotionPreference::ALL {
+        let action = Action::Motion(motion);
+        assert_eq!(action.group(), Some("appearance.motion"));
+        let next = action.adjacent(false).unwrap();
+        assert_ne!(next, action);
+        assert_eq!(action.adjacent(true), Some(next));
+        assert_eq!(next.adjacent(false), Some(action));
+        let before = state.panel.as_ref().unwrap().editor.draft;
+        state.choose(action).unwrap();
+        let after = state.panel.as_ref().unwrap().editor.draft;
+        assert_eq!(after.motion, motion);
+        assert_eq!(after.text_scale, before.text_scale);
+        assert_eq!(after.navigation, before.navigation);
+        for group in [
+            "appearance.scales",
+            "appearance.navigation",
+            "appearance.motion",
+        ] {
+            assert_eq!(
+                Action::ALL
+                    .iter()
+                    .filter(|choice| choice.group() == Some(group)
+                        && choice.selected(after) == Some(true))
+                    .count(),
+                1
+            );
+        }
+        assert_eq!(state.applied, Settings::default());
+    }
     assert_eq!(Action::Cancel.adjacent(false), None);
     state.choose(Action::Cancel).unwrap();
     assert!(state.panel.is_none());
     assert!(!root.0.join(NAME).exists());
+}
+
+#[test]
+fn appearance_reduced_motion_v3_is_exact_and_system_roundtrips_existing_formats() {
+    assert_eq!(Settings::default().motion, MotionPreference::System);
+    for text_scale in TextScale::ALL {
+        for navigation in Navigation::ALL {
+            let settings = Settings {
+                text_scale,
+                navigation,
+                motion: MotionPreference::Reduced,
+            };
+            let encoded = settings.encode();
+            assert_eq!(encoded.len(), 11);
+            assert_eq!(&encoded[..8], b"PNAPPR3\0");
+            assert_eq!(
+                &encoded[8..],
+                &[
+                    text_scale.percent(),
+                    u8::from(navigation == Navigation::Compact),
+                    1
+                ]
+            );
+            assert_eq!(Settings::decode(&encoded), Ok(settings));
+            let mut system = encoded.clone();
+            system[10] = 0;
+            let restored = Settings::decode(&system).unwrap();
+            assert_eq!(
+                restored,
+                Settings {
+                    motion: MotionPreference::System,
+                    ..settings
+                }
+            );
+            let legacy = if navigation == Navigation::Compact {
+                [b"PNAPPR2\0".as_slice(), &[text_scale.percent(), 1]].concat()
+            } else {
+                [b"PNAPPR1\0".as_slice(), &[text_scale.percent()]].concat()
+            };
+            assert_eq!(restored.encode(), legacy);
+            assert_eq!(Settings::decode(&legacy), Ok(restored));
+            for length in 0..encoded.len() {
+                assert_eq!(Settings::decode(&encoded[..length]), Err(BAD));
+            }
+            for (at, value) in [(6, b'4'), (8, 0), (8, 120), (9, 2), (10, 2), (10, 255)] {
+                let mut bad = encoded.clone();
+                bad[at] = value;
+                assert_eq!(Settings::decode(&bad), Err(BAD));
+            }
+            let mut trailing = encoded;
+            trailing.push(0);
+            assert_eq!(Settings::decode(&trailing), Err(BAD));
+        }
+    }
+}
+
+#[test]
+fn appearance_motion_cancel_save_restart_and_reset_keep_navigation_and_hud_independent() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    fs::write(&path, b"PNAPPR2\0\x7d\x01").unwrap();
+    let hud = root.0.join("desktop-settings.v1");
+    let hud_store = crate::desktop_settings::Store::new(hud.clone());
+    let hud_settings = crate::desktop_settings::Hud {
+        still: true,
+        ..Default::default()
+    };
+    hud_store
+        .save_hud(hud_settings, &hud_store.load().unwrap())
+        .unwrap();
+    let hud_bytes = fs::read(&hud).unwrap();
+    let original = root.store().load().unwrap().settings;
+    let mut state = panel_state(Editor::new(root.store()).unwrap());
+    state
+        .choose(Action::Motion(MotionPreference::Reduced))
+        .unwrap();
+    assert_eq!(state.applied, original);
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x7d\x01");
+    assert!(state.panel.as_ref().unwrap().editor.dirty());
+    state.choose(Action::Cancel).unwrap();
+    assert!(state.panel.is_none());
+    assert_eq!(state.applied, original);
+
+    let mut editor = Editor::new(root.store()).unwrap();
+    editor.set_motion(MotionPreference::Reduced);
+    editor.save(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR3\0\x7d\x01\x01");
+    assert!(!editor.dirty());
+    let saved = root.store().load().unwrap().settings;
+    assert_eq!(
+        saved,
+        Settings {
+            motion: MotionPreference::Reduced,
+            ..original
+        }
+    );
+    let mut restarted = panel_state(Editor::new(root.store()).unwrap());
+    assert_eq!(restarted.applied, saved);
+    restarted.choose(Action::Reset).unwrap();
+    assert_eq!(
+        restarted.panel.as_ref().unwrap().editor.draft,
+        Settings::default()
+    );
+    restarted.choose(Action::Cancel).unwrap();
+    assert_eq!(restarted.applied, saved);
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR3\0\x7d\x01\x01");
+
+    let mut editor = Editor::new(root.store()).unwrap();
+    editor.set_motion(MotionPreference::System);
+    editor.save(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x7d\x01");
+    assert_eq!(fs::read(hud).unwrap(), hud_bytes);
+    assert_eq!(hud_store.load().unwrap().settings.hud, hud_settings);
+}
+
+#[test]
+fn appearance_motion_uses_the_same_stale_writer_guard_and_preserves_unknown_profile_bytes() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    fs::write(&path, b"PNAPPR1\0\x64").unwrap();
+    let mut motion = Editor::new(root.store()).unwrap();
+    motion.set_motion(MotionPreference::Reduced);
+    let mut other = Editor::new(root.store()).unwrap();
+    other.set_navigation(Navigation::Compact);
+    other.set_text_scale(TextScale::Larger);
+    other.save(&path).unwrap();
+    assert_eq!(motion.save(&path), Err(CHANGED));
+    assert_eq!(motion.draft.motion, MotionPreference::Reduced);
+    assert!(motion.dirty());
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x7d\x01");
+    for bytes in [
+        b"PNAPPR3\0\x64\x00\x02".as_slice(),
+        b"PNAPPR4\0\x64\x00\x01".as_slice(),
+    ] {
+        fs::write(&path, bytes).unwrap();
+        assert!(Editor::new(root.store()).is_err());
+        assert_eq!(fs::read(&path).unwrap(), bytes);
+    }
 }
 
 #[test]

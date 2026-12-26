@@ -781,7 +781,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
         interrupted.unwrap_or(if d.position == 0 {
             ""
         } else {
-            "Позиция восстановлена. Нажмите «Играть», чтобы продолжить."
+            "Позиция текущей композиции сохранена. «Играть» запускает выбранную."
         }),
         false,
     );

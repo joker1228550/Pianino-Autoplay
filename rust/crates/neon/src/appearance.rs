@@ -7,6 +7,39 @@ pub mod reflow;
 #[cfg(windows)]
 pub mod system;
 
+/// Decorative movement is an explicit presentation choice. A missing Windows
+/// observation is not permission to animate; functional musical signals and
+/// playback time never pass through this policy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MotionPreference {
+    #[default]
+    System = 0,
+    Reduced = 1,
+}
+impl MotionPreference {
+    pub const ALL: [Self; 2] = [Self::System, Self::Reduced];
+
+    pub const fn from_byte(value: u8) -> Option<Self> {
+        match value {
+            0 => Some(Self::System),
+            1 => Some(Self::Reduced),
+            _ => None,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::System => "Учитывать Windows",
+            Self::Reduced => "Меньше движения",
+        }
+    }
+
+    pub const fn allows(self, system_animation: Option<bool>) -> bool {
+        matches!(self, Self::System) && matches!(system_animation, Some(true))
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
 pub enum TextScale {
@@ -279,5 +312,20 @@ mod tests {
             );
         }
         assert_eq!(TextScale::Normal.font_height(0), None);
+    }
+
+    #[test]
+    fn appearance_motion_requires_explicit_system_permission_and_never_overrides_reduction() {
+        assert_eq!(MotionPreference::default(), MotionPreference::System);
+        for observation in [None, Some(false), Some(true)] {
+            assert_eq!(
+                MotionPreference::System.allows(observation),
+                observation == Some(true)
+            );
+            assert!(!MotionPreference::Reduced.allows(observation));
+        }
+        for value in 0..=u8::MAX {
+            assert_eq!(MotionPreference::from_byte(value).is_some(), value <= 1);
+        }
     }
 }

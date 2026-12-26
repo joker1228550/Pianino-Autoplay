@@ -14,6 +14,29 @@ const KEY_INK: u32 = 0x09182a;
 const SKY: u32 = 0x72eaff;
 const TOP: i32 = 55;
 const HIT: i32 = 242;
+
+/// Only decorative feedback uses this policy. The existing HUD note origin,
+/// musical cursor, count-in and input/sound signals remain independent.
+pub fn decorative_motion(app: &App) -> bool {
+    app.appearance
+        .applied
+        .motion
+        .allows(pianino_neon::appearance::system::client_area_animation())
+        && !app.placement.settings().still
+}
+
+fn score_hint(event: Option<(i64, u8)>, motion: bool) -> (String, i32) {
+    if let Some((extra, amount)) = event {
+        let dy = if motion {
+            i32::from(255 - amount) / 86
+        } else {
+            0
+        };
+        (format!("+{extra}"), 32 - dy)
+    } else {
+        ("СЧЁТ".to_owned(), 32)
+    }
+}
 fn hud_keyboard(mapping: Mapping, assist: bool, low: u8, high: u8) -> Keyboard {
     // The two mappings begin and end on white keys. Never move the user's
     // keyboard when Assist hands a phrase to the automatic accompaniment.
@@ -497,7 +520,7 @@ impl HudFace<'_> {
                 WHITE_INK,
                 1,
             );
-            let motion = !app.placement.settings().still;
+            let motion = decorative_motion(app);
             let score_flash = t.score_event.and_then(|(at, points)| {
                 let remaining = score_flash_remaining(app.frame.saturating_sub(at));
                 (app.state == Phase::Playing && remaining != 0).then_some((points, remaining))
@@ -519,16 +542,7 @@ impl HudFace<'_> {
                 WHITE_INK,
                 1,
             );
-            let (hint, y) = if let Some((extra, amount)) = score_flash {
-                let dy = if motion {
-                    i32::from(255 - amount) / 86
-                } else {
-                    0
-                };
-                (format!("+{extra}"), 32 - dy)
-            } else {
-                ("СЧЁТ".to_owned(), 32)
-            };
+            let (hint, y) = score_hint(score_flash, motion);
             self.text((399, y, 94), &hint, 10, 700, SKY, 1);
             let event = t.combo_event.and_then(|(at, event)| {
                 let remaining = event.remaining(app.frame.saturating_sub(at));
@@ -771,6 +785,31 @@ impl HudFace<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reduced_score_feedback_preserves_points_and_event_lifetime_without_vertical_motion() {
+        use pianino_neon::appearance::MotionPreference;
+        let end = u64::from(pianino_preview::RATE) * 280 / 1000;
+        let mut moved = false;
+        for elapsed in [0, end / 3, end * 2 / 3, end - 1, end, end + 1] {
+            let amount = score_flash_remaining(elapsed);
+            let event = (amount != 0).then_some((125, amount));
+            let animated = score_hint(event, true);
+            moved |= animated.1 != 32;
+            for observation in [None, Some(false), Some(true)] {
+                for preference in MotionPreference::ALL {
+                    let allowed = preference.allows(observation);
+                    let shown = score_hint(event, allowed);
+                    assert_eq!(shown.0, animated.0, "same actual points/event boundary");
+                    assert_eq!(shown.0 == "СЧЁТ", amount == 0);
+                    if !allowed {
+                        assert_eq!(shown.1, 32, "reduction keeps text stationary");
+                    }
+                }
+            }
+        }
+        assert!(moved, "ordinary motion still exercises the original offset");
+    }
 
     #[test]
     fn assist_fits_every_mapped_key_even_for_an_extreme_accompaniment() {
