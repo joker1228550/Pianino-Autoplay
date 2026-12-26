@@ -1,11 +1,12 @@
-# One scoped cycle for the merged C9/C10 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9/C10/C11 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C10 unified Studio, R2 routing and native ownership
+name: Pianino C11 unified Studio, R2 editing and native ownership
 'on':
   push:
     branches:
     - implementation/autonomous-cycle-20261226-c9
     - implementation/autonomous-cycle-20261226-c10
+    - implementation/autonomous-cycle-20261227-c11
     paths:
     - .github/**
     - rust/crates/**

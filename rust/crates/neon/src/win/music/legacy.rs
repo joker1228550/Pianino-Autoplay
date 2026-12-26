@@ -861,8 +861,10 @@ mod tests {
             let mut lib = Library::open(directory.clone()).unwrap();
             // Existing original fixture; this test only describes its library
             // identity and never opens an output, player, or MIDI input.
-            let source =
-                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/neon-etude.mid");
+            let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/neon-etude.mid")
+                .canonicalize()
+                .unwrap();
             let digest = pianino_midi::project_file::sha256(&fs::read(&source).unwrap());
             lib.add(vec![(source, digest)]).unwrap();
             let mut deck = playlist::Deck::new(Some(directory.clone()));

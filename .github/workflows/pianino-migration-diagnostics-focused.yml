@@ -6,6 +6,7 @@ on:
       - 'implementation/autonomous-cycle-20261226-c5'
       - 'implementation/autonomous-cycle-20261226-c9'
       - 'implementation/autonomous-cycle-20261226-c10'
+      - 'implementation/autonomous-cycle-20261227-c11'
       - 'verification/clean-build-*'
       - 'verification/update-channel-*'
     paths:

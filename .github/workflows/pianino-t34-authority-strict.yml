@@ -4,6 +4,7 @@ on:
     branches:
       - 'verification/t34-authority-strict-*'
       - 'implementation/autonomous-cycle-20261226-c10'
+      - 'implementation/autonomous-cycle-20261227-c11'
     paths:
       - .github/workflows/pianino-t34-authority-strict.yml
       - .github/scripts/retained_c4.py
