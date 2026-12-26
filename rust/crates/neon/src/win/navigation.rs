@@ -1,7 +1,12 @@
 //! R2 entries use the existing document and output owners. Navigation never
 //! arms P09, emits a key edge or starts the current composition.
 use super::*;
-use pianino_neon::studio_navigation::{Action, Mode, Section};
+use pianino_neon::studio_navigation::{Action, Mode, Section, Setting, SettingsPage};
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
+}
 
 pub(crate) const FOCUS_BASE: usize = 0x2000;
 
@@ -35,6 +40,18 @@ pub(crate) fn enabled(app: &App, action: Action) -> bool {
             idle && app.practice.is_none() && app.pending.is_none()
         }
         Action::Section(_) => idle,
+        Action::Setting(setting) => {
+            idle && !notice_bridge::performing(app)
+                && app.settings_page.is_some_and(|page| page.contains(setting))
+                && match setting {
+                    Setting::Sound => {
+                        !app.book.is_home()
+                            && source::available(app)
+                            && sound::review_allows_sound(app.practice.as_ref())
+                    }
+                    _ => true,
+                }
+        }
         Action::Mode(Mode::Assist) => game::assist_available(app) && idle,
         Action::Mode(_) => {
             idle && source::available(app)
@@ -57,8 +74,9 @@ fn blocked(app: &App) -> bool {
 
 pub(crate) fn selected(app: &App, action: Action) -> bool {
     match action {
-        Action::Section(Section::Studio) => !app.learning_page,
+        Action::Section(Section::Studio) => !app.learning_page && app.settings_page.is_none(),
         Action::Section(Section::Learning) => app.learning_page,
+        Action::Section(Section::Settings) => app.settings_page.is_some(),
         Action::Mode(Mode::Automatic) => app.practice.is_none(),
         Action::Mode(Mode::Assist) => app.practice.is_some(),
         Action::Computer => true,
@@ -68,6 +86,17 @@ pub(crate) fn selected(app: &App, action: Action) -> bool {
 
 pub(crate) fn help(app: &App, action: Action) -> &'static str {
     match action {
+        Action::Setting(Setting::Sound) if app.book.is_home() => {
+            "Откройте композицию в Студии для выбора звучания и MIDI-выхода."
+        }
+        Action::Setting(Setting::Sound) if !sound::review_allows_sound(app.practice.as_ref()) => {
+            "Вернитесь из сохранённого учебного фрагмента к исходной композиции для настройки звука."
+        }
+        Action::Setting(Setting::Execution) => {
+            "Параметры подготовки, импорта MIDI, таймингов клавиш и повтора прослушивания."
+        }
+        Action::Setting(Setting::Back) => "Вернуться к разделам настроек без изменения значений.",
+        Action::Setting(setting) => setting.description(),
         Action::Game if app.practice.is_some() => {
             "Завершите локальный Assist перед подготовкой игры. Игровой полуавтомат ещё не подключён."
         }
@@ -114,6 +143,14 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
     app.focus = None;
     app.hover = None;
     app.hud_error = None;
+    // Editor routes retain their Settings return address. Leaving the
+    // section explicitly discards only that address, never editor values.
+    if !matches!(
+        action,
+        Action::Setting(_) | Action::Section(Section::Settings | Section::Help)
+    ) {
+        app.settings_page = None;
+    }
     match action {
         Action::Section(Section::Studio) => app.learning_page = false,
         Action::Section(Section::Learning) => app.learning_page = true,
@@ -136,11 +173,10 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
         }
         Action::Section(Section::Recognition) => recognition::open(hwnd, app),
         Action::Section(Section::Settings) => {
-            shortcuts::editor(hwnd, app);
-            if let Some(panel) = &mut app.preferences {
-                panel.select(sc::DATA_GROUP);
-            }
+            app.learning_page = false;
+            app.settings_page = Some(SettingsPage::General);
         }
+        Action::Setting(setting) => open_setting(hwnd, app, setting),
         Action::Section(Section::Help) => {
             if let Err(error) = super::help::open(
                 hwnd,
@@ -225,6 +261,56 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
     invalidate(hwnd);
 }
 
+fn open_setting(hwnd: Handle, app: &mut App, setting: Setting) {
+    let result = match setting {
+        Setting::Sound => {
+            sound::open(hwnd, app);
+            Ok(())
+        }
+        Setting::Shortcuts => {
+            shortcuts::editor(hwnd, app);
+            Ok(())
+        }
+        Setting::Appearance => app.appearance.open().map_err(str::to_owned),
+        Setting::Execution => {
+            app.settings_page = Some(SettingsPage::Execution);
+            Ok(())
+        }
+        Setting::Data => {
+            shortcuts::open_data(hwnd, app);
+            Ok(())
+        }
+        Setting::Updates => super::open_updates(hwnd, app),
+        Setting::Notifications => {
+            notice_bridge::open(hwnd, app, true);
+            Ok(())
+        }
+        Setting::Preparation => preparation_settings::open(hwnd, app.ci),
+        Setting::MidiImport => midi_import_settings::open(hwnd, app.ci),
+        Setting::KeyboardTiming => keyboard_timing_settings::open(hwnd, app.ci),
+        Setting::Playback => playback_settings::open(hwnd, app.ci),
+        Setting::Back => {
+            app.settings_page = Some(SettingsPage::General);
+            Ok(())
+        }
+    };
+    if let Err(error) = result {
+        app.hud_error = Some(error);
+    }
+}
+
+pub(crate) fn settings_status(app: &App) -> &'static str {
+    if app.settings_page == Some(SettingsPage::Execution) {
+        "Параметры действуют после сохранения в выбранном разделе."
+    } else if app.book.is_home() {
+        "Звук доступен после открытия композиции. Остальные разделы готовы."
+    } else if !sound::review_allows_sound(app.practice.as_ref()) {
+        "Для настройки звука вернитесь к исходной композиции."
+    } else {
+        "Выберите раздел. Возврат сохраняет текущую композицию и режим."
+    }
+}
+
 fn selected_range(app: &App) -> Option<std::ops::Range<u64>> {
     let clock = &app.book.project.song().tempo_map;
     let mut range: Option<std::ops::Range<u64>> = None;
@@ -303,6 +389,7 @@ pub(super) fn route(
     if !visible(app) || blocked(app) {
         return false;
     }
+    let secondary = app.learning_page || app.settings_page.is_some();
     if matches!(msg, 0x200..=0x202) {
         let hit = layout.navigation_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32);
         if let Some(action) = hit {
@@ -311,7 +398,7 @@ pub(super) fn route(
             }
             return true;
         }
-        return app.learning_page;
+        return secondary;
     }
     if matches!(msg, 0x100 | 0x104) && lp & (1 << 30) == 0 {
         // F6 moves between the main workspace and its named navigation.
@@ -319,7 +406,13 @@ pub(super) fn route(
         let alt = unsafe { GetKeyState(18) < 0 };
         let ctrl = unsafe { GetKeyState(17) < 0 };
         let shift = unsafe { GetKeyState(16) < 0 };
-        if app.learning_page && !alt && !shift && wp <= 255 {
+        if secondary && msg == 0x104 && wp == 0x73 && lp & (1 << 29) != 0 {
+            // Preserve the system close shortcut through Studio's ordinary
+            // dirty-save, worker and updater guards on the outer pump.
+            unsafe { PostMessageW(hwnd, 0x10, 0, 0) };
+            return true;
+        }
+        if secondary && !alt && !shift && wp <= 255 {
             let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
             if app.keys.resolve(sc::STUDIO, key) == Some(sc::STOP) {
                 notice_bridge::stop(hwnd, app);
@@ -331,7 +424,7 @@ pub(super) fn route(
             }
         }
         if wp == 0x75 && alt {
-            app.focus = if app.focus.is_some_and(|v| v >= FOCUS_BASE) && !app.learning_page {
+            app.focus = if app.focus.is_some_and(|v| v >= FOCUS_BASE) && !secondary {
                 Some(0)
             } else {
                 Some(FOCUS_BASE)
@@ -339,7 +432,7 @@ pub(super) fn route(
             invalidate(hwnd);
             return true;
         }
-        if wp == 9 && app.learning_page && !alt && !ctrl {
+        if wp == 9 && (secondary || app.focus.is_some_and(|v| v >= FOCUS_BASE)) && !alt && !ctrl {
             let indices: Vec<_> = controls(app, layout)
                 .into_iter()
                 .enumerate()
@@ -376,12 +469,20 @@ pub(super) fn route(
             }
             return true;
         }
-        if wp == 27 && app.learning_page {
-            app.learning_page = false;
+        if wp == 27 && secondary {
+            match app.settings_page {
+                Some(SettingsPage::Execution) => app.settings_page = Some(SettingsPage::General),
+                Some(SettingsPage::General) => app.settings_page = None,
+                None => app.learning_page = false,
+            }
             app.focus = None;
+            sync_layer(hwnd, app);
             invalidate(hwnd);
             return true;
         }
     }
-    app.learning_page && matches!(msg, 0x100 | 0x102 | 0x104 | 0x20a)
+    // No hidden Studio transport or piano target can consume input while a
+    // section page owns the workspace. Repeated keys and double clicks are
+    // included, not just the first down edge handled above.
+    secondary && pianino_neon::studio_navigation::owns_workspace_input(msg)
 }

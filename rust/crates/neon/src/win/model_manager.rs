@@ -161,11 +161,7 @@ impl Drop for Panel {
         // Ordinary and forced native close retain Pending until completion.
         // Thread teardown also owns cancellation, join and the control folder;
         // it must never detach a supervisor still publishing model files.
-        if let Some(pending) = self.pending.take() {
-            pending.request_cancel();
-            let _ = pending.work.join();
-            drop(pending.cancel_folder);
-        }
+        let _ = self.finish_owned_work();
         if self.font != 0 {
             unsafe {
                 DeleteObject(self.font);
@@ -184,6 +180,7 @@ thread_local! {
     static OPENING:Cell<bool>=const{Cell::new(false)};
     static LAYOUT_ACTIVE:Cell<bool>=const{Cell::new(false)};
     static REAP_TIMER:Cell<usize>=const{Cell::new(0)};
+    static CLOSED_WORK:RefCell<Option<String>>=const{RefCell::new(None)};
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -259,9 +256,14 @@ pub(super) fn drain() {
         unsafe { KillTimer(0, timer) };
     }
     let owned = panel.is_some();
-    // A finished JoinHandle cannot block the native UI on cooperative cancel.
-    // Pending's folder is removed only after that handle has been joined.
-    drop(panel);
+    if let Some(mut panel) = panel {
+        // A finished handle cannot block native UI on cooperative cancel.
+        // Retain its terminal failure before releasing the control folder.
+        if let Some(result) = panel.finish_owned_work() {
+            CLOSED_WORK.with(|slot| slot.replace(Some(result)));
+        }
+        drop(panel);
+    }
     if owned && MODAL_OWNER.get() == retired.owner {
         // Keep DRAINING through synchronous owner enable/focus callbacks.
         unsafe {
@@ -313,6 +315,26 @@ impl Panel {
             serial: self.serial,
         }
     }
+
+    fn finish_owned_work(&mut self) -> Option<String> {
+        let pending = self.pending.take()?;
+        pending.request_cancel();
+        let response = pending
+            .work
+            .join()
+            .unwrap_or_else(|_| Err("Фоновая операция с моделями прервана.".into()));
+        // A companion may still be reading the cancellation marker until its
+        // supervisor returns. Do not remove the control folder before joining.
+        drop(pending.cancel_folder);
+        let result = response
+            .err()
+            .unwrap_or_else(|| "Операция с моделями завершилась во время закрытия окна.".into());
+        let result: String = result.chars().take(512).collect();
+        Some(format!(
+            "{result} Проверьте пакет и выбранную версию модели перед следующим действием."
+        ))
+    }
+
     fn update(&self) {
         let idle = self.pending.is_none() && !self.closing;
         for id in [
@@ -595,6 +617,15 @@ impl Panel {
                 put(self.hwnd, STATUS, &label);
             }
             return false;
+        }
+        if self.closing {
+            // Close remains asynchronous until the worker finishes. Keep its
+            // actual terminal reply instead of replacing an error with a
+            // cancellation label that disappears with the native window.
+            if let Some(result) = self.finish_owned_work() {
+                CLOSED_WORK.with(|slot| slot.replace(Some(result)));
+            }
+            return true;
         }
         let task = self.pending.take().unwrap();
         let was_cancelled = task.cancel.requested();
@@ -1211,6 +1242,14 @@ pub(super) fn open(
     if !identity.alive() {
         return Err(OPEN_ABORTED.into());
     }
+    // Keep a retired worker's reply until an entire replacement window has
+    // opened successfully. A concurrent native destroy must not consume it.
+    let closed_work = CLOSED_WORK.with(|slot| slot.borrow().clone());
+    let warning = match (warning, closed_work.as_deref()) {
+        (Some(warning), Some(result)) => Some(format!("{warning}\n{result}")),
+        (None, Some(result)) => Some(result.to_owned()),
+        (warning, None) => warning,
+    };
     put(
         hwnd,
         STATUS,
@@ -1288,6 +1327,9 @@ pub(super) fn open(
     if !identity.alive() {
         return Err(OPEN_ABORTED.into());
     }
+    if closed_work.is_some() {
+        CLOSED_WORK.with(|slot| slot.take());
+    }
     Ok(())
 }
 
@@ -1335,6 +1377,38 @@ pub(super) fn close_all() {
     }
     drain();
 }
+
+/// Final teardown after the message pump and every native callback have
+/// unwound. Ordinary window closure continues to use close_all()/drain().
+pub(super) fn shutdown() {
+    if DRAINING.replace(true) {
+        return;
+    }
+    let _guard = DrainGuard;
+    // Take ownership without retaining a RefCell borrow across DestroyWindow.
+    // No subsequent message or best-effort TLS destructor is needed to join.
+    let panel = PANEL.with(|slot| slot.take());
+    let window = IDENTITY.get().map_or(0, |identity| identity.hwnd);
+    if window != 0 {
+        unsafe { DestroyWindow(window) };
+    }
+    IDENTITY.set(None);
+    RETIRED.set(None);
+    MODAL_OWNER.set(0);
+    let timer = REAP_TIMER.replace(0);
+    if timer != 0 {
+        unsafe { KillTimer(0, timer) };
+    }
+    if let Some(mut panel) = panel {
+        if let Some(result) = panel.finish_owned_work() {
+            CLOSED_WORK.with(|slot| slot.replace(Some(result)));
+        }
+        // Command cancellation has its existing budget/grace, while final
+        // Process drop waits for OS-confirmed exit without a hard deadline.
+        drop(panel);
+    }
+}
+
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
     let cleanup_tick = message.hwnd == 0
         && message.msg == 0x113

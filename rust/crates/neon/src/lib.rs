@@ -2,6 +2,7 @@
 pub mod acapella;
 pub mod appearance;
 pub mod audio_diagnostics;
+pub mod bank_input;
 pub mod catalog;
 pub mod catalog_queue;
 pub mod catalog_sequence;

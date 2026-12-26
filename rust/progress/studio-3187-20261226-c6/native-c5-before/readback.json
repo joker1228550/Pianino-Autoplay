@@ -1,0 +1,43 @@
+{
+  "schema": "pianino.native-failure-readback.v1",
+  "run_id": 51946337882,
+  "job_id": 160608045657,
+  "artifact_id": 17910349764,
+  "commit": "1c6e55bb286a99b62986c1f9822faec00e8ad163",
+  "tree": "b5334744d0908f9e682ba05ef2e9dfacb680aa84",
+  "artifact_zip_bytes": 8706729,
+  "artifact_zip_sha256": "85a671d45b24a11abf0f5d3724e8a40d6c04db6378dfe4ad59e44434eec255a3",
+  "native_build_passed": true,
+  "local_input_binding_passed": true,
+  "execution_completed": false,
+  "clean_exits": 0,
+  "processes_with_window": 0,
+  "uia_commands": 0,
+  "observations": 0,
+  "captures": 0,
+  "elapsed_ms": 187,
+  "failure": {
+    "type": "ValueError",
+    "message": "child exited: ordinary Home window",
+    "waiting_for": "ordinary Home window",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 362, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 254, in run\n    self.launch(\"first\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 91, in launch\n    self.wait(lambda: len(self.ui.find(self.process, MAIN_CLASS)) == 1, \"ordinary Home window\", 25)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\desktop_settings_window.py\", line 64, in wait\n    require(self.process is not None and self.process.poll() is None, f\"child exited: {why}\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\browser_receipt.py\", line 82, in require\n    raise ValueError(message)\nValueError: child exited: ordinary Home window\n"
+  },
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "exe_sha256": "e01ac998b43b55e08d5e6acb2ef2c49db1fbed09415ce7f8d01e8df73d6caef8",
+  "diagnosis": "win::open_bank admitted only the stock bank SHA even in --ci; the deliberately local 3984-byte synthetic bank was refused before Home.",
+  "windows_runtime_passed": false,
+  "files": [
+    {
+      "file": "check.json",
+      "bytes": 16179,
+      "sha256": "3a7922167b5d41d974bc09c34815c9a0c18e25cc0efa09df77906233bd425c6a"
+    },
+    {
+      "file": "job.log.gz",
+      "bytes": 11982,
+      "sha256": "e3b8b90374e8ed233a97f1bce5a2a7ff5652453d4b47a19a9d2195de138d01ce",
+      "uncompressed_bytes": 54358,
+      "uncompressed_sha256": "3110f580c776d30a499ce1e4049c09822f61dcedf36fa5b1ca87bef934a87161"
+    }
+  ]
+}

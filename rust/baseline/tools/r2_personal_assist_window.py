@@ -25,7 +25,7 @@ from recognition_window import is_enabled
 from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, digest,
     geometry, invalid_selection, native_tree, preferences, preview, skill_bytes,
     source_binding, source_tree)
-from r2_personal_assist_inputs import CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
+from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
 
 METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286, 315, 316, 400, 404,
            690, 691, 692, 693, 694, 695, 697, 719, 790, 791, 792, 793, 981)
@@ -42,7 +42,7 @@ class Proof(AssistProof):
         self.evidence = dict(schema=SCHEMA, commit=commit, tree=source_tree(commit),
             execution_completed=False, exe_sha256=digest(self.exe.read_bytes()),
             bank_sha256=digest(self.bank.read_bytes()), clean_exits=0,
-            processes=[], process_exits=[], commands=[], observations=[], captures=[],
+            processes=[], process_exits=[], launch_attempts=[], commands=[], observations=[], captures=[],
             source_files=source_binding(commit), files=[], cleanup_errors=[],
             preference_checks=[], owned_keys=[], fixture_clocked_output=True,
             picker_environment_fixture=True, synthetic_bank=True, **dict.fromkeys(FLAGS, False))
@@ -76,18 +76,26 @@ class Proof(AssistProof):
         self.retain(self.corrupt, "corrupt.mid")
         self.retain(self.profile, "skill-initial.json")
 
-    def launch(self, label):
-        self.label = label
+    def environment(self):
         env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
         env.update(LOCALAPPDATA=str(self.work / "Local"), APPDATA=str(self.work / "Roaming"),
             PIANINO_PRACTICE_DIR=str(self.practice), PIANINO_LIBRARY_DIR=str(self.music),
             PIANINO_RECOVERY_DIR=str(self.work / "Versions"), PIANINO_OFFLINE_METADATA="1",
             PIANINO_DIRECT_CLIENT_FRAME=str(self.work / "direct.bgra"),
             PIANINO_CLIENT_FRAME=str(self.work / "submitted.bgra"),
-            PIANINO_ASSIST_PREFERENCES=str(self.preference), PIANINO_SKILL_INPUT=str(self.profile))
+            PIANINO_ASSIST_PREFERENCES=str(self.preference), PIANINO_SKILL_INPUT=str(self.profile),
+            PIANINO_CI_BANK_FIXTURE=CI_BANK_FIXTURE, RUST_BACKTRACE="1")
+        return env
+
+    def launch(self, label):
+        self.label = label
+        env = self.environment()
         args = [str(self.exe), "--ci", "--extended-keys", "--layout", "virtual", str(self.bank)]
-        self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        stdout, stderr = self.output / (label + "-stdout.log"), self.output / (label + "-stderr.log")
+        with stdout.open("xb") as out, stderr.open("xb") as err:
+            self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env, stdout=out, stderr=err)
+        self.evidence["launch_attempts"].append(dict(label=label, pid=self.process.pid, args=args,
+            stdout=stdout.name, stderr=stderr.name, ci_bank_fixture=CI_BANK_FIXTURE))
         self.wait(lambda: len(self.ui.find(self.process, MAIN_CLASS)) == 1, "ordinary Home window", 25)
         self.hwnd = self.ui.find(self.process, MAIN_CLASS)[0]
         self.wait(lambda: self.metric(315) == 1 and self.metric(981) == 0, "empty Home without auto-start", 25)
@@ -143,13 +151,15 @@ class Proof(AssistProof):
 
     def shot(self, name):
         require(name in CAPTURES, "unexpected R2 capture")
+        self.owned()
         if self.kind == "panel":
             self.evidence["captures"].append(self.panel.capture(self.output / name))
         else:
             self.capture(name)
         self.evidence["captures"][-1].update(bytes=(self.output / name).stat().st_size,
             step=self.evidence["observations"][-1]["step"], command=len(self.evidence["commands"]),
-            pid=self.process.pid, hwnd=int(self.hwnd), kind=self.kind,
+            process=self.label, pid=self.process.pid, hwnd=int(self.hwnd), kind=self.kind,
+            capture_hwnd=int(self.panel.hwnd if self.kind == "panel" else self.hwnd),
             dpi=int(self.ui.get_dpi(self.panel.hwnd if self.kind == "panel" else self.hwnd)))
 
     def check_preferences(self, step, expected=None, retain=None):
@@ -362,7 +372,8 @@ def main():
         proof.run()
     except BaseException as error:
         proof.evidence["failure"] = dict(type=type(error).__name__, message=str(error),
-            waiting_for=proof.waiting_for, traceback=traceback.format_exc())
+            waiting_for=proof.waiting_for, traceback=traceback.format_exc(),
+            child_exit=proof.process.poll() if proof.process is not None else None)
         raise
     finally:
         proof.cleanup()

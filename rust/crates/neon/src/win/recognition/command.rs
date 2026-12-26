@@ -73,6 +73,27 @@ impl Drop for Cancel {
     }
 }
 
+/// Own cancellation across a sequence of bounded local commands. In
+/// particular, retiring the MIDI export cannot leave its verification child
+/// running after the queue window has released the export owner.
+pub(super) fn spawn_operation(
+    name: &str,
+    operation: impl FnOnce(&AtomicBool) -> Result<String> + Send + 'static,
+) -> Result<(Work, Cancel)> {
+    let cancel = Cancel(Arc::new(AtomicBool::new(false)));
+    let stop = Arc::clone(&cancel.0);
+    let work = thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            if stop.load(Ordering::Acquire) {
+                return Err(CANCELLED.into());
+            }
+            operation(&stop)
+        })
+        .map_err(|_| "Не удалось создать фоновую задачу подготовки.")?;
+    Ok((work, cancel))
+}
+
 pub(in crate::win) fn spawn(
     exe: PathBuf,
     args: Vec<OsString>,
@@ -368,8 +389,12 @@ fn run_mode(
     // inherited descendant cannot hold either reader open after parent exit.
     // The error path must close it too before either reader is joined.
     drop(child);
-    let stdout = out.join().map_err(|_| BAD)?;
-    let stderr = err.join().map_err(|_| BAD)?;
+    // Observe both owners even if the first reader panicked. Returning via
+    // `?` before the second join would detach a still-live pipe reader.
+    let stdout = out.join();
+    let stderr = err.join();
+    let stdout = stdout.map_err(|_| BAD)?;
+    let stderr = stderr.map_err(|_| BAD)?;
     let status = status?;
     if let Some(reason) = refusal {
         return Err(reason.into());

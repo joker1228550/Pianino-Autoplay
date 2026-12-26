@@ -755,6 +755,12 @@ impl Canvas<'_> {
             return;
         }
         self.navigation(app);
+        if self.layout.r2
+            && let Some(page) = app.settings_page
+        {
+            self.settings(app, page);
+            return;
+        }
         if self.layout.r2 && app.learning_page {
             self.learning(app);
             return;

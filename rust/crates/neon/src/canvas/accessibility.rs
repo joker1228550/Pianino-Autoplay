@@ -300,6 +300,10 @@ impl Layout {
             self.accessible_acapella_status(panel.page)
         } else if app.book.open {
             self.accessible_rect(37, self.h - 97, self.w - 74, 26)
+        } else if self.r2 && app.settings_page.is_some() {
+            let r =
+                pianino_neon::studio_navigation::Geometry::new(self.w, self.h).settings_status();
+            self.accessible_rect(r.x, r.y, r.width, r.height)
         } else if app.book.is_home() {
             if let Some(g) = &self.home_reflow {
                 let r = g.status;

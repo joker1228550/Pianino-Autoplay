@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""Run exact native ownership regressions in isolated Windows test processes.
+
+No music, models, network requests or user profiles are needed. A zero-test
+filter, an ignored test or a failed child is never accepted as a passing case.
+"""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[3]
+SCHEMA = "pianino.c6.native-lifetimes.v1"
+CASES = (
+    ("win::updates::lifetime_tests::forced_update_destruction_retains_font_until_callback_and_retires_consent", True),
+    ("win::updates::lifetime_tests::update_layout_and_deferred_close_survive_native_callback_reentry", True),
+    ("win::recognition::lifetime_tests::native_recognition_destroy_during_update_retains_pending_until_completion", True),
+    ("win::recognition::lifetime_tests::native_recognition_forced_close_retains_worker_and_terminal_failure", True),
+    ("win::recognition::lifetime_tests::native_recognition_layout_during_update_preserves_live_font", True),
+    ("win::recognition::lifetime_tests::native_recognition_owner_cancel_reaps_actual_process", False),
+    ("win::recognition::lifetime_tests::native_recognition_shutdown_after_quit_joins_pending_and_process", True),
+    ("win::model_manager::lifetime_tests::native_model_shutdown_after_owner_quit_joins_pending_and_retains_failure", True),
+    ("win::model_manager::lifetime_tests::native_model_close_waits_for_pending_and_retains_terminal_failure", True),
+    ("win::model_manager::tests::model_shutdown_releases_control_folder_after_worker_panic", False),
+)
+SOURCE_ROOTS = (
+    "rust/crates", "rust/vendor", "rust/fixtures", "rust/Cargo.toml", "rust/Cargo.lock",
+    "rust/rust-toolchain.toml", "rust/.cargo/config.toml", "Release3187Upgrade/Current/signed.rs",
+    "rust/progress/M1-legacy31/fixtures", "rust/progress/studio-3187-20261219-j/native/draft-bridge-v2",
+    "rust/baseline/tools/c6_native_lifetimes.py",
+    "rust/baseline/tools/test_c6_native_lifetimes.py",
+    ".github/workflows/pianino-r2-personal-assist.yml",
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def exact_pass(name, code, output):
+    """Read libtest's actual named case and terminal result independently."""
+    require(code == 0, "native test process failed: " + name)
+    require(len(re.findall(r"^running 1 test\s*$", output, re.M)) == 1,
+            "native filter did not select exactly one test: " + name)
+    require(re.search(r"^test " + re.escape(name) + r" \.\.\. (?:.*\n)*?ok\s*$", output, re.M)
+            or re.search(r"^test " + re.escape(name) + r" \.\.\. ok\s*$", output, re.M),
+            "selected native case did not pass: " + name)
+    results = re.findall(
+        r"^test result: (\w+)\. (\d+) passed; (\d+) failed; (\d+) ignored;", output, re.M)
+    require(results == [("ok", "1", "0", "0")], "native terminal counts differ: " + name)
+
+
+def source_binding(commit):
+    require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact source commit required")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    require(head == commit, "build checkout differs from requested commit")
+    dirty = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT)
+    require(not dirty, "tracked source differs from its commit")
+    rows = subprocess.check_output(["git", "ls-tree", "-rz", commit, "--", *SOURCE_ROOTS], cwd=ROOT)
+    bound = []
+    for row in rows.split(b"\0"):
+        if not row:
+            continue
+        header, encoded = row.split(b"\t", 1)
+        mode, kind, oid = header.split()
+        require(kind == b"blob" and mode in (b"100644", b"100755"), "non-file build input")
+        name = encoded.decode("utf-8")
+        file = ROOT / name
+        require(file.is_file() and not file.is_symlink(), "missing native build input: " + name)
+        raw = file.read_bytes()
+        blob = subprocess.check_output(["git", "hash-object", "--stdin"], input=raw, cwd=ROOT).strip()
+        require(blob == oid, "source bytes differ: " + name)
+        bound.append(dict(path=name, git_blob=oid.decode(), bytes=len(raw), sha256=digest(raw)))
+    require(bound, "empty native build binding")
+    return bound
+
+
+def run(root, commit):
+    require(os.name == "nt", "actual Windows execution is required")
+    root = Path(root).resolve()
+    require(not root.exists(), "preserve previous native lifecycle observations")
+    root.mkdir(parents=True)
+    proof = dict(schema=SCHEMA, commit=commit, platform=platform.platform(),
+                 completed=False, passed=False, tests=[], binaries=[], errors=[],
+                 physical_input=False, physical_sound=False, owner_acceptance=False,
+                 full_tz_accepted=False)
+    started = time.monotonic()
+    try:
+        proof["tree"] = subprocess.check_output(
+            ["git", "rev-parse", commit + "^{tree}"], cwd=ROOT, text=True).strip()
+        proof["toolchain"] = subprocess.check_output(
+            ["rustc", "-vV"], cwd=ROOT / "rust", text=True).strip()
+        proof["sources"] = source_binding(commit)
+        environment = os.environ.copy()
+        environment.update(CARGO_INCREMENTAL="0", CARGO_PROFILE_TEST_DEBUG="0", CARGO_PROFILE_DEV_DEBUG="0")
+        target = root.with_name(root.name + "-target")
+        require(not target.exists(), "native build requires a fresh private target directory")
+        environment["CARGO_TARGET_DIR"] = str(target)
+        commands = (
+            ("build-tests", ["cargo", "test", "--frozen", "--offline", "-p", "pianino-neon",
+                             "--bin", "pianino-neon", "--no-run", "--message-format=json"]),
+            ("build-companion", ["cargo", "build", "--frozen", "--offline", "-p", "pianino-neon",
+                                 "--bin", "pianino-profile", "--message-format=json"]),
+        )
+        files = {}
+        for label, command in commands:
+            with (root / (label + ".jsonl")).open("xb") as out, (root / (label + ".stderr.log")).open("xb") as err:
+                result = subprocess.run(command, cwd=ROOT / "rust", env=environment,
+                                        stdout=out, stderr=err, timeout=900, check=False)
+            require(result.returncode == 0, label + " failed")
+            artifacts = [json.loads(line) for line in (root / (label + ".jsonl")).read_text("utf-8").splitlines() if line]
+            expected = "pianino-neon" if label == "build-tests" else "pianino-profile"
+            matches = [Path(row["executable"]) for row in artifacts
+                       if row.get("reason") == "compiler-artifact" and row.get("executable")
+                       and row.get("target", {}).get("name") == expected
+                       and bool(row.get("profile", {}).get("test")) == (label == "build-tests")]
+            require(len(matches) == 1, "exact native binary was not identified: " + label)
+            files[label] = matches[0]
+        binary = root / "bin"
+        binary.mkdir()
+        names = {"build-tests": "pianino-neon-lifetimes.exe", "build-companion": "pianino-profile.exe"}
+        for label, file in files.items():
+            output = binary / names[label]
+            shutil.copyfile(file, output)
+            raw = output.read_bytes()
+            require(raw[:2] == b"MZ", "native PE executable required")
+            proof["binaries"].append(dict(file="bin/" + output.name, bytes=len(raw), sha256=digest(raw)))
+        executable = binary / names["build-tests"]
+        for index, (name, ignored) in enumerate(CASES):
+            command = [str(executable), "--exact", name, "--nocapture", "--test-threads=1"]
+            if ignored:
+                command.append("--ignored")
+            output = root / (f"case-{index + 1:02d}.log")
+            before = time.monotonic()
+            termination = None
+            with output.open("xb") as log:
+                process = subprocess.Popen(command, cwd=binary, env=environment,
+                                           stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+                try:
+                    code = process.wait(timeout=120)
+                except subprocess.TimeoutExpired:
+                    # Keep the parent handle alive while terminating this
+                    # exact owned tree, including a timed-out fixture child.
+                    try:
+                        stopped = subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                                 timeout=30, check=False)
+                        termination_bytes, termination_code = stopped.stdout, stopped.returncode
+                    except (OSError, subprocess.SubprocessError) as error:
+                        termination_bytes = (type(error).__name__ + ": " + str(error)).encode("utf-8")
+                        termination_code = None
+                    finally:
+                        if process.poll() is None:
+                            process.kill()
+                        process.wait(timeout=30)
+                    termination_file = root / (f"case-{index + 1:02d}-termination.log")
+                    termination_file.write_bytes(termination_bytes)
+                    termination = dict(file=termination_file.name, exit_code=termination_code,
+                                       bytes=len(termination_bytes), sha256=digest(termination_bytes))
+                    code = None
+            raw = output.read_bytes()
+            case = dict(name=name, ignored_selected=ignored, file=output.name,
+                        seconds=round(time.monotonic() - before, 3), exit_code=code, pid=process.pid,
+                        bytes=len(raw), sha256=digest(raw), passed=False)
+            if termination is not None:
+                case["termination"] = termination
+            try:
+                exact_pass(name, code, raw.decode("utf-8", errors="replace"))
+                case["passed"] = True
+            except ValueError as error:
+                case["error"] = str(error)
+            proof["tests"].append(case)
+        require(source_binding(commit) == proof["sources"], "build inputs changed during native execution")
+        proof["completed"] = len(proof["tests"]) == len(CASES)
+        proof["passed"] = proof["completed"] and all(case["passed"] for case in proof["tests"])
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        proof["errors"].append(type(error).__name__ + ": " + str(error))
+    finally:
+        proof["seconds"] = round(time.monotonic() - started, 3)
+        (root / "readback.json").write_text(json.dumps(proof, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({key: proof[key] for key in ("schema", "commit", "completed", "passed", "errors")}, ensure_ascii=False))
+    return 0 if proof["passed"] else 1
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output")
+    parser.add_argument("commit")
+    options = parser.parse_args()
+    raise SystemExit(run(options.output, options.commit))

@@ -2,6 +2,8 @@
 //! transition. The GUI only starts the adjacent Rust worker, never a shell.
 use super::*;
 pub(super) mod command;
+#[cfg(test)]
+mod lifetime_tests;
 mod options;
 mod theme;
 use crate::recognition_ui::{
@@ -15,7 +17,10 @@ use std::{
     io::{BufRead, BufReader, Read},
     os::windows::{ffi::OsStringExt, process::CommandExt},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -138,6 +143,23 @@ struct Pending {
     cancel: Option<command::Cancel>,
 }
 
+impl Pending {
+    fn user_cancel(&self) -> Option<&command::Cancel> {
+        // Listing and durable administrative commands have teardown ownership
+        // too, but must not turn the inference Cancel button into "cancel poll".
+        matches!(
+            self.task,
+            Task::Plan(..)
+                | Task::SourceAdd
+                | Task::Download { .. }
+                | Task::Export
+                | Task::ExportWav(_)
+        )
+        .then_some(self.cancel.as_ref())
+        .flatten()
+    }
+}
+
 struct Proposal {
     path: PathBuf,
     hash: String,
@@ -150,6 +172,7 @@ struct Worker {
     job: Job,
     work: Work,
     progress: Arc<Mutex<Progress>>,
+    cancel: Arc<AtomicBool>,
 }
 
 struct Listening {
@@ -162,6 +185,7 @@ struct Listening {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
     ci: bool,
     exe: PathBuf,
     root: Option<PathBuf>,
@@ -203,6 +227,174 @@ thread_local! {
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static HANDOFF: RefCell<Option<Transfer>> = const { RefCell::new(None) };
     static FOCUS_PAUSE: Cell<bool> = const { Cell::new(false) };
+    static NEXT_SERIAL: Cell<usize> = const { Cell::new(0) };
+    static IDENTITY: Cell<Option<PanelIdentity>> = const { Cell::new(None) };
+    static RETIRED: Cell<Option<PanelIdentity>> = const { Cell::new(None) };
+    static DRAINING: Cell<bool> = const { Cell::new(false) };
+    static OPENING: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static REAP_TIMER: Cell<usize> = const { Cell::new(0) };
+    static CLOSED_WORK: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PanelIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+impl PanelIdentity {
+    fn alive(self) -> bool {
+        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
+    }
+}
+
+struct DrainGuard;
+impl Drop for DrainGuard {
+    fn drop(&mut self) {
+        DRAINING.set(false);
+    }
+}
+
+impl Panel {
+    fn identity(&self) -> PanelIdentity {
+        PanelIdentity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
+
+    fn cancel_owned_work(&mut self) {
+        if let Some(cancel) = self
+            .pending
+            .as_ref()
+            .and_then(|pending| pending.cancel.as_ref())
+        {
+            cancel.request();
+        }
+        if let Some(worker) = &self.worker {
+            worker.cancel.store(true, Ordering::Release);
+        }
+        if let Some(listening) = &mut self.listening {
+            listening.player.action(2);
+        }
+    }
+
+    fn work_finished(&self) -> bool {
+        self.pending
+            .as_ref()
+            .is_none_or(|pending| pending.work.is_finished())
+            && self
+                .worker
+                .as_ref()
+                .is_none_or(|worker| worker.work.is_finished())
+    }
+
+    fn finish_owned_work(&mut self) -> Option<String> {
+        self.cancel_owned_work();
+        let mut results = Vec::new();
+        if let Some(pending) = self.pending.take() {
+            let completed = pending
+                .work
+                .join()
+                .unwrap_or_else(|_| Err("Фоновая команда прервана.".into()));
+            results.push(
+                completed
+                    .err()
+                    .unwrap_or_else(|| "Команда завершилась во время закрытия окна.".into()),
+            );
+        }
+        if let Some(worker) = self.worker.take() {
+            let completed = worker
+                .work
+                .join()
+                .unwrap_or_else(|_| Err("Фоновое распознавание прервано.".into()));
+            // Preserve both terminal replies: a late inference fault must
+            // neither replace nor hide an earlier export/command failure.
+            results.push(
+                completed
+                    .err()
+                    .unwrap_or_else(|| "Распознавание завершилось во время закрытия окна.".into()),
+            );
+        }
+        (!results.is_empty()).then(|| {
+            let result = results
+                .into_iter()
+                .map(|result| result.chars().take(512).collect::<String>())
+                .collect::<Vec<_>>()
+                .join(" ");
+            format!("{result} Повторно подключите очередь и проверьте состояние задачи.")
+        })
+    }
+}
+
+impl Drop for Panel {
+    fn drop(&mut self) {
+        // Thread teardown must retain ownership too. Normal retirement reaches
+        // this only after both handles are finished and has already joined them.
+        let _ = self.finish_owned_work();
+        if self.font != 0 {
+            unsafe { DeleteObject(self.font) };
+        }
+    }
+}
+
+/// Win32 destruction only retires the exact window generation. Cancellation,
+/// joining, and font disposal run after the current callback has unwound.
+/// Finished workers stay owned even if their HWND or its host has disappeared.
+pub(super) fn drain() {
+    if OPENING.get() || LAYOUT_ACTIVE.get() {
+        return;
+    }
+    let Some(retired) = RETIRED.get() else { return };
+    if DRAINING.replace(true) {
+        return;
+    }
+    let _guard = DrainGuard;
+    let taken = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        if let Some(panel) = slot.as_mut().filter(|panel| panel.identity() == retired) {
+            panel.cancel_owned_work();
+            if !panel.work_finished() {
+                if REAP_TIMER.get() == 0 {
+                    REAP_TIMER.set(unsafe { SetTimer(0, 0, 40, 0) });
+                    if REAP_TIMER.get() == 0 {
+                        unsafe {
+                            PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0)
+                        };
+                    }
+                }
+                return None;
+            }
+            Some(slot.take())
+        } else {
+            Some(None)
+        }
+    });
+    let Some(panel) = taken else { return };
+    if RETIRED.get() == Some(retired) {
+        RETIRED.set(None);
+    }
+    if IDENTITY.get() == Some(retired) {
+        IDENTITY.set(None);
+    }
+    let timer = REAP_TIMER.replace(0);
+    if timer != 0 {
+        unsafe { KillTimer(0, timer) };
+    }
+    let owned = panel.is_some();
+    if let Some(mut panel) = panel {
+        if let Some(result) = panel.finish_owned_work() {
+            CLOSED_WORK.with(|slot| slot.replace(Some(result)));
+        }
+        drop(panel);
+    }
+    if owned && retired.owner == 0 {
+        // The standalone queue must keep pumping until all work is joined.
+        unsafe { PostQuitMessage(0) };
+    }
 }
 
 pub(super) fn companion() -> Result<PathBuf> {
@@ -217,7 +409,15 @@ pub(super) fn companion() -> Result<PathBuf> {
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
     let result = (|| {
-        if let Some(window) = PANEL.with(|slot| slot.borrow().as_ref().map(|p| p.hwnd)) {
+        drain();
+        if OPENING.get() || DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() {
+            return Err("Дождитесь завершения закрытия очереди распознавания.".into());
+        }
+        if let Some(window) = PANEL.with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| slot.as_ref().map(|p| p.hwnd))
+        }) {
             unsafe {
                 ShowWindow(window, 9); // Restore a minimized queue before focus.
                 SetForegroundWindow(window);
@@ -408,9 +608,14 @@ fn spawn_worker(
 ) -> Result<Worker> {
     let progress = Arc::new(Mutex::new(Progress::for_worker(engine, action)));
     let shared = Arc::clone(&progress);
+    let cancel = Arc::new(AtomicBool::new(false));
+    let stop = Arc::clone(&cancel);
     let work = thread::Builder::new()
         .name("recognition-worker".into())
         .spawn(move || {
+            if stop.load(Ordering::Acquire) {
+                return Err("Окно распознавания закрыто до запуска процесса.".into());
+            }
             let mut child = super::data::process::Process::spawn(&exe, &args)
                 .map_err(|_| "Не удалось запустить распознавание.")?;
             let stdout = child.stdout.take().ok_or("Нет канала прогресса.")?;
@@ -437,15 +642,30 @@ fn spawn_worker(
             };
             // Observe exit first: Process closes its private job here, ending
             // descendants that could otherwise retain inherited pipe handles.
-            let status = child.wait();
+            let status = loop {
+                if stop.load(Ordering::Acquire) {
+                    let _ = child.kill();
+                    break Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "queue owner closed"));
+                }
+                match child.try_wait() {
+                    Ok(Some(status)) => break Ok(status),
+                    Ok(None) => thread::sleep(Duration::from_millis(20)),
+                    Err(error) => break Err(error),
+                }
+            };
             if status.is_err() {
                 let _ = child.kill();
             }
             drop(child);
-            out.join().map_err(|_| "Поток прогресса был прерван.")?;
-            err.join()
+            let output = out.join();
+            let diagnostics = err.join();
+            output.map_err(|_| "Поток прогресса был прерван.")?;
+            diagnostics
                 .map_err(|_| "Поток диагностики был прерван.")?
                 .map_err(|_| "Диагностика процесса не дочитана.")?;
+            if stop.load(Ordering::Acquire) {
+                return Err("Окно распознавания закрыто; процесс остановлен. Готовность результата не подтверждена.".into());
+            }
             let status = status.map_err(|_| "Не удалось дождаться процесса.")?;
             if status.success() {
                 Ok(String::new())
@@ -458,6 +678,7 @@ fn spawn_worker(
         job,
         work,
         progress,
+        cancel,
     })
 }
 
@@ -739,7 +960,7 @@ impl Panel {
                         || !self.audition_busy() && !audio_diagnostics::busy(self.owner)),
             );
         }
-        if let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
+        if let Some(cancel) = self.pending.as_ref().and_then(Pending::user_cancel) {
             enabled(hwnd, CANCEL, !cancel.requested());
         }
         for (id, action) in [
@@ -913,11 +1134,9 @@ impl Panel {
             let (work, cancel) =
                 command::spawn_cooperative(self.exe.clone(), a, Duration::from_secs(600))?;
             (work, Some(cancel))
-        } else if matches!(task, Task::Plan(..) | Task::SourceAdd) {
+        } else {
             let (work, cancel) = command::spawn(self.exe.clone(), a, Duration::from_secs(180))?;
             (work, Some(cancel))
-        } else {
-            (spawn(self.exe.clone(), a)?, None)
         };
         self.pending = Some(Pending { task, work, cancel });
         Ok(())
@@ -1068,7 +1287,7 @@ impl Panel {
         }
         if self.pending.is_some() || self.handoff_pending() {
             if id == CANCEL
-                && let Some(cancel) = self.pending.as_ref().and_then(|p| p.cancel.as_ref())
+                && let Some(cancel) = self.pending.as_ref().and_then(Pending::user_cancel)
             {
                 cancel.request();
                 self.proposal = None;
@@ -1081,7 +1300,7 @@ impl Panel {
                     if wav {
                         "Отмена WAV запрошена. Ожидается подтверждение…"
                     } else {
-                        "Останавливается подготовка записи…"
+                        "Останавливается текущая операция…"
                     },
                 );
                 self.update(hwnd);
@@ -1279,10 +1498,16 @@ impl Panel {
                         a.push(outcome.into());
                     }
                     let exe = self.exe.clone();
-                    let work = thread::Builder::new()
-                        .name("recognition-export".into())
-                        .spawn(move || {
-                            let result = invoke(&exe, &a)?;
+                    let (work, cancel) =
+                        command::spawn_operation("recognition-export", move |stop| {
+                            let result = command::run(
+                                &exe,
+                                &a,
+                                stop,
+                                Duration::from_secs(180),
+                                16 * 1024 * 1024,
+                                256 * 1024,
+                            )?;
                             let receipt = protocol::hash(&result, "receipt.sha256")?;
                             if verified
                                 .outcome
@@ -1293,19 +1518,25 @@ impl Panel {
                             }
                             let mut check = args("--recognition-check-export", &target);
                             check.push(receipt.into());
-                            let readback = invoke(&exe, &check)?;
+                            let readback = command::run(
+                                &exe,
+                                &check,
+                                stop,
+                                Duration::from_secs(180),
+                                16 * 1024 * 1024,
+                                256 * 1024,
+                            )?;
                             if !readback.lines().any(|l| l == "status=verified-export")
                                 || protocol::hash(&readback, "result.sha256")? != verified.digest
                             {
                                 return Err("Проверка отделённого экспорта не подтверждена.".into());
                             }
                             Ok(readback)
-                        })
-                        .map_err(|_| "Не удалось начать экспорт.")?;
+                        })?;
                     self.pending = Some(Pending {
                         task: Task::Export,
                         work,
-                        cancel: None,
+                        cancel: Some(cancel),
                     });
                     notice(hwnd, "Экспорт MIDI и независимая проверка…");
                 }
@@ -2025,6 +2256,21 @@ fn resize_client(hwnd: Handle, os_dpi: u32) -> u32 {
 }
 
 fn layout(hwnd: Handle, dpi: u32) {
+    let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) else {
+        return;
+    };
+    if !identity.alive() || LAYOUT_ACTIVE.get() || PANEL.with(|slot| slot.try_borrow_mut().is_err())
+    {
+        return;
+    }
+    struct LayoutGuard;
+    impl Drop for LayoutGuard {
+        fn drop(&mut self) {
+            LAYOUT_ACTIVE.set(false);
+        }
+    }
+    LAYOUT_ACTIVE.set(true);
+    let _guard = LayoutGuard;
     // Segoe UI follows the monitor's DPI rather than retaining a tiny stock
     // font after a DPI transition. All child controls share one owned HFONT.
     let font = unsafe {
@@ -2046,10 +2292,18 @@ fn layout(hwnd: Handle, dpi: u32) {
         )
     };
     for c in controls() {
+        if !identity.alive() {
+            break;
+        }
         let [x, y, w, h] = c.rect.map(|v| scale(v, dpi));
         // SAFETY: only children of the current owner-thread window.
         unsafe {
             MoveWindow(item(hwnd, c.id), x, y, w, h, 1);
+        }
+        if !identity.alive() {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 item(hwnd, c.id),
                 0x30,
@@ -2058,15 +2312,18 @@ fn layout(hwnd: Handle, dpi: u32) {
             );
         }
     }
-    PANEL.with(|slot| {
-        if let Some(p) = slot.borrow_mut().as_mut() {
-            let previous = std::mem::replace(&mut p.font, font);
-            if previous != 0 {
-                // SAFETY: every child has been switched to the new font.
-                unsafe { DeleteObject(previous) };
-            }
-        }
+    let adopted = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        slot.as_mut()
+            .filter(|p| p.identity() == identity && identity.alive())
+            .map(|p| std::mem::replace(&mut p.font, font))
     });
+    // Reentrant destruction leaves this font unadopted. Never install it in
+    // a later generation, and never drop the prior font during that callback.
+    let discard = adopted.unwrap_or(font);
+    if discard != 0 {
+        unsafe { DeleteObject(discard) };
+    }
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
@@ -2094,6 +2351,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x111 => {
+            if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) {
+                return 0;
+            }
             let id = wp & 0xffff;
             let code = (wp >> 16) & 0xffff;
             let button = code == 0
@@ -2125,7 +2385,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             if button || edit || id == LIST && code == 1 {
                 PANEL.with(|slot| {
                     if let Ok(mut slot) = slot.try_borrow_mut()
-                        && let Some(p) = slot.as_mut()
+                        && let Some(p) = slot.as_mut().filter(|p| p.hwnd == hwnd)
                     {
                         if edit && id == MODEL {
                             let current = path(hwnd, MODEL).ok();
@@ -2141,9 +2401,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             }
         }
         0x113 if wp == 1 => {
+            if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) {
+                return 0;
+            }
             PANEL.with(|slot| {
                 if let Ok(mut slot) = slot.try_borrow_mut()
-                    && let Some(p) = slot.as_mut()
+                    && let Some(p) = slot.as_mut().filter(|p| p.hwnd == hwnd)
                 {
                     p.tick(hwnd);
                 }
@@ -2206,25 +2469,24 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             return 0;
         }
         0x2 => {
-            let standalone =
-                PANEL.with(|slot| slot.borrow().as_ref().is_some_and(|p| p.owner == 0));
-            // Hosted windows never quit the Studio message pump.
-            unsafe {
-                KillTimer(hwnd, 1);
-                if standalone {
-                    PostQuitMessage(0);
-                }
-            }
+            // Standalone quit is posted by drain after its owned work exits.
+            unsafe { KillTimer(hwnd, 1) };
             return 0;
         }
         0x82 => {
             options::close();
-            HANDOFF.with(|pending| pending.take());
-            let panel = PANEL.with(|slot| slot.take());
-            if let Some(panel) = panel {
-                if panel.font != 0 {
-                    unsafe { DeleteObject(panel.font) };
-                }
+            if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
+                RETIRED.set(Some(identity));
+                HANDOFF.with(|pending| {
+                    if let Ok(mut pending) = pending.try_borrow_mut()
+                        && pending
+                            .as_ref()
+                            .is_some_and(|p| p.window == hwnd && p.owner == identity.owner)
+                    {
+                        pending.take();
+                    }
+                });
+                unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
             }
         }
         AUDITION_METRIC => {
@@ -2255,11 +2517,23 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
+    // Unlike closing one modeless window, leaving this message loop must join
+    // the queue's command and inference owners before main can return or exit.
+    // This guard also runs when GetMessage fails after work has started.
+    struct QueueOwner;
+    impl Drop for QueueOwner {
+        fn drop(&mut self) {
+            model_manager::shutdown();
+            shutdown();
+        }
+    }
+    let _owner = QueueOwner;
     let ci = matches!(values, [flag] if flag == "--ci");
     create_window(if ci { &[] } else { values }, 0, ci)?;
     let mut message = Msg::default();
     unsafe {
         loop {
+            drain();
             match GetMessageW(&mut message, 0, 0, 0) {
                 -1 => return Err("Ошибка сообщений окна распознавания.".into()),
                 0 => break,
@@ -2275,6 +2549,24 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
 }
 
 fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle> {
+    drain();
+    if OPENING.get()
+        || DRAINING.get()
+        || LAYOUT_ACTIVE.get()
+        || RETIRED.get().is_some()
+        || PANEL.with(|slot| slot.try_borrow().map_or(true, |slot| slot.is_some()))
+    {
+        return Err("Дождитесь завершения предыдущего окна распознавания.".into());
+    }
+    struct OpeningGuard;
+    impl Drop for OpeningGuard {
+        fn drop(&mut self) {
+            OPENING.set(false);
+            drain();
+        }
+    }
+    OPENING.set(true);
+    let _opening = OpeningGuard;
     let values = if let [ci, flag, dpi] = values
         && ci == "--ci"
         && flag == "--layout-dpi"
@@ -2293,6 +2585,14 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
         return Err("Использование: --recognition-queue [корень модель]".into());
     }
     let exe = companion()?;
+    let serial = NEXT_SERIAL.with(|next| {
+        let serial = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан номер окна распознавания.")?;
+        next.set(serial);
+        Ok::<_, &str>(serial)
+    })?;
     let store_path = if ci {
         std::env::var_os("PIANINO_MODEL_SELECTION_PROFILE")
             .map(PathBuf::from)
@@ -2305,6 +2605,7 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
         p.replace(Some(Panel {
             hwnd: 0,
             owner,
+            serial,
             ci,
             exe,
             root: None,
@@ -2372,10 +2673,15 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
         PANEL.with(|slot| {
             if let Some(panel) = slot.borrow_mut().as_mut() {
                 panel.hwnd = hwnd;
+                IDENTITY.set(Some(panel.identity()));
             }
         });
+        let identity = IDENTITY.get().ok_or("Окно распознавания недоступно.")?;
         let dpi = resize_client(hwnd, GetDpiForWindow(hwnd).max(96));
         for c in controls() {
+            if !identity.alive() {
+                return Err("Окно распознавания закрыто во время открытия.".into());
+            }
             let child = CreateWindowExW(
                 0,
                 wide(c.class).as_ptr(),
@@ -2397,6 +2703,9 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
         }
         theme::refresh(hwnd);
         layout(hwnd, dpi);
+        if !identity.alive() {
+            return Err("Окно распознавания закрыто во время открытия.".into());
+        }
         for id in [ROOT, MODEL, WAV, OUTPUT] {
             SendMessageW(item(hwnd, id), 0xc5, 32767, 0);
         }
@@ -2417,20 +2726,46 @@ fn create_window(values: &[OsString], owner: Handle, ci: bool) -> Result<Handle>
                 }
             }
         });
+        if !identity.alive() {
+            return Err("Окно распознавания закрыто во время открытия.".into());
+        }
         if SetTimer(hwnd, 1, 250, 0) == 0 {
             DestroyWindow(hwnd);
             return Err("Таймер обновления очереди недоступен.".into());
         }
         ShowWindow(hwnd, 5);
+        if !identity.alive() {
+            return Err("Окно распознавания закрыто во время открытия.".into());
+        }
+        if let Some(result) = CLOSED_WORK.with(|slot| slot.take()) {
+            notice(hwnd, &result);
+        }
         Ok(hwnd)
     }
 }
 
 pub(super) fn translate(message: &mut Msg) -> bool {
+    let cleanup_tick = message.hwnd == 0
+        && message.msg == 0x113
+        && REAP_TIMER.get() != 0
+        && message.wp == REAP_TIMER.get();
+    drain();
+    if cleanup_tick {
+        return true;
+    }
+    if RETIRED.get().is_some() {
+        return false;
+    }
     if options::translate(message) {
         return true;
     }
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
+    let hwnd = PANEL
+        .with(|slot| {
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| slot.as_ref().map(|p| p.hwnd))
+        })
+        .unwrap_or(0);
     // Dialog navigation belongs only to this window and its real children.
     hwnd != 0
         && unsafe { GetAncestor(message.hwnd, 2) } == hwnd
@@ -2456,9 +2791,15 @@ pub(super) fn busy(owner: Handle) -> bool {
 }
 
 pub(super) fn close_guard(owner: Handle) -> bool {
+    drain();
+    if RETIRED.get().is_some_and(|p| p.owner == owner) || DRAINING.get() {
+        return false;
+    }
     let busy = PANEL.with(|slot| {
-        slot.borrow()
-            .as_ref()
+        let Ok(slot) = slot.try_borrow() else {
+            return Some(0);
+        };
+        slot.as_ref()
             .filter(|p| p.owner == owner && (p.pending.is_some() || p.worker.is_some()))
             .map(|p| {
                 if let Some(cancel) = p.pending.as_ref().and_then(|p| p.cancel.as_ref()) {
@@ -2480,11 +2821,46 @@ pub(super) fn close_guard(owner: Handle) -> bool {
 }
 
 pub(super) fn close_all() {
+    drain();
     options::close();
-    HANDOFF.with(|pending| pending.take());
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map_or(0, |p| p.hwnd));
+    HANDOFF.with(|pending| {
+        if let Ok(mut pending) = pending.try_borrow_mut() {
+            pending.take();
+        }
+    });
+    let hwnd = IDENTITY.get().map_or(0, |p| p.hwnd);
     if hwnd != 0 {
         unsafe { DestroyWindow(hwnd) };
+    }
+    drain();
+}
+
+/// Final process shutdown, called only after the native message pump and all
+/// callbacks have unwound. Unlike close_all(), this does not depend on another
+/// timer message or on Windows running TLS destructors during process exit.
+pub(super) fn shutdown() {
+    if DRAINING.replace(true) {
+        return;
+    }
+    let _guard = DrainGuard;
+    // The guard keeps close_all's nonblocking reaper from consuming ownership.
+    // No RefCell is held while native destruction dispatches its callbacks.
+    close_all();
+    let panel = PANEL.with(|slot| slot.take());
+    IDENTITY.set(None);
+    RETIRED.set(None);
+    let timer = REAP_TIMER.replace(0);
+    if timer != 0 {
+        unsafe { KillTimer(0, timer) };
+    }
+    if let Some(mut panel) = panel {
+        if let Some(result) = panel.finish_owned_work() {
+            CLOSED_WORK.with(|slot| slot.replace(Some(result)));
+        }
+        // Both work handles have been joined before font/audio owner teardown.
+        // Cooperative commands have their existing cancellation grace; final
+        // Process teardown waits for the OS to confirm exit, not a hard limit.
+        drop(panel);
     }
 }
 
@@ -2766,10 +3142,12 @@ mod tests {
                 Engine::BasicPitch,
                 Action::Run,
             ))),
+            cancel: Arc::new(AtomicBool::new(false)),
         };
         let mut panel = Panel {
             hwnd: window.panel,
             owner: window.owner,
+            serial: 0,
             ci: true,
             exe: root.join("absent-profile.exe"),
             root: Some(root.clone()),

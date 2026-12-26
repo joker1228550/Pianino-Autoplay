@@ -145,3 +145,29 @@ fn retired_model_cleanup_waits_for_borrow_layout_open_and_outer_drain() {
     release_and_reap(release);
     assert!(!root.exists());
 }
+
+#[test]
+fn model_shutdown_releases_control_folder_after_worker_panic() {
+    std::thread::spawn(|| {
+        let (pending, completed, root) = lifetime_tests::shutdown_fixture(true);
+        let panel = retained_panel(19, pending);
+        IDENTITY.set(Some(panel.identity()));
+        PANEL.with(|slot| slot.replace(Some(panel)));
+        shutdown();
+        assert!(completed.load(std::sync::atomic::Ordering::Acquire));
+        assert_eq!(Arc::strong_count(&completed), 1);
+        assert!(!root.exists());
+        assert!(PANEL.with(|slot| slot.borrow().is_none()));
+        assert!(IDENTITY.get().is_none());
+        CLOSED_WORK.with(|slot| {
+            assert!(
+                slot.borrow()
+                    .as_ref()
+                    .unwrap()
+                    .contains("Фоновая операция с моделями прервана.")
+            );
+        });
+    })
+    .join()
+    .unwrap();
+}

@@ -1,6 +1,6 @@
 //! R2 shell: named rail, explicit modes and a separate local/game destination.
 use super::*;
-use pianino_neon::studio_navigation::{Action, Geometry};
+use pianino_neon::studio_navigation::{Action, Geometry, SettingsPage};
 
 impl Layout {
     pub(super) fn studio_offset(&self) -> i32 {
@@ -38,7 +38,9 @@ impl Layout {
     ) -> Vec<(Action, crate::accessibility::Bounds)> {
         let g = Geometry::new(self.w, self.h);
         let mut controls = g.sections().to_vec();
-        if app.learning_page {
+        if let Some(page) = app.settings_page {
+            controls.extend(g.settings(page));
+        } else if app.learning_page {
             controls.extend(g.learning());
         } else if !app.book.is_home() {
             controls.extend(g.modes());
@@ -115,7 +117,7 @@ impl Canvas<'_> {
         for (i, (action, rect)) in g.sections().into_iter().enumerate() {
             self.navigation_button(app, action, rect, i);
         }
-        if !app.learning_page && !app.book.is_home() {
+        if !app.learning_page && app.settings_page.is_none() && !app.book.is_home() {
             for (i, (action, rect)) in g.modes().into_iter().enumerate() {
                 self.navigation_button(app, action, rect, 8 + i);
             }
@@ -191,5 +193,91 @@ impl Canvas<'_> {
                 0,
             );
         }
+    }
+
+    pub(super) fn settings(&mut self, app: &App, page: SettingsPage) {
+        let g = Geometry::new(self.layout.w, self.layout.h);
+        let left = g.left() + 26;
+        self.label(
+            (left, 100, g.width - left - 38),
+            match page {
+                SettingsPage::General => "Настройки",
+                SettingsPage::Execution => "Настройки · Исполнение",
+            },
+            26,
+            700,
+            WHITE,
+            0,
+        );
+        self.label(
+            (left, 132, g.width - left - 38),
+            "Выберите раздел. Изменения применяются после сохранения.",
+            13,
+            500,
+            MUTED,
+            0,
+        );
+        for (i, (action, rect)) in g.settings(page).into_iter().enumerate() {
+            let Action::Setting(setting) = action else {
+                continue;
+            };
+            let enabled = crate::win::navigation::enabled(app, action);
+            let focused = app.focus == Some(crate::win::navigation::FOCUS_BASE + 8 + i);
+            if focused {
+                self.round(
+                    rect.x - 2,
+                    rect.y - 2,
+                    rect.width + 4,
+                    rect.height + 4,
+                    10,
+                    WHITE,
+                );
+            }
+            self.round_as(
+                Role::Button,
+                (rect.x, rect.y, rect.width, rect.height),
+                8,
+                0x171a30,
+            );
+            self.label_as(
+                if enabled {
+                    Role::ButtonText
+                } else {
+                    Role::DisabledText
+                },
+                (rect.x + 12, rect.y + 20, rect.width - 24),
+                setting.label(),
+                (14, 700),
+                if enabled { WHITE } else { MUTED },
+                0,
+            );
+            self.label_as(
+                if enabled {
+                    Role::Text
+                } else {
+                    Role::DisabledText
+                },
+                (
+                    rect.x + 12,
+                    rect.y + if rect.height < 70 { 43 } else { 49 },
+                    rect.width - 24,
+                ),
+                setting.description(),
+                (12, 500),
+                MUTED,
+                0,
+            );
+        }
+        let status = g.settings_status();
+        self.label(
+            (status.x, status.center_y(), status.width),
+            app.hud_error
+                .as_deref()
+                .unwrap_or_else(|| crate::win::navigation::settings_status(app)),
+            12,
+            500,
+            MUTED,
+            0,
+        );
     }
 }

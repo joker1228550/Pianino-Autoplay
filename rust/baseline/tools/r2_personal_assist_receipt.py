@@ -15,7 +15,7 @@ from appearance_receipt import checked
 from assist_owner_receipt import LEVELS, MODES, SPEEDS, geometry, choice_contract
 from attempt_review_receipt import fixture_bytes, summary
 from browser_receipt import png_pixels
-from r2_personal_assist_inputs import (BANK_SHA256, CORRUPT_MIDI, FONTS, FONT_ROOT,
+from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, FONTS, FONT_ROOT,
     SCHEMA as INPUT_SCHEMA, VARIANT_TITLE, variant_bytes)
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -40,6 +40,21 @@ CAPTURES = {
     "assist-library-switched-1366x768.png": (1366, 768),
     "assist-library-refused-1366x768.png": (1366, 768),
 }
+CAPTURE_STEPS = {
+    "home-880x520.png": "initial-home",
+    "assessment-ready-880x520.png": "empty-assessment-ready",
+    "studio-1366x768.png": "studio-wide",
+    "studio-880x520.png": "studio-compact",
+    "learning-880x520.png": "learning-ready",
+    "manual-stopped-880x520.png": "manual-ready",
+    "fixed-stopped-880x520.png": "fixed-stopped",
+    "adaptive-stopped-1366x768.png": "adaptive-stopped-wide",
+    "personal-fixed-panel.png": "fixed-selected",
+    "personal-adaptive-panel.png": "adaptive-selected",
+    "restarted-choice-panel.png": "restart-saved",
+    "assist-library-switched-1366x768.png": "assist-library-switched",
+    "assist-library-refused-1366x768.png": "assist-library-refused",
+}
 FILES = ("original.mid", "source-after.mid", "skill-initial.json", "skill-changed.json",
          "skill-after.json", "preferences-fixed.bin", "preferences-adaptive.bin",
          "preferences-restarted.bin", "focused-inputs.json", "variant.mid", "variant-after.mid",
@@ -52,7 +67,7 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
                  "assist_owner_receipt.py", "attempt_review_receipt.py", "desktop_settings_window.py")),
     *("rust/crates/neon/src/" + name for name in ("win/assist_settings.rs", "win/document.rs",
         "training.rs", "training/setup.rs", "training/profile.rs", "training/preferences.rs",
-        "training/clip_tests.rs", "training/saved_clip.rs", "studio_navigation.rs", "canvas.rs", "desk.rs", "help.rs", "lib.rs",
+        "training/clip_tests.rs", "training/saved_clip.rs", "studio_navigation.rs", "canvas.rs", "desk.rs", "help.rs", "lib.rs", "bank_input.rs",
         "canvas/navigation.rs", "canvas/home.rs", "canvas/manual.rs", "canvas/quick_music.rs", "canvas/source.rs",
         "canvas/game.rs", "canvas/hud_controls.rs", "canvas/text_layout.rs", "canvas/calibrate.rs",
         "canvas/calibrate/skills.rs", "canvas/lesson.rs", "win.rs", "win/accessibility/actions.rs",
@@ -70,6 +85,21 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
 
 def digest(raw):
     return sha256(raw).hexdigest()
+
+
+def capture_binding(name, row, observations):
+    step = CAPTURE_STEPS.get(name)
+    require(step is not None and row.get("file") == name and row.get("step") == step
+            and step in observations, "R2 capture is bound to another visible state")
+    observed = observations[step]
+    require(all(row.get(key) == observed.get(key) for key in
+                ("command", "process", "pid", "hwnd", "kind")),
+            "R2 capture differs from its owned UIA observation")
+    handle = observed.get("panel_hwnd") if observed["kind"] == "panel" else observed["hwnd"]
+    require(type(handle) is int and handle > 0 and row.get("capture_hwnd") == handle,
+            "R2 capture was not taken from the observed native window")
+    if observed["kind"] == "panel":
+        require(observed.get("panel_owner") == observed["hwnd"], "R2 capture modal owner differs")
 
 
 def skill_bytes(offset=12.25):
@@ -319,7 +349,7 @@ def verify(root, commit):
             and inputs.get("midi_sha256") == digest(fixture_bytes()) and inputs.get("fonts") == FONTS
             and inputs.get("variant_midi_sha256") == digest(variant_bytes())
             and inputs.get("corrupt_midi_sha256") == digest(CORRUPT_MIDI)
-            and inputs.get("synthetic_bank") is True
+            and inputs.get("synthetic_bank") is True and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE
             and all(inputs.get(key) is False for key in ("network_inputs", "model_weights", "sampled_piano_quality",
                                                         "full_corpus", "user_playlist")),
             "R2 exact local-only executable/input binding")
@@ -337,6 +367,13 @@ def verify(root, commit):
                 and type(process.get("pid")) is int and process["pid"] > 0
                 and type(process.get("hwnd")) is int and process["hwnd"] > 0,
                 "R2 ordinary Home launch contract")
+    attempts = report.get("launch_attempts", [])
+    require(len(attempts) == 2 and all(
+        all(attempt.get(key) == process.get(key) for key in ("label", "pid", "args"))
+        and attempt.get("ci_bank_fixture") == CI_BANK_FIXTURE
+        and attempt.get("stdout") == process["label"] + "-stdout.log"
+        and attempt.get("stderr") == process["label"] + "-stderr.log"
+        for attempt, process in zip(attempts, processes)), "R2 exact named fixture launch binding")
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 clean owned exits")
     commands, replies, invocations, snapshots = transcript(root, report)
@@ -472,6 +509,7 @@ def verify(root, commit):
     require(set(captures) == set(CAPTURES) and len(captures) == len(report["captures"]), "R2 capture set")
     for name, size in CAPTURES.items():
         row = captures[name]
+        capture_binding(name, row, observations)
         data = checked(root, row)
         width, height, pixels = png_pixels(data, size)
         require((width, height) == size and (row["width"], row["height"]) == size

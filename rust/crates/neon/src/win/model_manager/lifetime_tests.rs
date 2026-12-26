@@ -2,7 +2,13 @@
 //! source. No model, network, audio or child process is opened. The executable
 //! needs its exact pianino-profile.exe beside it for companion admission.
 use super::*;
-use std::{sync::mpsc, time::Instant};
+use std::{
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+    time::Instant,
+};
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -73,7 +79,7 @@ fn opened(owner: Handle) -> (Handle, Handle) {
     })
 }
 
-pub(super) fn deferred() -> (Pending, mpsc::Sender<()>, PathBuf) {
+fn control() -> (recognition::command::Cancel, PathBuf) {
     // A relative executable is rejected before Process creates any handles.
     // Retain the actual production cancellation token for the deferred work.
     let (rejected, cancel) = recognition::command::spawn(
@@ -93,6 +99,11 @@ pub(super) fn deferred() -> (Pending, mpsc::Sender<()>, PathBuf) {
             .as_nanos()
     ));
     std::fs::create_dir(&root).unwrap();
+    (cancel, root)
+}
+
+pub(super) fn deferred() -> (Pending, mpsc::Sender<()>, PathBuf) {
+    let (cancel, root) = control();
     let (release, blocked) = mpsc::channel();
     let work = std::thread::spawn(move || {
         blocked
@@ -114,6 +125,48 @@ pub(super) fn deferred() -> (Pending, mpsc::Sender<()>, PathBuf) {
             transfer: None,
         },
         release,
+        root,
+    )
+}
+
+pub(super) fn shutdown_fixture(panics: bool) -> (Pending, Arc<AtomicBool>, PathBuf) {
+    let (cancel, root) = control();
+    let worker_root = root.clone();
+    let completed = Arc::new(AtomicBool::new(false));
+    let observed = Arc::clone(&completed);
+    let (started, ready) = mpsc::channel();
+    let work = std::thread::spawn(move || {
+        started.send(()).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while std::fs::read(worker_root.join("cancel")).ok().as_deref() != Some(b"cancel\n") {
+            assert!(
+                Instant::now() < deadline,
+                "shutdown never requested cancellation"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // Model installation reads this marker until its supervisor returns.
+        // The UI must not drop the control folder while completion is pending.
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(worker_root.is_dir(), "control folder removed before join");
+        observed.store(true, Ordering::Release);
+        assert!(!panics, "fake model command panicked after cancellation");
+        Err("Late model shutdown failure retained".into())
+    });
+    ready.recv_timeout(Duration::from_secs(3)).unwrap();
+    (
+        Pending {
+            action: Action::Install,
+            root: root.clone(),
+            work,
+            cancel,
+            cancel_folder: Some(CancelFolder(root.clone())),
+            archive_preview: false,
+            expected: None,
+            expected_offer: None,
+            transfer: None,
+        },
+        completed,
         root,
     )
 }
@@ -269,6 +322,146 @@ fn native_model_layout_during_update_preserves_live_font() {
         assert_eq!(font_bytes(current), 92);
         close_all();
         assert_eq!(font_bytes(current), 0);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+#[ignore = "isolated native executable requires exact adjacent pianino-profile.exe"]
+fn native_model_shutdown_after_owner_quit_joins_pending_and_retains_failure() {
+    std::thread::spawn(|| {
+        let owner = Owner::new();
+        let (hwnd, font) = opened(owner.0);
+        let (pending, completed, root) = shutdown_fixture(false);
+        PANEL.with(|slot| slot.borrow_mut().as_mut().unwrap().pending = Some(pending));
+        eprintln!("PN_MODEL_LIFETIME_QUIT_BOUNDARY");
+        assert_ne!(unsafe { DestroyWindow(owner.0) }, 0);
+        assert_eq!(unsafe { IsWindow(hwnd) }, 0);
+        unsafe { PostQuitMessage(0) };
+        let mut message = Msg::default();
+        loop {
+            let status = unsafe { GetMessageW(&mut message, 0, 0, 0) };
+            assert!(status >= 0);
+            if status == 0 {
+                break;
+            }
+            // The root has quit: its deferred-reaper callback cannot run now.
+        }
+        assert!(!completed.load(Ordering::Acquire));
+        assert!(root.is_dir());
+        assert!(!root.join("cancel").exists());
+        assert_eq!(font_bytes(font), 92);
+        let start = Instant::now();
+        shutdown();
+        assert!(start.elapsed() < Duration::from_secs(3));
+        assert!(completed.load(Ordering::Acquire));
+        assert_eq!(Arc::strong_count(&completed), 1);
+        assert!(!root.exists());
+        assert_eq!(font_bytes(font), 0);
+        assert!(PANEL.with(|slot| slot.borrow().is_none()));
+        assert!(IDENTITY.get().is_none());
+        assert!(RETIRED.get().is_none());
+        assert_eq!(REAP_TIMER.get(), 0);
+        assert_eq!(MODAL_OWNER.get(), 0);
+        CLOSED_WORK.with(|slot| {
+            assert!(
+                slot.borrow()
+                    .as_ref()
+                    .unwrap()
+                    .contains("Late model shutdown failure retained")
+            );
+        });
+        assert!(
+            open(
+                0,
+                ModelHistory::default(),
+                ModelHistory::default(),
+                None,
+                true,
+            )
+            .is_err()
+        );
+        assert!(CLOSED_WORK.with(|slot| slot.borrow().is_some()));
+        // A later open presents both the late operation failure and an
+        // independent model-selection warning, without selecting a result.
+        let replacement = Owner::new();
+        open(
+            replacement.0,
+            ModelHistory::default(),
+            ModelHistory::default(),
+            Some("Retained model selection warning".into()),
+            true,
+        )
+        .unwrap();
+        PANEL.with(|slot| {
+            let slot = slot.borrow();
+            let panel = slot.as_ref().unwrap();
+            assert!(panel.history.active().is_none());
+            assert!(panel.saved.active().is_none());
+            let mut text = [0u16; 2048];
+            let count = unsafe {
+                GetWindowTextW(
+                    child(panel.hwnd, STATUS),
+                    text.as_mut_ptr(),
+                    text.len() as i32,
+                )
+            };
+            let text = String::from_utf16_lossy(&text[..count as usize]);
+            assert!(
+                text.contains("Late model shutdown failure retained"),
+                "{text}"
+            );
+            assert!(text.contains("Retained model selection warning"), "{text}");
+        });
+        assert!(CLOSED_WORK.with(|slot| slot.borrow().is_none()));
+        close_all();
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
+#[ignore = "isolated native executable requires exact adjacent pianino-profile.exe"]
+fn native_model_close_waits_for_pending_and_retains_terminal_failure() {
+    std::thread::spawn(|| {
+        let owner = Owner::new();
+        let (hwnd, font) = opened(owner.0);
+        let (pending, completed, root) = shutdown_fixture(false);
+        PANEL.with(|slot| slot.borrow_mut().as_mut().unwrap().pending = Some(pending));
+        eprintln!("PN_MODEL_LIFETIME_CLOSE_BOUNDARY");
+        let start = Instant::now();
+        unsafe { SendMessageW(hwnd, 0x10, 0, 0) };
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert_ne!(unsafe { IsWindow(hwnd) }, 0);
+        assert_eq!(unsafe { IsWindowEnabled(owner.0) }, 0);
+        assert_eq!(font_bytes(font), 92);
+        assert!(root.is_dir());
+        assert!(CLOSED_WORK.with(|slot| slot.borrow().is_none()));
+        let deadline = Instant::now() + Duration::from_secs(3);
+        // Drive the actual production timer path: it must join before closing,
+        // retain the late failure, and leave native retirement for the pump.
+        while unsafe { IsWindow(hwnd) } != 0 {
+            assert!(Instant::now() < deadline);
+            unsafe { SendMessageW(hwnd, 0x113, 1, 0) };
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(completed.load(Ordering::Acquire));
+        assert_eq!(Arc::strong_count(&completed), 1);
+        assert!(!root.exists());
+        assert_eq!(font_bytes(font), 92);
+        drain();
+        assert_eq!(font_bytes(font), 0);
+        assert_ne!(unsafe { IsWindowEnabled(owner.0) }, 0);
+        assert!(PANEL.with(|slot| slot.borrow().is_none()));
+        CLOSED_WORK.with(|slot| {
+            assert!(
+                slot.borrow()
+                    .as_ref()
+                    .unwrap()
+                    .contains("Late model shutdown failure retained")
+            );
+        });
     })
     .join()
     .unwrap();

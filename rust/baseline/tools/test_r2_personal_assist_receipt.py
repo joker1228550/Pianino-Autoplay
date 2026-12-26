@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
-from r2_personal_assist_receipt import (PANEL_CLASS, digest, invalid_selection,
+from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, capture_binding, digest, invalid_selection,
     library_list, library_refusal, native_tree, preferences, preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
 
@@ -66,6 +66,34 @@ def protocol_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_capture_requires_the_named_state_and_exact_owned_observation(self):
+        self.assertEqual(set(CAPTURES), set(CAPTURE_STEPS))
+        name, step = "personal-fixed-panel.png", "fixed-selected"
+        observed = dict(command=48, process="first", pid=4242, hwnd=1000,
+                        kind="panel", panel_hwnd=2000, panel_owner=1000)
+        row = dict(file=name, step=step, command=48, process="first", pid=4242,
+                   hwnd=1000, kind="panel", capture_hwnd=2000)
+        observations = {step: observed, "adaptive-selected": dict(observed)}
+        capture_binding(name, row, observations)
+        for key, value in (("step", "adaptive-selected"), ("command", 47),
+                ("process", "restart"), ("pid", 4243), ("hwnd", 2000),
+                ("kind", "studio"), ("capture_hwnd", 1000), ("file", "personal-adaptive-panel.png")):
+            wrong = dict(row, **{key: value})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                capture_binding(name, wrong, observations)
+        wrong_owner = {step: dict(observed, panel_owner=1001)}
+        with self.assertRaises(ValueError):
+            capture_binding(name, row, wrong_owner)
+
+    def test_studio_capture_cannot_reuse_a_panel_or_unobserved_command(self):
+        name, step = "home-880x520.png", "initial-home"
+        observed = dict(command=2, process="first", pid=4242, hwnd=1000, kind="studio")
+        row = dict(file=name, step=step, capture_hwnd=1000, **observed)
+        capture_binding(name, row, {step: observed})
+        for key, value in (("capture_hwnd", 2000), ("command", 3)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                capture_binding(name, dict(row, **{key: value}), {step: observed})
+
     def test_second_original_fixture_changes_only_local_track_name(self):
         before, after = fixture_bytes(), variant_bytes()
         self.assertNotEqual(before, after)

@@ -67,10 +67,118 @@ impl Mode {
     }
 }
 
+/// Addresses in the approved Settings section. Opening an address selects
+/// an existing editor; it never applies its draft or starts an operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Setting {
+    Sound,
+    Shortcuts,
+    Appearance,
+    Execution,
+    Data,
+    Updates,
+    Notifications,
+    Preparation,
+    MidiImport,
+    KeyboardTiming,
+    Playback,
+    Back,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingsPage {
+    General,
+    Execution,
+}
+
+impl SettingsPage {
+    pub const fn actions(self) -> &'static [Setting] {
+        match self {
+            Self::General => &[
+                Setting::Sound,
+                Setting::Shortcuts,
+                Setting::Appearance,
+                Setting::Execution,
+                Setting::Data,
+                Setting::Updates,
+                Setting::Notifications,
+            ],
+            Self::Execution => &[
+                Setting::Preparation,
+                Setting::MidiImport,
+                Setting::KeyboardTiming,
+                Setting::Playback,
+                Setting::Back,
+            ],
+        }
+    }
+    pub fn contains(self, setting: Setting) -> bool {
+        self.actions().contains(&setting)
+    }
+}
+
+impl Setting {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Sound => "settings.sound",
+            Self::Shortcuts => "settings.shortcuts",
+            Self::Appearance => "settings.appearance",
+            Self::Execution => "settings.execution",
+            Self::Data => "settings.data",
+            Self::Updates => "settings.updates",
+            Self::Notifications => "settings.notifications",
+            Self::Preparation => "settings.preparation",
+            Self::MidiImport => "settings.midi-import",
+            Self::KeyboardTiming => "settings.keyboard-timing",
+            Self::Playback => "settings.playback",
+            Self::Back => "settings.back",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Sound => "Звук и MIDI-выход",
+            Self::Shortcuts => "Клавиши и команды",
+            Self::Appearance => "Внешний вид",
+            Self::Execution => "Исполнение",
+            Self::Data => "Библиотека и данные",
+            Self::Updates => "Обновления",
+            Self::Notifications => "Уведомления",
+            Self::Preparation => "Подготовка к игре",
+            Self::MidiImport => "Импорт MIDI",
+            Self::KeyboardTiming => "Тайминги клавиш",
+            Self::Playback => "Повтор прослушивания",
+            Self::Back => "К разделам настроек",
+        }
+    }
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Sound => "Звучание, устройства и громкость",
+            Self::Shortcuts => "Назначения, профили и поиск",
+            Self::Appearance => "Масштаб текста и доступность",
+            Self::Execution => "Подготовка, импорт и интервалы",
+            Self::Data => "Профиль, объём и обслуживание",
+            Self::Updates => "Режим проверки и пакет версии",
+            Self::Notifications => "Показ, история и тихий режим",
+            Self::Preparation => "Ввод и допустимое замедление",
+            Self::MidiImport => "Автооктава и ручной перенос",
+            Self::KeyboardTiming => "Нажатие, Shift, группа и пауза",
+            Self::Playback => "Повтор композиции или фрагмента",
+            Self::Back => "Вернуться без изменения значений",
+        }
+    }
+}
+
+/// A section page owns new note/transport input, but releases still belong
+/// to whichever physical key accepted the original down edge in Studio.
+pub fn owns_workspace_input(message: u32) -> bool {
+    matches!(message, 0x100 | 0x102..=0x104 | 0x106 | 0x107 | 0x200..=0x20e)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Section(Section),
     Mode(Mode),
+    Setting(Setting),
     Computer,
     Game,
     Assess,
@@ -82,6 +190,7 @@ impl Action {
     pub fn id(self) -> String {
         match self {
             Self::Section(s) => format!("navigation.{}", s.id()),
+            Self::Setting(s) => s.id().into(),
             Self::Mode(Mode::Automatic) => "studio.mode.automatic".into(),
             Self::Mode(Mode::Assist) => "studio.mode.assist".into(),
             Self::Mode(Mode::Manual) => "studio.mode.manual".into(),
@@ -97,6 +206,7 @@ impl Action {
         match self {
             Self::Section(s) => s.label(),
             Self::Mode(m) => m.label(),
+            Self::Setting(s) => s.label(),
             Self::Computer => "На ПК",
             Self::Game => "В игре…",
             Self::Assess => "Оценить уровень",
@@ -197,6 +307,32 @@ impl Geometry {
             if self.height < 600 { 90 } else { 116 },
         )
     }
+    pub fn settings(self, page: SettingsPage) -> Vec<(Action, Rect)> {
+        let left = self.left() + 26;
+        let width = (self.width - left - 38 - 14) / 2;
+        let compact = self.height < 600;
+        let step = if compact { 73 } else { 88 };
+        let height = if compact { 60 } else { 72 };
+        page.actions()
+            .iter()
+            .enumerate()
+            .map(|(i, &setting)| {
+                (
+                    Action::Setting(setting),
+                    Rect::new(
+                        left + (i % 2) as i32 * (width + 14),
+                        154 + (i / 2) as i32 * step,
+                        width,
+                        height,
+                    ),
+                )
+            })
+            .collect()
+    }
+    pub fn settings_status(self) -> Rect {
+        let left = self.left() + 26;
+        Rect::new(left, self.height - 43, self.width - left - 38, 24)
+    }
     /// Direct learning entries share the second line of the existing title
     /// area. They do not consume another row of the compact piano roll.
     pub fn main_learning(self) -> [(Action, Rect); 3] {
@@ -265,5 +401,97 @@ mod tests {
         assert_eq!(ids.len(), items.len());
         assert_eq!(Section::ALL[1], Section::Learning);
         assert_eq!(g.modes()[1].0, Action::Mode(Mode::Assist));
+    }
+
+    #[test]
+    fn settings_categories_and_execution_fit_without_hidden_targets_or_status_overlap() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1024, 768),
+            (1366, 768),
+            (1920, 1080),
+        ] {
+            let geometry = Geometry::new(width, height);
+            for page in [SettingsPage::General, SettingsPage::Execution] {
+                let items = geometry.settings(page);
+                assert_eq!(items.len(), page.actions().len());
+                for (index, &(action, rect)) in items.iter().enumerate() {
+                    let Action::Setting(setting) = action else {
+                        panic!("Settings contains a non-settings target");
+                    };
+                    assert!(page.contains(setting));
+                    assert!(rect.x > geometry.rail && rect.right() < width);
+                    assert!(rect.y >= 154 && rect.bottom() < geometry.settings_status().y);
+                    assert!(rect.width >= 300 && rect.height >= 60);
+                    assert!(!overlap(rect, geometry.settings_status()));
+                    for &(_, other) in &items[index + 1..] {
+                        assert!(!overlap(rect, other));
+                    }
+                    for (_, rail) in geometry.sections() {
+                        assert!(!overlap(rect, rail));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn settings_addresses_keep_category_and_execution_actions_separate() {
+        let general = SettingsPage::General;
+        let execution = SettingsPage::Execution;
+        assert_eq!(general.actions().len(), 7);
+        assert_eq!(execution.actions().len(), 5);
+        assert!(general.contains(Setting::Execution));
+        assert!(!general.contains(Setting::Preparation));
+        assert!(!execution.contains(Setting::Sound));
+        assert!(execution.contains(Setting::Back));
+        let ids = general
+            .actions()
+            .iter()
+            .chain(execution.actions())
+            .map(|&setting| Action::Setting(setting).id())
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(
+            ids.len(),
+            general.actions().len() + execution.actions().len()
+        );
+    }
+
+    #[test]
+    fn section_blocks_new_attacks_but_preserves_original_shifted_release() {
+        use crate::keys::{Held, Mapping};
+        let mapping = Mapping::Virtual;
+        let original = mapping.pitch(2 << 16, true).unwrap();
+        let mut held = Held::default();
+        assert!(held.edge(original, true, false));
+        let mut shifts = 1u8;
+        // The section opens while the physical note and Shift are still
+        // held. A later attack/repeat must stay blocked, while either normal
+        // or system key-up must release the original shifted identity.
+        for release in [0x101, 0x105] {
+            for (message, key, data) in [
+                (0x100, 0x32, 3 << 16),
+                (0x100, 0x31, (2 << 16) | (1 << 30)),
+                (release, 16, 42 << 16),
+                (release, 0x31, 2 << 16),
+            ] {
+                if owns_workspace_input(message) {
+                    continue;
+                }
+                if key == 16 {
+                    shifts = 0;
+                }
+                if let Some(note) = mapping.held(data, &held) {
+                    held.edge(note, false, false);
+                }
+            }
+            assert_eq!(shifts, 0);
+            assert!(!held.contains(original));
+            assert!(!held.contains(mapping.pitch(3 << 16, true).unwrap()));
+            // The next Studio attempt must accept a fresh physical attack.
+            assert!(held.edge(original, true, false));
+            shifts = 1;
+        }
     }
 }

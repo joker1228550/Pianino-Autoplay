@@ -63,6 +63,7 @@ impl QueueWindow {
         queue::PANEL.with(|slot| {
             assert!(slot.borrow().is_none());
             slot.replace(Some(queue::Panel {
+                serial: 0,
                 hwnd,
                 owner: 0,
                 ci: true,

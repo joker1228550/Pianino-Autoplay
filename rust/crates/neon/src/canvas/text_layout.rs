@@ -1,5 +1,5 @@
 //! Bounded text-scale reflow. Main header and unrelated panels keep their own
-//! existing geometry; the three eligible bodies use the same object for paint,
+//! existing geometry; eligible bodies use the same object for paint,
 //! pointer routing and UI Automation.
 use super::*;
 use std::{cell::RefCell, fmt::Write as _, io::Write as _};
@@ -9,6 +9,14 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
         self.r2 = crate::win::navigation::visible(app);
+        if self.r2 && app.settings_page.is_some() {
+            // The Settings cards have room for all supported text scales.
+            // Their typography must not depend on whether an Assist source
+            // happens to remain open behind the section page.
+            self.text_scope = 4;
+            self.text_scale = app.appearance.applied.text_scale;
+            return self;
+        }
         if app.catalog.is_some()
             || app.music.is_some()
             || app.data.is_some()

@@ -1,0 +1,73 @@
+{
+  "schema": "pianino.c6.harness-followup.v1",
+  "baseline_product_commit": "877c6cbf70408e403be9a3466a9af59ee9d00e2e",
+  "source_commit": "c38a5315821888a6f0ef1f00c1cf1ce34984e902",
+  "changed_files": [
+    ".github/workflows/pianino-r2-personal-assist.yml",
+    "rust/baseline/tools/r2_personal_assist_window.py",
+    "rust/baseline/tools/r2_settings_receipt.py",
+    "rust/baseline/tools/r2_settings_window.py",
+    "rust/baseline/tools/test_r2_settings_receipt.py"
+  ],
+  "rust_product_source_unchanged": true,
+  "ast_passed": true,
+  "reader_tests": {
+    "assist": 16,
+    "settings": 8,
+    "lifetimes": 3
+  },
+  "settings_source_files": 93,
+  "lifetime_build_inputs": 1109,
+  "native_windows_executed": false,
+  "tracked_tree_clean": true,
+  "checks": [
+    {
+      "name": "assist",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_r2_personal_assist_receipt.py"
+      ],
+      "exit_code": 0,
+      "tests": 16,
+      "seconds": 0.154,
+      "file": "followup-assist.log.gz",
+      "bytes": 55,
+      "sha256": "f3af9720b1ec83f323384afdf920aefeaf042f3f43a162ac5de6fbcb48cc4be8",
+      "raw_bytes": 115,
+      "raw_sha256": "6508051d44078a986bbb87b1424ea7510c64abe4a4549be6c75a6e2edfd5fac9"
+    },
+    {
+      "name": "settings",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_r2_settings_receipt.py"
+      ],
+      "exit_code": 0,
+      "tests": 8,
+      "seconds": 0.122,
+      "file": "followup-settings.log.gz",
+      "bytes": 54,
+      "sha256": "6a71ac2ec35156e12dd0313e17ab1fd3a4fa5dbcc0a3cfad0633d3d5ac61d007",
+      "raw_bytes": 106,
+      "raw_sha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd"
+    },
+    {
+      "name": "lifetimes",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_c6_native_lifetimes.py"
+      ],
+      "exit_code": 0,
+      "tests": 3,
+      "seconds": 0.051,
+      "file": "followup-lifetimes.log.gz",
+      "bytes": 54,
+      "sha256": "d2adbd9c522520adf203a9334589de8212a5c5b3d06ea5304746e7dfa1ef3a25",
+      "raw_bytes": 101,
+      "raw_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4"
+    }
+  ]
+}

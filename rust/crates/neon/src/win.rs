@@ -185,7 +185,13 @@ pub fn report(s: &str) {
     // A failed final handoff returns a nonzero process exit to the retained
     // owner. The application is already destroyed; do not create a new modal
     // error window which would keep the owner waiting for this process.
-    if update_owner::closed_failure() || std::env::args_os().any(|a| a == "--ci") {
+    if std::env::args_os().any(|a| a == "--ci") {
+        // The isolated CI owner retains stderr even when startup fails before
+        // a window exists. It must not lose the reason or wait on a modal box.
+        eprintln!("{s}");
+        return;
+    }
+    if update_owner::closed_failure() {
         return;
     }
     // SAFETY: NUL-terminated strings remain valid until the dialog returns.
@@ -196,6 +202,7 @@ pub fn report(s: &str) {
 
 pub struct App {
     pub learning_page: bool,
+    pub settings_page: Option<pianino_neon::studio_navigation::SettingsPage>,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -286,10 +293,7 @@ fn read_file(p: &Path, limit: usize) -> Result<Vec<u8>, String> {
 fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String> {
     // The Neon prototype labels the stock bank explicitly. Never substitute
     // an unrelated sample file or a different bank without a user's choice.
-    const STOCK: [u8; 32] = [
-        50, 147, 94, 118, 71, 89, 189, 150, 232, 81, 49, 136, 63, 97, 55, 111, 203, 78, 105, 100,
-        207, 232, 189, 114, 214, 184, 209, 204, 81, 202, 205, 182,
-    ];
+    let fixture = std::env::var("PIANINO_CI_BANK_FIXTURE").ok();
     let read = |path: &Path| -> Result<Bank, String> {
         let bytes = read_file(path, 28_681_288).map_err(|e| {
             format!(
@@ -297,10 +301,7 @@ fn open_bank(requested: &Path, default: &Path, ci: bool) -> Result<Bank, String>
                 path.display()
             )
         })?;
-        if pianino_midi::project_file::sha256(&bytes) != STOCK {
-            return Err("Файл не совпадает со штатным банком Pianino 3.18.7".into());
-        }
-        Bank::decode(&bytes).map_err(String::from)
+        pianino_neon::bank_input::decode(&bytes, ci, fixture.as_deref()).map_err(String::from)
     };
     match read(requested) {
         Ok(bank) => Ok(bank),
@@ -503,6 +504,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     Ok((
         App {
             learning_page: false,
+            settings_page: None,
             loading: if startup.is_some() {
                 document::Loading::for_startup()
             } else {
@@ -832,6 +834,8 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
+        || app.learning_page
+        || app.settings_page.is_some()
         || app.desktop.hud_choosing
         || app.data.is_some()
         || app.preferences.is_some()
@@ -2225,8 +2229,8 @@ pub fn launch() -> Result<(), String> {
             diagnostic_export::close_all();
             help::close_all();
             audio_diagnostics::close_all();
-            model_manager::close_all();
-            recognition::close_all();
+            model_manager::shutdown();
+            recognition::shutdown();
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
@@ -2317,9 +2321,11 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            updates::drain();
             assist_settings::drain();
             diagnostic_export::drain();
             audio_diagnostics::drain();
+            recognition::drain();
             model_manager::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {

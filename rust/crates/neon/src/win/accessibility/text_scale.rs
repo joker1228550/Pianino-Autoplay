@@ -38,7 +38,7 @@ impl Builder<'_> {
             );
         }
         self.status(if panel.notice.is_empty() {
-            format!("Черновик {}. Применено {}. Главная, студия и список нот; шапка, HUD и остальные панели — 100%.",
+            format!("Черновик {}. Применено {}. Главная, студия, настройки и ноты; шапка, HUD и другие панели — 100%.",
                 panel.editor.draft.text_scale.label(),self.app.appearance.applied.text_scale.label())
         } else { panel.notice.clone() });
     }

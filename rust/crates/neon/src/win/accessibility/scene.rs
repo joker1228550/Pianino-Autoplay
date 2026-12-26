@@ -1489,6 +1489,12 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
+    } else if app.settings_page.is_some() && navigation::visible(app) {
+        if app.settings_page == Some(pianino_neon::studio_navigation::SettingsPage::Execution) {
+            "settings-execution"
+        } else {
+            "settings"
+        }
     } else if app.learning_page && navigation::visible(app) {
         "learning"
     } else if app.book.is_home() && !app.book.open {
@@ -1586,10 +1592,18 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         origin,
     };
     b.add(root, None);
-    if matches!(context, "home" | "studio" | "learning") {
+    if matches!(
+        context,
+        "home" | "studio" | "learning" | "settings" | "settings-execution"
+    ) {
         b.navigation();
     }
     match context {
+        "settings" | "settings-execution" => b.status(
+            app.hud_error
+                .as_deref()
+                .unwrap_or_else(|| navigation::settings_status(app)),
+        ),
         "learning" => {
             b.add(
                 Node::new(

@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.publication-block.v1",
+  "date": "2026-12-26",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/autonomous-cycle-20261226-c5",
+  "attempted_commit": "68e9ba4b",
+  "rejected_action": "git push origin HEAD:implementation/autonomous-cycle-20261226-c5",
+  "review_outcome": "rejected",
+  "reason": "Automatic approval review did not accept continued-development authorization and prior-chat approval as explicit authorization to publish the newly prepared source, tests and logs to this public remote.",
+  "prior_chat_approval_present_in_conversation_context": true,
+  "prior_c5_publication_observed": true,
+  "remote_observed_commit": "1c6e55bb286a99b62986c1f9822faec00e8ad163",
+  "alternative_remote_write_attempted": false,
+  "new_confirmation_requested_during_ongoing_work": true,
+  "local_development_continues": true,
+  "new_windows_ci_started": false,
+  "new_confirmation_received": true,
+  "confirmation_date": "2026-12-26",
+  "confirmation_statement": "Разрешаю публикацию изменений текущего цикла и запуск CI в указанной ветке",
+  "authorized_scope": "Prepared C6 and further changes of this autonomous Pianino specification cycle, public source/tests/logs and GitHub Actions artifacts, only implementation/autonomous-cycle-20261226-c5; excludes stable release and signing keys",
+  "current_status": "authorized_pending_push"
+}

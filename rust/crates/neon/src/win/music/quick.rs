@@ -428,6 +428,7 @@ pub(crate) fn visible(app: &App) -> bool {
         && app.book.text.is_none()
         && app.manual.is_none()
         && !app.learning_page
+        && app.settings_page.is_none()
         && app
             .practice
             .as_ref()

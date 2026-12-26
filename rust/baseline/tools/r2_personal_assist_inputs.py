@@ -21,6 +21,7 @@ from webview2_loader import verified as verified_loader
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.r2-personal-assist.inputs.v1"
 BANK_SHA256 = "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2"
+CI_BANK_FIXTURE = "pianino-preview-bank-v1"
 BANK_SOURCE = "rust/crates/preview/src/bank.rs"
 FONT_ROOT = "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180"
 FONTS = {
@@ -105,7 +106,7 @@ def prepare(root, binary, commit):
         bank_sha256=digest(bank), bank_bytes=len(bank), bank_source=BANK_SOURCE + "::fixture",
         midi_sha256=digest(fixture_bytes()), loader_sha256=digest(loader), fonts=FONTS,
         variant_midi_sha256=digest(variant_bytes()), corrupt_midi_sha256=digest(CORRUPT_MIDI),
-        synthetic_bank=True, sampled_piano_quality=False, network_inputs=False,
+        synthetic_bank=True, ci_bank_fixture=CI_BANK_FIXTURE, sampled_piano_quality=False, network_inputs=False,
         model_weights=False, full_corpus=False, user_playlist=False,
         physical_input=False, physical_sound=False, physical_game=False,
         production_acceptance=False, portable_built=False)
