@@ -388,7 +388,7 @@ impl Desk {
         for i in self.indices(original) {
             mask[i] = self.human(session, i)
         }
-        Session::exercise(song, &mask, self.range(), session.ceiling(), speed)
+        session.exercise_selected(song, &mask, self.range(), speed)
     }
 }
 

@@ -80,8 +80,21 @@ pub(super) fn route(
                     notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
                 }
                 _ if !ctrl && wp == 9 => {
-                    let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
-                    app.focus = Some((at + if shift { 6 } else { 1 }) % 7);
+                    let mut order: Vec<_> = (0..7).collect();
+                    order.extend(
+                        navigation::controls(app, layout)
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, (action, _))| navigation::enabled(app, *action))
+                            .map(|(i, _)| navigation::FOCUS_BASE + i),
+                    );
+                    let at = app
+                        .focus
+                        .and_then(|v| order.iter().position(|&item| item == v));
+                    let index = at.map_or(if shift { order.len() - 1 } else { 0 }, |i| {
+                        (i + if shift { order.len() - 1 } else { 1 }) % order.len()
+                    });
+                    app.focus = Some(order[index]);
                 }
                 _ if !ctrl && !shift && matches!(wp, 13 | 32) => {
                     if let Some(action) = app.focus {

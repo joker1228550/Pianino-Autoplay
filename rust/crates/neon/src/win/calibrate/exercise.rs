@@ -13,7 +13,11 @@ pub struct Selection {
 
 pub fn load_skill(path: &Path) -> Result<(Skill, Vec<u8>), String> {
     let bytes = read_file(path, Skill::LIMIT)?;
-    Ok((Skill::decode(&bytes)?, bytes))
+    let skill = Skill::decode(&bytes)?;
+    if !skill.compatible_layout(&Mapping::Virtual.record_keys()) {
+        return Err("Профиль навыков несовместим с раскладкой Virtual Piano.".into());
+    }
+    Ok((skill, bytes))
 }
 
 fn choose(hwnd: Handle, app: &App) -> Result<Option<Selection>, String> {
@@ -52,7 +56,7 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
     let t = app.practice.as_mut().ok_or("Нет партии.")?;
     t.skill = profile;
     t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей фиксированной партии Virtual Piano."
+        "Профиль выбран для следующей фиксированной или адаптивной партии Virtual Piano."
     } else {
         "Возвращены базовые настройки. Файлы профилей сохранены."
     });
@@ -70,7 +74,15 @@ pub enum Page {
 }
 
 pub fn available(app: &App) -> bool {
-    app.keyboard == Mapping::Virtual && app.practice.is_some()
+    app.keyboard == Mapping::Virtual
+        && source::available(app)
+        && !app.player.read().0.busy()
+        && !app.book.open
+        && app.pending.is_none()
+        && !app.game.open
+        && app.game.active.is_none()
+        && !app.sound.open
+        && app.midi.step == 0
 }
 
 pub fn metric(app: &App, index: usize) -> isize {
@@ -165,17 +177,23 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     .ok_or("Папка Practice недоступна.")?;
     let now = crate::session::attempts::clock();
     let utc = crate::session::attempts::skill_date(now)?;
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
     let skill = card.save(&dir, now, &utc)?;
-    t.skill = Some(skill);
-    t.notice =
-        Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
+    if let Some(t) = app.practice.as_mut() {
+        t.skill = Some(skill);
+        t.notice =
+            Some("Профиль сохранён в Practice/Skills. Применится при следующем старте Assist.");
+    } else {
+        app.hud_error = Some(
+            "Профиль сохранён в Practice/Skills. Откройте композицию и выберите его в настройке Assist."
+                .into(),
+        );
+    }
     Ok(())
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
     match (&app.calibration.exercise, key) {
-        (Page::Ready, 0x25) if app.focused => {
+        (Page::Ready, 0x25) if app.focused && app.practice.is_some() => {
             app.calibration.message.clear();
             match choose(hwnd, app) {
                 Ok(Some(next)) => {

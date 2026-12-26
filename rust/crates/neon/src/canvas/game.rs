@@ -64,6 +64,15 @@ impl Layout {
     /// minimum logical width is 850; no actions hide in a menu or overlap.
     /// Keep the legacy adaptation route separate from performance setup.
     pub(super) fn studio_nav_button(&self, slot: usize) -> Button {
+        if self.r2 {
+            let base = [116, 90, 84, 84, 68, 56, 70];
+            let extra = ((self.w - self.studio_offset() - 80 - 592).max(0) / 7).min(64);
+            let x = self.studio_offset()
+                + 48
+                + base[..slot].iter().sum::<i32>()
+                + slot as i32 * (4 + extra);
+            return Button(slot, x, self.studio_top() + 9, base[slot] + extra, 32);
+        }
         let widths = [160, 112, 104, 112, 78, 70, 82];
         let extra = ((self.w - 850).max(0) / 7).min(64);
         let x = 48 + widths[..slot].iter().sum::<i32>() + slot as i32 * (6 + extra);
@@ -92,12 +101,32 @@ impl Layout {
         let Button(_, x, y, w, h) = self.studio_nav_button(0);
         self.accessible_rect(x, y, w, h)
     }
-    fn assist_button(&self, app: &App) -> Button {
-        if app.practice.is_some() {
-            let top = if self.h < 680 { 149 } else { 170 };
-            Button(2, 48, top + 9, 164, 34)
+    pub(super) fn assist_button_rect(&self, practice: bool) -> Button {
+        if practice {
+            Button(
+                2,
+                48 + self.studio_offset(),
+                self.studio_top() + 9,
+                if self.r2 && self.w < 1050 { 144 } else { 164 },
+                34,
+            )
         } else {
             self.studio_nav_button(2)
+        }
+    }
+    fn assist_button(&self, app: &App) -> Button {
+        self.assist_button_rect(app.practice.is_some())
+    }
+    pub(super) fn studio_note_button(&self, practice: bool) -> Button {
+        if practice {
+            let (x, width) = if self.r2 && self.w < 1050 {
+                (self.w - 507, 70)
+            } else {
+                (self.w - 547, 106)
+            };
+            Button(5, x, self.studio_top() + 9, width, 34)
+        } else {
+            self.studio_nav_button(5)
         }
     }
     pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
@@ -377,16 +406,23 @@ impl Canvas<'_> {
             false,
         );
     }
-    pub(super) fn preview_exit(&mut self, app: &App, top: i32) {
+    pub(super) fn preview_exit(&mut self, app: &App, _top: i32) {
         // Local Assist keeps its existing toolbar and note area; a separate
         // explicit return replaces the otherwise unused left heading.
-        let x = 48;
-        self.cta(x, top + 9, 164, 34, false);
+        let Button(_, x, y, width, height) = self.layout.assist_button(app);
+        self.cta(x, y, width, height, false);
         if app.focus == Some(crate::win::game::ASSIST_FOCUS) {
-            self.round(x - 2, top + 7, 168, 38, 10, PURPLE);
-            self.cta(x, top + 9, 164, 34, false);
+            self.round(x - 2, y - 2, width + 4, height + 4, 10, PURPLE);
+            self.cta(x, y, width, height, false);
         }
-        self.label((x + 4, top + 26, 156), "Выйти из Assist", 13, 700, WHITE, 1);
+        self.label(
+            (x + 4, y + height / 2, width - 8),
+            "Выйти из Assist",
+            13,
+            700,
+            WHITE,
+            1,
+        );
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;

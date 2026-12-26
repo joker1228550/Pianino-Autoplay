@@ -1,0 +1,142 @@
+{
+  "source_commit": "56e8cc3b65de32dee170e1059bd9a57241a1b5ce",
+  "source_tree": "3b9d20d83651a9cbb2fca0a63fd5eb494cc5fce0",
+  "cycle_date": "2026-12-26",
+  "scope": "local Linux execution; MSVC cross lint does not execute Windows",
+  "completed": true,
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 3.352,
+      "file": "final-format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "linux-debug",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 85.863,
+      "file": "final-linux-debug.log.gz",
+      "bytes": 75928,
+      "sha256": "9971d20d4dc467ce1b854ca2101239c7fc7021cb5dbc8b60217a80e767c8ab4d",
+      "raw_bytes": 317907,
+      "raw_sha256": "b3c8d0469ed11cd75b3f564f42ecd29b03ce1941c03012d2ebe50a9f09d7f1ea",
+      "test_summaries": 51,
+      "passed": 2837,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "linux-release",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--release",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 232.649,
+      "file": "final-linux-release.log.gz",
+      "bytes": 75908,
+      "sha256": "419830fe2e8f30477fa98ce4530f254d8c6e4617c8e9a7125e3327af3e6c90f9",
+      "raw_bytes": 318511,
+      "raw_sha256": "54ed00587d1329049f579f8e55e42188ac0ade40eef49b3cfbb6261ab0817e86",
+      "test_summaries": 51,
+      "passed": 2837,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "clippy-linux",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 25.139,
+      "file": "final-clippy-linux.log.gz",
+      "bytes": 1675,
+      "sha256": "d31242fae3b8b6338d8f8c8bbf0d6bd50ea85a4abf2f24cb00dd73cb68fab2d0",
+      "raw_bytes": 13420,
+      "raw_sha256": "c1af3e48bb169c579b36ab29e4956a562883056322705ac44a7a40d7885dc446"
+    },
+    {
+      "name": "clippy-msvc",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 37.201,
+      "file": "final-clippy-msvc.log.gz",
+      "bytes": 1673,
+      "sha256": "292e4e07fa3fd3ea0df3788f690660b1a06e49d3d7299ba4c18ef906cafb661f",
+      "raw_bytes": 13420,
+      "raw_sha256": "942e388fa05e3fafc8f0d67f1a8472ff554d94114ff7f3861db16083e1961a79"
+    },
+    {
+      "name": "reader",
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/test_r2_personal_assist_receipt.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.11,
+      "file": "final-reader.log.gz",
+      "bytes": 55,
+      "sha256": "b83e3a73330ab2e5ed4758f9740f00fa9c481261e59238a38f88569bfa6c04a8",
+      "raw_bytes": 113,
+      "raw_sha256": "c9811dcd7d51683ba5e61910b5aa26e91e8766a287b6a6f52a04bac8ac9f3a3d"
+    }
+  ]
+}

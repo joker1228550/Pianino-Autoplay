@@ -4,6 +4,7 @@
 use super::playback_settings::theme;
 use super::*;
 use crate::training::setup::{Choice, preview_label};
+use crate::training::{preferences, profile};
 use pianino_midi::{Project, project_file};
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
@@ -15,16 +16,19 @@ const PREVIEW: usize = 1004;
 const STATUS: usize = 1005;
 const START: usize = 1006;
 const CANCEL: usize = 1007;
+const PROFILE: usize = 1008;
+const SELECT_PROFILE: usize = 1009;
+const BASE_PROFILE: usize = 1010;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
 const WIDTH: i32 = 680;
-const HEIGHT: i32 = 410;
+const HEIGHT: i32 = 510;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const TAB: u32 = 0x10000;
 const PALETTE: theme::Style = theme::Style {
     primary: &[START],
-    text: &[201, PREVIEW],
+    text: &[201, PREVIEW, PROFILE],
     status: STATUS,
     source: 202,
 };
@@ -85,6 +89,10 @@ struct Input {
     tone: pianino_preview::Tone,
     keyboard: keys::Mapping,
     skill: Option<pianino_assist::fixed::Skill>,
+    baseline_skill: Option<Vec<u8>>,
+    selection: Option<profile::Selection>,
+    selection_error: Option<&'static str>,
+    devices: String,
     hints: bool,
     training_owner: Option<u64>,
 }
@@ -103,6 +111,13 @@ impl Input {
             tone: app.sound.applied,
             keyboard: app.keyboard,
             skill: app.practice.as_ref().and_then(|t| t.skill.clone()),
+            baseline_skill: app
+                .practice
+                .as_ref()
+                .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes())),
+            selection: None,
+            selection_error: None,
+            devices: calibrate::keyboards(),
             hints: app.practice.as_ref().is_none_or(|t| t.hints),
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
         })
@@ -114,7 +129,7 @@ impl Input {
             && self.keyboard == app.keyboard
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
-            && self.skill.as_ref().map(|skill| skill.identity_bytes())
+            && self.baseline_skill
                 == app
                     .practice
                     .as_ref()
@@ -122,6 +137,7 @@ impl Input {
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
+        self.verify_profile()?;
         source::PreparedDocument::with_training(
             &self.project,
             self.bank.clone(),
@@ -136,6 +152,19 @@ impl Input {
             }),
         )
     }
+
+    fn verify_profile(&self) -> Result<(), &'static str> {
+        if let Some(error) = self.selection_error {
+            return Err(error);
+        }
+        if self.skill.is_some() && self.devices != calibrate::keyboards() {
+            return Err("Состав клавиатур изменился. Выберите профиль навыка снова.");
+        }
+        if let Some(selection) = &self.selection {
+            selection.verify(self.keyboard)?;
+        }
+        Ok(())
+    }
 }
 
 struct Panel {
@@ -148,6 +177,8 @@ struct Panel {
     accepted: bool,
     font: Handle,
     dpi: u32,
+    preference_path: Option<PathBuf>,
+    warning: Option<String>,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -162,12 +193,25 @@ struct Pending {
     owner: Handle,
     input: Input,
     prepared: source::PreparedDocument,
+    choice: Choice,
+    preference_path: Option<PathBuf>,
 }
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
     static WINDOW: Cell<Handle> = const { Cell::new(0) };
+    static PICK_PROFILE: Cell<bool> = const { Cell::new(false) };
+}
+
+fn preference_path(ci: bool) -> Option<PathBuf> {
+    if ci {
+        std::env::var_os("PIANINO_ASSIST_PREFERENCES")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    } else {
+        sc::location().map(|path| path.with_file_name(preferences::NAME))
+    }
 }
 
 pub(super) fn available(app: &App) -> bool {
@@ -213,6 +257,19 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
 
 impl Panel {
     fn update(&self) {
+        put(
+            self.hwnd,
+            PROFILE,
+            &profile::summary(self.input.skill.as_ref()),
+        );
+        put(
+            self.hwnd,
+            SELECT_PROFILE,
+            &self.input.selection.as_ref().map_or_else(
+                || "Выбрать профиль навыка…".to_owned(),
+                |selection| format!("Профиль: {}", selection.label()),
+            ),
+        );
         let counts = self
             .preview
             .as_ref()
@@ -233,7 +290,12 @@ impl Panel {
         } else {
             "Во время игры сложность не поднимется выше выбранной. Доли показаны на старте."
         };
-        put(self.hwnd, STATUS, status);
+        let status = if let Some(warning) = &self.warning {
+            format!("{warning}\n{status}")
+        } else {
+            status.to_owned()
+        };
+        put(self.hwnd, STATUS, &status);
         unsafe {
             ShowWindow(
                 child(self.hwnd, LEVEL),
@@ -245,11 +307,30 @@ impl Panel {
             );
             EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
             EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
+            EnableWindow(
+                child(self.hwnd, BASE_PROFILE),
+                i32::from(self.input.skill.is_some() || self.input.selection_error.is_some()),
+            );
         }
         invalidate(self.hwnd);
     }
 
     fn command(&mut self, id: usize, notification: usize) -> bool {
+        if id == SELECT_PROFILE && notification == 0 {
+            // The outer message pump opens the native picker. A synchronous
+            // UIA Invoke callback never nests a file dialog or starts a take.
+            PICK_PROFILE.set(true);
+            return false;
+        }
+        if id == BASE_PROFILE && notification == 0 {
+            self.input.skill = None;
+            self.input.selection = None;
+            self.input.selection_error = None;
+            self.warning = None;
+            self.preview = self.input.prepare(self.choice);
+            self.update();
+            return false;
+        }
         if matches!(id, CANCEL | 2) && notification == 0 {
             self.accepted = false;
             return true;
@@ -294,6 +375,8 @@ impl Panel {
             6 => counts.map_or(-1, |(_, backing)| backing as isize),
             7 => isize::from(self.accepted),
             8 => self.dpi as isize,
+            9 => isize::from(self.input.skill.is_some()),
+            10 => isize::from(self.input.selection.is_some()),
             _ => -1,
         }
     }
@@ -306,7 +389,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 12] {
+fn controls() -> [Control; 15] {
     let c = |id, class, text, style, rect| Control {
         id,
         class,
@@ -323,34 +406,55 @@ fn controls() -> [Control; 12] {
             0,
             [20, 50, 640, 34],
         ),
-        c(203, "STATIC", "Сложность", 0, [20, 98, 150, 24]),
+        c(PROFILE, "STATIC", "", 0, [20, 84, 640, 44]),
+        c(
+            SELECT_PROFILE,
+            "BUTTON",
+            "Выбрать профиль навыка…",
+            TAB | 0xb,
+            [20, 136, 400, 34],
+        ),
+        c(
+            BASE_PROFILE,
+            "BUTTON",
+            "Базовая помощь",
+            TAB | 0xb,
+            [440, 136, 220, 34],
+        ),
+        c(203, "STATIC", "Сложность", 0, [20, 194, 150, 24]),
         c(
             DIFFICULTY,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 92, 300, 220],
+            [180, 188, 300, 220],
         ),
-        c(LEVEL_LABEL, "STATIC", "Уровень", 0, [20, 146, 150, 24]),
+        c(
+            LEVEL_LABEL,
+            "STATIC",
+            "Потолок помощи",
+            0,
+            [20, 242, 150, 24],
+        ),
         c(
             LEVEL,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 140, 300, 190],
+            [180, 236, 300, 190],
         ),
-        c(205, "STATIC", "Темп", 0, [20, 194, 150, 24]),
+        c(205, "STATIC", "Темп", 0, [20, 290, 150, 24]),
         c(
             SPEED,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 188, 180, 160],
+            [180, 284, 180, 160],
         ),
-        c(PREVIEW, "STATIC", "", 0, [20, 236, 640, 42]),
-        c(STATUS, "STATIC", "", 0, [20, 286, 640, 44]),
-        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 350, 130, 38]),
-        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 350, 160, 38]),
+        c(PREVIEW, "STATIC", "", 0, [20, 332, 640, 42]),
+        c(STATUS, "STATIC", "", 0, [20, 382, 640, 60]),
+        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 454, 130, 38]),
+        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 454, 160, 38]),
     ]
 }
 fn scaled(value: i32, dpi: u32) -> i32 {
@@ -470,6 +574,8 @@ pub(super) fn reap(hwnd: Handle) {
                         owner: panel.owner,
                         input,
                         prepared,
+                        choice: panel.choice,
+                        preference_path: panel.preference_path.clone(),
                     }))
                 });
             }
@@ -553,10 +659,19 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
     let input = Input::capture(app).map_err(str::to_owned)?;
+    let preference_path = preference_path(app.ci);
+    let (saved, warning) = match preference_path
+        .as_deref()
+        .map(preferences::load)
+        .transpose()
+    {
+        Ok(saved) => (saved.flatten(), None),
+        Err(error) => (None, Some(error.to_owned())),
+    };
     let choice = app
         .practice
         .as_ref()
-        .map_or_else(Choice::default, Choice::current);
+        .map_or_else(|| saved.unwrap_or_default(), Choice::current);
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -610,6 +725,8 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             accepted: false,
             font: 0,
             dpi: 96,
+            preference_path,
+            warning,
         }))
     });
     WINDOW.set(hwnd);
@@ -716,8 +833,12 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
             {
                 unsafe { SendMessageW(child(hwnd, focus), 0x14f, 0, 0) };
             } else {
-                let id = if message.wp == 27 || message.wp == 13 && focus == CANCEL {
+                let id = if message.wp == 27 {
                     CANCEL
+                } else if message.wp == 13
+                    && matches!(focus, CANCEL | SELECT_PROFILE | BASE_PROFILE)
+                {
+                    focus
                 } else {
                     START
                 };
@@ -729,7 +850,60 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
 
+fn pick_profile() {
+    if !PICK_PROFILE.replace(false) {
+        return;
+    }
+    let context = PANEL.with(|slot| {
+        slot.try_borrow().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|panel| modal_owner::open_for(panel.hwnd))
+                .map(|panel| (panel.hwnd, panel.ci, panel.input.keyboard))
+        })
+    });
+    let Some((hwnd, ci, keyboard)) = context else {
+        return;
+    };
+    let devices = calibrate::keyboards();
+    let selected = document::pick_skill(hwnd, ci).and_then(|path| {
+        path.map(|path| profile::Selection::load(&path, keyboard).map_err(str::to_owned))
+            .transpose()
+    });
+    PANEL.with(|slot| {
+        let Ok(mut slot) = slot.try_borrow_mut() else {
+            return;
+        };
+        let Some(panel) = slot.as_mut().filter(|panel| panel.hwnd == hwnd) else {
+            return;
+        };
+        let selected = if devices != calibrate::keyboards() {
+            Err("Состав клавиатур изменился во время выбора. Выберите профиль снова.".into())
+        } else {
+            selected
+        };
+        match selected {
+            Ok(Some(selection)) => {
+                panel.input.skill = Some(selection.skill().clone());
+                panel.input.selection = Some(selection);
+                panel.input.selection_error = None;
+                panel.input.devices = devices;
+                panel.warning = None;
+                panel.preview = panel.input.prepare(panel.choice);
+            }
+            Ok(None) => return,
+            Err(error) => {
+                panel.warning = Some(error);
+                panel.input.selection_error =
+                    Some("Выберите совместимый профиль или «Базовая помощь».");
+                panel.preview = Err(panel.input.selection_error.unwrap());
+            }
+        }
+        panel.update();
+    });
+}
+
 pub(super) fn drain() {
+    pick_profile();
     let hwnd = WINDOW.get();
     if hwnd != 0 {
         reap(hwnd);
@@ -752,12 +926,19 @@ pub(super) fn drain() {
             return;
         };
         let result = if available(app) && pending.input.matches(app) {
-            pending.prepared.finish_assist(app, &app.title)
+            pending
+                .input
+                .verify_profile()
+                .and_then(|()| pending.prepared.finish_assist(app, &app.title))
         } else {
             Err("Партия или настройки изменились. Выберите сложность ещё раз.")
         };
         match result {
             Ok(mut take) => {
+                let preference_error = pending
+                    .preference_path
+                    .as_deref()
+                    .and_then(|path| preferences::save(path, pending.choice).err());
                 take.ordinary_assist();
                 if let Some(training) = &mut app.practice {
                     training.close_history();
@@ -765,7 +946,7 @@ pub(super) fn drain() {
                 take.activate(app);
                 app.focus = None;
                 app.hover = None;
-                app.hud_error = None;
+                app.hud_error = preference_error.map(str::to_owned);
                 // finish_assist has already configured the exact previewed
                 // Session and Player. Only endpoint calibration remains;
                 // never rebuild or silently replace the selected plan here.
@@ -784,6 +965,7 @@ pub(super) fn drain() {
 }
 
 pub(super) fn close_all() {
+    PICK_PROFILE.set(false);
     PENDING.with(|slot| slot.borrow_mut().take());
     let hwnd = WINDOW.get();
     PANEL.with(|slot| {

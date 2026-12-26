@@ -100,6 +100,23 @@ impl Layout {
             self.w,
             practice.is_some_and(|training| training.is_saved_clip_active()),
         );
+        if self.r2 && self.w < 1050 {
+            let right = if practice.is_none() {
+                self.w - 36 - self.studio_phase_width()
+            } else {
+                slots.shortcut_left
+            };
+            let hud = right - 8 - 44;
+            let controls = hud - 8 - 88;
+            let mut items = vec![(0x48, hud, 44, if hud_active { "HUD ✓" } else { "HUD" })];
+            if !phase.busy() {
+                items.push((0x804, controls, 88, "Управление"));
+                if practice.is_none() {
+                    items.push((sc::FILE, controls - 8 - 70, 70, "Открыть"));
+                }
+            }
+            return items;
+        }
         let mut v = vec![(
             0x48,
             slots.hud_left,

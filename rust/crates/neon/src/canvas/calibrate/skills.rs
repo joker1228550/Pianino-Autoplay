@@ -59,12 +59,17 @@ impl Canvas<'_> {
                     p.message.clone()
                 } else if let Some(skill) = active {
                     format!("Активный профиль    {:+.2} мс", skill.offset_ms()).replace('.', ",")
+                } else if app.practice.is_none() {
+                    "Пройдите тест и сохраните профиль; выбрать его можно в настройке Assist."
+                        .to_owned()
                 } else {
                     "Базовые настройки. Можно открыть сохранённый профиль или пройти тест."
                         .to_owned()
                 };
-                self.cta(208, h - 78, 170, 44, false);
-                self.label((208, h - 56, 170), "←  Открыть…", 15, 700, WHITE, 1);
+                if app.practice.is_some() {
+                    self.cta(208, h - 78, 170, 44, false);
+                    self.label((208, h - 56, 170), "←  Открыть…", 15, 700, WHITE, 1);
+                }
                 if active.is_some() {
                     self.cta(392, h - 78, 170, 44, false);
                     self.label((392, h - 56, 170), "Базовые  →", 15, 700, WHITE, 1);
@@ -100,7 +105,8 @@ impl Canvas<'_> {
                     MUTED,
                     0,
                 );
-                hint = "Только для фиксированной партии Virtual Piano в этом сеансе.".to_owned();
+                hint =
+                    "Для следующей фиксированной или адаптивной партии Virtual Piano.".to_owned();
                 action = Some("Применить   Enter");
             }
             Page::Playing(run, start) => {
@@ -212,12 +218,20 @@ impl Canvas<'_> {
                     0,
                 );
                 hint = if p.message.is_empty() {
-                    "Сохранится новая копия в Practice/Skills для следующей фиксированной партии."
-                        .to_owned()
+                    if app.practice.is_some() {
+                        "Новая копия в Practice/Skills применится при следующем старте Assist."
+                    } else {
+                        "Новая копия в Practice/Skills. Выберите её в настройке Assist перед игрой."
+                    }
+                    .to_owned()
                 } else {
                     p.message.clone()
                 };
-                action = Some("Применить   Enter");
+                action = Some(if app.practice.is_some() {
+                    "Применить   Enter"
+                } else {
+                    "Сохранить   Enter"
+                });
             }
             Page::Rejected(reason) => {
                 self.label((66, mid - 22, width), "Повторите тест", 24, 600, WHITE, 0);

@@ -810,6 +810,15 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 if music::quick::visible(app) {
                     slots.push(music::quick::FOCUS);
                 }
+                if navigation::visible(app) {
+                    slots.extend(
+                        navigation::controls(app, &app_layout(hwnd, app))
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, (action, _))| navigation::enabled(app, *action))
+                            .map(|(i, _)| navigation::FOCUS_BASE + i),
+                    );
+                }
                 let focused = app.focus.or_else(|| {
                     app.practice
                         .as_ref()

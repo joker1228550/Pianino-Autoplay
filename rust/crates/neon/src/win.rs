@@ -27,6 +27,7 @@ mod modal_owner;
 mod model_manager;
 pub(crate) mod music;
 mod native_checkboxes;
+pub(crate) mod navigation;
 mod notice_bridge;
 pub(crate) mod notifications;
 pub(crate) mod piano_edit;
@@ -194,6 +195,7 @@ pub fn report(s: &str) {
 }
 
 pub struct App {
+    pub learning_page: bool,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -377,10 +379,8 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     };
     let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
     let mut skill = if args.next_if(|a| a == "--skill-profile").is_some() {
-        if !fixed || keyboard != keys::Mapping::Virtual {
-            return Err(
-                "Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into(),
-            );
+        if part.is_none() || keyboard != keys::Mapping::Virtual {
+            return Err("Профиль 3.18.7 доступен для Assist с раскладкой Virtual Piano".into());
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
         Some(calibrate::exercise::load_skill(Path::new(&path))?.0)
@@ -458,15 +458,19 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     let mut practice = part
         .as_deref()
         .filter(|_| startup.is_none())
-        .map(|name| Training::new(&song, &chart, duration, name, speed, !quiet))
+        .map(|name| {
+            crate::training::setup::Options {
+                level: name.into(),
+                speed,
+                hints: !quiet,
+                fixed,
+                keyboard,
+                skill: skill.clone(),
+            }
+            .prepare(&song, &chart, duration, &book.project)
+        })
         .transpose()?;
     if let Some(t) = &mut practice {
-        t.layout = keyboard;
-        t.sheet_clock = crate::virtual_score::sheet_clock(&book.project);
-        t.skill = skill;
-        if fixed {
-            t.fixed(keyboard, speed)?;
-        }
         t.attach_history(&title, ci, book.project.bytes());
         t.bind_review_project(&book.project)?;
     }
@@ -498,6 +502,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     }
     Ok((
         App {
+            learning_page: false,
             loading: if startup.is_some() {
                 document::Loading::for_startup()
             } else {
@@ -1029,13 +1034,13 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         return true;
     };
     let result = match setup {
-        Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
+        Setup::SwitchMode if t.session.fixed_song() => t.adaptive(app.keyboard, t.session.speed()),
         Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
         Setup::Play if t.session.fixed_song() => t.fixed(app.keyboard, t.session.speed()),
         Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
-        Setup::Play => t.session.restart(t.session.speed()),
-        Setup::Speed(speed) => t.session.restart(speed),
-        Setup::Accept => t.session.accept_offer(),
+        Setup::Play => t.adaptive(app.keyboard, t.session.speed()),
+        Setup::Speed(speed) => t.adaptive(app.keyboard, speed),
+        Setup::Accept => t.accept_offer(app.keyboard),
     }
     .and_then(|()| t.apply(&mut app.chart, &mut app.player));
     match result {
@@ -1266,6 +1271,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if let Some(result) = notice_bridge::route(hwnd, msg, wp, lp, app, &layout) {
         return Some(result);
+    }
+    if navigation::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
     }
     if msg == 0x10
         && (!modal_owner::close_guard()

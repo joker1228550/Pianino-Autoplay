@@ -19,6 +19,8 @@ mod text_scale_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
+    Navigation(pianino_neon::studio_navigation::Action),
+    Manual(usize),
     Home(usize),
     Transport(usize),
     Volume,
@@ -112,6 +114,23 @@ struct Builder<'a> {
     origin: [i32; 2],
 }
 impl Builder<'_> {
+    fn navigation(&mut self) {
+        for (index, (action, bounds)) in navigation::controls(self.app, &self.layout)
+            .into_iter()
+            .enumerate()
+        {
+            let selected = navigation::selected(self.app, action);
+            let mut n = Node::button(action.id(), action.label(), bounds);
+            n.enabled = navigation::enabled(self.app, action);
+            n.focused = self.app.focus == Some(navigation::FOCUS_BASE + index);
+            n.help = navigation::help(self.app, action).into();
+            if selected {
+                n.help.push_str(" Выбрано.");
+            }
+            n.shortcut = "Alt+F6".into();
+            self.add(n, Some(Command::Navigation(action)));
+        }
+    }
     fn add(&mut self, mut node: Node, command: Option<Command>) {
         node.bounds.x += self.origin[0] as f64;
         node.bounds.y += self.origin[1] as f64;
@@ -170,29 +189,7 @@ impl Builder<'_> {
                 .unwrap_or("Нет открытой композиции"),
         );
     }
-    fn studio(&mut self) {
-        if self.layout.quick_count(self.app) != 0
-            && (self.app.quick_music.more || self.app.quick_music.edit_kind().is_some())
-        {
-            // The visible modal replaces the underlying interaction tree.
-            // Retained transport and list commands must not leak through.
-            self.compact();
-            return;
-        }
-        let mut sound = Node::button(
-            "studio.sound",
-            "Звучание",
-            self.layout.accessible_sound_open(),
-        );
-        sound.enabled = source::available(self.app)
-            && !self.app.book.open
-            && self.app.pressed.is_none()
-            && !self.app.calibration.active()
-            && sound::review_allows_sound(self.app.practice.as_ref());
-        if !sound::review_allows_sound(self.app.practice.as_ref()) {
-            sound.help = sound::RETURN_FOR_SOUND.into();
-        }
-        self.add(sound, Some(Command::SoundOpen));
+    fn transport(&mut self) {
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {
                 let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
@@ -221,6 +218,8 @@ impl Builder<'_> {
             };
             if index == 0 && state == Phase::Finished {
                 name = "Повторить".into();
+            } else if index == 0 && (self.app.practice.is_some() || self.app.manual.is_some()) {
+                name = "Начать".into();
             }
             if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
                 name = "Продолжить".into();
@@ -234,6 +233,59 @@ impl Builder<'_> {
             n.focused = self.app.focus == Some(index);
             self.add(n, Some(Command::Transport(index)));
         }
+    }
+    fn manual(&mut self) {
+        let Some(visit) = &self.app.manual else {
+            return;
+        };
+        let (complete, count) = visit.guide.progress();
+        let (hits, total, extras) = visit.guide.counts();
+        self.transport();
+        for (key, bounds, name) in self.layout.accessible_manual(self.app) {
+            let mut node = Node::button(
+                if key == 4 {
+                    "manual.hud"
+                } else {
+                    "manual.back"
+                },
+                name,
+                bounds,
+            );
+            node.focused = self.app.focus == Some(key);
+            node.help = if key == 4 {
+                "Показать или скрыть окно подсказок без смены партии."
+            } else {
+                "Вернуться к исходной партии. Текущие звучащие ноты остановятся."
+            }
+            .into();
+            self.add(node, Some(Command::Manual(key)));
+        }
+        self.status(format!("Ручная репетиция: пройдено шагов {complete} из {count}, сыграно нот {hits} из {total}, лишних {extras}."));
+    }
+    fn studio(&mut self) {
+        if self.layout.quick_count(self.app) != 0
+            && (self.app.quick_music.more || self.app.quick_music.edit_kind().is_some())
+        {
+            // The visible modal replaces the underlying interaction tree.
+            // Retained transport and list commands must not leak through.
+            self.compact();
+            return;
+        }
+        let mut sound = Node::button(
+            "studio.sound",
+            "Звучание",
+            self.layout.accessible_sound_open(),
+        );
+        sound.enabled = source::available(self.app)
+            && !self.app.book.open
+            && self.app.pressed.is_none()
+            && !self.app.calibration.active()
+            && sound::review_allows_sound(self.app.practice.as_ref());
+        if !sound::review_allows_sound(self.app.practice.as_ref()) {
+            sound.help = sound::RETURN_FOR_SOUND.into();
+        }
+        self.add(sound, Some(Command::SoundOpen));
+        self.transport();
         if playback::seek_visible(self.app) {
             let mut n = Node::new(
                 "studio.seek",
@@ -392,6 +444,8 @@ impl Builder<'_> {
             self.layout.accessible_compact_panel(),
         );
         let first = p.page_start(count);
+        list.enabled = quick::enabled(self.app, C::Scroll);
+        list.help = quick::help(self.app, C::Scroll).into();
         if !p.more {
             list.scroll = Some(Scroll::new(first, count, p.len()));
             list.selection_required = p.len() != 0;
@@ -422,7 +476,8 @@ impl Builder<'_> {
                 bounds,
             );
             n.parent = "studio.compact".into();
-            n.enabled = p.enabled(cmd, self.app.loading.active());
+            n.enabled = quick::enabled(self.app, cmd);
+            n.help = quick::help(self.app, cmd).into();
             if matches!(
                 cmd,
                 C::Open | C::Favorite | C::Rename | C::Remove | C::Performance
@@ -458,7 +513,8 @@ impl Builder<'_> {
             n.selected = Some(selected);
             n.scroll_item = true;
             n.offscreen = bounds.width == 0.;
-            n.enabled = p.enabled(C::Row(index), self.app.loading.active());
+            n.enabled = quick::enabled(self.app, C::Row(index));
+            n.help = quick::help(self.app, C::Row(index)).into();
             n.focused = selected && self.app.focus == Some(quick::FOCUS);
             n.identity = format!("{:?}", song.digest);
             self.add(n, Some(Command::CompactSong(song.id)));
@@ -1433,6 +1489,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
+    } else if app.learning_page && navigation::visible(app) {
+        "learning"
     } else if app.book.is_home() && !app.book.open {
         if app.import.is_some() {
             "import"
@@ -1528,10 +1586,30 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         origin,
     };
     b.add(root, None);
+    if matches!(context, "home" | "studio" | "learning") {
+        b.navigation();
+    }
     match context {
+        "learning" => {
+            b.add(
+                Node::new(
+                    "learning.profile",
+                    navigation::learning_summary(app).join("\n"),
+                    Role::Text,
+                    b.layout.accessible_learning_profile(),
+                ),
+                None,
+            );
+            b.status(
+                app.hud_error
+                    .as_deref()
+                    .unwrap_or("Оценка → упражнение → разбор → повтор"),
+            );
+        }
         "home" => b.home(),
         "import" => b.import(),
         "studio" => b.studio(),
+        "manual" => b.manual(),
         "hud" => {
             b.tools();
             b.status(app.desktop.hud_status(

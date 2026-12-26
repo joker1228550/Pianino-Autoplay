@@ -175,7 +175,7 @@ pub(super) fn allowed(node: &crate::accessibility::Node, op: &Operation) -> i32 
 pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Operation) -> i32 {
     if let Operation::Focus = op {
         if let Command::CompactSong(id) = command {
-            let count = client_layout(hwnd).quick_count(app);
+            let count = app_layout(hwnd, app).quick_count(app);
             return if music::quick::accessibility_select(app, *id, count) {
                 ffi::OK
             } else {
@@ -201,6 +201,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.import.is_none()
         && app.appearance.panel.is_none();
     match (command, op) {
+        (Command::Navigation(action), Operation::Invoke) => {
+            if !navigation::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            navigation::activate(hwnd, app, *action);
+        }
+        (Command::Manual(key), Operation::Invoke) => {
+            if app.manual.is_none() || !matches!(*key, 4 | 5) {
+                return ffi::UNAVAILABLE;
+            }
+            manual::button(hwnd, app, *key);
+        }
         (Command::Piano { action, revision }, operation) => {
             let Some(panel) = app.piano_edit.as_ref().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;
@@ -460,13 +472,13 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             if *mode != 0 && !(*mode == 1 && app.quick_music.selected == Some(*id)) {
                 return ffi::INVALID_OPERATION;
             }
-            let count = client_layout(hwnd).quick_count(app);
+            let count = app_layout(hwnd, app).quick_count(app);
             if !music::quick::accessibility_select(app, *id, count) {
                 return ffi::UNAVAILABLE;
             }
         }
         (Command::CompactSong(id), Operation::Invoke) => {
-            let count = client_layout(hwnd).quick_count(app);
+            let count = app_layout(hwnd, app).quick_count(app);
             if !music::quick::accessibility_select(app, *id, count) {
                 return ffi::UNAVAILABLE;
             }
@@ -475,8 +487,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         (Command::CompactScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
-            let count = client_layout(hwnd).quick_count(app);
-            if count == 0 || app.quick_music.more {
+            let count = app_layout(hwnd, app).quick_count(app);
+            if count == 0
+                || app.quick_music.more
+                || !music::quick::enabled(app, music::quick::Command::Scroll)
+            {
                 return ffi::UNAVAILABLE;
             }
             let p = &mut app.quick_music;
@@ -487,8 +502,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             };
         }
         (Command::CompactSong(id), Operation::ScrollIntoView) => {
-            let count = client_layout(hwnd).quick_count(app);
-            if count == 0 || app.quick_music.more {
+            let count = app_layout(hwnd, app).quick_count(app);
+            if count == 0
+                || app.quick_music.more
+                || !music::quick::enabled(app, music::quick::Command::Scroll)
+            {
                 return ffi::UNAVAILABLE;
             }
             let p = &mut app.quick_music;
@@ -730,6 +748,25 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Manual(key) => {
+            if app.manual.is_none() || !matches!(*key, 4 | 5) {
+                return ffi::UNAVAILABLE;
+            }
+            app.focus = Some(*key);
+        }
+        Command::Navigation(action) => {
+            if !navigation::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            let layout = app_layout(hwnd, app);
+            let Some(index) = navigation::controls(app, &layout)
+                .iter()
+                .position(|(candidate, _)| candidate == action)
+            else {
+                return ffi::UNAVAILABLE;
+            };
+            app.focus = Some(navigation::FOCUS_BASE + index);
+        }
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;

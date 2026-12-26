@@ -1,0 +1,50 @@
+{
+  "baseline": "e44829e1abf58bee9dbde87fc799fb0837ee714b",
+  "preliminary_only": true,
+  "checks": [
+    {
+      "file": "baseline-linux-debug.log.gz",
+      "scope": "unchanged e44829e1abf58bee9dbde87fc799fb0837ee714b",
+      "test_summaries": 51,
+      "passed": 2792,
+      "failed": 0,
+      "ignored": 83,
+      "raw_bytes": 313182,
+      "raw_sha256": "2d973d892ae31cc8d5f772b139ab0d4b8ae229cbf4c56f0b92e293b156d52701",
+      "bytes": 74906,
+      "sha256": "fab99b6d37590f0afa56d2264f88bb6e32e663e793641b46d5bcb855d881314f",
+      "compression": "gzip"
+    },
+    {
+      "file": "preliminary-linux-debug.log.gz",
+      "scope": "preliminary C5; superseded by subsequent profile, adaptive transition and R2 edits",
+      "test_summaries": 51,
+      "passed": 2831,
+      "failed": 0,
+      "ignored": 83,
+      "raw_bytes": 317366,
+      "raw_sha256": "3d10f7fb4d0567c13ea58bb82d2ef92a347e1064a5575d2926a6cd5ff51f5613",
+      "bytes": 75817,
+      "sha256": "47bbd20aeac0120d7c10bdc8cc6038f6c6895afcc25ebd00bf208eb5f5b97068",
+      "compression": "gzip"
+    },
+    {
+      "file": "preliminary-clippy-linux.log.gz",
+      "scope": "preliminary C5; subsequent source edits require final lint",
+      "raw_bytes": 13935,
+      "raw_sha256": "94af0c1dfd568d9b67750163005af73060eec19152aff68376729dc74070e331",
+      "bytes": 1745,
+      "sha256": "f4b18e51ee4c9f40ac6bb20f84e7c59b5abfdb2162a9b5e0e57fa1bd016794c8",
+      "compression": "gzip"
+    },
+    {
+      "file": "preliminary-clippy-msvc.log.gz",
+      "scope": "preliminary C5; cross lint only, no Windows execution",
+      "raw_bytes": 13522,
+      "raw_sha256": "842b98a2086c63ee41335874f7632c5c59f3374d41ea9083c8c00e82a51acb6b",
+      "bytes": 1682,
+      "sha256": "21a73bfef37f889413440a5bfa938329cbdba71890599c8dd5b997ed0d9bdf1e",
+      "compression": "gzip"
+    }
+  ]
+}

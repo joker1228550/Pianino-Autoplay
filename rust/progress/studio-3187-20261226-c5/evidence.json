@@ -1,0 +1,154 @@
+{
+  "schema": "pianino-local-cycle-evidence-v1",
+  "cycle": "20261226-c5",
+  "branch": "implementation/autonomous-cycle-20261226-c5",
+  "base_commit": "e44829e1abf58bee9dbde87fc799fb0837ee714b",
+  "implementation_commit": "56e8cc3b65de32dee170e1059bd9a57241a1b5ce",
+  "latest_product_commit": "2215083ce92a3b0222d4a0399738a4dfa00278b6",
+  "full_workspace_evidence": "local/final.json",
+  "display_followup_evidence": "local/ui-followup.json",
+  "publication_evidence": "publication-blocked.json",
+  "local_verification_complete": true,
+  "linux_debug": {
+    "passed": 2837,
+    "failed": 0,
+    "ignored": 83,
+    "source_commit": "56e8cc3b65de32dee170e1059bd9a57241a1b5ce"
+  },
+  "linux_release": {
+    "passed": 2837,
+    "failed": 0,
+    "ignored": 83,
+    "source_commit": "56e8cc3b65de32dee170e1059bd9a57241a1b5ce"
+  },
+  "reader_tests": {
+    "passed": 14,
+    "failed": 0
+  },
+  "geometry_followup": {
+    "debug_passed": 2,
+    "release_passed": 2,
+    "failed": 0,
+    "source_commit": "2215083ce92a3b0222d4a0399738a4dfa00278b6"
+  },
+  "source_contract_files": 73,
+  "windows_cross_clippy_pass": true,
+  "windows_runtime_execution": false,
+  "native_window_images": 0,
+  "current_portable_built": false,
+  "public_push": "rejected_by_automatic_approval_review",
+  "remote_candidate_branch_exists": false,
+  "new_candidate_workflow_runs": [],
+  "full_specification_complete": false,
+  "acceptance_registry": "../CURRENT-OPEN-TZ-20261225-C3.json",
+  "acceptance_registry_unchanged": true,
+  "artifacts": [
+    {
+      "file": "README.md",
+      "bytes": 12807,
+      "sha256": "8aaed9ffbda61dbfbe121d0b77ec45c905c92eb15f04539a07a25420f84fadb5"
+    },
+    {
+      "file": "local/baseline-linux-debug.log.gz",
+      "bytes": 74906,
+      "sha256": "fab99b6d37590f0afa56d2264f88bb6e32e663e793641b46d5bcb855d881314f"
+    },
+    {
+      "file": "local/final-clippy-linux.log.gz",
+      "bytes": 1675,
+      "sha256": "d31242fae3b8b6338d8f8c8bbf0d6bd50ea85a4abf2f24cb00dd73cb68fab2d0"
+    },
+    {
+      "file": "local/final-clippy-msvc.log.gz",
+      "bytes": 1673,
+      "sha256": "292e4e07fa3fd3ea0df3788f690660b1a06e49d3d7299ba4c18ef906cafb661f"
+    },
+    {
+      "file": "local/final-format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "local/final-linux-debug.log.gz",
+      "bytes": 75928,
+      "sha256": "9971d20d4dc467ce1b854ca2101239c7fc7021cb5dbc8b60217a80e767c8ab4d"
+    },
+    {
+      "file": "local/final-linux-release.log.gz",
+      "bytes": 75908,
+      "sha256": "419830fe2e8f30477fa98ce4530f254d8c6e4617c8e9a7125e3327af3e6c90f9"
+    },
+    {
+      "file": "local/final-reader.log.gz",
+      "bytes": 55,
+      "sha256": "b83e3a73330ab2e5ed4758f9740f00fa9c481261e59238a38f88569bfa6c04a8"
+    },
+    {
+      "file": "local/final.json",
+      "bytes": 3712,
+      "sha256": "d85a3fcab1dd1d4edc5278a1adc2ec74b30a071f78607cf24047c0be19e71be0"
+    },
+    {
+      "file": "local/preliminary-clippy-linux.log.gz",
+      "bytes": 1745,
+      "sha256": "f4b18e51ee4c9f40ac6bb20f84e7c59b5abfdb2162a9b5e0e57fa1bd016794c8"
+    },
+    {
+      "file": "local/preliminary-clippy-msvc.log.gz",
+      "bytes": 1682,
+      "sha256": "21a73bfef37f889413440a5bfa938329cbdba71890599c8dd5b997ed0d9bdf1e"
+    },
+    {
+      "file": "local/preliminary-linux-debug.log.gz",
+      "bytes": 75817,
+      "sha256": "47bbd20aeac0120d7c10bdc8cc6038f6c6895afcc25ebd00bf208eb5f5b97068"
+    },
+    {
+      "file": "local/preliminary.json",
+      "bytes": 1840,
+      "sha256": "7ed9f47f2f5d737779529a978cbfa72aa6a6cd6ba0ddd335c0c36fb4531c918d"
+    },
+    {
+      "file": "local/ui-followup-clippy-msvc.log.gz",
+      "bytes": 1616,
+      "sha256": "9dce06602b11700e6d2143cfa2b3b4b8a454452a78f1dcb773d76fde0b1d7634"
+    },
+    {
+      "file": "local/ui-followup-format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "local/ui-followup-geometry-debug.log.gz",
+      "bytes": 1840,
+      "sha256": "43c217b5e19a0a2c0b94b94ef19d6f443d906c7e20142cd7f559aa50fa3b89e7"
+    },
+    {
+      "file": "local/ui-followup-geometry-release.log.gz",
+      "bytes": 1842,
+      "sha256": "f0b0aa16b0707e51a8457eeffd2d94dc934be4adcee23ccc06a8a98f61a4700c"
+    },
+    {
+      "file": "local/ui-followup-native-contract.log.gz",
+      "bytes": 87,
+      "sha256": "dff42ffc448d92c1fe9d7dc6ff9b1a6fc1a3c73fae2d9110aebebd7aff8abfbd"
+    },
+    {
+      "file": "local/ui-followup.json",
+      "bytes": 3699,
+      "sha256": "ce02064544670463f4cb514c223385595209981b92e66c1b915e77e9410f8c6d"
+    },
+    {
+      "file": "publication-blocked.json",
+      "bytes": 1226,
+      "sha256": "409b5150cfe44743fcad772b4098e9157fbf39f9ee193c0d7cfffaed05cadb20"
+    }
+  ],
+  "limitations": [
+    "Linux execution and Windows cross-compilation do not prove native Windows behavior.",
+    "Ignored tests remain ignored; debug and release counts are separate runs.",
+    "13 real native screenshots and the isolated Windows workflow remain pending publication authorization.",
+    "Historical C3/C4 results are not transferred to C5.",
+    "Full R2, physical environment and owner acceptance remain open."
+  ]
+}

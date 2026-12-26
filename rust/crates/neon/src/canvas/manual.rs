@@ -16,6 +16,28 @@ impl Layout {
             .position(|(l, w)| (self.px(l)..self.px(l + w)).contains(&x))
             .map(|i| i + 4)
     }
+    pub(crate) fn accessible_manual(&self, app: &App) -> Vec<accessibility::Area<usize>> {
+        self.manual_options()
+            .into_iter()
+            .enumerate()
+            .map(|(index, (x, width))| {
+                (
+                    index + 4,
+                    self.accessible_rect(x, 14, width, 36),
+                    if index == 0 {
+                        if app.placement.visible() {
+                            "Скрыть HUD"
+                        } else {
+                            "Показать HUD"
+                        }
+                    } else {
+                        "Назад"
+                    }
+                    .into(),
+                )
+            })
+            .collect()
+    }
 }
 
 impl Canvas<'_> {

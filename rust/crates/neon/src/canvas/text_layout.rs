@@ -8,6 +8,7 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
+        self.r2 = crate::win::navigation::visible(app);
         if app.catalog.is_some()
             || app.music.is_some()
             || app.data.is_some()
@@ -64,8 +65,19 @@ impl Layout {
             };
             match self.text_scope {
                 1 => {
-                    self.home_reflow =
-                        Some(reflow::home(self.w, self.h, self.text_scale, &mut measure))
+                    let offset = self.studio_offset();
+                    let mut home =
+                        reflow::home(self.w - offset, self.h, self.text_scale, &mut measure);
+                    home.panel.x += offset;
+                    home.title.x += offset;
+                    home.status.x += offset;
+                    for (rect, _) in &mut home.help {
+                        rect.x += offset;
+                    }
+                    for rect in &mut home.actions {
+                        rect.x += offset;
+                    }
+                    self.home_reflow = Some(home);
                 }
                 2 => {
                     let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
@@ -130,6 +142,20 @@ impl Layout {
         }
     }
     pub(super) fn transport_buttons(&self) -> [(i32, i32); 3] {
+        if self.r2 {
+            let offset = self.studio_offset();
+            let widths = if self.w < 1050 {
+                [156, 153, 100]
+            } else {
+                [188, 166, 145]
+            };
+            let mut x = 36 + offset;
+            return widths.map(|width| {
+                let item = (x, width);
+                x += width + 12;
+                item
+            });
+        }
         self.transport_reflow
             .as_ref()
             .map_or(BUTTONS, |g| g.actions.map(|r| (r.x, r.width)))

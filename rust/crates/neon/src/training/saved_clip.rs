@@ -135,7 +135,11 @@ impl Training {
         }
         let range = problem.start..problem.end;
         let plan = &detail.snapshot.plan;
-        let session = plan.exercise(&self.song, range.clone())?;
+        let session = if let Some(skill) = &self.skill {
+            plan.exercise_with_skill(&self.song, range.clone(), skill, &self.layout.record_keys())?
+        } else {
+            plan.exercise(&self.song, range.clone())?
+        };
         let desk = Desk::from_saved(&self.song, &session, plan, range.clone(), count)?;
         Ok(PreparedClip {
             guard: Guard {

@@ -1,0 +1,129 @@
+{
+  "source_commit": "2215083ce92a3b0222d4a0399738a4dfa00278b6",
+  "source_tree": "6ae63939de64f252903bdccfecb1e8bfd8ed3760",
+  "full_workspace_basis": "56e8cc3b65de32dee170e1059bd9a57241a1b5ce",
+  "changed_files": [
+    "rust/crates/neon/src/canvas.rs",
+    "rust/crates/neon/src/studio_navigation.rs",
+    "rust/crates/neon/src/win/navigation.rs"
+  ],
+  "scope": "Three display-only corrections after complete workspace checks; Windows execution still blocked",
+  "completed": true,
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 3.324,
+      "file": "ui-followup-format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "geometry-debug",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "studio_navigation",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 8.058,
+      "file": "ui-followup-geometry-debug.log.gz",
+      "bytes": 1840,
+      "sha256": "43c217b5e19a0a2c0b94b94ef19d6f443d906c7e20142cd7f559aa50fa3b89e7",
+      "raw_bytes": 13411,
+      "raw_sha256": "237de93a81417ef92a717626b38e467222fa97f2bf1274d5be24366de595c756",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "geometry-release",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "studio_navigation",
+        "--release",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 25.351,
+      "file": "ui-followup-geometry-release.log.gz",
+      "bytes": 1842,
+      "sha256": "f0b0aa16b0707e51a8457eeffd2d94dc934be4adcee23ccc06a8a98f61a4700c",
+      "raw_bytes": 13415,
+      "raw_sha256": "04eb4a3cf707f8ba095aae71a17ff8fb0e6a64a0f3bf27ee5025878bfd5ad8ab",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "clippy-msvc",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--frozen",
+        "--offline",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 34.601,
+      "file": "ui-followup-clippy-msvc.log.gz",
+      "bytes": 1616,
+      "sha256": "9dce06602b11700e6d2143cfa2b3b4b8a454452a78f1dcb773d76fde0b1d7634",
+      "raw_bytes": 12984,
+      "raw_sha256": "1a2ddfcb0358aea9ba7922b35039aa2977c0949a66a82f7baa9720a5692e666f"
+    },
+    {
+      "name": "native-contract",
+      "command": [
+        "python",
+        "-B",
+        "-c",
+        "import sys;sys.path.insert(0,'rust/baseline/tools');from r2_personal_assist_receipt import source_binding,source_tree;print('bound_source_files='+str(len(source_binding(sys.argv[1]))));print('source_tree='+source_tree(sys.argv[1]))",
+        "2215083ce92a3b0222d4a0399738a4dfa00278b6"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.124,
+      "file": "ui-followup-native-contract.log.gz",
+      "bytes": 87,
+      "sha256": "dff42ffc448d92c1fe9d7dc6ff9b1a6fc1a3c73fae2d9110aebebd7aff8abfbd",
+      "raw_bytes": 75,
+      "raw_sha256": "3bdef7c713444e44c603df71a626f3933ce442dedd06cd224c852486cf009ebf"
+    }
+  ]
+}

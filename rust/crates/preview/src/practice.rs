@@ -1,7 +1,7 @@
 //! Static MIDI stems and the interactive, local-only practice session.
 //! Both use the same unison folding, melodic priority and physical preset.
 mod session;
-use pianino_assist::{Fingering, LocalPlan, Owner, PartNote, PartProfile};
+use pianino_assist::{Fingering, LocalPlan, MeasuredProfile, Owner, PartNote, PartProfile};
 pub use pianino_assist::{Grade, Level, Match, Results, Score};
 use pianino_midi::Song;
 pub use session::{
@@ -45,6 +45,8 @@ fn preset() -> PartProfile {
 
 struct Source {
     profile: PartProfile,
+    measured: Option<MeasuredProfile>,
+    measured_identity: Option<Vec<u8>>,
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
     frames: Vec<u64>,
@@ -184,6 +186,8 @@ impl Source {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             profile,
+            measured: None,
+            measured_identity: None,
             attacks,
             mapping,
             frames,
@@ -199,8 +203,13 @@ impl Source {
         if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
             return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        let plan = LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level))
-            .map_err(|_| "Не удалось подготовить партию по карте времени")?;
+        let plan = match &self.measured {
+            Some(profile) => {
+                LocalPlan::prepare_measured(&self.attacks, profile, u16::from(speed), Some(level))
+            }
+            None => LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level)),
+        }
+        .map_err(|_| "Не удалось подготовить партию по карте времени")?;
         if !plan.counts().playable() {
             return Err(
                 "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",

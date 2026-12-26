@@ -8,6 +8,9 @@ use crate::{
 use std::collections::{HashSet, VecDeque};
 use std::ops::Range;
 
+mod measured;
+pub use measured::MeasuredProfile;
+
 const GROUP: u64 = 12_000;
 const WINDOW: u64 = 1_012_000;
 const MAX_US: u64 = 4 * 3600 * 1_000_000;
@@ -133,11 +136,59 @@ fn split(notes: &[PartNote], repeat_ms: f64) -> Vec<Range<usize>> {
     segments
 }
 
+fn prepare_notes(
+    source: &[PartNote],
+    measured: Option<&MeasuredProfile>,
+    speed_percent: u16,
+    whole_song: bool,
+) -> Result<Vec<PartNote>, Error> {
+    if source.is_empty() || source.len() > 250_000 {
+        return Err(Error::InvalidNote);
+    }
+    if !matches!(speed_percent, 50 | 70 | 85 | 100) {
+        return Err(Error::InvalidTime);
+    }
+    let mut notes = source.to_vec();
+    let mut ids = HashSet::with_capacity(notes.len());
+    let speed = u64::from(speed_percent);
+    let scale = |us: u64| (us * 100 + speed / 2) / speed;
+    let mut simultaneous = 0u128;
+    let mut previous = None;
+    for n in &mut notes {
+        if let Some(measured) = measured {
+            n.input = measured.fingering(n.pitch);
+        }
+        if n.start_us >= n.end_us || n.end_us > MAX_US || (whole_song && scale(n.end_us) > MAX_US) {
+            return Err(Error::InvalidTime);
+        }
+        if previous.is_some_and(|t| t > n.start_us) {
+            return Err(Error::InvalidOrder);
+        }
+        if previous != Some(n.start_us) {
+            simultaneous = 0;
+        }
+        if n.pitch > 127
+            || n.input.is_some_and(|k| k.key > 127)
+            || !ids.insert(n.id)
+            || simultaneous & (1u128 << n.pitch) != 0
+        {
+            return Err(Error::InvalidNote);
+        }
+        simultaneous |= 1u128 << n.pitch;
+        previous = Some(n.start_us);
+        n.start_us = scale(n.start_us);
+        n.end_us = scale(n.end_us);
+    }
+    Ok(notes)
+}
+
 fn variant(
     notes: &[PartNote],
     profile: &PartProfile,
+    measured: Option<&MeasuredProfile>,
     cap: Capacity,
     upper: Option<&[Owner]>,
+    duet: bool,
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
         .iter()
@@ -187,6 +238,16 @@ fn variant(
             }
             let n = notes[idx];
             let t = n.start_us;
+            // A measured travel limit describes physical positions, not
+            // elapsed microseconds. The first accepted key of a group must
+            // be reachable; the remaining keys require their measured chord.
+            if selected.is_empty()
+                && measured.is_some_and(|m| {
+                    previous.is_some_and(|(p, _)| p.key.abs_diff(input.key) > m.max_travel)
+                })
+            {
+                continue;
+            }
             if last[usize::from(input.key)]
                 .is_some_and(|p| t.abs_diff(p) < (cap.repeat_ms * 1000.0).ceil() as u64)
             {
@@ -212,7 +273,10 @@ fn variant(
             let mask = held
                 .iter()
                 .fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
-            if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
+            let chords = measured
+                .filter(|_| input.shift)
+                .map_or(profile.chords.as_slice(), |m| m.shifted_chords.as_slice());
+            if !held.is_empty() && !chords.iter().any(|&c| mask & c == mask) {
                 continue;
             }
             owners[idx] = Owner::Human;
@@ -228,7 +292,7 @@ fn variant(
         starts.extend(selected.iter().copied());
     }
     // Keep both participants for a sparse joint performance when possible.
-    if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
+    if duet && owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
         if let Some(index) = notes
             .iter()
             .rposition(|n| n.piano_supported && !n.melody)
@@ -295,6 +359,7 @@ pub struct LocalPlan {
     levels: Vec<Level>,
     owners: Vec<Owner>,
     index: PhraseIndex,
+    travel: Option<measured::TravelIndex>,
     current_counts: PartCounts,
     control: Adaptive,
     visible_us: u64,
@@ -309,6 +374,36 @@ impl LocalPlan {
         speed_percent: u16,
         selected: Option<Level>,
     ) -> Result<Self, Error> {
+        Self::prepare_profile(source, profile, None, speed_percent, selected, true)
+    }
+
+    /// Prepare the local player/accompaniment plan using a compatible
+    /// measured keyboard profile. The original input fingerings cannot
+    /// override the measured layout, and out-of-layout notes stay in piano.
+    pub fn prepare_measured(
+        source: &[PartNote],
+        profile: &MeasuredProfile,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        Self::prepare_profile(
+            source,
+            profile.profile(),
+            Some(profile),
+            speed_percent,
+            selected,
+            true,
+        )
+    }
+
+    fn prepare_profile(
+        source: &[PartNote],
+        profile: &PartProfile,
+        measured: Option<&MeasuredProfile>,
+        speed_percent: u16,
+        selected: Option<Level>,
+        duet: bool,
+    ) -> Result<Self, Error> {
         if source.is_empty() || source.len() > 250_000 {
             return Err(Error::InvalidNote);
         }
@@ -320,37 +415,7 @@ impl LocalPlan {
         {
             return Err(Error::InvalidProfile);
         }
-        if !matches!(speed_percent, 50 | 70 | 85 | 100) {
-            return Err(Error::InvalidTime);
-        }
-        let mut notes = source.to_vec();
-        let mut ids = HashSet::with_capacity(notes.len());
-        let speed = u64::from(speed_percent);
-        let scale = |us: u64| (us * 100 + speed / 2) / speed;
-        let mut simultaneous = 0u128;
-        let mut previous = None;
-        for n in &mut notes {
-            if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
-                return Err(Error::InvalidTime);
-            }
-            if previous.is_some_and(|t| t > n.start_us) {
-                return Err(Error::InvalidOrder);
-            }
-            if previous != Some(n.start_us) {
-                simultaneous = 0;
-            }
-            if n.pitch > 127
-                || n.input.is_some_and(|k| k.key > 127)
-                || !ids.insert(n.id)
-                || simultaneous & (1u128 << n.pitch) != 0
-            {
-                return Err(Error::InvalidNote);
-            }
-            simultaneous |= 1u128 << n.pitch;
-            previous = Some(n.start_us);
-            n.start_us = scale(n.start_us);
-            n.end_us = scale(n.end_us);
-        }
+        let notes = prepare_notes(source, measured, speed_percent, true)?;
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
             let cap = level.limits(
@@ -359,11 +424,14 @@ impl LocalPlan {
                 profile.repeat_ms,
             )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
-            fixed[level as usize] = variant(&notes, profile, cap, upper);
+            fixed[level as usize] = variant(&notes, profile, measured, cap, upper, duet);
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();
         let index = PhraseIndex::new(&notes, &parts, &fixed);
+        let travel = measured
+            .filter(|profile| duet && profile.max_travel < 35)
+            .map(|profile| measured::TravelIndex::new(&notes, &parts, &fixed, profile.max_travel));
         let current_counts = index.suffix[initial as usize][0];
         Ok(Self {
             notes,
@@ -372,6 +440,7 @@ impl LocalPlan {
             levels: vec![initial; parts.len()],
             parts,
             index,
+            travel,
             current_counts,
             control: Adaptive::new(initial),
             visible_us: 0,
@@ -486,6 +555,14 @@ impl LocalPlan {
             let counts = self.index.proposed(&self.levels, index, next);
             if !counts.playable() {
                 return Transition::Unsafe;
+            }
+            if self
+                .travel
+                .as_ref()
+                .is_some_and(|travel| !travel.accepts(&self.levels, index, next))
+            {
+                blocked = Transition::Unsafe;
+                continue;
             }
             self.levels[index..].fill(self.control.commit(Transition::Safe));
             self.owners[from..].copy_from_slice(&self.fixed[next as usize][from..]);

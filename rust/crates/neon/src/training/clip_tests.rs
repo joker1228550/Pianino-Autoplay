@@ -113,15 +113,142 @@ fn ordinary_virtual_clip_keeps_fractional_skill_timing_on_every_pass() {
 }
 
 #[test]
-fn adaptive_clip_keeps_calibration_even_when_virtual_layout_is_selected() {
+fn measured_adaptive_clip_keeps_selected_fractional_timing_on_every_pass() {
+    let mut training = tests::fixture();
+    training.skill = Some(virtual_skill());
+    training.adaptive(keys::Mapping::Virtual, 100).unwrap();
+    assert!(training.session.has_measured_skill());
+    assert!(!training.session.fixed_song());
+    training.desk = Some(Desk::new(&training.song, &training.session, false, false));
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    training.calibrate(125_000, 17);
+    for speed in [100, 70] {
+        training.desk.as_mut().unwrap().speed = speed;
+        let duration = training.start_clip(&mut chart, &mut player).unwrap();
+        training
+            .sync(&mut player, &mut chart, Phase::Finished, duration)
+            .unwrap();
+        assert_eq!(training.session.applied_timing(), Some((-12.3456789, 0)));
+        assert!(!training.session.fixed_song());
+        assert_eq!(training.session.speed(), speed);
+    }
+}
+
+#[test]
+fn selecting_next_skill_after_first_frame_keeps_frozen_adaptive_calibration() {
     for layout in [keys::Mapping::Studio, keys::Mapping::Virtual] {
         let (mut training, mut chart, mut player, duration) = local_clip(false);
+        training.calibrate(125_000, 17);
+        training.session.stage_timing(125_000, 17).unwrap();
+        training.session.advance(0, 2048).unwrap();
         training.layout = layout;
         training.skill = Some(virtual_skill());
-        training.calibrate(125_000, 17);
         training
             .sync(&mut player, &mut chart, Phase::Finished, duration)
             .unwrap();
         assert_eq!(training.session.applied_timing(), Some((125.0, 17)));
+    }
+}
+
+#[test]
+fn changed_measured_profile_refuses_clip_and_apply_without_mutating_the_take() {
+    for change in 0..5 {
+        let mut training = tests::fixture();
+        if change < 3 {
+            training.skill = Some(virtual_skill());
+            training.adaptive(keys::Mapping::Virtual, 100).unwrap();
+        }
+        training.desk = Some(Desk::new(&training.song, &training.session, false, false));
+        let mut chart = Chart::new(&training.song);
+        let mut player = crate::runtime::training_player_fixture(
+            training.length,
+            training.session.assigned().to_vec(),
+        );
+        match change {
+            0 => {
+                training.skill =
+                    Some(pianino_assist::fixed::Skill::decode(&profile::fixture(31.125)).unwrap())
+            }
+            1 => training.skill = None,
+            2 => training.layout = keys::Mapping::Studio,
+            3 => {
+                training.layout = keys::Mapping::Virtual;
+                training.skill = Some(virtual_skill());
+            }
+            _ => {
+                // A syntactically valid measurement may name a physically
+                // unavailable Shift chord. It must not turn into the preset.
+                let raw = String::from_utf8(profile::fixture(31.125))
+                    .unwrap()
+                    .replace("\"ChordKeys\":1", "\"ChordKeys\":2")
+                    .replace("\"VerifiedChords\":[]", "\"VerifiedChords\":[\"1:51,84\"]");
+                let skill = pianino_assist::fixed::Skill::decode(raw.as_bytes()).unwrap();
+                assert!(skill.is_measured());
+                assert!(!skill.compatible_layout(&keys::Mapping::Virtual.record_keys()));
+                training.layout = keys::Mapping::Virtual;
+                training.skill = Some(skill);
+            }
+        }
+        let assigned = training.session.assigned().to_vec();
+        let score = training.session.score();
+        let chart_before: Vec<_> = chart
+            .notes
+            .iter()
+            .map(|n| (n.start, n.end, n.voice))
+            .collect();
+        let phase = player.read().0;
+        assert!(training.start_clip(&mut chart, &mut player).is_err());
+        assert!(training.apply(&mut chart, &mut player).is_err());
+        assert_eq!(training.session.assigned(), assigned);
+        assert_eq!(training.session.score(), score);
+        assert!(training.session.events().is_empty());
+        assert_eq!(training.session.applied_timing(), None);
+        assert_eq!(player.read().0, phase);
+        assert!(training.desk.as_ref().unwrap().backup.is_none());
+        assert_eq!(
+            chart
+                .notes
+                .iter()
+                .map(|n| (n.start, n.end, n.voice))
+                .collect::<Vec<_>>(),
+            chart_before,
+        );
+    }
+}
+
+#[test]
+fn measured_profile_change_before_first_frame_never_scores_with_another_binding() {
+    for change in 0..3 {
+        let (mut training, mut chart, mut player, duration) = local_clip(true);
+        let binding = training.attempt_binding.clone();
+        let review = training.review_binding.as_ref().map(ReviewBinding::context);
+        let assigned = training.session.assigned().to_vec();
+        match change {
+            0 => {
+                training.skill =
+                    Some(pianino_assist::fixed::Skill::decode(&profile::fixture(31.125)).unwrap())
+            }
+            1 => training.skill = None,
+            _ => training.layout = keys::Mapping::Studio,
+        }
+        assert!(
+            training
+                .sync(&mut player, &mut chart, Phase::Finished, duration)
+                .is_err()
+        );
+        assert!(training.session.events().is_empty());
+        assert_eq!(training.session.score(), Default::default());
+        assert_eq!(training.session.applied_timing(), None);
+        assert_eq!(training.session.assigned(), assigned);
+        assert_eq!(training.attempt_binding, binding);
+        assert_eq!(
+            training.review_binding.as_ref().map(ReviewBinding::context),
+            review
+        );
+        assert!(training.desk.as_ref().unwrap().backup.is_some());
     }
 }

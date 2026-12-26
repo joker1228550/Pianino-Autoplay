@@ -24,8 +24,20 @@ impl Options {
         duration: u64,
         project: &Project,
     ) -> Result<Training, &'static str> {
-        let mut training =
-            Training::new(song, chart, duration, &self.level, self.speed, self.hints)?;
+        // Admit against the selected profile first. A valid measured 61-key
+        // part must not be rejected by the narrower generic preset en route.
+        let session = if let Some(skill) = &self.skill {
+            pianino_preview::practice::Session::with_skill(
+                song,
+                &self.level,
+                self.speed,
+                skill,
+                &self.keyboard.record_keys(),
+            )?
+        } else {
+            pianino_preview::practice::Session::new(song, &self.level, self.speed)?
+        };
+        let mut training = Training::from_session(song, chart, duration, session, self.hints);
         training.sheet_clock = crate::virtual_score::sheet_clock(project);
         training.bind_review_project(project)?;
         training.layout = self.keyboard;
@@ -135,6 +147,107 @@ mod tests {
         }
         .prepare(song, &Chart::new(song), duration, project)
         .unwrap()
+    }
+
+    fn measured(project: &Project, fixed: bool) -> Training {
+        let song = project.song();
+        Options {
+            level: "easy".into(),
+            speed: 100,
+            hints: true,
+            fixed,
+            keyboard: keys::Mapping::Virtual,
+            skill: Some(
+                pianino_assist::fixed::Skill::decode(&super::super::profile::fixture(12.25))
+                    .unwrap(),
+            ),
+        }
+        .prepare(
+            song,
+            &Chart::new(song),
+            song.duration_us * u64::from(pianino_preview::RATE) / 1_000_000,
+            project,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn ordinary_measured_assist_binds_profile_in_both_modes_without_starting() {
+        let project = short_native_project();
+        let bytes = project.bytes().to_vec();
+        for fixed in [false, true] {
+            let training = measured(&project, fixed);
+            assert!(!training.active);
+            assert!(training.session.has_measured_skill());
+            assert!(training.session.matches_skill(
+                training.skill.as_ref().unwrap(),
+                &keys::Mapping::Virtual.record_keys(),
+            ));
+            assert_eq!(training.session.fixed_song(), fixed);
+            assert_eq!(training.session.ceiling(), Level::Easy);
+            assert_eq!(training.session.speed(), 100);
+            assert_eq!(
+                training.session.assigned().len(),
+                project.song().notes.len()
+            );
+            assert_eq!(project.bytes(), bytes);
+            assert_eq!(training.song, *project.song());
+        }
+    }
+
+    #[test]
+    fn measured_preparation_admits_the_full_keyboard_before_generic_preset_checks() {
+        // Two close repeated attacks form an original boundary exercise.
+        // The measured repeat gap delegates one attack to the accompaniment,
+        // retaining both parts without requiring an unmapped backing note.
+        for pitch in [36u8, 96] {
+            let project = from_hex(&format!(
+                "4d546864000000060000000100644d54726b000000140090{pitch:02x}640180{pitch:02x}000190{pitch:02x}640180{pitch:02x}0000ff2f00"
+            ));
+            for fixed in [false, true] {
+                let training = measured(&project, fixed);
+                assert_eq!(training.session.assigned().len(), 2);
+                assert_eq!(
+                    training
+                        .session
+                        .assigned()
+                        .iter()
+                        .filter(|&&human| human)
+                        .count(),
+                    1
+                );
+                assert_eq!(training.song, *project.song());
+                assert_eq!(training.layout, keys::Mapping::Virtual);
+                assert!(!training.active);
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_restart_rebinds_changed_skill_and_rejects_incompatible_layout() {
+        let project = short_native_project();
+        let mut training = measured(&project, false);
+        let assigned = training.session.assigned().to_vec();
+        training.adaptive(keys::Mapping::Virtual, 100).unwrap();
+        assert_eq!(training.session.assigned(), assigned);
+        training.skill = Some(
+            pianino_assist::fixed::Skill::decode(&super::super::profile::fixture(-17.75)).unwrap(),
+        );
+        training.adaptive(keys::Mapping::Virtual, 85).unwrap();
+        assert!(training.session.matches_skill(
+            training.skill.as_ref().unwrap(),
+            &keys::Mapping::Virtual.record_keys(),
+        ));
+        let assigned = training.session.assigned().to_vec();
+        assert!(training.adaptive(keys::Mapping::Studio, 70).is_err());
+        assert_eq!(training.session.speed(), 85);
+        assert_eq!(training.session.assigned(), assigned);
+        assert_eq!(training.layout, keys::Mapping::Virtual);
+        training.skill = None;
+        training.adaptive(keys::Mapping::Studio, 70).unwrap();
+        assert!(!training.session.has_measured_skill());
+        assert_eq!(training.session.speed(), 70);
+        assert_eq!(training.session.ceiling(), Level::Easy);
     }
 
     #[test]

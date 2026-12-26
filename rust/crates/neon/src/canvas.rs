@@ -16,6 +16,7 @@ mod legacy;
 mod lesson;
 mod manual;
 mod music;
+mod navigation;
 mod neon;
 mod notification_icon;
 pub(crate) mod notifications;
@@ -124,6 +125,7 @@ fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
     (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 pub struct Layout {
+    r2: bool,
     width: i32,
     height: i32,
     w: i32,
@@ -178,6 +180,7 @@ impl Layout {
             .min(h as f32 / 500.0)
             .max(0.25);
         Self {
+            r2: false,
             width: w,
             height: h,
             w: (w as f32 / scale).round() as i32,
@@ -244,13 +247,15 @@ impl Layout {
     }
     pub(crate) fn scrub_at(&self, x: i32, y: i32, duration: u64, drag: bool) -> Option<u64> {
         let (x, y) = self.logical_point(x, y);
+        let offset = self.studio_offset();
         if duration == 0
-            || (!drag && ((y - (self.h - 117)).abs() > 14 || !(92..=self.w - 92).contains(&x)))
+            || (!drag
+                && ((y - (self.h - 117)).abs() > 14 || !(92 + offset..=self.w - 92).contains(&x)))
         {
             return None;
         }
-        let width = (self.w - 200).max(1);
-        let offset = (x - 100).clamp(0, width);
+        let width = (self.w - 200 - offset).max(1);
+        let offset = (x - 100 - offset).clamp(0, width);
         Some(((u128::from(duration - 1) * offset as u128) / width as u128) as u64)
     }
     pub fn volume_at(&self, x: i32) -> u8 {
@@ -280,7 +285,7 @@ impl Layout {
     }
 }
 
-fn studio_keys(app: &App, w: i32) -> Keyboard {
+fn studio_keys(app: &App, w: i32, offset: i32) -> Keyboard {
     Keyboard::new(
         app.chart.low,
         if app.keyboard == keys::Mapping::Virtual && app.practice.is_some() {
@@ -288,8 +293,8 @@ fn studio_keys(app: &App, w: i32) -> Keyboard {
         } else {
             app.chart.high
         },
-        54,
-        w - 108,
+        54 + offset,
+        w - 108 - offset,
     )
 }
 struct Roll {
@@ -305,13 +310,22 @@ struct Roll {
 impl Roll {
     fn new(layout: &Layout, app: &App) -> Self {
         let compact = layout.h < 680;
-        let y0 = if compact { 149 } else { 170 } + 82;
-        let y1 = layout.h - 153 - if compact { 76 } else { 96 } - 19;
+        let y0 = layout.studio_top() + if layout.r2 { 56 } else { 82 };
+        let y1 = layout.h
+            - 153
+            - if compact && layout.r2 {
+                64
+            } else if compact {
+                76
+            } else {
+                96
+            }
+            - 19;
         let low = (i32::from(app.chart.low) - 3).max(0);
         let high = (i32::from(app.chart.high) + 3).max(low + 12);
         let (start, stop) = keys::studio_window(app.frame, app.duration);
         Self {
-            x0: 99,
+            x0: 99 + layout.studio_offset(),
             x1: layout.quick_score_right(app) - 55,
             y0,
             y1,
@@ -740,6 +754,11 @@ impl Canvas<'_> {
             self.rehearsal(app);
             return;
         }
+        self.navigation(app);
+        if self.layout.r2 && app.learning_page {
+            self.learning(app);
+            return;
+        }
         if app.book.is_home() && !app.book.open {
             if let Some(panel) = &app.import {
                 self.import(panel);
@@ -842,13 +861,20 @@ impl Canvas<'_> {
                 return;
             }
         }
-        let y = if compact { 106 } else { 117 };
+        let offset = self.layout.studio_offset();
+        let y = self.layout.hud_tools_y(false);
         // Artwork is a stylised waveform, distinct from the measured playhead.
-        self.round(36, y - 28, 57, 57, 14, 0x7565bc);
-        self.wash((37, y - 27, 55, 55), 13, 0x443579, 0x10384f);
+        let cover = if self.layout.r2 && compact { 44 } else { 57 };
+        self.round(36 + offset, y - cover / 2, cover, cover, 14, 0x7565bc);
+        self.wash(
+            (37 + offset, y - cover / 2 + 1, cover - 2, cover - 2),
+            13,
+            0x443579,
+            0x10384f,
+        );
         for (i, length) in [8, 19, 31, 16, 25, 12, 6].into_iter().enumerate() {
             self.round(
-                48 + 5 * i as i32,
+                48 + offset + 5 * i as i32,
                 y - length / 2,
                 3,
                 length,
@@ -875,7 +901,7 @@ impl Canvas<'_> {
         };
         self.label(
             (
-                111,
+                111 + offset,
                 y - 12,
                 self.layout
                     .tools(app)
@@ -883,10 +909,17 @@ impl Canvas<'_> {
                     .map(|t| t.1)
                     .min()
                     .unwrap_or(w - 250)
-                    - 123,
+                    - 123
+                    - offset,
             ),
             &app.title,
-            if compact { 24 } else { 28 },
+            if self.layout.r2 && compact {
+                20
+            } else if compact {
+                24
+            } else {
+                28
+            },
             500,
             WHITE,
             0,
@@ -948,7 +981,7 @@ impl Canvas<'_> {
         };
         self.label(
             (
-                112,
+                112 + offset,
                 y + 18,
                 self.layout
                     .tools(app)
@@ -956,7 +989,9 @@ impl Canvas<'_> {
                     .map(|t| t.1)
                     .min()
                     .unwrap_or(w - 250)
-                    - 123,
+                    .min(self.layout.studio_meta_right())
+                    - 123
+                    - offset,
             ),
             &meta,
             14,
@@ -965,11 +1000,34 @@ impl Canvas<'_> {
             0,
         );
         if !self.shortcut(app, y) {
-            self.round(w - 230, y - 16, 194, 34, 12, mix(SURFACE, phase.1, 7, 100));
-            self.led(w - 209, y + 1, 4, phase.1);
-            self.label((w - 195, y + 1, 152), phase.0, 14, 700, phase.1, 0);
+            let width = if app.practice.is_none() {
+                self.layout.studio_phase_width()
+            } else {
+                194
+            };
+            let x = w - 36 - width;
+            self.round(x, y - 16, width, 34, 12, mix(SURFACE, phase.1, 7, 100));
+            self.led(x + 16, y + 1, 4, phase.1);
+            let short = if width < 194 {
+                match app.state {
+                    Phase::Playing if !app.player.repeat_snapshot().armed => "Играет",
+                    Phase::CountPaused => "Пауза",
+                    Phase::Opening => "Подключение",
+                    _ => phase.0,
+                }
+            } else {
+                phase.0
+            };
+            self.label(
+                (x + 28, y + 1, width - 36),
+                short,
+                if width < 194 { 12 } else { 14 },
+                700,
+                phase.1,
+                0,
+            );
         }
-        self.score(app, if compact { 149 } else { 170 }, h - 153);
+        self.score(app, self.layout.studio_top(), h - 153);
         self.transport(app);
         self.quick_music(app);
         if hud_toolbar_visible(app) {
@@ -978,7 +1036,8 @@ impl Canvas<'_> {
     }
     fn score(&mut self, app: &App, top: i32, bottom: i32) {
         let w = self.layout.w;
-        self.panel(32, top, w - 64, bottom - top, PURPLE);
+        let offset = self.layout.studio_offset();
+        self.panel(32 + offset, top, w - 64 - offset, bottom - top, PURPLE);
         if let Some(t) = &app.practice {
             let next = t.cue(&app.chart, app.keyboard);
             let heading = if app.state == Phase::Finished {
@@ -997,9 +1056,16 @@ impl Canvas<'_> {
                     )
                 }
             } else if let Some(key) = next.filter(|_| app.state.busy()) {
-                self.cta(249, top + 11, 34, 30, true);
-                self.label((249, top + 26, 34), key, 16, 700, BG, 1);
-                "Следующая клавиша".into()
+                let compact = self.layout.r2 && w < 1050;
+                let x = offset + if compact { 146 } else { 249 };
+                self.cta(x, top + 11, 34, 30, true);
+                self.label((x, top + 26, 34), key, 16, 700, BG, 1);
+                if compact {
+                    "Далее"
+                } else {
+                    "Следующая клавиша"
+                }
+                .into()
             } else {
                 "Партитура".to_owned()
             };
@@ -1007,7 +1073,11 @@ impl Canvas<'_> {
                 self.preview_exit(app, top);
             } else {
                 self.label(
-                    (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
+                    (
+                        56 + offset,
+                        top + 26,
+                        (w - offset - if app.state.busy() { 516 } else { 610 }).max(100),
+                    ),
                     &heading,
                     16,
                     700,
@@ -1023,14 +1093,15 @@ impl Canvas<'_> {
             self.versions_entry(app);
             self.music_entry(app);
         } else {
-            self.label((56, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
+            self.label((56 + offset, top + 26, 250), "Партитура", 17, 700, WHITE, 0);
         }
         if !app.state.busy()
             && !app.placement.editing()
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
+            let game::Button(_, x, y, width, height) =
+                self.layout.studio_note_button(app.practice.is_some());
             if app.practice.is_none() {
-                let game::Button(_, x, y, width, height) = self.layout.studio_nav_button(5);
                 self.cta(x, y, width, height, false);
                 self.label(
                     (x + 2, y + height / 2, width - 4),
@@ -1042,7 +1113,7 @@ impl Canvas<'_> {
                 );
             } else {
                 self.action_label(
-                    (w - 547, top + 26, 106),
+                    (x, y + height / 2, width),
                     &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
                     CYAN,
                 );
@@ -1113,6 +1184,8 @@ impl Canvas<'_> {
             stop,
         } = roll;
         let ky = y1 + 19;
+        // R2 reserves the existing gap above the keys for the time axis.
+        let time_y = if self.layout.r2 { y1 + 9 } else { y0 - 16 };
         let span = u64::from(RATE);
         let xp = |f| roll.x(f);
         let ypos = |p| roll.y(p);
@@ -1122,7 +1195,14 @@ impl Canvas<'_> {
             if p >= low && p <= high {
                 let y = ypos(p);
                 self.bar(x0, y, x1 - x0, 1, 0x21233d);
-                self.label((47, y, 39), &format!("C{}", p / 12 - 1), 13, 600, MUTED, 2);
+                self.label(
+                    (47 + offset, y, 39),
+                    &format!("C{}", p / 12 - 1),
+                    13,
+                    600,
+                    MUTED,
+                    2,
+                );
             }
         }
         let mut timestamps = Vec::new();
@@ -1136,7 +1216,7 @@ impl Canvas<'_> {
                 if second % 2 == 0 { 0x292c47 } else { 0x171930 },
             );
             let text = mmss(second * span);
-            let width = self.measured(&text, 12, 600, y0 - 16).saturating_add(2);
+            let width = self.measured(&text, 12, 600, time_y).saturating_add(2);
             timestamps.push((second, x, text, width));
         }
         // Keep the second grid exact, but choose a regular label interval
@@ -1149,17 +1229,17 @@ impl Canvas<'_> {
         };
         for stride in [1, 2, 5, 10] {
             let mut labels = Vec::new();
-            let mut previous_right = 48;
+            let mut previous_right = 48 + offset;
             let mut fits = true;
             for (second, x, text, width) in &timestamps {
                 if second % stride != 0 {
                     continue;
                 }
-                if *width > label_right - 54 {
+                if *width > label_right - 54 - offset {
                     fits = false;
                     break;
                 }
-                let left = (x - width / 2).clamp(54, label_right - width);
+                let left = (x - width / 2).clamp(54 + offset, label_right - width);
                 if left < previous_right + 6 {
                     fits = false;
                     break;
@@ -1169,7 +1249,7 @@ impl Canvas<'_> {
             }
             if fits {
                 for (left, width, text) in labels {
-                    self.label((left, y0 - 16, width), text, 12, 600, MUTED, 1);
+                    self.label((left, time_y, width), text, 12, 600, MUTED, 1);
                 }
                 break;
             }
@@ -1232,7 +1312,7 @@ impl Canvas<'_> {
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
         self.circle(xplay, y0, 2, WHITE);
-        let keys = studio_keys(app, self.layout.quick_score_right(app));
+        let keys = studio_keys(app, self.layout.quick_score_right(app), offset);
         self.played(app, &mut lit);
         self.keyboard(keys, &lit, ky, bottom - 16);
         if app.practice.is_some() {
@@ -1347,8 +1427,9 @@ impl Canvas<'_> {
         let w = self.layout.w;
         let h = self.layout.h;
         let y = h - 57;
+        let offset = self.layout.studio_offset();
         let frame = app.scrub_frame.unwrap_or(app.frame).min(app.duration);
-        self.label((35, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
+        self.label((35 + offset, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
         self.label(
             (w - 100, h - 117, 64),
             &mmss(app.duration),
@@ -1357,13 +1438,19 @@ impl Canvas<'_> {
             MUTED,
             2,
         );
-        let xend = 100 + (((w - 200) as u64 * frame) / app.duration.max(1)) as i32;
+        let xend =
+            100 + offset + (((w - 200 - offset) as u64 * frame) / app.duration.max(1)) as i32;
         if crate::win::playback::seek_visible(app) {
             if app.focus == Some(crate::win::playback::SEEK_FOCUS) {
-                self.round_as(Role::Selection, (94, h - 125, w - 188, 17), 6, 0x353653);
+                self.round_as(
+                    Role::Selection,
+                    (94 + offset, h - 125, w - 188 - offset, 17),
+                    6,
+                    0x353653,
+                );
             }
             self.label(
-                (100, h - 100, w - 200),
+                (100 + offset, h - 100, w - 200 - offset),
                 "Перемотка · щелчок или перетаскивание",
                 12,
                 600,
@@ -1371,8 +1458,8 @@ impl Canvas<'_> {
                 1,
             );
         }
-        self.round(100, h - 119, w - 200, 5, 2, 0x272b47);
-        self.round(100, h - 119, xend - 100, 5, 2, CYAN);
+        self.round(100 + offset, h - 119, w - 200 - offset, 5, 2, 0x272b47);
+        self.round(100 + offset, h - 119, xend - 100 - offset, 5, 2, CYAN);
         self.led(xend, h - 117, 6, CYAN);
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
@@ -1449,6 +1536,21 @@ impl Canvas<'_> {
             } else {
                 self.round_as(Role::Button, (x, y - 23, bw, 46), 11, 0x16182d);
             }
+            if self.layout.r2 && w < 1050 {
+                let key = sc::name(app.keys.0[index]);
+                self.label_as(
+                    ink_role,
+                    (x + 8, y - if key.is_empty() { 0 } else { 7 }, bw - 16),
+                    words,
+                    (14, 700),
+                    ink,
+                    1,
+                );
+                if !key.is_empty() {
+                    self.label_as(ink_role, (x + 8, y + 13, bw - 16), &key, (10, 600), ink, 1);
+                }
+                continue;
+            }
             if index == 0 || (index == 1 && paused) {
                 self.triangle_as(ink_role, x + 17, y, ink);
             } else if index == 1 {
@@ -1492,7 +1594,7 @@ impl Canvas<'_> {
             }
         }
         let (a, b) = self.layout.slider();
-        if w > 930 {
+        if w > 930 && (!self.layout.r2 || w >= 1200) {
             self.label((a - 115, y, 99), "Громкость", 14, 600, MUTED, 2);
         }
         let v = app.player.volume();
@@ -1519,6 +1621,40 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r2_rail_preserves_transport_targets_and_separates_modes_from_legacy_actions() {
+        use pianino_neon::studio_navigation::Geometry;
+        for (w, h) in [(880, 520), (1024, 768), (1366, 768), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let mut l = Layout::new(w, h, dpi);
+                l.r2 = true;
+                let g = Geometry::new(l.w, l.h);
+                let mode_bottom = g.modes()[0].1.bottom();
+                for slot in 0..7 {
+                    let game::Button(_, x, y, width, height) = l.studio_nav_button(slot);
+                    assert!(x > g.rail && y >= mode_bottom);
+                    assert!(x + width <= l.w - 30 && y + height <= l.studio_top() + 56);
+                }
+                let game::Button(_, exit_x, _, exit_width, _) = l.assist_button_rect(true);
+                let game::Button(_, notes_x, _, notes_width, _) = l.studio_note_button(true);
+                assert!(exit_x + exit_width < notes_x);
+                assert!(notes_x + notes_width < l.w - 427);
+                let buttons = l.transport_buttons();
+                for (i, (left, width)) in buttons.into_iter().enumerate() {
+                    assert!(left > g.rail);
+                    assert_eq!(l.hit(l.px(left + width / 2), l.px(l.h - 57)), Some(i));
+                }
+                let (volume_left, _) = l.slider();
+                assert!(buttons[2].0 + buttons[2].1 < volume_left - 8);
+                assert_eq!(
+                    l.scrub_at(l.px(100 + g.rail), l.px(l.h - 117), 5000, false),
+                    Some(0)
+                );
+                assert_eq!(l.scrub_at(l.px(100), l.px(l.h - 117), 5000, false), None);
+            }
+        }
+    }
 
     #[test]
     fn ready_header_keeps_midi_sound_and_calibration_separate() {

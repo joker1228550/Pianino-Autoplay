@@ -277,7 +277,7 @@ impl Layout {
         Control(
             if saved { reviews::RETURN_REVIEW } else { 0x42 },
             slots.shortcut_left,
-            if self.h < 680 { 106 } else { 117 },
+            self.hud_tools_y(false),
             slots.shortcut_width,
             if saved {
                 "К сохранённому разбору".into()

@@ -1,0 +1,227 @@
+"""Adversarial reader controls only: these objects are not native UI evidence."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from assist_owner_receipt import MODES
+from test_assist_owner_receipt import choice, panel
+from r2_personal_assist_receipt import (PANEL_CLASS, digest, invalid_selection,
+    library_list, library_refusal, native_tree, preferences, preview, skill_bytes, transcript, verify)
+from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
+
+
+def personal_panel(mode=5, ceiling=1, speed=1, measured=True, selected=True):
+    nodes = panel(mode, ceiling, speed)
+    nodes["1004"]["name"] = "На старте: ваша партия 3 из 9 нот (33.3%); сопровождение 6 (66.7%)."
+    for ident in ("1008", "1009", "1010"):
+        nodes[ident] = dict(name="Profile", control_type=50020 if ident == "1008" else 50000,
+            bounds=[20, (int(ident)-1000)*42, 400, 28], enabled=True, offscreen=False)
+    nodes["1008"]["name"] = ("Virtual Piano · 1.0 нот/с · повтор от 1000 мс" if measured
+        else "Базовая помощь · измеренный профиль не выбран")
+    nodes["1009"]["name"] = "Профиль: measured-skill.json" if selected else "Выбрать профиль навыка…"
+    nodes["1010"].update(enabled=measured, name="Базовая помощь")
+    return nodes
+
+
+def native_snapshot():
+    nodes = personal_panel()
+    for index in range(201, 206):
+        nodes[str(index)] = dict(name="Native label", control_type=50020,
+            bounds=[5, index-200, 10, 2], enabled=True, offscreen=False)
+    for index, (ident, row) in enumerate(nodes.items()):
+        role = row["control_type"]
+        row.update(automation_id=ident, process_id=4242, framework="Win32", parent="",
+            native_window_handle=10000+index, runtime_id=[42, index], bounds_empty=False,
+            class_name={50003:"ComboBox", 50000:"Button", 50020:"Static"}[role],
+            focusable=role != 50020, focused=False, control=True, content=True,
+            patterns=[10001, 10005] if role == 50003 else [10000] if role == 50000 else [])
+    return dict(process_id=4242, focused="1001", nodes=list(nodes.values()))
+
+
+def protocol_fixture(folder):
+    process = dict(label="first", pid=4242, hwnd=1000)
+    ready = dict(ready=True, apartment="MTA", api="System.Windows.Automation")
+    commands, lines = [], [(json.dumps(ready)+"\n").encode()]
+    def add(label, request, result):
+        raw = (json.dumps(dict(ok=True, result=result), ensure_ascii=False)+"\n").encode()
+        lines.append(raw)
+        commands.append(dict(ordinal=len(commands)+1, label=label, request=request,
+            response_bytes=len(raw), response_sha256=digest(raw)))
+    add("first-bind", dict(op="bind", pid=4242, hwnd=1000),
+        dict(process_id=4242, native_window_handle=1000, automation_id="pianino.studio"))
+    add("profile-bind", dict(op="bind-native-settings", pid=4242, hwnd=2000),
+        dict(process_id=4242, native_window_handle=2000, class_name=PANEL_CLASS))
+    add("profile-choice", dict(op="select-index", id="1001", number=5, text=""), choice())
+    add("profile-snapshot", dict(op="snapshot"), native_snapshot())
+    add("select-profile", dict(op="invoke", id="1009"), True)
+    add("client_quit", dict(op="quit"), True)
+    raw = b"".join(lines)
+    (folder / "transcript.jsonl").write_bytes(raw)
+    return dict(processes=[process], client=ready, client_exit=0, commands=commands,
+        transcript=dict(file="transcript.jsonl", bytes=len(raw), sha256=digest(raw)))
+
+
+class Refusals(unittest.TestCase):
+    def test_second_original_fixture_changes_only_local_track_name(self):
+        before, after = fixture_bytes(), variant_bytes()
+        self.assertNotEqual(before, after)
+        self.assertEqual(before[:18], after[:18])
+        self.assertEqual(struct.unpack_from(">I", after, 18)[0], len(after)-22)
+        self.assertEqual(before[22:].replace(b"\xff\x03\x0eAttempt review", b""),
+                         after[22:].replace(b"\xff\x03\x10R2 local variant", b""))
+
+    def test_assist_library_requires_visible_invokable_real_rows(self):
+        nodes = {"studio.compact":dict(control_type=50008)}
+        for ident in (43, 44, 45):
+            nodes[f"studio.compact.song.{ident}"] = dict(parent="studio.compact", control_type=50007,
+                enabled=True, offscreen=False, patterns=[10000])
+        library_list(nodes)
+        for field, value in (("enabled", False), ("offscreen", True), ("patterns", [])):
+            bad = deepcopy(nodes)
+            bad["studio.compact.song.45"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                library_list(bad)
+
+    def test_corrupt_source_must_not_replace_take_or_reset_score(self):
+        values = {str(key):0 for key in (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 286, 316, 404, 690, 691, 692, 694, 695, 697, 981)}
+        values.update({"286":44, "981":1, "7":3, "20":3, "70":9, "404":13250, "692":2})
+        before = dict(phase="Finished", values=values)
+        after = deepcopy(before)
+        after["values"].update({"694":1, "695":2, "697":3})
+        library_refusal(before, after)
+        for key, value in (("286",45), ("981",0), ("7",0), ("404",0), ("692",3), ("694",0)):
+            bad = deepcopy(after)
+            bad["values"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                library_refusal(before, bad)
+
+    def test_local_instrument_fixture_and_fonts_match_pins(self):
+        bank = bank_bytes()
+        self.assertEqual(len(bank), 3984)
+        self.assertEqual(digest(bank), BANK_SHA256)
+        self.assertEqual({name:digest(raw) for name, raw in font_bytes().items()}, FONTS)
+
+    def test_changed_or_additional_font_is_rejected_before_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, raw in font_bytes().items():
+                (root/name).write_bytes(raw)
+            (root/"unexpected.mid").write_bytes(b"not a font")
+            with self.assertRaisesRegex(ValueError, "font inventory"):
+                font_bytes(root)
+            (root/"unexpected.mid").unlink()
+            (root/"Manrope-Regular.ttf").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "font inventory"):
+                font_bytes(root)
+
+    def test_local_input_prepare_cannot_replace_an_existing_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sentinel = root/"keep.txt"
+            sentinel.write_bytes(b"preserve prior inputs")
+            with patch("r2_personal_assist_inputs.subprocess.check_output", return_value=b"b"*40+b"\n"):
+                with self.assertRaisesRegex(ValueError, "previous native input root"):
+                    prepare(root, root, "a"*40)
+            self.assertEqual(sentinel.read_bytes(), b"preserve prior inputs")
+
+    def test_preference_decoder_rejects_wrong_version_trailing_bytes_and_enum_values(self):
+        for level in range(5):
+            for fixed in (0, 1):
+                for speed in (50, 70, 85, 100):
+                    self.assertEqual(preferences(b"PNASST1\0"+bytes((level, fixed, speed))),
+                        dict(level=level, fixed=bool(fixed), speed=speed))
+        valid = b"PNASST1\0\x01\x00\x46"
+        for bad in (valid[:-1], valid+b"\0", valid*100, b"PNASST0\0"+valid[8:],
+                    b"PNASST2\0"+valid[8:], valid[:8]+b"\x05\0\x46",
+                    valid[:9]+b"\x02\x46", valid[:-1]+b"\x47"):
+            with self.subTest(bad=bad[:12]), self.assertRaises(ValueError):
+                preferences(bad)
+
+    def test_native_profile_controls_bind_to_owned_real_classes_and_patterns(self):
+        snapshot = native_snapshot()
+        self.assertEqual(len(native_tree(snapshot, 4242)), 15)
+        for ident, field, value in (("1008", "control_type", 50000),
+                ("1009", "process_id", 7), ("1009", "patterns", []),
+                ("1010", "class_name", "Canvas"), ("1009", "automation_id", "profile.select")):
+            bad = deepcopy(snapshot)
+            next(n for n in bad["nodes"] if n["automation_id"] == ident)[field] = value
+            with self.subTest(ident=ident, field=field), self.assertRaises(ValueError):
+                native_tree(bad, 4242)
+        bad = deepcopy(snapshot)
+        bad["nodes"] = [n for n in bad["nodes"] if n["automation_id"] != "1010"]
+        with self.assertRaises(ValueError):
+            native_tree(bad, 4242)
+
+    def test_measured_preview_requires_source_counts_summary_and_selected_file(self):
+        self.assertEqual(preview(personal_panel(), 5, 1, 1, True, True), dict(human=3, total=9, backing=6))
+        for control, field, value in (("1004", "name", "На старте: ваша партия 3 из 10 нот (30.0%); сопровождение 7 (70.0%)."),
+                ("1004", "name", "На старте: ваша партия 3 из 9 нот (33.4%); сопровождение 6 (66.7%)."),
+                ("1008", "name", "Базовая помощь · измеренный профиль не выбран"),
+                ("1009", "name", "Выбрать профиль навыка…"), ("1010", "enabled", False)):
+            bad = personal_panel()
+            bad[control][field] = value
+            with self.subTest(control=control, field=field), self.assertRaises(ValueError):
+                preview(bad, 5, 1, 1, True, True)
+
+    def test_restart_choice_must_not_silently_restore_measured_skill(self):
+        preview(personal_panel(measured=False, selected=False), 5, 1, 1, False, False)
+        with self.assertRaises(ValueError):
+            preview(personal_panel(), 5, 1, 1, False, False)
+
+    def test_invalid_selection_latch_survives_difficulty_change_and_allows_explicit_base(self):
+        nodes = personal_panel(mode=2, measured=False, selected=False)
+        nodes["1004"]["name"] = "На старте: партия пока недоступна."
+        nodes["1005"]["name"] = "Профиль навыка повреждён."
+        nodes["1006"]["enabled"] = False
+        nodes["1010"]["enabled"] = True
+        invalid_selection(nodes, 2)
+        nodes["1001"]["selection_names"] = [MODES[4]]
+        invalid_selection(nodes, 4)
+        for control, enabled in (("1006", True), ("1010", False)):
+            bad = deepcopy(nodes)
+            bad[control]["enabled"] = enabled
+            with self.subTest(control=control), self.assertRaises(ValueError):
+                invalid_selection(bad, 4)
+
+    def test_transcript_requires_owned_binding_and_exact_reply_bytes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            report = protocol_fixture(folder)
+            commands, replies, actions, snapshots = transcript(folder, report)
+            self.assertEqual(len(commands), 6)
+            self.assertEqual(len(replies), 7)
+            self.assertIn(("select-profile", "1009"), actions)
+            self.assertEqual(snapshots[4][2:], ("panel", 2000))
+            for index, field, value in ((1, "pid", 7), (1, "hwnd", 3000),
+                    (2, "number", 4), (4, "id", "navigation.studio")):
+                bad = deepcopy(report)
+                bad["commands"][index]["request"][field] = value
+                with self.subTest(index=index, field=field), self.assertRaises(ValueError):
+                    transcript(folder, bad)
+            bad = deepcopy(report)
+            bad["commands"][3]["response_sha256"] = "0"*64
+            with self.assertRaisesRegex(ValueError, "identity"):
+                transcript(folder, bad)
+
+    def test_changed_profile_fixture_preserves_schema_and_changes_exact_bytes(self):
+        before, after = skill_bytes(), skill_bytes(13.25)
+        self.assertNotEqual(digest(before), digest(after))
+        a, b = json.loads(before), json.loads(after)
+        self.assertEqual(a.pop("TimingOffsetMs"), 12.25)
+        self.assertEqual(b.pop("TimingOffsetMs"), 13.25)
+        self.assertEqual(a, b)
+
+    def test_passed_flag_is_not_native_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "check.json").write_text(json.dumps(dict(passed=True, execution_completed=False)))
+            with self.assertRaisesRegex(ValueError, "execution/scope"):
+                verify(folder, "a"*40)
+
+
+if __name__ == "__main__":
+    unittest.main()

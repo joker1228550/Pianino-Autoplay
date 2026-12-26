@@ -34,6 +34,44 @@ pub(super) struct PreparedDocument {
 /// Startup options are data only. Training assignment can be prepared with
 /// the decoded score; its journal and player remain owned by the UI thread.
 pub(super) use crate::training::setup::Options as StartupTraining;
+
+/// The old stopped take remains the owner until a library reader publishes
+/// a fully prepared replacement. View-only journal progress does not alter
+/// this identity; a changed mode, profile, layout or owner always does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct AssistStamp {
+    owner: u64,
+    layout: keys::Mapping,
+    keyboard: keys::Mapping,
+    choice: crate::training::setup::Choice,
+    skill: Option<Vec<u8>>,
+    hints: bool,
+    normal_controls: bool,
+}
+impl AssistStamp {
+    pub(super) fn capture(training: &Training, keyboard: keys::Mapping) -> Self {
+        Self {
+            owner: training.reviews.owner,
+            layout: training.layout,
+            keyboard,
+            choice: crate::training::setup::Choice::current(training),
+            skill: training.skill.as_ref().map(|skill| skill.identity_bytes()),
+            hints: training.hints,
+            normal_controls: training.normal_controls,
+        }
+    }
+}
+pub(super) fn assist_options(training: &Training, keyboard: keys::Mapping) -> StartupTraining {
+    let choice = crate::training::setup::Choice::current(training);
+    StartupTraining {
+        level: choice.name().into(),
+        speed: choice.speed,
+        hints: training.hints,
+        fixed: choice.fixed,
+        keyboard,
+        skill: training.skill.clone(),
+    }
+}
 impl PreparedDocument {
     pub(super) fn assist_counts(&self) -> Option<(usize, usize)> {
         let assigned = self.practice.as_ref()?.session.assigned();
@@ -91,8 +129,8 @@ impl PreparedDocument {
         self.finish_for(app, Some(title), false)
     }
 
-    /// Only the explicit ordinary Assist setup may replace an idle existing
-    /// training. Its owner and project are validated by that dialog's result.
+    /// An explicit Assist setup or library request may replace an idle
+    /// training. Its owner and project are checked before publication.
     pub(super) fn finish_assist(self, app: &App, title: &str) -> Result<Take, &'static str> {
         if self.practice.is_none() || app.player.read().0.busy() {
             return Err("Остановите исполнение перед изменением сложности.");
@@ -103,6 +141,18 @@ impl PreparedDocument {
             .as_ref()
             .map_or((0, 0), |saved| (saved.offset_us(), saved.identity()));
         self.finish_checked(app, Some(title), Some(timing))
+    }
+
+    pub(super) fn finish_library(self, app: &App, title: &str) -> Result<Take, &'static str> {
+        if let Some(training) = &app.practice {
+            let mut take = self.finish_assist(app, title)?;
+            if training.normal_controls {
+                take.ordinary_assist();
+            }
+            Ok(take)
+        } else {
+            self.finish(app)
+        }
     }
 
     fn finish_for(

@@ -149,6 +149,35 @@ impl ReviewPlan {
         Ok(session)
     }
 
+    /// The caller must first match the saved full input context, including
+    /// Skill identity and physical layout. This method rechecks source and
+    /// exact assignment capacity; a different skill cannot be inferred from
+    /// a historical score or substituted by the unmeasured preset.
+    pub fn exercise_with_skill(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+        skill: &pianino_assist::fixed::Skill,
+        layout: &[Option<(i32, i32, i32)>; 128],
+    ) -> Result<Session, &'static str> {
+        self.validate_song(song)?;
+        if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
+            return Err(BAD);
+        }
+        let mut session = Session::measured_exercise(
+            song,
+            &self.assigned(),
+            range,
+            self.ceiling,
+            self.speed,
+            skill,
+            layout,
+        )?;
+        session.stage_exercise_timing(self.offset_ms, self.timing_identity)?;
+        session.set_hints(self.hints);
+        Ok(session)
+    }
+
     fn validate(&self) -> Result<(), &'static str> {
         if self.mapping.is_empty()
             || self.mapping.len() > MAX_REVIEW_NOTES

@@ -30,6 +30,8 @@ impl Layout {
     pub fn hud_tools_y(&self, extended: bool) -> i32 {
         if extended {
             146
+        } else if self.r2 {
+            if self.h < 680 { 86 } else { 101 }
         } else if self.h < 680 {
             106
         } else {

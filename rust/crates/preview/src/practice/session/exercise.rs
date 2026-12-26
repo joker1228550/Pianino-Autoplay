@@ -40,6 +40,66 @@ impl Session {
         level: Level,
         speed: u8,
     ) -> Result<Self, &'static str> {
+        Self::exercise_source(
+            Source::read(song, preset())?,
+            song,
+            assigned,
+            range,
+            level,
+            speed,
+        )
+    }
+
+    /// Prepare a new fragment under this take's immutable input measurement.
+    /// Changing the hand or speed never reallocates the selected attacks.
+    /// Reject another source before using its same-sized ownership mask.
+    pub fn exercise_selected(
+        &self,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        if !self.source.matches_song(song) {
+            return Err("Проверьте исходную версию партии перед тренировкой фрагмента");
+        }
+        let mut source = Source::read(song, self.source.profile.clone())?;
+        source.measured = self.source.measured.clone();
+        source.measured_identity = self.source.measured_identity.clone();
+        let mut exercise =
+            Self::exercise_source(source, song, assigned, range, self.ceiling(), speed)?;
+        exercise.pending = self.take.timing.unwrap_or(self.pending);
+        Ok(exercise)
+    }
+
+    /// The caller has verified the saved review's full input context. Recheck
+    /// the explicitly selected measurement and preserve the exact saved mask.
+    pub(super) fn measured_exercise(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+        skill: &pianino_assist::fixed::Skill,
+        layout: &[Option<(i32, i32, i32)>; 128],
+    ) -> Result<Self, &'static str> {
+        let measured = skill
+            .local_profile(layout)
+            .map_err(|_| "Профиль навыков несовместим с выбранной раскладкой")?;
+        let mut source = Source::read(song, measured.profile().clone())?;
+        source.measured = Some(measured);
+        source.measured_identity = Some(skill.identity_bytes());
+        Self::exercise_source(source, song, assigned, range, level, speed)
+    }
+
+    fn exercise_source(
+        mut source: Source,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
         let end = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -47,11 +107,20 @@ impl Session {
         if range.is_empty() || range.end > end || song.notes.len() != assigned.len() {
             return Err("Проверьте границы фрагмента и версию партии");
         }
-        let mut source = Source::read(song, preset())?;
         let mut human = vec![false; source.attacks.len()];
+        let mut folded = vec![None; source.attacks.len()];
         for (&i, &wanted) in source.mapping.iter().zip(assigned) {
-            if wanted && range.contains(&source.frames[i]) {
-                human[i] = true;
+            if range.contains(&source.frames[i]) {
+                if source.measured.is_some()
+                    && folded[i]
+                        .replace(wanted)
+                        .is_some_and(|previous| previous != wanted)
+                {
+                    return Err("Унисон назначен разным партиям. Проверьте выбранные ноты");
+                }
+                if wanted {
+                    human[i] = true;
+                }
             }
         }
         let count = human.iter().filter(|&&h| h).count();
@@ -77,6 +146,9 @@ impl Fragment {
     pub(super) fn section(&self, source: &Source, speed: u8) -> Result<Section, &'static str> {
         if !matches!(speed, 50 | 70 | 85 | 100) || self.duration(speed) > u64::from(RATE) * 14_400 {
             return Err("Выберите допустимую скорость и отрезок до четырёх часов");
+        }
+        if let Some(measured) = &source.measured {
+            return self.measured_section(source, measured, speed);
         }
         let p = &source.profile;
         // Check physical limits in the same absolute microseconds as the
@@ -132,6 +204,43 @@ impl Fragment {
                 time_ms: millis(frame),
             });
         }
+        Ok(Section {
+            index: 0,
+            due_us: super::micros(self.duration(speed)),
+            rhythm: Rhythm::new(targets, 0.0).map_err(|_| super::INVALID)?,
+            exercise: Exercise::Phrase,
+        })
+    }
+
+    fn measured_section(
+        &self,
+        source: &Source,
+        measured: &pianino_assist::MeasuredProfile,
+        speed: u8,
+    ) -> Result<Section, &'static str> {
+        let mut targets = Vec::with_capacity(self.count);
+        for (i, original) in source.attacks.iter().enumerate() {
+            if !self.human[i] {
+                continue;
+            }
+            let end = source.ends[i].min(self.range.end);
+            if end <= source.frames[i] {
+                return Err("Проверьте длительности нот");
+            }
+            targets.push(Attack {
+                id: original.id,
+                pitch: original.pitch,
+                time_ms: millis(scaled_frame(source.frames[i] - self.range.start, speed)),
+            });
+        }
+        // Keep every original anchor, including accompaniment before the
+        // left boundary. Filtering the source first can merge attack groups
+        // and invent a chord which this take never assigned to the player.
+        measured
+            .validate_assignment(&source.attacks, &self.human, u16::from(speed))
+            .map_err(|_| {
+                "Выбранная партия превышает измеренный навык. Уменьшите темп или измените выделение"
+            })?;
         Ok(Section {
             index: 0,
             due_us: super::micros(self.duration(speed)),

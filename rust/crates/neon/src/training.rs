@@ -14,6 +14,8 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+pub(crate) mod preferences;
+pub(crate) mod profile;
 mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;
@@ -126,6 +128,7 @@ pub struct Training {
 }
 
 impl Training {
+    #[cfg(test)]
     pub fn new(
         song: &Song,
         chart: &Chart,
@@ -134,9 +137,19 @@ impl Training {
         speed: u8,
         hints: bool,
     ) -> Result<Self, &'static str> {
-        let mut session = Session::new(song, name, speed)?;
+        let session = Session::new(song, name, speed)?;
+        Ok(Self::from_session(song, chart, length, session, hints))
+    }
+
+    pub(crate) fn from_session(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        mut session: Session,
+        hints: bool,
+    ) -> Self {
         session.set_hints(hints);
-        Ok(Self {
+        Self {
             normal_controls: false,
             session,
             layout: keys::Mapping::Studio,
@@ -175,7 +188,7 @@ impl Training {
             review_binding: None,
             attempt_binding: None,
             saved_clip: None,
-        })
+        }
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
         let timing = (offset_us, identity);
@@ -197,6 +210,22 @@ impl Training {
     pub fn panel(&self) -> Option<&Desk> {
         self.desk.as_ref().filter(|d| d.page != Page::Playing)
     }
+    /// A measured take keeps the capacity, ownership and timing of one
+    /// explicitly selected profile. Applying another selection requires a
+    /// fresh full preparation before an exercise or first scoring frame.
+    fn verify_selected_profile(&self) -> Result<(), &'static str> {
+        let measured = self.session.has_measured_skill()
+            || self.skill.as_ref().is_some_and(|skill| skill.is_measured());
+        if measured
+            && !self.skill.as_ref().is_some_and(|skill| {
+                self.session
+                    .matches_skill(skill, &self.layout.record_keys())
+            })
+        {
+            return Err("Профиль навыков изменился. Заново подготовьте партию Assist.");
+        }
+        Ok(())
+    }
     pub fn start_clip(
         &mut self,
         chart: &mut Chart,
@@ -209,6 +238,7 @@ impl Training {
         {
             return Err("Профиль ввода изменился. Вернитесь к сохранённому разбору");
         }
+        self.verify_selected_profile()?;
         let d = self.desk.as_mut().ok_or("Сначала выберите отрезок")?;
         let range = d.range();
         if d.backup.is_none() {
@@ -289,6 +319,7 @@ impl Training {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
+        self.verify_selected_profile()?;
         player.configure(self.session.speed(), self.session.assigned().to_vec())?;
         self.restored = false;
         self.desk = None;
@@ -392,19 +423,23 @@ impl Training {
             Phase::Playing if !player.accepts_input() => return Ok(()),
             Phase::Playing | Phase::Finished => {
                 if self.session.applied_offset_us().is_none() {
+                    self.verify_selected_profile()?;
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
                     } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                         && (self.session.fixed_song()
+                            || self.session.has_measured_skill()
                             || self
                                 .desk
                                 .as_ref()
                                 .and_then(|desk| desk.backup.as_ref())
-                                .is_some_and(Session::fixed_song))
+                                .is_some_and(|session| {
+                                    session.fixed_song() || session.has_measured_skill()
+                                }))
                     {
-                        if self.session.fixed_song() {
+                        if self.session.fixed_song() || self.session.has_measured_skill() {
                             self.session.stage_skill(skill.offset_ms())?;
                         } else {
                             // A local fragment of a fixed Virtual Piano take
@@ -581,7 +616,8 @@ impl Training {
                     ""
                 };
                 let mode = match (s.fixed_song(), self.layout, self.skill.is_some()) {
-                    (true, keys::Mapping::Virtual, true) => "Фикс. · профиль 3.18.7 · ",
+                    (true, keys::Mapping::Virtual, true) => "Фикс. · профиль навыка · ",
+                    (false, keys::Mapping::Virtual, true) => "Адаптивно · профиль навыка · ",
                     (true, _, _) => "Фикс. · ",
                     _ => "",
                 };
@@ -701,23 +737,78 @@ impl Training {
         }
     }
 
+    fn selected_session(
+        &self,
+        layout: keys::Mapping,
+        speed: u8,
+    ) -> Result<Option<Session>, &'static str> {
+        let name =
+            ["beginner", "easy", "medium", "hard", "expert"][self.session.ceiling() as usize];
+        let mut next = match &self.skill {
+            Some(skill) if !self.session.matches_skill(skill, &layout.record_keys()) => Some(
+                Session::with_skill(&self.song, name, speed, skill, &layout.record_keys())?,
+            ),
+            None if self.session.has_measured_skill() => {
+                Some(Session::new(&self.song, name, speed)?)
+            }
+            _ => None,
+        };
+        if let Some(session) = &mut next {
+            session.set_hints(self.hints);
+        }
+        Ok(next)
+    }
+
+    /// An explicitly changed skill starts a new comparison series. Repeating
+    /// the same skill keeps the series and the immutable ownership constraints.
+    pub fn adaptive(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
+        if let Some(next) = self.selected_session(layout, speed)? {
+            self.session = next;
+        } else {
+            self.session.restart(speed)?;
+        }
+        self.layout = layout;
+        Ok(())
+    }
+
+    /// A recommendation belongs to the measured series which produced it.
+    /// Selecting another profile never transfers that recommendation.
+    pub fn accept_offer(&mut self, layout: keys::Mapping) -> Result<(), &'static str> {
+        let same_profile = self.skill.as_ref().map_or_else(
+            || !self.session.has_measured_skill(),
+            |skill| self.session.matches_skill(skill, &layout.record_keys()),
+        );
+        if layout != self.layout || !same_profile {
+            return Err("Профиль ввода изменился. Начните новую попытку перед повышением уровня.");
+        }
+        self.session.accept_offer()
+    }
+
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
+        let mut next = self.selected_session(layout, speed)?;
+        let session = next.as_mut().unwrap_or(&mut self.session);
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
             pianino_assist::fixed::with_skill(
                 &mut notes,
-                self.session.ceiling() as i32,
+                session.ceiling() as i32,
                 speed,
                 self.skill.as_ref().unwrap_or(&base),
             )
             .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
-            self.session.restart_virtual(speed, &notes)?;
+            session.restart_virtual(speed, &notes)?;
         } else {
-            self.session.restart_fixed(speed)?;
+            session.restart_fixed(speed)?;
+        }
+        if let Some(next) = next {
+            self.session = next;
         }
         self.layout = layout;
         Ok(())

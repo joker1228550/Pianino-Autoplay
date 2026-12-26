@@ -9,6 +9,7 @@ pub struct Visit {
     player: Player,
     chart: Chart,
     duration: u64,
+    return_to_game: bool,
 }
 
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
@@ -26,8 +27,48 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
         player: std::mem::replace(&mut app.player, player),
         chart: std::mem::replace(&mut app.chart, Chart::new(&draft.song)),
         duration: std::mem::replace(&mut app.duration, duration),
+        return_to_game: true,
     });
     app.game.open = false;
+    reset_view(hwnd, app);
+    Ok(())
+}
+
+/// Explicit R2 manual mode for the unchanged current local composition.
+/// Preparation creates a stopped player; it never sends notes or game input.
+pub(super) fn enter_local(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
+    if !source::available(app)
+        || app.book.is_home()
+        || app.book.dirty()
+        || app.player.read().0.busy()
+        || app.practice.is_some() && !game::assist_available(app)
+        || app.manual.is_some()
+        || app.pending.is_some()
+        || app.game.open
+    {
+        return Err("Сначала остановите исполнение и сохраните текущую партию.");
+    }
+    let song = app.book.project.song();
+    let guide = Guide::new(song, app.keyboard)?;
+    let (mut player, duration) = game::make(app, song, 0)?;
+    player.rehearse = app.player.rehearse;
+    player.manual()?;
+    let chart = Chart::new(song);
+    // The new Guide and stopped Player must both be valid before replacing
+    // an existing Assist take. Failed preparation leaves that take intact.
+    if app.practice.is_some() {
+        game::toggle_assist(hwnd, app);
+        if app.practice.is_some() {
+            return Err("Не удалось завершить текущий Assist.");
+        }
+    }
+    app.manual = Some(Visit {
+        guide,
+        player: std::mem::replace(&mut app.player, player),
+        chart: std::mem::replace(&mut app.chart, chart),
+        duration: std::mem::replace(&mut app.duration, duration),
+        return_to_game: false,
+    });
     reset_view(hwnd, app);
     Ok(())
 }
@@ -46,7 +87,7 @@ fn leave(hwnd: Handle, app: &mut App) {
         app.player = v.player;
         app.chart = v.chart;
         app.duration = v.duration;
-        app.game.open = true;
+        app.game.open = v.return_to_game;
         reset_view(hwnd, app);
     }
 }

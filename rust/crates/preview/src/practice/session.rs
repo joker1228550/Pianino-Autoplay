@@ -264,6 +264,42 @@ impl Session {
         Self::prepare(Source::read(song, preset())?, level(name)?, speed)
     }
 
+    /// Prepare a new comparison series from the explicitly selected skill.
+    /// The layout is checked exactly before reading the song. This does not
+    /// start playback, mutate original notes or authorize physical game input.
+    pub fn with_skill(
+        song: &Song,
+        name: &str,
+        speed: u8,
+        skill: &pianino_assist::fixed::Skill,
+        layout: &[Option<(i32, i32, i32)>; 128],
+    ) -> Result<Self, &'static str> {
+        let profile = skill
+            .local_profile(layout)
+            .map_err(|_| "Профиль навыков несовместим с выбранной раскладкой")?;
+        let mut source = Source::read(song, profile.profile().clone())?;
+        source.measured = Some(profile);
+        source.measured_identity = Some(skill.identity_bytes());
+        let mut session = Self::prepare(source, level(name)?, speed)?;
+        session.stage_skill(skill.offset_ms())?;
+        Ok(session)
+    }
+
+    pub fn has_measured_skill(&self) -> bool {
+        self.source.measured.is_some()
+    }
+
+    /// Decide whether an explicit restart can retain this comparison series.
+    /// Capability or scoring-offset changes require a newly prepared session.
+    pub fn matches_skill(
+        &self,
+        skill: &pianino_assist::fixed::Skill,
+        layout: &[Option<(i32, i32, i32)>; 128],
+    ) -> bool {
+        self.source.measured_identity.as_deref() == Some(skill.identity_bytes().as_slice())
+            && skill.compatible_layout(layout)
+    }
+
     fn prepare(source: Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
         let take = Take::new(&source, ceiling, speed)?;
         Ok(Self {
@@ -316,7 +352,9 @@ impl Session {
     /// Original skill files use fractional milliseconds. Do not quantize
     /// before either scoring or constructing the fixed-local identity.
     pub fn stage_skill(&mut self, offset_ms: f64) -> Result<(), &'static str> {
-        if !self.fixed_song() || !self.take.virtual_keys || !(-250.0..=250.0).contains(&offset_ms) {
+        if (!(self.fixed_song() && self.take.virtual_keys) && self.source.measured.is_none())
+            || !(-250.0..=250.0).contains(&offset_ms)
+        {
             return Err(INVALID);
         }
         self.pending = Timing {

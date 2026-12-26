@@ -68,7 +68,7 @@ fn display(hwnd: Handle) -> String {
 
 // WM_KEYDOWN identifies the keyboard group, not a particular physical keyboard.
 // Bind to the attached keyboard set. Never record input from other applications.
-fn keyboards() -> String {
+pub(super) fn keyboards() -> String {
     let mut devices = [Input::default(); 128];
     let mut n = devices.len() as u32;
     // SAFETY: both lists have caller-owned fixed capacities in items / UTF-16 units.

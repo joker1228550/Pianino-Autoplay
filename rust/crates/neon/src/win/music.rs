@@ -805,7 +805,9 @@ pub(super) fn finish_loaded(
             "Файл изменён. Нажмите «Обновить и открыть», чтобы принять новую версию.".into(),
         );
     }
-    let take = prepared.map(|p| p.finish(app)).transpose()?;
+    let take = prepared
+        .map(|p| p.finish_library(app, &s.title))
+        .transpose()?;
     versions::protect(app, crate::recovery::Reason::Switch)?;
     if digest != s.digest {
         if let Some(p) = &mut app.music {
@@ -816,8 +818,16 @@ pub(super) fn finish_loaded(
     }
     match (input, take) {
         (Input::Score(book), Some(t)) => {
+            // Every fallible decode, ownership, version and library check is
+            // complete. Only now retire the old take's queued history.
+            if let Some(training) = &mut app.practice {
+                training.close_history();
+            }
             document::install(hwnd, app, s.path, *book, t);
             app.title = s.title;
+            if let Some(training) = &mut app.practice {
+                training.set_title(&app.title);
+            }
             app.music_link = Some((s.id, digest));
         }
         (Input::Draft(e), None) => {

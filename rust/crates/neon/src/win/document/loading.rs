@@ -26,6 +26,7 @@ struct Guard {
     revision: u64,
     editor: Option<crate::notes::writing::EditorRevision>,
     link: Option<(crate::library::Id, [u8; 32])>,
+    assist: Option<source::AssistStamp>,
 }
 impl Guard {
     fn capture(app: &App) -> Self {
@@ -42,6 +43,10 @@ impl Guard {
                 .as_ref()
                 .map(|editor| editor.semantic_revision()),
             link: app.music_link,
+            assist: app
+                .practice
+                .as_ref()
+                .map(|training| source::AssistStamp::capture(training, app.keyboard)),
         }
     }
     fn matches(&self, app: &App) -> bool {
@@ -51,6 +56,7 @@ impl Guard {
             && self.revision == now.revision
             && self.editor == now.editor
             && self.link == now.link
+            && self.assist == now.assist
     }
 }
 enum Destination {
@@ -218,6 +224,10 @@ pub(in crate::win) fn library(
     accepted: Option<[u8; 32]>,
     performance: bool,
 ) -> Result<(), String> {
+    let training = app
+        .practice
+        .as_ref()
+        .map(|current| source::assist_options(current, app.keyboard));
     start(
         hwnd,
         app,
@@ -230,7 +240,7 @@ pub(in crate::win) fn library(
             accepted,
             performance,
         },
-        None,
+        training,
     )
 }
 pub(in crate::win) fn catalog(
@@ -278,7 +288,7 @@ fn start(
     if app.loading.task.is_some() {
         return Err("Предыдущее чтение ещё завершается. Попробуйте снова.".into());
     }
-    ready_to_change(app)?;
+    ready_for(app, &destination)?;
     let before = Guard::capture(app);
     let confirmed = match &destination {
         Destination::Library { song, accepted, .. } => Some((song.digest, *accepted)),
@@ -366,6 +376,36 @@ fn start(
     invalidate(hwnd);
     Ok(())
 }
+
+fn ready_for(app: &App, destination: &Destination) -> Result<(), String> {
+    if matches!(
+        destination,
+        Destination::Library {
+            performance: false,
+            ..
+        }
+    ) && app.practice.is_some()
+    {
+        if game::assist_available(app)
+            && !app.player.read().0.busy()
+            && app.preferences.is_none()
+            && !app.sound.open
+            && app.midi.step == 0
+            && app.appearance.panel.is_none()
+            && app.history.panel.is_none()
+            && app.data.is_none()
+            && app.catalog.is_none()
+            && app.music.is_none()
+            && app.import.is_none()
+        {
+            return Ok(());
+        }
+        return Err(
+            "Остановите Assist и закройте его панели перед выбором другой композиции.".into(),
+        );
+    }
+    ready_to_change(app)
+}
 fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, error: bool) {
     let text = text.into();
     if kind == 6 && app.import.is_some() {
@@ -406,7 +446,7 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
     if pending.epoch != app.loading.epoch || !pending.before.matches(app) {
         return Err(CHANGED.into());
     }
-    ready_to_change(app)?;
+    ready_for(app, &pending.destination)?;
     ready.snapshot.verify()?;
     let Ready {
         snapshot,

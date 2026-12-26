@@ -22,7 +22,9 @@ impl Layout {
                 let page = &app.calibration.exercise;
                 return match x {
                     36..=193 => Some(27),
-                    208..=377 if matches!(page, Page::Ready) => Some(0x25),
+                    208..=377 if matches!(page, Page::Ready) && app.practice.is_some() => {
+                        Some(0x25)
+                    }
                     392..=561
                         if matches!(page, Page::Ready)
                             && app.practice.as_ref().is_some_and(|t| t.skill.is_some()) =>

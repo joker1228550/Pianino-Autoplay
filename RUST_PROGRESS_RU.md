@@ -1,5 +1,15 @@
 # Pianino Studio 3.18.7 · продолжение перехода на Rust
 
+## Рабочая точка · 26 декабря 2026 · C5, действующий R2
+
+Текущая разработка: [C5](rust/progress/studio-3187-20261226-c5/README.md),
+ветка `implementation/autonomous-cycle-20261226-c5`, база `e44829e1`.
+Измеренный Assist, сохранение настроек, перенос точной партии в упражнения
+и [утверждённая навигация R2](CURRENT_DESIGN.md) проверяются совместно.
+Исторические подтверждения ниже не заменяют испытания новых исходников.
+
+**C5 сохранён локально.** Основной commit `56e8cc3b`, поправка интерфейса `2215083c`. Полный Linux debug/release — по 2837 PASS, 0 FAIL, 83 ignored; строгие Linux/MSVC Clippy прошли. Публичный push C5 отклонён автоматической проверкой разрешений. Для `2215083c` дополнительно прошли geometry debug/release, форматирование, строгий MSVC и привязка 73 файлов native-контракта. Новый Windows CI и фактические окна C5 ещё не проверены; нужна явная авторизация этой публикации.
+
 ## Рабочая точка · 25 декабря 2026 · active vocal, Help, T23/T35
 
 [Журнал](rust/progress/Studio-3187-20261225-ACTIVE-VOCAL-HELP-RETAINED-CLOSURE.md). e8321705 16/16 software workflows; 820ec2b0 17/18, original Help FAIL. Exact independent retained M0 [e832](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739188985)/[820](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740058715) success each. [T23/T35](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739916645) 5/5 internal, 100 lessons +13 native update trials and independent delivery; no publisher. [T18 original weights](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51735320262) exact 17s boundary recovery, 4/4 synthetic notes, [strong store test](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51736272892) 2/2. [Active vocal](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51739760651) Linux PASS 54+252 tests, Windows tracked separately. [Failed Help readback](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740262735) confirmed exact writable ValuePattern 10002; [corrected](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51740368791) separate. Physical/owner/T18/T34/private/signing not accepted.

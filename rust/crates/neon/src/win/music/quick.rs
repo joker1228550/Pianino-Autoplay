@@ -427,7 +427,11 @@ pub(crate) fn visible(app: &App) -> bool {
         && !app.book.open
         && app.book.text.is_none()
         && app.manual.is_none()
-        && app.practice.is_none()
+        && !app.learning_page
+        && app
+            .practice
+            .as_ref()
+            .is_none_or(|training| training.panel().is_none())
         && !app.game.open
         && !app.sound.open
         && app.midi.step == 0
@@ -441,6 +445,55 @@ pub(crate) fn visible(app: &App) -> bool {
         && app.appearance.panel.is_none()
         && app.piano_edit.is_none()
         && app.import.is_none()
+}
+
+pub(crate) fn enabled(app: &App, command: Command) -> bool {
+    if !visible(app) {
+        return false;
+    }
+    if command == Command::Dismiss {
+        return true;
+    }
+    if app.state.busy()
+        || app.player.read().0.busy()
+        || app.pending.is_some()
+        || app.loading.active()
+        || !app.quick_music.can_open()
+    {
+        return false;
+    }
+    if app.practice.is_some() && matches!(command, Command::Library | Command::Performance) {
+        return false;
+    }
+    if matches!(command, Command::Open | Command::Row(_))
+        && (app.book.dirty() || app.practice.is_some() && !game::assist_available(app))
+    {
+        return false;
+    }
+    app.quick_music.enabled(command, app.loading.active())
+}
+
+pub(crate) fn help(app: &App, command: Command) -> &'static str {
+    if app.state.busy() || app.player.read().0.busy() {
+        "Остановите исполнение перед действиями с библиотекой."
+    } else if app.loading.active() || !app.quick_music.can_open() || app.pending.is_some() {
+        "Дождитесь текущей операции или отмените открытие клавишей Esc."
+    } else if app.book.dirty() && matches!(command, Command::Open | Command::Row(_)) {
+        "Сохраните правки текущей композиции перед открытием другой."
+    } else if app.practice.is_some()
+        && !game::assist_available(app)
+        && matches!(command, Command::Open | Command::Row(_))
+    {
+        "Завершите упражнение и дождитесь сохранения разбора перед сменой композиции."
+    } else if app.practice.is_some() && command == Command::Library {
+        "Полная библиотека доступна из автоматического режима. Этот список сохраняет выбранный профиль Assist при смене композиции."
+    } else if app.practice.is_some() && command == Command::Performance {
+        "Завершите локальный Assist перед переходом к игровому исполнению."
+    } else if app.practice.is_some() {
+        "Новая композиция сначала проверяется с текущими настройками и профилем. Ошибка сохраняет прежнюю попытку; успешное открытие не запускает её."
+    } else {
+        "Открыть без автоматического запуска; прежняя композиция сохранится при ошибке."
+    }
 }
 
 fn run_watch(hwnd: Handle) -> Result<(), String> {
@@ -511,14 +564,14 @@ fn start_import(hwnd: Handle, app: &mut App) -> Result<(), String> {
 
 fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(), String> {
     use self::Command::*;
+    if !enabled(app, cmd) {
+        return Err(help(app, cmd).into());
+    }
     if matches!(cmd, More | Dismiss) {
         let show = cmd == More && !app.quick_music.more;
         app.quick_music.dismiss_menu();
         app.quick_music.more = show;
         return Ok(());
-    }
-    if !app.quick_music.enabled(cmd, app.loading.active()) {
-        return Err("Действие сейчас недоступно".into());
     }
     if cmd == Search {
         let p = &mut app.quick_music;
@@ -898,16 +951,16 @@ pub(in crate::win) fn route(
                 }
                 return false;
             };
+            if !enabled(app, hit) {
+                let hint = help(app, hit);
+                app.quick_music.notice(hint, false);
+                invalidate(hwnd);
+                return true;
+            }
             accessibility::product_focus();
             app.focus = Some(FOCUS);
             if msg == 0x203 {
                 if let Command::Row(row) = hit {
-                    if !app
-                        .quick_music
-                        .enabled(Command::Row(row), app.loading.active())
-                    {
-                        return true;
-                    }
                     app.quick_music.select(row, page);
                     Some(Command::Open)
                 } else {
@@ -918,6 +971,9 @@ pub(in crate::win) fn route(
             }
         }
         0x20a if hit().is_some() => {
+            if !enabled(app, Command::Scroll) {
+                return true;
+            }
             let delta = ((wp >> 16) as i16 / 120).clamp(-6, 6);
             app.quick_music.first = app
                 .quick_music
@@ -927,6 +983,9 @@ pub(in crate::win) fn route(
             None
         }
         0x100 if focused && matches!(wp, 0x26 | 0x28 | 0x21 | 0x22) => {
+            if !enabled(app, Command::Scroll) {
+                return true;
+            }
             let distance = if matches!(wp, 0x21 | 0x22) {
                 page as isize
             } else {
@@ -943,6 +1002,9 @@ pub(in crate::win) fn route(
             None
         }
         0x100 if focused && matches!(wp, 0x24 | 0x23) => {
+            if !enabled(app, Command::Scroll) {
+                return true;
+            }
             let row = if wp == 0x24 {
                 0
             } else {
@@ -986,7 +1048,7 @@ pub(in crate::win) fn accessibility_action(
     app: &mut App,
     cmd: Command,
 ) -> Result<(), String> {
-    let page = client_layout(hwnd).quick_count(app);
+    let page = app_layout(hwnd, app).quick_count(app);
     if page == 0 || app.quick_music.searching || app.quick_music.rename.is_some() {
         return Err("Список сейчас недоступен".into());
     }
@@ -1014,10 +1076,7 @@ pub(in crate::win) fn accessibility_select(app: &mut App, id: Id, page: usize) -
     let Some(row) = app.quick_music.row_index(id) else {
         return false;
     };
-    if !app
-        .quick_music
-        .enabled(Command::Row(row), app.loading.active())
-    {
+    if !enabled(app, Command::Row(row)) {
         return false;
     }
     app.focus = Some(FOCUS);

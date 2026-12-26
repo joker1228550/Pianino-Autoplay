@@ -3,6 +3,7 @@ name: Pianino migration diagnostics focused
 on:
   push:
     branches-ignore:
+      - 'implementation/autonomous-cycle-20261226-c5'
       - 'verification/clean-build-*'
       - 'verification/update-channel-*'
     paths:

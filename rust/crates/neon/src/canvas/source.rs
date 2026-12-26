@@ -339,14 +339,9 @@ impl Layout {
             }
             return None;
         }
-        let top = if self.h < 680 { 149 } else { 170 };
-        let super::game::Button(_, left, _, width, _) = self.studio_nav_button(5);
-        let (left, width) = if app.practice.is_some() {
-            (self.w - 547, 106)
-        } else {
-            (left, width)
-        };
-        if (left..left + width).contains(&x) && (y - top - 26).abs() < 18 {
+        let super::game::Button(_, left, top, width, height) =
+            self.studio_note_button(app.practice.is_some());
+        if (left..left + width).contains(&x) && (top..top + height).contains(&y) {
             return Some(0x45);
         }
         if app.staged() {
@@ -391,7 +386,7 @@ impl Layout {
             }
         }
         if (self.h - 153 - if self.h < 680 { 76 } else { 96 }..self.h - 169).contains(&y) {
-            let keyboard = studio_keys(app, self.w);
+            let keyboard = studio_keys(app, self.w, 0);
             for black in [true, false] {
                 for pitch in keyboard.first..=keyboard.last {
                     let k = keyboard.key(pitch);

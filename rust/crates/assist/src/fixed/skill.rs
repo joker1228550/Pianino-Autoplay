@@ -29,6 +29,7 @@ pub struct Skill {
     pub(super) chord: u32,
     offset: f64,
     verified: Vec<(i32, u128)>,
+    measured: bool,
 }
 
 impl Default for Skill {
@@ -40,6 +41,7 @@ impl Default for Skill {
             chord: 1,
             offset: 0.0,
             verified: Vec::new(),
+            measured: false,
         }
     }
 }
@@ -71,6 +73,38 @@ fn count(r: &mut JsonReader<'_>) -> Result<u32, &'static str> {
 
 impl Skill {
     pub const LIMIT: usize = 128 * 1024;
+
+    /// A decoded user measurement stays a measurement even when its tested
+    /// combinations cannot be played with the currently selected mapping.
+    pub fn is_measured(&self) -> bool {
+        self.measured
+    }
+
+    /// A selected profile must match every physical mapping before it can
+    /// replace the conservative local plan. Do not silently fall back when
+    /// this returns false: the caller should explain the incompatible input.
+    pub fn compatible_layout(&self, layout: &[Option<(i32, i32, i32)>; 128]) -> bool {
+        self.local_profile(layout).is_ok()
+    }
+
+    /// Translate measured capacities and exact rollover combinations for
+    /// the general local Assist planner. Legacy fixed records stay separate.
+    pub fn local_profile(
+        &self,
+        layout: &[Option<(i32, i32, i32)>; 128],
+    ) -> Result<crate::MeasuredProfile, crate::Error> {
+        if !self.measured {
+            return Err(crate::Error::InvalidProfile);
+        }
+        crate::MeasuredProfile::new(
+            self.rate,
+            self.gap,
+            self.travel,
+            self.chord,
+            &self.verified,
+            layout,
+        )
+    }
 
     /// Versioned semantic identity for a saved musical review. This is data
     /// encoding, independent from Debug formatting and the profile JSON order.
@@ -150,11 +184,20 @@ impl Skill {
         {
             return Err(BAD);
         }
+        profile.measured = true;
         Ok(profile)
     }
 
     pub fn limits(&self) -> (f64, u32, usize) {
         (self.rate, self.chord, self.verified.len())
+    }
+
+    pub fn repeat_gap_ms(&self) -> f64 {
+        self.gap
+    }
+
+    pub fn max_travel(&self) -> i32 {
+        self.travel
     }
 
     pub fn offset_ms(&self) -> f64 {

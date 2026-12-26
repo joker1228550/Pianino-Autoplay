@@ -1,0 +1,387 @@
+//! R2 entries use the existing document and output owners. Navigation never
+//! arms P09, emits a key edge or starts the current composition.
+use super::*;
+use pianino_neon::studio_navigation::{Action, Mode, Section};
+
+pub(crate) const FOCUS_BASE: usize = 0x2000;
+
+pub(crate) fn visible(app: &App) -> bool {
+    app.catalog.is_none()
+        && app.music.is_none()
+        && app.data.is_none()
+        && app.history.panel.is_none()
+        && app.preferences.is_none()
+        && app.manual.is_none()
+        && app.appearance.panel.is_none()
+        && app.piano_edit.is_none()
+        && !app.game.open
+        && !app.sound.open
+        && app.midi.step == 0
+        && !app.calibration.active()
+        && !app.book.open
+        && !app.placement.editing()
+        && app.import.is_none()
+        && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
+}
+
+pub(crate) fn enabled(app: &App, action: Action) -> bool {
+    if !visible(app) || blocked(app) || app.loading.active() || app.pressed.is_some() {
+        return false;
+    }
+    let idle = !app.state.busy() && !app.player.read().0.busy();
+    match action {
+        Action::Section(Section::Studio | Section::Learning | Section::Help) => idle,
+        Action::Section(Section::MidiCatalog | Section::NotesCatalog | Section::Import) => {
+            idle && app.practice.is_none() && app.pending.is_none()
+        }
+        Action::Section(_) => idle,
+        Action::Mode(Mode::Assist) => game::assist_available(app) && idle,
+        Action::Mode(_) => {
+            idle && source::available(app)
+                && !app.book.is_home()
+                && !app.book.dirty()
+                && app.pending.is_none()
+        }
+        Action::Computer => idle && !app.book.is_home(),
+        Action::Game => game::entry_available(app) && !app.book.is_home(),
+        Action::Assess => idle && calibrate::exercise::available(app),
+        Action::Calibration => idle && source::available(app),
+        Action::Fragment => idle && lesson::enabled(app, 0x42),
+        Action::Review => idle && lesson::enabled(app, 0x42) && app.state == Phase::Finished,
+    }
+}
+
+fn blocked(app: &App) -> bool {
+    app.quick_music.more || app.quick_music.edit_kind().is_some() || !modal_owner::close_guard()
+}
+
+pub(crate) fn selected(app: &App, action: Action) -> bool {
+    match action {
+        Action::Section(Section::Studio) => !app.learning_page,
+        Action::Section(Section::Learning) => app.learning_page,
+        Action::Mode(Mode::Automatic) => app.practice.is_none(),
+        Action::Mode(Mode::Assist) => app.practice.is_some(),
+        Action::Computer => true,
+        _ => false,
+    }
+}
+
+pub(crate) fn help(app: &App, action: Action) -> &'static str {
+    match action {
+        Action::Game if app.practice.is_some() => {
+            "Завершите локальный Assist перед подготовкой игры. Игровой полуавтомат ещё не подключён."
+        }
+        Action::Game => {
+            "Открыть настройку окна игры, MIDI и акапеллы. Исполнение запускается отдельным действием."
+        }
+        Action::Mode(Mode::Assist) => {
+            "Ваша партия и сопровождение по явно выбранному профилю. Открыть настройку помощи."
+        }
+        Action::Mode(Mode::Manual) => {
+            "Ручная репетиция текущей партии на компьютере. Приложение ждёт ваши нажатия."
+        }
+        Action::Assess if app.keyboard != keys::Mapping::Virtual => {
+            "Для измерения навыка выберите раскладку Virtual Piano в шапке Studio."
+        }
+        Action::Assess => {
+            "Пройдите короткий тест клавиш и сохраните измеренный профиль. Композиция не требуется."
+        }
+        Action::Review if app.state != Phase::Finished => {
+            "Разбор доступен после завершённой попытки Assist."
+        }
+        Action::Fragment if app.practice.is_none() => {
+            "Сначала подготовьте полуавтоматическую партию и остановите её; затем выберите учебный участок."
+        }
+        Action::Fragment => {
+            "Открыть параметры учебного участка без запуска. Выделенные ноты передаются по учебной сетке; иначе сохраняется текущий диапазон упражнения."
+        }
+        Action::Computer => {
+            "Текущий локальный выход. Устройство и звучание выбираются в разделе «Звучание»."
+        }
+        Action::Section(Section::MidiCatalog | Section::NotesCatalog) if app.practice.is_some() => {
+            "Вернитесь к автоматическому режиму для выбора новой композиции."
+        }
+        _ => "Выбор открывает раздел без автоматического запуска композиции.",
+    }
+}
+
+pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
+    if !enabled(app, action) {
+        app.hud_error = Some(help(app, action).into());
+        invalidate(hwnd);
+        return;
+    }
+    app.focus = None;
+    app.hover = None;
+    app.hud_error = None;
+    match action {
+        Action::Section(Section::Studio) => app.learning_page = false,
+        Action::Section(Section::Learning) => app.learning_page = true,
+        Action::Section(Section::MidiCatalog | Section::NotesCatalog) => {
+            app.learning_page = false;
+            catalog::open(hwnd, app);
+            if let Some(panel) = &mut app.catalog {
+                panel.format = if action == Action::Section(Section::MidiCatalog) {
+                    crate::catalog::Format::Midi
+                } else {
+                    crate::catalog::Format::TextNotes
+                };
+                panel.row = 0;
+                panel.top = 0;
+            }
+        }
+        Action::Section(Section::Import) => {
+            app.learning_page = false;
+            document::request(hwnd, app, None);
+        }
+        Action::Section(Section::Recognition) => recognition::open(hwnd, app),
+        Action::Section(Section::Settings) => {
+            shortcuts::editor(hwnd, app);
+            if let Some(panel) = &mut app.preferences {
+                panel.select(sc::DATA_GROUP);
+            }
+        }
+        Action::Section(Section::Help) => {
+            if let Err(error) = super::help::open(
+                hwnd,
+                app.ci,
+                app.keys,
+                app.appearance.applied.text_scale.percent(),
+                false,
+            ) {
+                app.hud_error = Some(error);
+            }
+        }
+        Action::Mode(Mode::Automatic) => {
+            app.learning_page = false;
+            if app.practice.is_some() {
+                game::toggle_assist(hwnd, app);
+            }
+        }
+        Action::Mode(Mode::Assist) => {
+            app.learning_page = false;
+            if let Err(error) = assist_settings::open(hwnd, app) {
+                app.hud_error = Some(error);
+            }
+        }
+        Action::Mode(Mode::Manual) => {
+            app.learning_page = false;
+            if let Err(error) = manual::enter_local(hwnd, app) {
+                app.hud_error = Some(error.into());
+            }
+        }
+        Action::Computer => sound::open(hwnd, app),
+        Action::Game => {
+            app.learning_page = false;
+            game::open_setup(hwnd, app);
+        }
+        Action::Assess => {
+            app.learning_page = false;
+            calibrate::exercise::open(hwnd, app);
+        }
+        Action::Calibration => {
+            app.learning_page = false;
+            calibrate::command(hwnd, app, 0x75);
+        }
+        Action::Review => {
+            app.learning_page = false;
+            lesson::handle(hwnd, app, 0x42);
+        }
+        Action::Fragment => {
+            app.learning_page = false;
+            let range = selected_range(app).or_else(|| {
+                app.practice
+                    .as_ref()
+                    .and_then(|t| t.desk.as_ref())
+                    .map(|desk| desk.range())
+            });
+            lesson::handle(hwnd, app, 0x42);
+            if let Some(t) = &mut app.practice
+                && let Some(desk) = &mut t.desk
+            {
+                if desk.page == crate::desk::Page::Review {
+                    desk.edit_selection(&t.session);
+                }
+                if desk.page == crate::desk::Page::Setup
+                    && let Some(range) = range
+                    && desk.grid.len() >= 2
+                {
+                    let first = desk
+                        .grid
+                        .partition_point(|&at| at <= range.start)
+                        .saturating_sub(1)
+                        .min(desk.grid.len() - 2);
+                    let last = desk
+                        .grid
+                        .partition_point(|&at| at < range.end)
+                        .clamp(first + 1, desk.grid.len() - 1);
+                    desk.first = first;
+                    desk.span = last - first;
+                }
+            }
+        }
+    }
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+
+fn selected_range(app: &App) -> Option<std::ops::Range<u64>> {
+    let clock = &app.book.project.song().tempo_map;
+    let mut range: Option<std::ops::Range<u64>> = None;
+    for id in app.book.selected_ids() {
+        let info = app.book.project.info(*id)?;
+        if info.index.is_none() || info.edited.channel == 9 {
+            continue;
+        }
+        let start = clock.tick_to_frame(info.edited.start_tick, pianino_preview::RATE)?;
+        let end = clock.tick_to_frame(info.edited.end_tick, pianino_preview::RATE)?;
+        if end <= start {
+            continue;
+        }
+        range = Some(match range {
+            Some(range) => range.start.min(start)..range.end.max(end),
+            None => start..end,
+        });
+    }
+    range
+}
+
+pub(crate) fn learning_summary(app: &App) -> Vec<String> {
+    let Some(training) = &app.practice else {
+        return vec![
+            if app.book.is_home() {
+                "Композиция не выбрана".into()
+            } else {
+                app.title.clone()
+            },
+            "Измеренный профиль для текущей партии не выбран.".into(),
+            "Пройдите оценку, сохраните профиль и выберите его в настройке Assist.".into(),
+            "Упражнение и разбор станут доступны после подготовки партии.".into(),
+        ];
+    };
+    let choice = crate::training::setup::Choice::current(training);
+    let profile = crate::training::profile::summary(training.skill.as_ref());
+    let assigned = training.session.assigned();
+    let human = assigned.iter().filter(|&&human| human).count();
+    let mut lines = vec![format!(
+        "{} · {} · {}% · ваша партия {}, сопровождение {}",
+        if choice.fixed {
+            "Фиксированная помощь"
+        } else {
+            "Адаптивно, потолок"
+        },
+        choice.level.label(),
+        choice.speed,
+        human,
+        assigned.len() - human
+    )];
+    lines.extend(profile.lines().map(str::to_owned));
+    if lines.len() < 4 {
+        lines.push(format!("Композиция: {}", app.title));
+    }
+    lines
+}
+
+pub(crate) fn controls(
+    app: &App,
+    layout: &canvas::Layout,
+) -> Vec<(Action, crate::accessibility::Bounds)> {
+    if !visible(app) || blocked(app) {
+        return Vec::new();
+    }
+    layout.navigation_controls(app)
+}
+
+pub(super) fn route(
+    hwnd: Handle,
+    app: &mut App,
+    layout: &canvas::Layout,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    if !visible(app) || blocked(app) {
+        return false;
+    }
+    if matches!(msg, 0x200..=0x202) {
+        let hit = layout.navigation_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32);
+        if let Some(action) = hit {
+            if msg == 0x201 {
+                activate(hwnd, app, action);
+            }
+            return true;
+        }
+        return app.learning_page;
+    }
+    if matches!(msg, 0x100 | 0x104) && lp & (1 << 30) == 0 {
+        // F6 moves between the main workspace and its named navigation.
+        // It is only used with Alt; ordinary calibration F6 remains intact.
+        let alt = unsafe { GetKeyState(18) < 0 };
+        let ctrl = unsafe { GetKeyState(17) < 0 };
+        let shift = unsafe { GetKeyState(16) < 0 };
+        if app.learning_page && !alt && !shift && wp <= 255 {
+            let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+            if app.keys.resolve(sc::STUDIO, key) == Some(sc::STOP) {
+                notice_bridge::stop(hwnd, app);
+                return true;
+            }
+            if sc::main_search(&app.keys, sc::STUDIO, key) {
+                shortcuts::search(hwnd, app);
+                return true;
+            }
+        }
+        if wp == 0x75 && alt {
+            app.focus = if app.focus.is_some_and(|v| v >= FOCUS_BASE) && !app.learning_page {
+                Some(0)
+            } else {
+                Some(FOCUS_BASE)
+            };
+            invalidate(hwnd);
+            return true;
+        }
+        if wp == 9 && app.learning_page && !alt && !ctrl {
+            let indices: Vec<_> = controls(app, layout)
+                .into_iter()
+                .enumerate()
+                .filter(|(_, (action, _))| enabled(app, *action))
+                .map(|(i, _)| i)
+                .collect();
+            if indices.is_empty() {
+                return false;
+            }
+            let reverse = unsafe { GetKeyState(16) < 0 };
+            let old = app
+                .focus
+                .and_then(|v| v.checked_sub(FOCUS_BASE))
+                .and_then(|v| indices.iter().position(|&i| i == v));
+            let index = if reverse {
+                old.map_or(indices.len() - 1, |i| {
+                    (i + indices.len() - 1) % indices.len()
+                })
+            } else {
+                old.map_or(0, |i| (i + 1) % indices.len())
+            };
+            app.focus = Some(FOCUS_BASE + indices[index]);
+            invalidate(hwnd);
+            return true;
+        }
+        if !alt
+            && !ctrl
+            && !shift
+            && matches!(wp, 13 | 32)
+            && let Some(index) = app.focus.and_then(|v| v.checked_sub(FOCUS_BASE))
+        {
+            if let Some((action, _)) = controls(app, layout).get(index).copied() {
+                activate(hwnd, app, action);
+            }
+            return true;
+        }
+        if wp == 27 && app.learning_page {
+            app.learning_page = false;
+            app.focus = None;
+            invalidate(hwnd);
+            return true;
+        }
+    }
+    app.learning_page && matches!(msg, 0x100 | 0x102 | 0x104 | 0x20a)
+}

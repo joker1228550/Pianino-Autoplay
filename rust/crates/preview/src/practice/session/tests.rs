@@ -2,6 +2,8 @@ use super::*;
 use pianino_midi::Note;
 use std::fmt::Write;
 
+mod measured;
+
 // 500 ticks per quarter at 120 BPM: each tick is exactly a millisecond.
 pub(super) fn song(events: impl IntoIterator<Item = (u64, u8)>) -> Song {
     let mut song =
