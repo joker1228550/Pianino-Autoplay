@@ -37,7 +37,7 @@ LEARNING_TABS = {
 }
 CAPTURES = (
     "r2-home-1280.png", "r2-studio-1280.png", "r2-studio-880.png", "r2-navigation-880.png",
-    "r2-manual-1280.png", "r2-automatic-1280.png",
+    "r2-manual-unmapped-1280.png", "r2-manual-1280.png", "r2-automatic-1280.png",
     "r2-assist-options.png", "r2-semi-1280.png", "r2-learning-1280.png", "r2-learning-880.png",
     "r2-learning-profile-1280.png", "r2-learning-review-1280.png", "r2-learning-history-1280.png",
     "r2-assessment-1280.png",
@@ -49,7 +49,9 @@ CAPTURES = (
 FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_accepted",
                "production_acceptance", "forced_completion")
 STEPS = (
-    "home", "library", "studio", "studio-small", "studio-small-navigation", "manual-selected", "automatic-selected",
+    "home", "library", "studio", "studio-small", "studio-small-navigation",
+    "manual-unmapped", "manual-layout-learning", "manual-layout-virtual", "manual-layout-studio",
+    "manual-selected", "automatic-selected", "restore-layout-learning", "restore-layout-studio", "automatic-restored",
     "assist-choices", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
     "learning", "learning-small", "learning-profile", "learning-review", "learning-history", "learning-exercises",
     "virtual-keyboard", "assessment", "profile-choice", "profile-confirmed", "learning-return", "semi-restored",
@@ -107,6 +109,26 @@ def mode_screen(nodes, mode):
     else:
         main_screen(nodes, semi=mode == MODES[1])
     selected_mode(nodes, mode)
+
+
+def manual_unmapped(nodes):
+    mode_screen(nodes, MODES[0])
+    visible(nodes, ("screen.status",))
+    require(nodes["screen.status"].get("name") == "Для ноты нет клавиши. Проверьте раскладку",
+            "R2 Manual must explain the unmapped source note and retain Automatic")
+
+
+def manual_refusal_preserves_source(before, after):
+    require(before.get("phase") == after.get("phase") == "Ready"
+            and type(after.get("keyboard_virtual")) is int and after["keyboard_virtual"] == 0
+            and after.get("values", {}).get("981") == 0
+            and all(after.get("values", {}).get(key) == before.get("values", {}).get(key)
+                    for key in ("0", "43", "70", "286"))
+            and after.get("values", {}).get("70") == 9
+            and after.get("values", {}).get("286") == 43
+            and all(after.get("review", {}).get(key) == before.get("review", {}).get(key) == 0
+                    for key in ("18", "19")),
+            "R2 unmapped Manual refusal replaced, edited or started the original source")
 
 
 def learning_screen(nodes, tab="exercises", *, compact=False):
@@ -304,7 +326,7 @@ def verify(root, portable, commit):
         navigation(states[name])
     visible(states["home"], ("home.music",))
     visible(states["library"], ("library.song.43",))
-    for name in ("studio", "automatic-selected", "studio-returned"):
+    for name in ("studio", "automatic-selected", "automatic-restored", "manual-layout-studio", "studio-returned"):
         main_screen(states[name])
     main_screen(states["studio-small"], compact=True)
     for name in ("semi-selected", "semi-restored", "settings-cancelled"):
@@ -312,7 +334,20 @@ def verify(root, portable, commit):
         selected_mode(states[name], MODES[1])
     mode_screen(states["manual-selected"], MODES[2])
     selected_mode(states["automatic-selected"], MODES[0])
-    for name in ("learning", "learning-exercises", "virtual-keyboard", "learning-return"):
+    selected_mode(states["automatic-restored"], MODES[0])
+    manual_unmapped(states["manual-unmapped"])
+    manual_refusal_preserves_source(stages["studio"], stages["manual-unmapped"])
+    for name in ("studio", "manual-unmapped", "manual-layout-learning", "restore-layout-studio", "automatic-restored",
+                 "semi-selected", "settings-cancelled", "learning", "restart-home", "restart-learning"):
+        require(type(stages[name].get("keyboard_virtual")) is int and stages[name]["keyboard_virtual"] == 0,
+                "R2 expected the original Studio keyboard layout: " + name)
+    for name in ("manual-layout-virtual", "manual-layout-studio", "manual-selected", "automatic-selected",
+                 "restore-layout-learning", "virtual-keyboard", "semi-restored", "restart-virtual-keyboard",
+                 "restart-studio-return", "restart-prepared"):
+        require(type(stages[name].get("keyboard_virtual")) is int and stages[name]["keyboard_virtual"] == 1,
+                "R2 compatible Virtual keyboard was not selected through the ordinary UI: " + name)
+    for name in ("learning", "learning-exercises", "virtual-keyboard", "learning-return",
+                 "manual-layout-learning", "manual-layout-virtual", "restore-layout-learning", "restore-layout-studio"):
         learning_screen(states[name])
     learning_screen(states["learning-small"], compact=True)
     for tab in ("profile", "review", "history"):
@@ -395,7 +430,11 @@ def verify(root, portable, commit):
     needed_actions = (
         ("open-library", "home.music"), ("open-song", "library.song.43"),
         ("open-compact-navigation", "navigation.menu"), ("close-compact-navigation", "navigation.menu"),
+        ("try-unmapped-manual", MODES[2]), ("manual-layout-learning", "navigation.learning"),
+        ("manual-layout-virtual", "learning.keyboard"), ("manual-layout-studio", "navigation.studio"),
         ("choose-manual", MODES[2]), ("choose-automatic", MODES[0]),
+        ("restore-layout-learning", "navigation.learning"), ("restore-layout-studio", "learning.keyboard"),
+        ("restore-layout-return", "navigation.studio"),
         ("open-learning", "navigation.learning"), ("choose-virtual-keyboard", "learning.keyboard"),
         ("learning-profile", "learning.tab.profile"), ("learning-review", "learning.tab.review"),
         ("learning-history", "learning.tab.history"), ("learning-exercises", "learning.tab.exercises"),
@@ -420,6 +459,11 @@ def verify(root, portable, commit):
     )
     require(all((label, "invoke", identity) in actions for label, identity in needed_actions),
             "R2 ordinary user-action route is incomplete")
+    layout_actions = ("try-unmapped-manual", "manual-layout-learning", "manual-layout-virtual", "manual-layout-studio",
+                      "choose-manual", "choose-automatic", "restore-layout-learning", "restore-layout-studio",
+                      "restore-layout-return", "choose-semi")
+    layout_order = [next(i for i, action in enumerate(actions) if action[0] == label) for label in layout_actions]
+    require(layout_order == sorted(set(layout_order)), "R2 keyboard selection bypassed the ordinary Manual refusal route")
     confirmed = actions.index(("confirm-profile", "invoke", "calibration.profile.confirm"))
     started = actions.index(("assist-start", "invoke", "studio.play"))
     require(confirmed < started and not any(identity in ("studio.skill.setup", "1006")
@@ -467,6 +511,7 @@ def verify(root, portable, commit):
         require([width, height] == expected, "R2 actual frame size differs")
     return dict(schema="pianino.unified-r2.native-readback.v1", passed=True, commit=commit,
                 ordinary_start=True, navigation_destinations=8, modes_visible=3, learning_entry=True,
+                manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
                 assessment_entry=True, synthetic_skill_selection_applied=True, physical_skill_assessment=False,
                 skill_fixture_sha256=SKILL_SHA256, human_note_ids=list(HUMAN_IDS), accompaniment_note_ids=[0, 2, 4, 6, 8],

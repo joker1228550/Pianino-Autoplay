@@ -38,6 +38,33 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_unmapped_manual_cannot_silently_change_mode_or_hide_its_reason(self):
+        nodes = navigation_fixture()
+        for identity in (*reader.MODES, "studio.learn.fragment", "studio.play", "studio.pause", "studio.stop", "screen.status"):
+            nodes[identity] = dict(offscreen=False, bounds_empty=False, selected=identity == reader.MODES[0])
+        nodes["screen.status"]["name"] = "Для ноты нет клавиши. Проверьте раскладку"
+        reader.manual_unmapped(nodes)
+        for identity, field, value in ((reader.MODES[2], "selected", True),
+                                        ("screen.status", "offscreen", True),
+                                        ("screen.status", "name", "Готово")):
+            bad = copy.deepcopy(nodes)
+            bad[identity][field] = value
+            with self.assertRaises(ValueError):
+                reader.manual_unmapped(bad)
+
+    def test_unmapped_manual_refusal_preserves_source_and_never_prepares_or_starts(self):
+        before = dict(phase="Ready", values={"0": 0, "43": 0, "70": 9, "286": 43, "981": 0},
+                      review={"18": 0, "19": 0}, keyboard_virtual=0)
+        reader.manual_refusal_preserves_source(before, before)
+        for group, key, value in (("values", "0", 1), ("values", "43", 1), ("values", "70", 8),
+                                  ("values", "286", 44), ("values", "981", 1),
+                                  ("review", "18", 1), ("review", "19", 1),
+                                  (None, "phase", "Playing"), (None, "keyboard_virtual", 1)):
+            after = copy.deepcopy(before)
+            (after if group is None else after[group])[key] = value
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                reader.manual_refusal_preserves_source(before, after)
+
     def test_measured_preview_cannot_revert_to_generic_eight_note_assignment(self):
         nodes = assist_panel(mode=5, ceiling=3, speed=3)
         nodes["1006"]["name"] = "Подготовить"

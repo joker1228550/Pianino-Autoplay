@@ -181,6 +181,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     driver: Option<Driver>,
     manual_end: Option<u64>,
     manual_step: Option<ManualPlan>,
+    manual_resume_baseline: bool,
     closed: bool,
     audio_cleaned: bool,
     cleanup_ok: bool,
@@ -241,6 +242,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             driver: None,
             manual_end: None,
             manual_step: None,
+            manual_resume_baseline: false,
             closed: false,
             audio_cleaned: false,
             cleanup_ok: false,
@@ -553,6 +555,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 if let Some(driver) = &mut self.driver {
                     driver.resume();
                 }
+                // The live owner handles Resume before sampling notes.
+                // An unseen attack since its last paused poll may predate
+                // Resume, so the first sample only reconciles held notes.
+                self.manual_resume_baseline = self.manual_step.is_some();
                 Ok(None)
             }
             Effect::StopAndRelease => unreachable!(),
@@ -757,8 +763,15 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     /// A complete foreground keyboard sample belongs to one displayed
     /// chord, including when distinct musical onsets share one PCM frame.
+    /// The first sample after an explicit Resume establishes the current
+    /// holds without credit; preserve original pitch/Up pairing in Notes.
     pub fn manual_sample(&mut self, session: u64, edges: &[(u8, bool)]) -> Result<(), String> {
-        self.observe_manual(session, |plan, waiting| plan.observe_sample(waiting, edges))
+        let baseline = self.manual_resume_baseline;
+        self.observe_manual(session, |plan, waiting| {
+            plan.observe_sample(waiting && !baseline, edges)
+        })?;
+        self.manual_resume_baseline = false;
+        Ok(())
     }
 
     fn observe_manual(
@@ -1829,6 +1842,106 @@ mod tests {
         assert!(p.waiting_for_chord());
         assert_eq!(p.frame(), 22_050);
         assert!(f.events.borrow().iter().all(|e| !e.starts_with("1e:")));
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn resumed_manual_sample_ignores_unsampled_paused_keys_and_keeps_shift_release() {
+        use crate::{acapella::live_input::Notes, keys::Mapping};
+        let project =
+            pianino_midi::Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))
+                .unwrap();
+        let song = project.song();
+        let timeline = Timeline::from_midi(song, 44_100, 0).unwrap();
+        let f = Fixture::new();
+        let mut p = make_with_timeline(&f, true, timeline);
+        p.install_manual_synchronized(
+            ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap(),
+        )
+        .unwrap();
+        start_planned(&mut p, &f);
+        let mut notes = Notes::new(Mapping::Virtual);
+        let mut physical = [false; 54];
+        let layout = Mapping::Virtual.preparation();
+        let plain = usize::from(layout[60].unwrap().code);
+        let shifted = usize::from(layout[61].unwrap().code);
+        let last = usize::from(layout[64].unwrap().code);
+        assert_eq!(plain, shifted);
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        physical[plain] = true;
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        physical[plain] = false;
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        assert_eq!(p.manual_step.as_ref().unwrap().counts(), (1, 6, 0));
+        p.toggle_pause(1).unwrap();
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+
+        // This attack happened after the last paused poll, before Resume.
+        // The real live owner processes Resume before its next note sample.
+        physical[shifted] = true;
+        p.toggle_pause(1).unwrap();
+        let edges = notes.observe(physical, true);
+        assert_eq!(edges, [(61, true)]);
+        assert!(p.manual_sample(2, &edges).is_err());
+        p.manual_sample(1, &edges).unwrap();
+        assert_eq!(p.manual_step.as_ref().unwrap().counts(), (1, 6, 0));
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 2);
+        assert!(p.waiting_for_chord());
+        assert!(p.voice_held());
+
+        // Releasing Shift first cannot turn the held attack into pitch 60
+        // or lose the original pitch 61 Up. Only a fresh attack earns credit.
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        physical[shifted] = false;
+        let edges = notes.observe(physical, false);
+        assert_eq!(edges, [(61, false)]);
+        p.manual_sample(1, &edges).unwrap();
+        physical[shifted] = true;
+        p.manual_sample(1, &notes.observe(physical, true)).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 1);
+        physical[last] = true;
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        assert_eq!(p.manual_progress(), Some((1, 3)));
+        assert_eq!(p.manual_step.as_ref().unwrap().counts(), (3, 6, 0));
+        assert!(p.voice_held());
+        assert_eq!(
+            f.events
+                .borrow()
+                .iter()
+                .filter(|event| *event == "audio:resume")
+                .count(),
+            1
+        );
+        assert!(
+            f.events
+                .borrow()
+                .iter()
+                .all(|event| event.starts_with("audio:")
+                    || event.starts_with("42:")
+                    || event.starts_with("12:"))
+        );
+
+        // The baseline must still deliver releases. Otherwise an already
+        // accepted held pitch would remain stuck when it becomes needed.
+        f.requested_frame.set(timeline.duration());
+        p.poll().unwrap();
+        assert!(p.waiting_for_chord());
+        p.toggle_pause(1).unwrap();
+        physical[shifted] = false;
+        physical[last] = false;
+        p.toggle_pause(1).unwrap();
+        let edges = notes.observe(physical, false);
+        assert_eq!(edges, [(61, false), (64, false)]);
+        p.manual_sample(1, &edges).unwrap();
+        assert_eq!(p.manual_step.as_ref().unwrap().counts(), (3, 6, 0));
+        physical[plain] = true;
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        assert_eq!(p.manual_chord_keys().unwrap().remaining(), 1);
+        physical[last] = true;
+        p.manual_sample(1, &notes.observe(physical, false)).unwrap();
+        assert_eq!(p.manual_progress(), Some((2, 3)));
+        assert!(p.voice_held());
         p.stop(1).unwrap();
         assert!(p.cleanup_confirmed());
     }

@@ -19,7 +19,7 @@ from attempt_review_receipt import saved_action_ready
 from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
-    navigation, main_screen, mode_screen, learning_screen, prepared_preview, review_ready, skill_fixture)
+    navigation, main_screen, mode_screen, manual_unmapped, learning_screen, prepared_preview, review_ready, skill_fixture)
 
 
 class Proof(AssistProof):
@@ -90,6 +90,7 @@ class Proof(AssistProof):
             command=len(self.evidence["commands"]), kind=self.kind, size=list(self.size), phase=self.phase(),
             values={str(key): self.metric(key) for key in (*METRICS, 57)},
             review={str(key): self.review(key) for key in range(20)},
+            keyboard_virtual=int(self.ui.message(self.hwnd, 0x8153, 127)),
             skill={str(key): self.metric(key) for key in (400, 401, 402, 403, 404, 405)})
         require(review_ready(item["values"]["981"], item["review"]["0"], item["review"]["1"], page),
                 "R2 Training changed during observation: " + step)
@@ -200,12 +201,30 @@ $result | ConvertTo-Json -Compress
         self.shot("r2-navigation-880.png")
         self.invoke("close-compact-navigation", "navigation.menu")
         self.resize(1280, 720)
+        # The original fixture's C2 bass is outside Studio's C3-C6 keys.
+        # Preserve that ordinary refusal, then select compatible keys through
+        # the visible Learning controls without changing the supplied score.
+        self.invoke("try-unmapped-manual", MODES[2])
+        self.observe("manual-unmapped", phase="Ready", check=self.checked(manual_unmapped))
+        self.shot("r2-manual-unmapped-1280.png")
+        self.invoke("manual-layout-learning", "navigation.learning")
+        self.observe("manual-layout-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("manual-layout-virtual", "learning.keyboard")
+        self.observe("manual-layout-virtual", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("manual-layout-studio", "navigation.studio")
+        self.observe("manual-layout-studio", phase="Ready", check=self.mode(MODES[0]))
         self.invoke("choose-manual", MODES[2])
         self.observe("manual-selected", phase="Ready", check=self.mode(MODES[2]))
         self.shot("r2-manual-1280.png")
         self.invoke("choose-automatic", MODES[0])
         self.observe("automatic-selected", phase="Ready", check=self.mode(MODES[0]))
         self.shot("r2-automatic-1280.png")
+        self.invoke("restore-layout-learning", "navigation.learning")
+        self.observe("restore-layout-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("restore-layout-studio", "learning.keyboard")
+        self.observe("restore-layout-studio", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("restore-layout-return", "navigation.studio")
+        self.observe("automatic-restored", phase="Ready", check=self.mode(MODES[0]))
 
         self.invoke("choose-semi", MODES[1])
         self.bind_panel("semi-panel-bind")

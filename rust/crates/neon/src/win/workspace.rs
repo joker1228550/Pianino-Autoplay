@@ -294,8 +294,17 @@ fn clear_overlay(hwnd: Handle, app: &mut App) -> bool {
         return true;
     }
     app.workspace.focus = None;
+    // A saved detail's Escape goes back to its list. Use the existing
+    // "current exercise" owner before dismissing that exercise's desk.
+    // This also cancels pending reads without changing the retained take.
+    let current = crate::training::reviews::CURRENT;
+    if app.practice.as_ref().is_some_and(|t| t.reviews.opened()) && lesson::enabled(app, current) {
+        lesson::handle(hwnd, app, current);
+    }
     // Reuse the current page's Escape/Cancel path, including its dirty guards.
-    let _ = super::route(hwnd, 0x100, 27, 0, app);
+    if !primary(app) {
+        let _ = super::route(hwnd, 0x100, 27, 0, app);
+    }
     if !primary(app) {
         error(
             hwnd,

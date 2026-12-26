@@ -1046,7 +1046,7 @@ impl Canvas<'_> {
             PURPLE,
         );
         if self.layout.workspace {
-            self.label((48, top + 24, 82), "Партитура", 16, 700, CYAN, 0);
+            self.label((48, top + 24, 82), "Партитура", 15, 700, CYAN, 0);
         } else {
             if let Some(t) = &app.practice {
                 let next = t.cue(&app.chart, app.keyboard);
