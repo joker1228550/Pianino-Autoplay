@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagnostic_user_protocol import (APIS, BOUNDS, HELPER_APIS, Correlator, digest, entry_command,
     initial_commands, output_line, parse_event, parse_initial, return_command, token)
 from diagnostic_user_controller import Controller, debugger_environment
-from diagnostic_user_receipt import replay_output
+from diagnostic_user_receipt import helper_contract, replay_output, return_updates
 
 NONCE = "ab" * 16
 
@@ -133,6 +133,85 @@ NATIVE_MISSED_RETURN_ZLIB = (
 )
 
 
+# Exact fourth native refusal: run52005884259, artifact17933949184.  Pairing
+# completed, but one real DestroyMenu was absent from the trace.  The helper's
+# independent numeric handshake must still refuse that whole-call omission.
+NATIVE_MISSING_DESTROY = {
+    "raw": (
+        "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"
+        "+0h83rRIg4JLgjyNq6XMqGHFmXYKOi6HXYk8gLdsHncqzrc6eeRR537HLUefim9+q6lOCrG3eVVSM+H6LUJ3RSZ9lq/zhqRQ4seT"
+        "Ai4JomMFT76mIJyS+iiIsnESrJnvqG9oWENlv/QC36rsZ1nZJcuSNlnCKlxqLGW+DJrnPVDBSvPe2plP1WHLV858FrWsmszH35Yy"
+        "X4GalPVUom2a9RpM11vTaf90V3U2y2oNrtSjOwaXZVWCC+D/u4KrZr69hVDwkEq4msRMl5UwzU4VOU9zWkUJgBcVn77UoqHi4yrs"
+        "xKSu5tt8V9xp3psWBIoyoDB8c1QmaEnC6DrtKozlysJw+M1DhAwXInXz3VgQddASreQyabdGDhXja4YKp7T5HrbbxPs3+Hr1GJo0"
+        "KXtN2uGUo8T9mlHCKTkDls11E+6vhd5Hi6xOs8r3m/CbnArMdM8z5GaeaRKkycu8tEst3nVV3qimI/AI4fWa0h4hiogQW44Qzkq1"
+        "Nl5MukxdWBWnouC1RFm2DtY471xmtjR5mVl5WznBiqt1jQ+DEDlAOD6XxIKk5WZfr2jSBB9atWmLs/KGFKV56v1FMfuIUhcp6Q13"
+        "qyLFxtk9hM2Rkt6IJW1pBHYeIx1abPURkuUr1bbJhNoT1dssQhqm3F+MyZARYsvMyhFiwF7S6xwhHq5EiI2XEYJXRUj9wi4iZPMa"
+        "uMvU+4tiDRUh6b2LqyLEMbJbResi5PEeSmkJEcCghkYdzcoXdLawxTMosKNZNxsuBrXc+1t1OqSrO0arqys85Lu6uomNiqsDfu7q"
+        "2MJKm6vDlrjJ1c1BV+jmqfcWRcXDuTq/E3aVq7sku+24ydWze3IlZxfQX9bZa9n3t6sypLO77ZUP987OlY+pVCsfd1n5ZHAtzt6Y"
+        "1031C+T1mqn3F0UdzNnF7fKrnN2zkVHUKa1Qy73cmtInA7dJqgSWtgfUvd9Zu0XRhX1/u2pDOrtntzq7cPjOzq5VrlZw/NTVbT03"
+        "b25aaQ+MX+rg67S2hnH1vhvhTjPur4X+pD4+USQfT2vM/0EfH3IrO1GG9HGj4uMcP/NxvNLHcbOP9272dJpxfy0G28Gm349Z5eMa"
+        "RZYsj7yD5V+FqdyNQL9w0VLPvr9dh9yMcqsN5+MTWvFxrorwcZI3axp9fN9q9HHHGs7Ha2bcX4vh9qDiO1arfNwwsu+11fl48fte"
+        "kpML7PSWG02xaL9bbiyncuFZtWsvPMPb9ReeBTf5fhu7z5XnLsbrL+uQm2Au2nAhNq1sgjl+FmLOyhA7aA4xZ7gQq5lxby200t5X"
+        "/PzOxMBf+ed31jSQsfxOxyP40kAQltbyBumu0AflO9ezp5Zf5XF9VvpZnoMZTX9LVPqqxmmIosq3NdZld3h0uX/wc37WnwsfDHxK"
+        "kg8+Q8yJfQBeBLOQuNRFHgyEvj3YuzqLw+uYzNErf0YZ2rq3zO38Gy3ojZ+wKwVf5b+bya7uTf0K4Bbid0HhNUlmc88ZByS59dm3"
+        "X3iwd/YfVPya7cETDeiEgSN+3cl5eKoRo+hTDFn7iYZjyeyJRsqOHB+ShIx/YWHw1OPSW9+hbPyahrPsF1K/EgNY32HHx5549BMK"
+        "a90TjXmXjflko8XLePkPCUkvrg=="
+    ),
+    "transcript": (
+        "eJxt0MtqwzAQBdB9oT8xazV4lMh6/EoJRrUGbBJLQY8GE/rvlZKmpI+NYA5Xd3EvkMaJFgsGTrP1sw+bkii+THQ8Udy8IzCIZN0K"
+        "JsdCrKYcGC6V+nh+ukA4/HEGi539kNuNmtf7HOKBYpME5lWg6hgqrvatOZVjborYIasPr7qQL1fTsusF4z3fdfLLB0cpx7CSawGG"
+        "lecxeDA7oTlqBmOJKUQwWy61QAZpspHccAv1Qkj9bfdo1a2+9TzW473sN9bPeRjrKvmHPKau47yt9N9qn7Zqc+w="
+    ),
+    "commands": (
+        "eJzdmV1r2zAUhu/9K0TYIBlZkGR92BeFlK6wq1G67S4wZH10gS3xkl5klP732e7a2YlSW0K7sMCJQwLnvH6kc95jZ1HKnwq834PJ"
+        "otytN/cGrCY3n75+vr79JjUXmnJIlOZI0VQopqVUOcZCC8kKcAPeHpqjrI7VarOazMHyzX25Vs25Oe3WZf2+LydJUUIAD9yYLNMa"
+        "YgOhT9LrdtL6gAOSz0G5XU/rT7M5gLUU9CJFGa1lGCnISwpuUSE0kBTsKmW5k4daTfoPjM4lDaMm9QJD2ttFoDBSiJcU2touRZUv"
+        "iBTqu0astUaUBaoj5gWGt6SwUGC4l5SsU9I6jJTMS0rekmJIFkZK7tfo/jZdjqBU1StQp3Puus97F6GOnkCbFzm33ic9z6kHZ76s"
+        "/eaw2rzkSe7qgiTti0JEVRe1NmA6nTYiwMVF9TsiqZwBsVGg0fD0paqC58YoAWezGXhwR3F7hKIfwnInDo9goX/sNXi4k49eFJCN"
+        "Au0srUqdKbCRUcA2CqxDARXOFPDIKKSnFCRgZGhdcEysKIQxIqtQgO0OxFtIxAqPDi2n1+ARZ3hjqz9qhceGVuFr8KAzvLGVLfu/"
+        "8MaEgp9B4REq67eELIudZx6OJ7LMWy4NMqp+hyxjl4vVRuWcyDJ9NTvDJ9a5GcYnlsXSj5aHMWFtAVlmXR1iDB2buyC7N/sRtVjV"
+        "MdECRk/U7lJ+RK021SUqafRE7T7lRRT3PxdgKvqqx+cMyieW9e66S9TYR9OYiAZ0JtzvTPzMsB8T0YDOhPudiac6eqIBnQn3OxOn"
+        "0TsTDuhM6akzOUe5OnngW8l5lyyKcv97IwGsIjb/I8tkoeX3LRga98P1l8urj8kvlfwBM7TSzA=="
+    ),
+}
+
+
+def native_missing_destroy(key):
+    return zlib.decompress(base64.b64decode(NATIVE_MISSING_DESTROY[key]))
+
+
 def native_missed_return():
     return zlib.decompress(base64.b64decode(NATIVE_MISSED_RETURN_ZLIB))
 
@@ -161,6 +240,28 @@ def returned(tid=10, rsp=0x10010, pc=0x3000, rax=1):
 
 
 class Pairing(unittest.TestCase):
+    def test_shared_return_pc_changes_use_bs_until_last_frame_retires(self):
+        broker = Controller.__new__(Controller)
+        broker.nonce, broker.model, broker.return_breakpoints = NONCE, Correlator(initial()), {}
+        prior = {}
+        events = [enter(), enter(tid=20, rsp=0x20008), returned(),
+                  returned(tid=20, rsp=0x20010)]
+        prefixes = ["bp64 0x3000 ", "bs 64 ", "bs 64 ", "bc 64"]
+        for event, prefix in zip(events, prefixes):
+            broker.model.apply(event)
+            actual = broker._update_returns()
+            prior, independent = return_updates(broker.model, prior, NONCE)
+            self.assertEqual(actual, independent)
+            self.assertEqual(len(actual), 1)
+            self.assertTrue(actual[0].startswith(prefix))
+            if prefix.startswith("bs"):
+                self.assertNotIn("bp64", actual[0])
+                self.assertNotIn("bc 64", actual[0])
+                self.assertIn("@$tid == 0x14", actual[0])
+                self.assertIn("@rsp == 0x20010", actual[0])
+        self.assertEqual(broker.return_breakpoints, {})
+        self.assertEqual(broker.model.finish()["calls"], 2)
+
     def test_two_threads_share_one_return_pc(self):
         c = Correlator(initial())
         c.apply(enter())
@@ -288,6 +389,28 @@ class Pairing(unittest.TestCase):
 
 
 class NumericProtocol(unittest.TestCase):
+    def test_actual_balanced_trace_with_missing_whole_destroy_stays_refused(self):
+        raw, commands, transcript = (native_missing_destroy(key) for key in ("raw", "commands", "transcript"))
+        self.assertEqual((len(raw), digest(raw)), (23501, "7d1a57b247d0e6ec48d2f9ace1d0c698326d9a2752afa87f43dbdbc747096509"))
+        self.assertEqual((len(commands), digest(commands)), (7817, "2bc6585f5a47b59b4221dd75092374548735ae3008c8a767f6e87d20bf11d93b"))
+        self.assertEqual((len(transcript), digest(transcript)), (371, "d16575eed54ff97291b87cc21cb89b6b0c9879abd8879afb0946653e57d2b903"))
+        nonce = "ce7ae5704de71d53ad6eccd922aeac6b"
+        setup = parse_initial(raw[:9408], nonce, 2788, True)
+        model, rebuilt, _ = replay_output(raw, nonce, setup,
+            [dict(event=0), dict(event=30), dict(event=30)])
+        self.assertEqual((len(model.events), len(model.calls)), (30, 15))
+        self.assertEqual(model.max_threads, 2)
+        self.assertIn(b"bs 66 ", rebuilt)
+        # The changed driver also refuses the original clear/reinstall stream.
+        self.assertNotEqual(rebuilt, commands)
+        self.assertNotIn(b"bs 66 ", commands)
+        handshake = [json.loads(line) for line in transcript.splitlines()]
+        self.assertEqual(handshake[1]["menu_destroyed"], [1, 1])
+        destroys = [c for c in model.calls if 3 in model.groups[c["group"]]["apis"]]
+        self.assertEqual([(c["tid"], c["argument"]) for c in destroys], [(1828, 262407)])
+        with self.assertRaisesRegex(ValueError, "helper menu actual create/destroy not observed"):
+            helper_contract(dict(pid=2788), model, handshake)
+
     def test_actual_missing_shared_pc_return_remains_a_strict_refusal(self):
         raw = native_missed_return()
         nonce = "7ba758e4ecf8439f03090008eca6d61f"
@@ -451,6 +574,25 @@ class NumericProtocol(unittest.TestCase):
 
 
 class RawReplay(unittest.TestCase):
+    def test_two_thread_replay_rebuilds_exact_in_place_bs_stream(self):
+        mark = token(NONCE)
+        lines = (mark+" END", mark+" A 0 64",
+            mark+" E 64 a 1100 10008 3000 0 0", mark+" P 64 a 1100 10008", mark+" A 1 64",
+            mark+" E 64 14 1100 20008 3000 0 0", mark+" P 64 14 1100 20008", mark+" A 2 64",
+            mark+" R 64 a 3000 10010 123", mark+" P 64 a 3000 10010", mark+" A 3 64",
+            mark+" R 64 14 3000 20010 456", mark+" P 64 14 3000 20010", mark+" C 1 64", mark+" DETACH")
+        model, commands, _ = replay_output(("\n".join(lines)+"\n").encode(), NONCE, initial(),
+            [dict(event=0), dict(event=4), dict(event=4)])
+        updates = [line for line in commands.decode().splitlines()
+                   if line.startswith(("bp64 ", "bs 64 ", "bc 64"))]
+        self.assertEqual(updates, [return_command(NONCE, 64, 0x3000, {(10, 0x10010)}),
+            return_command(NONCE, 64, 0x3000, {(10, 0x10010), (20, 0x20010)}, update=True),
+            return_command(NONCE, 64, 0x3000, {(20, 0x20010)}, update=True), "bc 64"])
+        self.assertEqual([call["rax"] for call in model.calls], [0x123, 0x456])
+        self.assertEqual(commands.count(b"bp64 "), 1)
+        self.assertEqual(commands.count(b"bs 64 "), 2)
+        self.assertEqual(commands.count(b"bc 64\n"), 1)
+
     def output(self):
         mark = token(NONCE)
         return ("\n".join((mark+" END", mark+" A 0 64",

@@ -100,7 +100,7 @@ def entry_command(nonce, group):
     return f'bp{group["id"]} 0x{group["address"]:x} ' + quote(body)
 
 
-def return_command(nonce, ident, pc, pairs):
+def return_command(nonce, ident, pc, pairs, *, update=False):
     require(integer(ident, 64, 95) and integer(pc, 1) and 0 < len(pairs) <= BOUNDS["pending"],
             "return breakpoint bound")
     pairs = sorted(set(pairs))
@@ -111,8 +111,11 @@ def return_command(nonce, ident, pc, pairs):
     condition = " or ".join(f"((@$tid == 0x{tid:x}) and (@rsp == 0x{rsp:x}))" for tid, rsp in pairs)
     body = (f'.if ({condition}) {{.printf "' + token(nonce) +
             ' R %x %x %p %p %p\\n", @$tpid, @$tid, @rip, @rsp, @rax} .else {gc}')
+    # Preserve the existing physical breakpoint when its live frames change,
+    # including while stopped at this PC.  Only its condition/command changes.
     # No /1: another thread may reach the same code address first.
-    return f"bp{ident} 0x{pc:x} " + quote(body)
+    prefix = f"bs {ident}" if update else f"bp{ident} 0x{pc:x}"
+    return prefix + " " + quote(body)
 
 
 def prompt_command(nonce):

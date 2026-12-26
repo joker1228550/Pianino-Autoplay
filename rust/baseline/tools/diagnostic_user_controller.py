@@ -272,8 +272,8 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         previous = self.return_breakpoints
         used = {row[0] for pc, row in previous.items() if pc in desired}
         current = {}
-        for pc, (ident, pairs) in previous.items():
-            if pc not in desired or desired[pc] != pairs:
+        for pc, (ident, _) in previous.items():
+            if pc not in desired:
                 commands.append(f"bc {ident}")
         for pc, pairs in sorted(desired.items()):
             if pc in previous:
@@ -283,7 +283,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                 require(ident is not None, "return breakpoint ID bound")
                 used.add(ident)
             if pc not in previous or previous[pc][1] != pairs:
-                commands.append(return_command(self.nonce, ident, pc, pairs))
+                commands.append(return_command(self.nonce, ident, pc, pairs, update=pc in previous))
             current[pc] = ident, pairs
         self.return_breakpoints = current
         return commands

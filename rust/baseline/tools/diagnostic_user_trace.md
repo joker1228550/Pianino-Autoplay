@@ -74,6 +74,14 @@ There is no one-shot `/1` breakpoint and no shared scratch pseudo-register.
 Different TIDs can share the same return PC safely. Nested frames remain
 separate even when recursion reuses the same return PC.
 
+When a return PC already exists and its live `(TID, RSP)` set changes, the
+controller uses the documented `bs ID` command to update its condition in
+place. It keeps the same physical breakpoint and ID instead of clearing and
+recreating it at a PC where a thread may currently be stopped. `bc ID` removes
+that breakpoint only after its last live frame has returned. The independent
+reader reconstructs the same `bp`/`bs`/`bc` transitions from the numeric events
+and requires the exact actual command bytes.
+
 The debugger is configured with `.bpsync 1` before any tracer resume. Microsoft
 documents that its default mode can miss another thread crossing a software
 breakpoint while the debugger temporarily removes it to step one instruction.
@@ -154,6 +162,20 @@ synchronization mechanism is consistent with this observation; the new setting
 still needs actual helper verification. No missing return is synthesized and
 this failed run is not used for Studio resource attribution.
 
+The fourth native diagnostic (driver `cfe8d48e`, run `52005884259`) completed
+30 paired events on two workers, restored synchronization, detached normally,
+and exited the helper with code zero. Its independent helper oracle still
+refused it: the helper reported both menus successfully destroyed, while the
+trace contained only the destroy of handle 262407 on TID 1828. The destroy of
+handle 197065 on TID 5180 was absent as a whole call. The raw output (23501
+bytes, SHA `7d1a57b247d0e6ec48d2f9ace1d0c698326d9a2752afa87f43dbdbc747096509`),
+command stream and numeric handshake are retained in refusal controls.
+Balanced frames alone therefore do not establish a complete helper trace.
+The in-place `bs` update is a bounded next experiment based on the observed
+clear/reinstall at a stopped shared PC; it is not a proven explanation for
+that missing call. All original failures, the helper oracle and numeric
+guards remain intact, and Studio was not launched in this run.
+
 ## Reader and retained evidence
 
 The reader replays actual nonce-marked debugger output, checks every prompt's
@@ -188,6 +210,7 @@ assume that a later VM has the same debugger.
 - [Microsoft: User objects](https://learn.microsoft.com/en-us/windows/win32/sysinfo/user-objects)
 - [Microsoft: x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 - [Microsoft: software breakpoints and command strings](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/bp--bu--bm--set-breakpoint-)
+- [Microsoft: update an existing breakpoint command](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/bs--update-breakpoint-command-)
 - [Microsoft: conditional breakpoint continuation](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/gc--go-from-conditional-breakpoint-)
 - [Microsoft: breakpoint thread synchronization](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-bpsync--synchronize-threads-at-breakpoint-)
 - [Microsoft: debugger MASM expressions and operators](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/masm-numbers-and-operators)

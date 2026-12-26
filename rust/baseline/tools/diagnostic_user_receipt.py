@@ -77,14 +77,14 @@ def return_updates(model, previous, nonce):
     """Rebuild the command transitions from events, without trusting the broker."""
     desired, commands, current = model.returns(), [], {}
     used = {item[0] for pc, item in previous.items() if pc in desired}
-    for pc, (ident, pairs) in previous.items():
-        if pc not in desired or desired[pc] != pairs:
+    for pc, (ident, _) in previous.items():
+        if pc not in desired:
             commands.append(f"bc {ident}")
     for pc, pairs in sorted(desired.items()):
         ident = previous[pc][0] if pc in previous else next(i for i in range(64, 96) if i not in used)
         used.add(ident)
         if pc not in previous or previous[pc][1] != pairs:
-            commands.append(return_command(nonce, ident, pc, pairs))
+            commands.append(return_command(nonce, ident, pc, pairs, update=pc in previous))
         current[pc] = ident, pairs
     return current, commands
 
