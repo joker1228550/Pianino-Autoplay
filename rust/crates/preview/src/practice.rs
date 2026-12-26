@@ -45,6 +45,7 @@ fn preset() -> PartProfile {
 
 struct Source {
     profile: PartProfile,
+    skill: Option<pianino_assist::fixed::Skill>,
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
     frames: Vec<u64>,
@@ -184,6 +185,7 @@ impl Source {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             profile,
+            skill: None,
             attacks,
             mapping,
             frames,
@@ -195,12 +197,29 @@ impl Source {
         })
     }
 
+    fn measured(song: &Song, skill: pianino_assist::fixed::Skill) -> Result<Self, &'static str> {
+        let profile = skill
+            .local_profile()
+            .map_err(|_| "Выберите измеренный профиль навыка Virtual Piano")?;
+        let mut source = Self::read(song, profile)?;
+        for note in &mut source.attacks {
+            note.input = pianino_assist::fixed::Skill::local_fingering(note.pitch);
+        }
+        source.skill = Some(skill);
+        Ok(source)
+    }
+
     fn plan(&self, level: Level, speed: u8) -> Result<LocalPlan, &'static str> {
         if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
             return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        let plan = LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level))
-            .map_err(|_| "Не удалось подготовить партию по карте времени")?;
+        let plan = match &self.skill {
+            Some(skill) => {
+                LocalPlan::prepare_measured(&self.attacks, skill, u16::from(speed), Some(level))
+            }
+            None => LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level)),
+        }
+        .map_err(|_| "Не удалось подготовить партию по карте времени")?;
         if !plan.counts().playable() {
             return Err(
                 "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",

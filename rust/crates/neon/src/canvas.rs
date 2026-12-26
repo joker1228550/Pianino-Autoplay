@@ -24,6 +24,7 @@ pub(crate) mod p09_controls;
 mod piano_edit;
 mod playlist;
 mod quick_music;
+mod r2;
 mod rehearsal;
 mod resume;
 mod sets;
@@ -124,6 +125,7 @@ fn mix(a: u32, b: u32, n: i32, total: i32) -> u32 {
     (channel(16) << 16) | (channel(8) << 8) | channel(0)
 }
 pub struct Layout {
+    r2: Option<crate::studio_shell::Geometry>,
     width: i32,
     height: i32,
     w: i32,
@@ -163,6 +165,13 @@ impl HeaderAction {
 
 impl Layout {
     fn notification_bell_rect(&self, hud_editing: bool) -> (i32, i32, i32, i32) {
+        if let Some(r) = self.r2.as_ref().and_then(|g| {
+            g.controls.iter().find_map(|(action, r)| {
+                (*action == crate::studio_shell::Action::Notifications).then_some(r)
+            })
+        }) {
+            return (r.x, r.y, r.width, r.height);
+        }
         // The HUD editor uses the brand row for four centered control groups.
         // Its right corner retains a separate notification target at every scale.
         (if hud_editing { self.w - 43 } else { 239 }, 13, 34, 38)
@@ -178,6 +187,7 @@ impl Layout {
             .min(h as f32 / 500.0)
             .max(0.25);
         Self {
+            r2: None,
             width: w,
             height: h,
             w: (w as f32 / scale).round() as i32,
@@ -244,13 +254,15 @@ impl Layout {
     }
     pub(crate) fn scrub_at(&self, x: i32, y: i32, duration: u64, drag: bool) -> Option<u64> {
         let (x, y) = self.logical_point(x, y);
+        let left = self.r2.as_ref().map_or(100, |g| g.rail.width + 80);
         if duration == 0
-            || (!drag && ((y - (self.h - 117)).abs() > 14 || !(92..=self.w - 92).contains(&x)))
+            || (!drag
+                && ((y - (self.h - 117)).abs() > 14 || !(left - 8..=self.w - 92).contains(&x)))
         {
             return None;
         }
-        let width = (self.w - 200).max(1);
-        let offset = (x - 100).clamp(0, width);
+        let width = (self.w - left - 100).max(1);
+        let offset = (x - left).clamp(0, width);
         Some(((u128::from(duration - 1) * offset as u128) / width as u128) as u64)
     }
     pub fn volume_at(&self, x: i32) -> u8 {
@@ -647,12 +659,18 @@ impl Canvas<'_> {
                 badge,
                 focus,
                 unread,
-                focused: app.focus == Some(10),
+                focused: app.focus == Some(10)
+                    || (self.layout.r2.is_some()
+                        && app.shell.focus == Some(crate::studio_shell::Action::Notifications)),
             },
         );
     }
 
     fn draw(&mut self, app: &App, lights: &mut neon::Lights) {
+        if crate::win::r2::visible(app) {
+            self.r2(app);
+            return;
+        }
         let (w, h) = (self.layout.w, self.layout.h);
         let compact = h < 680;
         self.bar(0, 0, w + 1, h + 1, BG);
@@ -740,12 +758,12 @@ impl Canvas<'_> {
             self.rehearsal(app);
             return;
         }
-        if app.book.is_home() && !app.book.open {
-            if let Some(panel) = &app.import {
-                self.import(panel);
-            } else {
-                self.home(app);
-            }
+        if let Some(panel) = &app.import {
+            self.import(panel);
+            return;
+        }
+        if app.book.is_home() && !app.book.open && !app.calibration.active() {
+            self.home(app);
             return;
         }
         let ready =
@@ -1348,7 +1366,10 @@ impl Canvas<'_> {
         let h = self.layout.h;
         let y = h - 57;
         let frame = app.scrub_frame.unwrap_or(app.frame).min(app.duration);
-        self.label((35, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
+        let origin = self.layout.r2.as_ref().map_or(35, |g| g.rail.width + 16);
+        let left = self.layout.r2.as_ref().map_or(100, |g| g.rail.width + 80);
+        let span = w - left - 100;
+        self.label((origin, h - 117, 60), &mmss(frame), 14, 700, WHITE, 0);
         self.label(
             (w - 100, h - 117, 64),
             &mmss(app.duration),
@@ -1357,13 +1378,18 @@ impl Canvas<'_> {
             MUTED,
             2,
         );
-        let xend = 100 + (((w - 200) as u64 * frame) / app.duration.max(1)) as i32;
+        let xend = left + ((span as u64 * frame) / app.duration.max(1)) as i32;
         if crate::win::playback::seek_visible(app) {
             if app.focus == Some(crate::win::playback::SEEK_FOCUS) {
-                self.round_as(Role::Selection, (94, h - 125, w - 188, 17), 6, 0x353653);
+                self.round_as(
+                    Role::Selection,
+                    (left - 6, h - 125, span + 12, 17),
+                    6,
+                    0x353653,
+                );
             }
             self.label(
-                (100, h - 100, w - 200),
+                (left, h - 100, span),
                 "Перемотка · щелчок или перетаскивание",
                 12,
                 600,
@@ -1371,30 +1397,23 @@ impl Canvas<'_> {
                 1,
             );
         }
-        self.round(100, h - 119, w - 200, 5, 2, 0x272b47);
-        self.round(100, h - 119, xend - 100, 5, 2, CYAN);
+        self.round(left, h - 119, span, 5, 2, 0x272b47);
+        self.round(left, h - 119, xend - left, 5, 2, CYAN);
         self.led(xend, h - 117, 6, CYAN);
         self.circle(xend, h - 117, 3, WHITE);
         for (index, (x, bw)) in self.layout.transport_buttons().into_iter().enumerate() {
             let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
-            let enabled = match index {
-                0 => !app.state.busy() || app.state == Phase::Stopping,
-                1 => matches!(
-                    app.state,
-                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-                ),
-                _ => {
-                    app.state.busy() && app.state != Phase::Stopping
-                        || app.state == Phase::Ready && app.frame > 0
-                }
-            };
+            let enabled = crate::win::playback::transport_enabled(app, index);
             let main = enabled && (index == 0 || (index == 1 && paused));
             let hot = app.hover == Some(index) && enabled;
             let words = match index {
                 0 => {
                     if app.state == Phase::Finished {
                         "Повторить"
-                    } else if app.practice.is_some() || app.manual.is_some() {
+                    } else if self.layout.r2.is_some()
+                        || app.practice.is_some()
+                        || app.manual.is_some()
+                    {
                         "Начать"
                     } else {
                         "Слушать"

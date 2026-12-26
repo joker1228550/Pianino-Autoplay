@@ -16,6 +16,31 @@ pub fn load_skill(path: &Path) -> Result<(Skill, Vec<u8>), String> {
     Ok((Skill::decode(&bytes)?, bytes))
 }
 
+pub(crate) fn input_identity() -> String {
+    keyboards()
+}
+
+/// A current take retains its explicit selection, including an explicit
+/// clear. Before the first take, the assessment owns the same selection.
+pub(crate) fn selected(app: &App) -> Option<&Skill> {
+    app.practice.as_ref().map_or_else(
+        || app.calibration.selected_skill.as_ref(),
+        |training| training.skill.as_ref(),
+    )
+}
+
+fn accept(app: &mut App, profile: Option<Skill>) {
+    app.calibration.selected_skill = profile.clone();
+    if let Some(training) = &mut app.practice {
+        training.skill = profile;
+        training.notice = Some(if training.skill.is_some() {
+            "Профиль выбран. Откройте «Профиль и помощь» для новой персональной партии."
+        } else {
+            "Выбор профиля снят. Копии профилей и история сохранены."
+        });
+    }
+}
+
 fn choose(hwnd: Handle, app: &App) -> Result<Option<Selection>, String> {
     let devices = keyboards();
     let Some(path) = document::pick_skill(hwnd, app.ci)? else {
@@ -49,13 +74,7 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
     } else {
         None
     };
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
-    t.skill = profile;
-    t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей фиксированной партии Virtual Piano."
-    } else {
-        "Возвращены базовые настройки. Файлы профилей сохранены."
-    });
+    accept(app, profile);
     Ok(())
 }
 
@@ -70,17 +89,40 @@ pub enum Page {
 }
 
 pub fn available(app: &App) -> bool {
-    app.keyboard == Mapping::Virtual && app.practice.is_some()
+    app.keyboard == Mapping::Virtual
+        && source::available(app)
+        && !app.player.read().0.busy()
+        && app.manual.is_none()
+        && !app.book.open
+        && app.book.text.is_none()
+        && !app.game.open
+        && app.game.active.is_none()
+        && !app.sound.open
+        && app.midi.step == 0
+        && app.pressed.is_none()
+        && app.pending.is_none()
+        && app.catalog.is_none()
+        && app.music.is_none()
+        && app.data.is_none()
+        && app.history.panel.is_none()
+        && app.preferences.is_none()
+        && app.appearance.panel.is_none()
+        && app.piano_edit.is_none()
+        && app.import.is_none()
+        && app.practice.as_ref().is_none_or(|training| {
+            !training.active
+                && training.desk.is_none()
+                && !training.is_saved_clip_active()
+                && !training.reviews.opened()
+                && !training.reviews.busy()
+                && training.clear_token.is_none()
+        })
 }
 
 pub fn metric(app: &App, index: usize) -> isize {
     let p = &app.calibration;
     if index == 404 {
-        return app
-            .practice
-            .as_ref()
-            .and_then(|t| t.skill.as_ref())
-            .map_or(-1, |s| (s.offset_ms() * 1000.).round() as isize);
+        return selected(app).map_or(-1, |s| (s.offset_ms() * 1000.).round() as isize);
     }
     if p.step != Step::Skill {
         return 0;
@@ -157,6 +199,9 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     let Page::Review(card) = &app.calibration.exercise else {
         return Err("Нет результата.");
     };
+    if app.calibration.assessment_devices.as_deref() != Some(keyboards().as_str()) {
+        return Err("Состав клавиатур изменился. Пройдите тест заново.");
+    }
     let dir = if app.ci {
         std::env::var_os("PIANINO_PRACTICE_DIR").map(std::path::PathBuf::from)
     } else {
@@ -165,11 +210,8 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     .ok_or("Папка Practice недоступна.")?;
     let now = crate::session::attempts::clock();
     let utc = crate::session::attempts::skill_date(now)?;
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
     let skill = card.save(&dir, now, &utc)?;
-    t.skill = Some(skill);
-    t.notice =
-        Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
+    accept(app, Some(skill));
     Ok(())
 }
 
@@ -185,7 +227,7 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
                 Err(e) => app.calibration.message = e,
             }
         }
-        (Page::Ready, 0x27) if app.practice.as_ref().is_some_and(|t| t.skill.is_some()) => {
+        (Page::Ready, 0x27) if selected(app).is_some() => {
             app.calibration.message.clear();
             app.calibration.exercise = Page::Choice(None);
         }
@@ -202,6 +244,7 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
         (Page::Ready, 13) if app.focused => {
             app.calibration.message.clear();
             app.shifts = 0;
+            app.calibration.assessment_devices = Some(keyboards());
             app.calibration.exercise = Page::Playing(Box::new(Run::new()), Instant::now());
         }
         (Page::Rejected(_) | Page::Review(_), 0x52) => {

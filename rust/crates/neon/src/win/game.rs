@@ -3,6 +3,7 @@
 use super::*;
 pub(crate) mod acapella;
 use crate::changes::Changes;
+use pianino_neon::acapella::profile::{Mode as PerformanceMode, Profile as PerformanceProfile};
 pub const TAILS: usize = 0x80b;
 pub const SUSTAIN: usize = 0x80c;
 pub const INSPECT: usize = 0x809;
@@ -28,6 +29,22 @@ fn next_review_owner() -> u64 {
     REVIEW_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
 }
 
+/// A navigation choice belongs to one preparation. Load the saved profile
+/// first, then change only this draft; opening never saves or arms a session.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::win) enum SetupTarget {
+    SavedProfile,
+    SelectedMode(PerformanceMode),
+}
+
+impl SetupTarget {
+    fn apply(self, profile: &mut PerformanceProfile) {
+        if let Self::SelectedMode(mode) = self {
+            profile.mode = mode;
+        }
+    }
+}
+
 pub struct Panel {
     pub open: bool,
     pub active: Option<Arc<Review>>,
@@ -44,7 +61,7 @@ pub struct Panel {
     pub(crate) review_focus: Option<usize>,
     ui_owner: u64,
     pub acapella: Option<acapella::Panel>,
-    next_acapella: bool,
+    next_acapella: Option<SetupTarget>,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -78,7 +95,7 @@ impl Panel {
             review_focus: None,
             ui_owner: 0,
             acapella: None,
-            next_acapella: false,
+            next_acapella: None,
             tails: None,
             inspecting: false,
             changes: None,
@@ -103,8 +120,15 @@ impl Panel {
         self.side = 0;
     }
     fn error(&mut self, e: &str) {
+        self.clear_setup();
         self.status = e.into();
         self.error = true;
+    }
+    fn clear_setup(&mut self) {
+        self.next_acapella = None;
+    }
+    fn take_setup(&mut self, ready: bool) -> Option<SetupTarget> {
+        self.next_acapella.take().filter(|_| ready)
     }
     pub fn loading(&self) -> bool {
         self.job.is_some()
@@ -357,6 +381,15 @@ pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
 /// attachment. Ask before creating a managed snapshot; MIDI-only remains
 /// available without a write. No selection or game input is sent here.
 pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
+    open_setup_to(hwnd, app, SetupTarget::SavedProfile);
+}
+
+pub(super) fn open_setup_for_mode(hwnd: Handle, app: &mut App, mode: PerformanceMode) {
+    open_setup_to(hwnd, app, SetupTarget::SelectedMode(mode));
+}
+
+fn open_setup_to(hwnd: Handle, app: &mut App, target: SetupTarget) {
+    app.game.clear_setup();
     if !entry_available(app) || app.book.is_home() {
         return;
     }
@@ -373,7 +406,11 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
         // SAFETY: the owned window and UTF-16 strings live for this call.
         match unsafe { MessageBoxW(hwnd, text.as_ptr(), title.as_ptr(), 0x123) } {
             6 => {
-                if let Err(error) = music::save_for_performance(hwnd, app) {
+                let result = match target {
+                    SetupTarget::SavedProfile => music::save_for_performance(hwnd, app),
+                    _ => music::save_for_performance_to(hwnd, app, target),
+                };
+                if let Err(error) = result {
                     app.hud_error = Some(error);
                     invalidate(hwnd);
                 }
@@ -385,7 +422,7 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
     }
     open(hwnd, app);
     if app.game.open && !app.game.error && app.game.loading() {
-        app.game.next_acapella = true;
+        app.game.next_acapella = Some(target);
         app.game.status = "Открываем настройки режима, окна игры и MP3…".into();
     }
     invalidate(hwnd);
@@ -394,6 +431,15 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
 /// Explicit navigation only. The reviewed party is prepared in the same
 /// worker as F9; no output, input supervisor or game target is armed here.
 pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
+    open_direct_to(hwnd, app, SetupTarget::SavedProfile)
+}
+
+pub(in crate::win) fn open_direct_to(
+    hwnd: Handle,
+    app: &mut App,
+    target: SetupTarget,
+) -> Result<(), &'static str> {
+    app.game.clear_setup();
     if !entry_available(app) {
         return Err("Остановите воспроизведение и вернитесь в Студию.");
     }
@@ -407,13 +453,14 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
     if !app.game.open || app.game.error || !app.game.loading() {
         return Err("Не удалось начать подготовку партии.");
     }
-    app.game.next_acapella = true;
+    app.game.next_acapella = Some(target);
     app.game.status = "Готовим партию и открываем настройки игры и вокала…".into();
     invalidate(hwnd);
     Ok(())
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    app.game.clear_setup();
     if !source::available(app)
         || app.practice.is_some()
         || app.book.open
@@ -429,7 +476,6 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     p.open = true;
     p.ui_owner = next_review_owner();
     p.review_focus = None;
-    p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
     p.measured = p
@@ -488,7 +534,7 @@ fn close(hwnd: Handle, app: &mut App) {
     p.stop();
     p.open = false;
     p.review_focus = None;
-    p.next_acapella = false;
+    p.clear_setup();
     p.acapella = None;
     p.acapella_focus = false;
     p.confirm = 0;
@@ -532,9 +578,11 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             }
             Err(e) => p.error(e),
         }
-        let direct = std::mem::take(&mut p.next_acapella) && p.draft.is_some() && !p.error;
-        if direct {
+        if let Some(target) = p.take_setup(p.draft.is_some() && !p.error) {
             command(hwnd, app, acapella::ENTRY);
+            if let Some(panel) = app.game.acapella.as_mut() {
+                target.apply(&mut panel.profile);
+            }
             return;
         }
         invalidate(hwnd);
@@ -977,4 +1025,84 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
         app.game.error(e)
     }
     invalidate(hwnd)
+}
+
+#[cfg(test)]
+mod setup_tests {
+    use super::*;
+    use pianino_neon::acapella::profile::Store;
+
+    struct ProfileDir(PathBuf);
+    impl ProfileDir {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "pianino-r2-setup-{}-{}",
+                std::process::id(),
+                next_review_owner()
+            ));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for ProfileDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn r2_game_mode_applies_after_profile_load_once_and_never_rewrites_saved_bytes() {
+        let directory = ProfileDir::new();
+        let store = Store::new(&directory.0);
+        let saved = PerformanceProfile {
+            mode: PerformanceMode::Chords,
+            correction_ms: 17,
+            max_late_ms: 35,
+            ..Default::default()
+        };
+        store.save(&saved, None).unwrap();
+        let before = std::fs::read(directory.0.join("acapella.v1")).unwrap();
+        let mut owner = Panel::new(directory.0.join("fixture.mid"));
+        owner.next_acapella = Some(SetupTarget::SelectedMode(PerformanceMode::Continuous));
+        // The async request exists before there is an acapella target. The
+        // old immediate if-let skipped this exact state.
+        assert!(owner.acapella.is_none());
+        assert_eq!(store.load().unwrap(), Some(saved.clone()));
+        let mut draft = store.load().unwrap().unwrap();
+        owner.take_setup(true).unwrap().apply(&mut draft);
+        assert_eq!(draft.mode, PerformanceMode::Continuous);
+        let mut expected = saved.clone();
+        expected.mode = PerformanceMode::Continuous;
+        assert_eq!(draft, expected);
+        assert_eq!(owner.take_setup(true), None);
+        assert_eq!(store.load().unwrap(), Some(saved));
+        assert_eq!(
+            std::fs::read(directory.0.join("acapella.v1")).unwrap(),
+            before
+        );
+    }
+
+    #[test]
+    fn r2_game_cancel_failure_and_unready_completion_cannot_replay_a_mode_request() {
+        let mut owner = Panel::new(PathBuf::from("fixture.mid"));
+        let request = SetupTarget::SelectedMode(PerformanceMode::Continuous);
+        owner.next_acapella = Some(request);
+        owner.clear_setup(); // the same release used by Close and new entry
+        assert_eq!(owner.take_setup(true), None);
+        owner.next_acapella = Some(request);
+        owner.error("fixture preparation failed");
+        assert!(owner.error);
+        assert_eq!(owner.take_setup(true), None);
+        owner.next_acapella = Some(request);
+        assert_eq!(owner.take_setup(false), None);
+        assert_eq!(owner.take_setup(true), None);
+        owner.next_acapella = Some(SetupTarget::SavedProfile);
+        let mut draft = PerformanceProfile {
+            mode: PerformanceMode::Chords,
+            ..Default::default()
+        };
+        let before = draft.clone();
+        owner.take_setup(true).unwrap().apply(&mut draft);
+        assert_eq!(draft, before);
+    }
 }

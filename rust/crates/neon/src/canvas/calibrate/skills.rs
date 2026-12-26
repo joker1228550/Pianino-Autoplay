@@ -25,7 +25,7 @@ impl Canvas<'_> {
         self.label((36, 108, w - 340), "Тест навыков", 24, 500, WHITE, 0);
         self.label((w - 302, 108, 266), "VIRTUAL PIANO", 14, 700, CYAN, 2);
         self.panel(36, TOP, w - 72, h - 152 - TOP, CYAN);
-        let active = app.practice.as_ref().and_then(|t| t.skill.as_ref());
+        let active = exercise::selected(app);
         let mut action = None;
         let hint;
         match &p.exercise {
@@ -100,7 +100,7 @@ impl Canvas<'_> {
                     MUTED,
                     0,
                 );
-                hint = "Только для фиксированной партии Virtual Piano в этом сеансе.".to_owned();
+                hint = "Для новой персональной партии откройте «Профиль и помощь».".to_owned();
                 action = Some("Применить   Enter");
             }
             Page::Playing(run, start) => {
@@ -169,11 +169,7 @@ impl Canvas<'_> {
                 hint = "Играйте слева при вспышке. Справа показаны следующие клавиши.".to_owned();
             }
             Page::Review(card) => {
-                let old = app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.skill.as_ref())
-                    .map_or(0., |s| s.offset_ms());
+                let old = active.map_or(0., |s| s.offset_ms());
                 self.label((66, mid - 62, width), "РЕЗУЛЬТАТ ТЕСТА", 14, 700, CYAN, 0);
                 self.label(
                     (66, mid - 21, width),
@@ -212,8 +208,7 @@ impl Canvas<'_> {
                     0,
                 );
                 hint = if p.message.is_empty() {
-                    "Сохранится новая копия в Practice/Skills для следующей фиксированной партии."
-                        .to_owned()
+                    "Сохранится новая копия в Practice/Skills для персональной помощи.".to_owned()
                 } else {
                     p.message.clone()
                 };

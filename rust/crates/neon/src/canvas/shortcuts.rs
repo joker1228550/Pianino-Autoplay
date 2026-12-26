@@ -37,7 +37,8 @@ impl Layout {
             } else if p.matches.is_empty() {
                 v.retain(|a| matches!(a.0, C::Group(_)));
             }
-            v.push(Area(C::Find, w - 400, 73, 354, 34));
+            v.push(Area(C::Find, w - 400, 73, 254, 34));
+            v.push(Area(C::ClearQuery, w - 136, 73, 90, 34));
             v.push(Area(C::Cancel, w - 222, h - 63, 190, 40));
             return v;
         }
@@ -169,7 +170,19 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn shortcuts(&mut self, app: &App, p: &Editor) {
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((296, 32, 234), "Управление", 18, 700, WHITE, 0);
+        let searching = p.focus == C::Find;
+        self.label(
+            (296, 32, 234),
+            if searching {
+                "Найти действие"
+            } else {
+                "Управление"
+            },
+            18,
+            700,
+            WHITE,
+            0,
+        );
         self.label(
             (w - 320, 32, 160),
             &format!("Назначено {} / {}", p.draft.count(), sc::COUNT),
@@ -181,7 +194,6 @@ impl Canvas<'_> {
         self.label((49, 90, 118), "Разделы ↕", 14, 700, MUTED, 0);
         self.label((167, 90, 63), "Задано", 13, 600, MUTED, 2);
         self.label((275, 90, w - 680), GROUPS[p.group], 17, 700, WHITE, 0);
-        let searching = p.focus == C::Find;
         if p.swap.is_some() {
             self.label(
                 (w - 400, 90, 354),
@@ -195,12 +207,63 @@ impl Canvas<'_> {
             self.label((275, 150, w - 320), "Ничего не найдено", 16, 600, MUTED, 0);
         }
         if searching && let Some(item) = p.selected_setting() {
-            self.label((275, 140, w - 319), "Настройка", 16, 700, CYAN, 0);
-            self.label((275, 245, w - 319), item.description, 13, 400, MUTED, 0);
+            for (row, line) in reflow::wrap(item.path(), w - 319, |text| {
+                self.measured(text, 13, 600, 130)
+            })
+            .iter()
+            .take(2)
+            .enumerate()
+            {
+                self.label(
+                    (275, 130 + row as i32 * 19, w - 319),
+                    line,
+                    13,
+                    600,
+                    CYAN,
+                    0,
+                );
+            }
+            for (row, line) in reflow::wrap(item.description, w - 319, |text| {
+                self.measured(text, 13, 400, 236)
+            })
+            .iter()
+            .take(3)
+            .enumerate()
+            {
+                self.label(
+                    (275, 236 + row as i32 * 20, w - 319),
+                    line,
+                    13,
+                    400,
+                    MUTED,
+                    0,
+                );
+            }
+            let reason = if p.draft != app.keys {
+                Some("Сначала сохраните или отмените изменения клавиш.")
+            } else {
+                item.blocked(p.navigation)
+            };
+            let status = reason.unwrap_or("Доступно. Enter откроет выбранный экран.");
+            for (row, line) in
+                reflow::wrap(status, w - 319, |text| self.measured(text, 13, 600, 313))
+                    .iter()
+                    .take(3)
+                    .enumerate()
+            {
+                self.label(
+                    (275, 313 + row as i32 * 20, w - 319),
+                    line,
+                    13,
+                    600,
+                    if reason.is_some() { 0xffb7a1 } else { CYAN },
+                    0,
+                );
+            }
             self.label(
-                (275, 270, w - 319),
-                "Открытие панели не меняет сохранённые значения.",
-                13,
+                (275, 382.min(h - 111), w - 319),
+                "Поиск не запускает музыку, запись или применение профиля.",
+                12,
                 400,
                 MUTED,
                 0,
@@ -232,7 +295,7 @@ impl Canvas<'_> {
                 }
                 C::Bind(i) => {
                     let active = p.listening == Some(i);
-                    let found = searching && p.matches.get(p.cursor) == Some(&i);
+                    let found = searching && p.selected_action() == Some(i);
                     let key = sc::name(p.draft.0[i]);
                     self.label(
                         (275, y + bh / 2, w - 622),
@@ -289,6 +352,7 @@ impl Canvas<'_> {
                     format!("{tail}│     {pos}/{count}")
                 }
                 C::Find => "Команды и настройки · Ctrl+K".into(),
+                C::ClearQuery => "Очистить".into(),
                 C::OpenData => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -330,6 +394,16 @@ impl Canvas<'_> {
                     "Диагностика и отчёт…".into()
                 }
                 C::OpenHelp => "Помощь…".into(),
+                C::Navigate(destination) => {
+                    let reason = destination.blocked(p.navigation);
+                    ink = if reason.is_some() { MUTED } else { CYAN };
+                    fill = 0x15303d;
+                    sc::SETTING_DESTINATIONS
+                        .iter()
+                        .find(|item| item.control == c)
+                        .map_or("Открыть", |item| item.title)
+                        .into()
+                }
                 C::OpenAudioDiagnostics => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -407,7 +481,9 @@ impl Canvas<'_> {
                 self.label((x, y + 17, bw), &txt, 13, 700, 0xd7c9ff, 1);
             }
         }
-        if p.group == sc::ACAPELLA_GROUP && (!searching || !p.matches.is_empty()) {
+        if p.group == sc::ACAPELLA_GROUP
+            && (!searching || p.selected_setting().is_none() && !p.matches.is_empty())
+        {
             let y = 118 + 3 * step + 18;
             self.label(
                 (275, y, w - 319),
@@ -436,12 +512,12 @@ impl Canvas<'_> {
                 0,
             );
         }
-        let info = if p.group == sc::CATALOG_GROUP && p.listening.is_none() && p.notice.is_empty() {
-            "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
+        let info = if !p.notice.is_empty() {
+            p.notice.as_str()
         } else if searching {
             "↑ ↓ — результаты     ·     Enter — открыть выбранное     ·     Esc — выйти из поиска"
-        } else if !p.notice.is_empty() {
-            p.notice.as_str()
+        } else if p.group == sc::CATALOG_GROUP && p.listening.is_none() {
+            "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
         } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
             "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
         } else if p.listening.is_some() {
@@ -513,6 +589,14 @@ mod tests {
                 "надежный темп",
                 "явный выбор кэша",
                 "обновления",
+                "Assist",
+                "обучение",
+                "оценить уровень",
+                "учить фрагмент",
+                "вокал",
+                "моя музыка",
+                "распознать аудио",
+                "перенести старый профиль",
             ] {
                 panel.find();
                 for c in query.chars() {
@@ -522,7 +606,10 @@ mod tests {
                 let areas = layout.shortcut_controls(&panel);
                 assert_eq!(areas.iter().filter(|a| a.0 == target).count(), 1);
                 for (i, &Area(c, x, y, width, height)) in areas.iter().enumerate() {
-                    assert!(matches!(c, C::Group(_) | C::Find | C::Cancel) || c == target);
+                    assert!(
+                        matches!(c, C::Group(_) | C::Find | C::ClearQuery | C::Cancel)
+                            || c == target
+                    );
                     assert!(x >= 0 && y >= 0 && x + width <= layout.w && y + height <= layout.h);
                     assert_eq!(
                         layout.shortcut_hit(
@@ -548,7 +635,7 @@ mod tests {
                     layout
                         .shortcut_controls(&panel)
                         .iter()
-                        .all(|a| matches!(a.0, C::Group(_) | C::Find | C::Cancel))
+                        .all(|a| matches!(a.0, C::Group(_) | C::Find | C::ClearQuery | C::Cancel))
                 );
             }
         }

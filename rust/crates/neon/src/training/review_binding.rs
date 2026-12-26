@@ -18,7 +18,7 @@ impl ReviewBinding {
             project: training.review_project.unwrap_or([0; 32]),
             layout: training.layout,
             timing: training.timing,
-            skill: training.skill.as_ref().map(|skill| skill.identity_bytes()),
+            skill: training.profile_identity(),
         }
     }
 

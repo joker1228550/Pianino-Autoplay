@@ -40,6 +40,57 @@ impl Session {
         level: Level,
         speed: u8,
     ) -> Result<Self, &'static str> {
+        Self::exercise_source(
+            song,
+            assigned,
+            range,
+            level,
+            speed,
+            Source::read(song, preset())?,
+        )
+    }
+
+    pub fn measured_exercise(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+        skill: pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        Self::exercise_source(
+            song,
+            assigned,
+            range,
+            level,
+            speed,
+            Source::measured(song, skill)?,
+        )
+    }
+
+    pub fn exercise_like(
+        &self,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        match &self.source.skill {
+            Some(skill) => {
+                Self::measured_exercise(song, assigned, range, self.ceiling(), speed, skill.clone())
+            }
+            None => Self::exercise(song, assigned, range, self.ceiling(), speed),
+        }
+    }
+
+    fn exercise_source(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+        mut source: Source,
+    ) -> Result<Self, &'static str> {
         let end = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -47,7 +98,6 @@ impl Session {
         if range.is_empty() || range.end > end || song.notes.len() != assigned.len() {
             return Err("Проверьте границы фрагмента и версию партии");
         }
-        let mut source = Source::read(song, preset())?;
         let mut human = vec![false; source.attacks.len()];
         for (&i, &wanted) in source.mapping.iter().zip(assigned) {
             if wanted && range.contains(&source.frames[i]) {
@@ -79,6 +129,11 @@ impl Fragment {
             return Err("Выберите допустимую скорость и отрезок до четырёх часов");
         }
         let p = &source.profile;
+        if let Some(skill) = &source.skill {
+            pianino_assist::LocalPlan::validate_measured_assignment(
+                &source.attacks, skill, u16::from(speed), &self.human,
+            ).map_err(|_| "Фрагмент выходит за измеренные возможности. Уменьшите темп или измените выделение")?;
+        }
         // Check physical limits in the same absolute microseconds as the
         // original planner. A score exactly at 1012 ms must survive the
         // fractional-frame truncation used for playback and hit tests.
@@ -101,7 +156,9 @@ impl Fragment {
                 .and_then(|t| t.checked_add(divisor / 2))
                 .ok_or("Слишком длинная партия")?
                 / divisor;
-            if let Some((pitch, on, off)) = previous {
+            if source.skill.is_none()
+                && let Some((pitch, on, off)) = previous
+            {
                 if frame < off || at < on {
                     return Err("В партии пересекаются удержания. Выберите одну линию");
                 }
@@ -110,13 +167,15 @@ impl Fragment {
                 }
             }
             let same = &mut last[usize::from(n.pitch)];
-            if same.is_some_and(|on| at - on < (p.repeat_ms * 1000.0).ceil() as u64) {
+            if source.skill.is_none()
+                && same.is_some_and(|on| at - on < (p.repeat_ms * 1000.0).ceil() as u64)
+            {
                 return Err("Слишком частый повтор ноты. Уменьшите скорость");
             }
             while recent.front().is_some_and(|&on| at - on >= 1_012_000) {
                 recent.pop_front();
             }
-            if recent.len() >= p.notes_per_second as usize {
+            if source.skill.is_none() && recent.len() >= p.notes_per_second as usize {
                 return Err("Слишком много нот подряд. Уменьшите скорость");
             }
             let end = source.ends[i].min(self.range.end);

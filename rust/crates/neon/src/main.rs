@@ -19,6 +19,9 @@ mod canvas;
 #[path = "win/source/audition.rs"]
 mod source_audition;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod studio_shell;
+#[cfg(any(windows, test))]
 use pianino_neon::catalog;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

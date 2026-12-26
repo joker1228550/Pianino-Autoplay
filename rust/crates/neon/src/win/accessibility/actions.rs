@@ -23,6 +23,66 @@ pub(super) enum Operation {
         bool,
     ),
 }
+
+fn shell_permission(
+    shell: &crate::studio_shell::State,
+    geometry: Option<&crate::studio_shell::Geometry>,
+    effective_mode: crate::studio_shell::Mode,
+    enabled: bool,
+    action: crate::studio_shell::Action,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    use crate::studio_shell::Action;
+    if shell.revision != revision
+        || !geometry.is_some_and(|g| g.controls.iter().any(|(current, _)| *current == action))
+    {
+        return ffi::UNAVAILABLE;
+    }
+    if !enabled {
+        return ffi::NOT_ENABLED;
+    }
+    let selected = match action {
+        Action::Mode(mode) => Some(mode == effective_mode),
+        Action::Destination(destination) => Some(destination == shell.destination),
+        _ => None,
+    };
+    match operation {
+        Operation::Focus | Operation::Invoke => ffi::OK,
+        Operation::Select(kind) if selected.is_some() => match kind {
+            0 => ffi::OK,
+            1 if selected == Some(true) => ffi::OK,
+            1 | 2 => ffi::INVALID_OPERATION,
+            _ => ffi::NOT_SUPPORTED,
+        },
+        _ => ffi::NOT_SUPPORTED,
+    }
+}
+
+fn shell_command_permission(
+    hwnd: Handle,
+    app: &App,
+    action: crate::studio_shell::Action,
+    revision: u64,
+    operation: &Operation,
+) -> i32 {
+    let layout = app_layout(hwnd, app);
+    let compact_modal = app.shell.page == crate::studio_shell::Page::Studio
+        && !app.book.is_home()
+        && layout.quick_count(app) != 0
+        && (app.quick_music.more || app.quick_music.edit_kind().is_some());
+    let geometry = (r2::visible(app) && !compact_modal).then(|| layout.r2_geometry(app));
+    shell_permission(
+        &app.shell,
+        geometry.as_ref(),
+        r2::effective_mode(app),
+        r2::enabled(app, action),
+        action,
+        revision,
+        operation,
+    )
+}
+
 pub(super) fn scroll_target(
     scroll: crate::accessibility::Scroll,
     op: &Operation,
@@ -177,6 +237,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         if let Command::CompactSong(id) = command {
             let count = client_layout(hwnd).quick_count(app);
             return if music::quick::accessibility_select(app, *id, count) {
+                app.shell.focus = None;
                 ffi::OK
             } else {
                 ffi::UNAVAILABLE
@@ -201,6 +262,18 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.import.is_none()
         && app.appearance.panel.is_none();
     match (command, op) {
+        (Command::Shell { action, revision }, operation) => {
+            let permitted = shell_command_permission(hwnd, app, *action, *revision, operation);
+            if permitted != ffi::OK {
+                return permitted;
+            }
+            // AddToSelection of the already selected choice is an idempotent
+            // success, not another navigation or mode preparation command.
+            if matches!(operation, Operation::Select(1)) {
+                return ffi::OK;
+            }
+            r2::activate(hwnd, app, *action);
+        }
         (Command::Piano { action, revision }, operation) => {
             let Some(panel) = app.piano_edit.as_ref().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;
@@ -730,6 +803,15 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Shell { action, revision } => {
+            let permitted =
+                shell_command_permission(hwnd, app, *action, *revision, &Operation::Focus);
+            if permitted != ffi::OK {
+                return permitted;
+            }
+            app.shell.focus = Some(*action);
+            app.focus = None;
+        }
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
                 return ffi::UNAVAILABLE;
@@ -989,7 +1071,135 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             return ffi::NOT_SUPPORTED;
         }
     }
+    if !matches!(command, Command::Shell { .. }) {
+        app.shell.focus = None;
+    }
     ffi::OK
+}
+
+#[cfg(test)]
+mod shell_tests {
+    use super::*;
+    use crate::studio_shell::{Action, Destination, Geometry, Mode, Page, State};
+
+    #[test]
+    fn shell_commands_reject_stale_revisions_hidden_roots_and_absent_page_targets() {
+        let mut shell = State {
+            revision: 23,
+            ..Default::default()
+        };
+        let studio = Geometry::new(1280, 800, Page::Studio, false);
+        let learning = Geometry::new(1280, 800, Page::Learning, false);
+        let home = Geometry::new(1280, 800, Page::Studio, true);
+        let action = Action::Mode(Mode::Automatic);
+        for operation in [Operation::Invoke, Operation::Focus, Operation::Select(0)] {
+            assert_eq!(
+                shell_permission(
+                    &shell,
+                    Some(&studio),
+                    Mode::Automatic,
+                    true,
+                    action,
+                    23,
+                    &operation
+                ),
+                ffi::OK
+            );
+            for geometry in [None, Some(&learning), Some(&home)] {
+                assert_eq!(
+                    shell_permission(
+                        &shell,
+                        geometry,
+                        Mode::Automatic,
+                        true,
+                        action,
+                        23,
+                        &operation
+                    ),
+                    ffi::UNAVAILABLE
+                );
+            }
+            assert_eq!(
+                shell_permission(
+                    &shell,
+                    Some(&studio),
+                    Mode::Automatic,
+                    false,
+                    action,
+                    23,
+                    &operation
+                ),
+                ffi::NOT_ENABLED
+            );
+        }
+        shell.changed();
+        for operation in [Operation::Invoke, Operation::Focus, Operation::Select(0)] {
+            assert_eq!(
+                shell_permission(
+                    &shell,
+                    Some(&studio),
+                    Mode::Automatic,
+                    true,
+                    action,
+                    23,
+                    &operation
+                ),
+                ffi::UNAVAILABLE
+            );
+        }
+    }
+
+    #[test]
+    fn shell_selection_cannot_clear_or_add_another_required_choice() {
+        let shell = State {
+            destination: Destination::Game,
+            ..Default::default()
+        };
+        let geometry = Geometry::new(1280, 800, Page::Studio, false);
+        for (action, selected) in [
+            (Action::Mode(Mode::Automatic), false),
+            (Action::Mode(Mode::Assisted), true),
+            (Action::Mode(Mode::Manual), false),
+            (Action::Destination(Destination::Computer), false),
+            (Action::Destination(Destination::Game), true),
+        ] {
+            let permit = |operation| {
+                shell_permission(
+                    &shell,
+                    Some(&geometry),
+                    Mode::Assisted,
+                    true,
+                    action,
+                    0,
+                    &operation,
+                )
+            };
+            assert_eq!(permit(Operation::Select(0)), ffi::OK);
+            assert_eq!(
+                permit(Operation::Select(1)),
+                if selected {
+                    ffi::OK
+                } else {
+                    ffi::INVALID_OPERATION
+                }
+            );
+            assert_eq!(permit(Operation::Select(2)), ffi::INVALID_OPERATION);
+            assert_eq!(permit(Operation::Select(3)), ffi::NOT_SUPPORTED);
+            assert_eq!(permit(Operation::Toggle), ffi::NOT_SUPPORTED);
+        }
+        assert_eq!(
+            shell_permission(
+                &shell,
+                Some(&geometry),
+                Mode::Assisted,
+                true,
+                Action::Help,
+                0,
+                &Operation::Select(0)
+            ),
+            ffi::NOT_SUPPORTED
+        );
+    }
 }
 
 #[cfg(test)]

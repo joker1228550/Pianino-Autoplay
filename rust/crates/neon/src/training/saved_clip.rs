@@ -135,7 +135,25 @@ impl Training {
         }
         let range = problem.start..problem.end;
         let plan = &detail.snapshot.plan;
-        let session = plan.exercise(&self.song, range.clone())?;
+        let session = if self.personal {
+            // The current review context already binds this exact profile.
+            // Preserve its saved ownership; preflight may refuse a speed,
+            // but may never substitute the old single-line Studio preset.
+            plan.validate_song(&self.song)?;
+            let mut session = Session::measured_exercise(
+                &self.song,
+                &plan.assigned(),
+                range.clone(),
+                plan.ceiling,
+                plan.speed,
+                self.skill.clone().ok_or(CONTEXT)?,
+            )?;
+            session.stage_exercise_timing(plan.offset_ms, plan.timing_identity)?;
+            session.set_hints(plan.hints);
+            session
+        } else {
+            plan.exercise(&self.song, range.clone())?
+        };
         let desk = Desk::from_saved(&self.song, &session, plan, range.clone(), count)?;
         Ok(PreparedClip {
             guard: Guard {

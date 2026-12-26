@@ -29,6 +29,7 @@ pub struct Skill {
     pub(super) chord: u32,
     offset: f64,
     verified: Vec<(i32, u128)>,
+    tested_utc: Option<String>,
 }
 
 impl Default for Skill {
@@ -40,6 +41,7 @@ impl Default for Skill {
             chord: 1,
             offset: 0.0,
             verified: Vec::new(),
+            tested_utc: None,
         }
     }
 }
@@ -112,7 +114,13 @@ impl Skill {
                         return Err("Профиль навыков от другой раскладки");
                     }
                 }
-                "TestedUtc" if valid_utc(&r.string()?) => {}
+                "TestedUtc" => {
+                    let utc = r.string()?;
+                    if !valid_utc(&utc) {
+                        return Err(BAD);
+                    }
+                    profile.tested_utc = Some(utc.into_owned());
+                }
                 "NotesPerSecond" => profile.rate = r.real()?,
                 "RepeatGapMs" => profile.gap = r.real()?,
                 "MaxTravel" => profile.travel = r.number()?.parse().map_err(|_| BAD)?,
@@ -159,6 +167,75 @@ impl Skill {
 
     pub fn offset_ms(&self) -> f64 {
         self.offset
+    }
+
+    /// A conservative default is not a measured profile. Provenance is kept
+    /// separately from the historical, scoring-only semantic identity.
+    pub fn tested_utc(&self) -> Option<&str> {
+        self.tested_utc.as_deref()
+    }
+
+    /// Physical white-key ordinal and modifier for this profile's exact
+    /// piano61-v1 layout. It must never be applied to a different keyboard.
+    pub fn local_fingering(pitch: u8) -> Option<crate::Fingering> {
+        const KEYS: &[u8] = b"1!2@34$5%6^78*9(0qQwWeErtTyYuiIoOpPasSdDfgGhHjJklLzZxcCvVbBnm";
+        const BASE: &[u8] = b"1234567890qwertyuiopasdfghjklzxcvbnm";
+        let symbol = *KEYS.get(usize::from(pitch.checked_sub(36)?))?;
+        let (base, shift) = if let Some(index) = b"!@#$%^&*()".iter().position(|&k| k == symbol) {
+            (b"1234567890"[index], true)
+        } else {
+            (symbol.to_ascii_lowercase(), symbol.is_ascii_uppercase())
+        };
+        Some(crate::Fingering {
+            key: BASE.iter().position(|&k| k == base)? as u8,
+            shift,
+        })
+    }
+
+    pub fn local_profile(&self) -> Result<crate::PartProfile, crate::Error> {
+        if self.tested_utc.is_none() {
+            return Err(crate::Error::InvalidProfile);
+        }
+        const BASE: &[u8] = b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
+        let chords = self
+            .verified
+            .iter()
+            .map(|&(_, mask)| {
+                BASE.iter().enumerate().fold(0, |out, (index, &key)| {
+                    out | (u128::from(mask & (1u128 << key) != 0) << index)
+                })
+            })
+            .collect();
+        Ok(crate::PartProfile {
+            notes_per_second: self.rate,
+            held_keys: self.chord,
+            repeat_ms: self.gap,
+            lowest: 36,
+            highest: 96,
+            // The exercise measured a maximum distance, not a travel speed.
+            // The planner checks that distance directly instead of inventing
+            // a per-key delay from it.
+            travel_us: 0,
+            shift_us: 0,
+            chords,
+        })
+    }
+
+    pub(crate) fn local_travel(&self) -> u8 {
+        self.travel as u8
+    }
+
+    pub(crate) fn local_chord(&self, shift: bool, positions: u128) -> bool {
+        const BASE: &[u8] = b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
+        if positions >> BASE.len() != 0 {
+            return false;
+        }
+        let keys = BASE.iter().enumerate().fold(0, |out, (index, &key)| {
+            out | (u128::from(positions & (1u128 << index) != 0) << key)
+        });
+        self.verified
+            .iter()
+            .any(|&(mode, verified)| mode == i32::from(shift) && verified & keys == keys)
     }
 
     pub(super) fn covers(&self, n: &Assignment, notes: &[Assignment], held: &[usize]) -> bool {

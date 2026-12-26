@@ -203,6 +203,10 @@ pub enum Step {
 pub struct Panel {
     pub step: Step,
     pub exercise: exercise::Page,
+    /// An explicitly accepted skill is independent of any current song or
+    /// scoring take. A first assessment must not require a prepared Assist.
+    pub selected_skill: Option<pianino_assist::fixed::Skill>,
+    assessment_devices: Option<String>,
     pub saved: Option<Profile>,
     pub draft: Option<Profile>,
     pub message: String,
@@ -398,6 +402,7 @@ fn begin(hwnd: Handle, app: &mut App) {
     }
     let prev = std::mem::take(&mut app.calibration);
     let mut p = Panel {
+        selected_skill: prev.selected_skill,
         saved: prev.saved,
         config: prev.config,
         stale: prev.stale,
@@ -425,6 +430,7 @@ fn begin(hwnd: Handle, app: &mut App) {
 fn close(hwnd: Handle, app: &mut App) {
     let p = std::mem::take(&mut app.calibration);
     app.calibration = Panel {
+        selected_skill: p.selected_skill,
         saved: p.saved,
         config: p.config,
         stale: p.stale,

@@ -10,6 +10,8 @@ mod import_scene;
 mod lesson_scene;
 #[path = "piano_edit.rs"]
 mod piano_edit_scene;
+#[path = "r2.rs"]
+mod r2_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
 #[path = "sound.rs"]
@@ -19,6 +21,10 @@ mod text_scale_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
+    Shell {
+        action: crate::studio_shell::Action,
+        revision: u64,
+    },
     Home(usize),
     Transport(usize),
     Volume,
@@ -193,68 +199,7 @@ impl Builder<'_> {
             sound.help = sound::RETURN_FOR_SOUND.into();
         }
         self.add(sound, Some(Command::SoundOpen));
-        for (index, bounds, mut name) in self.layout.accessible_transport() {
-            if index == 3 {
-                let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
-                n.focusable = true;
-                n.focused = self.app.focus == Some(3);
-                n.range = Some(Range {
-                    value: self.app.player.volume() as f64,
-                    min: 0.,
-                    max: 100.,
-                    step: 1.,
-                });
-                self.add(n, Some(Command::Volume));
-                continue;
-            }
-            let state = self.app.state;
-            let enabled = match index {
-                0 => !state.busy() || state == Phase::Stopping,
-                1 => matches!(
-                    state,
-                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-                ),
-                _ => {
-                    state.busy() && state != Phase::Stopping
-                        || state == Phase::Ready && self.app.frame > 0
-                }
-            };
-            if index == 0 && state == Phase::Finished {
-                name = "Повторить".into();
-            }
-            if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
-                name = "Продолжить".into();
-            }
-            let mut n = Node::button(
-                ["studio.play", "studio.pause", "studio.stop"][index],
-                name,
-                bounds,
-            );
-            n.enabled = enabled;
-            n.focused = self.app.focus == Some(index);
-            self.add(n, Some(Command::Transport(index)));
-        }
-        if playback::seek_visible(self.app) {
-            let mut n = Node::new(
-                "studio.seek",
-                "Позиция воспроизведения, секунды",
-                Role::Slider,
-                self.layout.accessible_seek(),
-            );
-            let rate = f64::from(pianino_preview::RATE);
-            let end = self.app.duration.saturating_sub(1);
-            n.range_continuous = true;
-            n.range = Some(Range {
-                value: self.app.scrub_frame.unwrap_or(self.app.frame).min(end) as f64 / rate,
-                min: 0.,
-                max: end as f64 / rate,
-                step: 5.,
-            });
-            n.focusable = true;
-            n.focused = self.app.focus == Some(playback::SEEK_FOCUS);
-            n.help = "Стрелки — пять секунд; Home — начало; End — конец".into();
-            self.add(n, Some(Command::Seek));
-        }
+        self.transport();
         self.compact();
         if self.app.practice.is_none() && self.app.manual.is_none() {
             for (key, bounds, name) in self.layout.accessible_entries(self.app) {
@@ -1334,11 +1279,20 @@ impl Builder<'_> {
                     format!("controls.clear.{i}"),
                     format!("Убрать клавишу: {}", sc::ACTIONS[i].name),
                 ),
+                C::Navigate(destination) => (
+                    format!("controls.open-{}", destination.automation_id()),
+                    sc::SETTING_DESTINATIONS
+                        .iter()
+                        .find(|item| item.control == key)
+                        .map_or("Открыть экран", |item| item.title)
+                        .into(),
+                ),
                 _ => {
                     let (id, name) = match key {
                         C::Swap => ("swap", "Обменять"),
                         C::Keep => ("keep", "Оставить"),
                         C::Find => ("find", "Поиск команд и настроек"),
+                        C::ClearQuery => ("clear-query", "Очистить запрос"),
                         C::Undo => ("undo", "Шаг назад"),
                         C::Reset => ("reset", "По умолчанию"),
                         C::Extended => ("extended", "Расширенные"),
@@ -1363,6 +1317,25 @@ impl Builder<'_> {
             n.focused = p.focus == key;
             if key == C::Undo {
                 n.enabled = p.can_undo();
+            }
+            if let Some(item) = sc::SETTING_DESTINATIONS
+                .iter()
+                .find(|item| item.control == key)
+            {
+                let reason = if p.draft != self.app.keys {
+                    Some("Сначала сохраните или отмените изменения клавиш.")
+                } else {
+                    item.blocked(p.navigation)
+                };
+                n.help = format!(
+                    "{}. {} {}",
+                    item.path(),
+                    item.description,
+                    reason.unwrap_or("Открывает экран без запуска музыки или записи.")
+                );
+                if matches!(key, C::Navigate(_)) {
+                    n.enabled = reason.is_none();
+                }
             }
             if key == C::Find && p.focus == C::Find {
                 n.role = Role::Edit;
@@ -1433,12 +1406,18 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
-    } else if app.book.is_home() && !app.book.open {
-        if app.import.is_some() {
-            "import"
+    } else if app.import.is_some() {
+        "import"
+    } else if r2::visible(app) {
+        if app.shell.page == crate::studio_shell::Page::Learning {
+            "r2-learning"
+        } else if app.book.is_home() {
+            "r2-home"
         } else {
-            "home"
+            "r2-studio"
         }
+    } else if app.book.is_home() && !app.book.open {
+        "home"
     } else if app.book.open {
         "source"
     } else if app.practice.as_ref().and_then(|t| t.panel()).is_some() {
@@ -1461,7 +1440,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
-    if context == "studio" && layout.quick_count(app) != 0 {
+    if matches!(context, "r2-studio" | "r2-learning" | "r2-home") {
+        identity.push_str(&format!(":shell:{}", app.shell.revision));
+    }
+    if matches!(context, "studio" | "r2-studio") && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
             identity.push_str(&format!(
                 ":compact-edit:{kind:?}:{}",
@@ -1504,7 +1486,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     {
         identity.push_str(&format!(":{}", panel.revision));
     }
-    if matches!(context, "studio" | "lesson")
+    if matches!(context, "studio" | "r2-studio" | "r2-learning" | "lesson")
         && let Some(training) = &app.practice
     {
         identity.push_str(&format!(
@@ -1532,6 +1514,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "home" => b.home(),
         "import" => b.import(),
         "studio" => b.studio(),
+        "r2-studio" | "r2-learning" | "r2-home" => b.r2(),
         "hud" => {
             b.tools();
             b.status(app.desktop.hud_status(

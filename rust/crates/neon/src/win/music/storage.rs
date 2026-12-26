@@ -88,8 +88,8 @@ pub(super) fn finish(hwnd: Handle, app: &mut App) {
         .unwrap()
         .join()
         .unwrap_or_else(|_| Err("Запись прервалась.".into()));
-    let requested_setup = std::mem::take(&mut p.performance_after_save);
-    let mut open_setup = false;
+    let requested_setup = p.performance_after_save.take();
+    let mut open_setup = None;
     match result {
         Err(why) => p.notice(why, true),
         Ok(Written { lib, id, saved }) => {
@@ -117,9 +117,9 @@ pub(super) fn finish(hwnd: Handle, app: &mut App) {
             p.notice(message, false)
         }
     }
-    if open_setup {
+    if let Some(target) = open_setup {
         super::close(hwnd, app);
-        if let Err(error) = game::open_direct(hwnd, app) {
+        if let Err(error) = game::open_direct_to(hwnd, app, target) {
             app.hud_error = Some(error.into());
         }
     }

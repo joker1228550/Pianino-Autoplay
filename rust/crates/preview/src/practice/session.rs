@@ -264,6 +264,44 @@ impl Session {
         Self::prepare(Source::read(song, preset())?, level(name)?, speed)
     }
 
+    /// The selected measurement is owned by this series. Replacing a live UI
+    /// selection cannot change its assignments, scoring clock or provenance.
+    pub fn with_skill(
+        song: &Song,
+        name: &str,
+        speed: u8,
+        skill: pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        Self::prepare(Source::measured(song, skill)?, level(name)?, speed)
+    }
+
+    pub fn personal(&self) -> bool {
+        self.source.skill.is_some()
+    }
+
+    pub fn personal_offset_ms(&self) -> Option<f64> {
+        self.source
+            .skill
+            .as_ref()
+            .map(pianino_assist::fixed::Skill::offset_ms)
+    }
+
+    pub fn personal_identity(&self) -> Option<Vec<u8>> {
+        self.source
+            .skill
+            .as_ref()
+            .map(pianino_assist::fixed::Skill::identity_bytes)
+    }
+
+    pub fn stage_personal_timing(&mut self) -> Result<(), &'static str> {
+        let offset_ms = self.personal_offset_ms().ok_or(INVALID)?;
+        self.pending = Timing {
+            offset_bits: offset_ms.to_bits(),
+            identity: 0,
+        };
+        Ok(())
+    }
+
     fn prepare(source: Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
         let take = Take::new(&source, ceiling, speed)?;
         Ok(Self {
@@ -408,6 +446,7 @@ impl Session {
     ) -> Result<(), &'static str> {
         let source = &self.source;
         if source.fixed.is_some()
+            || source.skill.is_some()
             || !matches!(speed, 50 | 70 | 85 | 100)
             || notes.len() != source.mapping.len()
         {

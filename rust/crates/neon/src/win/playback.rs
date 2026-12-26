@@ -2,6 +2,24 @@
 //! Queue, live lessons, manual input and P09 own separate session contracts.
 use super::*;
 
+/// The visible controls, keyboard traversal and accessibility share the same
+/// transport state. Navigation must not focus a disabled Pause/Stop target.
+pub(crate) fn transport_enabled(app: &App, index: usize) -> bool {
+    match index {
+        0 => !app.state.busy() || app.state == Phase::Stopping,
+        1 => matches!(
+            app.state,
+            Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+        ),
+        2 => {
+            app.state.busy() && app.state != Phase::Stopping
+                || app.state == Phase::Ready && app.frame > 0
+        }
+        3 => true,
+        _ => false,
+    }
+}
+
 pub(super) fn configure(ci: bool, player: &mut Player) -> Result<(), &'static str> {
     player.set_repeat(playback_settings::defaults(ci)?.loop_enabled)
 }

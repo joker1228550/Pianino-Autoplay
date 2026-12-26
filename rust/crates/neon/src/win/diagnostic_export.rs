@@ -144,6 +144,12 @@ struct PanelIdentity {
     serial: usize,
 }
 
+impl PanelIdentity {
+    fn alive(self) -> bool {
+        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
+    }
+}
+
 impl Panel {
     fn identity(&self) -> PanelIdentity {
         PanelIdentity {
@@ -215,6 +221,12 @@ impl Drop for DrainGuard {
 /// Cancel/join and owner restoration happen after the control callback and
 /// Panel borrow end, including forced destruction during a native update.
 pub(super) fn drain() {
+    // WM_SETFONT and native layout callbacks can reenter before every child
+    // has released the previous font. Keep both font owners until layout
+    // has returned, even if the native window was destroyed in a callback.
+    if LAYOUT_ACTIVE.get() {
+        return;
+    }
     let Some(retired) = RETIRED.get() else {
         return;
     };
@@ -818,12 +830,15 @@ fn layout(hwnd: Handle) {
     };
     // CreateWindow can deliver DPI messages before PANEL has been adopted.
     // Do not allocate a font or walk child handles in that state.
-    if !PANEL.with(|slot| {
-        slot.try_borrow()
-            .is_ok_and(|slot| slot.as_ref().is_some_and(|p| p.hwnd == hwnd))
-    }) {
+    let identity = PANEL.with(|slot| {
+        let slot = slot.try_borrow_mut().ok()?;
+        slot.as_ref()
+            .filter(|p| p.hwnd == hwnd && p.identity().alive())
+            .map(Panel::identity)
+    });
+    let Some(identity) = identity else {
         return;
-    }
+    };
     let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
     let scale = |n: i32| ((i64::from(n) * i64::from(dpi) + 48) / 96) as i32;
     let mut rect = Rect {
@@ -835,6 +850,9 @@ fn layout(hwnd: Handle) {
     unsafe {
         AdjustWindowRectExForDpi(&mut rect, STYLE, 0, EX, dpi);
         SetWindowPos(hwnd, 0, 0, 0, rect.r - rect.l, rect.b - rect.t, 0x16);
+    }
+    if !identity.alive() {
+        return;
     }
     let font = unsafe {
         CreateFontW(
@@ -854,7 +872,25 @@ fn layout(hwnd: Handle) {
             wide("Segoe UI").as_ptr(),
         )
     };
+    // Adopt the font BEFORE giving any live child its handle. A shared
+    // Panel borrow used to let layout run, refuse the later mutable borrow,
+    // then delete the very font just assigned to all native controls.
+    let adopted = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        slot.as_mut()
+            .filter(|p| p.identity() == identity && identity.alive())
+            .map(|p| std::mem::replace(&mut p.font, font))
+    });
+    let Some(previous) = adopted else {
+        if font != 0 {
+            unsafe { DeleteObject(font) };
+        }
+        return;
+    };
     for control in controls() {
+        if !identity.alive() {
+            break;
+        }
         let [x, y, w, h] = control.rect;
         unsafe {
             MoveWindow(
@@ -865,6 +901,11 @@ fn layout(hwnd: Handle) {
                 scale(h),
                 1,
             );
+        }
+        if !identity.alive() {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -873,17 +914,12 @@ fn layout(hwnd: Handle) {
             );
         }
     }
-    let old = PANEL.with(|s| {
-        let mut s = s.try_borrow_mut().ok()?;
-        let panel = s.as_mut().filter(|p| p.hwnd == hwnd)?;
-        Some(std::mem::replace(&mut panel.font, font))
-    });
-    // If synchronous native layout destroyed the panel, no owner adopted
-    // the newly created font. Release it rather than leaking its handle.
-    let release = old.unwrap_or(font);
-    if release != 0 {
+    // Every surviving child now uses the adopted font. If destruction
+    // interrupted the loop, those child HWNDs have already been destroyed;
+    // the retired Panel still owns the new font until the outer drain.
+    if previous != 0 {
         unsafe {
-            DeleteObject(release);
+            DeleteObject(previous);
         }
     }
 }

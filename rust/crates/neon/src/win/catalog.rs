@@ -541,6 +541,17 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     open_mode(hwnd, app, false);
 }
 
+/// Navigate to a concrete catalog without issuing a search or downloading a
+/// composition. Source selection remains separate from network activity.
+pub(super) fn open_source(hwnd: Handle, app: &mut App, source: SourceId) {
+    open_mode(hwnd, app, false);
+    if let Some(panel) = app.catalog.as_mut() {
+        panel.switch_source(source);
+        panel.change_tab(1);
+        invalidate(hwnd);
+    }
+}
+
 pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if !source::available(app)
         || app.audition.is_some()

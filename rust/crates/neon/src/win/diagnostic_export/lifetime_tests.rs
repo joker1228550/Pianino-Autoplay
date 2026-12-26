@@ -71,6 +71,155 @@ impl Drop for Owner {
 }
 
 #[test]
+fn native_diagnostic_layout_keeps_live_child_fonts_when_panel_is_borrowed() {
+    // This regression needs only real hidden Win32 controls. It neither
+    // starts the companion nor depends on a packaged executable or input.
+    let _guard = crate::win::NATIVE_HWND_TEST_GUARD
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    std::thread::spawn(|| {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn UnregisterClassW(name: *const u16, module: Handle) -> i32;
+        }
+
+        struct Fixture {
+            _owner: Owner,
+            hwnd: Handle,
+            name: Vec<u16>,
+            module: Handle,
+        }
+        impl Drop for Fixture {
+            fn drop(&mut self) {
+                unsafe { DestroyWindow(self.hwnd) };
+                drain();
+                unsafe { UnregisterClassW(self.name.as_ptr(), self.module) };
+            }
+        }
+
+        let owner = Owner::new();
+        let name = wide("Pianino.Neon.Diagnostics.LayoutLifetimeFixture");
+        let module = unsafe { GetModuleHandleW(null()) };
+        let class = Class {
+            size: size_of::<Class>() as u32,
+            style: 3,
+            proc,
+            cls: 0,
+            extra: 0,
+            module,
+            icon: 0,
+            cursor: 0,
+            background: 0,
+            menu: null(),
+            name: name.as_ptr(),
+            small: 0,
+        };
+        assert_ne!(unsafe { RegisterClassExW(&class) }, 0);
+        let hwnd = unsafe {
+            CreateWindowExW(
+                EX,
+                name.as_ptr(),
+                wide("Layout lifetime").as_ptr(),
+                STYLE,
+                0,
+                0,
+                WIDTH,
+                HEIGHT,
+                owner.0,
+                0,
+                module,
+                0,
+            )
+        };
+        assert_ne!(hwnd, 0);
+        let fixture = Fixture {
+            _owner: owner,
+            hwnd,
+            name,
+            module,
+        };
+        let panel = Panel {
+            hwnd,
+            owner: fixture._owner.0,
+            serial: 1,
+            destroy_queued: false,
+            font: 0,
+            exe: PathBuf::new(),
+            ci: true,
+            review: Review::default(),
+            pending: None,
+            closing: false,
+            stage: 0,
+            manual_status: String::new(),
+            last_manual: None,
+        };
+        IDENTITY.set(Some(panel.identity()));
+        PANEL.with(|slot| slot.replace(Some(panel)));
+        for control in controls() {
+            let child = unsafe {
+                CreateWindowExW(
+                    0,
+                    wide(control.class).as_ptr(),
+                    wide(control.text).as_ptr(),
+                    0x50000000 | control.style,
+                    0,
+                    0,
+                    0,
+                    0,
+                    hwnd,
+                    control.id,
+                    module,
+                    0,
+                )
+            };
+            assert_ne!(child, 0);
+        }
+        layout(hwnd);
+        let original = PANEL.with(|slot| slot.borrow().as_ref().unwrap().font);
+        assert_ne!(original, 0);
+        assert_eq!(font_object_bytes(original), 92);
+        for exclusive in [false, true] {
+            PANEL.with(|slot| {
+                let shared = (!exclusive).then(|| slot.borrow());
+                let mutable = exclusive.then(|| slot.borrow_mut());
+                layout(hwnd);
+                for control in controls() {
+                    assert_eq!(
+                        unsafe { SendMessageW(child(hwnd, control.id), 0x31, 0, 0) } as Handle,
+                        original,
+                        "borrowed panel replaced the live font of control {}",
+                        control.id,
+                    );
+                }
+                assert_eq!(font_object_bytes(original), 92);
+                drop(mutable);
+                drop(shared);
+            });
+        }
+        // The unborrowed path still applies a real replacement and releases
+        // the previous font only after every child points at the new owner.
+        layout(hwnd);
+        let current = PANEL.with(|slot| slot.borrow().as_ref().unwrap().font);
+        assert_ne!(current, original);
+        assert_eq!(font_object_bytes(original), 0);
+        assert_eq!(font_object_bytes(current), 92);
+        for control in controls() {
+            assert_eq!(
+                unsafe { SendMessageW(child(hwnd, control.id), 0x31, 0, 0) } as Handle,
+                current,
+            );
+        }
+        drop(fixture);
+        assert_eq!(font_object_bytes(current), 0);
+        assert!(PANEL.with(|slot| slot.borrow().is_none()));
+        assert_eq!(IDENTITY.get(), None);
+        assert_eq!(RETIRED.get(), None);
+    })
+    .join()
+    .unwrap();
+}
+
+#[test]
 #[ignore = "isolated native executable requires its exact adjacent pianino-profile.exe"]
 fn forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner() {
     std::thread::spawn(|| {

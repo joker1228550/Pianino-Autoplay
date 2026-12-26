@@ -1,0 +1,141 @@
+name: Pianino R2 current native shell and command routes
+
+on:
+  push:
+    branches: ['verification/r2-native-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-r2-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      RUST_BACKTRACE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover the pinned source bank and fonts
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-native3187'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned R2 source assets unavailable' }
+          New-Item -ItemType Directory -Force "$root/proof/logs", "$root/proof/window" | Out-Null
+      - name: Build the exact current Windows application
+        id: build
+        working-directory: rust
+        timeout-minutes: 8
+        run: cargo build --frozen --release --bin pianino-neon
+      - name: Verify and stage the source piano fonts and browser loader
+        id: assets
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-native3187'
+          $source = Join-Path $root 'CandidateA/Tower Unite Instrument Autoplayer'
+          $binary = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $binary
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned browser loader verification failed' }
+          Copy-Item -Recurse "$source/GUI/Assets/Fonts3180" "$binary/fonts"
+          $verifyInputs = @'
+          import gzip, hashlib, json, pathlib, sys
+          source, binary, root = map(pathlib.Path, sys.argv[1:4])
+          digest = lambda data: hashlib.sha256(data).hexdigest()
+          inventory = lambda folder: {p.relative_to(folder).as_posix(): digest(p.read_bytes()) for p in folder.rglob('*') if p.is_file()}
+          fonts = inventory(source / 'GUI/Assets/Fonts3180')
+          assert fonts and inventory(binary / 'fonts') == fonts, 'Fonts differ from pinned source'
+          piano = gzip.decompress((source / 'Core/Assets/PianoSamples315.bin.gz').read_bytes())
+          assert digest(piano) == '32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6', 'Unexpected stock piano'
+          bank = root / 'piano.bin'
+          bank.write_bytes(piano)
+          assert bank.read_bytes() == piano, 'Piano readback differs'
+          source_identity = json.loads((root / 'Evidence/source-identity.json').read_text(encoding='utf-8'))
+          evidence = dict(schema='pianino.r2-native.inputs.v1', commit=sys.argv[4],
+              exe_sha256=digest((binary / 'pianino-neon.exe').read_bytes()), bank_sha256=digest(piano),
+              supplied_midi_sha256=digest(pathlib.Path('rust/fixtures/neon-etude.mid').read_bytes()),
+              loader_sha256=digest((binary / 'WebView2Loader.dll').read_bytes()), fonts=fonts,
+              source_asset_tree_sha256=source_identity['candidate_tree_sha256'],
+              native_acceptance=False, portable_built=False, physical_sound=False, physical_game=False)
+          (root / 'proof/inputs.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps(evidence))
+          '@
+          $verifyInputs | python -B - $source $binary $root $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'R2 input readback failed' }
+      - name: Require the actual R2 semantic and ownership regressions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: rust
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $logs = Join-Path $env:RUNNER_TEMP 'r2-native3187/proof/logs'
+          $suites = @(
+            @('r2-scene', 'win::accessibility::scene::r2_scene::tests::', 2),
+            @('r2-actions', 'win::accessibility::actions::shell_tests::', 2),
+            @('r2-game-setup', 'win::game::setup_tests::', 2),
+            @('native-font', 'win::diagnostic_export::lifetime_tests::native_diagnostic_layout_keeps_live_child_fonts_when_panel_is_borrowed', 1)
+          )
+          foreach ($suite in $suites) {
+            $out = Join-Path $logs ($suite[0] + '.stdout.log')
+            $err = Join-Path $logs ($suite[0] + '.stderr.log')
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon $suite[1] -- --test-threads=1 --nocapture 1> $out 2> $err
+            $code = $LASTEXITCODE
+            "exit_code=$code" | Set-Content -Encoding utf8 (Join-Path $logs ($suite[0] + '.exit.txt'))
+            Get-Content -LiteralPath $out, $err
+            $pattern = '^test result: ok\. ' + $suite[2] + ' passed; 0 failed; 0 ignored;'
+            if ($code -ne 0 -or -not (Select-String -LiteralPath $out -Pattern $pattern -Quiet)) {
+              throw ('Required native regression did not pass: ' + $suite[0])
+            }
+          }
+      - name: Exercise the real R2 shell and capture three current client sizes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $root = Join-Path $env:RUNNER_TEMP 'r2-native3187'
+          python -B rust/baseline/tools/r2_shell_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA 1> "$root/proof/logs/shell.stdout.log" 2> "$root/proof/logs/shell.stderr.log"
+          $code = $LASTEXITCODE
+          "exit_code=$code" | Set-Content -Encoding utf8 "$root/proof/logs/shell.exit.txt"
+          Get-Content -LiteralPath "$root/proof/logs/shell.stdout.log", "$root/proof/logs/shell.stderr.log"
+          if ($code -ne 0) { throw 'Actual R2 shell proof failed; retained traces identify the incomplete stage' }
+      - name: Exercise the real command search routes and preserved document draft
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.assets.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $root = Join-Path $env:RUNNER_TEMP 'r2-native3187'
+          python -B rust/baseline/tools/r2_commands_window.py rust/target/release/pianino-neon.exe "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA 1> "$root/proof/logs/commands.stdout.log" 2> "$root/proof/logs/commands.stderr.log"
+          $code = $LASTEXITCODE
+          "exit_code=$code" | Set-Content -Encoding utf8 "$root/proof/logs/commands.exit.txt"
+          Get-Content -LiteralPath "$root/proof/logs/commands.stdout.log", "$root/proof/logs/commands.stderr.log"
+          if ($code -ne 0) { throw 'Actual R2 command route proof failed; retained traces identify the incomplete stage' }
+      - name: Always retain current executable identity and native observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-r2-native-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/r2-native3187/proof/**

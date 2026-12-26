@@ -16,10 +16,13 @@ struct Quick {
 }
 impl Quick {
     fn new(l: &Layout) -> Self {
-        let width = if l.w < 1050 { 210 } else { 242 };
-        let x = l.w - 32 - width;
-        let y = if l.h < 680 { 199 } else { 220 };
-        let bottom = l.h - 164;
+        let panel = l.r2.as_ref().map(|g| g.library).unwrap_or_else(|| {
+            let width = if l.w < 1050 { 210 } else { 242 };
+            let y = if l.h < 680 { 199 } else { 220 };
+            Rect::new(l.w - 32 - width, y, width, l.h - 164 - y)
+        });
+        let Rect { x, y, width, .. } = panel;
+        let bottom = panel.bottom();
         let rows_at = y + 60;
         let menu_step = ((bottom - y - 42) / 6).clamp(15, 20);
         Self {
@@ -86,7 +89,8 @@ impl Layout {
     }
 
     pub(crate) fn accessible_seek(&self) -> crate::accessibility::Bounds {
-        self.accessible_rect(92, self.h - 131, self.w - 184, 29)
+        let left = self.r2.as_ref().map_or(92, |g| g.rail.width + 72);
+        self.accessible_rect(left, self.h - 131, self.w - left - 92, 29)
     }
 
     pub(crate) fn accessible_compact_panel(&self) -> crate::accessibility::Bounds {

@@ -9,6 +9,7 @@ pub struct Visit {
     player: Player,
     chart: Chart,
     duration: u64,
+    return_to_game: bool,
 }
 
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
@@ -26,8 +27,31 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
         player: std::mem::replace(&mut app.player, player),
         chart: std::mem::replace(&mut app.chart, Chart::new(&draft.song)),
         duration: std::mem::replace(&mut app.duration, duration),
+        return_to_game: true,
     });
     app.game.open = false;
+    reset_view(hwnd, app);
+    Ok(())
+}
+
+/// A local manual visit reads the actual open source, preserving the original
+/// player and document. Opening this visit does not start its accompaniment.
+pub(super) fn enter_source(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
+    if !source::available(app) || app.book.is_home() || app.practice.is_some() {
+        return Err("Остановите исполнение и откройте партию для ручной игры.");
+    }
+    let song = app.book.project.song();
+    let guide = Guide::new(song, app.keyboard)?;
+    let (mut player, duration) = game::make(app, song, 0)?;
+    player.rehearse = app.player.rehearse;
+    player.manual()?;
+    app.manual = Some(Visit {
+        guide,
+        player: std::mem::replace(&mut app.player, player),
+        chart: std::mem::replace(&mut app.chart, Chart::new(song)),
+        duration: std::mem::replace(&mut app.duration, duration),
+        return_to_game: false,
+    });
     reset_view(hwnd, app);
     Ok(())
 }
@@ -46,7 +70,7 @@ fn leave(hwnd: Handle, app: &mut App) {
         app.player = v.player;
         app.chart = v.chart;
         app.duration = v.duration;
-        app.game.open = true;
+        app.game.open = v.return_to_game;
         reset_view(hwnd, app);
     }
 }

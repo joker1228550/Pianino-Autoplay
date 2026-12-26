@@ -85,6 +85,9 @@ pub struct Training {
     /// Ordinary Studio entry exposes explicit difficulty setup. Command-line
     /// fixtures retain their explicitly supplied preparation contract.
     pub normal_controls: bool,
+    /// Explicit measured assistance, independent of the temporary clip's
+    /// Session. Such takes never enter the historical fixed-record ladder.
+    pub personal: bool,
     pub session: Session,
     pub layout: keys::Mapping,
     pub skill: Option<pianino_assist::fixed::Skill>,
@@ -134,10 +137,21 @@ impl Training {
         speed: u8,
         hints: bool,
     ) -> Result<Self, &'static str> {
-        let mut session = Session::new(song, name, speed)?;
+        let session = Session::new(song, name, speed)?;
+        Self::with_session(song, chart, length, session, hints)
+    }
+
+    pub(crate) fn with_session(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        mut session: Session,
+        hints: bool,
+    ) -> Result<Self, &'static str> {
         session.set_hints(hints);
         Ok(Self {
             normal_controls: false,
+            personal: false,
             session,
             layout: keys::Mapping::Studio,
             skill: None,
@@ -193,6 +207,34 @@ impl Training {
                 binding.calibrate(timing);
             }
         }
+    }
+
+    fn profile_identity(&self) -> Option<Vec<u8>> {
+        self.skill.as_ref().map(|skill| {
+            let mut bytes = skill.identity_bytes();
+            if self.personal {
+                let mut versioned = b"Pianino.PersonalAssist.v1\0".to_vec();
+                versioned.extend(bytes);
+                bytes = versioned;
+            }
+            bytes
+        })
+    }
+
+    pub(crate) fn check_personal_selection(
+        &self,
+        layout: keys::Mapping,
+    ) -> Result<(), &'static str> {
+        if self.personal
+            && (layout != keys::Mapping::Virtual
+                || self.session.personal_identity()
+                    != self.skill.as_ref().map(|skill| skill.identity_bytes()))
+        {
+            return Err(
+                "Профиль или раскладка изменились. Откройте «Профиль и помощь» и подготовьте новую партию.",
+            );
+        }
+        Ok(())
     }
     pub fn panel(&self) -> Option<&Desk> {
         self.desk.as_ref().filter(|d| d.page != Page::Playing)
@@ -322,7 +364,7 @@ impl Training {
             self.review_project
                 .filter(|_| self.source != [0; 32])
                 .map(|project| {
-                    let skill = self.skill.as_ref().map(|skill| skill.identity_bytes());
+                    let skill = self.profile_identity();
                     attempt_plan::Binding {
                         source: self.source,
                         project,
@@ -395,6 +437,15 @@ impl Training {
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
+                    } else if self.session.personal() {
+                        self.session.stage_personal_timing()?;
+                    } else if let Some(offset) = self
+                        .desk
+                        .as_ref()
+                        .and_then(|desk| desk.backup.as_ref())
+                        .and_then(Session::personal_offset_ms)
+                    {
+                        self.session.stage_exercise_timing(offset, 0)?;
                     } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                         && (self.session.fixed_song()
@@ -705,7 +756,13 @@ impl Training {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
-        if layout == keys::Mapping::Virtual {
+        if self.personal {
+            self.check_personal_selection(layout)?;
+            if layout != keys::Mapping::Virtual || !self.session.personal() {
+                return Err("Измеренный профиль несовместим с текущей партией или раскладкой");
+            }
+            self.session.restart_fixed(speed)?;
+        } else if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
             pianino_assist::fixed::with_skill(
@@ -752,6 +809,9 @@ impl Training {
     }
 
     fn ranked(&self) -> Result<crate::session::attempts::ResultRow, &'static str> {
+        if self.personal {
+            return Err("Персональная попытка сохраняется отдельно от фиксированных рекордов");
+        }
         let s = &self.session;
         let notes = if self.layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
@@ -780,7 +840,7 @@ impl Training {
         if !self.is_saved_clip_active() {
             self.capture_review(complete);
         }
-        if self.session.fixed_song() {
+        if self.session.fixed_song() && !self.personal {
             if complete {
                 let result = self
                     .ranked()
@@ -895,7 +955,7 @@ impl Training {
             return;
         }
         self.history_status = Some(match &mut self.journal {
-            Some(log) => match if self.session.fixed_song() {
+            Some(log) => match if self.session.fixed_song() && !self.personal {
                 log.export_ranked()
             } else {
                 log.export()

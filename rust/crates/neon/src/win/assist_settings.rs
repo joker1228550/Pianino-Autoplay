@@ -15,10 +15,14 @@ const PREVIEW: usize = 1004;
 const STATUS: usize = 1005;
 const START: usize = 1006;
 const CANCEL: usize = 1007;
+const PROFILE_MODE: usize = 1008;
+const SELECT_SKILL: usize = 1009;
+const CLEAR_SKILL: usize = 1010;
+const PROFILE: usize = 1011;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
 const WIDTH: i32 = 680;
-const HEIGHT: i32 = 410;
+const HEIGHT: i32 = 548;
 const STYLE: u32 = 0x00ca0000;
 const EX: u32 = 0x00010000;
 const TAB: u32 = 0x10000;
@@ -31,6 +35,7 @@ const PALETTE: theme::Style = theme::Style {
 
 #[link(name = "user32")]
 unsafe extern "system" {
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
     fn EnableWindow(hwnd: Handle, value: i32) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
@@ -85,6 +90,10 @@ struct Input {
     tone: pianino_preview::Tone,
     keyboard: keys::Mapping,
     skill: Option<pianino_assist::fixed::Skill>,
+    active_skill: Option<Vec<u8>>,
+    selected_file: Option<(PathBuf, Vec<u8>)>,
+    keyboards: String,
+    personal: bool,
     hints: bool,
     training_owner: Option<u64>,
 }
@@ -102,7 +111,11 @@ impl Input {
             bank: app.bank.clone(),
             tone: app.sound.applied,
             keyboard: app.keyboard,
-            skill: app.practice.as_ref().and_then(|t| t.skill.clone()),
+            skill: calibrate::exercise::selected(app).cloned(),
+            active_skill: calibrate::exercise::selected(app).map(|s| s.identity_bytes()),
+            selected_file: None,
+            keyboards: calibrate::exercise::input_identity(),
+            personal: app.practice.as_ref().is_some_and(|t| t.personal),
             hints: app.practice.as_ref().is_none_or(|t| t.hints),
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
         })
@@ -114,11 +127,8 @@ impl Input {
             && self.keyboard == app.keyboard
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
-            && self.skill.as_ref().map(|skill| skill.identity_bytes())
-                == app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes()))
+            && self.active_skill
+                == calibrate::exercise::selected(app).map(|skill| skill.identity_bytes())
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
@@ -131,9 +141,51 @@ impl Input {
                 speed: choice.speed,
                 hints: self.hints,
                 fixed: choice.fixed,
+                personal: self.personal,
                 keyboard: self.keyboard,
+                // Standard preparation keeps the existing legacy Virtual
+                // selection; only the explicit personal flag changes planners.
                 skill: self.skill.clone(),
             }),
+        )
+    }
+
+    fn validate_selection(&self) -> Result<(), &'static str> {
+        if !self.personal {
+            return Ok(());
+        }
+        if self.keyboards != calibrate::exercise::input_identity() {
+            return Err("Состав клавиатур изменился. Выберите профиль заново.");
+        }
+        if let Some((path, original)) = &self.selected_file {
+            let (_, current) = calibrate::exercise::load_skill(path)
+                .map_err(|_| "Профиль недоступен. Выберите его заново.")?;
+            if current != *original {
+                return Err("Файл профиля изменился. Выберите и проверьте его заново.");
+            }
+        }
+        Ok(())
+    }
+
+    fn profile_label(&self) -> String {
+        if !self.personal {
+            return if self.skill.is_some() {
+                "Стандартный Assist · выбранный профиль сохранён.\nФиксированный Virtual Piano использует его; адаптивная партия использует базовые ограничения.".into()
+            } else {
+                "Стандартный Assist · базовые ограничения без измеренного профиля.".into()
+            };
+        }
+        let Some(skill) = &self.skill else {
+            return "Измеренный профиль не выбран. Выберите сохранённый результат оценки навыка."
+                .into();
+        };
+        let Some(utc) = skill.tested_utc() else {
+            return "Базовый профиль не является измерением. Выберите сохранённый результат оценки.".into();
+        };
+        let (rate, width, chords) = skill.limits();
+        format!(
+            "Virtual Piano · измерен {utc}\n{rate:.1} нот/с · до {width} клавиш · {chords} проверенных сочетаний · поправка {:+.3} мс",
+            skill.offset_ms()
         )
     }
 }
@@ -148,6 +200,8 @@ struct Panel {
     accepted: bool,
     font: Handle,
     dpi: u32,
+    select_requested: bool,
+    personal_required: bool,
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -234,6 +288,7 @@ impl Panel {
             "Во время игры сложность не поднимется выше выбранной. Доли показаны на старте."
         };
         put(self.hwnd, STATUS, status);
+        put(self.hwnd, PROFILE, &self.input.profile_label());
         unsafe {
             ShowWindow(
                 child(self.hwnd, LEVEL),
@@ -245,6 +300,14 @@ impl Panel {
             );
             EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
             EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
+            EnableWindow(
+                child(self.hwnd, CLEAR_SKILL),
+                i32::from(self.input.skill.is_some()),
+            );
+            EnableWindow(
+                child(self.hwnd, PROFILE_MODE),
+                i32::from(!self.personal_required),
+            );
         }
         invalidate(self.hwnd);
     }
@@ -255,10 +318,43 @@ impl Panel {
             return true;
         }
         if matches!(id, START | 1) && notification == 0 {
-            if self.preview.is_ok() {
+            if let Err(reason) = self.input.validate_selection() {
+                self.preview = Err(reason);
+                self.update();
+            } else if self.preview.is_ok() {
                 self.accepted = true;
                 return true;
             }
+            return false;
+        }
+        if id == SELECT_SKILL && notification == 0 {
+            // A native picker may pump messages. Open it on the outer pump
+            // after releasing this Panel borrow and any UIA callback.
+            self.select_requested = true;
+            unsafe { PostMessageW(self.owner, modal_owner::WAKE, 0, 0) };
+            return false;
+        }
+        if id == CLEAR_SKILL && notification == 0 {
+            self.input.skill = None;
+            self.input.selected_file = None;
+            self.preview = self.input.prepare(self.choice);
+            self.update();
+            return false;
+        }
+        if id == PROFILE_MODE && notification == 1 {
+            match selection(self.hwnd, PROFILE_MODE) {
+                Some(0) if self.personal_required => {
+                    unsafe { SendMessageW(child(self.hwnd, PROFILE_MODE), 0x14e, 1, 0) };
+                    self.input.personal = true;
+                    self.preview = self.input.prepare(self.choice);
+                }
+                Some(index @ 0..=1) => {
+                    self.input.personal = index == 1;
+                    self.preview = self.input.prepare(self.choice);
+                }
+                _ => self.preview = Err("Выберите стандартную или персональную тренировку."),
+            }
+            self.update();
             return false;
         }
         if matches!(id, DIFFICULTY | LEVEL | SPEED) && notification == 1 {
@@ -294,6 +390,13 @@ impl Panel {
             6 => counts.map_or(-1, |(_, backing)| backing as isize),
             7 => isize::from(self.accepted),
             8 => self.dpi as isize,
+            9 => isize::from(self.input.personal),
+            10 => isize::from(
+                self.input
+                    .skill
+                    .as_ref()
+                    .is_some_and(|s| s.tested_utc().is_some()),
+            ),
             _ => -1,
         }
     }
@@ -306,7 +409,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 12] {
+fn controls() -> [Control; 17] {
     let c = |id, class, text, style, rect| Control {
         id,
         class,
@@ -323,34 +426,57 @@ fn controls() -> [Control; 12] {
             0,
             [20, 50, 640, 34],
         ),
-        c(203, "STATIC", "Сложность", 0, [20, 98, 150, 24]),
+        c(206, "STATIC", "Помощь", 0, [20, 98, 150, 24]),
+        c(
+            PROFILE_MODE,
+            "COMBOBOX",
+            "",
+            TAB | 3 | 0x200000,
+            [180, 92, 480, 120],
+        ),
+        c(PROFILE, "STATIC", "", 0, [20, 130, 640, 45]),
+        c(
+            SELECT_SKILL,
+            "BUTTON",
+            "Выбрать профиль…",
+            TAB | 0xb,
+            [20, 180, 235, 34],
+        ),
+        c(
+            CLEAR_SKILL,
+            "BUTTON",
+            "Снять профиль",
+            TAB | 0xb,
+            [270, 180, 190, 34],
+        ),
+        c(203, "STATIC", "Сложность", 0, [20, 236, 150, 24]),
         c(
             DIFFICULTY,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 92, 300, 220],
+            [180, 230, 300, 220],
         ),
-        c(LEVEL_LABEL, "STATIC", "Уровень", 0, [20, 146, 150, 24]),
+        c(LEVEL_LABEL, "STATIC", "Уровень", 0, [20, 284, 150, 24]),
         c(
             LEVEL,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 140, 300, 190],
+            [180, 278, 300, 190],
         ),
-        c(205, "STATIC", "Темп", 0, [20, 194, 150, 24]),
+        c(205, "STATIC", "Темп", 0, [20, 332, 150, 24]),
         c(
             SPEED,
             "COMBOBOX",
             "",
             TAB | 3 | 0x200000,
-            [180, 188, 180, 160],
+            [180, 326, 180, 160],
         ),
-        c(PREVIEW, "STATIC", "", 0, [20, 236, 640, 42]),
-        c(STATUS, "STATIC", "", 0, [20, 286, 640, 44]),
-        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 350, 130, 38]),
-        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 350, 160, 38]),
+        c(PREVIEW, "STATIC", "", 0, [20, 374, 640, 42]),
+        c(STATUS, "STATIC", "", 0, [20, 424, 640, 44]),
+        c(CANCEL, "BUTTON", "Отмена", TAB | 0xb, [360, 488, 130, 38]),
+        c(START, "BUTTON", "Начать", TAB | 0xb, [500, 488, 160, 38]),
     ]
 }
 fn scaled(value: i32, dpi: u32) -> i32 {
@@ -544,6 +670,24 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
+    open_mode(
+        owner,
+        app,
+        app.practice.as_ref().is_some_and(|t| t.personal),
+        false,
+    )
+}
+
+pub(super) fn open_personal(owner: Handle, app: &App) -> Result<(), String> {
+    open_mode(owner, app, true, true)
+}
+
+fn open_mode(
+    owner: Handle,
+    app: &App,
+    personal: bool,
+    personal_required: bool,
+) -> Result<(), String> {
     let existing = WINDOW.get();
     if existing != 0 {
         unsafe { SetForegroundWindow(existing) };
@@ -552,7 +696,8 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     if !available(app) || unsafe { IsWindowEnabled(owner) == 0 } {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
-    let input = Input::capture(app).map_err(str::to_owned)?;
+    let mut input = Input::capture(app).map_err(str::to_owned)?;
+    input.personal = personal;
     let choice = app
         .practice
         .as_ref()
@@ -610,6 +755,8 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             accepted: false,
             font: 0,
             dpi: 96,
+            select_requested: false,
+            personal_required,
         }))
     });
     WINDOW.set(hwnd);
@@ -648,6 +795,18 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
             };
         }
     }
+    for name in ["Стандартный Assist", "Персональный по измерению"]
+    {
+        unsafe {
+            SendMessageW(
+                child(hwnd, PROFILE_MODE),
+                0x143,
+                0,
+                wide(name).as_ptr() as isize,
+            )
+        };
+    }
+    unsafe { SendMessageW(child(hwnd, PROFILE_MODE), 0x14e, usize::from(personal), 0) };
     unsafe {
         SendMessageW(
             child(hwnd, DIFFICULTY),
@@ -711,13 +870,15 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
         if message.lp & (1 << 30) == 0 {
             let focus = unsafe { GetDlgCtrlID(GetFocus()) } as usize;
             if message.wp != 0x71
-                && matches!(focus, DIFFICULTY | LEVEL | SPEED)
+                && matches!(focus, DIFFICULTY | LEVEL | SPEED | PROFILE_MODE)
                 && unsafe { SendMessageW(child(hwnd, focus), 0x157, 0, 0) } != 0
             {
                 unsafe { SendMessageW(child(hwnd, focus), 0x14f, 0, 0) };
             } else {
                 let id = if message.wp == 27 || message.wp == 13 && focus == CANCEL {
                     CANCEL
+                } else if message.wp == 13 && matches!(focus, SELECT_SKILL | CLEAR_SKILL) {
+                    focus
                 } else {
                     START
                 };
@@ -730,6 +891,40 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
 }
 
 pub(super) fn drain() {
+    let request = PANEL.with(|slot| {
+        slot.try_borrow_mut().ok().and_then(|mut slot| {
+            let panel = slot.as_mut()?;
+            (modal_owner::open_for(panel.hwnd) && std::mem::take(&mut panel.select_requested))
+                .then_some((panel.hwnd, panel.ci))
+        })
+    });
+    if let Some((hwnd, ci)) = request {
+        let result = document::pick_skill(hwnd, ci).and_then(|path| {
+            path.map(|path| {
+                calibrate::exercise::load_skill(&path).map(|(skill, bytes)| (path, skill, bytes))
+            })
+            .transpose()
+        });
+        PANEL.with(|slot| {
+            if let Ok(mut slot) = slot.try_borrow_mut() {
+                if let Some(panel) = slot.as_mut().filter(|p| p.hwnd == hwnd && modal_owner::open_for(hwnd)) {
+                    match result {
+                        Ok(Some((path, skill, bytes))) => {
+                            panel.input.skill = Some(skill);
+                            panel.input.selected_file = Some((path, bytes));
+                            panel.input.keyboards = calibrate::exercise::input_identity();
+                            panel.input.personal = true;
+                            unsafe { SendMessageW(child(hwnd, PROFILE_MODE), 0x14e, 1, 0) };
+                            panel.preview = panel.input.prepare(panel.choice);
+                        }
+                        Ok(None) => {}
+                        Err(_) => panel.preview = Err("Профиль не удалось прочитать или он несовместим. Выберите корректный результат оценки."),
+                    }
+                    panel.update();
+                }
+            }
+        });
+    }
     let hwnd = WINDOW.get();
     if hwnd != 0 {
         reap(hwnd);
@@ -752,7 +947,10 @@ pub(super) fn drain() {
             return;
         };
         let result = if available(app) && pending.input.matches(app) {
-            pending.prepared.finish_assist(app, &app.title)
+            pending
+                .input
+                .validate_selection()
+                .and_then(|()| pending.prepared.finish_assist(app, &app.title))
         } else {
             Err("Партия или настройки изменились. Выберите сложность ещё раз.")
         };
@@ -763,6 +961,10 @@ pub(super) fn drain() {
                     training.close_history();
                 }
                 take.activate(app);
+                app.calibration.selected_skill = app
+                    .practice
+                    .as_ref()
+                    .and_then(|training| training.skill.clone());
                 app.focus = None;
                 app.hover = None;
                 app.hud_error = None;

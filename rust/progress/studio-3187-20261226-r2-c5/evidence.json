@@ -1,0 +1,23 @@
+{
+  "schema": "pianino.r2.c5.local.v1",
+  "date": "2026-12-26",
+  "base_commit": "e44829e1abf58bee9dbde87fc799fb0837ee714b",
+  "linux": {
+    "command": "cargo test --frozen --workspace --all-targets",
+    "exit_code": 0,
+    "test_binaries": 46,
+    "passed": 2816,
+    "failed": 0,
+    "ignored": 83,
+    "stdout_sha256": "e01a54953a66b30fba67b19a4e01a703486a16dda7314e41ed5b984f7d2040f1"
+  },
+  "native_execution": "pending",
+  "full_acceptance": false,
+  "strict_gates_changed": false,
+  "failed_initial_fixture_retained": {
+    "test": "training::setup::tests::personal_chord_review_exercise_and_return_keep_the_measured_part_and_original_result",
+    "observed": 1,
+    "expected": 16,
+    "fix": "Synthetic bass moved outside measured range; production thresholds unchanged"
+  }
+}

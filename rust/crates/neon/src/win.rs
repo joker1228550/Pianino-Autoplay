@@ -34,6 +34,7 @@ pub(crate) mod playback;
 mod playback_settings;
 pub(crate) mod playlist;
 mod preparation_settings;
+pub(crate) mod r2;
 mod recognition;
 pub(crate) mod rehearsal;
 mod shortcuts;
@@ -194,6 +195,7 @@ pub fn report(s: &str) {
 }
 
 pub struct App {
+    pub shell: crate::studio_shell::State,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -431,6 +433,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             speed,
             hints: !quiet,
             fixed,
+            personal: false,
             keyboard,
             skill: skill.take(),
         }),
@@ -498,6 +501,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     }
     Ok((
         App {
+            shell: crate::studio_shell::State::default(),
             loading: if startup.is_some() {
                 document::Loading::for_startup()
             } else {
@@ -1028,6 +1032,11 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
     let Some(t) = &mut app.practice else {
         return true;
     };
+    if let Err(reason) = t.check_personal_selection(app.keyboard) {
+        t.notice = Some(reason);
+        invalidate(hwnd);
+        return false;
+    }
     let result = match setup {
         Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
         Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
@@ -1056,6 +1065,9 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if k == 0 && r2::prepare_start(hwnd, app) {
+        return;
+    }
     if k == 2 {
         recognition::stop_audition(hwnd);
     }
@@ -1444,8 +1456,12 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if shortcuts::panel(hwnd, app, &layout, msg, wp, lp) {
         return Some(0);
     }
+    if r2::route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if app.book.is_home()
         && app.book.text.is_none()
+        && !app.calibration.active()
         && app.music.is_none()
         && app.history.panel.is_none()
         && app.preferences.is_none()

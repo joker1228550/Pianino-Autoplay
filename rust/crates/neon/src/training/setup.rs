@@ -12,6 +12,7 @@ pub(crate) struct Options {
     pub speed: u8,
     pub hints: bool,
     pub fixed: bool,
+    pub personal: bool,
     pub keyboard: keys::Mapping,
     pub skill: Option<pianino_assist::fixed::Skill>,
 }
@@ -24,8 +25,25 @@ impl Options {
         duration: u64,
         project: &Project,
     ) -> Result<Training, &'static str> {
-        let mut training =
-            Training::new(song, chart, duration, &self.level, self.speed, self.hints)?;
+        if self.personal && self.keyboard != keys::Mapping::Virtual {
+            return Err(
+                "Этот измеренный профиль совместим только с раскладкой Virtual Piano. Выберите её в управлении.",
+            );
+        }
+        let session = if self.personal {
+            pianino_preview::practice::Session::with_skill(
+                song,
+                &self.level,
+                self.speed,
+                self.skill.clone().ok_or(
+                    "Выберите измеренный профиль навыка. Базовый профиль не является измерением.",
+                )?,
+            )?
+        } else {
+            pianino_preview::practice::Session::new(song, &self.level, self.speed)?
+        };
+        let mut training = Training::with_session(song, chart, duration, session, self.hints)?;
+        training.personal = self.personal;
         training.sheet_clock = crate::virtual_score::sheet_clock(project);
         training.bind_review_project(project)?;
         training.layout = self.keyboard;
@@ -130,6 +148,7 @@ mod tests {
             speed: choice.speed,
             hints: true,
             fixed: choice.fixed,
+            personal: false,
             keyboard,
             skill: None,
         }
@@ -378,5 +397,263 @@ mod tests {
             preview_label(0, 0),
             "На старте: в этой партии нет музыкальных нот."
         );
+    }
+
+    fn measured_skill(rate: u8) -> pianino_assist::fixed::Skill {
+        pianino_assist::fixed::Skill::decode(format!(r#"{{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm","TestedUtc":"2026-12-26T12:00:00.0000000Z","NotesPerSecond":{rate},"RepeatGapMs":200,"MaxTravel":8,"ChordKeys":1,"TimingOffsetMs":-12.3456789,"TimingSpreadMs":14,"Correct":72,"Total":72,"Wrong":0,"VerifiedChords":[]}}"#).as_bytes()).unwrap()
+    }
+
+    fn personal_options(fixed: bool) -> Options {
+        Options {
+            level: "expert".into(),
+            speed: 100,
+            hints: true,
+            fixed,
+            personal: true,
+            keyboard: keys::Mapping::Virtual,
+            skill: Some(measured_skill(3)),
+        }
+    }
+
+    fn personal(project: &Project, fixed: bool) -> Training {
+        let song = project.song();
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let mut training = personal_options(fixed)
+            .prepare(song, &Chart::new(song), duration, project)
+            .unwrap();
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        training.title = "Measured local fixture".into();
+        training
+    }
+
+    #[test]
+    fn personal_preparation_requires_an_explicit_measured_compatible_profile() {
+        let project = short_native_project();
+        let song = project.song();
+        let chart = Chart::new(song);
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        for bad in 0..3 {
+            let mut options = personal_options(false);
+            match bad {
+                0 => options.skill = None,
+                1 => options.skill = Some(pianino_assist::fixed::Skill::default()),
+                _ => options.keyboard = keys::Mapping::Studio,
+            }
+            assert!(options.prepare(song, &chart, duration, &project).is_err());
+        }
+        for fixed in [false, true] {
+            let training = personal(&project, fixed);
+            assert!(training.personal && training.session.personal());
+            assert_eq!(training.session.fixed_song(), fixed);
+            assert_eq!(training.layout, keys::Mapping::Virtual);
+            assert!(!training.active);
+            assert!(training.session.events().is_empty());
+            assert!(training.session.assigned().iter().any(|&h| h));
+            assert!(training.session.assigned().iter().any(|&h| !h));
+        }
+    }
+
+    #[test]
+    fn personal_scoring_uses_frozen_fractional_measurement_and_never_legacy_ranking() {
+        let project = short_native_project();
+        for fixed in [false, true] {
+            let mut training = personal(&project, fixed);
+            training.calibrate(125_000, 17);
+            let mut chart = Chart::new(project.song());
+            let mut player = crate::runtime::training_player_fixture(
+                training.length,
+                training.session.assigned().to_vec(),
+            );
+            let duration = training.apply(&mut chart, &mut player).unwrap();
+            training.active = true;
+            training
+                .sync(
+                    &mut player,
+                    &mut chart,
+                    crate::runtime::Phase::Finished,
+                    duration + u64::from(pianino_preview::RATE) * 600 / 1000,
+                )
+                .unwrap();
+            assert_eq!(training.session.applied_timing(), Some((-12.3456789, 0)));
+            assert!(
+                training.ranked().is_err(),
+                "personal fixed mode is not an historical fixed record"
+            );
+            let detail = training.review_candidate.as_ref().unwrap();
+            detail.validate().unwrap();
+            assert_eq!(detail.snapshot.plan.offset_ms, -12.3456789);
+            assert_eq!(
+                detail.snapshot.plan.mode,
+                if fixed {
+                    pianino_preview::practice::ReviewMode::Fixed
+                } else {
+                    pianino_preview::practice::ReviewMode::Adaptive
+                }
+            );
+            assert_eq!(detail.context, training.review_context());
+        }
+    }
+
+    #[test]
+    fn personal_input_binding_is_distinct_and_stale_selection_preserves_scored_take() {
+        let project = short_native_project();
+        let mut training = personal(&project, true);
+        let mut chart = Chart::new(project.song());
+        let mut player = crate::runtime::training_player_fixture(
+            training.length,
+            training.session.assigned().to_vec(),
+        );
+        training.apply(&mut chart, &mut player).unwrap();
+        training.session.stage_personal_timing().unwrap();
+        training.session.advance(0, 2048).unwrap();
+        training.session.press(84, 0).unwrap();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let mask = training.session.assigned().to_vec();
+        let bound = training.review_context();
+        training.personal = false;
+        assert_ne!(
+            training.review_context(),
+            bound,
+            "measured local masks are not legacy ranking identities"
+        );
+        training.personal = true;
+        training.skill = Some(measured_skill(8));
+        assert!(
+            training
+                .check_personal_selection(keys::Mapping::Virtual)
+                .is_err()
+        );
+        assert!(training.fixed(keys::Mapping::Virtual, 70).is_err());
+        assert!(
+            training
+                .check_personal_selection(keys::Mapping::Studio)
+                .is_err()
+        );
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.assigned(), mask);
+        assert_eq!(training.session.speed(), 100);
+        training.capture_review(false);
+        assert_eq!(
+            training.review_candidate.as_ref().unwrap().context,
+            bound,
+            "a new UI selection must not relabel the old take"
+        );
+    }
+
+    #[test]
+    fn personal_replay_reuses_profile_and_refuses_cross_layout_without_mutation() {
+        let project = short_native_project();
+        for fixed in [false, true] {
+            let mut training = personal(&project, fixed);
+            let mask = training.session.assigned().to_vec();
+            training.session.stage_personal_timing().unwrap();
+            training.session.advance(0, 2048).unwrap();
+            training.session.press(84, 0).unwrap();
+            training.fixed(keys::Mapping::Studio, 100).unwrap_err();
+            assert_eq!(training.session.assigned(), mask);
+            if fixed {
+                training.fixed(keys::Mapping::Virtual, 100).unwrap();
+            } else {
+                training.session.restart(100).unwrap();
+            }
+            assert_eq!(training.session.assigned(), mask);
+            assert!(training.session.personal());
+            assert!(training.session.events().is_empty());
+            assert_eq!(training.session.score(), Default::default());
+            assert_eq!(training.session.personal_offset_ms(), Some(-12.3456789));
+        }
+    }
+
+    #[test]
+    fn personal_chord_review_exercise_and_return_keep_the_measured_part_and_original_result() {
+        use super::super::reviews;
+        use crate::session::attempt_review::Receipt;
+        // The sustained accompaniment is below the measured 61-key range;
+        // it stays with the piano while the verified T/Y chord is human.
+        let mut track = vec![0, 255, 88, 4, 4, 2, 24, 8, 0, 144, 24, 60];
+        for _ in 0..8 {
+            track.extend([
+                100, 144, 60, 85, 0, 144, 62, 85, 20, 128, 60, 0, 0, 128, 62, 0,
+            ]);
+        }
+        track.extend([0, 128, 24, 0, 0, 255, 47, 0]);
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+        bytes.extend((track.len() as u32).to_be_bytes());
+        bytes.extend(track);
+        let project = Project::new(&bytes).unwrap();
+        let skill = pianino_assist::fixed::Skill::decode(br#"{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm","TestedUtc":"2026-12-26T12:00:00.0000000Z","NotesPerSecond":12,"RepeatGapMs":70,"MaxTravel":8,"ChordKeys":2,"TimingOffsetMs":-12.3456789,"TimingSpreadMs":14,"Correct":72,"Total":72,"Wrong":0,"VerifiedChords":["0:84,89"]}"#).unwrap();
+        let song = project.song();
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap()
+            + u64::from(pianino_preview::RATE) * 600 / 1000;
+        let mut options = personal_options(false);
+        options.skill = Some(skill);
+        let mut training = options
+            .prepare(song, &Chart::new(song), duration, &project)
+            .unwrap();
+        training.title = "Measured chord exercise".into();
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        let mut chart = Chart::new(song);
+        let mut player =
+            crate::runtime::training_player_fixture(duration, training.session.assigned().to_vec());
+        training.apply(&mut chart, &mut player).unwrap();
+        training.active = true;
+        training
+            .sync(
+                &mut player,
+                &mut chart,
+                crate::runtime::Phase::Finished,
+                duration,
+            )
+            .unwrap();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let assigned = training.session.assigned().to_vec();
+        assert_eq!(assigned.iter().filter(|&&h| h).count(), 16);
+        let detail = training.review_candidate.as_ref().unwrap().clone();
+        let raw = detail.encode().unwrap();
+        let receipt = Receipt {
+            id: detail.id,
+            bytes: raw.len() as u64,
+            digest: pianino_midi::project_file::sha256(&raw),
+        };
+        training.reviews.problems = detail.snapshot.problems().unwrap();
+        training.reviews.detail = Some((receipt, Box::new(detail)));
+        training.reviews.view = reviews::View::Detail;
+        let clip = training.prepare_saved_clip(&project, false).unwrap();
+        let (visit, _) = training
+            .commit_saved_clip(clip, &project, &mut chart)
+            .unwrap();
+        assert!(training.session.personal());
+        assert!(!training.session.fixed_song());
+        assert!(training.session.events().is_empty());
+        assert_eq!(training.session.personal_offset_ms(), Some(-12.3456789));
+        training.exit_saved_clip(visit, &project).unwrap();
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.assigned(), assigned);
+        assert_eq!(
+            training
+                .reviews
+                .detail
+                .as_ref()
+                .unwrap()
+                .1
+                .encode()
+                .unwrap(),
+            raw
+        );
+        assert!(training.personal && training.session.personal());
+        assert_eq!(project.bytes(), bytes);
     }
 }

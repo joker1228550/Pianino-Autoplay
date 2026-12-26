@@ -8,6 +8,9 @@ use crate::{
 use std::collections::{HashSet, VecDeque};
 use std::ops::Range;
 
+#[cfg(test)]
+mod measured_tests;
+
 const GROUP: u64 = 12_000;
 const WINDOW: u64 = 1_012_000;
 const MAX_US: u64 = 4 * 3600 * 1_000_000;
@@ -138,6 +141,8 @@ fn variant(
     profile: &PartProfile,
     cap: Capacity,
     upper: Option<&[Owner]>,
+    measured: Option<&crate::fixed::Skill>,
+    accompaniment: bool,
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
         .iter()
@@ -200,6 +205,8 @@ fn variant(
                     u64::from(profile.shift_us)
                 };
                 t - at < travel.max(shift)
+                    || measured
+                        .is_some_and(|skill| p.key.abs_diff(input.key) > skill.local_travel())
             }) {
                 continue;
             }
@@ -215,6 +222,11 @@ fn variant(
             if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
                 continue;
             }
+            if !held.is_empty()
+                && measured.is_some_and(|skill| !skill.local_chord(input.shift, mask))
+            {
+                continue;
+            }
             owners[idx] = Owner::Human;
             last[usize::from(input.key)] = Some(t);
             held.push((input, n.end_us));
@@ -228,7 +240,7 @@ fn variant(
         starts.extend(selected.iter().copied());
     }
     // Keep both participants for a sparse joint performance when possible.
-    if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
+    if accompaniment && owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
         if let Some(index) = notes
             .iter()
             .rposition(|n| n.piano_supported && !n.melody)
@@ -286,6 +298,56 @@ impl PhraseIndex {
     }
 }
 
+fn checked_notes(
+    source: &[PartNote],
+    profile: &PartProfile,
+    speed_percent: u16,
+) -> Result<Vec<PartNote>, Error> {
+    if source.is_empty() || source.len() > 250_000 {
+        return Err(Error::InvalidNote);
+    }
+    // Every allowed boundary must reset all inter-key travel budgets.
+    if profile.highest > 127
+        || profile.lowest > profile.highest
+        || u64::from(profile.travel_us) * 127 > 1_200_000
+        || profile.shift_us > 1_200_000
+    {
+        return Err(Error::InvalidProfile);
+    }
+    if !matches!(speed_percent, 50 | 70 | 85 | 100) {
+        return Err(Error::InvalidTime);
+    }
+    let mut notes = source.to_vec();
+    let mut ids = HashSet::with_capacity(notes.len());
+    let speed = u64::from(speed_percent);
+    let scale = |us: u64| (us * 100 + speed / 2) / speed;
+    let mut simultaneous = 0u128;
+    let mut previous = None;
+    for n in &mut notes {
+        if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
+            return Err(Error::InvalidTime);
+        }
+        if previous.is_some_and(|t| t > n.start_us) {
+            return Err(Error::InvalidOrder);
+        }
+        if previous != Some(n.start_us) {
+            simultaneous = 0;
+        }
+        if n.pitch > 127
+            || n.input.is_some_and(|k| k.key > 127)
+            || !ids.insert(n.id)
+            || simultaneous & (1u128 << n.pitch) != 0
+        {
+            return Err(Error::InvalidNote);
+        }
+        simultaneous |= 1u128 << n.pitch;
+        previous = Some(n.start_us);
+        n.start_us = scale(n.start_us);
+        n.end_us = scale(n.end_us);
+    }
+    Ok(notes)
+}
+
 /// Five variants prepared together. Lower levels can only remove player
 /// attacks from the immediately higher plan. No timing is edited at runtime.
 pub struct LocalPlan {
@@ -300,6 +362,7 @@ pub struct LocalPlan {
     visible_us: u64,
     paused: bool,
     reviewed: usize,
+    measured_travel: Option<u8>,
 }
 
 impl LocalPlan {
@@ -309,48 +372,73 @@ impl LocalPlan {
         speed_percent: u16,
         selected: Option<Level>,
     ) -> Result<Self, Error> {
-        if source.is_empty() || source.len() > 250_000 {
-            return Err(Error::InvalidNote);
-        }
-        // Every allowed boundary must reset all inter-key travel budgets.
-        if profile.highest > 127
-            || profile.lowest > profile.highest
-            || u64::from(profile.travel_us) * 127 > 1_200_000
-            || profile.shift_us > 1_200_000
+        Self::prepare_profile(source, profile, speed_percent, selected, None)
+    }
+
+    /// Personal local assistance uses the measured piano61-v1 limits in all
+    /// five variants. No default profile or foreign input mapping is accepted.
+    pub fn prepare_measured(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        let profile = skill.local_profile()?;
+        if source
+            .iter()
+            .any(|note| note.input != crate::fixed::Skill::local_fingering(note.pitch))
         {
             return Err(Error::InvalidProfile);
         }
-        if !matches!(speed_percent, 50 | 70 | 85 | 100) {
-            return Err(Error::InvalidTime);
+        Self::prepare_profile(source, &profile, speed_percent, selected, Some(skill))
+    }
+
+    /// Preflight an exact saved/exercise part at a new tempo. Do not replace
+    /// unsafe attacks with a newly chosen part or require extra accompaniment.
+    pub fn validate_measured_assignment(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+        assigned: &[bool],
+    ) -> Result<(), Error> {
+        let profile = skill.local_profile()?;
+        if source.len() != assigned.len()
+            || !assigned.contains(&true)
+            || source
+                .iter()
+                .any(|note| note.input != crate::fixed::Skill::local_fingering(note.pitch))
+        {
+            return Err(Error::InvalidProfile);
         }
-        let mut notes = source.to_vec();
-        let mut ids = HashSet::with_capacity(notes.len());
-        let speed = u64::from(speed_percent);
-        let scale = |us: u64| (us * 100 + speed / 2) / speed;
-        let mut simultaneous = 0u128;
-        let mut previous = None;
-        for n in &mut notes {
-            if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
-                return Err(Error::InvalidTime);
-            }
-            if previous.is_some_and(|t| t > n.start_us) {
-                return Err(Error::InvalidOrder);
-            }
-            if previous != Some(n.start_us) {
-                simultaneous = 0;
-            }
-            if n.pitch > 127
-                || n.input.is_some_and(|k| k.key > 127)
-                || !ids.insert(n.id)
-                || simultaneous & (1u128 << n.pitch) != 0
-            {
-                return Err(Error::InvalidNote);
-            }
-            simultaneous |= 1u128 << n.pitch;
-            previous = Some(n.start_us);
-            n.start_us = scale(n.start_us);
-            n.end_us = scale(n.end_us);
+        let notes = checked_notes(source, &profile, speed_percent)?;
+        let upper: Vec<_> = assigned
+            .iter()
+            .map(|&human| if human { Owner::Human } else { Owner::Piano })
+            .collect();
+        let cap = Level::Expert.limits(
+            profile.notes_per_second,
+            profile.held_keys,
+            profile.repeat_ms,
+        )?;
+        let checked = variant(&notes, &profile, cap, Some(&upper), Some(skill), false);
+        if checked
+            .iter()
+            .zip(assigned)
+            .any(|(&owner, &human)| (owner == Owner::Human) != human)
+        {
+            return Err(Error::InvalidProfile);
         }
+        Ok(())
+    }
+
+    fn prepare_profile(
+        source: &[PartNote],
+        profile: &PartProfile,
+        speed_percent: u16,
+        selected: Option<Level>,
+        measured: Option<&crate::fixed::Skill>,
+    ) -> Result<Self, Error> {
+        let notes = checked_notes(source, profile, speed_percent)?;
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
             let cap = level.limits(
@@ -359,7 +447,7 @@ impl LocalPlan {
                 profile.repeat_ms,
             )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
-            fixed[level as usize] = variant(&notes, profile, cap, upper);
+            fixed[level as usize] = variant(&notes, profile, cap, upper, measured, true);
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();
@@ -377,6 +465,7 @@ impl LocalPlan {
             visible_us: 0,
             paused: false,
             reviewed: 0,
+            measured_travel: measured.map(crate::fixed::Skill::local_travel),
         })
     }
 
@@ -483,6 +572,32 @@ impl LocalPlan {
                 continue;
             }
             let from = part.start;
+            // Safe rests clear held/density/repeat budgets, but a measured
+            // maximum reach is not a time budget. Recheck the actual splice
+            // between the retained prefix and the new future variant.
+            if let Some(maximum) = self.measured_travel {
+                let previous = self.notes[..from]
+                    .iter()
+                    .zip(&self.owners[..from])
+                    .rev()
+                    .find_map(|(note, &owner)| {
+                        (owner == Owner::Human).then_some(note.input).flatten()
+                    });
+                let next_input =
+                    self.notes[from..]
+                        .iter()
+                        .zip(&proposed[from..])
+                        .find_map(|(note, &owner)| {
+                            (owner == Owner::Human).then_some(note.input).flatten()
+                        });
+                if previous
+                    .zip(next_input)
+                    .is_some_and(|(a, b)| a.key.abs_diff(b.key) > maximum)
+                {
+                    blocked = Transition::Unsafe;
+                    continue;
+                }
+            }
             let counts = self.index.proposed(&self.levels, index, next);
             if !counts.playable() {
                 return Transition::Unsafe;

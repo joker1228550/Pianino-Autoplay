@@ -108,7 +108,7 @@ pub struct Panel {
     pub resume: Option<Pane>,
     pub legacy: Option<legacy::Pane>,
     writer: Option<storage::Writer>,
-    performance_after_save: bool,
+    performance_after_save: Option<game::SetupTarget>,
     saves: usize,
     pub audit: Option<Audit>,
     audit_lane: pianino_neon::queue_work::Lane<Result<crate::audit::Report, String>>,
@@ -499,7 +499,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         resume: None,
         legacy: None,
         writer: None,
-        performance_after_save: false,
+        performance_after_save: None,
         saves: 0,
         audit: None,
         audit_lane: pianino_neon::queue_work::Lane::new("music-duplicates"),
@@ -533,6 +533,14 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
 }
 /// Called only after the main Studio's explicit snapshot confirmation.
 pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    save_for_performance_to(hwnd, app, game::SetupTarget::SavedProfile)
+}
+
+pub(super) fn save_for_performance_to(
+    hwnd: Handle,
+    app: &mut App,
+    target: game::SetupTarget,
+) -> Result<(), String> {
     if app.book.is_home() || app.book.dirty() || app.music_link.is_some() {
         return Err("Нужна открытая сохранённая композиция без привязки.".into());
     }
@@ -550,7 +558,7 @@ pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), St
             set: None,
         },
     )?;
-    p.performance_after_save = true;
+    p.performance_after_save = Some(target);
     Ok(())
 }
 

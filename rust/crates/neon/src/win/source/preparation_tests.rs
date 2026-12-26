@@ -104,6 +104,7 @@ fn owner_assist_chord_fixture_has_both_fixed_parts_and_preserves_source() {
         bank(),
         Tone::Classic,
         Some(StartupTraining {
+            personal: false,
             level: "medium".into(),
             speed: 100,
             hints: true,

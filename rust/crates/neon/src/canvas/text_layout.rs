@@ -8,6 +8,10 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
+        if crate::win::r2::visible(app) {
+            self.r2 = Some(self.r2_geometry(app));
+            return self;
+        }
         if app.catalog.is_some()
             || app.music.is_some()
             || app.data.is_some()
@@ -130,6 +134,10 @@ impl Layout {
         }
     }
     pub(super) fn transport_buttons(&self) -> [(i32, i32); 3] {
+        if let Some(g) = &self.r2 {
+            let x = g.rail.width + 16;
+            return [(x, 132), (x + 142, 112), (x + 264, 90)];
+        }
         self.transport_reflow
             .as_ref()
             .map_or(BUTTONS, |g| g.actions.map(|r| (r.x, r.width)))

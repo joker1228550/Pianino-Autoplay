@@ -38,6 +38,7 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
         return;
     }
     let mut p = Editor::new(app.keys);
+    p.navigation = navigation_context(app);
     p.notice = app.binding_error.clone().unwrap_or_default();
     app.preferences = Some(p);
     app.hover = None;
@@ -132,7 +133,153 @@ fn close(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd);
 }
+
+fn navigation_context(app: &App) -> sc::NavigationContext {
+    sc::NavigationContext {
+        document: !app.book.is_home(),
+        training: app.practice.is_some(),
+        virtual_keyboard: app.keyboard == keys::Mapping::Virtual,
+        library_link: app.music_link.is_some(),
+        dirty_document: app.book.dirty(),
+        busy: app.state.busy()
+            || app.player.read().0.busy()
+            || app.loading.active()
+            || app.pending.is_some()
+            || app.pressed.is_some()
+            || app.manual.is_some()
+            || app.game.open
+            || app.sound.open
+            || app.midi.step != 0
+            || app.calibration.active()
+            || app.placement.editing()
+            || app.practice.as_ref().is_some_and(|t| t.history_busy()),
+        retained_exercise: app
+            .practice
+            .as_ref()
+            .is_some_and(|t| t.is_saved_clip_active()),
+        review_available: app
+            .practice
+            .as_ref()
+            .is_some_and(|t| t.review_enabled(crate::training::reviews::SAVED)),
+    }
+}
+
+/// Detach only the search overlay before handing off to an existing owner.
+/// No raw transport command is reachable here. A rejected target restores the
+/// same query, selection and unsaved bindings instead of losing the search.
+fn navigate(hwnd: Handle, app: &mut App, destination: sc::Destination) {
+    let context = navigation_context(app);
+    let Some(panel) = app.preferences.as_mut() else {
+        return;
+    };
+    panel.navigation = context;
+    let reason = if panel.draft != app.keys {
+        Some("Сначала сохраните или отмените изменения клавиш.")
+    } else {
+        destination.blocked(context)
+    };
+    if let Some(reason) = reason {
+        panel.notice = reason.into();
+        panel.focus = C::Find;
+        invalidate(hwnd);
+        return;
+    }
+    let search = app.preferences.take();
+    app.hover = None;
+    app.focus = None;
+    use sc::Destination as D;
+    let result = match destination {
+        D::Studio => {
+            r2::open_studio(hwnd, app);
+            Ok(())
+        }
+        D::Learning => {
+            r2::open_learning(hwnd, app);
+            Ok(())
+        }
+        D::Assist => assist_settings::open_personal(hwnd, app),
+        D::Skill => {
+            if calibrate::exercise::available(app) {
+                calibrate::exercise::open(hwnd, app);
+                Ok(())
+            } else {
+                Err("Для оценки выберите Virtual Piano и завершите текущую подготовку.".into())
+            }
+        }
+        D::Fragment => {
+            lesson::handle(hwnd, app, 0x42);
+            Ok(())
+        }
+        D::Review => {
+            if app.practice.as_ref().is_some_and(|t| t.desk.is_none()) {
+                lesson::handle(hwnd, app, 0x42);
+            }
+            lesson::handle(hwnd, app, crate::training::reviews::SAVED);
+            Ok(())
+        }
+        D::Acapella => match game::open_direct(hwnd, app) {
+            Ok(()) => Ok(()),
+            Err(reason) if app.game.open => {
+                // A preparation failure belongs to the now-open target. Keep
+                // its recovery controls visible instead of stacking search.
+                app.hud_error = Some(reason.into());
+                Ok(())
+            }
+            Err(reason) => Err(reason.into()),
+        },
+        D::Library => {
+            music::open(hwnd, app);
+            if app.music.is_some() {
+                Ok(())
+            } else {
+                Err(app.hud_error.clone().unwrap_or_else(|| {
+                    "Не удалось открыть библиотеку. Проверьте папку профиля.".into()
+                }))
+            }
+        }
+        D::Catalog => {
+            catalog::open(hwnd, app);
+            if app.catalog.is_some() {
+                Ok(())
+            } else {
+                Err(app
+                    .hud_error
+                    .clone()
+                    .unwrap_or_else(|| "Закройте текущую панель перед открытием каталога.".into()))
+            }
+        }
+        D::Recognition => {
+            recognition::open(hwnd, app);
+            app.hud_error.clone().map_or(Ok(()), Err)
+        }
+        D::Import => {
+            import::open(app);
+            Ok(())
+        }
+    };
+    if let Err(reason) = result {
+        app.preferences = search;
+        if let Some(panel) = app.preferences.as_mut() {
+            panel.focus = C::Find;
+            panel.notice = reason;
+        }
+    }
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+
 pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
+    if let C::Navigate(destination) = c {
+        navigate(hwnd, app, destination);
+        return;
+    }
+    if c == C::ClearQuery {
+        if let Some(panel) = app.preferences.as_mut() {
+            panel.clear_query();
+        }
+        invalidate(hwnd);
+        return;
+    }
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
@@ -279,6 +426,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::Navigate(_) | C::ClearQuery => {}
     }
     invalidate(hwnd);
 }
@@ -361,7 +509,7 @@ fn panel_key(
         return;
     }
     let selected = match p.focus {
-        C::Find => p.matches.get(p.cursor).copied(),
+        C::Find => p.selected_action(),
         C::Bind(i) | C::Clear(i) => Some(i),
         _ => None,
     };
@@ -382,6 +530,9 @@ fn panel_key(
     if p.focus == C::Find {
         match wp {
             27 => p.select(p.group),
+            8 if ctrl && !shift => {
+                p.clear_query();
+            }
             13 => {
                 if let Some(item) = p.selected_setting() {
                     let target = item.control;

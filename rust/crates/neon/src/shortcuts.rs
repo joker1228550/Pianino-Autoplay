@@ -72,6 +72,7 @@ pub enum Control {
     Swap,
     Keep,
     Find,
+    ClearQuery,
     Undo,
     Reset,
     Extended,
@@ -88,6 +89,138 @@ pub enum Control {
     OpenDiagnostics,
     OpenAudioDiagnostics,
     OpenHelp,
+    Navigate(Destination),
+}
+
+/// R2 command search opens a surface. Transport, recording, profile application
+/// and destructive commands deliberately have no destination here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Destination {
+    Studio,
+    Learning,
+    Assist,
+    Skill,
+    Fragment,
+    Review,
+    Acapella,
+    Library,
+    Catalog,
+    Recognition,
+    Import,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NavigationContext {
+    pub document: bool,
+    pub training: bool,
+    pub virtual_keyboard: bool,
+    pub library_link: bool,
+    pub dirty_document: bool,
+    pub busy: bool,
+    pub retained_exercise: bool,
+    pub review_available: bool,
+}
+
+impl Destination {
+    pub fn automation_id(self) -> &'static str {
+        match self {
+            Self::Studio => "studio",
+            Self::Learning => "learning",
+            Self::Assist => "assist",
+            Self::Skill => "skill",
+            Self::Fragment => "fragment",
+            Self::Review => "review",
+            Self::Acapella => "acapella",
+            Self::Library => "library",
+            Self::Catalog => "catalog",
+            Self::Recognition => "recognition",
+            Self::Import => "migration",
+        }
+    }
+
+    pub fn path(self) -> &'static str {
+        match self {
+            Self::Studio => "Студия → текущая композиция",
+            Self::Learning => "Обучение → оценка, упражнение и разбор",
+            Self::Assist => "Студия → Полуавтоматически → настройка помощи",
+            Self::Skill => "Обучение → Оценить уровень",
+            Self::Fragment => "Обучение → Учить фрагмент",
+            Self::Review => "Обучение → Сохранённые разборы",
+            Self::Acapella => "Подготовка к игре → Акапелла",
+            Self::Library => "Библиотека → Моя музыка",
+            Self::Catalog => "Каталоги → Источники нот",
+            Self::Recognition => "Распознавание → Audio → MIDI",
+            Self::Import => "Библиотека → Перенести старые данные",
+        }
+    }
+
+    pub fn diagnostic_id(self) -> isize {
+        match self {
+            Self::Studio => 11,
+            Self::Learning => 12,
+            Self::Assist => 13,
+            Self::Skill => 14,
+            Self::Fragment => 15,
+            Self::Review => 16,
+            Self::Acapella => 17,
+            Self::Library => 18,
+            Self::Catalog => 19,
+            Self::Recognition => 20,
+            Self::Import => 21,
+        }
+    }
+
+    pub fn group(self) -> usize {
+        match self {
+            Self::Studio => 1,
+            Self::Learning | Self::Assist | Self::Skill | Self::Fragment => 6,
+            Self::Review => 7,
+            Self::Acapella => ACAPELLA_GROUP,
+            Self::Catalog => CATALOG_GROUP,
+            Self::Library | Self::Recognition | Self::Import => DATA_GROUP,
+        }
+    }
+
+    /// This view-only snapshot makes the missing prerequisite visible before
+    /// Enter. Native activation checks a fresh snapshot and the target's guard.
+    pub fn blocked(self, state: NavigationContext) -> Option<&'static str> {
+        if state.busy {
+            return Some("Сначала остановите исполнение и дождитесь текущей операции.");
+        }
+        if matches!(
+            self,
+            Self::Assist | Self::Fragment | Self::Review | Self::Acapella
+        ) && !state.document
+        {
+            return Some("Сначала откройте композицию в Студии.");
+        }
+        if matches!(self, Self::Assist | Self::Acapella) && state.dirty_document {
+            return Some("Сначала сохраните правки текущей композиции.");
+        }
+        if matches!(
+            self,
+            Self::Assist | Self::Skill | Self::Fragment | Self::Review
+        ) && state.retained_exercise
+        {
+            return Some("Сначала вернитесь из упражнения к сохранённому разбору.");
+        }
+        if matches!(self, Self::Fragment | Self::Review) && !state.training {
+            return Some("Сначала подготовьте полуавтоматическую партию в настройке Assist.");
+        }
+        if self == Self::Skill && !state.virtual_keyboard {
+            return Some("Оценка навыка доступна с раскладкой Virtual Piano.");
+        }
+        if self == Self::Review && !state.review_available {
+            return Some("История разборов пока недоступна; завершите текущую операцию.");
+        }
+        if matches!(self, Self::Acapella | Self::Library | Self::Catalog) && state.training {
+            return Some("Сначала вернитесь к обычной композиции из полуавтоматической партии.");
+        }
+        if self == Self::Acapella && !state.library_link {
+            return Some("Сначала откройте композицию из библиотеки для привязки MP3.");
+        }
+        None
+    }
 }
 
 /// Explicit destinations already exposed by the Data section. A search match
@@ -99,6 +232,30 @@ pub struct SettingDestination {
     aliases: &'static str,
 }
 impl SettingDestination {
+    pub fn path(&self) -> &'static str {
+        match self.control {
+            Control::Navigate(destination) => destination.path(),
+            Control::OpenPreparation => "Настройки → Подготовка к игре",
+            Control::OpenMidiImport => "Настройки → Импорт MIDI",
+            Control::OpenKeyboardTiming => "Настройки → Тайминги клавиш",
+            Control::OpenData => "Настройки → Данные и место",
+            Control::OpenPlayback => "Настройки → Повтор прослушивания",
+            Control::OpenAppearance => "Настройки → Оформление и масштаб",
+            Control::OpenUpdates => "Настройки → Обновления",
+            Control::OpenDiagnostics => "Помощь → Диагностика и отчёт",
+            Control::OpenAudioDiagnostics => "Помощь → Проверка звучания",
+            Control::OpenHelp => "Помощь → Справка и первые шаги",
+            _ => "Настройки",
+        }
+    }
+
+    pub fn blocked(&self, state: NavigationContext) -> Option<&'static str> {
+        match self.control {
+            Control::Navigate(destination) => destination.blocked(state),
+            _ => None,
+        }
+    }
+
     /// Stable read-only CI identity, independent of the visible search order.
     pub fn diagnostic_id(&self) -> isize {
         match self.control {
@@ -112,6 +269,7 @@ impl SettingDestination {
             Control::OpenDiagnostics => 8,
             Control::OpenAudioDiagnostics => 9,
             Control::OpenHelp => 10,
+            Control::Navigate(destination) => destination.diagnostic_id(),
             _ => 0,
         }
     }
@@ -173,9 +331,75 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
     },
     SettingDestination {
         control: Control::OpenHelp,
-        title: "Помощь…",
+        title: "Справка и первые шаги…",
         description: "Три первых шага, действующие клавиши, подсказки и документы.",
-        aliases: "помощь первые шаги начало обучение справка инструкция документы ограничения восстановить скрыть подсказки help",
+        aliases: "первые шаги начало справка инструкция документы ограничения восстановить скрыть подсказки help",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Studio),
+        title: "Открыть Студию",
+        description: "Вернуться к текущей композиции без запуска воспроизведения.",
+        aliases: "главная студия партитура клавиатура studio",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Learning),
+        title: "Открыть Обучение",
+        description: "Выбрать оценку навыка, упражнение или разбор исполнения.",
+        aliases: "обучение учиться уроки тренировка learning practice",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Assist),
+        title: "Полуавтоматическая помощь · Assist",
+        description: "Открыть выбор фиксированной или адаптивной сложности и посмотреть доли партии.",
+        aliases: "assist полуавтомат полуавтоматически помощь сопровождение потолок сложность",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Skill),
+        title: "Оценить уровень",
+        description: "Оценить навык Virtual Piano без готовой партии. Тест и применение профиля запускаются отдельно.",
+        aliases: "оценить уровень измерить навык профиль навыка skill",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Fragment),
+        title: "Учить фрагмент",
+        description: "Открыть границы упражнения и выбор партии без автоматического исполнения.",
+        aliases: "учить фрагмент отрезок упражнение репетиция участка",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Review),
+        title: "Сохранённые разборы",
+        description: "Открыть историю попыток, выбрать результат и изучить ошибки.",
+        aliases: "разбор игры история попыток результаты ошибки review",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Acapella),
+        title: "Настроить акапеллу и микрофон",
+        description: "Открыть подготовку и привязку MP3. Голос и игровой ввод включаются только явным стартом.",
+        aliases: "акапелла вокал микрофон mp3 мп3 голос кабель acapella soundpad",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Library),
+        title: "Моя музыка · библиотека",
+        description: "Открыть сохранённые композиции, обложки и подборки без автозапуска.",
+        aliases: "библиотека моя музыка композиции обложки подборки теги library",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Catalog),
+        title: "Открыть каталоги",
+        description: "Выбрать источник нот и найти композицию. Поиск не начинает импорт.",
+        aliases: "каталоги источники нот сайты поиск композиции catalog",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Recognition),
+        title: "Распознать аудио",
+        description: "Подготовить Audio → MIDI; источник и запуск задачи выбираются отдельно.",
+        aliases: "распознать аудио распознавание audio midi dettato basic pitch модели",
+    },
+    SettingDestination {
+        control: Control::Navigate(Destination::Import),
+        title: "Перенести старый профиль",
+        description: "Открыть подготовку независимого переноса. Копирование требует отдельного подтверждения.",
+        aliases: "перенести старый профиль импорт прежней установки миграция migration",
     },
 ];
 
@@ -197,6 +421,7 @@ pub struct Editor {
     pub matches: Vec<usize>,
     setting_matches: Vec<usize>,
     pub cursor: usize,
+    pub navigation: NavigationContext,
 }
 impl Editor {
     pub fn new(draft: Bindings) -> Self {
@@ -213,6 +438,7 @@ impl Editor {
             matches: Vec::new(),
             setting_matches: Vec::new(),
             cursor: 0,
+            navigation: NavigationContext::default(),
         }
     }
     pub fn replace(&mut self, next: Bindings) {
@@ -273,6 +499,15 @@ impl Editor {
         self.filter();
         true
     }
+    pub fn clear_query(&mut self) -> bool {
+        if self.focus != Control::Find {
+            return false;
+        }
+        self.query.clear();
+        self.notice.clear();
+        self.filter();
+        true
+    }
     /// The focused shortcut editor's existing Ctrl commands. Searching
     /// selects a catalog row; it never executes it or changes a binding.
     pub fn control_key(&mut self, key: usize) -> bool {
@@ -329,6 +564,11 @@ impl Editor {
                 }
             }
         }
+        // A command-search result opens its screen first. The matching
+        // shortcut rows remain discoverable afterwards, with their wire order
+        // unchanged; Enter must not unexpectedly start rebinding a voice key.
+        self.setting_matches
+            .sort_by_key(|&i| !matches!(SETTING_DESTINATIONS[i].control, Control::Navigate(_)));
         self.cursor = 0;
         self.reveal();
     }
@@ -338,17 +578,39 @@ impl Editor {
     pub fn match_count(&self) -> usize {
         self.matches.len() + self.setting_matches.len()
     }
-    pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
+    fn navigation_match_count(&self) -> usize {
+        self.setting_matches
+            .iter()
+            .take_while(|&&i| matches!(SETTING_DESTINATIONS[i].control, Control::Navigate(_)))
+            .count()
+    }
+    pub fn selected_action(&self) -> Option<usize> {
         self.cursor
-            .checked_sub(self.matches.len())
+            .checked_sub(self.navigation_match_count())
+            .and_then(|i| self.matches.get(i))
+            .copied()
+    }
+    pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
+        let leading = self.navigation_match_count();
+        let index = if self.cursor < leading {
+            Some(self.cursor)
+        } else {
+            self.cursor
+                .checked_sub(leading + self.matches.len())
+                .map(|i| leading + i)
+        };
+        index
             .and_then(|i| self.setting_matches.get(i))
             .map(|&i| &SETTING_DESTINATIONS[i])
     }
     fn reveal(&mut self) {
-        if let Some(&i) = self.matches.get(self.cursor) {
+        if let Some(i) = self.selected_action() {
             self.group = ACTIONS[i].group;
-        } else if self.selected_setting().is_some() {
-            self.group = DATA_GROUP;
+        } else if let Some(item) = self.selected_setting() {
+            self.group = match item.control {
+                Control::Navigate(destination) => destination.group(),
+                _ => DATA_GROUP,
+            };
         }
     }
     pub fn cycle(&mut self, reverse: bool) {
@@ -359,7 +621,7 @@ impl Editor {
         }
     }
     pub fn accept_match(&mut self) {
-        if let Some(&i) = self.matches.get(self.cursor) {
+        if let Some(i) = self.selected_action() {
             self.focus = Control::Bind(i);
         } else if let Some(item) = self.selected_setting() {
             self.focus = item.control;
@@ -439,6 +701,256 @@ mod tests {
             editor.input(c);
         }
     }
+
+    #[test]
+    fn r2_command_search_opens_practical_destinations_without_rebinding() {
+        for (query, expected) in [
+            ("ASSIST", Destination::Assist),
+            ("полуавтомат", Destination::Assist),
+            ("помощь", Destination::Assist),
+            ("обучение", Destination::Learning),
+            ("оценить уровень", Destination::Skill),
+            ("учить фрагмент", Destination::Fragment),
+            ("сохранённые разборы", Destination::Review),
+            ("вокал", Destination::Acapella),
+            ("микрофон", Destination::Acapella),
+            ("моя музыка", Destination::Library),
+            ("открыть каталоги", Destination::Catalog),
+            ("распознать аудио", Destination::Recognition),
+            ("перенести старый профиль", Destination::Import),
+            ("главная", Destination::Studio),
+        ] {
+            let mut editor = Editor::new(Bindings::extended());
+            editor.replace(Bindings::default());
+            let saved = editor.draft.bytes();
+            settings_query(&mut editor, query);
+            let target = editor
+                .selected_setting()
+                .unwrap_or_else(|| panic!("{query}"));
+            assert_eq!(target.control, Control::Navigate(expected), "{query}");
+            assert_eq!(target.path(), expected.path());
+            assert_eq!(target.diagnostic_id(), expected.diagnostic_id());
+            assert_eq!(editor.selected_action(), None);
+            editor.accept_match();
+            assert_eq!(editor.focus, Control::Navigate(expected));
+            assert_eq!(editor.draft.bytes(), saved);
+            assert!(editor.can_undo());
+            assert_eq!(editor.listening, None);
+            assert_eq!(editor.swap, None);
+        }
+    }
+
+    #[test]
+    fn r2_navigation_keeps_shortcut_matches_reachable_in_both_directions() {
+        let mut editor = Editor::new(Bindings::extended());
+        settings_query(&mut editor, "микрофон");
+        assert!(
+            editor
+                .matches
+                .iter()
+                .any(|&i| ACTIONS[i].command == P09_SETTINGS)
+        );
+        let count = editor.match_count();
+        let mut selected = Vec::new();
+        for _ in 0..count {
+            let entry = match (editor.selected_setting(), editor.selected_action()) {
+                (Some(item), None) => item.control,
+                (None, Some(action)) => Control::Bind(action),
+                _ => panic!("a result must have one identity"),
+            };
+            assert!(!selected.contains(&entry));
+            selected.push(entry);
+            editor.cycle(false);
+        }
+        assert_eq!(editor.cursor, 0);
+        assert_eq!(selected[0], Control::Navigate(Destination::Acapella));
+        editor.cycle(true);
+        assert_eq!(editor.cursor, count - 1);
+        editor.cycle(false);
+        assert_eq!(editor.cursor, 0);
+        assert!(editor.replace_query("несуществующая команда"));
+        assert_eq!(editor.match_count(), 0);
+        assert_eq!(editor.selected_action(), None);
+        assert!(editor.selected_setting().is_none());
+        editor.accept_match();
+        assert_eq!(editor.focus, Control::Find);
+    }
+
+    #[test]
+    fn r2_clear_query_keeps_unsaved_bindings_and_returns_the_category_catalog() {
+        let mut editor = Editor::new(Bindings::extended());
+        editor.replace(Bindings::default());
+        assert!(!editor.clear_query());
+        settings_query(&mut editor, "микрофон");
+        editor.notice = "Сначала откройте композицию".into();
+        assert!(editor.clear_query());
+        assert!(editor.query.is_empty() && editor.notice.is_empty());
+        assert_eq!(editor.matches, (0..COUNT).collect::<Vec<_>>());
+        assert_eq!(editor.setting_match_count(), 0);
+        assert_eq!(editor.selected_action(), Some(0));
+        assert_eq!(editor.draft, Bindings::default());
+        assert_eq!(editor.focus, Control::Find);
+        assert!(editor.can_undo());
+        editor.undo();
+        assert_eq!(editor.draft, Bindings::extended());
+    }
+
+    #[test]
+    fn r2_destinations_show_the_actual_missing_prerequisite() {
+        let empty = NavigationContext::default();
+        for destination in [
+            Destination::Studio,
+            Destination::Learning,
+            Destination::Library,
+            Destination::Catalog,
+            Destination::Recognition,
+            Destination::Import,
+        ] {
+            assert_eq!(destination.blocked(empty), None);
+        }
+        assert!(
+            Destination::Assist
+                .blocked(empty)
+                .unwrap()
+                .contains("композицию")
+        );
+        let loaded = NavigationContext {
+            document: true,
+            ..empty
+        };
+        assert_eq!(Destination::Assist.blocked(loaded), None);
+        assert!(
+            Destination::Skill
+                .blocked(loaded)
+                .unwrap()
+                .contains("Virtual Piano")
+        );
+        assert!(
+            Destination::Acapella
+                .blocked(loaded)
+                .unwrap()
+                .contains("библиотеки")
+        );
+        let ordinary = NavigationContext {
+            library_link: true,
+            ..loaded
+        };
+        assert_eq!(Destination::Acapella.blocked(ordinary), None);
+        assert!(
+            Destination::Acapella
+                .blocked(NavigationContext {
+                    dirty_document: true,
+                    ..ordinary
+                })
+                .unwrap()
+                .contains("сохраните")
+        );
+        let practice = NavigationContext {
+            training: true,
+            review_available: true,
+            ..loaded
+        };
+        assert!(
+            Destination::Skill
+                .blocked(practice)
+                .unwrap()
+                .contains("Virtual Piano")
+        );
+        assert_eq!(
+            Destination::Skill.blocked(NavigationContext {
+                virtual_keyboard: true,
+                ..practice
+            }),
+            None
+        );
+        assert_eq!(Destination::Fragment.blocked(practice), None);
+        assert_eq!(Destination::Review.blocked(practice), None);
+        assert!(
+            Destination::Review
+                .blocked(NavigationContext {
+                    retained_exercise: true,
+                    ..practice
+                })
+                .unwrap()
+                .contains("сохранённому разбору")
+        );
+        for item in SETTING_DESTINATIONS {
+            if let Control::Navigate(destination) = item.control {
+                assert!(
+                    destination
+                        .blocked(NavigationContext {
+                            busy: true,
+                            ..practice
+                        })
+                        .is_some()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r2_first_skill_is_available_before_any_song_or_assist_and_preserves_the_source() {
+        let fresh = NavigationContext {
+            virtual_keyboard: true,
+            ..Default::default()
+        };
+        assert_eq!(Destination::Skill.blocked(fresh), None);
+        assert!(Destination::Assist.blocked(fresh).is_some());
+        assert!(Destination::Fragment.blocked(fresh).is_some());
+        let dirty = NavigationContext {
+            document: true,
+            dirty_document: true,
+            ..fresh
+        };
+        assert_eq!(Destination::Skill.blocked(dirty), None);
+        assert!(
+            Destination::Assist
+                .blocked(dirty)
+                .unwrap()
+                .contains("сохраните")
+        );
+        let mut editor = Editor::new(Bindings::default());
+        editor.navigation = fresh;
+        let bindings = editor.draft.bytes();
+        settings_query(&mut editor, "оценить уровень");
+        let result = editor.selected_setting().unwrap();
+        assert_eq!(result.control, Control::Navigate(Destination::Skill));
+        assert_eq!(result.blocked(editor.navigation), None);
+        assert_eq!(editor.draft.bytes(), bindings);
+        assert!(!editor.can_undo());
+        for unavailable in [
+            NavigationContext {
+                busy: true,
+                ..fresh
+            },
+            NavigationContext {
+                retained_exercise: true,
+                ..fresh
+            },
+            NavigationContext {
+                virtual_keyboard: false,
+                ..fresh
+            },
+        ] {
+            assert!(Destination::Skill.blocked(unavailable).is_some());
+        }
+    }
+
+    #[test]
+    fn r2_destination_ids_remain_unique_and_do_not_enter_the_shortcut_wire_format() {
+        let mut ids = std::collections::BTreeSet::new();
+        let mut automation = std::collections::BTreeSet::new();
+        for item in SETTING_DESTINATIONS {
+            assert!(ids.insert(item.diagnostic_id()));
+            if let Control::Navigate(destination) = item.control {
+                assert!(automation.insert(destination.automation_id()));
+                assert!(item.path().contains('→'));
+            }
+        }
+        let keys = Bindings::extended();
+        assert_eq!(Bindings::decode(&keys.bytes()), Some(keys));
+        assert_eq!(COUNT, 73);
+    }
     #[test]
     fn named_settings_search_is_multilingual_order_independent_and_side_effect_free() {
         for (query, expected, identity) in [
@@ -458,7 +970,7 @@ mod tests {
             ("очередь распознавание", Control::OpenDiagnostics, 8),
             ("проверка звучания", Control::OpenAudioDiagnostics, 9),
             ("loopback wasapi", Control::OpenAudioDiagnostics, 9),
-            ("помощь", Control::OpenHelp, 10),
+            ("справка", Control::OpenHelp, 10),
             ("HELP", Control::OpenHelp, 10),
             ("восстановить подсказки", Control::OpenHelp, 10),
             ("первые шаги", Control::OpenHelp, 10),
@@ -659,6 +1171,12 @@ mod tests {
         p.accept_match();
         assert_eq!(p.focus, Control::Find);
         p.input('\u{8}');
+        assert_eq!(
+            p.selected_setting().unwrap().control,
+            Control::Navigate(Destination::Studio)
+        );
+        p.cycle(false);
+        assert_eq!(p.selected_action(), Some(6));
         p.accept_match();
         assert_eq!(p.focus, Control::Bind(6));
         assert_eq!(p.listening, None);
@@ -759,6 +1277,11 @@ mod tests {
             assert_eq!(ACTIONS[row].command, command);
             assert_eq!(editor.group, ACAPELLA_GROUP);
             assert_eq!(editor.visible_groups(), 1..11);
+            if let Some(item) = editor.selected_setting() {
+                assert_eq!(item.control, Control::Navigate(Destination::Acapella));
+                editor.cycle(false);
+            }
+            assert_eq!(editor.selected_action(), Some(row));
             editor.accept_match();
             assert_eq!(editor.focus, Control::Bind(row));
             assert_eq!(editor.listening, None);

@@ -272,6 +272,7 @@ impl Take {
                     speed: choice.speed,
                     hints: prev.hints,
                     fixed: choice.fixed,
+                    personal: prev.personal,
                     keyboard: app.keyboard,
                     skill: prev.skill.clone(),
                 }
