@@ -314,7 +314,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         self.checkpoints.append(record)
         if request["kind"] == "finish":
             self.model.finish()
-            self._send(["bc *", ".pcmd -c", f".echo {token(self.nonce)} DETACH", "qd"])
+            self._send(["bc *", ".bpsync 0", ".pcmd -c", f".echo {token(self.nonce)} DETACH", "qd"])
             require(self.process.wait(timeout=10) == 0, "normal CDB qd failed")
             self.reader.join(timeout=2)
             require(not self.reader.is_alive() and self.reader_error is None, "CDB output did not drain")

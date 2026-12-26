@@ -151,7 +151,7 @@ def replay_output(raw, nonce, initial, checkpoints):
             require(stopped and not pending and not model.pending() and not pending_commands,
                     "detach without a fully resolved stopped state")
             require(checkpoint_index == len(checkpoints)-1, "detach before required checkpoints")
-            command_lines += ["bc *", ".pcmd -c", f".echo {mark} DETACH", "qd"]
+            command_lines += ["bc *", ".bpsync 0", ".pcmd -c", f".echo {mark} DETACH", "qd"]
             detached = True
         else:
             raise ValueError("unexpected actual USER marker")

@@ -74,6 +74,15 @@ There is no one-shot `/1` breakpoint and no shared scratch pseudo-register.
 Different TIDs can share the same return PC safely. Nested frames remain
 separate even when recursion reuses the same return PC.
 
+The debugger is configured with `.bpsync 1` before any tracer resume. Microsoft
+documents that its default mode can miss another thread crossing a software
+breakpoint while the debugger temporarily removes it to step one instruction.
+Breakpoint synchronization freezes the other owned threads for that step. The
+diagnostic restores `.bpsync 0` before normal detach. This affects scheduling
+and can introduce a debugger deadlock; the unchanged 45-second trace budget and
+bounded abort still apply, without claiming that the original workload ran
+under identical scheduling.
+
 Exact export aliases are grouped only when they have identical numeric
 contracts. Distinct APIs reached by a tail call can have the same entry RSP
 and return PC; these are explicitly linked by `shared_tail_parent` and consume
@@ -133,6 +142,18 @@ retained run remains incomplete: zero measured API events, no helper run phase,
 and no Studio launch. Its cleanup retained `aborted=true`, `normal_detach=false`
 and no secondary errors. A fresh actual helper and Studio trace are still needed.
 
+The third native diagnostic (driver `2ee4eca3`, run `52005231868`) passed the
+bootstrap and began the helper's measured run. It retained six entries on two
+threads at a shared return PC and the first thread's CreatePopupMenu return.
+The second thread then reached DestroyMenu without an observed CreatePopupMenu
+return. The unchanged LIFO guard refused it with
+`entry stack unwound past an unfinished call`. The exact 13122-byte raw output
+(SHA `62f1c959a8226e6056e6a535eff4f8cdf0ccda9ea339a4f0aeed38c6b876d9a9`)
+is retained as a strict refusal control. The documented default breakpoint
+synchronization mechanism is consistent with this observation; the new setting
+still needs actual helper verification. No missing return is synthesized and
+this failed run is not used for Studio resource attribution.
+
 ## Reader and retained evidence
 
 The reader replays actual nonce-marked debugger output, checks every prompt's
@@ -168,6 +189,7 @@ assume that a later VM has the same debugger.
 - [Microsoft: x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 - [Microsoft: software breakpoints and command strings](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/bp--bu--bm--set-breakpoint-)
 - [Microsoft: conditional breakpoint continuation](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/gc--go-from-conditional-breakpoint-)
+- [Microsoft: breakpoint thread synchronization](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-bpsync--synchronize-threads-at-breakpoint-)
 - [Microsoft: debugger MASM expressions and operators](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/masm-numbers-and-operators)
 - [Microsoft: prompt commands](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-pcmd--set-prompt-command-)
 - [Microsoft: CreateCaret replacement semantics](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createcaret)

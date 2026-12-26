@@ -91,6 +91,52 @@ NATIVE_PROMPTS_ZLIB = (
 )
 
 
+# Exact third native refusal: run52005231868, artifact17934715006.  Seven
+# entry/return events were retained; the second thread's shared-PC return was
+# missed and the next DestroyMenu correctly failed the unchanged LIFO guard.
+NATIVE_MISSED_RETURN_ZLIB = (
+    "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"
+    "eFxwvAy1gtMpRD2A05ULL3WX/wJr+1fv"
+)
+
+
+def native_missed_return():
+    return zlib.decompress(base64.b64decode(NATIVE_MISSED_RETURN_ZLIB))
+
+
 def native_prompts():
     return zlib.decompress(base64.b64decode(NATIVE_PROMPTS_ZLIB))
 
@@ -242,6 +288,43 @@ class Pairing(unittest.TestCase):
 
 
 class NumericProtocol(unittest.TestCase):
+    def test_actual_missing_shared_pc_return_remains_a_strict_refusal(self):
+        raw = native_missed_return()
+        nonce = "7ba758e4ecf8439f03090008eca6d61f"
+        self.assertEqual(len(raw), 13122)
+        self.assertEqual(digest(raw), "62f1c959a8226e6056e6a535eff4f8cdf0ccda9ea339a4f0aeed38c6b876d9a9")
+        setup = parse_initial(raw[:9358], nonce, 7888, True)
+        events = [event for line in raw.splitlines() if (event := parse_event(line, nonce))
+                  is not None and event["type"] in ("E", "R")]
+        self.assertEqual(len(events), 8)
+        model = Correlator(setup)
+        for event in events[:7]:
+            model.apply(event)
+        self.assertEqual(model.max_threads, 2)
+        self.assertEqual(model.max_depth, 3)
+        first, second = model.calls[2], model.calls[5]
+        self.assertEqual(first["return_pc"], second["return_pc"])
+        self.assertNotEqual(first["tid"], second["tid"])
+        self.assertEqual(first["returned"], 7)
+        self.assertIsNone(second["returned"])
+        self.assertEqual(events[7]["tid"], second["tid"])
+        self.assertEqual(events[7]["rsp"], second["entry_rsp"])
+        self.assertNotEqual(events[7]["return_pc"], second["return_pc"])
+        with self.assertRaisesRegex(ValueError, "entry stack unwound"):
+            model.apply(events[7])
+        with self.assertRaisesRegex(ValueError, "entry stack unwound"):
+            replay_output(raw, nonce, setup, [])
+
+    def test_shared_pc_synchronization_is_installed_before_resume(self):
+        for helper in (False, True):
+            lines = initial_commands(NONCE, helper).decode().splitlines()
+            self.assertEqual(lines.count(".bpsync 1"), 1)
+            self.assertLess(lines.index(".bpsync 1"), lines.index(".echo " + token(NONCE) + " BEGIN"))
+            self.assertNotIn(".bpsync 0", lines)
+            self.assertNotIn("g", lines)
+        self.assertEqual(BOUNDS["seconds"], 45)
+        self.assertEqual(BOUNDS["events"], 2048)
+
     def test_exact_native_prompt_prefix_delivers_ack_without_extending_deadline(self):
         raw = native_prompts()
         nonce = "2bce0bcf12aa471c812e84fa3ce3ec97"
@@ -384,7 +467,8 @@ class RawReplay(unittest.TestCase):
         self.assertEqual(model.calls[0]["rax"], 0x123)
         self.assertIn(b"bp64 0x3000 ", commands)
         self.assertIn(b"bc 64\n", commands)
-        self.assertTrue(commands.endswith((f"bc *\n.pcmd -c\n.echo {token(NONCE)} DETACH\nqd\n").encode()))
+        self.assertTrue(commands.endswith((f"bc *\n.bpsync 0\n.pcmd -c\n.echo {token(NONCE)} DETACH\nqd\n").encode()))
+        self.assertEqual(commands.count(b".bpsync 0\n"), 1)
         self.assertEqual(interrupts, [])
 
     def test_actual_prompt_must_match_entry_tid_and_stack(self):
