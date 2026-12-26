@@ -270,12 +270,14 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         desired = self.model.returns()
         commands = []
         previous = self.return_breakpoints
-        used = {row[0] for pc, row in previous.items() if pc in desired}
+        # Keep even inactive PC/ID pairs until qd.  Clearing a stopped
+        # breakpoint and recycling its ID is not part of the measured window.
+        pcs = set(previous) | set(desired)
+        require(len(pcs) <= BOUNDS["return_pcs"], "distinct return PC session bound")
+        used = {row[0] for row in previous.values()}
         current = {}
-        for pc, (ident, _) in previous.items():
-            if pc not in desired:
-                commands.append(f"bc {ident}")
-        for pc, pairs in sorted(desired.items()):
+        for pc in sorted(pcs):
+            pairs = desired.get(pc, set())
             if pc in previous:
                 ident = previous[pc][0]
             else:

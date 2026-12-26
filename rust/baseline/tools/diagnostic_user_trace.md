@@ -77,10 +77,20 @@ separate even when recursion reuses the same return PC.
 When a return PC already exists and its live `(TID, RSP)` set changes, the
 controller uses the documented `bs ID` command to update its condition in
 place. It keeps the same physical breakpoint and ID instead of clearing and
-recreating it at a PC where a thread may currently be stopped. `bc ID` removes
-that breakpoint only after its last live frame has returned. The independent
-reader reconstructs the same `bp`/`bs`/`bc` transitions from the numeric events
-and requires the exact actual command bytes.
+recreating it at a PC where a thread may currently be stopped. After the last
+live frame returns, `bs ID` sets the condition to the literal `0`; an inactive
+hit only continues with `gc` and emits no return record. A later call at that
+same PC reactivates the same ID with its exact live pairs. No individual
+breakpoint is deleted and no ID is reused during the measured window. `bc *`
+removes all breakpoints only at the stopped, fully resolved detach boundary.
+
+The unchanged limit of 32 now caps **distinct return PCs over the entire
+session**, including inactive sites, rather than only simultaneous live PCs.
+A thirty-third distinct site refuses the trace and aborts; there is no
+automatic increase. The independent reader reconstructs the full persistent
+PC-to-ID map, including every exact `bs` false condition and reactivation,
+and requires the entire actual command stream to match. The LIFO correlator
+also rejects a purported return when that PC has no live frame.
 
 The debugger is configured with `.bpsync 1` before any tracer resume. Microsoft
 documents that its default mode can miss another thread crossing a software
@@ -171,10 +181,28 @@ handle 197065 on TID 5180 was absent as a whole call. The raw output (23501
 bytes, SHA `7d1a57b247d0e6ec48d2f9ace1d0c698326d9a2752afa87f43dbdbc747096509`),
 command stream and numeric handshake are retained in refusal controls.
 Balanced frames alone therefore do not establish a complete helper trace.
-The in-place `bs` update is a bounded next experiment based on the observed
-clear/reinstall at a stopped shared PC; it is not a proven explanation for
-that missing call. All original failures, the helper oracle and numeric
-guards remain intact, and Studio was not launched in this run.
+The following in-place `bs` experiment was based on the observed clear/reinstall
+at a stopped shared PC; it did not establish an explanation for that missing
+call. All original failures, the helper oracle and numeric guards remain
+intact, and Studio was not launched in this run.
+
+The fifth native diagnostic (driver `5142b63a`, run `52006844834`) observed both
+CreatePopupMenu returns after in-place updates, for handles 131521 on TID 3564
+and 131529 on TID 1268. It then observed TID 1268 entering DestroyMenu with
+return PC `diagnostic_user_helper+0x1088`, but the next recorded return was its
+inner caller at `+0x10d3`, result 102. The unchanged LIFO guard refused this
+missing return after nine accepted events. The exact 13296-byte raw output
+(SHA `dce57f03eeeca81276d2308ef0ed686b929ac55188553d44a7391c35ed125e7b`)
+is retained as a refusal control. The partial session retained the primary
+error, `aborted=true`, `normal_detach=false`, and no secondary cleanup errors;
+the helper exited with code 1 and Studio was not launched.
+
+That command stream still deleted the stopped ID 66 after the second create
+return, then reused it for the destroy's new return PC. Retaining each physical
+PC/ID until detach is a bounded next experiment to remove that remaining
+transition. The observation does not prove that deletion or ID reuse caused
+the missing return. A fresh complete native helper and independent readback
+are required before attaching this tracer to Studio.
 
 ## Reader and retained evidence
 

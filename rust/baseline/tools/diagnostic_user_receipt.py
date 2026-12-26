@@ -76,11 +76,11 @@ def source_pins(commit):
 def return_updates(model, previous, nonce):
     """Rebuild the command transitions from events, without trusting the broker."""
     desired, commands, current = model.returns(), [], {}
-    used = {item[0] for pc, item in previous.items() if pc in desired}
-    for pc, (ident, _) in previous.items():
-        if pc not in desired:
-            commands.append(f"bc {ident}")
-    for pc, pairs in sorted(desired.items()):
+    pcs = set(previous) | set(desired)
+    require(len(pcs) <= BOUNDS["return_pcs"], "distinct return PC session bound")
+    used = {item[0] for item in previous.values()}
+    for pc in sorted(pcs):
+        pairs = desired.get(pc, set())
         ident = previous[pc][0] if pc in previous else next(i for i in range(64, 96) if i not in used)
         used.add(ident)
         if pc not in previous or previous[pc][1] != pairs:

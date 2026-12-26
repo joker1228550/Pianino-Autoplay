@@ -101,18 +101,19 @@ def entry_command(nonce, group):
 
 
 def return_command(nonce, ident, pc, pairs, *, update=False):
-    require(integer(ident, 64, 95) and integer(pc, 1) and 0 < len(pairs) <= BOUNDS["pending"],
+    require(integer(ident, 64, 95) and integer(pc, 1) and type(update) is bool
+            and len(pairs) <= BOUNDS["pending"] and (update or bool(pairs)),
             "return breakpoint bound")
     pairs = sorted(set(pairs))
     require(all(integer(tid, 1, 0xffffffff) and integer(rsp, 8) for tid, rsp in pairs),
             "invalid return breakpoint identity")
     # The selected evaluator is MASM.  Its comparisons return 0/1, so its
     # documented bitwise 'and'/'or' combine them without C++ &&/|| syntax.
-    condition = " or ".join(f"((@$tid == 0x{tid:x}) and (@rsp == 0x{rsp:x}))" for tid, rsp in pairs)
+    condition = " or ".join(f"((@$tid == 0x{tid:x}) and (@rsp == 0x{rsp:x}))" for tid, rsp in pairs) or "0"
     body = (f'.if ({condition}) {{.printf "' + token(nonce) +
             ' R %x %x %p %p %p\\n", @$tpid, @$tid, @rip, @rsp, @rax} .else {gc}')
-    # Preserve the existing physical breakpoint when its live frames change,
-    # including while stopped at this PC.  Only its condition/command changes.
+    # Retain every observed PC/ID until detach.  No live frame means .if (0),
+    # so an inactive hit can only gc and can never emit an accepted return.
     # No /1: another thread may reach the same code address first.
     prefix = f"bs {ident}" if update else f"bp{ident} 0x{pc:x}"
     return prefix + " " + quote(body)
@@ -228,6 +229,7 @@ class Correlator:
         self.initial = initial
         self.groups = {g["id"]: g for g in initial["groups"]}
         self.stacks, self.events, self.calls = {}, [], []
+        self.seen_return_pcs = set()
         self.max_pending = self.max_depth = self.max_threads = 0
 
     def pending(self):
@@ -258,6 +260,8 @@ class Correlator:
                     "unexpected target argument retained")
             require(event["return_pc"] not in {g["address"] for g in self.groups.values()},
                     "return PC collides with an entry breakpoint")
+            require(len(self.seen_return_pcs | {event["return_pc"]}) <= BOUNDS["return_pcs"],
+                    "distinct return PC session bound")
             require(len(stack) < BOUNDS["thread_depth"] and len(self.pending()) < BOUNDS["pending"],
                     "nested USER call bound")
             shared = bool(stack and (stack[-1]["entry_rsp"], stack[-1]["return_pc"]) ==
@@ -279,6 +283,7 @@ class Correlator:
                         caller_offset=event["return_pc"]-caller["begin"] if caller else None)
             self.calls.append(call)
             stack.append(call)
+            self.seen_return_pcs.add(event["return_pc"])
             self.max_depth = max(self.max_depth, len(stack))
             self.max_pending = max(self.max_pending, len(self.pending()))
             self.max_threads = max(self.max_threads, sum(bool(s) for s in self.stacks.values()))
