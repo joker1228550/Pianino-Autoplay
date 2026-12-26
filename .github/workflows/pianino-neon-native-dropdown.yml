@@ -1,0 +1,42 @@
+name: Pianino native Neon dropdown visual and semantic contract
+on:
+  push:
+    branches: ['verification/neon-native-dropdown-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact format and native controls
+        shell: bash
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+          cargo test --release --frozen -p pianino-neon --bin pianino-neon win::native_checkboxes:: -- --test-threads=1 2>&1 | tee "$RUNNER_TEMP/native-dropdown.log"
+          grep -F 'native_dropdown_preserves_selection_keyboard_popup_and_system_fallback ... ok' "$RUNNER_TEMP/native-dropdown.log"
+          cargo clippy --frozen -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-dropdown-contract
+          path: ${{ runner.temp }}/native-dropdown.log
+          retention-days: 14

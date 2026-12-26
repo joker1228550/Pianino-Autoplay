@@ -28,7 +28,7 @@ impl Layout {
             .min(len.saturating_sub(count));
         first..(first + count).min(len)
     }
-    fn navigation(&self, c: &Changes, len: usize) -> Vec<Button> {
+    pub(super) fn navigation(&self, c: &Changes, len: usize) -> Vec<Button> {
         let (w, h) = (self.w, self.h);
         let div = self.divider();
         let mut buttons = vec![
@@ -284,6 +284,9 @@ impl Canvas<'_> {
         }
         for Button(k, x, top, width, height) in self.layout.navigation(c, song.notes.len()) {
             let cy = top + height / 2;
+            if p.review_focus == Some(k) {
+                self.round(x - 2, top - 2, width + 4, height + 4, 11, WHITE);
+            }
             if k >= ROW {
                 let row = k - ROW;
                 let a = &song.notes[row];

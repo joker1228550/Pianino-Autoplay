@@ -162,6 +162,8 @@ pub struct Desk {
     pub old_count: bool,
     pub backup: Option<Session>,
     pub review_candidate: Option<Box<crate::session::attempt_review::Detail>>,
+    pub review_binding: Option<crate::training::ReviewBinding>,
+    pub attempt_binding: Option<crate::session::attempts::plan::Binding>,
     pub ladder: Ladder,
     pub error: Option<&'static str>,
 }
@@ -204,6 +206,8 @@ impl Desk {
             old_count: count,
             backup: None,
             review_candidate: None,
+            review_binding: None,
+            attempt_binding: None,
             ladder: Ladder::default(),
             error: None,
         };

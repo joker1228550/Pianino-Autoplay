@@ -80,7 +80,7 @@ function Test-PianinoLibraryDrop {
             Set-PianinoClientSize 880 520
             $window.SimulateFocus($true)
             $originalNotes = $window.Practice(70,0)
-            $window.ClickSync(620,175)
+            $window.ClickSync(512,175)
             Wait-PianinoText "Intake $stage library" 190 1
             Wait-PianinoText "Intake $stage idle" 198 0
             if ($stage -eq 'Drop') {

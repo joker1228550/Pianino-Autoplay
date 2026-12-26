@@ -1,0 +1,388 @@
+name: Pianino continuation checkpoint P09 and native lifetime regression
+
+'on':
+  push:
+    branches:
+      - 'verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final-continuation*'
+    paths:
+      - '.github/workflows/pianino-continuation-lifecycle.yml'
+      - 'rust/crates/**'
+      - 'rust/baseline/tools/help_*.py'
+      - 'rust/Cargo.toml'
+      - 'rust/Cargo.lock'
+      - 'rust/rust-toolchain.toml'
+      - 'rust/vendor/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-continuation-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  CARGO_INCREMENTAL: '0'
+  CARGO_NET_OFFLINE: 'true'
+  RUST_BACKTRACE: '0'
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Exact pinned toolchain and focused contracts
+        working-directory: rust
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-continuation-core'
+          New-Item -ItemType Directory -Path $proof -Force | Out-Null
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'pianino-continuation-core-target'
+          $tests = [System.Collections.Generic.List[object]]::new()
+          $receipt = [ordered]@{
+            schema = 'pianino.continuation-core.v1'
+            commit = $env:GITHUB_SHA
+            os = $env:RUNNER_OS
+            toolchain = '1.88.0'
+            tests = $tests
+            passed = $false
+          }
+          function Invoke-LoggedCargo([string]$Label, [string[]]$Arguments) {
+            $stdout = Join-Path $proof ($Label + '.stdout.log')
+            $stderr = Join-Path $proof ($Label + '.stderr.log')
+            & cargo @Arguments 1> $stdout 2> $stderr
+            $code = $LASTEXITCODE
+            Write-Host (Get-Content -LiteralPath $stdout -Raw)
+            Write-Host (Get-Content -LiteralPath $stderr -Raw)
+            if ($code -ne 0) { throw "Cargo $Label failed with exit $code" }
+            return Get-Content -LiteralPath $stdout -Raw
+          }
+          function Invoke-Tests([string]$Label, [string[]]$Arguments, [int]$Minimum, [int]$Exact, [string[]]$Required) {
+            $raw = Invoke-LoggedCargo $Label $Arguments
+            $summaries = [regex]::Matches($raw, '(?m)^test result: ok\. ([0-9]+) passed; 0 failed;')
+            if ($summaries.Count -ne 1) { throw "$Label must execute one selected test binary" }
+            $count = [int]$summaries[0].Groups[1].Value
+            if ($count -lt $Minimum -or ($Exact -gt 0 -and $count -ne $Exact)) {
+              throw "$Label executed $count tests; expected minimum $Minimum and exact $Exact"
+            }
+            foreach ($name in $Required) {
+              $pattern = '(?m)^test [^\r\n]*' + [regex]::Escape($name) + ' \.\.\. ok\r?$'
+              if (-not [regex]::IsMatch($raw, $pattern)) { throw "$Label did not pass required test $name" }
+            }
+            $tests.Add([ordered]@{
+              label = $Label
+              passed = $count
+              required_tests = $Required
+              stdout_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $proof ($Label + '.stdout.log'))).Hash.ToLowerInvariant()
+              stderr_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $proof ($Label + '.stderr.log'))).Hash.ToLowerInvariant()
+            })
+          }
+          try {
+            & rustup show active-toolchain 1> (Join-Path $proof 'toolchain.log') 2>&1
+            if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain unavailable' }
+            $compiler = & rustc --version
+            if ($LASTEXITCODE -ne 0 -or $compiler -notmatch '^rustc 1\.88\.0 ') { throw 'Wrong Rust toolchain' }
+            & rustc -Vv 1> (Join-Path $proof 'rustc.log') 2>&1
+            if ($LASTEXITCODE -ne 0) { throw 'Rust identity unavailable' }
+            $receipt.toolchain_file_sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath 'rust-toolchain.toml').Hash.ToLowerInvariant()
+            $null = Invoke-LoggedCargo 'format' @('fmt', '--all', '--check')
+            Invoke-Tests 'checkpoint' @('test', '--release', '--frozen', '-p', 'pianino-recognition', '--lib', 'checkpoint::', '--', '--test-threads=1') 13 13 @(
+              'checkpoint_cancellation_at_every_validation_copy_and_hash_boundary_returns_no_value',
+              'serial_and_parallel_collectors_use_cancellable_store_for_restore_and_commit',
+              'single_buffer_writer_preserves_legacy_window_bytes_and_signed_zero',
+              'dense_checkpoint_keeps_exact_legacy_bytes_and_metadata'
+            )
+            $queueExact = if ($env:RUNNER_OS -eq 'Linux') { 44 } else { 0 }
+            Invoke-Tests 'actual-profile-queue' @('test', '--release', '--frozen', '-p', 'pianino-neon', '--bin', 'pianino-profile', 'plan::recognition_queue::tests', '--', '--test-threads=1') 44 $queueExact @(
+              'native_checkpoint_store_preserves_pending_and_refuses_corruption',
+              'real_second_process_cancel_and_forced_exit_recover_only_by_explicit_request'
+            )
+            $acapellaMinimum = if ($env:RUNNER_OS -eq 'Windows') { 301 } else { 252 }
+            Invoke-Tests 'acapella' @('test', '--release', '--frozen', '-p', 'pianino-neon', '--lib', 'acapella::', '--', '--test-threads=1') $acapellaMinimum 0 @(
+              'pause_freezes_current_frame_without_sending_due_attacks',
+              'repeated_short_pauses_preserve_fractional_active_time',
+              'pause_release_ack_preserves_real_gap_after_immediate_seek_resume',
+              'running_pump_revocation_discards_unsubmitted_pcm_and_resumes_consumed_frame'
+            )
+            if ($env:RUNNER_OS -eq 'Windows') {
+              Invoke-Tests 'diagnostic-generation' @('test', '--release', '--frozen', '-p', 'pianino-neon', '--bin', 'pianino-neon', 'win::diagnostic_export::tests::', '--', '--test-threads=1') 5 0 @(
+                'retired_generation_cannot_reap_a_replacement_with_the_same_hwnd'
+              )
+              Invoke-Tests 'acapella-native-owner' @('test', '--release', '--frozen', '-p', 'pianino-neon', '--bin', 'pianino-neon', 'win::game::acapella::', '--', '--test-threads=1') 27 0 @(
+                'preview_join_and_durable_marker_must_both_confirm_cleanup'
+              )
+            }
+            $null = Invoke-LoggedCargo 'strict-clippy' @('clippy', '--workspace', '--all-targets', '--frozen', '--', '-D', 'warnings')
+            $receipt.passed = $true
+          } catch {
+            $receipt.error = $_.Exception.Message
+            throw
+          } finally {
+            $receipt | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'result.json')
+          }
+      - name: Retain exact focused logs and executed test counts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: continuation-core-${{ matrix.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/pianino-continuation-core/
+
+  native-before-after:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 8
+          persist-credentials: false
+      - name: Actual identical native destruction regression before and after
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $base = '860754a595b3ec8fbd7dfe01351c9d5778e9617a'
+          $candidate = $env:GITHUB_WORKSPACE
+          $baseline = Join-Path $env:RUNNER_TEMP 'pn-lifetime-baseline-source'
+          $proof = Join-Path $env:RUNNER_TEMP 'pianino-continuation-native'
+          $logs = Join-Path $proof 'logs'
+          $sources = Join-Path $proof 'source'
+          New-Item -ItemType Directory -Path $logs, $sources -Force | Out-Null
+          $diagPath = 'rust/crates/neon/src/win/diagnostic_export.rs'
+          $testPath = 'rust/crates/neon/src/win/diagnostic_export/lifetime_tests.rs'
+          $testName = 'win::diagnostic_export::lifetime_tests::forced_native_destruction_during_borrow_reaps_worker_font_and_modal_owner'
+          $expectedAssertion = 'destroyed diagnostic panel must be reaped after its borrow ends'
+          $joinAssertion = 'called `Result::unwrap()` on an `Err` value: Any { .. }'
+          $utf8 = [System.Text.UTF8Encoding]::new($false)
+          $arms = [System.Collections.Generic.List[object]]::new()
+          $receipt = [ordered]@{
+            schema = 'pianino.diagnostic-lifetime.before-after.v1'
+            baseline_commit = $base
+            candidate_commit = $env:GITHUB_SHA
+            selected_test = $testName
+            toolchain = '1.88.0'
+            arms = $arms
+            passed = $false
+            strict_t34_accepted = $false
+            physical_acceptance = $false
+          }
+          function Hash([string]$Path) {
+            return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant()
+          }
+          function Git-Value([string]$Root, [string[]]$Arguments) {
+            $value = & git -C $Root @Arguments
+            if ($LASTEXITCODE -ne 0) { throw "Git identity failed: $($Arguments -join ' ')" }
+            return ($value -join "`n").Trim()
+          }
+          function Build-Executable([string]$Root, [string]$Target, [string]$Arm, [string]$Name, [bool]$Test) {
+            $env:CARGO_TARGET_DIR = $Target
+            $label = $Arm + '-' + $Name + $(if ($Test) { '-test' } else { '-helper' })
+            $jsonPath = Join-Path $logs ($label + '.cargo.jsonl')
+            $errorPath = Join-Path $logs ($label + '.cargo.stderr.log')
+            $arguments = @('build', '--release', '--frozen', '-p', 'pianino-neon', '--bin', $Name, '--message-format=json')
+            if ($Test) {
+              $arguments = @('test', '--release', '--frozen', '-p', 'pianino-neon', '--bin', $Name, '--no-run', '--message-format=json')
+            }
+            Push-Location (Join-Path $Root 'rust')
+            try {
+              & cargo @arguments 1> $jsonPath 2> $errorPath
+              $code = $LASTEXITCODE
+            } finally { Pop-Location }
+            Write-Host (Get-Content -LiteralPath $errorPath -Raw)
+            if ($code -ne 0) { throw "$label did not compile: exit $code" }
+            $artifacts = @(Get-Content -LiteralPath $jsonPath | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object {
+              $_.reason -eq 'compiler-artifact' -and $_.target.name -eq $Name -and
+              $_.target.kind -contains 'bin' -and $_.profile.test -eq $Test -and $_.executable
+            })
+            if ($artifacts.Count -ne 1 -or -not (Test-Path -LiteralPath $artifacts[0].executable -PathType Leaf)) {
+              throw "$label did not identify exactly one actual executable"
+            }
+            return [string]$artifacts[0].executable
+          }
+          function Validate-Outcome([string]$Stdout, [string]$Stderr, [int]$Code, [bool]$Baseline) {
+            if (-not [regex]::IsMatch($Stdout, '(?m)^running 1 test\r?$')) { throw 'Native filter did not select exactly one test' }
+            $escaped = [regex]::Escape($testName)
+            if ($Baseline) {
+              if ($Code -ne 101) { throw "Baseline must fail as a Rust assertion, actual exit $Code" }
+              if (-not [regex]::IsMatch($Stdout, '(?m)^test ' + $escaped + ' \.\.\. FAILED\r?$') -or
+                  -not [regex]::IsMatch($Stdout, '(?m)^test result: FAILED\. 0 passed; 1 failed; 0 ignored;')) {
+                throw 'Baseline failed outside the one selected regression'
+              }
+              $panics = [regex]::Matches($Stderr, '(?m)^thread [^\r\n]+ panicked at [^\r\n]+:\r?\n([^\r\n]+)')
+              if ($panics.Count -ne 2 -or $panics[0].Groups[1].Value.Trim() -cne $expectedAssertion -or
+                  $panics[1].Groups[1].Value.Trim() -cne $joinAssertion) {
+                throw 'Baseline failure is not the exact PANEL-retirement assertion plus its thread join'
+              }
+              return [ordered]@{ expected_failure = $true; passed_tests = 0; failed_tests = 1; panic_messages = @($expectedAssertion, $joinAssertion) }
+            }
+            if ($Code -ne 0 -or $Stderr -match 'panicked|fatal runtime error' -or
+                -not [regex]::IsMatch($Stdout, '(?m)^test ' + $escaped + ' \.\.\. ok\r?$') -or
+                -not [regex]::IsMatch($Stdout, '(?m)^test result: ok\. 1 passed; 0 failed; 0 ignored;')) {
+              throw 'Candidate did not pass the one actual native regression'
+            }
+            return [ordered]@{ expected_failure = $false; passed_tests = 1; failed_tests = 0; panic_messages = @() }
+          }
+          function Run-Arm([string]$Root, [string]$Name, [bool]$IsBaseline) {
+            $target = Join-Path $env:RUNNER_TEMP ('pn-lifetime-' + $Name + '-target')
+            $runtime = Join-Path $env:RUNNER_TEMP ('pn-lifetime-' + $Name + '-runtime')
+            New-Item -ItemType Directory -Path $runtime -Force | Out-Null
+            $testBinary = Build-Executable $Root $target $Name 'pianino-neon' $true
+            $helperBinary = Build-Executable $Root $target $Name 'pianino-profile' $false
+            $exe = Join-Path $runtime 'pianino-native-lifetime-tests.exe'
+            $helper = Join-Path $runtime 'pianino-profile.exe'
+            Copy-Item -LiteralPath $testBinary -Destination $exe
+            Copy-Item -LiteralPath $helperBinary -Destination $helper
+            if ((Hash $exe) -cne (Hash $testBinary) -or (Hash $helper) -cne (Hash $helperBinary)) {
+              throw "$Name runtime does not match its compiled executables"
+            }
+            $stdoutPath = Join-Path $logs ($Name + '.native.stdout.log')
+            $stderrPath = Join-Path $logs ($Name + '.native.stderr.log')
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            $process = Start-Process -FilePath $exe -ArgumentList @('--exact', $testName, '--ignored', '--nocapture', '--test-threads=1') -WorkingDirectory $runtime -NoNewWindow -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+            if (-not $process.WaitForExit(120000)) {
+              $process.Kill($true)
+              $process.WaitForExit()
+              throw "$Name native regression exceeded its bounded two-minute window"
+            }
+            $process.WaitForExit()
+            $code = $process.ExitCode
+            $watch.Stop()
+            $stdout = Get-Content -LiteralPath $stdoutPath -Raw
+            $stderr = Get-Content -LiteralPath $stderrPath -Raw
+            Write-Host $stdout
+            Write-Host $stderr
+            $result = [ordered]@{
+              arm = $Name
+              source_commit = (Git-Value $Root @('rev-parse', 'HEAD'))
+              exit_code = $code
+              elapsed_ms = $watch.ElapsedMilliseconds
+              executable_sha256 = (Hash $exe)
+              helper_sha256 = (Hash $helper)
+              stdout_sha256 = (Hash $stdoutPath)
+              stderr_sha256 = (Hash $stderrPath)
+              accepted = $false
+            }
+            $arms.Add($result)
+            $result.outcome = Validate-Outcome $stdout $stderr $code $IsBaseline
+            if ($IsBaseline) {
+              $controls = @(
+                @{ name = 'unrelated-assertion'; stdout = $stdout; stderr = $stderr.Replace($expectedAssertion, 'unrelated assertion'); code = $code },
+                @{ name = 'wrong-exit'; stdout = $stdout; stderr = $stderr; code = 1 },
+                @{ name = 'empty-filter'; stdout = $stdout.Replace('running 1 test', 'running 0 tests'); stderr = $stderr; code = $code },
+                @{ name = 'extra-panic'; stdout = $stdout; stderr = $stderr + "`nthread 'unexpected' panicked at fixture.rs:1:1:`nunrelated assertion`n"; code = $code }
+              )
+              foreach ($control in $controls) {
+                $refused = $false
+                try { $null = Validate-Outcome $control.stdout $control.stderr $control.code $true } catch { $refused = $true }
+                if (-not $refused) { throw "Outcome reader accepted negative control $($control.name)" }
+              }
+              $result.refused_negative_controls = @($controls | ForEach-Object { $_.name })
+            }
+            $result.accepted = $true
+          }
+          try {
+            $head = Git-Value $candidate @('rev-parse', 'HEAD')
+            if ($head -cne $env:GITHUB_SHA) { throw 'Candidate checkout identity differs' }
+            if (Git-Value $candidate @('status', '--porcelain')) { throw 'Candidate source is not clean before proof' }
+            if ((Git-Value $candidate @('cat-file', '-t', $base)) -cne 'commit') { throw 'Pinned baseline was not fetched' }
+            & git -C $candidate worktree add --detach $baseline $base
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot create separate exact baseline worktree' }
+            if ((Git-Value $baseline @('rev-parse', 'HEAD')) -cne $base -or (Git-Value $baseline @('status', '--porcelain'))) {
+              throw 'Baseline worktree is not exact and clean'
+            }
+            Push-Location (Join-Path $candidate 'rust')
+            try {
+              & rustup show active-toolchain 1> (Join-Path $logs 'toolchain.log') 2>&1
+              if ($LASTEXITCODE -ne 0) { throw 'Pinned toolchain unavailable' }
+              $compiler = & rustc --version
+              if ($LASTEXITCODE -ne 0 -or $compiler -notmatch '^rustc 1\.88\.0 ') { throw 'Wrong Rust toolchain' }
+              & rustc -Vv 1> (Join-Path $logs 'rustc.log') 2>&1
+              if ($LASTEXITCODE -ne 0) { throw 'Rust identity unavailable' }
+            } finally { Pop-Location }
+            $baselineDiag = Join-Path $baseline $diagPath
+            $baselineTest = Join-Path $baseline $testPath
+            $candidateDiag = Join-Path $candidate $diagPath
+            $candidateTest = Join-Path $candidate $testPath
+            $original = [System.IO.File]::ReadAllBytes($baselineDiag)
+            $originalHash = Hash $baselineDiag
+            $originalBlob = Git-Value $baseline @('hash-object', '--', $diagPath)
+            if ($originalBlob -cne (Git-Value $candidate @('rev-parse', ($base + ':' + $diagPath)))) { throw 'Baseline source bytes changed before instrumentation' }
+            if (Test-Path -LiteralPath $baselineTest) { throw 'The baseline unexpectedly already contains this regression module' }
+            $include = "`n#[cfg(test)]`n#[path = `"diagnostic_export/lifetime_tests.rs`"]`nmod lifetime_tests;`n"
+            [System.IO.File]::WriteAllBytes($baselineDiag, [byte[]]($original + $utf8.GetBytes($include)))
+            New-Item -ItemType Directory -Path (Split-Path $baselineTest) -Force | Out-Null
+            Copy-Item -LiteralPath $candidateTest -Destination $baselineTest
+            if ((Hash $baselineTest) -cne (Hash $candidateTest)) { throw 'The baseline did not receive the exact candidate test bytes' }
+            $changed = Git-Value $baseline @('diff', '--name-only')
+            $untracked = Git-Value $baseline @('ls-files', '--others', '--exclude-standard')
+            if ($changed -cne $diagPath -or $untracked -cne $testPath) { throw 'Unexpected baseline instrumentation files' }
+            $after = [System.IO.File]::ReadAllBytes($baselineDiag)
+            if ([Convert]::ToBase64String($after) -cne [Convert]::ToBase64String([byte[]]($original + $utf8.GetBytes($include)))) { throw 'Baseline product source changed beyond the module declaration' }
+            [System.IO.File]::WriteAllBytes((Join-Path $sources 'baseline-diagnostic-original.rs'), $original)
+            Copy-Item -LiteralPath $baselineDiag -Destination (Join-Path $sources 'baseline-diagnostic-instrumented.rs')
+            Copy-Item -LiteralPath $candidateDiag -Destination (Join-Path $sources 'candidate-diagnostic.rs')
+            Copy-Item -LiteralPath $candidateTest -Destination (Join-Path $sources 'lifetime_tests.rs')
+            $identity = [ordered]@{
+              baseline_commit = $base
+              candidate_commit = $head
+              candidate_tree = (Git-Value $candidate @('rev-parse', 'HEAD^{tree}'))
+              baseline_original_blob = $originalBlob
+              baseline_original_sha256 = $originalHash
+              baseline_instrumented_sha256 = (Hash $baselineDiag)
+              candidate_source_blob = (Git-Value $candidate @('rev-parse', ('HEAD:' + $diagPath)))
+              candidate_source_sha256 = (Hash $candidateDiag)
+              regression_blob = (Git-Value $candidate @('rev-parse', ('HEAD:' + $testPath)))
+              regression_sha256 = (Hash $candidateTest)
+              toolchain_file_sha256 = (Hash (Join-Path $candidate 'rust/rust-toolchain.toml'))
+              baseline_changes = @($diagPath, $testPath)
+              baseline_product_changed = $false
+              same_test_bytes = $true
+            }
+            $identity | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'source-identity.json')
+            $failures = [System.Collections.Generic.List[string]]::new()
+            foreach ($arm in @(@{ root = $baseline; name = 'baseline'; before = $true }, @{ root = $candidate; name = 'candidate'; before = $false })) {
+              try { Run-Arm $arm.root $arm.name $arm.before } catch {
+                $failures.Add($arm.name + ': ' + $_.Exception.Message)
+                Write-Warning ($arm.name + ': ' + $_.Exception.Message)
+              }
+            }
+            if ($failures.Count -ne 0) { throw ($failures -join '; ') }
+            if ($arms.Count -ne 2 -or @($arms | Where-Object { -not $_.accepted }).Count -ne 0) { throw 'Incomplete native before/after evidence' }
+            if (Git-Value $candidate @('status', '--porcelain')) { throw 'Candidate source mutated during proof' }
+            if ((Hash $baselineDiag) -cne $identity.baseline_instrumented_sha256 -or (Hash $baselineTest) -cne $identity.regression_sha256) { throw 'Baseline source mutated during proof' }
+            $receipt.source_identity_sha256 = Hash (Join-Path $proof 'source-identity.json')
+            $receipt.passed = $true
+          } catch {
+            $receipt.error = $_.Exception.Message
+            throw
+          } finally {
+            $receipt | ConvertTo-Json -Depth 12 | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $proof 'result.json')
+          }
+      - name: Retain original failure, corrected result and exact source identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: continuation-native-lifetime-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/pianino-continuation-native/

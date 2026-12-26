@@ -41,12 +41,13 @@ const FIRST: i32 = 149;
 const STRIDE: i32 = 45;
 impl Layout {
     pub(super) fn versions_button(&self) -> (i32, i32) {
-        (self.w - 427, if self.h < 680 { 158 } else { 179 })
+        let super::game::Button(_, x, y, _, _) = self.studio_nav_button(6);
+        (x, y)
     }
     pub fn versions_hit(&self, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
-        let (l, t) = self.versions_button();
-        (l..l + 100).contains(&x) && (t..t + 34).contains(&y)
+        let super::game::Button(_, l, t, w, h) = self.studio_nav_button(6);
+        (l..l + w).contains(&x) && (t..t + h).contains(&y)
     }
     pub fn version_count(&self) -> usize {
         ((self.h - FIRST - 115) / STRIDE).max(1) as usize
@@ -103,18 +104,18 @@ impl Layout {
 }
 impl Canvas<'_> {
     pub(super) fn versions_entry(&mut self, app: &App) {
-        let (x, y) = self.layout.versions_button();
+        let super::game::Button(_, x, y, w, h) = self.layout.studio_nav_button(6);
         if app.focus == Some(8) {
-            self.round(x - 2, y - 2, 104, 38, 12, PURPLE)
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE)
         }
-        self.round(x, y, 100, 34, 10, 0x222945);
+        self.round(x, y, w, h, 10, 0x222945);
         let label = if app.history.warning.is_some() {
             "Версии !"
         } else {
             "Версии"
         };
         self.label(
-            (x, y + 17, 100),
+            (x, y + h / 2, w),
             label,
             14,
             700,

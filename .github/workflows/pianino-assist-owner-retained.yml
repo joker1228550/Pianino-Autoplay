@@ -1,0 +1,103 @@
+name: Pianino retained C4 ordinary Assist and saved review
+
+on:
+  push:
+    branches: ['verification/retained-c4-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Independent ordinary Assist refusal controls and final source binding
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_assist_owner_receipt.py -v
+          python -B .github/scripts/retained_c4.py preflight --proof-commit "$GITHUB_SHA"
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact published source binding before artifact access
+        run: |
+          python -B .github/scripts/retained_c4.py preflight --proof-commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Final C4 source or pins refused' }
+      - name: Download exact retained successful M0 artifact
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
+        with:
+          script: |
+            await require('./.github/scripts/retained_c4_download.js')({github, context, core});
+      - name: Actual ordinary Assist choices, refusal, save, repeat and Return
+        id: capture
+        run: |
+          python -B .github/scripts/assist_owner_retained.py run --proof-commit $env:GITHUB_SHA `
+            --work "$env:RUNNER_TEMP/retained-c4-work" --output "$env:RUNNER_TEMP/assist-owner-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual ordinary Assist route failed; preserve evidence' }
+      - name: Independently read actual native transcript and saved details
+        if: always() && steps.capture.outcome != 'skipped'
+        run: |
+          python -B .github/scripts/assist_owner_retained.py verify --proof-commit $env:GITHUB_SHA `
+            --output "$env:RUNNER_TEMP/assist-owner-proof" `
+            --report "$env:RUNNER_TEMP/assist-owner-proof/result-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native Assist readback refused evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-c4-assist-owner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/assist-owner-proof/
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: [controls, native]
+    if: always() && needs.controls.result == 'success' && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: retained-c4-assist-owner-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/assist-owner-proof
+      - name: Detached Assist readback without executing any PE
+        run: |
+          python -B .github/scripts/assist_owner_retained.py verify --proof-commit "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/assist-owner-proof" --report "$RUNNER_TEMP/result-linux.json"
+      - name: Native and detached reports must agree byte for byte
+        if: always()
+        run: cmp "$RUNNER_TEMP/assist-owner-proof/result-native.json" "$RUNNER_TEMP/result-linux.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: retained-c4-assist-owner-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/result-linux.json
+          if-no-files-found: error
+          retention-days: 14

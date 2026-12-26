@@ -137,6 +137,17 @@ impl Layout {
         self.accessible_rect(x, y, width, height)
     }
 
+    pub(crate) fn accessible_live_cell(&self, index: i32) -> crate::accessibility::Bounds {
+        let Region(x, y, w, h) = self.p09_slot(Slot::CellValue(index)).2;
+        self.accessible_rect(x, y, w, h)
+    }
+
+    pub(crate) fn accessible_live_preflight(&self, index: usize) -> crate::accessibility::Bounds {
+        let slot = [Slot::LiveKeys, Slot::LiveHint, Slot::LiveTiming][index];
+        let Region(x, y, w, h) = self.p09_slot(slot).2;
+        self.accessible_rect(x, y, w, h)
+    }
+
     fn p09_wave_plot(&self) -> Region {
         let col = (self.w - 84) / 2;
         Region(180 + col, 330, col - 216, 22)
@@ -154,7 +165,7 @@ impl Layout {
 
     pub(crate) fn game_wave_seek(&self, app: &App, x: i32, y: i32) -> Option<u64> {
         let panel = app.game.acapella.as_ref()?;
-        if panel.page != p09::Page::Settings || panel.report.is_none() {
+        if panel.page != p09::Page::Settings || panel.report.is_none() || panel.picker.is_some() {
             return None;
         }
         self.p09_wave_frame(x, y, panel.preview_position()?.1)
@@ -171,7 +182,7 @@ impl Layout {
 }
 
 impl Layout {
-    fn acapella_buttons(&self) -> [Button; 30] {
+    fn acapella_buttons(&self) -> [Button; 33] {
         let w = self.w;
         let h = self.h;
         let col = (w - 84) / 2;
@@ -191,10 +202,19 @@ impl Layout {
             Button(p09::OFFSET_UP, l + 12 + inner - 46, 276, 46, 34),
             Button(p09::NORMALIZE, l + 12, 324, inner - 126, 34),
             Button(p09::SHOW_TRACKS, l + 12 + inner - 116, 324, 116, 34),
-            Button(p09::MODE, r + 12, 132, inner, 34),
+            Button(p09::MODE, r + 12, 132, third, 34),
+            Button(p09::MODE_MANUAL, r + 22 + third, 132, third, 34),
+            Button(
+                p09::MODE_CHORDS,
+                r + 32 + 2 * third,
+                132,
+                inner - 2 * third - 20,
+                34,
+            ),
             Button(p09::VOCAL, r + 12, 180, inner - 110, 34),
             Button(p09::REFRESH, r + 12 + inner - 100, 180, 100, 34),
-            Button(p09::MONITOR, r + 12, 228, inner, 34),
+            Button(p09::MONITOR, r + 12, 228, inner - 124, 34),
+            Button(p09::CABLE_TEST, r + 12 + inner - 114, 228, 114, 34),
             Button(p09::VOICE, r + 12, 276, third, 34),
             Button(p09::INTERACTION, r + 22 + third, 276, third, 34),
             Button(
@@ -204,17 +224,17 @@ impl Layout {
                 inner - 2 * third - 20,
                 34,
             ),
-            Button(p09::ANALYZE, r + 12, 324, 100, 34),
+            Button(p09::ANALYZE, r + 12, 322, 100, 30),
             Button(p09::SAVE_TRACK, l + 12, 382, inner, 34),
-            Button(p09::COMMAND_START, r + 12, 364, (inner - 12) / 2, 20),
+            Button(p09::COMMAND_START, r + 12, 358, (inner - 12) / 2, 28),
             Button(
                 p09::TARGET,
                 r + 24 + (inner - 12) / 2,
-                364,
+                358,
                 inner - 12 - (inner - 12) / 2,
-                20,
+                28,
             ),
-            Button(p09::SAVE_PROFILE, r + 12, 390, inner, 30),
+            Button(p09::SAVE_PROFILE, r + 12, 392, inner, 28),
             Button(p09::BACK, 34, h - 54, 130, 36),
             Button(p09::PREVIEW, 176, h - 54, 144, 36),
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
@@ -225,26 +245,28 @@ impl Layout {
         ]
     }
 
-    fn p09_track_buttons(&self) -> [Button; 5] {
+    fn p09_track_buttons(&self) -> [Button; 6] {
         let w = self.w;
         let h = self.h;
         [
             Button(p09::TRACK_PREV, 48, 216, 70, 40),
             Button(p09::TRACK_NEXT, w - 118, 216, 70, 40),
             Button(p09::BACK, 34, h - 54, 130, 36),
+            Button(p09::TRACK_CHOOSE, 174, h - 54, 168, 36),
             Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
             Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
         ]
     }
 
-    fn live_buttons(&self) -> [Button; 6] {
+    fn live_buttons(&self) -> [Button; 7] {
         [
             Button(p09::TARGET, 48, 144, self.w - 96, 40),
-            Button(p09::BACK, 34, self.h - 54, 130, 36),
-            Button(p09::EXPORT_REPORT, 176, self.h - 54, 146, 36),
-            Button(p09::ARM, self.w - 490, self.h - 54, 154, 36),
-            Button(p09::ARM_MIDI, self.w - 326, self.h - 54, 136, 36),
-            Button(p09::LIVE_STOP, self.w - 180, self.h - 54, 146, 36),
+            Button(p09::BACK, 34, self.h - 54, 120, 36),
+            Button(p09::EXPORT_REPORT, 164, self.h - 54, 110, 36),
+            Button(p09::ARM, self.w - 554, self.h - 54, 130, 36),
+            Button(p09::ARM_MIDI, self.w - 414, self.h - 54, 126, 36),
+            Button(p09::ARM_MANUAL, self.w - 278, self.h - 54, 146, 36),
+            Button(p09::LIVE_STOP, self.w - 122, self.h - 54, 88, 36),
         ]
     }
 
@@ -268,6 +290,54 @@ impl Layout {
             Button(p09::SAVE_PROFILE, w - 212, h - 54, 178, 36),
             Button(p09::BACK, 34, h - 54, 130, 36),
         ]
+    }
+
+    fn p09_picker_buttons(&self, picker: &p09::picker::Picker) -> Vec<Button> {
+        use p09::picker::{CANCEL, NEXT, PREVIOUS, ROW};
+        let mut rows: Vec<_> = picker
+            .visible()
+            .enumerate()
+            .map(|(i, index)| Button(ROW + index, 48, 126 + i as i32 * 44, self.w - 96, 36))
+            .collect();
+        rows.extend([
+            Button(CANCEL, 34, self.h - 54, 140, 36),
+            Button(PREVIOUS, self.w - 350, self.h - 54, 150, 36),
+            Button(NEXT, self.w - 190, self.h - 54, 156, 36),
+        ]);
+        rows
+    }
+
+    pub(crate) fn accessible_picker_heading(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(298, 20, self.w - 332, 24)
+    }
+
+    pub(crate) fn accessible_picker_count(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(48, 75, self.w - 96, 22)
+    }
+
+    pub(crate) fn accessible_p09_current_buttons(
+        &self,
+        panel: &p09::Panel,
+    ) -> Vec<(usize, crate::accessibility::Bounds)> {
+        if let Some(picker) = &panel.picker {
+            self.p09_picker_buttons(picker)
+                .into_iter()
+                .map(|Button(key, x, y, w, h)| (key, self.accessible_rect(x, y, w, h)))
+                .collect()
+        } else {
+            self.accessible_p09_buttons(panel.page)
+        }
+    }
+
+    pub(super) fn p09_current_hit(&self, panel: &p09::Panel, x: i32, y: i32) -> Option<usize> {
+        if let Some(picker) = &panel.picker {
+            self.p09_picker_buttons(picker)
+                .into_iter()
+                .find(|b| Region::button(*b, 0).pixels(self).contains(x, y))
+                .map(|b| b.0)
+        } else {
+            self.acapella_hit(panel.page, x, y)
+        }
     }
 
     pub(crate) fn accessible_p09_buttons(
@@ -295,6 +365,15 @@ impl Layout {
             p09::Page::Settings => self.acapella_buttons().into_iter().find(hit),
         }
         .map(|b| b.0)
+    }
+}
+
+fn compact_key_label(key: pianino_neon::acapella::voice_key::PhysicalKey) -> String {
+    match key.0 {
+        0x38 => "LAlt".into(),
+        0xe049 => "PgUp".into(),
+        0xe051 => "PgDn".into(),
+        _ => key_label(key),
     }
 }
 
@@ -346,7 +425,37 @@ impl Canvas<'_> {
         .bounded_text(pos, text, (size, weight), color, align, (top, top + height));
     }
 
+    fn acapella_picker(&mut self, p: &p09::Panel, picker: &p09::picker::Picker) {
+        let w = self.layout.w;
+        let h = self.layout.h;
+        self.label((298, 32, w - 332), picker.kind.title(), 18, 700, WHITE, 0);
+        self.label((48, 86, w - 96), &picker.count_label(), 16, 700, CYAN, 0);
+        self.round(34, 110, w - 68, h - 190, 12, 0x171932);
+        for button in self.layout.p09_picker_buttons(picker) {
+            if let Some(label) = picker.label(button.0) {
+                self.p09_button(p, button, &label, label.starts_with('✓'));
+            }
+        }
+        self.label(
+            (48, h - 73, w - 96),
+            match picker.kind {
+                p09::picker::Kind::Target => "Выберите точное окно. Это не запускает исполнение.",
+                p09::picker::Kind::Track => {
+                    "Выберите дорожку. Для привязки подтвердите выбор отдельно."
+                }
+                _ => "Выберите вариант или отмените. Изменения сохраняются отдельно.",
+            },
+            13,
+            600,
+            MUTED,
+            0,
+        );
+    }
+
     pub(super) fn acapella(&mut self, p: &p09::Panel) {
+        if let Some(picker) = &p.picker {
+            return self.acapella_picker(p, picker);
+        }
         match p.page {
             p09::Page::Live => return self.acapella_live(p),
             p09::Page::Calibration => return self.acapella_calibration(p),
@@ -355,13 +464,19 @@ impl Canvas<'_> {
         }
         let w = self.layout.w;
         let col = (w - 84) / 2;
-        self.p09_label(Slot::SettingsTitle, "Акапелла", 700, WHITE, 0);
+        self.p09_label(Slot::SettingsTitle, "Игра / MP3", 700, WHITE, 0);
         self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, col, 318, 12, 0x171932);
         self.round(50 + col, 104, col, 318, 12, 0x171932);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
-        self.p09_label(Slot::RouteHeading, "2. Режим и клавиши", 700, CYAN, 0);
+        self.p09_label(
+            Slot::RouteHeading,
+            "2. Режим, звук и окно игры",
+            700,
+            CYAN,
+            0,
+        );
         let settings = p.binding.as_ref().map(|b| b.settings);
         let track = p
             .binding
@@ -373,7 +488,7 @@ impl Canvas<'_> {
             );
         let vocal = p.endpoint_label(p.profile.vocal.as_deref(), false);
         let monitor = p.endpoint_label(p.profile.monitor.as_deref(), true);
-        let voice = key_label(p.profile.config.voice.physical());
+        let voice = compact_key_label(p.profile.config.voice.physical());
         self.p09_label(
             Slot::Volume,
             &format!("Громкость  {}%", settings.map_or(100, |s| s.volume)),
@@ -423,10 +538,10 @@ impl Canvas<'_> {
                 p09::ATTACH => track.clone(),
                 p09::RELOCATE => "Найти".into(),
                 p09::REMOVE => "Убрать".into(),
-                p09::ENABLED => if settings.is_some_and(|s| s.enabled) {
-                    "✓ Акапелла включена"
-                } else {
-                    "Акапелла выключена"
+                p09::ENABLED => match settings {
+                    Some(s) if s.enabled => "✓ Акапелла включена",
+                    Some(_) => "Включить акапеллу",
+                    None => "Сначала добавьте аудиофайл",
                 }
                 .into(),
                 p09::VOLUME_DOWN | p09::OFFSET_DOWN => "−".into(),
@@ -444,12 +559,20 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::ANALYZE => "Анализ".into(),
-                p09::MODE => format!("Режим: {}", p.profile.mode.label()),
-                p09::VOCAL => format!("Кабель: {vocal}"),
-                p09::MONITOR => format!("Монитор: {monitor}"),
+                p09::MODE | p09::MODE_MANUAL | p09::MODE_CHORDS => {
+                    p09::mode_button_label(key, p.profile.mode)
+                }
+                p09::VOCAL => format!("Выход MP3: {vocal}"),
+                p09::MONITOR => format!("Наушники: {monitor}"),
+                p09::CABLE_TEST => if p.cable_test_active() {
+                    "Стоп теста"
+                } else {
+                    "Тест выхода"
+                }
+                .into(),
                 p09::REFRESH => "Обновить".into(),
-                p09::VOICE => format!("Микр.: {voice}"),
-                p09::INTERACTION => format!("Вход: {}", key_label(p.profile.config.interaction)),
+                p09::VOICE => format!("Микр.: {voice} ▾"),
+                p09::INTERACTION => format!("Вход: {} ▾", key_label(p.profile.config.interaction)),
                 p09::AUTO_E => if p.profile.config.automatic_interaction {
                     "Автопосадка ✓"
                 } else {
@@ -457,9 +580,14 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::COMMAND_START => {
-                    format!("Старт: {}", command_label(p.profile.commands.start))
+                    format!("Старт: {} ▾", command_label(p.profile.commands.start))
                 }
-                p09::TARGET => "3. Окно игры →".into(),
+                p09::TARGET => if p.has_target() {
+                    "Окно выбрано ✓"
+                } else {
+                    "Выбрать окно…"
+                }
+                .into(),
                 p09::SAVE_TRACK => if p.track_changed() {
                     "Сохранить привязку *"
                 } else {
@@ -492,14 +620,15 @@ impl Canvas<'_> {
                 p09::SEEK_BACK => "−5 с".into(),
                 p09::SEEK_FORWARD => "+5 с".into(),
                 p09::SHOW_CALIBRATION => "Калибровка".into(),
-                p09::SHOW_LIVE => "Подготовка запуска".into(),
+                p09::SHOW_LIVE => "3. Запуск в игре →".into(),
                 _ => String::new(),
             };
             self.p09_button(
                 p,
                 Button(key, x, y, bw, bh),
                 &label,
-                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK),
+                matches!(key, p09::SAVE_PROFILE | p09::SAVE_TRACK | p09::SHOW_LIVE)
+                    || p09::mode_for_button(key) == Some(p.profile.mode),
             );
         }
         self.p09_label(
@@ -674,8 +803,9 @@ impl Canvas<'_> {
             let label = match key {
                 p09::TRACK_PREV => "‹",
                 p09::TRACK_NEXT => "›",
+                p09::TRACK_CHOOSE => "Список дорожек",
                 p09::TRACK_REFRESH => "Обновить",
-                p09::TRACK_USE => "Выбрать",
+                p09::TRACK_USE => "Привязать",
                 _ => "Назад · Esc",
             };
             self.p09_button(p, Button(key, x, y, bw, bh), label, key == p09::TRACK_USE);
@@ -684,8 +814,10 @@ impl Canvas<'_> {
 
     fn acapella_live(&mut self, p: &p09::Panel) {
         use pianino_neon::acapella::{launch::Stage, live::Phase};
-        use pianino_output::State;
         let w = self.layout.w;
+        if p.manual_status.is_some() {
+            return self.acapella_manual(p);
+        }
         if p.midi_status.is_some() {
             return self.acapella_midi(p);
         }
@@ -694,7 +826,17 @@ impl Canvas<'_> {
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
         self.round(34, 104, w - 68, 98, 12, 0x171932);
         self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
-        self.p09_label(Slot::TargetHint, p.readiness_hint(), 600, MUTED, 0);
+        let preflight = p.preflight_lines();
+        let target_hint = if preflight.is_some() {
+            if p.has_target() {
+                "Окно выбрано. Оно будет повторно проверено при подготовке."
+            } else {
+                "Выберите игровое окно и способ исполнения."
+            }
+        } else {
+            p.readiness_hint()
+        };
+        self.p09_label(Slot::TargetHint, target_hint, 600, MUTED, 0);
         self.round(34, 214, w - 68, 138, 12, 0x171932);
         let phase = match s.map(|s| s.phase) {
             None => "Не подготовлено",
@@ -768,56 +910,15 @@ impl Canvas<'_> {
                 );
             }
         }
-        let (audio, audio_error) = p.audio_availability();
-        let cells = [
-            (
-                "MIC · приложение",
-                if s.is_some_and(|s| s.voice_held) {
-                    "Удерживается"
-                } else {
-                    "Отпущен"
-                },
-            ),
-            (
-                "MIDI",
-                if s.is_some_and(|s| s.midi_done) {
-                    "Завершён"
-                } else if s.is_some_and(|s| {
-                    matches!(s.phase, Phase::Running(Stage::Playing | Stage::Paused))
-                }) {
-                    "Активен"
-                } else {
-                    "Ожидание"
-                },
-            ),
-            (
-                "VOCAL",
-                match s.map(|s| s.audio) {
-                    Some(State::Playing) => "Воспроизведение",
-                    Some(State::Paused) => "Пауза",
-                    Some(State::Finished) => "Завершён",
-                    Some(State::Failed) => "Ошибка",
-                    _ => "Ожидание",
-                },
-            ),
-            ("AUDIO", audio),
-            (
-                "SYNC",
-                if s.is_some_and(|s| s.seeking) {
-                    "Перемотка"
-                } else if s.is_some_and(|s| s.waiting) {
-                    "Аккорд"
-                } else if s.is_some_and(|s| s.error.is_some()) {
-                    "Ошибка"
-                } else {
-                    "Общая шкала"
-                },
-            ),
-        ];
-        for (i, (label, value)) in cells.into_iter().enumerate() {
-            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
-            let color = if i == 3 && audio_error { PINK } else { CYAN };
-            self.p09_label(Slot::CellValue(i as i32), value, 700, color, 0);
+        use p09::indicators::Tone;
+        for (i, cell) in p.live_indicators().into_iter().enumerate() {
+            self.p09_label(Slot::CellLabel(i as i32), cell.label, 600, MUTED, 0);
+            let color = match cell.tone {
+                Tone::Neutral => MUTED,
+                Tone::Active => CYAN,
+                Tone::Error => PINK,
+            };
+            self.p09_label(Slot::CellValue(i as i32), cell.value, 700, color, 0);
         }
         let signal = s.map_or(0, |s| s.signal_peak);
         let Region(meter_x, meter_y, meter_width, meter_height) = self.layout.p09_meter();
@@ -870,8 +971,24 @@ impl Canvas<'_> {
                 p.midi_commands.label(2)
             )
         };
-        self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
-        if !p.live_active() {
+        if let Some(lines) = &preflight {
+            for (slot, line) in [Slot::LiveKeys, Slot::LiveHint, Slot::LiveTiming]
+                .into_iter()
+                .zip(lines)
+            {
+                let color = match line.tone {
+                    Tone::Error => PINK,
+                    Tone::Active => CYAN,
+                    Tone::Neutral => MUTED,
+                };
+                self.p09_label(slot, &line.text, 600, color, 0);
+            }
+        } else {
+            self.p09_label(Slot::LiveKeys, &hints, 600, CYAN, 0);
+        }
+        if preflight.is_some() {
+            // The shared preflight projection already occupies these slots.
+        } else if !p.live_active() {
             self.p09_label(Slot::LiveHint, p.midi_readiness_hint(), 600, MUTED, 0);
         } else if s.is_some_and(|s| s.seeking) {
             self.p09_label(Slot::LiveHint, "Готовим новую позицию MIDI и вокала. Стоп доступен; продолжение — после перемотки.", 600, CYAN, 0);
@@ -920,7 +1037,9 @@ impl Canvas<'_> {
                 0,
             );
         }
-        if let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some()) {
+        if preflight.is_none()
+            && let Some(t) = s.map(|s| s.start_timing).filter(|t| t.voice_ms.is_some())
+        {
             let ms = |at| t.since_voice(at).map_or("—".into(), |v| v.to_string());
             let entry = t.interaction_down_ms.or(t.manual_ready_ms);
             self.p09_label(
@@ -1047,6 +1166,105 @@ impl Canvas<'_> {
         self.live_actions(p);
     }
 
+    fn acapella_manual(&mut self, p: &p09::Panel) {
+        use pianino_neon::acapella::manual_only_live::Phase;
+        let s = p.manual_status.as_ref().expect("manual snapshot");
+        let w = self.layout.w;
+        self.p09_label(Slot::Title, "Игра · Вручную без MP3", 700, WHITE, 0);
+        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
+        self.round(34, 104, w - 68, 98, 12, 0x171932);
+        self.p09_label(Slot::TargetHeading, "Окно игрового процесса", 700, CYAN, 0);
+        self.p09_label(Slot::TargetHint, p.manual_readiness_hint(), 600, MUTED, 0);
+        self.round(34, 214, w - 68, 138, 12, 0x171932);
+        let phase = match s.phase {
+            Phase::Preparing => "Подготовка подсказки",
+            Phase::AwaitingStart => "Ожидание старта",
+            Phase::Playing => "Ждём ваши ноты",
+            Phase::Paused => "Пауза",
+            Phase::Seeking => "Выбор аккорда",
+            Phase::Cleaning => "Завершение",
+            Phase::Closed if s.completed => "Партия сыграна",
+            Phase::Closed if s.error.is_some() => "Ошибка",
+            Phase::Closed => "Остановлено",
+        };
+        self.p09_label(Slot::Phase, phase, 700, WHITE, 0);
+        for (i, (label, value)) in [
+            ("MIC", "Не используется"),
+            ("ИГРА", "Ваши клавиши"),
+            ("VOCAL", "Без MP3"),
+            ("AUDIO", "Не открыт"),
+            ("АВТОВВОД", "Отключён"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            self.p09_label(Slot::CellLabel(i as i32), label, 600, MUTED, 0);
+            self.p09_label(Slot::CellValue(i as i32), value, 700, CYAN, 0);
+        }
+        if let Some(progress) = s.progress {
+            self.p09_label(
+                Slot::Stats,
+                &format!(
+                    "Ноты {}/{} · лишние {}",
+                    progress.hits, progress.total_notes, progress.extras
+                ),
+                600,
+                MUTED,
+                2,
+            );
+            self.p09_label(
+                Slot::Time,
+                &format!(
+                    "{} / {}",
+                    crate::desk::time(progress.frame),
+                    crate::desk::time(progress.duration)
+                ),
+                600,
+                WHITE,
+                0,
+            );
+            self.p09_label(
+                Slot::Chord,
+                &format!("Аккорды {} / {}", progress.chord.0, progress.chord.1),
+                600,
+                CYAN,
+                2,
+            );
+            let hint = progress.chord_keys.map_or_else(
+                || "Все аккорды сыграны".into(),
+                |keys| format!("Ожидаемые клавиши: {}", p.chord_labels(keys)),
+            );
+            self.p09_label(Slot::LiveKeys, &hint, 600, CYAN, 0);
+        }
+        self.p09_label(
+            Slot::LiveHint,
+            &format!(
+                "Старт {} · пауза {} · стоп {}. Подсказка видна над выбранным окном.",
+                p.midi_commands.label(0),
+                p.midi_commands.label(1),
+                p.midi_commands.label(2)
+            ),
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::LiveTiming,
+            "Без автоматических нажатий, голоса и посадки. Потеря фокуса останавливает сеанс.",
+            600,
+            MUTED,
+            0,
+        );
+        self.p09_label(
+            Slot::Status,
+            &p.status,
+            600,
+            if p.error { PINK } else { WHITE },
+            0,
+        );
+        self.live_actions(p);
+    }
+
     fn live_actions(&mut self, p: &p09::Panel) {
         for Button(key, x, y, bw, bh) in self.layout.live_buttons() {
             let label = match key {
@@ -1074,6 +1292,7 @@ impl Canvas<'_> {
                 }
                 .into(),
                 p09::ARM_MIDI => "Только MIDI".into(),
+                p09::ARM_MANUAL => "Вручную без MP3".into(),
                 p09::LIVE_STOP => "Стоп".into(),
                 p09::EXPORT_REPORT => "Отчёт".into(),
                 _ => String::new(),
@@ -1082,7 +1301,7 @@ impl Canvas<'_> {
                 p,
                 Button(key, x, y, bw, bh),
                 &label,
-                matches!(key, p09::ARM | p09::ARM_MIDI),
+                matches!(key, p09::ARM | p09::ARM_MIDI | p09::ARM_MANUAL),
             );
         }
     }

@@ -462,3 +462,122 @@ fn stale_snapshot_cannot_recreate_deleted_profile_or_consume_another_writers_sta
     assert_eq!(fs::read(&stage).unwrap(), b"another writer");
     assert!(!root.path().exists());
 }
+
+#[test]
+fn typed_identity_keeps_distinct_actions_categories_and_explicit_keys() {
+    let mut center = Center::new(Preferences {
+        history_mask: 255,
+        popup_mask: 255,
+        ..Preferences::default()
+    });
+    let mut first = Event::new(Category::Errors, "Студия", "Операция прервана");
+    first.action = Some(Action::OpenSettings);
+    first.key = Some("device".into());
+    center.record(first.clone(), context(0));
+    let first_id = center.entries()[0].id;
+
+    let mut second = first.clone();
+    second.action = Some(Action::OpenDiagnostics);
+    center.record(second.clone(), context(1));
+    assert_eq!(center.entries().len(), 2);
+    let second_id = center.entries()[0].id;
+    assert_ne!(second_id, first_id);
+    assert_eq!(center.entries()[0].action, second.action);
+    assert_eq!(center.entries()[1].action, first.action);
+
+    // Same stable identity and typed action may update its message.
+    second.message = "Устройство отключено".into();
+    center.record(second.clone(), context(2));
+    assert_eq!(center.entries().len(), 2);
+    assert_eq!(center.entries()[0].id, second_id);
+    assert_eq!(center.entries()[0].count, 2);
+    assert_eq!(center.entries()[0].message, second.message);
+
+    let mut plain = second.clone();
+    plain.key = None;
+    plain.message = "device".into();
+    center.record(plain, context(3));
+    assert_eq!(center.entries().len(), 3);
+
+    let mut other = first.clone();
+    other.source = "Очередь".into();
+    center.record(other, context(4));
+    assert_eq!(center.entries().len(), 4);
+
+    let mut category = first.clone();
+    category.category = Category::Warnings;
+    center.record(category, context(5));
+    assert_eq!(center.entries().len(), 5);
+
+    let mut kind = first;
+    kind.kind = Kind::Warning;
+    center.record(kind, context(6));
+    assert_eq!(center.entries().len(), 6);
+}
+
+#[test]
+fn legacy_adjacent_reports_collapse_only_identical_unkeyed_actions() {
+    let mut center = Center::new(Preferences {
+        history_mask: 255,
+        popup_mask: 255,
+        ..Preferences::default()
+    });
+    let mut first = Event::new(Category::Results, "Студия", "Готово");
+    first.action = Some(Action::OpenLibrary);
+    center.record(first.clone(), context(0));
+    let id = center.entries()[0].id;
+    let mut adjacent = first.clone();
+    adjacent.source = "Очередь".into();
+    center.record(adjacent.clone(), context(100));
+    assert_eq!(center.entries().len(), 1);
+    assert_eq!(center.entries()[0].id, id);
+    assert_eq!(center.entries()[0].count, 1);
+
+    adjacent.action = Some(Action::OpenPerformance);
+    center.record(adjacent.clone(), context(200));
+    assert_eq!(center.entries().len(), 2);
+    adjacent.category = Category::SettingsSaved;
+    center.record(adjacent, context(300));
+    assert_eq!(center.entries().len(), 3);
+
+    first.source = "Новая операция".into();
+    center.record(first, context(2000));
+    assert_eq!(center.entries().len(), 4);
+}
+
+#[test]
+fn progress_completion_retires_only_its_owned_stream_even_when_suppressed() {
+    let mut center = Center::new(Preferences {
+        history_mask: Category::LoadSelection.bit(),
+        popup_mask: 0,
+        ..Preferences::default()
+    });
+    let progress = |key: Option<&str>, text: &str| {
+        let mut e = Event::new(Category::LoadSelection, "Импорт", text);
+        e.kind = Kind::Progress;
+        e.key = key.map(str::to_owned);
+        e
+    };
+    let completion = |key: Option<&str>| {
+        let mut e = Event::new(Category::SettingsSaved, "Импорт", "Завершено");
+        e.key = key.map(str::to_owned);
+        e
+    };
+    center.record(progress(Some("a"), "1%"), context(0));
+    center.record(progress(Some("b"), "2%"), context(1));
+    center.record(progress(None, "3%"), context(2));
+    assert_eq!(center.entries().len(), 3);
+    center.record(progress(Some("a"), "50%"), context(3));
+    assert_eq!(center.entries().len(), 3);
+    assert!(center.entries().iter().any(|e| e.message == "50%"));
+
+    center.record(completion(Some("a")), context(4));
+    assert_eq!(center.entries().len(), 2);
+    assert!(center.entries().iter().any(|e| e.message == "2%"));
+    assert!(center.entries().iter().any(|e| e.message == "3%"));
+    center.record(completion(None), context(5));
+    assert_eq!(center.entries().len(), 1);
+    assert_eq!(center.entries()[0].message, "2%");
+    center.record(completion(Some("b")), context(6));
+    assert!(center.entries().is_empty());
+}

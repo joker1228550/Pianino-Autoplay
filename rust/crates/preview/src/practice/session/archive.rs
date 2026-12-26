@@ -426,19 +426,7 @@ impl Session {
         song: &Song,
         outcome: ReviewOutcome,
     ) -> Result<ReviewSnapshot, &'static str> {
-        if song.notes.len() != self.source.mapping.len()
-            || song.duration_us != self.source.duration_us
-            || song.tempo_map != self.source.tempo
-            || song
-                .notes
-                .iter()
-                .zip(&self.source.mapping)
-                .any(|(n, &index)| {
-                    let source = self.source.attacks[index];
-                    n.pitch != source.pitch
-                        || n.start_us != source.start_us
-                        || n.end_us > source.end_us
-                })
+        if !self.source.matches_song(song)
             || (outcome == ReviewOutcome::Completed && !self.take.closed)
             || (outcome == ReviewOutcome::Interrupted && self.take.closed)
         {
@@ -702,6 +690,64 @@ mod tests {
         assert_eq!(fresh.speed(), 70);
         assert!(fresh.events().is_empty());
         assert!(archive.plan.exercise(&song, 0..frame(3600)).is_err());
+    }
+
+    #[test]
+    fn complete_review_refuses_changed_original_identity_even_with_same_folded_attacks() {
+        let (song, session) = completed();
+        let snapshot = session
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap();
+        let report = session.review(&song);
+        assert!(!report.is_empty());
+        let mutations: [fn(&mut Song); 10] = [
+            |s| s.notes[0].end_us -= 1,
+            |s| s.notes[0].end_tick -= 1,
+            |s| s.notes[0].velocity ^= 1,
+            |s| s.notes[0].release_velocity ^= 1,
+            |s| s.notes[0].port ^= 1,
+            |s| s.notes[0].channel ^= 1,
+            |s| s.notes[0].attack_event_order ^= 1,
+            |s| s.notes[0].release_event_order ^= 1,
+            |s| s.duration_ticks += 1,
+            |s| s.track_count += 1,
+        ];
+        for change in mutations {
+            let mut foreign = song.clone();
+            change(&mut foreign);
+            assert!(session.review(&foreign).is_empty());
+            assert!(
+                session
+                    .review_snapshot(&foreign, ReviewOutcome::Completed)
+                    .is_err()
+            );
+        }
+        assert_eq!(session.review(&song.clone()), report);
+        assert_eq!(
+            session
+                .review_snapshot(&song, ReviewOutcome::Completed)
+                .unwrap(),
+            snapshot
+        );
+
+        let mut folded = song.clone();
+        let mut short = folded.notes[0].clone();
+        short.end_tick -= 1;
+        short.end_us -= 1;
+        folded.notes.insert(1, short);
+        let mut take = Session::new(&folded, "easy", 100).unwrap();
+        take.advance(frame(500), frame(500) + 2048).unwrap();
+        take.press(60, frame(500)).unwrap();
+        assert!(
+            take.review_snapshot(&folded, ReviewOutcome::Interrupted)
+                .is_ok()
+        );
+        // The longest folded note and its displayed attack stay unchanged.
+        folded.notes[1].end_us -= 1;
+        assert!(
+            take.review_snapshot(&folded, ReviewOutcome::Interrupted)
+                .is_err()
+        );
     }
 
     #[test]

@@ -447,7 +447,12 @@ class HostedWindow(Window):
             self.click_main((width - span) // 2 + (span - 24) // 6,
                             height // 2 - 4 + 72 + 22)
         else:
-            self.click_main(width - 250, (158 if height < 680 else 179) + 17)
+            # Owner workflow: playlist is now the fourth visible action in
+            # the Studio's seven-button row, not the old right-hand slot.
+            extra = min(max(0, width - 850) // 7, 64)
+            left = 48 + 160 + 112 + 104 + 3 * (6 + extra)
+            self.click_main(left + (112 + extra) // 2,
+                            (158 if height < 680 else 179) + 17)
         self.wait(lambda: self.metric(190) == 1, "ordinary My music opened")
 
     def open_queue(self):

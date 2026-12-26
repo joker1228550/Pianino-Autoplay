@@ -16,7 +16,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -164,6 +164,7 @@ impl Progress {
 struct Control {
     stop: Arc<AtomicBool>,
     paused: AtomicBool,
+    command: AtomicU64,
     progress: Mutex<Progress>,
     scan: ScanProgress,
     changed: Condvar,
@@ -231,6 +232,23 @@ impl Control {
             .acknowledge_seek(status);
     }
 
+    // Capture readiness and revision under the same command mailbox lock.
+    // The start predicate then uses only atomics during decoder I/O.
+    fn play_ticket(&self) -> Option<u64> {
+        let progress = self.progress.lock().unwrap_or_else(|e| e.into_inner());
+        (!self.stop.load(Ordering::Acquire)
+            && !self.paused.load(Ordering::Acquire)
+            && progress.pending.is_none()
+            && progress.in_flight.is_none())
+        .then(|| self.command.load(Ordering::Acquire))
+    }
+
+    fn play_ready(&self, ticket: u64) -> bool {
+        self.command.load(Ordering::Acquire) == ticket
+            && !self.stop.load(Ordering::Acquire)
+            && !self.paused.load(Ordering::Acquire)
+    }
+
     fn has_seek(&self) -> bool {
         self.progress
             .lock()
@@ -273,6 +291,7 @@ impl Job {
         let control = Arc::new(Control {
             stop: Arc::new(AtomicBool::new(false)),
             paused: AtomicBool::new(false),
+            command: AtomicU64::new(0),
             progress: Mutex::new(Progress {
                 initial,
                 ..Progress::default()
@@ -331,6 +350,7 @@ impl Job {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
             self.control.paused.fetch_xor(true, Ordering::AcqRel);
+            self.control.command.fetch_add(1, Ordering::AcqRel);
             self.control.changed.notify_one();
         }
     }
@@ -339,11 +359,13 @@ impl Job {
         if self.stopping() || self.test_signal {
             return;
         }
-        self.control
+        let mut progress = self
+            .control
             .progress
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .seek_by(delta);
+            .unwrap_or_else(|e| e.into_inner());
+        progress.seek_by(delta);
+        self.control.command.fetch_add(1, Ordering::AcqRel);
         self.control.changed.notify_one();
     }
 
@@ -351,11 +373,13 @@ impl Job {
         if self.stopping() || self.test_signal {
             return;
         }
-        self.control
+        let mut progress = self
+            .control
             .progress
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .seek_to(frame);
+            .unwrap_or_else(|e| e.into_inner());
+        progress.seek_to(frame);
+        self.control.command.fetch_add(1, Ordering::AcqRel);
         self.control.changed.notify_one();
     }
 
@@ -442,17 +466,33 @@ fn run(
             }
             if output.status().state == State::Finished {
                 c.publish(output.status());
+                if c.has_seek() {
+                    continue;
+                }
                 return Ok(());
             }
             let paused = c.paused.load(Ordering::Acquire);
             if paused {
                 output.pause()?;
+                output.pump()?;
             } else {
-                output.play()?;
+                let Some(ticket) = c.play_ticket() else {
+                    continue;
+                };
+                if !output.play_while(|| c.play_ready(ticket))? {
+                    continue;
+                }
+                output.pump_while(|| c.play_ready(ticket))?;
+                if !c.play_ready(ticket) {
+                    c.publish(output.status());
+                    continue;
+                }
             }
-            output.pump()?;
             c.publish(output.status());
             if output.status().state == State::Finished {
+                if c.has_seek() {
+                    continue;
+                }
                 return Ok(());
             }
             c.wait(paused);
@@ -694,6 +734,7 @@ mod tests {
                     let c = Control {
                         stop: Arc::new(AtomicBool::new(false)),
                         paused: AtomicBool::new(true),
+                        command: AtomicU64::new(0),
                         progress: Mutex::new(Progress::default()),
                         scan: ScanProgress::default(),
                         changed: Condvar::new(),

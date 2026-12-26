@@ -51,7 +51,8 @@ mod changes;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod collection;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod desk;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -106,6 +107,10 @@ mod notes;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod playback_settings;
+#[cfg(all(test, not(windows)))]
+#[path = "win/playlist.rs"]
+#[allow(dead_code)]
+mod playlist;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod preparation_settings;
@@ -140,7 +145,8 @@ mod text_commands;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod thumbnails;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod training;
 #[cfg(any(windows, test))]
 mod trial_receipt;

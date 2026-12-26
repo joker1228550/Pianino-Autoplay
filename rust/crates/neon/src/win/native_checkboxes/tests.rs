@@ -278,3 +278,214 @@ fn high_contrast_branch_delegates_to_the_unchanged_system_button_renderer() {
     assert_eq!(unsafe { SendMessageW(controls.checkbox, 0xf0, 0, 0) }, 1);
     assert_ne!(controls.render(), delegated);
 }
+
+#[test]
+fn shared_native_button_keeps_neon_palette_and_smooth_corners() {
+    for (width, height) in [(92, 26), (115, 33), (138, 39), (184, 52), (368, 104)] {
+        let mut ordinary = vec![BG; (width * height) as usize];
+        let mut focused = ordinary.clone();
+        let colors = [BG, SURFACE, CYAN];
+        button_layers(&mut ordinary, (width, height), [SURFACE, CYAN], false);
+        button_layers(&mut focused, (width, height), [SURFACE, CYAN], true);
+        assert_eq!(ordinary[0], BG);
+        assert_eq!(ordinary[(height / 2 * width + width / 2) as usize], SURFACE);
+        assert_eq!(focused[(height / 2 * width + width / 2) as usize], SURFACE);
+        assert!(ordinary.iter().any(|p| !colors.contains(p)));
+        assert!(ordinary.contains(&CYAN));
+        assert_ne!(ordinary, focused);
+        assert_eq!(ordinary[(width * height - 1) as usize], BG);
+    }
+}
+
+#[test]
+fn native_dropdown_preserves_selection_keyboard_popup_and_system_fallback() {
+    for scale in [96, 120, 144, 192] {
+        let controls = Controls::new(scale);
+        let px = |v: i32| v * scale / 96;
+        let combo = unsafe {
+            ShowWindow(controls.checkbox, 0);
+            CreateWindowExW(
+                0,
+                wide("COMBOBOX").as_ptr(),
+                wide("").as_ptr(),
+                0x50210003,
+                0,
+                0,
+                px(160),
+                px(180),
+                controls.parent,
+                1003,
+                GetModuleHandleW(std::ptr::null()),
+                0,
+            )
+        };
+        assert_ne!(combo, 0);
+        unsafe {
+            SendMessageW(combo, 0x30, controls.font, 1);
+            for label in ["-1 октава", "Без переноса", "+1 октава"] {
+                assert!(SendMessageW(combo, 0x143, 0, wide(label).as_ptr() as isize) >= 0);
+            }
+            assert_eq!(SendMessageW(combo, 0x14e, 1, 0), 1);
+        }
+        refresh(controls.parent, false);
+        let mut data = usize::MAX;
+        unsafe {
+            assert_eq!(
+                GetWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID, &mut data),
+                1
+            );
+            assert_eq!(data, 0);
+        }
+        let (rect, info) = combo_geometry(combo).expect("actual dropdown geometry");
+        let render = || {
+            let mut dib = Dib::new([rect.r, rect.b]).unwrap();
+            let dc = dib.context();
+            unsafe {
+                SetTextColor(dc, 0x123456);
+                SetBkMode(dc, 2);
+                SendMessageW(combo, 0x318, dc, 0);
+            }
+            assert_eq!(unsafe { GetTextColor(dc) }, 0x123456);
+            assert_eq!(unsafe { GetBkMode(dc) }, 2);
+            dib.pixels_mut()
+                .iter()
+                .map(|v| v & 0xffffff)
+                .collect::<Vec<_>>()
+        };
+        let normal = render();
+        let arrow = |image: &[u32]| {
+            (info.button.t..info.button.b)
+                .flat_map(|y| {
+                    let left = (y * rect.r + info.button.l) as usize;
+                    let right = (y * rect.r + info.button.r) as usize;
+                    image[left..right].iter().copied()
+                })
+                .collect::<Vec<_>>()
+        };
+        let icon = arrow(&normal);
+        assert!(icon.contains(&CYAN));
+        assert!(icon.contains(&SURFACE));
+        assert!(!icon.contains(&0xffffff));
+        assert!(
+            icon.iter()
+                .any(|v| ![BG, BORDER, SURFACE, CYAN].contains(v))
+        );
+        unsafe {
+            SetFocus(combo);
+            SendMessageW(combo, 0x100, 0x28, 1);
+            SendMessageW(combo, 0x101, 0x28, 1);
+        }
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 2);
+        assert_ne!(render(), normal);
+        unsafe { SendMessageW(combo, 0x14f, 1, 0) };
+        assert_ne!(unsafe { SendMessageW(combo, 0x157, 0, 0) }, 0);
+        assert_ne!(arrow(&render()), icon);
+        unsafe {
+            SendMessageW(combo, 0x14f, 0, 0);
+            EnableWindow(combo, 0);
+        }
+        assert_eq!(unsafe { SendMessageW(combo, 0x157, 0, 0) }, 0);
+        assert_eq!(unsafe { SendMessageW(combo, 0x147, 0, 0) }, 2);
+        let disabled = render();
+        assert!(!arrow(&disabled).contains(&CYAN));
+        assert!(arrow(&disabled).contains(&MUTED));
+        refresh(controls.parent, true);
+        let system = || {
+            let mut dib = Dib::new([rect.r, rect.b]).unwrap();
+            unsafe { SendMessageW(combo, 0x318, dib.context(), 0) };
+            dib.pixels_mut()
+                .iter()
+                .map(|v| v & 0xffffff)
+                .collect::<Vec<_>>()
+        };
+        let delegated = system();
+        unsafe {
+            assert_ne!(
+                RemoveWindowSubclass(combo, combo_proc, COMBO_SUBCLASS_ID),
+                0
+            )
+        };
+        assert_eq!(system(), delegated);
+    }
+}
+
+fn legacy_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
+    let count = (size.0 * size.1) as usize;
+    pixels.resize(count, colors[0]);
+    // Retain both clears from the immediately preceding native renderer.
+    pixels.fill(colors[0]);
+    pixels.fill(colors[0]);
+    button_layers(pixels, size, [colors[1], colors[2]], focus);
+}
+
+fn current_button_tile(pixels: &mut Vec<u32>, size: (i32, i32), colors: [u32; 3], focus: bool) {
+    assert!(reset_tile(pixels, (size.0 * size.1) as usize, colors[0]));
+    button_layers(pixels, size, [colors[1], colors[2]], focus);
+}
+
+#[test]
+fn native_tile_reuse_clears_every_pixel_and_keeps_exact_rounded_layers() {
+    let mut old = Vec::new();
+    let mut new = Vec::new();
+    for i in 0..128 {
+        let size = [(92, 26), (880, 64), (115, 33), (368, 104), (24, 16)][i % 5];
+        let colors = [
+            [BG, SURFACE, CYAN],
+            [SURFACE, BG, MUTED],
+            [BORDER, CYAN, SURFACE],
+        ][i % 3];
+        // Alternating grow/shrink, backing colors and focus; start from
+        // poisoned contents to make stale corners and alpha bytes visible.
+        old.fill(0xdeadbeef);
+        new.fill(0xdeadbeef);
+        legacy_button_tile(&mut old, size, colors, i % 2 == 0);
+        current_button_tile(&mut new, size, colors, i % 2 == 0);
+        assert_eq!(new, old);
+        assert_eq!(new[0], colors[0]);
+    }
+    let mut scratch = vec![0xdeadbeef; 64];
+    for (size, color) in [(16, BG), (256, CYAN), (1, MUTED), (512, SURFACE)] {
+        assert!(reset_tile(&mut scratch, size, color));
+        assert_eq!(scratch, vec![color; size]);
+        scratch.fill(0xdeadbeef);
+    }
+}
+
+#[test]
+#[ignore = "paired release-mode component measurement, not a latency gate"]
+fn measure_native_tile_clear_pairs() {
+    use std::{hint::black_box, time::Instant};
+    let run = |size, previous: bool| {
+        let mut pixels = Vec::new();
+        let start = Instant::now();
+        for i in 0..120 {
+            let colors = if i % 2 == 0 {
+                [BG, SURFACE, CYAN]
+            } else {
+                [SURFACE, BG, MUTED]
+            };
+            if previous {
+                legacy_button_tile(&mut pixels, size, colors, i % 3 == 0);
+            } else {
+                current_button_tile(&mut pixels, size, colors, i % 3 == 0);
+            }
+            black_box(&pixels);
+        }
+        (start.elapsed().as_nanos(), pixels)
+    };
+    for size in [(160, 28), (440, 32), (880, 64)] {
+        for pair in 0..5 {
+            let (old, new) = if pair % 2 == 0 {
+                (run(size, true), run(size, false))
+            } else {
+                let new = run(size, false);
+                (run(size, true), new)
+            };
+            assert_eq!(old.1, new.1);
+            println!(
+                "PN_NATIVE_TILE_PAIR width={} height={} pair={} old_ns={} new_ns={} exact=true",
+                size.0, size.1, pair, old.0, new.0
+            );
+        }
+    }
+}

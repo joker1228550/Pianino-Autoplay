@@ -60,7 +60,11 @@ where
     };
     for i in 0..prefix {
         check(stop)?;
-        let restored = cache.as_mut().ok_or(BAD)?.read(i)?.ok_or(BAD)?;
+        let restored = cache
+            .as_mut()
+            .ok_or(BAD)?
+            .read_cancellable(i, stop)?
+            .ok_or(BAD)?;
         validate(&restored, frames(i))?;
         check(stop)?;
         append(restored);
@@ -117,11 +121,11 @@ where
                 if let Some(c) = cache.as_mut() {
                     // Production Store rejects reads ahead of its current
                     // prefix. Only inspect the next index at commit time.
-                    if c.read(i)?.is_some() {
+                    if c.read_cancellable(i, stop)?.is_some() {
                         return Err(BAD.into());
                     }
                     check(stop)?;
-                    c.save(i, &map)?;
+                    c.save_cancellable(i, &map, stop)?;
                 }
                 check(stop)?;
                 append(map);

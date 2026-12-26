@@ -361,7 +361,20 @@ impl Session {
     /// Recalculate from the immutable song without consuming the previous
     /// result. Two setup changes before a start do not create a new attempt.
     pub fn restart(&mut self, speed: u8) -> Result<(), &'static str> {
-        self.take = Take::new(&self.source, self.ceiling(), speed)?;
+        self.restart_with(speed, |_| Ok(()))
+    }
+
+    /// Prepare the next take, obtain playback admission for its exact mask,
+    /// then replace the old result. A preparation or admission failure keeps
+    /// the current score, events and frozen timing available without cloning.
+    pub fn restart_with(
+        &mut self,
+        speed: u8,
+        admit: impl FnOnce(&[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
+        let take = Take::new(&self.source, self.ceiling(), speed)?;
+        admit(&take.assigned)?;
+        self.take = take;
         Ok(())
     }
 

@@ -2256,7 +2256,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 
 pub(super) fn launch(values: &[OsString]) -> Result<()> {
     let ci = matches!(values, [flag] if flag == "--ci");
-    let hwnd = create_window(if ci { &[] } else { values }, 0, ci)?;
+    create_window(if ci { &[] } else { values }, 0, ci)?;
     let mut message = Msg::default();
     unsafe {
         loop {
@@ -2265,9 +2265,7 @@ pub(super) fn launch(values: &[OsString]) -> Result<()> {
                 0 => break,
                 _ => {}
             }
-            if !model_manager::dialog_message(&mut message)
-                && IsDialogMessageW(hwnd, &mut message) == 0
-            {
+            if !model_manager::dialog_message(&mut message) && !translate(&mut message) {
                 TranslateMessage(&message);
                 DispatchMessageW(&message);
             }

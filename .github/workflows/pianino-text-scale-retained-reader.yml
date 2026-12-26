@@ -1,0 +1,19 @@
+name: Pianino exact retained text-scale reader regressions
+on:
+  push:
+    branches: ['verification/current-retirement-transfer-combined-owner-workflow-20261225-text-scale-fixture*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust/baseline/tools
+            rust/fixtures
+      - run: python -B rust/baseline/tools/text_scale_tests.py -v

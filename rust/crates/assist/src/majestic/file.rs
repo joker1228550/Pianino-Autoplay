@@ -19,7 +19,8 @@ pub(super) struct Export {
     pub clipped: usize,
 }
 impl Export {
-    pub fn safe_repeats(&self, layout: &Layout) -> bool {
+    pub fn safe_repeats(&self, layout: &Layout, measured: bool) -> bool {
+        let tail = if measured { super::SOUND_US } else { 2_250_000 };
         let notes = &self.song.notes;
         let mut next = [u64::MAX; 512];
         let mut last = [None; 512];
@@ -31,7 +32,7 @@ impl Export {
             let k = key(n);
             if extra {
                 let limit = next[k].min(last[k].unwrap_or(n.end_us));
-                if limit.saturating_sub(n.start_us) < 2_250_000
+                if limit.saturating_sub(n.start_us) < tail
                     || n.end_us.saturating_sub(n.start_us) < 2_000_000
                 {
                     return false;
@@ -62,7 +63,7 @@ fn vlq(out: &mut Vec<u8>, value: u64) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn position(song: &Song, us: u64) -> Result<u64, &'static str> {
+pub(super) fn position_at_least(song: &Song, us: u64) -> Result<u64, &'static str> {
     let (mut a, mut b) = (0, song.duration_ticks);
     while a < b {
         let t = a + (b - a) / 2;
@@ -72,10 +73,18 @@ fn position(song: &Song, us: u64) -> Result<u64, &'static str> {
             b = t
         }
     }
-    if song.tempo_map.tick_to_us(a) != Some(us) {
+    if song.tempo_map.tick_to_us(a).ok_or(BAD)? < us {
         return Err(BAD);
     }
     Ok(a)
+}
+
+fn position(song: &Song, us: u64) -> Result<u64, &'static str> {
+    let tick = position_at_least(song, us)?;
+    if song.tempo_map.tick_to_us(tick) != Some(us) {
+        return Err(BAD);
+    }
+    Ok(tick)
 }
 
 pub(super) fn encode(

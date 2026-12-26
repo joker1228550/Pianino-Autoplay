@@ -1,0 +1,104 @@
+{
+  "schema": "pianino.continuation-contracts.v1",
+  "baseline": "21cb13ea543411e351dcfab65e0a6be684020e4c",
+  "blocks": [
+    {
+      "id": "p09-source-clock",
+      "patch": "rust/baseline/continuation_contracts/p09-source-clock.patch",
+      "patch_sha256": "807f554c5860ba730e2617a8e931d705649df0e24c4ad81d39833285a781b3da",
+      "files": [
+        "rust/crates/neon/src/acapella/performance.rs"
+      ],
+      "package": "pianino-neon",
+      "target": "lib",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "tests": [
+        {
+          "name": "acapella::performance::tests::advancing_primary_clock_after_ack_blocks_late_chord_attack_and_releases_voice",
+          "baseline_assertion": "assertion failed: p.poll().is_err()"
+        },
+        {
+          "name": "acapella::performance::tests::drained_primary_clock_after_ack_forbids_the_remaining_chord_attack",
+          "baseline_assertion": "assertion failed: p.poll().is_err()"
+        },
+        {
+          "name": "acapella::performance::tests::primary_clock_read_failure_after_ack_stops_without_another_chord_attack",
+          "baseline_assertion": "called `Result::unwrap_err()` on an `Ok` value: ()"
+        }
+      ]
+    },
+    {
+      "id": "dettato-recovery",
+      "patch": "rust/baseline/continuation_contracts/dettato-recovery.patch",
+      "patch_sha256": "2c4c6dae4d11760355b864b79502b7bc287efa1b9cf2cfe83c5f07f8ef0ac6a1",
+      "files": [
+        "rust/crates/neon/src/bin/profile/recognition_queue_tests.rs",
+        "rust/crates/neon/src/bin/profile/recognition_dettato_tests.rs"
+      ],
+      "package": "pianino-neon",
+      "target": "bin:pianino-profile",
+      "platforms": [
+        "linux",
+        "win32"
+      ],
+      "tests": [
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_observes_stop_without_reading_pcm",
+          "baseline_assertion": "cancelled empty prefix was reported as verified"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::empty_prefix_validation_rechecks_the_manifest",
+          "baseline_assertion": "changed empty checkpoint manifest was reported as verified"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::missing_resume_is_refused_before_models",
+          "baseline_assertion": "missing resume checkpoint reached the model loader"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::prefix_validation_refuses_changed_source_geometry_before_pcm_reads",
+          "baseline_assertion": "unchanged saved context accepted a source with a changed tail"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_append_to_a_preserved_prefix",
+          "baseline_assertion": "read-only inspection attempt appended a durable segment"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::reserved_inspection_attempt_cannot_create_a_checkpoint",
+          "baseline_assertion": "read-only inspection attempt created a new checkpoint"
+        },
+        {
+          "name": "plan::recognition_queue::tests::dettato_recovery::resume_admission_precedes_loading_models",
+          "baseline_assertion": "incompatible checkpoint reached the model loader before refusal"
+        }
+      ]
+    },
+    {
+      "id": "review-binding",
+      "patch": "rust/baseline/continuation_contracts/review-binding.patch",
+      "patch_sha256": "085f5c68a8ea0327928ec2c580ef412711e34021fee3341fd52fc203043ad6be",
+      "files": [
+        "rust/crates/neon/src/training.rs",
+        "rust/crates/neon/src/training/review_binding_tests.rs",
+        "rust/crates/neon/src/runtime.rs"
+      ],
+      "package": "pianino-neon",
+      "target": "bin:pianino-neon",
+      "platforms": [
+        "win32"
+      ],
+      "tests": [
+        {
+          "name": "training::review_binding_tests::review_details_keep_the_scored_context_after_live_profile_changes",
+          "baseline_assertion": "review detail must retain the scored take context"
+        },
+        {
+          "name": "training::review_binding_tests::profile_changed_after_first_frame_cannot_authorize_saved_clip",
+          "baseline_assertion": "saved-clip admission must refuse a profile changed after scoring began"
+        }
+      ]
+    }
+  ]
+}

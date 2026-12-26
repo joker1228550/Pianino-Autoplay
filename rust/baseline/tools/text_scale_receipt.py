@@ -107,7 +107,8 @@ def geometry(nodes, page, percent):
                 "text-scale Home actions missing")
     elif page == "studio":
         require(all("studio." + key in nodes for key in
-                    ("play", "pause", "stop", "volume", "source", "controls", "open", "hud", "music", "versions", "new")),
+                    ("play", "pause", "stop", "volume", "source", "controls", "open", "hud", "music", "versions", "new",
+                     "game", "performance", "assist")),
                 "text-scale Studio actions missing")
         require(nodes["studio.play"]["enabled"] and not nodes["studio.pause"]["enabled"]
                 and not nodes["studio.stop"]["enabled"], "text-scale idle transport")
@@ -141,11 +142,20 @@ def visible_action_label(key, node):
     if key in symbols:
         require(name in symbols[key], "text-scale compact semantic name differs: " + key)
         return symbols[key][name]
-    if key == "studio.game":
-        require(name == "Игра и акапелла", "text-scale game semantic name differs")
-        # This proof's fixed 880px logical client uses the compact caption.
-        return "Игра / вокал"
-    return {"studio.source": "Ноты", "studio.new": "+ Новая партия"}.get(key, name)
+    # The compact captions and accessible names are intentionally distinct.
+    # Require the current explicit actions rather than accepting any text.
+    navigation = {
+        "studio.game": ("Адаптация Majestic", "Адаптация"),
+        "studio.new": ("Новая партия", "+ Новая"),
+        "studio.source": ("Разбор нот", "Ноты"),
+        "studio.performance": ("Majestic / MP3", "Majestic / MP3"),
+        "studio.assist": ("Assist (ПК)", "Assist (ПК)"),
+    }
+    if key in navigation:
+        semantic, caption = navigation[key]
+        require(name == semantic, "text-scale Studio semantic name differs: " + key)
+        return caption
+    return name
 
 
 def glyph_contract(raw, nodes, page, percent):
@@ -187,11 +197,12 @@ def glyph_contract(raw, nodes, page, percent):
                 "text-scale main action would be ellipsized: " + key)
         actions[key] = dict(text=name, font=row["font"], natural=row["natural"],
                             available=row["position"][2], bounds=[x,y,w,h])
-    require(len(actions) >= {"home": 7, "studio": 10, "source": 10}[page],
+    require(len(actions) >= {"home": 7, "studio": 13, "source": 10}[page],
             "text-scale essential action coverage")
     if page == "studio":
         require(all("studio." + key in actions for key in
-                    ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new")),
+                    ("play", "pause", "stop", "source", "controls", "open", "hud", "music", "versions", "new",
+                     "game", "performance", "assist")),
                 "text-scale essential Studio action identity")
         compact = {key for key in nodes if key.startswith("studio.compact.")}
         if compact:
@@ -204,6 +215,47 @@ def glyph_contract(raw, nodes, page, percent):
     require(header and any(row["text"] == "Pianino Studio" and row["font"] == [18,500] for row in header),
             "text-scale header unexpectedly scaled")
     return dict(actions=actions, header=header, label_count=len(labels))
+
+
+def ruler_contract(raw, nodes, percent):
+    """Check actual timestamp ink from the same submitted compact Studio paint.
+
+    The fixture's initial view is ten seconds. This supplements the existing
+    action-label contract, whose historical witnesses remain action evidence.
+    It does not infer font widths from character counts or rendered pixels.
+    """
+    layout = parse_json(raw)
+    require(layout.get("client") == list(SIZE) and layout.get("scope") == 2
+            and layout.get("text_scale") == percent and layout.get("dpi_scale") == 1,
+            "text-scale ruler submitted layout identity")
+    labels = [row for row in layout["labels"]
+              if row["position"][1] == 215 and re.fullmatch(r"\d{2}:\d{2}", row["text"])]
+    require(3 <= len(labels) <= 11, "text-scale ruler timestamp coverage")
+    seconds = [int(row["text"][:2])*60 + int(row["text"][3:]) for row in labels]
+    require(seconds[0] == 0 and seconds[-1] == 10 and seconds == sorted(set(seconds)),
+            "text-scale ruler visible time order and endpoints")
+    require(len({b-a for a, b in zip(seconds, seconds[1:])}) == 1,
+            "text-scale ruler regular label interval")
+    root_x = nodes["pianino.studio"]["bounds"][0]
+    panel_left = nodes["studio.compact.open"]["bounds"][0] - root_x - 9
+    previous_right = None
+    measured = []
+    for row in labels:
+        left, _, available = row["position"]
+        width, height = row["natural"]
+        require(type(width) is int and type(height) is int and 0 < width <= available
+                and height > 0 and row["font"] == [(12*percent+99)//100, 600],
+                "text-scale ruler timestamp ellipsized or unmeasured")
+        ink_left = left + (available-width)//2
+        ink_right = ink_left + width
+        require(54 <= ink_left < ink_right <= panel_left-2,
+                "text-scale ruler overlaps the compact list or left margin")
+        require(previous_right is None or ink_left-previous_right >= 6,
+                "text-scale ruler timestamps overlap or have no readable gap")
+        measured.append(dict(text=row["text"], ink=[ink_left, ink_right], font=row["font"]))
+        previous_right = ink_right
+    return dict(labels=measured, interval_seconds=seconds[1]-seconds[0],
+                actual_glyph_advances=True, minimum_gap=6)
 
 
 def expected_actions():
@@ -352,7 +404,10 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         frames[step] = digest(raw)
         if scope:
             require(row.get("layout",{}).get("capture") == step+".png", "text-scale same-paint receipt")
-            glyphs[step] = glyph_contract(checked(root,row["layout"]),nodes,page,percent)
+            layout_raw = checked(root,row["layout"])
+            glyphs[step] = glyph_contract(layout_raw,nodes,page,percent)
+            if page == "studio":
+                glyphs[step]["ruler"] = ruler_contract(layout_raw,nodes,percent)
         else:
             require(row.get("layout") is None, "text-scale unsupported panel layout")
     for page in ("home","studio","source"):
@@ -388,18 +443,26 @@ def negative_controls(path,exe,bank,commit):
     results = []
     with tempfile.TemporaryDirectory(prefix="pianino-text-scale-reader-") as directory:
         for case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale",
+                     "missing_performance_label","clipped_assist_label","wrong_adaptation_caption",
                      "overlapping_actions","cancel_created_settings","wrong_owner","wrong_origin"):
             root = Path(directory)/case; root.mkdir()
             for name,raw in files.items(): (root/name).write_bytes(raw)
             report = copy.deepcopy(original)
-            if case in ("clipped_action","missing_hud_label","clipped_hud_label","wrong_scale"):
-                row = report["observations"][5 if case in ("missing_hud_label","clipped_hud_label") else 4]["layout"]
+            studio_cases = ("missing_hud_label","clipped_hud_label","missing_performance_label",
+                            "clipped_assist_label","wrong_adaptation_caption")
+            if case in ("clipped_action","wrong_scale",*studio_cases):
+                row = report["observations"][5 if case in studio_cases else 4]["layout"]
                 layout = parse_json(files[row["file"]])
                 if case == "wrong_scale": layout["text_scale"] = 110
                 elif case == "missing_hud_label":
                     layout["labels"] = [r for r in layout["labels"] if r["text"] != "HUD"]
+                elif case == "missing_performance_label":
+                    layout["labels"] = [r for r in layout["labels"] if r["text"] != "Majestic / MP3"]
+                elif case == "wrong_adaptation_caption":
+                    next(r for r in layout["labels"] if r["text"] == "Адаптация")["text"] = "Игра / вокал"
                 else:
-                    target = "HUD" if case == "clipped_hud_label" else "Открыть композицию"
+                    target = {"clipped_hud_label":"HUD","clipped_assist_label":"Assist (ПК)"}.get(
+                        case, "Открыть композицию")
                     label = next(r for r in layout["labels"] if r["text"] == target)
                     label["natural"][0] = label["position"][2]+1
                 raw = (json.dumps(layout,ensure_ascii=False)+"\n").encode()

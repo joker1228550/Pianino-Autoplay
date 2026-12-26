@@ -2,6 +2,7 @@
 //! never persisted or changed; application text scale is an explicit choice.
 //! Semantic roles let each caller retain its exact ordinary Neon colour.
 
+pub mod raster;
 pub mod reflow;
 #[cfg(windows)]
 pub mod system;

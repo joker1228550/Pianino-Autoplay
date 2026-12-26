@@ -146,7 +146,7 @@ class Proof(NativeProof):
             source_audio_absent=not self.source_audio.exists(), target_binding=current))
 
     def library(self):
-        self.click(620, 175)
+        self.click(512, 175)
         self.wait(lambda: self.metric(190) == 1 and self.metric(198) == 0, "transfer library")
 
     def archive(self, importing):

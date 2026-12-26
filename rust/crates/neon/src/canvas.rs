@@ -17,6 +17,7 @@ mod lesson;
 mod manual;
 mod music;
 mod neon;
+mod notification_icon;
 pub(crate) mod notifications;
 pub mod overlay;
 pub(crate) mod p09_controls;
@@ -42,7 +43,7 @@ use crate::{
     win::{App, Rect, wide},
 };
 use overlay::ink::{HudFace, Letters};
-use pianino_neon::appearance::{Palette, Role, TextScale, reflow};
+use pianino_neon::appearance::{Palette, Role, TextScale, raster::Shape, reflow};
 use pianino_preview::RATE;
 use std::collections::BTreeMap;
 
@@ -380,6 +381,15 @@ impl Canvas<'_> {
             return;
         }
         let r = self.rect(x, y, w, h);
+        if !self.palette.high_contrast() {
+            let color = self.palette.color(role, color);
+            self.bitmap.paint_opaque(Shape::Rounded {
+                bounds: [r.l, r.t, r.r, r.b].map(|v| v as f32),
+                radius: radius.max(0) as f32 * self.layout.scale,
+                colors: (color, color),
+            });
+            return;
+        }
         let k = self.layout.px(radius * 2);
         unsafe {
             if self.palette.high_contrast() && matches!(role, Role::Surface | Role::Button) {
@@ -406,14 +416,26 @@ impl Canvas<'_> {
         }
     }
     fn circle(&self, x: i32, y: i32, radius: i32, color: u32) {
+        if radius <= 0 {
+            return;
+        }
         let r = self.rect(x - radius, y - radius, 2 * radius, 2 * radius);
+        let role = match color {
+            BG | SURFACE => Role::Background,
+            WHITE => Role::Text,
+            _ => Role::Accent,
+        };
+        let color = self.palette.color(role, color);
+        if !self.palette.high_contrast() {
+            self.bitmap.paint_opaque(Shape::Rounded {
+                bounds: [r.l, r.t, r.r, r.b].map(|v| v as f32),
+                radius: radius as f32 * self.layout.scale,
+                colors: (color, color),
+            });
+            return;
+        }
         unsafe {
-            let role = match color {
-                BG | SURFACE => Role::Background,
-                WHITE => Role::Text,
-                _ => Role::Accent,
-            };
-            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
+            SetDCBrushColor(self.dc, bgr(color));
             Ellipse(self.dc, r.l, r.t, r.r + 1, r.b + 1);
         }
     }
@@ -432,8 +454,16 @@ impl Canvas<'_> {
     fn triangle_as(&self, role: Role, x: i32, y: i32, color: u32) {
         let p = |n| self.layout.px(n);
         let pts = [[p(x), p(y - 8)], [p(x + 13), p(y)], [p(x), p(y + 8)]];
+        let color = self.palette.color(role, color);
+        if !self.palette.high_contrast() {
+            self.bitmap.paint_opaque(Shape::Triangle {
+                points: pts.map(|point| point.map(|v| v as f32)),
+                color,
+            });
+            return;
+        }
         unsafe {
-            SetDCBrushColor(self.dc, bgr(self.palette.color(role, color)));
+            SetDCBrushColor(self.dc, bgr(color));
             Polygon(self.dc, pts.as_ptr(), 3);
         }
     }
@@ -502,6 +532,7 @@ impl Cache {
 
 struct Surface {
     lights: neon::Lights,
+    notification_icon: notification_icon::Mask,
     bitmap: Dib,
     size: (i32, i32),
     letters: Letters,
@@ -523,6 +554,7 @@ impl Surface {
         }
         Some(Self {
             lights: neon::Lights::default(),
+            notification_icon: notification_icon::Mask::default(),
             bitmap,
             size,
             letters: Letters::default(),
@@ -562,7 +594,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         palette,
     };
     c.draw(app, &mut surface.lights);
-    c.notification_bell(app);
+    c.notification_bell(app, &mut surface.notification_icon);
     if let Some(rect) = crate::win::accessibility::focus_rect() {
         // SAFETY: the UIA focus uses the same physical client rectangle as
         // hit testing. DrawFocusRect reads this local RECT without retaining it.
@@ -594,26 +626,30 @@ fn mmss(frame: u64) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
 }
 impl Canvas<'_> {
-    fn notification_bell(&self, app: &App) {
-        // Painting and pointer routing share the page-appropriate rectangle,
-        // including the HUD toolbar and fractional DPI scaling.
+    fn notification_bell(&mut self, app: &App, mask: &mut notification_icon::Mask) {
+        // The physical hit rectangle is also the raster clip. The transparent
+        // native-size icon never erases the header gradient underneath it.
         let (x, y, width, height) = self.layout.notification_bell_rect(hud_toolbar_visible(app));
-        let focused = app.focus == Some(10);
-        self.round(x, y, width, height, 9, if focused { PURPLE } else { BG });
-        self.round(x + 1, y + 1, width - 2, height - 2, 8, BG);
-        let color = if app.notifications.unread() > 0 {
-            CYAN
-        } else {
-            MUTED
-        };
-        self.round(x + 8, y + 10, 18, 17, 8, color);
-        self.round(x + 11, y + 13, 12, 12, 5, BG);
-        self.bar(x + 6, y + 25, 22, 2, color);
-        self.round(x + 15, y + 6, 4, 4, 2, color);
-        self.round(x + 14, y + 29, 6, 3, 2, color);
-        if app.notifications.unread() > 0 {
-            self.circle(x + 27, y + 8, 5, CYAN);
-        }
+        let r = self.rect(x, y, width, height);
+        let unread = app.notifications.unread() > 0;
+        let ink = self.palette.color(
+            if unread { Role::Accent } else { Role::Text },
+            if unread { CYAN } else { MUTED },
+        );
+        let badge = self.palette.color(Role::Accent, CYAN);
+        let focus = self.palette.color(Role::Focus, PURPLE);
+        mask.draw(
+            self.bitmap.pixels_mut(),
+            (self.layout.width, self.layout.height),
+            [r.l, r.t, r.r, r.b],
+            notification_icon::Style {
+                ink,
+                badge,
+                focus,
+                unread,
+                focused: app.focus == Some(10),
+            },
+        );
     }
 
     fn draw(&mut self, app: &App, lights: &mut neon::Lights) {
@@ -901,7 +937,7 @@ impl Canvas<'_> {
             )
         } else {
             format!(
-                "MIDI    /    Нот: {}    /    Фортепиано",
+                "MIDI · {} нот · Игра / MP3 — настройка Majestic",
                 app.chart.notes.len()
             )
         };
@@ -967,15 +1003,22 @@ impl Canvas<'_> {
             } else {
                 "Партитура".to_owned()
             };
-            self.label(
-                (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
-                &heading,
-                16,
-                700,
-                WHITE,
-                0,
-            );
+            if crate::win::game::assist_available(app) {
+                self.preview_exit(app, top);
+            } else {
+                self.label(
+                    (56, top + 26, w - if app.state.busy() { 516 } else { 610 }),
+                    &heading,
+                    16,
+                    700,
+                    WHITE,
+                    0,
+                );
+            }
         } else if !app.state.busy() && !app.placement.editing() {
+            self.performance_entry(app);
+            self.game_entry(app, top);
+            self.assist_entry(app);
             self.composition_entry(app, top);
             self.versions_entry(app);
             self.music_entry(app);
@@ -986,13 +1029,23 @@ impl Canvas<'_> {
             && !app.placement.editing()
             && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
         {
-            self.action_label(
-                (w - 547, top + 26, 106),
-                &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
-                CYAN,
-            );
             if app.practice.is_none() {
-                self.game_entry(app, top);
+                let game::Button(_, x, y, width, height) = self.layout.studio_nav_button(5);
+                self.cta(x, y, width, height, false);
+                self.label(
+                    (x + 2, y + height / 2, width - 4),
+                    "Ноты",
+                    13,
+                    700,
+                    WHITE,
+                    1,
+                );
+            } else {
+                self.action_label(
+                    (w - 547, top + 26, 106),
+                    &app.keys.caption(sc::STUDIO, 0x45, "Ноты"),
+                    CYAN,
+                );
             }
         }
         let channels = app.chart.channels;
@@ -1020,7 +1073,10 @@ impl Canvas<'_> {
                 MUTED,
                 0,
             );
-        } else if count <= 1 || (count <= 3 && (app.state.busy() || app.placement.editing())) {
+        } else if !app.state.busy() && !app.placement.editing() {
+            // The seven visible workflow actions own the whole row.
+            // Channel colours remain on the piano roll.
+        } else if count <= 3 {
             for ch in (0..16).rev() {
                 if channels[ch] {
                     self.circle(right - 93, top + 27, 4, colors[ch % 4]);
@@ -1069,6 +1125,7 @@ impl Canvas<'_> {
                 self.label((47, y, 39), &format!("C{}", p / 12 - 1), 13, 600, MUTED, 2);
             }
         }
+        let mut timestamps = Vec::new();
         for second in start.div_ceil(span)..=stop / span {
             let x = xp(second * span);
             self.bar(
@@ -1078,20 +1135,44 @@ impl Canvas<'_> {
                 y1 - y0,
                 if second % 2 == 0 { 0x292c47 } else { 0x171930 },
             );
-            // Keep the last timestamp clear of the compact panel's edge.
-            let label_left = if crate::win::music::quick::visible(app) {
-                (x - 25).min(x1 - 40)
-            } else {
-                x - 25
-            };
-            self.label(
-                (label_left, y0 - 16, 50),
-                &mmss(second * span),
-                12,
-                600,
-                MUTED,
-                1,
-            );
+            let text = mmss(second * span);
+            let width = self.measured(&text, 12, 600, y0 - 16).saturating_add(2);
+            timestamps.push((second, x, text, width));
+        }
+        // Keep the second grid exact, but choose a regular label interval
+        // using the actual scaled glyph advances. Clamping only the final
+        // fixed-width label used to move it over its neighbour at 125%.
+        let label_right = if crate::win::music::quick::visible(app) {
+            x1 + 10
+        } else {
+            w - 48
+        };
+        for stride in [1, 2, 5, 10] {
+            let mut labels = Vec::new();
+            let mut previous_right = 48;
+            let mut fits = true;
+            for (second, x, text, width) in &timestamps {
+                if second % stride != 0 {
+                    continue;
+                }
+                if *width > label_right - 54 {
+                    fits = false;
+                    break;
+                }
+                let left = (x - width / 2).clamp(54, label_right - width);
+                if left < previous_right + 6 {
+                    fits = false;
+                    break;
+                }
+                labels.push((left, *width, text));
+                previous_right = left + width;
+            }
+            if fits {
+                for (left, width, text) in labels {
+                    self.label((left, y0 - 16, width), text, 12, 600, MUTED, 1);
+                }
+                break;
+            }
         }
         let xplay = xp(app.frame);
         for step in 1..=if self.palette.decoration() { 14 } else { 0 } {

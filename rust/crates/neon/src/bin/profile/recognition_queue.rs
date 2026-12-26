@@ -687,10 +687,11 @@ impl Job {
                     if original_size != source.bytes {
                         return Err(BAD);
                     }
-                    let geometry = selection::SelectedReader::new(
+                    let geometry = selection::SelectedReader::new_cancellable(
                         &mut original,
                         original_size,
                         source.request,
+                        stop,
                     )?
                     .into_geometry();
                     if geometry.span != source.span || geometry.byte_len() != size {
@@ -2061,7 +2062,7 @@ fn infer_inner(
         if notes.is_empty() {
             return Ok(Analysis::Empty { samples: pcm.len() });
         }
-        let midi = writer::basic(&notes, pcm.len() as f64 / SAMPLE_RATE as f64)?;
+        let midi = writer::basic_cancellable(&notes, pcm.len() as f64 / SAMPLE_RATE as f64, stop)?;
         if pianino_midi::parse(&midi).map(|song| song.notes.len()) != Ok(notes.len()) {
             return Err(BAD.into());
         }

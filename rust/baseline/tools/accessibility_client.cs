@@ -89,6 +89,7 @@ public static class PianinoUiaClient
         process = expectedProcess;
         if (root == null || root.Current.ProcessId != process ||
             (root.Current.ClassName != "Pianino.Neon.Keyboard.Timing.Settings" &&
+             root.Current.ClassName != "Pianino.Neon.Midi.Import.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Playback.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Legacy.Timing" &&
              root.Current.ClassName != "Pianino.Neon.Catalog.Transfer" &&
@@ -97,6 +98,7 @@ public static class PianinoUiaClient
              root.Current.ClassName != "Pianino.Neon.Diagnostics" &&
              root.Current.ClassName != "Pianino.Neon.Help" &&
              root.Current.ClassName != "Pianino.Neon.Audio.Diagnostics" &&
+             root.Current.ClassName != "Pianino.Neon.Assist.Settings" &&
              root.Current.ClassName != "Pianino.Neon.Models"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
@@ -309,6 +311,8 @@ public static class PianinoUiaClient
             AutomationElement[] selection = p.GetSelection();
             if (selection.Length > 256) throw new InvalidOperationException("Unbounded UIA selection.");
             row["selection"] = Array.ConvertAll(selection, e => e.Current.AutomationId);
+            if (nativeSettings && root.Current.ClassName == "Pianino.Neon.Assist.Settings")
+                row["selection_names"] = Array.ConvertAll(selection, e => e.Current.Name);
             row["multiple_selection"] = p.CanSelectMultiple;
             row["selection_required"] = p.IsSelectionRequired;
         }
@@ -568,6 +572,54 @@ public static class PianinoUiaClient
         }
     }
 
+    // Select only a real item of the three native Assist comboboxes. The
+    // normal system patterns perform the interaction; no application state or
+    // CB_SETCURSEL/WM_COMMAND shortcut is used. Retain actual selected names.
+    // https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/ui-automation-support-for-the-combobox-control-type
+    static object SelectAssistIndex(AutomationElement element, string id, double number)
+    {
+        if (!nativeSettings || root.Current.ClassName != "Pianino.Neon.Assist.Settings" ||
+            (id != "1001" && id != "1002" && id != "1003") ||
+            element.Current.ProcessId != process || element.Current.ControlType != ControlType.ComboBox)
+            throw new InvalidOperationException("The owned element is not an Assist choice.");
+        if (Double.IsNaN(number) || Double.IsInfinity(number) || number != Math.Floor(number) ||
+            number < 0 || number > 5)
+            throw new ArgumentOutOfRangeException("number");
+        if (!element.Current.IsEnabled) throw new ElementNotEnabledException();
+        var selection = (SelectionPattern)element.GetCurrentPattern(SelectionPattern.Pattern);
+        string[] before = Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
+        var dropdown = (ExpandCollapsePattern)element.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+        dropdown.Expand();
+        try
+        {
+            AutomationElementCollection items = element.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
+            if (items.Count < 1 || items.Count > 6 || number >= items.Count)
+                throw new InvalidOperationException("Assist choice item count or index differs.");
+            string[] names = new string[items.Count];
+            for (int i = 0; i < items.Count; ++i)
+            {
+                if (items[i].Current.ProcessId != process || String.IsNullOrEmpty(items[i].Current.Name))
+                    throw new InvalidOperationException("Assist choice escaped its owned process.");
+                names[i] = items[i].Current.Name;
+            }
+            ((SelectionItemPattern)items[(int)number].GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+            string[] after = Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
+            if (after.Length != 1 || after[0] != names[(int)number])
+                throw new InvalidOperationException("Assist choice did not select the requested item.");
+            Dictionary<string, object> result = Map();
+            result["api"] = "ExpandCollapsePattern/SelectionItemPattern";
+            result["process_id"] = process;
+            result["automation_id"] = id;
+            result["index"] = (int)number;
+            result["items"] = names;
+            result["before"] = before;
+            result["after"] = after;
+            return result;
+        }
+        finally { dropdown.Collapse(); }
+    }
+
     public static object Action(string operation, string id, string text, double number)
     {
         AutomationElement element = Find(id);
@@ -582,6 +634,7 @@ public static class PianinoUiaClient
             case "remove-selection": ((SelectionItemPattern)element.GetCurrentPattern(SelectionItemPattern.Pattern)).RemoveFromSelection(); break;
             case "set-value": ((ValuePattern)element.GetCurrentPattern(ValuePattern.Pattern)).SetValue(text); break;
             case "range": ((RangeValuePattern)element.GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(number); break;
+            case "select-index": return SelectAssistIndex(element, id, number);
             default: throw new ArgumentException("Unknown UIA operation.");
         }
         return true;

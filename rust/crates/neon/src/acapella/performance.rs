@@ -396,17 +396,33 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     }
 
     fn observe_frame(&mut self) -> Result<u64, String> {
-        let frame = self.audio.clock_frame()?;
-        let timeline = self.audio.timeline();
-        if frame < self.last_frame || frame > timeline.duration() {
-            self.faults.insert(Fault::ClockDiscontinuity);
+        Self::observe_primary_frame(
+            &self.audio,
+            &self.clock,
+            &mut self.last_frame,
+            &mut self.start_timing.vocal_observed_ms,
+            &mut self.faults,
+        )
+    }
+
+    fn observe_primary_frame(
+        audio: &A,
+        clock: &C,
+        last_frame: &mut u64,
+        vocal_observed_ms: &mut Option<u64>,
+        faults: &mut Faults,
+    ) -> Result<u64, String> {
+        let frame = audio.clock_frame()?;
+        let timeline = audio.timeline();
+        if frame < *last_frame || frame > timeline.duration() {
+            faults.insert(Fault::ClockDiscontinuity);
             return Err("Некорректная позиция звуковой шкалы.".into());
         }
-        self.last_frame = frame;
+        *last_frame = frame;
         // This is an observed device cursor, not acoustic latency.
         // Pause itself may consume the first vocal frame before Stop returns.
-        if self.start_timing.vocal_observed_ms.is_none() && frame > timeline.vocal_start() {
-            self.start_timing.vocal_observed_ms = Some(self.clock.now_ms());
+        if vocal_observed_ms.is_none() && frame > timeline.vocal_start() {
+            *vocal_observed_ms = Some(clock.now_ms());
         }
         Ok(frame)
     }
@@ -655,8 +671,19 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 let session = self.session;
                 let clock = &self.clock;
                 let first_midi = &mut self.start_timing.first_midi_ms;
-                let result = driver.advance(
-                    self.last_frame,
+                let vocal_observed_ms = &mut self.start_timing.vocal_observed_ms;
+                let last_frame = &mut self.last_frame;
+                let faults = &mut self.faults;
+                let result = driver.advance_clocked(
+                    || {
+                        Self::observe_primary_frame(
+                            audio,
+                            clock,
+                            last_frame,
+                            vocal_observed_ms,
+                            faults,
+                        )
+                    },
                     || clock.now_ms(),
                     |key, edge| {
                         if !audio.current() || !keys.target_current() {
@@ -937,6 +964,15 @@ mod tests {
         }
     }
 
+    #[derive(Clone, Copy)]
+    enum Revocation {
+        Focus,
+        Audio,
+    }
+
+    type PrimaryObservation = Result<u64, &'static str>;
+    type DelayedPrimaryObservation = (u64, PrimaryObservation);
+
     #[derive(Clone, Default)]
     struct Fixture {
         clock: TestClock,
@@ -951,6 +987,10 @@ mod tests {
         fail_health: Rc<Cell<bool>>,
         seek_blocked: Rc<Cell<bool>>,
         fail_seek: Rc<Cell<bool>>,
+        device_frame: Rc<Cell<Option<PrimaryObservation>>>,
+        after_music_ack: Rc<Cell<Option<DelayedPrimaryObservation>>>,
+        revoke_after_music_ack: Rc<Cell<Option<Revocation>>>,
+        audio_revoked: Rc<Cell<bool>>,
     }
 
     impl Fixture {
@@ -976,7 +1016,22 @@ mod tests {
 
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
             self.push(&format!("{:02x}:{edge:?}", key.0));
-            self.clock.set(self.clock.now_ms() + 7);
+            if key == A && edge == Edge::Down {
+                match self.revoke_after_music_ack.take() {
+                    Some(Revocation::Focus) => self.focus.set(false),
+                    Some(Revocation::Audio) => self.audio_revoked.set(true),
+                    None => {}
+                }
+            }
+            let delay = if key == A && edge == Edge::Down {
+                self.after_music_ack.take().map(|(delay, frame)| {
+                    self.device_frame.set(Some(frame));
+                    delay
+                })
+            } else {
+                None
+            };
+            self.clock.set(self.clock.now_ms() + delay.unwrap_or(7));
             if key == F8 && edge == Edge::Up && self.fail_voice_up.get() {
                 return Err("fixture voice release failed".into());
             }
@@ -998,7 +1053,7 @@ mod tests {
         }
 
         fn current(&self) -> bool {
-            self.state != State::Stopped
+            self.state != State::Stopped && !self.fixture.audio_revoked.get()
         }
 
         fn status(&self) -> Status {
@@ -1015,7 +1070,11 @@ mod tests {
         }
 
         fn clock_frame(&self) -> Result<u64, String> {
-            Ok(self.frame)
+            self.fixture
+                .device_frame
+                .get()
+                .unwrap_or(Ok(self.frame))
+                .map_err(str::to_owned)
         }
 
         fn set_fence(&mut self, frame: u64) -> Result<(), String> {
@@ -1130,6 +1189,20 @@ mod tests {
     }
 
     fn make_with_timeline(f: &Fixture, auto: bool, timeline: Timeline) -> TestPerformance {
+        let mut layout: Layout = [None; 128];
+        layout[60] = Some(Key {
+            code: 0x1e,
+            shift: false,
+        });
+        make_with_layout(f, auto, timeline, &layout)
+    }
+
+    fn make_with_layout(
+        f: &Fixture,
+        auto: bool,
+        timeline: Timeline,
+        layout: &Layout,
+    ) -> TestPerformance {
         let voice = VoiceKey::validate(F8, E, &[]).unwrap();
         let config = Config {
             voice,
@@ -1137,12 +1210,7 @@ mod tests {
             automatic_interaction: auto,
             seating_ms: 250,
         };
-        let mut layout: Layout = [None; 128];
-        layout[60] = Some(Key {
-            code: 0x1e,
-            shift: false,
-        });
-        let keys = Ledger::new(f.clone(), 1, voice, E, auto, &layout, &[]).unwrap();
+        let keys = Ledger::new(f.clone(), 1, voice, E, auto, layout, &[]).unwrap();
         let audio = Audio {
             fixture: f.clone(),
             state: State::Ready,
@@ -1429,6 +1497,167 @@ mod tests {
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Completed);
         assert!(p.cleanup_confirmed());
+    }
+
+    fn chord_performance(f: &Fixture) -> TestPerformance {
+        use pianino_assist::majestic::{KeyDeadline, Timing};
+        let deadlines = [
+            KeyDeadline {
+                at_us: 0,
+                code: 0x1e,
+                down: true,
+            },
+            KeyDeadline {
+                at_us: 0,
+                code: 0x1f,
+                down: true,
+            },
+            KeyDeadline {
+                at_us: 60_000,
+                code: 0x1e,
+                down: false,
+            },
+            KeyDeadline {
+                at_us: 60_000,
+                code: 0x1f,
+                down: false,
+            },
+        ];
+        let plan = super::super::scheduler::KeyPlan::from_deadlines(
+            &deadlines,
+            4410,
+            Timing {
+                max_notes_per_burst: 128,
+                ..Timing::default()
+            },
+            8820,
+            0,
+            0,
+        )
+        .unwrap();
+        let mut layout = [None; 128];
+        layout[60] = Some(Key {
+            code: 0x1e,
+            shift: false,
+        });
+        layout[62] = Some(Key {
+            code: 0x1f,
+            shift: false,
+        });
+        let mut performance = make_with_layout(f, true, plan.timeline(), &layout);
+        performance
+            .install_driver(plan.driver(20).unwrap())
+            .unwrap();
+        start_planned(&mut performance, f);
+        performance
+    }
+
+    #[test]
+    fn advancing_primary_clock_after_ack_blocks_late_chord_attack_and_releases_voice() {
+        let f = Fixture::new();
+        let mut p = chord_performance(&f);
+        f.after_music_ack.set(Some((40, Ok(1764))));
+        assert!(p.poll().is_err());
+        assert_eq!(p.stage(), Stage::Error);
+        assert!(p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        assert_eq!(
+            &f.events.borrow()[4..],
+            ["1e:Down", "audio:stop", "1e:Up", "42:Up"]
+        );
+        let timing = p.timing_stats().unwrap();
+        assert_eq!(timing.delivered, 1);
+        assert_eq!(timing.max_due_lag_frames, 1764);
+        assert!(timing.deadline_failed);
+    }
+
+    #[test]
+    fn drained_primary_clock_after_ack_forbids_the_remaining_chord_attack() {
+        let f = Fixture::new();
+        let mut p = chord_performance(&f);
+        let end = p.audio.timeline.duration();
+        f.after_music_ack.set(Some((200, Ok(end))));
+        assert!(p.poll().is_err());
+        assert!(p.cleanup_confirmed());
+        assert!(!f.events.borrow().iter().any(|event| event == "1f:Down"));
+        assert!(!p.voice_held());
+    }
+
+    #[test]
+    fn primary_clock_read_failure_after_ack_stops_without_another_chord_attack() {
+        let f = Fixture::new();
+        let mut p = chord_performance(&f);
+        f.after_music_ack
+            .set(Some((7, Err("fixture primary clock disconnected"))));
+        let error = p.poll().unwrap_err();
+        assert!(error.contains("fixture primary clock disconnected"));
+        assert!(p.cleanup_confirmed());
+        assert!(!f.events.borrow().iter().any(|event| event == "1f:Down"));
+        assert!(!p.voice_held());
+    }
+
+    #[test]
+    fn invalid_primary_clock_after_ack_preserves_last_valid_frame_and_fault_class() {
+        for invalid in [9, 8821] {
+            let f = Fixture::new();
+            let mut p = chord_performance(&f);
+            f.requested_frame.set(10);
+            f.after_music_ack.set(Some((7, Ok(invalid))));
+            assert!(p.poll().is_err());
+            assert_eq!(p.frame(), 10);
+            assert!(p.audio_faults().contains(Fault::ClockDiscontinuity));
+            assert!(p.cleanup_confirmed());
+            assert!(!p.voice_held());
+            assert_eq!(
+                &f.events.borrow()[4..],
+                ["1e:Down", "audio:stop", "1e:Up", "42:Up"]
+            );
+        }
+    }
+
+    #[test]
+    fn delayed_ack_uses_the_actual_primary_cursor_without_wall_clock_extrapolation() {
+        for (delay, source_frame) in [(200, 0), (7, 308)] {
+            let f = Fixture::new();
+            let mut p = chord_performance(&f);
+            f.after_music_ack.set(Some((delay, Ok(source_frame))));
+            p.poll().unwrap();
+            assert_eq!(p.stage(), Stage::Playing);
+            assert_eq!(p.frame(), source_frame);
+            assert!(p.voice_held());
+            assert_eq!(&f.events.borrow()[4..], ["1e:Down", "1f:Down"]);
+            assert_eq!(p.timing_stats().unwrap().max_due_lag_frames, source_frame);
+            assert!(!p.timing_stats().unwrap().deadline_failed);
+            p.stop(1).unwrap();
+            assert!(p.cleanup_confirmed());
+        }
+    }
+
+    #[test]
+    fn revocation_after_ack_prevents_the_next_edge_and_releases_owned_keys() {
+        for revocation in [Revocation::Focus, Revocation::Audio] {
+            let f = Fixture::new();
+            let mut p = chord_performance(&f);
+            f.revoke_after_music_ack.set(Some(revocation));
+            assert!(p.poll().is_err());
+            assert_eq!(p.stage(), Stage::Error);
+            assert!(p.cleanup_confirmed());
+            assert!(!p.voice_held());
+            assert_eq!(
+                &f.events.borrow()[4..],
+                ["1e:Down", "audio:stop", "1e:Up", "42:Up"]
+            );
+            // The ledger rejects a changed focus immediately after the
+            // accepted backend ACK, before the driver commits that edge.
+            assert_eq!(
+                p.timing_stats().unwrap().delivered,
+                usize::from(matches!(revocation, Revocation::Audio))
+            );
+            assert!(!p.timing_stats().unwrap().deadline_failed);
+            let count = f.events.borrow().len();
+            p.poll().unwrap();
+            assert_eq!(f.events.borrow().len(), count);
+        }
     }
 
     #[test]

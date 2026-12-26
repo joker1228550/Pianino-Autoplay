@@ -1,0 +1,3 @@
+# Stable semantic membership validation (T33/T34)
+
+Base 8417eb36f12167da78c25394a0edb2fa480e9e21. Reuse unique parent/ID membership only for exact ordered authority equality against a private previously validated scene. All scalar, text, bounds and scroll limits and serial exhaustion rechecked; changed topology takes original full membership validation. No handle leak claim, changed UIA notification, disconnect, provider generation or thresholds. Paired benchmark compares the immediately preceding full-validation + index-reuse implementation, not the old map rebuild, on 10,066 nodes. Tests compare exact previous/new scenes, entries, links, serial, stale tickets and malformed fields. Exact format + native COM + dual OS gates required.

@@ -1,0 +1,11 @@
+test_actual_bound_reports (__main__.EvidenceFiles.test_actual_bound_reports) ... ok
+test_changed_bytes_are_refused_even_when_binding_still_says_passed (__main__.EvidenceFiles.test_changed_bytes_are_refused_even_when_binding_still_says_passed) ... ok
+test_passed_metadata_without_actual_evidence_is_refused (__main__.EvidenceFiles.test_passed_metadata_without_actual_evidence_is_refused) ... ok
+test_recomputed_hash_cannot_rebind_another_product_or_entry_route (__main__.EvidenceFiles.test_recomputed_hash_cannot_rebind_another_product_or_entry_route) ... ok
+test_full_committed_inventory_and_bytes (__main__.SourceArchive.test_full_committed_inventory_and_bytes) ... ok
+test_valid_crc_and_commit_comment_do_not_admit_missing_changed_extra_or_duplicate (__main__.SourceArchive.test_valid_crc_and_commit_comment_do_not_admit_missing_changed_extra_or_duplicate) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.043s
+
+OK

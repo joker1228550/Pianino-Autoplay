@@ -1,0 +1,3 @@
+# T43 — exact waveform energy reduction
+
+Base ec7507fe4796d8eff174eb840f2df8d1d01bf5a2. Four independent signed i32-square / u64 reduction lanes only for spans >=64 PCM frames; scalar tails and small bins retain old implementation. All values including -32768, all waveform boundaries, compaction, 24h duration limit, exact u128 energy result and normalization policy unchanged. Actual full report parity against scalar on every PCM16 value, multiple block partitions and full-scale negative control. Five alternating 180s PCM component pairs per OS plus all ordinary P09/application and Windows native codec tests. No decoding/device/whole-app performance claim; integrate only if actual measured gain and exact checks.

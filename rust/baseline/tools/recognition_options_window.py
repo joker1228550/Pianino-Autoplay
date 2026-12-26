@@ -329,29 +329,78 @@ class Proof:
         require(step == STEPS[len(self.evidence["observations"])], "recognition native observation order")
         active = step in STEPS[3:11]
         ready = step in STEPS[4:11]
-        def settled():
-            if not self.host.enabled(native.REFRESH):
+        reads = self.evidence.setdefault("observation_reads", [])
+        accepted = None
+
+        def anchor():
+            selected = self.host.message(self.host.control(native.LIST), 0x0188)
+            return dict(selected_index=selected, selected_row=self.host.row(selected),
+                refresh=self.host.enabled(native.REFRESH),
+                enabled={str(i): self.host.enabled(i) for i in BUTTONS},
+                owned_worker=self.metric(3), audition_phase=self.metric(1),
+                child_pid=self.child.pid if self.child else None,
+                child_alive=bool(self.child and self.child.poll() is None))
+
+        def child_matches(value):
+            require(value["child_alive"] == active,
+                    "actual inference child ended before ready action was observed")
+            if self.child:
+                require(value["child_pid"] == self.evidence["worker"]["pid"],
+                        "actual inference child identity changed during observation")
+
+        def settled(value):
+            return (value["refresh"] and value["owned_worker"] == int(active)
+                    and (not ready or all(value["enabled"][str(i)] for i in (114, 116, 124, 129))))
+
+        def sample():
+            nonlocal accepted
+            # Keep every rejected read within the original bounded report;
+            # never truncate noisy evidence and then claim a successful proof.
+            require(len(reads) < 256, "recognition observation read bound")
+            before = anchor()
+            attempt = dict(step=step, before=before, accepted=False)
+            reads.append(attempt)
+            child_matches(before)
+            if not settled(before):
+                attempt["reason"] = "before-not-settled"
                 return False
-            if ready and not all(self.host.enabled(i) for i in (114, 116, 124, 129)):
+            control = self.host.control(native.LIST)
+            selected = self.host.message(control, 0x0188)
+            selected_row = self.host.row(selected)
+            value = dict(step=step, elapsed_ms=int((time.monotonic() - self.started) * 1000),
+                owned_worker=self.metric(3), audition_phase=self.metric(1), audition_frame=self.metric(2),
+                child_pid=self.child.pid if self.child else None,
+                child_alive=bool(self.child and self.child.poll() is None),
+                panel=dict(hwnd=int(self.host.hwnd), pid=self.host.process.pid, **{"class": CLASS},
+                    owner_hwnd=int(get_window(self.host.hwnd, 4) or 0), visible=bool(native.is_visible(self.host.hwnd)),
+                    child_ids=children(self.host.hwnd), selected_id=selected_row.split("  |  ")[0],
+                    selected_row=selected_row, enabled={str(i): self.host.enabled(i) for i in BUTTONS}),
+                main=dict(installed=self.host.metric(692), home=self.host.metric(315), notes=self.host.metric(70),
+                    source_sha256=self.host.source_hash(), playback_frame=self.host.metric(0), audition=self.host.metric(43),
+                    loader_active=self.host.metric(690), loader_worker=self.host.metric(691)))
+            attempt["observation"] = value
+            self.own()
+            after = anchor()
+            attempt["after"] = after
+            child_matches(value)
+            child_matches(after)
+            captured = dict(selected_index=selected, selected_row=selected_row,
+                enabled=value["panel"]["enabled"],
+                **{key: value[key] for key in ("owned_worker", "audition_phase", "child_pid", "child_alive")})
+            # A timer may start and finish a listing between individual Win32
+            # reads. Check every captured control plus selection/worker/phase,
+            # not just two successful checks of the Refresh button.
+            if not settled(after) or any(before[key] != field or after[key] != field
+                                         for key, field in captured.items()):
+                attempt["reason"] = "observation-changed-during-read"
                 return False
-            return self.metric(3) == int(active)
-        self.wait(settled, step + " settled controls")
-        control = self.host.control(native.LIST)
-        selected = self.host.message(control, 0x0188)
-        selected_row = self.host.row(selected)
-        value = dict(step=step, elapsed_ms=int((time.monotonic() - self.started) * 1000),
-            owned_worker=self.metric(3), audition_phase=self.metric(1), audition_frame=self.metric(2),
-            child_pid=self.child.pid if self.child else None,
-            child_alive=bool(self.child and self.child.poll() is None),
-            panel=dict(hwnd=int(self.host.hwnd), pid=self.host.process.pid, **{"class": CLASS},
-                owner_hwnd=int(get_window(self.host.hwnd, 4) or 0), visible=bool(native.is_visible(self.host.hwnd)),
-                child_ids=children(self.host.hwnd), selected_id=selected_row.split("  |  ")[0],
-                selected_row=selected_row, enabled={str(i): self.host.enabled(i) for i in BUTTONS}),
-            main=dict(installed=self.host.metric(692), home=self.host.metric(315), notes=self.host.metric(70),
-                source_sha256=self.host.source_hash(), playback_frame=self.host.metric(0), audition=self.host.metric(43),
-                loader_active=self.host.metric(690), loader_worker=self.host.metric(691)))
-        require(value["child_alive"] == active, "actual inference child ended before ready action was observed")
-        self.evidence["observations"].append(value)
+            attempt["accepted"] = True
+            accepted = value
+            return True
+
+        self.wait(sample, step + " settled controls")
+        require(accepted is not None, "recognition observation was not captured")
+        self.evidence["observations"].append(accepted)
 
     def attach_worker(self):
         class Entry(C.Structure):

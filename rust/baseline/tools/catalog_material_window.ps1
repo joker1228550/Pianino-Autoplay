@@ -161,7 +161,7 @@ function Test-CatalogMaterialIsolated {
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
         # Create actual existing collections through the same UI as a user.
-        $window.ClickSync(620,175)
+        $window.ClickSync(512,175)
         Wait-MaterialStudio 'Material opens private My Music' 190 1
         $window.ClickSync(435,94)
         Wait-MaterialStudio 'Material opens collection picker' 240 1

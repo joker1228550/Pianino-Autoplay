@@ -25,12 +25,13 @@ fn button_at(buttons: &[Button], x: i32, y: i32) -> Option<Action> {
 
 impl Layout {
     pub(super) fn music_pos(&self) -> (i32, i32) {
-        (self.w - 316, if self.h < 680 { 158 } else { 179 })
+        let super::game::Button(_, x, y, _, _) = self.studio_nav_button(3);
+        (x, y)
     }
     pub fn music_entry_hit(&self, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
-        let (l, t) = self.music_pos();
-        (l..l + 132).contains(&x) && (t..t + 34).contains(&y)
+        let super::game::Button(_, l, t, w, h) = self.studio_nav_button(3);
+        (l..l + w).contains(&x) && (t..t + h).contains(&y)
     }
     pub fn music_count(&self) -> usize {
         ((self.h - TOP - 118) / HEIGHT).max(1) as usize
@@ -180,7 +181,7 @@ impl Layout {
         let n = self.music_count();
         let row = ((y - TOP) / HEIGHT) as usize;
         let i = p.view.first_row(n) + row;
-        (row < n && i < p.view.rows.len()).then_some(if x < 80 {
+        (row < n && i < p.view.rows().len()).then_some(if x < 80 {
             Mark(i)
         } else if x < 117 {
             Cover(i)
@@ -232,19 +233,19 @@ impl Layout {
 }
 impl Canvas<'_> {
     pub(super) fn music_entry(&mut self, app: &App) {
-        let (x, y) = self.layout.music_pos();
+        let super::game::Button(_, x, y, w, h) = self.layout.studio_nav_button(3);
         if app.focus == Some(9) {
-            self.round(x - 2, y - 2, 136, 38, 12, PURPLE);
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE);
         }
-        self.round(x, y, 132, 34, 10, 0x173741);
-        self.label((x, y + 17, 132), "Моя музыка", 14, 700, CYAN, 1)
+        self.round(x, y, w, h, 10, 0x173741);
+        self.label((x, y + h / 2, w), "Плейлист", 13, 700, CYAN, 1)
     }
     fn music_rows(&mut self, p: &Panel) {
         let (w, h) = (self.layout.w, self.layout.h);
         let n = self.layout.music_count();
         let view = &p.view;
         let first = view.first_row(n);
-        let total = view.rows.len();
+        let total = view.rows().len();
         if total == 0 {
             self.panel(36, 150, w - 72, 177, PURPLE);
             let (a, b) = if p.lib.songs().is_empty() {
@@ -265,7 +266,7 @@ impl Canvas<'_> {
         for i in first..(first + n).min(total) {
             let s = view.song(&p.lib, i).unwrap();
             let y = TOP + (i - first) as i32 * HEIGHT;
-            let selected = view.marked.contains(&s.id);
+            let selected = view.marked().contains(&s.id);
             if p.focus == Row(i) {
                 self.round(35, y - 1, w - 70, 39, 11, PURPLE);
             }
@@ -306,7 +307,7 @@ impl Canvas<'_> {
             &format!(
                 "{} / {total}     ·     Выбрано  {}",
                 view.current + 1,
-                view.marked.len()
+                view.marked().len()
             ),
             13,
             600,
@@ -395,7 +396,7 @@ impl Canvas<'_> {
                 format!(
                     "Подборка   ·   {}     /     Показано  {}",
                     s.title,
-                    p.view.rows.len()
+                    p.view.rows().len()
                 )
             });
         let status;
@@ -453,8 +454,8 @@ impl Canvas<'_> {
         for (a, x, y, width, label) in self.layout.music_buttons(p) {
             if matches!(a, All | Reset | Details | Review | Preserved | Arrange) {
                 let enabled = match a {
-                    All => !p.view.rows.is_empty(),
-                    Details => !p.view.marked.is_empty(),
+                    All => !p.view.rows().is_empty(),
+                    Details => !p.view.marked().is_empty(),
                     Review => !p.lib.songs().is_empty(),
                     Arrange | Preserved => true,
                     _ => {
@@ -502,7 +503,7 @@ impl Canvas<'_> {
             let active = a == Sets && p.view.set.is_some()
                 || a == Starred && p.view.favorites
                 || a == Sort && p.view.alphabetical;
-            let primary = a == Open && p.view.marked.len() == 1 || a == Name && p.name.is_some();
+            let primary = a == Open && p.view.marked().len() == 1 || a == Name && p.name.is_some();
             let warning = a == Remove && p.removing()
                 || a == Clear && p.clearing()
                 || a == SaveStudio && p.saving();

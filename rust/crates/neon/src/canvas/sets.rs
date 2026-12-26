@@ -51,36 +51,74 @@ impl Layout {
         ]
     }
 
+    pub(crate) fn accessible_sets(
+        &self,
+        p: &Panel,
+        sets: &Picker,
+    ) -> Vec<(SetAction, crate::accessibility::Bounds, String)> {
+        let mut actions = self
+            .sets_buttons(sets)
+            .into_iter()
+            .map(|(key, x, y, width, label)| {
+                (
+                    key,
+                    self.accessible_rect(x, y - 18, width, 36),
+                    label.into(),
+                )
+            })
+            .collect::<Vec<_>>();
+        if sets.editing.is_some() {
+            actions.push((
+                Name,
+                self.accessible_rect(58, 192, self.w - 116, 45),
+                "Название подборки".into(),
+            ));
+        } else {
+            let count = self.sets_count();
+            let first = sets.current / count * count;
+            for (i, set) in p.lib.sets().iter().enumerate().skip(first).take(count) {
+                actions.push((
+                    Row(i),
+                    self.accessible_rect(36, TOP + (i - first) as i32 * STEP, self.w - 72, 37),
+                    format!("{} · композиций: {}", set.title, sets.counts[i]),
+                ));
+            }
+        }
+        actions
+    }
+
     pub fn sets_hit(&self, p: &Panel, sets: &Picker, x: i32, y: i32) -> Option<SetAction> {
         let (x, y) = self.logical_point(x, y);
         if let Some((a, ..)) =
             self.sets_buttons(sets)
                 .into_iter()
                 .find(|&(_, left, cy, width, _)| {
-                    (left..left + width).contains(&x) && (y - cy).abs() <= 18
+                    (left..left + width).contains(&x) && (cy - 18..cy + 18).contains(&y)
                 })
         {
             return Some(a);
         }
-        if sets.editing.is_some() || y < TOP || !(36..self.w - 36).contains(&x) {
+        if sets.editing.is_some() {
+            return ((58..self.w - 58).contains(&x) && (192..237).contains(&y)).then_some(Name);
+        }
+        if y < TOP || !(36..self.w - 36).contains(&x) {
             return None;
         }
         let n = self.sets_count();
         let slot = ((y - TOP) / STEP) as usize;
         let i = sets.current / n * n + slot;
-        (slot < n && i < p.lib.sets().len()).then_some(Row(i))
+        (slot < n && (y - TOP) % STEP < 37 && i < p.lib.sets().len()).then_some(Row(i))
     }
 }
 
 impl Canvas<'_> {
     pub(super) fn sets(&mut self, p: &Panel, sets: &Picker) {
         let (w, h) = (self.layout.w, self.layout.h);
-        let marked = p.view.marked.len();
-        let shown = p.view.rows.len();
+        let marked = p.view.marked().len();
+        let shown = p.view.rows().len();
         let list = p.lib.sets();
         let selected = list.get(sets.current);
         let active = list.iter().find(|s| Some(s.id) == p.view.set);
-        let same = selected.is_some_and(|s| Some(s.id) == p.view.set);
         self.label((298, 32, 159), "Подборки", 18, 700, WHITE, 0);
         self.label(
             (460, 32, w - 496),
@@ -108,7 +146,14 @@ impl Canvas<'_> {
             };
             self.panel(36, 127, w - 72, 177, PURPLE);
             self.label((58, 163, w - 116), title, 19, 700, WHITE, 0);
-            self.round(58, 192, w - 116, 45, 11, CYAN);
+            self.round(
+                58,
+                192,
+                w - 116,
+                45,
+                11,
+                if sets.focus == Name { CYAN } else { PURPLE },
+            );
             self.round(59, 193, w - 118, 43, 10, SURFACE);
             let skip = name
                 .chars()
@@ -252,20 +297,7 @@ impl Canvas<'_> {
         };
         self.label((36, h - 91, w - 72), message, 14, 600, color, 0);
         for (a, x, y, width, label) in self.layout.sets_buttons(sets) {
-            let enabled = match a {
-                Back => true,
-                _ if sets.editing.is_some() => {
-                    p.name.as_ref().is_some_and(|s| !s.trim().is_empty())
-                }
-                Create => true,
-                Save => shown > 0,
-                Restore => p.lib.can_undo_exclude(),
-                AddMarked => selected.is_some() && !same && marked > 0,
-                AddVisible => selected.is_some() && !same && shown > 0,
-                Move => active.is_some() && selected.is_some() && !same && marked > 0,
-                Exclude => same && marked > 0,
-                _ => selected.is_some(),
-            };
+            let enabled = p.set_enabled(a);
             let primary =
                 enabled && (sets.editing == Some(a) || a == Open || a == Create && list.is_empty());
             let confirm = a == Delete && sets.deleting;

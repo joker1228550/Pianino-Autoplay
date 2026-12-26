@@ -14,12 +14,25 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;
+pub(crate) mod setup;
 use crate::session::attempt_review::{Context as ReviewContext, Detail as ReviewDetail};
 use pianino_preview::practice::ReviewOutcome;
-#[cfg(test)]
+pub(crate) use review_binding::ReviewBinding;
+#[cfg(all(test, windows))]
 pub(crate) use saved_clip::tests::opened as saved_clip_fixture;
+
+#[cfg(windows)]
+use crate::win::history_waker;
+
+// Portable tests exercise the real training/history state transitions by
+// polling the worker. They do not create a Windows message loop or output.
+#[cfg(all(test, not(windows)))]
+fn history_waker(_ci: bool) -> impl Fn() + Send + 'static {
+    || {}
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ComboEvent {
@@ -69,6 +82,9 @@ pub(crate) fn combo_progress(combo: u64) -> (u64, u64) {
 }
 
 pub struct Training {
+    /// Ordinary Studio entry exposes explicit difficulty setup. Command-line
+    /// fixtures retain their explicitly supplied preparation contract.
+    pub normal_controls: bool,
     pub session: Session,
     pub layout: keys::Mapping,
     pub skill: Option<pianino_assist::fixed::Skill>,
@@ -104,6 +120,7 @@ pub struct Training {
     pub reviews: reviews::Panel,
     pub review_candidate: Option<ReviewDetail>,
     review_project: Option<[u8; 32]>,
+    review_binding: Option<ReviewBinding>,
     attempt_binding: Option<attempt_plan::Binding>,
     saved_clip: Option<saved_clip::Visit>,
 }
@@ -120,6 +137,7 @@ impl Training {
         let mut session = Session::new(song, name, speed)?;
         session.set_hints(hints);
         Ok(Self {
+            normal_controls: false,
             session,
             layout: keys::Mapping::Studio,
             skill: None,
@@ -154,6 +172,7 @@ impl Training {
             reviews: reviews::Panel::default(),
             review_candidate: None,
             review_project: None,
+            review_binding: None,
             attempt_binding: None,
             saved_clip: None,
         })
@@ -165,6 +184,14 @@ impl Training {
                 d.ladder = Default::default();
             }
             self.timing = timing;
+            // Endpoint validation may reject the selected calibration before
+            // the first frame. Once scoring starts, this only stages the next
+            // take; it cannot relabel retained events with a different input.
+            if self.session.applied_timing().is_none()
+                && let Some(binding) = &mut self.review_binding
+            {
+                binding.calibrate(timing);
+            }
         }
     }
     pub fn panel(&self) -> Option<&Desk> {
@@ -200,14 +227,13 @@ impl Training {
             player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
             d.backup = Some(std::mem::replace(&mut self.session, clip));
             d.review_candidate = self.review_candidate.take().map(Box::new);
+            d.review_binding = self.review_binding.take();
+            d.attempt_binding = self.attempt_binding.take();
             d.ladder = Default::default();
         } else {
-            self.session.restart(d.speed)?;
-            player.configure_range(
-                d.speed,
-                self.session.assigned().to_vec(),
-                Some(range.clone()),
-            )?;
+            self.session.restart_with(d.speed, |assigned| {
+                player.configure_range(d.speed, assigned.to_vec(), Some(range.clone()))
+            })?;
         }
         player.rehearse = d.count;
         d.page = Page::Playing;
@@ -229,6 +255,8 @@ impl Training {
         player.rehearse = d.old_count;
         self.session = d.backup.take().unwrap();
         self.review_candidate = d.review_candidate.take().map(|detail| *detail);
+        let review_binding = d.review_binding.take();
+        let attempt_binding = d.attempt_binding.take();
         self.restored = d.finished;
         d.page = if d.finished {
             Page::Review
@@ -237,8 +265,26 @@ impl Training {
         };
         d.cursor = if d.finished { d.review_cursor } else { 0 };
         d.ladder = Default::default();
-        Ok(self.reset_chart(chart, 0..self.length))
+        let duration = self.reset_chart(chart, 0..self.length);
+        // reset_chart prepares a future attempt, but this Session and its
+        // captured detail still belong to the moved original take.
+        self.review_binding = review_binding;
+        self.attempt_binding = attempt_binding;
+        Ok(duration)
     }
+    /// A precomputed first take must bind the selected timing before apply
+    /// freezes its identity. Endpoint validation can still reject the applied
+    /// offset later without rewriting the user's selected calibration.
+    pub(crate) fn apply_start(
+        &mut self,
+        chart: &mut Chart,
+        player: &mut Player,
+        selected_timing: (i64, u64),
+    ) -> Result<u64, &'static str> {
+        self.calibrate(selected_timing.0, selected_timing.1);
+        self.apply(chart, player)
+    }
+
     pub fn apply(&mut self, chart: &mut Chart, player: &mut Player) -> Result<u64, &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
@@ -271,6 +317,7 @@ impl Training {
     }
 
     fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {
+        self.review_binding = ReviewBinding::capture(self);
         self.attempt_binding =
             self.review_project
                 .filter(|_| self.source != [0; 32])
@@ -348,11 +395,23 @@ impl Training {
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
-                    } else if self.session.fixed_song()
-                        && self.layout == keys::Mapping::Virtual
+                    } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
+                        && (self.session.fixed_song()
+                            || self
+                                .desk
+                                .as_ref()
+                                .and_then(|desk| desk.backup.as_ref())
+                                .is_some_and(Session::fixed_song))
                     {
-                        self.session.stage_skill(skill.offset_ms())?;
+                        if self.session.fixed_song() {
+                            self.session.stage_skill(skill.offset_ms())?;
+                        } else {
+                            // A local fragment of a fixed Virtual Piano take
+                            // uses the same fractional skill correction. It
+                            // remains an exercise and never gains ranking.
+                            self.session.stage_exercise_timing(skill.offset_ms(), 0)?;
+                        }
                     } else {
                         self.session.stage_timing(self.timing.0, self.timing.1)?;
                     }
@@ -550,7 +609,7 @@ impl Training {
         self.reviews.attach(dir.clone(), ci);
         self.set_title(title);
         self.source = digest;
-        let notify = crate::win::history_waker(ci);
+        let notify = history_waker(ci);
         self.journal = dir.and_then(|path| crate::session::attempts::Journal::open(path, notify));
     }
 
@@ -563,44 +622,23 @@ impl Training {
         }
         let bytes = pianino_midi::project_file::encode_layers(project, [None, None], 0, "review")?;
         self.review_project = Some(pianino_midi::project_file::sha256(&bytes));
+        if self.review_binding.is_none() && self.session.applied_timing().is_none() {
+            self.review_binding = ReviewBinding::capture(self);
+        }
         Ok(())
     }
 
     pub fn review_context(&self) -> ReviewContext {
-        let mut input = b"Pianino.AttemptInput.v1\0".to_vec();
-        input.push(match self.layout {
-            keys::Mapping::Studio => 0,
-            keys::Mapping::Virtual => 1,
-        });
-        for key in self.layout.record_keys() {
-            input.push(u8::from(key.is_some()));
-            if let Some((code, modifier, position)) = key {
-                input.extend(code.to_le_bytes());
-                input.extend(modifier.to_le_bytes());
-                input.extend(position.to_le_bytes());
-            }
-        }
-        input.extend(self.timing.0.to_le_bytes());
-        input.extend(self.timing.1.to_le_bytes());
-        input.push(u8::from(self.skill.is_some()));
-        if let Some(skill) = &self.skill {
-            let skill = skill.identity_bytes();
-            input.extend((skill.len() as u32).to_le_bytes());
-            input.extend(skill);
-        }
-        ReviewContext {
-            source_digest: self.source,
-            project_digest: self.review_project.unwrap_or([0; 32]),
-            input_digest: pianino_midi::project_file::sha256(&input),
-        }
+        ReviewBinding::current(self).context()
     }
 
     fn capture_review(&mut self, complete: bool) {
         self.review_candidate = None;
-        if self.review_project.is_none() {
+        let Some(binding) = &self.review_binding else {
             self.reviews.status = "Для разбора недоступна точная версия партии".into();
             return;
-        }
+        };
+        let context = binding.context();
         let outcome = if complete {
             ReviewOutcome::Completed
         } else {
@@ -613,7 +651,7 @@ impl Training {
                     id: now,
                     created_ms: (now / 1_000_000).min(u128::from(u64::MAX)) as u64,
                     title: self.title.clone(),
-                    context: self.review_context(),
+                    context,
                     snapshot,
                 });
                 self.reviews.saved = None;
@@ -927,6 +965,14 @@ impl Training {
         self.reviews.finish();
     }
 }
+
+#[cfg(test)]
+#[path = "training/review_binding_tests.rs"]
+mod review_binding_tests;
+
+#[cfg(test)]
+#[path = "training/clip_tests.rs"]
+mod clip_tests;
 
 #[cfg(test)]
 mod tests {

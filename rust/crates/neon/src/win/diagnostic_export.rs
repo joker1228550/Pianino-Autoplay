@@ -137,6 +137,23 @@ struct Panel {
     last_manual: Option<Option<Status>>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PanelIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+impl Panel {
+    fn identity(&self) -> PanelIdentity {
+        PanelIdentity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
+}
+
 fn journal_controls(status: Option<Status>) -> (bool, bool, bool) {
     (
         status.is_some_and(|s| s.ready && !s.failed),
@@ -170,6 +187,70 @@ thread_local! {
     static MODAL_OWNER:Cell<Handle>=const{Cell::new(0)};
     static DRAINING:Cell<bool>=const{Cell::new(false)};
     static LAYOUT_ACTIVE:Cell<bool>=const{Cell::new(false)};
+    // Native destruction can reenter while a command owns PANEL. Keep the
+    // exact generation outside that borrow and retire it on the outer pump.
+    static IDENTITY:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+    static RETIRED:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+}
+
+struct DrainGuard;
+
+impl DrainGuard {
+    fn enter() -> Option<Self> {
+        if DRAINING.replace(true) {
+            None
+        } else {
+            Some(Self)
+        }
+    }
+}
+
+impl Drop for DrainGuard {
+    fn drop(&mut self) {
+        DRAINING.set(false);
+    }
+}
+
+/// Reap only a native window whose exact generation has been destroyed.
+/// Cancel/join and owner restoration happen after the control callback and
+/// Panel borrow end, including forced destruction during a native update.
+pub(super) fn drain() {
+    let Some(retired) = RETIRED.get() else {
+        return;
+    };
+    let Some(_guard) = DrainGuard::enter() else {
+        return;
+    };
+    let taken = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        Some(if slot.as_ref().is_some_and(|p| p.identity() == retired) {
+            slot.take()
+        } else {
+            None
+        })
+    });
+    let Some(panel) = taken else {
+        // Still inside a synchronous callback. The outer pump will retry.
+        return;
+    };
+    if RETIRED.get() == Some(retired) {
+        RETIRED.set(None);
+    }
+    if IDENTITY.get() == Some(retired) {
+        IDENTITY.set(None);
+    }
+    let owned = panel.is_some();
+    drop(panel);
+    if owned && MODAL_OWNER.get() == retired.owner {
+        // Forced destruction never activates a dying owner. Keep the modal
+        // guard through EnableWindow's synchronous reentrant notifications.
+        unsafe {
+            if IsWindow(retired.owner) != 0 {
+                EnableWindow(retired.owner, 1);
+            }
+        }
+        MODAL_OWNER.set(0);
+    }
 }
 
 struct LayoutGuard;
@@ -944,29 +1025,13 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe {
                 KillTimer(hwnd, 1);
             }
-            let panel = PANEL.with(|slot| {
-                let mut slot = slot.try_borrow_mut().ok()?;
-                if slot.as_ref().is_some_and(|p| p.hwnd == hwnd) {
-                    slot.take()
-                } else {
-                    None
-                }
-            });
-            let owner = panel.as_ref().map(|p| p.owner);
-            drop(panel);
-            // Normal teardown has already enabled its owner, and restores
-            // focus only after DestroyWindow returns. Forced destruction
-            // must release our modal lock but never activate a dying owner.
-            if let Some(owner) = owner
-                && !DRAINING.get()
-                && MODAL_OWNER.get() == owner
-            {
+            if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
+                RETIRED.set(Some(identity));
+                // The original window is gone. Wake its owner, never a
+                // potentially reused child HWND, to reach the outer drain.
                 unsafe {
-                    if IsWindow(owner) != 0 {
-                        EnableWindow(owner, 1);
-                    }
+                    PostMessageW(identity.owner, modal_owner::WAKE, 0, 0);
                 }
-                MODAL_OWNER.set(0);
             }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
@@ -979,7 +1044,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
-    if DRAINING.get() {
+    if DRAINING.get() || RETIRED.get().is_some() {
         return Err("Дождитесь закрытия диагностики.".into());
     }
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
@@ -1042,7 +1107,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         return Err("Не удалось открыть окно диагностики.".into());
     }
     PANEL.with(|s| {
-        s.replace(Some(Panel {
+        let panel = Panel {
             hwnd,
             owner,
             serial,
@@ -1056,7 +1121,9 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             stage: 0,
             manual_status: String::new(),
             last_manual: None,
-        }))
+        };
+        IDENTITY.set(Some(panel.identity()));
+        s.replace(Some(panel))
     });
     for control in controls() {
         if unsafe {
@@ -1149,11 +1216,13 @@ pub(super) fn close_guard() -> bool {
 pub(super) fn close_all() {
     // Called after the main pump unwinds. Drop owns the final cancel+join,
     // including unexpected owner destruction and GetMessage failure.
+    drain();
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             DestroyWindow(hwnd);
         }
     }
+    drain();
 }
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
     let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) else {
@@ -1170,6 +1239,10 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
+
+#[cfg(test)]
+#[path = "diagnostic_export/lifetime_tests.rs"]
+mod lifetime_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1227,6 +1300,50 @@ mod tests {
             let _borrow = slot.borrow_mut();
             assert!(!close_guard());
         });
+    }
+
+    #[test]
+    fn retired_generation_cannot_reap_a_replacement_with_the_same_hwnd() {
+        let identity = PanelIdentity {
+            hwnd: 20,
+            owner: 10,
+            serial: 2,
+        };
+        PANEL.with(|slot| {
+            slot.replace(Some(Panel {
+                hwnd: identity.hwnd,
+                owner: identity.owner,
+                serial: identity.serial,
+                destroy_queued: false,
+                font: 0,
+                exe: PathBuf::new(),
+                ci: true,
+                review: Review::default(),
+                pending: None,
+                closing: false,
+                stage: 0,
+                manual_status: String::new(),
+                last_manual: None,
+            }));
+        });
+        IDENTITY.set(Some(identity));
+        RETIRED.set(Some(PanelIdentity {
+            serial: 1,
+            ..identity
+        }));
+        MODAL_OWNER.set(identity.owner);
+        drain();
+        assert_eq!(RETIRED.get(), None);
+        assert_eq!(IDENTITY.get(), Some(identity));
+        assert_eq!(MODAL_OWNER.get(), identity.owner);
+        assert!(!close_guard());
+        PANEL.with(|slot| {
+            assert_eq!(slot.borrow().as_ref().unwrap().identity(), identity);
+            slot.replace(None);
+        });
+        IDENTITY.set(None);
+        MODAL_OWNER.set(0);
+        assert!(close_guard());
     }
 
     #[test]

@@ -1,0 +1,3 @@
+# Two-second preparation UI
+
+Fresh Majestic review and direct performance preparation select owner-measured two seconds by default. Explicit 3.17.9 selector preserves historical behavior (including independent old archive tail toggle); active applied review retains its mode on reopen. Visible and UIA report shows uncovered duration and short-note limitation, no physical acceptance claim. Original historical M0 assertions still exercise exact legacy source via the visible mode selector; a separate new default-route native MIDI proof is required. No change to key holds, game/physical permission, P09 tempo lock, original source, explicit Save/Apply.

@@ -32,6 +32,15 @@ pub(super) struct Store {
 impl Store {
     pub(super) fn open(job: &Job, attempt: u32, resume: bool, identity: Identity) -> Result<Self> {
         job.check()?;
+        // The extra attempt number is reserved for read-only inspection of
+        // pending files left by the final allowed attempt.
+        if job.spec.engine != EngineKind::BasicPitch
+            || attempt == 0
+            || attempt > MAX_ATTEMPTS + 1
+            || (!resume && attempt > MAX_ATTEMPTS)
+        {
+            return Err(INVALID.into());
+        }
         let path = job.path.join(DIR);
         if resume {
             if attempt < 2 || state(&path) != State::Directory {
@@ -131,15 +140,22 @@ impl Store {
     }
 
     pub(super) fn validate_all(&mut self, stop: &AtomicBool) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        self.check()?;
         for index in 0..self.complete {
             if stop.load(Ordering::Acquire) {
                 return Err(CANCELLED.into());
             }
-            if self.read(index)?.is_none() {
+            if self.read_cancellable(index, stop)?.is_none() {
                 return Err(INVALID.into());
             }
         }
-        Ok(())
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        self.check()
     }
 
     pub(super) fn completed(&self) -> usize {
@@ -161,6 +177,13 @@ impl Windows for Store {
     }
 
     fn read(&mut self, index: usize) -> Result<Option<Activations>> {
+        self.read_cancellable(index, &AtomicBool::new(false))
+    }
+
+    fn read_cancellable(&mut self, index: usize, stop: &AtomicBool) -> Result<Option<Activations>> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
         if index >= self.identity.windows() {
             return Err(INVALID.into());
@@ -170,20 +193,58 @@ impl Windows for Store {
             if index != self.complete || state(&path) != State::Missing {
                 return Err(INVALID.into());
             }
-            return Ok(None);
+            return if stop.load(Ordering::Acquire) {
+                Err(CANCELLED.into())
+            } else {
+                Ok(None)
+            };
         }
-        let data = read(&path, MAX_BLOCK as u64)?;
-        let map = self.identity.decode(index, &data)?;
+        let data = verify::with_stable_file(
+            &probe(path, "recognition-checkpoint"),
+            MAX_BLOCK as u64,
+            |mut file, expected| {
+                let mut data = Vec::with_capacity(expected as usize);
+                let mut block = [0u8; 64 * 1024];
+                while data.len() < expected as usize {
+                    if stop.load(Ordering::Acquire) {
+                        return Err(CANCELLED);
+                    }
+                    let n = (expected as usize - data.len()).min(block.len());
+                    file.read_exact(&mut block[..n]).map_err(|_| INVALID)?;
+                    data.extend_from_slice(&block[..n]);
+                }
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED);
+                }
+                Ok(data)
+            },
+        )?;
+        let map = self.identity.decode_cancellable(index, &data, stop)?;
         self.check()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(Some(map))
     }
 
     fn save(&mut self, index: usize, map: &Activations) -> Result<()> {
+        self.save_cancellable(index, map, &AtomicBool::new(false))
+    }
+
+    fn save_cancellable(
+        &mut self,
+        index: usize,
+        map: &Activations,
+        stop: &AtomicBool,
+    ) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
-        if index != self.complete {
+        if index != self.complete || self.attempt > MAX_ATTEMPTS {
             return Err(INVALID.into());
         }
-        let data = self.identity.encode(index, map)?;
+        let data = self.identity.encode_cancellable(index, map, stop)?;
         let bytes = self
             .bytes
             .checked_add(data.len() as u64)
@@ -194,6 +255,12 @@ impl Windows for Store {
         if state(&pending) != State::Missing || state(&final_path) != State::Missing {
             return Err(INVALID.into());
         }
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        // Finish the existing atomic publication once its first durable
+        // write begins. Stop leaves either the prior prefix or one complete
+        // extra window, with matching counters, never a reusable partial.
         bundle::create(&pending, &data)?;
         if read(&pending, MAX_BLOCK as u64)? != data {
             return Err(INVALID.into());
@@ -208,6 +275,9 @@ impl Windows for Store {
         }
         self.complete += 1;
         self.bytes = bytes;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(())
     }
 }

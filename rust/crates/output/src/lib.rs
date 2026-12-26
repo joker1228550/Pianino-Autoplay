@@ -185,6 +185,15 @@ pub enum State {
     Failed,
 }
 
+/// The caller may abandon a rendered suffix on a newer command.
+/// Superseded carries the consumed frame, after confirmed endpoint cleanup.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PumpTick {
+    Idle,
+    Finished,
+    Superseded(u64),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Status {
     pub state: State,
@@ -509,6 +518,10 @@ impl<R: Source, S: Sink> Engine<R, S> {
             if !allowed() {
                 break;
             }
+            // A background decoder can fail while this cached/rendered
+            // block is being produced. Its earlier health poll cannot
+            // authorize new device writes after that terminal publication.
+            self.source.check_health()?;
             // The fresh pass observation plus every acknowledged write
             // bounds actual queued frames from above. A sink may opt in
             // without an additional padding query for every 512-frame packet.
@@ -540,6 +553,21 @@ impl<R: Source, S: Sink> Engine<R, S> {
         cancel: &AtomicBool,
     ) -> Result<bool, String> {
         self.start_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
+    }
+
+    /// A cancellable start can be superseded during source rendering.
+    /// The caller reconstructs a stopped source before a subsequent start.
+    pub fn play_cancellable_while(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, String> {
+        self.start_when(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            ready,
+        )
     }
 
     fn start_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
@@ -585,6 +613,13 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if !allowed() || !ready() {
             self.stop()?;
             return Ok(false);
+        }
+        // Priming and endpoint observations may take time independently of
+        // the decoder. Revalidate at the Start/Resume boundary, even when
+        // a retained paused queue needed no newly rendered samples.
+        if let Err(error) = self.source.check_health() {
+            self.clean_failure();
+            return Err(error);
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -668,20 +703,67 @@ impl<R: Source, S: Sink> Engine<R, S> {
     }
 
     fn pump_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
+        Ok(self.pump_when(allowed, || true)? == PumpTick::Finished)
+    }
+
+    /// During an independently supersedable audition, never submit a
+    /// newly rendered block for an old command. Unlike a terminal Stop,
+    /// a pause/seek replacement needs the exact already consumed cursor.
+    pub fn pump_cancellable_while(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, String> {
+        self.pump_when(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            ready,
+        )
+    }
+
+    fn supersede_pump(&mut self) -> Result<PumpTick, String> {
+        // A partially rendered but unsubmitted packet invalidates the
+        // source cursor. Stop the physical clock first, then reset the
+        // queue. The caller reconstructs at this consumed position.
+        self.pause()?;
+        let position = self.status.position;
+        self.stop()?;
+        Ok(PumpTick::Superseded(position))
+    }
+
+    fn pump_when(
+        &mut self,
+        allowed: impl Fn() -> bool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, String> {
         if self.status.state != State::Playing || !allowed() {
-            return Ok(false);
+            return Ok(PumpTick::Idle);
+        }
+        if !ready() {
+            return self.supersede_pump();
         }
         if let Err(e) = self
             .source
             .check_health()
             .and_then(|()| self.refresh())
-            .and_then(|()| self.feed(&allowed))
+            .and_then(|()| self.feed(&|| allowed() && ready()))
         {
             self.clean_failure();
             return Err(e);
         }
         if !allowed() {
-            return Ok(false);
+            return Ok(PumpTick::Idle);
+        }
+        if !ready() {
+            return self.supersede_pump();
+        }
+        // The last padding/clock observation can overlap a background
+        // source failure when there is no remaining block to fill. Such a
+        // failed source must not become a successful natural completion.
+        if let Err(error) = self.source.check_health() {
+            self.clean_failure();
+            return Err(error);
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -698,23 +780,25 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 return Err(error);
             }
             self.status.state = State::Paused;
-            return Ok(false);
+            return Ok(PumpTick::Idle);
         }
         if self.submitted == self.status.duration && self.status.queued == 0 {
             if let Err(e) = self.reset_sink() {
                 self.status.state = State::Failed;
                 return Err(e);
             }
-            // Reset may block in the device driver. A Stop or replacement
-            // observed during it must not turn into a natural completion.
-            // As with cancellation during feed, the owner finishes Stop.
+            // The endpoint has already reset. Do not query the old device
+            // clock after this boundary or report a superseded natural end.
             if !allowed() {
-                return Ok(false);
+                return Ok(PumpTick::Idle);
             }
             self.status.state = State::Finished;
-            return Ok(true);
+            if !ready() {
+                return Ok(PumpTick::Superseded(self.status.position));
+            }
+            return Ok(PumpTick::Finished);
         }
-        Ok(false)
+        Ok(PumpTick::Idle)
     }
 }
 

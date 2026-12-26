@@ -4,10 +4,13 @@ use super::*;
 pub(crate) mod acapella;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
+pub const SUSTAIN: usize = 0x80c;
 pub const INSPECT: usize = 0x809;
 pub const SOURCE: usize = 0x80a;
 pub const ROW: usize = 0x20000;
 pub(crate) const ENTRY_FOCUS: usize = 14;
+pub(crate) const SETUP_FOCUS: usize = 15;
+pub(crate) const ASSIST_FOCUS: usize = 16;
 use pianino_assist::majestic::{self, Review, Tempo};
 use pianino_midi::Song;
 use std::{
@@ -17,7 +20,13 @@ use std::{
 };
 pub(super) const TIMER: usize = 5;
 const ERROR: &str = "Не удалось подготовить партию";
+pub(crate) const PREPARING_LABEL: &str = "Проверяем клавиши, темп и длинные ноты…";
 type Work = JoinHandle<Result<(Review, Changes), &'static str>>;
+static REVIEW_OWNER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+fn next_review_owner() -> u64 {
+    REVIEW_OWNER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
 
 pub struct Panel {
     pub open: bool,
@@ -25,12 +34,15 @@ pub struct Panel {
     pub draft: Option<Arc<Review>>,
     pub slower: bool,
     pub reliable: bool,
+    pub measured: bool,
     pub timing: majestic::TimingChoice,
     pub confirm: usize,
     pub steps_focus: bool,
     pub inspect_focus: bool,
     pub tail_focus: bool,
     pub acapella_focus: bool,
+    pub(crate) review_focus: Option<usize>,
+    ui_owner: u64,
     pub acapella: Option<acapella::Panel>,
     next_acapella: bool,
     tails: Option<bool>,
@@ -56,12 +68,15 @@ impl Panel {
             draft: None,
             slower: false,
             reliable: false,
+            measured: true,
             timing: majestic::TimingChoice::Automatic,
             confirm: 0,
             steps_focus: false,
             inspect_focus: false,
             tail_focus: false,
             acapella_focus: false,
+            review_focus: None,
+            ui_owner: 0,
             acapella: None,
             next_acapella: false,
             tails: None,
@@ -126,7 +141,7 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
     let p = &app.game;
     let r = p.draft.as_ref();
     match key {
-        129..=149 | 152..=153 => p.acapella.as_ref().map_or(-1, |panel| panel.metric(key)),
+        129..=149 | 152..=154 => p.acapella.as_ref().map_or(-1, |panel| panel.metric(key)),
         128 => r.map_or(-1, |r| {
             isize::from(r.report.clock == majestic::Clock::Tails)
         }),
@@ -190,12 +205,24 @@ pub(super) fn metric(app: &App, key: usize) -> isize {
             .as_ref()
             .map_or(-1, |v| v.report.after.hold_ms as isize),
         359 => r.map_or(-1, |v| isize::from(v.report.after.choice.automatic())),
+        360 => r.map_or(-1, |v| isize::from(v.report.acoustic.is_some())),
+        361 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.uncovered_notes as isize),
+        362 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.short_notes as isize),
+        363 => r
+            .and_then(|v| v.report.acoustic)
+            .map_or(-1, |v| v.max_uncovered_us as isize),
         _ => -1,
     }
 }
 fn build(app: &mut App) -> Result<(), &'static str> {
     let p = &mut app.game;
     p.stop();
+    p.ui_owner = next_review_owner();
+    p.review_focus = None;
     p.draft = None;
     p.changes = None;
     p.inspecting = false;
@@ -205,6 +232,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     p.error = false;
     p.tail_focus = false;
     let tails = p.tails;
+    let measured = p.measured;
     let timing = p.timing;
     let project = app.book.project.clone();
     let layout = app.keyboard.preparation();
@@ -228,8 +256,12 @@ fn build(app: &mut App) -> Result<(), &'static str> {
         thread::Builder::new()
             .name("Majestic".into())
             .spawn(move || {
-                let review =
-                    majestic::prepare_with_timing(&project, &layout, tempo, policy, tails, timing)?;
+                let prepare = if measured {
+                    majestic::prepare_measured_with_timing
+                } else {
+                    majestic::prepare_with_timing
+                };
+                let review = prepare(&project, &layout, tempo, policy, tails, timing)?;
                 let changes = Changes::new(project.song(), &review)?;
                 Ok((review, changes))
             })
@@ -237,7 +269,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     );
     Ok(())
 }
-pub(in crate::win) fn entry_available(app: &App) -> bool {
+pub(crate) fn entry_available(app: &App) -> bool {
     source::available(app)
         && app.practice.is_none()
         && app.manual.is_none()
@@ -247,6 +279,116 @@ pub(in crate::win) fn entry_available(app: &App) -> bool {
         && app.pressed.is_none()
         && !app.calibration.active()
         && !app.game.open
+}
+
+pub(crate) fn assist_available(app: &App) -> bool {
+    source::available(app)
+        && !app.book.is_home()
+        && !app.book.open
+        && !app.book.dirty()
+        && !app.game.open
+        && app.game.active.is_none()
+        && app.pending.is_none()
+        && app.pressed.is_none()
+        && !app.calibration.active()
+        && app
+            .practice
+            .as_ref()
+            .is_none_or(|t| !t.active && t.panel().is_none())
+}
+
+/// This is the local Assist route, not the P09 chord-synchronised mode.
+/// Build the replacement fully before the old preview is replaced.
+pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
+    if !assist_available(app) {
+        app.hud_error = Some("Сначала остановите исполнение и сохраните исходную партию.".into());
+        invalidate(hwnd);
+        return;
+    }
+    // The original fixed Virtual Piano planner requires every melodic note
+    // to have a physical key. Do not silently transpose or discard the source.
+    if app.practice.is_none()
+        && app.keyboard == keys::Mapping::Virtual
+        && app
+            .book
+            .project
+            .song()
+            .notes
+            .iter()
+            .any(|n| n.channel != 9 && !(36..=96).contains(&n.pitch))
+    {
+        app.hud_error = Some("Assist: вне C2–C7. Сначала адаптируйте MIDI.".into());
+        invalidate(hwnd);
+        return;
+    }
+    if app.practice.is_none() {
+        if let Err(error) = super::assist_settings::open(hwnd, app) {
+            app.hud_error = Some(error);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    let result = source::Take::leave_assist(app);
+    match result {
+        Ok(take) => {
+            if let Some(training) = &mut app.practice {
+                training.close_history();
+            }
+            take.activate(app);
+            app.focus = None;
+            app.hover = None;
+            app.hud_error = None;
+            refresh(hwnd, app);
+            sync_layer(hwnd, app);
+        }
+        Err("Для рекорда нужны партии игрока и сопровождения") =>
+        {
+            app.hud_error = Some(
+                "Assist: не удалось выделить обе партии. Выберите или отредактируйте MIDI.".into(),
+            );
+        }
+        Err(error) => app.hud_error = Some(error.into()),
+    }
+    invalidate(hwnd);
+}
+
+/// One explicit main Studio action reaches the actual settings page.
+/// A loose file needs a stable library identity for a persistent MP3
+/// attachment. Ask before creating a managed snapshot; MIDI-only remains
+/// available without a write. No selection or game input is sent here.
+pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
+    if !entry_available(app) || app.book.is_home() {
+        return;
+    }
+    if app.book.dirty() {
+        app.hud_error = Some("Сначала сохраните текущую редакцию композиции.".into());
+        invalidate(hwnd);
+        return;
+    }
+    if app.music_link.is_none() && !app.ci {
+        let text = wide(
+            "Для сохранения акапеллы вместе с композицией нужна запись в плейлисте.\n\nДа — добавить текущую партию и открыть настройки.\nНет — открыть настройки только для MIDI.\nОтмена — вернуться в студию.\n\nИсходный MIDI не изменяется.",
+        );
+        let title = wide("Игра в Majestic / MP3");
+        // SAFETY: the owned window and UTF-16 strings live for this call.
+        match unsafe { MessageBoxW(hwnd, text.as_ptr(), title.as_ptr(), 0x123) } {
+            6 => {
+                if let Err(error) = music::save_for_performance(hwnd, app) {
+                    app.hud_error = Some(error);
+                    invalidate(hwnd);
+                }
+                return;
+            }
+            7 => {}
+            _ => return,
+        }
+    }
+    open(hwnd, app);
+    if app.game.open && !app.game.error && app.game.loading() {
+        app.game.next_acapella = true;
+        app.game.status = "Открываем настройки режима, окна игры и MP3…".into();
+    }
+    invalidate(hwnd);
 }
 
 /// Explicit navigation only. The reviewed party is prepared in the same
@@ -285,9 +427,15 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     app.shifts = 0;
     let p = &mut app.game;
     p.open = true;
+    p.ui_owner = next_review_owner();
+    p.review_focus = None;
     p.next_acapella = false;
     p.confirm = 0;
     p.anchor = 0;
+    p.measured = p
+        .active
+        .as_ref()
+        .is_none_or(|r| r.report.acoustic.is_some());
     p.tails = p
         .active
         .as_ref()
@@ -339,6 +487,7 @@ fn close(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.stop();
     p.open = false;
+    p.review_focus = None;
     p.next_acapella = false;
     p.acapella = None;
     p.acapella_focus = false;
@@ -406,6 +555,7 @@ pub(super) fn interrupt(app: &mut App) {
         panel.interrupt_preview();
     }
     app.game.confirm = 0;
+    app.game.review_focus = None;
     app.game.tail_focus = false;
     app.game.acapella_focus = false;
     app.game.inspect_focus = false;
@@ -545,10 +695,9 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     if k == 9 && p.confirm == 0 && p.draft.is_some() {
-        let show = p
-            .draft
-            .as_ref()
-            .is_some_and(|r| r.report.clock != majestic::Clock::Beats);
+        let show = p.draft.as_ref().is_some_and(|r| {
+            r.report.acoustic.is_none() && r.report.clock != majestic::Clock::Beats
+        });
         let next = if p.steps_focus {
             2
         } else if p.inspect_focus && show {
@@ -591,11 +740,16 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         return Ok(());
     }
     p.acapella_focus = false;
+    if p.confirm == 0 && k == SUSTAIN && p.draft.is_some() {
+        p.measured = !p.measured;
+        return build(app);
+    }
     let tails = k == TAILS || (k == 13 && p.tail_focus);
     p.tail_focus = false;
     if p.confirm == 0
         && tails
         && let Some(r) = p.draft.as_ref()
+        && r.report.acoustic.is_none()
         && r.report.clock != majestic::Clock::Beats
     {
         p.tails = Some(r.report.clock != majestic::Clock::Tails);
@@ -711,6 +865,104 @@ pub(super) fn acapella_tab(hwnd: Handle, app: &mut App, reverse: bool) {
         panel.tab(reverse);
         invalidate(hwnd);
     }
+}
+
+/// Exact authority for controls on the current review. Absolute source
+/// rows remain stable while contextual actions bind their selected event.
+pub(super) fn review_stamp(app: &App, key: usize) -> Option<String> {
+    let p = &app.game;
+    if !p.open || p.acapella.is_some() {
+        return None;
+    }
+    let position = if p.inspecting && key < ROW && key != 27 {
+        p.changes.as_ref().map(|c| (c.source(), c.output()))
+    } else {
+        None
+    };
+    let anchor = (!p.inspecting && matches!(key, 0x25 | 0x27 | 0x41 | 0x42)).then_some(p.anchor);
+    Some(format!(
+        "{}:{}:{}:{}:{}:{position:?}:{anchor:?}",
+        p.ui_owner,
+        p.loading(),
+        p.inspecting,
+        p.confirm,
+        p.draft.is_some()
+    ))
+}
+
+fn clear_review_focus(p: &mut Panel) {
+    p.review_focus = None;
+    p.steps_focus = false;
+    p.inspect_focus = false;
+    p.tail_focus = false;
+    p.acapella_focus = false;
+}
+
+pub(super) fn review_action_enabled(hwnd: Handle, app: &App, key: usize) -> bool {
+    client_layout(hwnd)
+        .accessible_game_review(app)
+        .iter()
+        .any(|a| a.key == key && a.enabled)
+}
+
+pub(super) fn focus_review(app: &mut App, key: usize) {
+    clear_review_focus(&mut app.game);
+    app.game.review_focus = Some(key);
+}
+
+/// Pointer and accessible actions name the actual control, not the Enter
+/// key. In particular, a focused tails or steps control must not redirect a
+/// click on Apply into a different operation.
+pub(super) fn explicit_review_action(hwnd: Handle, app: &mut App, key: usize) {
+    if app.game.acapella.is_none() {
+        clear_review_focus(&mut app.game);
+    }
+    command(hwnd, app, key);
+}
+
+pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
+    if key == 13
+        && let Some(focused) = app.game.review_focus
+    {
+        if review_action_enabled(hwnd, app, focused) {
+            explicit_review_action(hwnd, app, focused);
+        } else {
+            clear_review_focus(&mut app.game);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    if key == 9 && !app.game.inspecting {
+        // Preserve the established first four destinations and extend the
+        // sequence to the other visible controls. The inspection page keeps
+        // Tab as its existing "other source" command.
+        let actions = client_layout(hwnd).accessible_game_review(app);
+        let mut order = Vec::new();
+        for key in [manual::ENTRY, INSPECT, TAILS, acapella::ENTRY, SUSTAIN] {
+            if actions.iter().any(|a| a.key == key && a.enabled) {
+                order.push(key);
+            }
+        }
+        for action in actions {
+            if action.enabled && !order.contains(&action.key) {
+                order.push(action.key);
+            }
+        }
+        if !order.is_empty() {
+            let next = app
+                .game
+                .review_focus
+                .and_then(|key| order.iter().position(|&v| v == key))
+                .map_or(if reverse { order.len() - 1 } else { 0 }, |i| {
+                    (i + if reverse { order.len() - 1 } else { 1 }) % order.len()
+                });
+            focus_review(app, order[next]);
+            invalidate(hwnd);
+        }
+        return;
+    }
+    clear_review_focus(&mut app.game);
+    command(hwnd, app, key);
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {

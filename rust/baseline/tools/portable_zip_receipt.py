@@ -17,7 +17,7 @@ from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import ROOT, checked, digest
 from browser_receipt import png_pixels
 from midi_output_receipt import snapshot_attempts, snapshot_reply
-from text_scale_receipt import (CI, SIZE, fixture_bytes, geometry, glyph_contract,
+from text_scale_receipt import (CI, SIZE, fixture_bytes, geometry, glyph_contract, ruler_contract,
                                 sources as text_sources)
 
 sys.path.insert(0, str(ROOT / "Release3187Package"))
@@ -276,7 +276,10 @@ def verify_report(root, report, value, commit):
         frames.append(digest(raw))
         layout = row.get("layout", {})
         require(layout.get("capture") == capture["file"], "Portable GDI measurements are not from the same paint")
-        glyphs[step] = glyph_contract(checked(root, layout, 256 << 10), nodes, page, 125)
+        layout_raw = checked(root, layout, 256 << 10)
+        glyphs[step] = glyph_contract(layout_raw, nodes, page, 125)
+        if page == "studio":
+            glyphs[step]["ruler"] = ruler_contract(layout_raw, nodes, 125)
         require(sum(bool(re.search("[А-Яа-яЁё]", action["text"])) for action in glyphs[step]["actions"].values()) >= 5,
                 "Portable measured Cyrillic action coverage")
     require(len(set(frames)) == 3, "Portable distinct Home/Studio/Source frames")

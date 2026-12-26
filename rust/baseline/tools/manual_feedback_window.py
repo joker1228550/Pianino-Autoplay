@@ -256,31 +256,69 @@ class Proof(Desktop):
         self.expect_performance(140, 0, "synthetic MP3 scan complete")
         require(self.performance_metric(131) > 0, "MP3 returned no decoded frames")
         before_voice, before_start = (self.performance_metric(k) for k in (152, 137))
-        self.click(510, 293)
-        self.wait(lambda: self.performance_metric(152) > 0 and
-                  self.performance_metric(152) != before_voice, "assign a permitted microphone key")
-        self.click(550, 374)
-        self.wait(lambda: self.performance_metric(137) > 0 and
-                  self.performance_metric(137) != before_start, "assign start key directly in Settings")
-        voice, start = (self.performance_metric(k) for k in (152, 137))
-        require(voice != start, "start and microphone share a physical key")
-        self.click(200, 398)
-        self.expect_performance(138, 0, "save MP3 binding")
-        self.click(610, 405)
-        self.expect_performance(139, 0, "save changed start and voice profile")
-        self.capture("acapella-settings")
-        self.click(740, 374)
-        self.expect_performance(129, 2, "open game-window selection from Settings")
-        self.expect_performance(153, 0, "no unapproved default game window")
-        self.expect_performance(141, 0, "no input worker started by opening the page")
-        self.capture("acapella-window")
-        self.evidence["observations"].append(dict(step="mp3 start voice and target", voice=voice, start=start))
-        # Real cross-process Windows UI Automation, not internal metrics alone.
+        # Exercise the same modeless selectors used in production. Only the
+        # target inventory is synthetic: its rows carry no HWND or process
+        # authority and cannot arm input. No legacy CI key cycling here.
         from accessibility_window import Client
+        from accessibility_receipt import tree
         self.evidence["commands"] = []
         client = Client(self.output, self.evidence, startup_timeout=30)
+        def scene(label, predicate):
+            result = {}
+            def ready():
+                response = client.call(label, "snapshot", allow_error=True)
+                if not response.get("ok"):
+                    require(response.get("hresult") == -2147220991,
+                            "Unexpected snapshot failure: " + str(response))
+                    return False
+                result.clear()
+                result.update(tree(response["result"], self.process.pid))
+                return predicate(result)
+            self.wait(ready, label)
+            return result
+
+        def choices(title):
+            return scene("actual picker: "+title, lambda nodes:
+                         nodes.get("p09.picker.title", {}).get("name") == title
+                         and any(k.startswith("p09.picker.row.") for k in nodes))
+
+        def choose_key(title, metric, before):
+            rows = choices(title)
+            ident = next(k for k,n in rows.items() if k.startswith("p09.picker.row.")
+                         and n["enabled"] and not n["name"].startswith("✓")
+                         and n["name"] != "Нет")
+            client.call("explicit key choice", "invoke", id=ident)
+            self.wait(lambda: self.performance_metric(metric)>0 and self.performance_metric(metric)!=before,
+                      "actual "+title+" changed")
+            scene("settings returned", lambda nodes: "p09.attach" in nodes)
+
         try:
             client.call("bind P09", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            self.click(510, 293)
+            choose_key("Клавиша голосового чата", 152, before_voice)
+            self.click(550, 374)
+            choose_key("Клавиша старта", 137, before_start)
+            voice, start = (self.performance_metric(k) for k in (152, 137))
+            require(voice != start, "start and microphone share a physical key")
+            self.click(200, 398)
+            self.expect_performance(138, 0, "save MP3 binding")
+            self.click(610, 405)
+            self.expect_performance(139, 0, "save changed start and voice profile")
+            self.capture("acapella-settings")
+            # Target now opens the actual modeless selector, not Live.
+            self.click(740, 374)
+            rows = choices("Игровое окно")
+            require("p09.target" not in rows and self.performance_metric(129) == 0,
+                    "settings selector did not own the current page")
+            self.expect_performance(153, 0, "no unapproved default game window")
+            self.expect_performance(141, 0, "no input worker started by opening the selector")
+            self.capture("acapella-window")
+            client.call("cancel target selection", "invoke", id="p09.picker.cancel")
+            scene("settings after target cancel", lambda nodes: "p09.target" in nodes)
+            self.expect_performance(153, 0, "target cancel created no authority")
+            self.click(756, 32)
+            self.expect_performance(129, 2, "explicit launch page from Settings")
+            self.evidence["observations"].append(dict(step="mp3 start voice and target", voice=voice, start=start))
             target = client.call("window selector", "node", id="p09.target")["result"]
             require(target["enabled"] and target["control_type"] == 50000, "game window selector inaccessible")
             arm = client.call("readiness", "node", id="p09.arm")["result"]
@@ -291,6 +329,12 @@ class Proof(Desktop):
             client.call("CI MIDI arm blocked", "invoke", id="p09.arm-midi", allow_error=True)
             self.expect_performance(141, 0, "MIDI-only arm cannot activate input in CI")
             self.expect_performance(153, 0, "MIDI-only arm cannot select an unapproved target")
+            client.call("UIA target picker", "invoke", id="p09.target")
+            choices("Игровое окно")
+            client.call("refuse capability-free target", "invoke", id="p09.picker.row.0")
+            scene("target refusal returned", lambda nodes: "p09.arm" in nodes and self.performance_metric(142)==1)
+            require(self.performance_metric(153)==0 and self.performance_metric(141)==0,
+                    "fixture target granted authority")
             client.call("retain target", "keep", id="p09.target", key="old-target")
             client.call("return settings", "invoke", id="p09.back")
             self.expect_performance(129, 0, "UIA returns to P09 settings")
@@ -298,10 +342,15 @@ class Proof(Desktop):
                 node = client.call("settings " + ident, "node", id="p09." + ident)["result"]
                 require(node["control_type"] == 50000, "missing P09 action " + ident)
             stale = client.call("old page cannot invoke", "retained-invoke", allow_error=True, key="old-target")
-            require(stale["ok"] is False, "stale P09 page retained an action")
-            client.call("UIA choose target page", "invoke", id="p09.target")
-            self.expect_performance(129, 2, "UIA navigates to game-window selection")
+            require(stale["ok"] is False and stale.get("hresult")==-2147220991, "stale P09 page retained an action")
+            client.call("UIA choose target from settings", "invoke", id="p09.target")
+            choices("Игровое окно")
+            client.call("cancel settings picker", "invoke", id="p09.picker.cancel")
+            scene("settings after UIA cancel", lambda nodes: "p09.live" in nodes)
+            client.call("explicit UIA launch page", "invoke", id="p09.live")
+            self.expect_performance(129, 2, "UIA navigates explicitly to launch page")
             self.expect_performance(141, 0, "UIA navigation did not arm input")
+            self.evidence["modeless_selectors_verified"] = True
             client.finish()
         finally:
             if client.process is not None and client.process.poll() is None:
@@ -322,6 +371,7 @@ class Proof(Desktop):
         profile = work / "LocalAppData/PianinoStudio/NeonPreview/desktop-settings.v1"
         self.extra_environment = {
             "PIANINO_P09_VOCAL": str(Path(__file__).resolve().parents[2] / "fixtures/p09/synthetic.mp3"),
+            "PIANINO_P09_EXPLICIT_PICKER": "1",
             "PIANINO_PAUSE_LOCAL_LOAD": Path(next(name for name in library_files() if name.endswith(".mid"))).name,
         }
         self.launch(work, profile)

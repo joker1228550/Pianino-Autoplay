@@ -2,6 +2,7 @@
 //! The window is owned by this UI thread. No application references cross the ABI.
 pub(crate) mod accessibility;
 mod appearance;
+mod assist_settings;
 mod audio_diagnostics;
 mod browser;
 mod browser_window;
@@ -1510,10 +1511,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     if let Some(frame) = layout.game_wave_seek(app, x, y) {
                         game::seek_vocal(hwnd, app, frame);
                     } else if let Some(k) = layout.game_hit(app, x, y) {
-                        app.game.steps_focus = false;
-                        app.game.inspect_focus = false;
-                        app.game.acapella_focus = false;
-                        game::command(hwnd, app, k)
+                        game::explicit_review_action(hwnd, app, k)
                     }
                 }
                 return Some(0);
@@ -1856,6 +1854,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                     && layout.music_entry_hit(x, y)
                 {
                     music::open(hwnd, app);
+                    return Some(0);
+                }
+                if msg == 0x201 && layout.performance_hit(app, x, y) {
+                    game::open_setup(hwnd, app);
+                    return Some(0);
+                }
+                if msg == 0x201 && layout.assist_hit(app, x, y) {
+                    game::toggle_assist(hwnd, app);
                     return Some(0);
                 }
                 if msg == 0x201 && !app.book.open && layout.compose_hit(app, x, y) {
@@ -2201,6 +2207,7 @@ pub fn launch() -> Result<(), String> {
             self.cleaned = true;
             accessibility::shutdown();
             preparation_settings::close_all();
+            assist_settings::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
@@ -2302,6 +2309,10 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            assist_settings::drain();
+            diagnostic_export::drain();
+            audio_diagnostics::drain();
+            model_manager::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,
@@ -2319,7 +2330,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !catalog::transfer::dialog_message(&mut m)
+                    if !assist_settings::dialog_message(&mut m)
+                        && !catalog::transfer::dialog_message(&mut m)
                         && !legacy_timing::dialog_message(&mut m)
                         && !updates::dialog_message(&mut m)
                         && !playback_settings::dialog_message(&mut m)

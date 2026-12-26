@@ -3,7 +3,7 @@
 //! is never a partial MIDI and is not interchangeable with Basic Pitch.
 use super::{Chunk, Track, chunks_at_rate, drums::ModelKind, engine::SegmentInfo};
 use crate::check;
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use std::sync::atomic::AtomicBool;
 
 pub const MAX_BLOCK: usize = 8 * 1024 * 1024;
@@ -20,6 +20,7 @@ pub struct Identity {
     manifest: Vec<u8>,
     digest: [u8; 32],
     chunks: Vec<Chunk>,
+    source: (usize, u32, Option<u32>),
     drums_allowed: bool,
 }
 
@@ -118,6 +119,7 @@ impl Identity {
             digest: sha256(&manifest),
             manifest,
             chunks,
+            source: (samples, rate, original_rate),
             drums_allowed: rate >= 40_000 && original_rate.is_some_and(|r| r >= 40_000),
         })
     }
@@ -128,6 +130,22 @@ impl Identity {
 
     pub fn segments(&self) -> usize {
         self.chunks.len()
+    }
+
+    /// Check the complete source clock before reading a reusable prefix.
+    /// A matching early PCM context does not prove the selected tail or
+    /// rate, and an empty prefix must retain the same identity guarantees.
+    /// This adds no field to the historical checkpoint wire format.
+    pub fn validate_source(
+        &self,
+        samples: usize,
+        rate: u32,
+        original_rate: Option<u32>,
+    ) -> Result<(), String> {
+        if self.source != (samples, rate, original_rate) {
+            return Err(BAD.into());
+        }
+        Ok(())
     }
 
     // Validate bounded metadata and compute the exact wire size before
@@ -199,7 +217,31 @@ impl Identity {
         tracks: &[Track],
         info: &SegmentInfo,
     ) -> Result<Vec<u8>, String> {
+        self.encode_cancellable(index, pcm, tracks, info, &AtomicBool::new(false))
+    }
+
+    pub fn encode_cancellable(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+        stop: &AtomicBool,
+    ) -> Result<Vec<u8>, String> {
+        self.encode_with(index, pcm, tracks, info, || check(stop))
+    }
+
+    fn encode_with(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+        mut allowed: impl FnMut() -> Result<(), String>,
+    ) -> Result<Vec<u8>, String> {
+        allowed()?;
         let size = self.layout_size(index, tracks, info)?;
+        allowed()?;
         let mut out = Vec::with_capacity(size);
         out.extend(MAGIC);
         out.extend(self.digest);
@@ -225,6 +267,7 @@ impl Identity {
         });
         out.extend(info.router.unwrap_or(0.).to_le_bytes());
         for track in tracks {
+            allowed()?;
             out.extend([track.program, u8::from(track.drum)]);
             match &track.name {
                 None => out.push(0),
@@ -235,7 +278,10 @@ impl Identity {
                 }
             }
             put(&mut out, track.notes.len())?;
-            for row in &track.notes {
+            for (i, row) in track.notes.iter().enumerate() {
+                if i % 256 == 0 {
+                    allowed()?;
+                }
                 validate_row(row)?;
                 for value in row {
                     out.extend(value.to_le_bytes());
@@ -243,8 +289,9 @@ impl Identity {
             }
         }
         debug_assert_eq!(out.len(), size);
-        let digest = sha256(&out[HEADER..]);
+        let digest = payload_digest(&out[HEADER..], &mut allowed)?;
         out[76..HEADER].copy_from_slice(&digest);
+        allowed()?;
         Ok(out)
     }
 
@@ -254,6 +301,27 @@ impl Identity {
         pcm: [u8; 32],
         bytes: &[u8],
     ) -> Result<(Vec<Track>, SegmentInfo), String> {
+        self.decode_cancellable(index, pcm, bytes, &AtomicBool::new(false))
+    }
+
+    pub fn decode_cancellable(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        bytes: &[u8],
+        stop: &AtomicBool,
+    ) -> Result<(Vec<Track>, SegmentInfo), String> {
+        self.decode_with(index, pcm, bytes, || check(stop))
+    }
+
+    fn decode_with(
+        &self,
+        index: usize,
+        pcm: [u8; 32],
+        bytes: &[u8],
+        mut allowed: impl FnMut() -> Result<(), String>,
+    ) -> Result<(Vec<Track>, SegmentInfo), String> {
+        allowed()?;
         let chunk = self.chunks.get(index).ok_or(BAD)?;
         if bytes.len() < HEADER
             || bytes.len() > MAX_BLOCK
@@ -261,7 +329,7 @@ impl Identity {
             || bytes[8..40] != self.digest
             || bytes[40..44] != (index as u32).to_le_bytes()
             || bytes[44..76] != pcm
-            || bytes[76..HEADER] != sha256(&bytes[HEADER..])
+            || bytes[76..HEADER] != payload_digest(&bytes[HEADER..], &mut allowed)?
         {
             return Err(BAD.into());
         }
@@ -291,6 +359,7 @@ impl Identity {
         let mut tracks = Vec::with_capacity(n);
         let mut total = 0usize;
         for _ in 0..n {
+            allowed()?;
             let program = cursor.byte()?;
             let drum = match cursor.byte()? {
                 0 => false,
@@ -321,7 +390,10 @@ impl Identity {
                 return Err(BAD.into());
             }
             let mut notes = Vec::with_capacity(count);
-            for _ in 0..count {
+            for i in 0..count {
+                if i % 256 == 0 {
+                    allowed()?;
+                }
                 let row = [
                     cursor.float()?,
                     cursor.float()?,
@@ -359,8 +431,24 @@ impl Identity {
         if !cursor.0.is_empty() || self.layout_size(index, &tracks, &info)? != bytes.len() {
             return Err(BAD.into());
         }
+        allowed()?;
         Ok((tracks, info))
     }
+}
+
+// Hash the same historical payload, without an uninterruptible dense
+// block pass. No schema, checksum or PCM identity change.
+fn payload_digest(
+    bytes: &[u8],
+    allowed: &mut impl FnMut() -> Result<(), String>,
+) -> Result<[u8; 32], String> {
+    let mut hash = Sha256::new();
+    for block in bytes.chunks(64 * 1024) {
+        allowed()?;
+        hash.update(block).map_err(|_| BAD)?;
+    }
+    allowed()?;
+    Ok(hash.finish())
 }
 
 fn put(out: &mut Vec<u8>, n: usize) -> Result<(), String> {
@@ -436,6 +524,31 @@ pub trait Segments {
         tracks: &[Track],
         info: &SegmentInfo,
     ) -> Result<(), String>;
+
+    fn read_cancellable(
+        &mut self,
+        index: usize,
+        pcm: [u8; 32],
+        stop: &AtomicBool,
+    ) -> Result<Option<(Vec<Track>, SegmentInfo)>, String> {
+        check(stop)?;
+        let value = self.read(index, pcm)?;
+        check(stop)?;
+        Ok(value)
+    }
+
+    fn save_cancellable(
+        &mut self,
+        index: usize,
+        pcm: [u8; 32],
+        tracks: &[Track],
+        info: &SegmentInfo,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        self.save(index, pcm, tracks, info)?;
+        check(stop)
+    }
 }
 
 #[cfg(test)]
@@ -538,6 +651,74 @@ mod cpu_tests {
         assert!(id.encode(0, pcm, &decoded, &restored).unwrap() == previous);
         tracks[0].notes.push([0.1, 0.4, 60., 80.]);
         assert!(id.encode(0, pcm, &tracks, &info).is_err());
+    }
+
+    #[test]
+    fn checkpoint_cancellation_never_returns_partial_payload_or_tracks() {
+        let id = Identity::new([1; 32], [2; 32], 16000, 16000, Some(16000)).unwrap();
+        let info = fixture_info(&id);
+        let tracks = [Track {
+            program: 0,
+            drum: false,
+            name: Some("Test".into()),
+            notes: vec![[0.1, 0.4, 60., 80.]; 4097],
+        }];
+        let pcm = [3; 32];
+        let bytes = legacy_bytes(&id, pcm, &tracks, &info);
+        let stop = AtomicBool::new(false);
+        assert_eq!(
+            id.encode_cancellable(0, pcm, &tracks, &info, &stop)
+                .unwrap(),
+            bytes
+        );
+        let (rows, restored) = id.decode_cancellable(0, pcm, &bytes, &stop).unwrap();
+        assert_eq!(id.encode(0, pcm, &rows, &restored).unwrap(), bytes);
+        let mut checks = 0;
+        id.encode_with(0, pcm, &tracks, &info, || {
+            checks += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert!(checks > 20);
+        for boundary in 1..=checks {
+            let mut at = 0;
+            let result = id.encode_with(0, pcm, &tracks, &info, || {
+                at += 1;
+                if at == boundary {
+                    Err(crate::CANCELLED.into())
+                } else {
+                    Ok(())
+                }
+            });
+            assert_eq!(result.unwrap_err(), crate::CANCELLED);
+            assert_eq!(at, boundary);
+        }
+        checks = 0;
+        id.decode_with(0, pcm, &bytes, || {
+            checks += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert!(checks > 20);
+        for boundary in 1..=checks {
+            let mut at = 0;
+            let result = id.decode_with(0, pcm, &bytes, || {
+                at += 1;
+                if at == boundary {
+                    Err(crate::CANCELLED.into())
+                } else {
+                    Ok(())
+                }
+            });
+            assert!(matches!(result, Err(error) if error == crate::CANCELLED));
+            assert_eq!(at, boundary);
+        }
+        stop.store(true, std::sync::atomic::Ordering::Release);
+        assert!(
+            id.encode_cancellable(0, pcm, &tracks, &info, &stop)
+                .is_err()
+        );
+        assert!(id.decode_cancellable(0, pcm, &bytes, &stop).is_err());
     }
 
     #[test]

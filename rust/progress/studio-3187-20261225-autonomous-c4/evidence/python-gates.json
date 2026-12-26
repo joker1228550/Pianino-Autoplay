@@ -1,0 +1,56 @@
+[
+  {
+    "name": "retained-guards",
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_retained_c4"
+    ],
+    "code": 0,
+    "elapsed_s": 0.972
+  },
+  {
+    "name": "delivery-guards",
+    "command": [
+      "python3",
+      "-B",
+      "manual-kit/test_delivery_guards.py",
+      "-v"
+    ],
+    "code": 0,
+    "elapsed_s": 0.121
+  },
+  {
+    "name": "diagnostic-reader",
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "test_diagnostic_cycle_receipt"
+    ],
+    "code": 0,
+    "elapsed_s": 0.091
+  },
+  {
+    "name": "assist-reader",
+    "command": [
+      "python3",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "rust/baseline/tools",
+      "-p",
+      "test_assist_owner_receipt.py",
+      "-v"
+    ],
+    "code": 0,
+    "elapsed_s": 0.25
+  }
+]

@@ -2,9 +2,13 @@ name: Pianino Rust M0 source recovery and Windows render
 
 on:
   push:
-    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*']
+    branches: [implementation/neon-studio-20261207, 'verification/native-modal-lifecycle-*', 'verification/playback-queue-recovery-*', 'verification/storage-review-*', 'verification/current-retirement-transfer-combined-*', 'implementation/autonomous-cycle-20261225-c3', 'implementation/autonomous-cycle-20261225-c4']
     paths:
       - ".github/workflows/pianino-rust3187-reference.yml"
+      # Exact composed candidates must include changes to their focused gates.
+      - ".github/workflows/pianino-recognition-selected-cursor.yml"
+      - ".github/workflows/pianino-p09-waveform-reduction.yml"
+      - ".github/workflows/pianino-uia-generation-current.yml"
       - ".github/actions/pinned-public-source/**"
       - "Release3180/pinned_source_cache.py"
       - "Release3180/test_pinned_source_cache.py"
@@ -90,6 +94,7 @@ on:
       - "rust/baseline/tools/recognition_audio*.py"
       - "rust/baseline/tools/recognition_selection*.py"
       - "rust/baseline/tools/recognition_options*.py"
+      - "rust/baseline/tools/test_recognition_options_observation.py"
       - "rust/fixtures/p09/**"
       - "rust/baseline/tools/profile_metadata.py"
       - "rust/baseline/tools/profile_corpus.py"
@@ -181,6 +186,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compressed source evidence negative checks failed' }
           python -B rust/baseline/tools/recognition_options_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Native recognition options identity controls failed' }
+          python -B rust/baseline/tools/test_recognition_options_observation.py
+          if ($LASTEXITCODE -ne 0) { throw 'Recognition observation scheduling controls failed' }
           python -B .github/scripts/test_portable_consumers.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Portable materialization or keyboard focus guards failed' }
       - name: Restore the pinned 3.18.7 source without starting legacy binaries
@@ -735,6 +742,14 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'reference3187'
           python -B rust/baseline/tools/manual_feedback_window.py "$root/proof/Pianino_Studio_3.18.7_Rust_Portable.zip" "$root/proof/manual-feedback" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Manual feedback Windows acceptance failed' }
+      - name: Inventory all real menu, submenu and settings frames
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'reference3187'
+          python -B rust/baseline/tools/visual_menu_inventory.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Visual inventory refusal controls failed' }
+          python -B rust/baseline/tools/visual_menu_inventory.py --proof "$root/proof" --commit $env:GITHUB_SHA --output "$root/proof/neon-menu-inventory.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Visual menu inventory incomplete' }
       - name: Bind this exact verified Portable for dependent acceptance jobs
         id: batch-pin
         if: ${{ success() }}

@@ -1,0 +1,56 @@
+name: Pianino P09 active vocal preview supersession and consumed cursor
+on:
+  push:
+    branches: ['verification/vocal-preview-running-ticket-20261225', 'verification/current-retirement-transfer-combined-owner-workflow-20261225-neon-menu-final-active-vocal']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.longpaths
+      GIT_CONFIG_VALUE_1: 'true'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact formatter
+        working-directory: rust
+        shell: bash
+        run: |
+          cargo fmt --all
+          git -C .. diff --no-ext-diff --no-color -- '*.rs'
+          git -C .. diff --exit-code --stat -- '*.rs'
+      - name: Audio core and owner regressions
+        working-directory: rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --frozen -p pianino-output -- --test-threads=1 | tee "$RUNNER_TEMP/vocal-output.log"
+          cargo test --release --frozen -p pianino-neon --lib acapella:: -- --test-threads=1 | tee "$RUNNER_TEMP/vocal-core.log"
+          grep -F 'superseded_vocal_start_never_submits_stale_priming_and_retains_cue ... ok' "$RUNNER_TEMP/vocal-core.log"
+          grep -F 'superseded_resume_preserves_consumed_cursor_and_terminal_failure_never_reopens ... ok' "$RUNNER_TEMP/vocal-core.log"
+          grep -F 'running_pump_revocation_discards_unsubmitted_pcm_and_resumes_consumed_frame ... ok' "$RUNNER_TEMP/vocal-core.log"
+          grep -F 'replacement_during_final_reset_never_reports_old_natural_completion ... ok' "$RUNNER_TEMP/vocal-core.log"
+          grep -F 'failed_monitor_open_latches_terminal_audition ... ok' "$RUNNER_TEMP/vocal-core.log"
+          if [ "${{ runner.os }}" = Windows ]; then
+            cargo test --release --frozen -p pianino-neon --bin pianino-neon win::game::acapella:: -- --test-threads=1 | tee "$RUNNER_TEMP/vocal-owner.log"
+            grep -F 'preview_join_and_durable_marker_must_both_confirm_cleanup ... ok' "$RUNNER_TEMP/vocal-owner.log"
+          fi
+          cargo clippy --frozen -p pianino-output -p pianino-neon --all-targets -- -D warnings
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: vocal-start-ticket-${{ matrix.os }}
+          path: ${{ runner.temp }}/vocal-*.log
+          retention-days: 14

@@ -108,6 +108,7 @@ pub struct Panel {
     pub resume: Option<Pane>,
     pub legacy: Option<legacy::Pane>,
     writer: Option<storage::Writer>,
+    performance_after_save: bool,
     saves: usize,
     pub audit: Option<Audit>,
     audit_lane: pianino_neon::queue_work::Lane<Result<crate::audit::Report, String>>,
@@ -204,7 +205,15 @@ impl Panel {
                 .card
                 .as_ref()
                 .is_some_and(|c| matches!(c.editing, Some(TagAdd | TagRemove | TagReplace)));
-            if field.chars().count() >= if tags { 560 } else { 96 } {
+            if field.chars().count()
+                >= if tags {
+                    560
+                } else if self.picker.is_some() {
+                    64
+                } else {
+                    96
+                }
+            {
                 return;
             }
             field.push(c);
@@ -217,13 +226,20 @@ impl Panel {
     }
 }
 
+pub(super) fn accessibility_snapshot(app: &App) -> bool {
+    app.music
+        .as_ref()
+        .is_some_and(|p| p.view.snapshot_current(&p.lib))
+}
+
 /// UI Automation shares the actual command path, including the two explicit
 /// confirmations, the live writer guard, and source digest checks in Open.
 pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) {
     let Some(p) = app.music.as_ref() else {
         return;
     };
-    if p.writer.is_some()
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
         || p.resume.is_some()
         || p.legacy.is_some()
         || p.art.editor.is_some()
@@ -245,22 +261,31 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if p.writer.is_some() || p.name.is_some() || p.card.is_some() {
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
+        || p.name.is_some()
+        || p.card.is_some()
+    {
         return false;
     }
-    let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == id) else {
+    let Some(index) = p
+        .view
+        .rows()
+        .iter()
+        .position(|&i| p.lib.songs()[i].id == id)
+    else {
         return false;
     };
     match operation {
         0 => p.focus_row(index, false, false),
         1 => {
             p.view.follow_cursor();
-            p.view.marked.insert(id);
+            p.view.set_mark(id, true);
             p.view.current = index;
             p.focus = Row(index);
         }
         2 => {
-            p.view.marked.remove(&id);
+            p.view.set_mark(id, false);
         }
         _ => {
             p.view.follow_cursor();
@@ -278,7 +303,11 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
     let Some(p) = app.music.as_mut() else {
         return false;
     };
-    if p.writer.is_some() || p.card.is_some() || p.picker.is_some() {
+    if !p.view.snapshot_current(&p.lib)
+        || p.writer.is_some()
+        || p.card.is_some()
+        || p.picker.is_some()
+    {
         return false;
     }
     if let Some(name) = p.name.as_mut() {
@@ -291,6 +320,52 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
     p.confirm = None;
     p.surrogate = None;
     p.composing = false;
+    p.notice("", false);
+    true
+}
+
+pub(super) fn accessibility_set_stamp(app: &App, action: SetAction) -> Option<String> {
+    app.music.as_ref()?.set_stamp(action)
+}
+
+pub(super) fn accessibility_set_enabled(app: &App, action: SetAction) -> bool {
+    app.music.as_ref().is_some_and(|p| p.set_enabled(action))
+}
+
+pub(super) fn accessibility_set_action(hwnd: Handle, app: &mut App, action: SetAction) {
+    if let Some(p) = &mut app.music
+        && let Err(error) = p.set_action(action)
+    {
+        p.notice(error, true);
+    }
+    invalidate(hwnd);
+}
+
+pub(super) fn accessibility_set_focus(app: &mut App, action: SetAction) {
+    if let Some(picker) = app.music.as_mut().and_then(|p| p.picker.as_mut()) {
+        // UIA may SetFocus immediately before Invoke. Focus is not
+        // selection: changing the destination here would retire the very
+        // provider the client is about to invoke, and change delete scope.
+        picker.focus = action;
+    }
+}
+
+pub(super) fn accessibility_set_name(app: &mut App, value: &str) -> bool {
+    if value.chars().count() > 64 || value.chars().any(char::is_control) {
+        return false;
+    }
+    let Some(p) = app
+        .music
+        .as_mut()
+        .filter(|p| p.set_enabled(SetAction::Name))
+    else {
+        return false;
+    };
+    let Some(name) = &mut p.name else {
+        return false;
+    };
+    *name = value.into();
+    p.surrogate = None;
     p.notice("", false);
     true
 }
@@ -365,8 +440,8 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         236 => (p.card.is_some() && p.error) as isize,
         190 => 1,
         191 => p.lib.songs().len() as isize,
-        192 => p.view.rows.len() as isize,
-        193 => p.view.marked.len() as isize,
+        192 => p.view.rows().len() as isize,
+        193 => p.view.marked().len() as isize,
         194 => p.view.current as isize,
         195 => p.favorite_count as isize,
         196 => p.lib.can_undo() as isize,
@@ -424,6 +499,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         resume: None,
         legacy: None,
         writer: None,
+        performance_after_save: false,
         saves: 0,
         audit: None,
         audit_lane: pianino_neon::queue_work::Lane::new("music-duplicates"),
@@ -455,6 +531,29 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
     invalidate(hwnd)
 }
+/// Called only after the main Studio's explicit snapshot confirmation.
+pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if app.book.is_home() || app.book.dirty() || app.music_link.is_some() {
+        return Err("Нужна открытая сохранённая композиция без привязки.".into());
+    }
+    let bytes = app.book.recovery_bytes()?;
+    let title = app.title.clone();
+    open(hwnd, app);
+    let p = app.music.as_mut().ok_or("Библиотека недоступна.")?;
+    storage::start_write(
+        hwnd,
+        p,
+        storage::Task::Save {
+            bytes,
+            title,
+            link: None,
+            set: None,
+        },
+    )?;
+    p.performance_after_save = true;
+    Ok(())
+}
+
 fn supported_file(path: &Path) -> bool {
     crate::notes::loading::supported(path)
 }
@@ -806,7 +905,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 format!(
                     "{scope} позиция {} из {}.",
                     p.view.current + 1,
-                    p.view.rows.len()
+                    p.view.rows().len()
                 ),
                 false,
             );
@@ -997,7 +1096,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 .lib
                 .songs()
                 .iter()
-                .any(|s| p.view.marked.contains(&s.id) && !s.favorite);
+                .any(|s| p.view.marked().contains(&s.id) && !s.favorite);
             p.lib.favorite(&ids, yes)?;
             p.rebuild(selected);
         }
@@ -1143,7 +1242,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
         13 => p.focus,
         32 if matches!(p.focus, Row(_)) => Mark(i),
         0x24 => Row(0),
-        0x23 => Row(p.view.rows.len().saturating_sub(1)),
+        0x23 => Row(p.view.rows().len().saturating_sub(1)),
         0x26 => Row(i.saturating_sub(1)),
         0x28 => Row(i + 1),
         0x21 => Row(i.saturating_sub(page)),
@@ -1271,7 +1370,7 @@ pub(super) fn route(
             if let Some(Row(i)) = l.music_hit(p, lp as i16 as i32, (lp >> 16) as i16 as i32) {
                 // The first click already selected the same row. Preserve any
                 // digest-change confirmation attached to exactly that row.
-                if p.view.current != i || p.view.marked.len() != 1 {
+                if p.view.current != i || p.view.marked().len() != 1 {
                     p.confirm = None;
                     p.focus_row(i, false, false);
                 }

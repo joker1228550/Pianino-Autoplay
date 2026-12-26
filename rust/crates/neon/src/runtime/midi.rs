@@ -66,7 +66,13 @@ pub(super) fn play(
     volume: &AtomicU8,
     simulation: bool,
 ) -> Result<(), String> {
-    let plan = Plan::prepare(song, target.source_port, target.channels, speed)?;
+    let Some(plan) = Plan::prepare_if(song, target.source_port, target.channels, speed, || {
+        gate.is_current(run.id)
+    })?
+    else {
+        run.publish(Phase::Stopped, 0);
+        return Ok(());
+    };
     if simulation {
         let trace = Arc::new(Trace::new(
             target.port.id,
@@ -134,10 +140,18 @@ fn drive<S: Sink, C: Clock>(
         }
         // Build the initial controller/voice reconstruction before opening.
         let next = plan.next_at(anchor_us);
-        Ok((end_frame, anchor_us, next, plan.seed_before(next)?))
+        let seed = plan.seed_before_if(next, || gate.is_current(run.id))?;
+        Ok(seed.map(|seed| (end_frame, anchor_us, next, seed)))
     })();
     let (end_frame, anchor_us, next, seed) = match prepared {
-        Ok(prepared) => prepared,
+        Ok(Some(prepared)) => prepared,
+        Ok(None) => {
+            if let Some(trace) = trace {
+                trace.finish(0);
+            }
+            run.publish(Phase::Stopped, 0);
+            return Ok(());
+        }
         Err(error) => {
             if let Some(trace) = trace {
                 trace.finish(0);

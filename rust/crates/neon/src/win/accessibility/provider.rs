@@ -435,16 +435,6 @@ extern "system" fn host(p: *mut Interface, out: *mut *mut Interface) -> Hr {
         }
     })
 }
-fn related(o: &Object, id: Option<String>, slot: usize, out: *mut *mut Interface) -> Hr {
-    if out.is_null() {
-        return POINTER;
-    }
-    let ticket = id.and_then(|id| o.bridge.lock().ticket(&id));
-    write(
-        out,
-        ticket.map_or(null_mut(), |t| super::reference(&o.bridge, &t, slot)),
-    )
-}
 extern "system" fn navigate(p: *mut Interface, direction: i32, out: *mut *mut Interface) -> Hr {
     protect(|| {
         if write(out, null_mut()) < 0 {
@@ -457,17 +447,13 @@ extern "system" fn navigate(p: *mut Interface, direction: i32, out: *mut *mut In
             Ok(o) => o,
             Err(e) => return e,
         };
-        let ticket = {
-            let state = o.bridge.lock();
-            if state.resolve(&o.ticket).is_none() {
-                return UNAVAILABLE;
-            }
-            state.related(&o.ticket, direction as usize)
-        };
+        if o.bridge.lock().resolve(&o.ticket).is_none() {
+            return UNAVAILABLE;
+        }
         write(
             out,
-            ticket.map_or(null_mut(), |t| {
-                super::reference(&o.bridge, &t, FRAGMENT_SLOT)
+            super::reference_from(&o.bridge, FRAGMENT_SLOT, |state| {
+                state.related_node(&o.ticket, direction as usize)
             }),
         )
     })
@@ -526,7 +512,12 @@ extern "system" fn fragment_root(p: *mut Interface, out: *mut *mut Interface) ->
             return POINTER;
         }
         match identity(p) {
-            Ok(o) => related(o, Some("pianino.studio".into()), ROOT_SLOT, out),
+            Ok(o) => write(
+                out,
+                super::reference_from(&o.bridge, ROOT_SLOT, |state| {
+                    state.lookup_node("pianino.studio")
+                }),
+            ),
             Err(e) => e,
         }
     })
@@ -540,21 +531,24 @@ extern "system" fn point(p: *mut Interface, x: f64, y: f64, out: *mut *mut Inter
             Ok(v) => v,
             Err(e) => return e,
         };
-        let id = o
-            .bridge
-            .lock()
-            .scene
-            .nodes
-            .iter()
-            .filter(|n| !n.offscreen && n.bounds.contains(x, y))
-            .min_by(|a, b| {
-                (!a.focusable).cmp(&(!b.focusable)).then_with(|| {
-                    (a.bounds.width * a.bounds.height)
-                        .total_cmp(&(b.bounds.width * b.bounds.height))
-                })
-            })
-            .map(|n| n.id.clone());
-        related(o, id, FRAGMENT_SLOT, out)
+        write(
+            out,
+            super::reference_from(&o.bridge, FRAGMENT_SLOT, |state| {
+                state.resolve(&o.ticket)?;
+                let n = state
+                    .scene()
+                    .nodes
+                    .iter()
+                    .filter(|n| !n.offscreen && n.bounds.contains(x, y))
+                    .min_by(|a, b| {
+                        (!a.focusable).cmp(&(!b.focusable)).then_with(|| {
+                            (a.bounds.width * a.bounds.height)
+                                .total_cmp(&(b.bounds.width * b.bounds.height))
+                        })
+                    })?;
+                state.lookup_node(&n.id)
+            }),
+        )
     })
 }
 extern "system" fn get_focus(p: *mut Interface, out: *mut *mut Interface) -> Hr {
@@ -566,14 +560,18 @@ extern "system" fn get_focus(p: *mut Interface, out: *mut *mut Interface) -> Hr 
             Ok(v) => v,
             Err(e) => return e,
         };
-        let id = if unsafe {
-            ffi::GetFocus() == o.bridge.hwnd && ffi::GetForegroundWindow() == o.bridge.hwnd
+        if unsafe {
+            ffi::GetFocus() != o.bridge.hwnd || ffi::GetForegroundWindow() != o.bridge.hwnd
         } {
-            o.bridge.lock().scene.focus().map(str::to_owned)
-        } else {
-            None
-        };
-        related(o, id, FRAGMENT_SLOT, out)
+            return OK;
+        }
+        write(
+            out,
+            super::reference_from(&o.bridge, FRAGMENT_SLOT, |state| {
+                state.resolve(&o.ticket)?;
+                state.lookup_node(state.scene().focus()?)
+            }),
+        )
     })
 }
 fn operation(p: *mut Interface, op: actions::Operation) -> Hr {
@@ -766,10 +764,11 @@ extern "system" fn selection_container(p: *mut Interface, out: *mut *mut Interfa
             Ok(v) => v,
             Err(e) => return e,
         };
-        let ticket = o.bridge.lock().related(&o.ticket, 0);
         write(
             out,
-            ticket.map_or(null_mut(), |t| super::reference(&o.bridge, &t, SIMPLE_SLOT)),
+            super::reference_from(&o.bridge, SIMPLE_SLOT, |state| {
+                state.related_node(&o.ticket, 0)
+            }),
         )
     })
 }
@@ -941,7 +940,7 @@ mod tests {
         assert_eq!(number, 4.);
         assert_eq!(read_only(simple, &mut flag), OK);
         assert_eq!(flag, 0);
-        let mut next = bridge.lock().scene.clone();
+        let mut next = bridge.lock().scene().clone();
         next.nodes[1].range.as_mut().unwrap().value = 7.;
         next.nodes[1].read_only = true;
         assert!(bridge.lock().publish(next));
@@ -1015,7 +1014,7 @@ mod tests {
         changed.toggle = Some(false);
         let new_ticket = {
             let mut state = bridge.lock();
-            let mut scene = state.scene.clone();
+            let mut scene = state.scene().clone();
             scene.nodes[1] = changed.clone();
             assert!(state.publish(scene));
             state.ticket(&changed.id).unwrap()
@@ -1085,7 +1084,7 @@ mod tests {
         let value = property_value(&node, 30061, 0).unwrap();
         assert_eq!(value.vt, 11);
         assert_eq!(unsafe { value.data.boolean }, -1);
-        let mut next = bridge.lock().scene.clone();
+        let mut next = bridge.lock().scene().clone();
         next.nodes[1].selection_required = false;
         bridge.lock().publish(next.clone());
         assert_eq!(required(simple, &mut required_value), OK);
@@ -1139,7 +1138,7 @@ mod tests {
         assert_eq!(scroll_percent(simple, 0., 50.), INVALID_OPERATION);
         assert_eq!(scroll(simple, 2, 9), INVALID_ARGUMENT);
         assert_eq!(scroll(simple, 3, 2), INVALID_OPERATION);
-        let mut next = bridge.lock().scene.clone();
+        let mut next = bridge.lock().scene().clone();
         next.context = "replacement-source".into();
         bridge.lock().publish(next);
         assert_eq!(scroll_vertical_percent(simple, &mut number), UNAVAILABLE);
@@ -1236,7 +1235,7 @@ mod tests {
     fn disabled_and_out_of_range_calls_never_enter_application_dispatch() {
         let (bridge, ticket, mut node) = fixture();
         node.enabled = false;
-        let mut scene = bridge.lock().scene.clone();
+        let mut scene = bridge.lock().scene().clone();
         scene.nodes[1] = node.clone();
         assert!(bridge.lock().publish(scene));
         let p = create(bridge.clone(), ticket, &node);

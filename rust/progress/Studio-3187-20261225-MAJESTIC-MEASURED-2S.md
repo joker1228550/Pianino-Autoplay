@@ -1,0 +1,3 @@
+# Owner-measured Majestic note envelope
+
+User reports 2,000 ms note sounding time. Add measured acoustic policy without rewriting 3.17.9 compatibility or keyboard hold/timing defaults. Plan complete repeats from each authored chord in actual encoded tempo, ceil to representable MIDI tick within 10 ms, no added envelope past authored release or next resolved key, protect chord membership and density around both original and generated attacks. Keep authored attacks and immutable source, report uncovered time and short-note limitations. Physical game and actual note-off behavior still need owner validation. Historical compatibility remains independently available.

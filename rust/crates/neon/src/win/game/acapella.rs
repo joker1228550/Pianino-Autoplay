@@ -2,6 +2,8 @@
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
 mod controls;
+pub(crate) mod indicators;
+pub(crate) mod picker;
 mod preview;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
@@ -9,12 +11,13 @@ use pianino_neon::acapella::{
     configuration::{self, Access, SavedVocal},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
+    manual_only_live as manual,
     midi_only::MidiCommands,
     midi_only_live as notes,
-    profile::{Profile, Store as Profiles, TimingAdjustment, TransportAction},
+    profile::{Mode, Profile, Store as Profiles, TimingAdjustment, TransportAction},
     receipt,
     recovery::{self, RecoveryState},
-    voice_key::PhysicalKey,
+    routes::StartRoute,
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -44,7 +47,7 @@ pub const SEEK_BACK: usize = 0x934;
 pub const SEEK_FORWARD: usize = 0x935;
 pub const SHOW_LIVE: usize = crate::shortcuts::P09_PERFORMANCE;
 pub const TARGET: usize = 0x937;
-pub const ARM: usize = 0x938;
+pub const ARM: usize = StartRoute::Vocal.command();
 pub const LIVE_STOP: usize = 0x939;
 pub const OFFSET_STEP: usize = 0x93a;
 pub const SHOW_CALIBRATION: usize = crate::shortcuts::P09_CALIBRATION;
@@ -68,7 +71,34 @@ pub const TRACK_NEXT: usize = 0x94c;
 pub const TRACK_USE: usize = 0x94d;
 pub const TRACK_REFRESH: usize = 0x94e;
 pub const EXPORT_REPORT: usize = 0x94f;
-pub const ARM_MIDI: usize = 0x950;
+pub const ARM_MIDI: usize = StartRoute::Automatic.command();
+pub const MODE_MANUAL: usize = 0x951;
+pub const MODE_CHORDS: usize = 0x952;
+pub const TRACK_CHOOSE: usize = 0x953;
+pub const ARM_MANUAL: usize = StartRoute::Manual.command();
+
+/// Explicit mode buttons never silently advance to the next mode.
+pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
+    match key {
+        MODE => Some(Mode::Automatic),
+        MODE_MANUAL => Some(Mode::Continuous),
+        MODE_CHORDS => Some(Mode::Chords),
+        _ => None,
+    }
+}
+pub(crate) fn mode_button_label(key: usize, current: Mode) -> String {
+    let label = match key {
+        MODE => "Авто",
+        MODE_MANUAL => "Вручную",
+        MODE_CHORDS => "Аккорды",
+        _ => return String::new(),
+    };
+    if mode_for_button(key) == Some(current) {
+        format!("✓ {label}")
+    } else {
+        label.into()
+    }
+}
 pub const BACK: usize = 27;
 const PENDING_HINT: &str =
     "Параметры акапеллы перенесены. Нажмите «Найти» и выберите тот же аудиофайл.";
@@ -87,9 +117,12 @@ const FOCUS: &[usize] = &[
     SHOW_TRACKS,
     ANALYZE,
     MODE,
+    MODE_MANUAL,
+    MODE_CHORDS,
     VOCAL,
-    MONITOR,
     REFRESH,
+    MONITOR,
+    CABLE_TEST,
     VOICE,
     INTERACTION,
     AUTO_E,
@@ -105,8 +138,23 @@ const FOCUS: &[usize] = &[
     SHOW_LIVE,
     BACK,
 ];
-const LIVE_FOCUS: &[usize] = &[TARGET, ARM, ARM_MIDI, LIVE_STOP, BACK, EXPORT_REPORT];
-const TRACK_FOCUS: &[usize] = &[TRACK_PREV, TRACK_NEXT, TRACK_USE, TRACK_REFRESH, BACK];
+const LIVE_FOCUS: &[usize] = &[
+    TARGET,
+    ARM,
+    ARM_MIDI,
+    ARM_MANUAL,
+    LIVE_STOP,
+    BACK,
+    EXPORT_REPORT,
+];
+const TRACK_FOCUS: &[usize] = &[
+    TRACK_PREV,
+    TRACK_NEXT,
+    TRACK_CHOOSE,
+    TRACK_USE,
+    TRACK_REFRESH,
+    BACK,
+];
 const CALIBRATION_FOCUS: &[usize] = &[
     CABLE_TEST,
     CORRECTION_DOWN,
@@ -201,18 +249,18 @@ impl Controls {
             ControlMode::Live => matches!(key, BACK | LIVE_STOP),
             ControlMode::Idle => match key {
                 ARM => self.recovery_attention || self.access.vocal_issue().is_none(),
-                ARM_MIDI => true,
-                SHOW_CALIBRATION | MODE | VOCAL | MONITOR | REFRESH | VOICE | INTERACTION
-                | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP | SAVE_PROFILE
-                | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP | SEATING_DOWN
-                | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
+                ARM_MIDI | ARM_MANUAL => true,
+                SHOW_CALIBRATION | MODE | MODE_MANUAL | MODE_CHORDS | VOCAL | MONITOR | REFRESH
+                | VOICE | INTERACTION | AUTO_E | COMMAND_START | COMMAND_PAUSE | COMMAND_STOP
+                | SAVE_PROFILE | CABLE_TEST | CORRECTION_DOWN | CORRECTION_STEP | CORRECTION_UP
+                | SEATING_DOWN | SEATING_UP | LATE_DOWN | LATE_UP | RESET_TIMING
                     if !self.access.profile_available() =>
                 {
                     false
                 }
                 ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
                 | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS | TRACK_PREV | TRACK_NEXT
-                | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
+                | TRACK_CHOOSE | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
                     if !self.access.binding_available() =>
                 {
                     false
@@ -221,7 +269,7 @@ impl Controls {
                 RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN | OFFSET_UP
                 | OFFSET_STEP | NORMALIZE | ANALYZE | PREVIEW => self.track,
                 SEEK_BACK | SEEK_FORWARD | PREVIEW_STOP => self.cue,
-                TRACK_USE => self.tracks != 0,
+                TRACK_CHOOSE | TRACK_USE => self.tracks != 0,
                 TRACK_PREV | TRACK_NEXT => self.tracks > 1,
                 LIVE_STOP => false,
                 EXPORT_REPORT => self.saved_receipt,
@@ -261,6 +309,7 @@ enum ResultItem {
     Catalog(Catalog),
     Analysis(VerifiedReport),
     Outputs(Result<Vec<(String, String)>, String>),
+    Targets(Result<Vec<Selection>, String>),
 }
 
 struct Job {
@@ -314,6 +363,8 @@ pub struct Panel {
     saved_profile: Option<Profile>,
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
+    pub(crate) picker: Option<picker::Picker>,
+    pending_picker: Option<picker::Kind>,
     job: Option<Job>,
     scan_display: Option<ScanDisplay>,
     preview: Option<preview::Job>,
@@ -323,6 +374,8 @@ pub struct Panel {
     pub live_status: Option<Snapshot>,
     pub midi_status: Option<notes::Snapshot>,
     midi_job: Option<notes::Job>,
+    pub manual_status: Option<manual::Snapshot>,
+    manual_job: Option<manual::Job>,
     pub(crate) midi_commands: MidiCommands,
     target: Option<Selection>,
     review: Arc<pianino_assist::majestic::Review>,
@@ -371,7 +424,7 @@ impl Panel {
                 .unwrap_or(if needs_relink {
                     PENDING_HINT
                 } else {
-                    "Добавьте MP3, настройте голос и сохраните привязку и профиль."
+                    "1. Добавьте MP3. 2. Выберите режим, выход и окно. 3. Сохраните настройки и откройте запуск."
                 })
                 .into(),
             error: recovery_state != RecoveryState::Ready
@@ -389,6 +442,8 @@ impl Panel {
             saved_profile,
             saved_binding,
             outputs: None,
+            picker: None,
+            pending_picker: None,
             job: None,
             scan_display: None,
             preview: None,
@@ -398,6 +453,8 @@ impl Panel {
             live_status: None,
             midi_status: None,
             midi_job: None,
+            manual_status: None,
+            manual_job: None,
             midi_commands: MidiCommands::from_shortcuts(ordinary_shortcuts),
             target: None,
             review,
@@ -458,6 +515,7 @@ impl Panel {
             149 => self.button_enabled(TRACK_NEXT) as isize,
             152 => self.profile.config.voice.physical().0 as isize,
             153 => self.target.is_some() as isize,
+            154 => self.track_cursor as isize,
             _ => -1,
         }
     }
@@ -471,7 +529,7 @@ impl Panel {
     }
 
     pub(in crate::win) fn blocks_update(&self) -> bool {
-        self.busy() || self.uncertain_cleanup
+        self.busy() || self.uncertain_cleanup || self.picker.is_some()
     }
 
     fn controls(&self) -> Controls {
@@ -498,22 +556,36 @@ impl Panel {
             track: self.binding.is_some(),
             cue: self.report.is_some() || self.preview_status.is_some(),
             tracks: self.catalog.tracks.len(),
-            saved_receipt: self.saved_receipt,
+            saved_receipt: self.saved_receipt && self.manual_status.is_none(),
             access: self.vocal_access,
             recovery_attention: self.recovery_state != RecoveryState::Ready,
         }
     }
 
     pub fn button_enabled(&self, key: usize) -> bool {
-        self.controls().enabled(key)
+        if let Some(picker) = &self.picker {
+            !self.window_close.waiting && picker.enabled(key)
+        } else {
+            self.controls().enabled(key)
+        }
     }
 
     pub fn focused(&self) -> Option<usize> {
-        self.controls().focus(self.focus)
+        if let Some(picker) = &self.picker {
+            Some(picker.focus(self.focus))
+        } else {
+            self.controls().focus(self.focus)
+        }
+    }
+
+    pub(crate) fn picker_stamp(&self) -> Option<(u64, usize)> {
+        self.picker.as_ref().map(picker::Picker::stamp)
     }
 
     pub(super) fn tab(&mut self, reverse: bool) {
-        if let Some(key) = self.controls().next(self.focus, reverse) {
+        if let Some(picker) = &self.picker {
+            self.focus = picker.next(self.focus, reverse);
+        } else if let Some(key) = self.controls().next(self.focus, reverse) {
             self.focus = key;
         }
     }
@@ -598,12 +670,13 @@ impl Panel {
     }
 
     pub fn live_active(&self) -> bool {
-        self.live_job.is_some() || self.midi_job.is_some()
+        self.live_job.is_some() || self.midi_job.is_some() || self.manual_job.is_some()
     }
 
     pub fn live_stopping(&self) -> bool {
         self.live_job.as_ref().is_some_and(live::Job::stopping)
             || self.midi_job.as_ref().is_some_and(notes::Job::stopping)
+            || self.manual_job.as_ref().is_some_and(manual::Job::stopping)
     }
 
     pub fn mode_hint(&self) -> &'static str {
@@ -645,7 +718,12 @@ impl Panel {
             return Err("После переноса выберите соответствующий аудиофайл через «Найти».");
         }
         self.profile.validate(&[])?;
-        self.profile.route()?;
+        let route = self.profile.route()?;
+        indicators::check_inventory(
+            route.vocal(),
+            self.profile.monitor.as_deref(),
+            self.outputs.as_deref(),
+        )?;
         if self.review.report.speed != 100 {
             return Err("Исполнение с вокалом требует исходного темпа 100%.");
         }
@@ -699,6 +777,68 @@ impl Panel {
         }
     }
 
+    pub(crate) fn manual_readiness(&self) -> Result<(), &'static str> {
+        if self.window_close.waiting {
+            return Err("Ожидаем завершения сеанса перед закрытием.");
+        }
+        if self.uncertain_cleanup {
+            return Err("Очистка прошлого сеанса не подтверждена.");
+        }
+        if self.target.is_none() {
+            return Err("Сначала выберите игровое окно.");
+        }
+        if self.review.song.notes.is_empty() {
+            return Err("В партии нет нот для ручной игры.");
+        }
+        // No vocal/profile/export admission: observing a dense manual
+        // chord does not require a valid automatic-key timing plan.
+        self.midi_commands.validate(&self.mapping.preparation())
+    }
+
+    pub(crate) fn manual_readiness_hint(&self) -> &'static str {
+        if self.window_close.waiting {
+            "Ожидаем завершения сеанса перед закрытием."
+        } else if self.live_active() {
+            "Завершите текущий сеанс."
+        } else if let Some(message) = self.recovery_state.message() {
+            message
+        } else {
+            self.manual_readiness().err().unwrap_or(
+                "Играйте по подсказке сами. Без автоматических нот, MP3, микрофона и посадки.",
+            )
+        }
+    }
+
+    pub(crate) fn preflight_lines(&self) -> Option<[indicators::PreflightLine; 3]> {
+        if self.page != Page::Live
+            || self.live_active()
+            || self.live_status.is_some()
+            || self.midi_status.is_some()
+            || self.manual_status.is_some()
+        {
+            return None;
+        }
+        let recovered = self.recovery_state.message().map_or(Ok(()), Err);
+        Some(
+            indicators::Preflight {
+                access: self.vocal_access,
+                binding: self.binding.as_ref(),
+                track_changed: self.track_changed(),
+                profile_changed: self.profile_changed(),
+                profile: &self.profile,
+                outputs: self.outputs.as_deref(),
+                vocal_gate: recovered.and_then(|()| self.readiness()),
+                midi_gate: recovered.and_then(|()| self.midi_readiness()),
+                midi_start: self.midi_commands.label(0),
+            }
+            .lines(),
+        )
+    }
+
+    pub(crate) fn has_target(&self) -> bool {
+        self.target.is_some()
+    }
+
     pub fn target_label(&self) -> String {
         self.target
             .as_ref()
@@ -727,6 +867,14 @@ impl Panel {
     }
 
     pub(in crate::win) fn guard_close(&mut self) -> bool {
+        if let Some(job) = &self.manual_job {
+            job.stop();
+            self.notice(
+                "Останавливаем ручную игру · ожидаем завершения наблюдения.",
+                false,
+            );
+            return true;
+        }
         if let Some(job) = &self.midi_job {
             job.stop();
             self.notice("Останавливаем MIDI · ожидаем освобождения клавиш.", false);
@@ -755,27 +903,16 @@ impl Panel {
 
     fn select_target(&mut self, ci: bool) -> Result<(), String> {
         if ci {
-            return Err("Реальные окна не выбираются в автоматическом тесте.".into());
+            if !Self::fixture_picker(ci) {
+                return Err("Реальные окна не выбираются в автоматическом тесте.".into());
+            }
+            let picker = picker::Picker::fixture_targets()?;
+            self.focus = picker.focus(TARGET);
+            self.picker = Some(picker);
+            return Ok(());
         }
-        let rows = selectable_windows()?;
-        if rows.is_empty() {
-            self.target = None;
-            return Err("Не найдено видимое окно Majestic/GTA V/alt:V.".into());
-        }
-        let index = self
-            .target
-            .as_ref()
-            .and_then(|old| rows.iter().position(|row| row.same_window(old)))
-            .map_or(0, |i| (i + 1) % rows.len());
-        self.target = Some(rows[index].clone());
-        self.notice(
-            format!(
-                "Выбрано окно {} из {}. Проверьте название и PID.",
-                index + 1,
-                rows.len()
-            ),
-            false,
-        );
+        self.worker(|_, _| Ok(ResultItem::Targets(selectable_windows())))?;
+        self.notice("Ищем видимые игровые окна…", false);
         Ok(())
     }
 
@@ -786,7 +923,7 @@ impl Panel {
             .map_or(Ok(()), |s| Err(s.into()))
     }
 
-    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool, midi_only: bool) -> Result<(), String> {
+    fn recover_or_arm(&mut self, hwnd: Handle, ci: bool, route: StartRoute) -> Result<(), String> {
         self.recovery_state = recovery::status(&self.diagnostic_root);
         if self.recovery_state == RecoveryState::Interrupted {
             if ci || self.uncertain_cleanup {
@@ -813,10 +950,10 @@ impl Panel {
             return Ok(());
         }
         self.require_recovered()?;
-        if midi_only {
-            self.arm_midi(hwnd, ci)
-        } else {
-            self.arm(hwnd, ci)
+        match route {
+            StartRoute::Vocal => self.arm(hwnd, ci),
+            StartRoute::Automatic => self.arm_midi(hwnd, ci),
+            StartRoute::Manual => self.arm_manual(hwnd, ci),
         }
     }
 
@@ -864,6 +1001,7 @@ impl Panel {
         live_controls.attach(job.ui_handle());
         self.live_status = Some(job.snapshot());
         self.midi_status = None;
+        self.manual_status = None;
         self.scan_display = None;
         self.live_controls = Some(live_controls);
         self.live_job = Some(job);
@@ -914,11 +1052,65 @@ impl Panel {
         })?;
         live_controls.attach_midi(job.ui_handle());
         self.live_status = None;
+        self.manual_status = None;
         self.midi_status = Some(job.snapshot());
         self.live_controls = Some(live_controls);
         self.midi_job = Some(job);
         self.notice(
             "Готовим только MIDI, без микрофона и аудиоустройств.",
+            false,
+        );
+        Ok(())
+    }
+
+    fn arm_manual(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
+        if ci || self.busy() || self.uncertain_cleanup {
+            return Err("Ручной игровой старт недоступен в тестовом или активном сеансе.".into());
+        }
+        self.require_recovered()?;
+        self.manual_readiness()?;
+        let target = self
+            .target
+            .clone()
+            .ok_or("Сначала выберите игровое окно.")?;
+        let prompt = format!(
+            "Выбранное окно: {}\n\nПодтвердите, что правила сервера разрешают этот способ исполнения.\n\nСядьте за пианино самостоятельно, затем нажмите {}. Играйте ноты своими клавишами: подсказка ждёт полного аккорда. Pianino не отправляет нажатия, не включает микрофон, MP3 или посадку. При потере фокуса сеанс остановится. Разрешить только этот сеанс?",
+            target.label(),
+            self.midi_commands.start_hint(),
+        );
+        // SAFETY: explicit observer-only consent, default No. No target
+        // activation, keyboard read or playback starts in this dialog.
+        let approved = unsafe {
+            MessageBoxW(
+                hwnd,
+                wide(&prompt).as_ptr(),
+                wide("Игра · Вручную без MP3").as_ptr(),
+                0x124,
+            )
+        } == 6;
+        if !approved {
+            return Ok(());
+        }
+        let mut live_controls = controls::Strip::new(&target, self.mapping, Mode::Chords)?;
+        let job = manual::Job::start(manual::Request {
+            diagnostic_root: self.diagnostic_root.clone(),
+            review: Arc::clone(&self.review),
+            mapping: self.mapping,
+            target,
+            commands: self.midi_commands,
+            authorized: approved,
+        })?;
+        live_controls.attach_manual(job.ui_handle());
+        self.live_status = None;
+        self.midi_status = None;
+        self.manual_status = Some(job.snapshot());
+        // A manual observer does not write a vocal-performance receipt.
+        // Keep the previous file intact, but never offer it as this run.
+        self.saved_receipt = false;
+        self.live_controls = Some(live_controls);
+        self.manual_job = Some(job);
+        self.notice(
+            "Готовим ручную подсказку · без автоматических нот, MP3 и микрофона.",
             false,
         );
         Ok(())
@@ -932,14 +1124,14 @@ impl Panel {
         self.vocal_access.profile_available() && self.saved_profile.as_ref() != Some(&self.profile)
     }
 
-    pub fn audio_availability(&self) -> (&'static str, bool) {
-        audio_availability(
+    pub(crate) fn live_indicators(&self) -> [indicators::Cell; 5] {
+        indicators::cells(
+            self.profile.mode,
+            self.live_status.as_ref(),
+            self.live_job.is_some(),
             self.profile.vocal.as_deref(),
             self.profile.monitor.as_deref(),
             self.outputs.as_deref(),
-            self.live_status
-                .as_ref()
-                .filter(|_| self.live_job.is_some()),
         )
     }
 
@@ -954,9 +1146,9 @@ impl Panel {
         };
         match &self.outputs {
             None => "Сохранённый выход · обновите список".into(),
-            Some(outputs) => outputs.iter().find(|(key, _)| key == id).map_or_else(
+            Some(outputs) => outputs.iter().position(|(key, _)| key == id).map_or_else(
                 || "Сохранённый выход недоступен".into(),
-                |(_, label)| label.clone(),
+                |index| picker::endpoint_caption(outputs, index),
             ),
         }
     }
@@ -1020,6 +1212,71 @@ impl Panel {
     }
 
     pub(super) fn poll(&mut self) -> bool {
+        if let Some(job) = &self.manual_job {
+            let finished = job.finished();
+            let snapshot = job.snapshot();
+            if let Some(controls) = &mut self.live_controls
+                && let Err(error) = controls.sync_manual(&snapshot)
+            {
+                job.fail(error);
+                self.status = error.into();
+                self.error = true;
+            }
+            let changed = self.manual_status.as_ref() != Some(&snapshot);
+            self.manual_status = Some(snapshot.clone());
+            if finished {
+                self.live_controls = None;
+                let (state, result) = self
+                    .manual_job
+                    .take()
+                    .expect("finished manual")
+                    .finish_with_snapshot();
+                self.recovery_state = recovery::status(&self.diagnostic_root);
+                self.manual_status = Some(state.clone());
+                if !state.cleanup_confirmed {
+                    self.uncertain_cleanup = true;
+                    self.notice(
+                        "Завершение ручного сеанса не подтверждено. Перезапустите приложение.",
+                        true,
+                    );
+                } else {
+                    match result {
+                        Ok(()) => self.notice(
+                            if state.completed {
+                                "Ручная партия завершена. Наблюдение остановлено."
+                            } else {
+                                "Ручная игра остановлена."
+                            },
+                            false,
+                        ),
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+                return true;
+            }
+            if changed {
+                let text = match snapshot.phase {
+                    manual::Phase::Preparing => "Готовим подсказку ручной партии.",
+                    manual::Phase::AwaitingStart => {
+                        "Сядьте самостоятельно. Старт — на панели или назначенной клавишей."
+                    }
+                    manual::Phase::Playing => {
+                        "Играйте сами: подсказка в игре ждёт все ноты аккорда."
+                    }
+                    manual::Phase::Paused => {
+                        "Ручная игра на паузе. Сыгранная часть аккорда сохранена."
+                    }
+                    manual::Phase::Seeking => "Выбираем аккорд на паузе.",
+                    manual::Phase::Cleaning => "Завершаем наблюдение ручной игры.",
+                    manual::Phase::Closed => "Ручной сеанс завершён.",
+                };
+                self.notice(
+                    snapshot.error.as_deref().unwrap_or(text),
+                    snapshot.error.is_some(),
+                );
+            }
+            return changed;
+        }
         if let Some(job) = &self.midi_job {
             let finished = job.finished();
             let snapshot = job.snapshot();
@@ -1257,6 +1514,7 @@ impl Panel {
         let result = thread
             .join()
             .unwrap_or_else(|_| Err("Проверка прервалась.".into()));
+        let pending_picker = self.pending_picker.take();
         // A result that completed just before Escape is still cancelled.
         // Do not publish it to a different page or replace the old draft.
         if job.stop.load(Ordering::Acquire) {
@@ -1269,7 +1527,12 @@ impl Panel {
                 self.report = Some(report);
                 self.preview_status = None;
                 self.preview_cue = 0;
-                self.notice("Дорожка декодирована. Сохраните привязку.", false);
+                let hint = if self.binding.as_ref().is_some_and(|b| b.settings.enabled) {
+                    "Дорожка декодирована. Сохраните привязку."
+                } else {
+                    "Дорожка готова. Включите акапеллу и сохраните привязку."
+                };
+                self.notice(hint, false);
             }
             Ok(ResultItem::Relocated(binding, report)) => {
                 self.binding = Some(binding);
@@ -1287,6 +1550,7 @@ impl Panel {
                 let skipped = catalog.skipped;
                 let truncated = catalog.truncated;
                 self.catalog = catalog;
+                self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 self.notice(
                     format!(
                         "Дорожек: {count} · пропущено: {skipped}{}",
@@ -1328,84 +1592,242 @@ impl Panel {
                     },
                     missing,
                 );
+                if let Some(kind) = pending_picker
+                    && !self.window_close.waiting
+                    && let Err(error) = self.open_picker(kind)
+                {
+                    self.notice(error, true);
+                }
             }
             Ok(ResultItem::Outputs(Err(error))) => {
                 self.outputs = None;
                 self.notice(error, true);
             }
+            Ok(ResultItem::Targets(Ok(rows))) => {
+                if rows.is_empty() {
+                    self.target = None;
+                    self.notice("Не найдено видимое окно Majestic/GTA V/alt:V.", true);
+                } else if !self.window_close.waiting {
+                    if self
+                        .target
+                        .as_ref()
+                        .is_some_and(|old| !rows.iter().any(|row| row.same_window(old)))
+                    {
+                        self.target = None;
+                    }
+                    match picker::Picker::targets(rows, self.target.as_ref()) {
+                        Ok(picker) => {
+                            self.focus = picker.focus(TARGET);
+                            self.picker = Some(picker);
+                        }
+                        Err(error) => self.notice(error, true),
+                    }
+                }
+            }
+            Ok(ResultItem::Targets(Err(error))) => self.notice(error, true),
             Err(error) => self.notice(error, true),
         }
     }
 
-    fn cycle_output(&mut self, monitor: bool) -> Result<(), String> {
-        let outputs = self
-            .outputs
-            .as_ref()
-            .ok_or("Обновите список аудиоустройств.")?;
-        let current = if monitor {
-            &self.profile.monitor
-        } else {
-            &self.profile.vocal
-        };
-        let other = if monitor {
-            &self.profile.vocal
-        } else {
-            &self.profile.monitor
-        };
-        let mut choices = vec![None];
-        choices.extend(
-            outputs
-                .iter()
-                .filter(|(id, _)| other.as_ref() != Some(id))
-                .map(|(id, _)| Some(id.clone())),
-        );
-        let index = choices.iter().position(|id| id == current);
-        let start = index.map_or(0, |i| (i + 1) % choices.len());
-        for i in 0..choices.len() {
-            let next = choices[(start + i) % choices.len()].clone();
-            if &next == current {
-                continue;
-            }
-            let mut draft = self.profile.clone();
-            let reset = if monitor {
-                draft.monitor = next;
-                draft.validate(&[]).map(|()| false)
+    // Explicit CI-only inventory for a native selector test. No physical
+    // endpoint is opened, and the ordinary arming guards remain active.
+    fn fixture_picker(ci: bool) -> bool {
+        ci && std::env::var_os("PIANINO_P09_EXPLICIT_PICKER").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
+    }
+
+    fn refresh_outputs(&mut self, ci: bool, next: Option<picker::Kind>) -> Result<(), String> {
+        self.outputs = None;
+        self.pending_picker = None;
+        let fixture = Self::fixture_picker(ci);
+        self.worker(move |_, _| {
+            let outputs = if fixture {
+                Ok((0..10)
+                    .map(|i| (format!("ci-output-{i}"), format!("Fixture output {i}")))
+                    .collect())
             } else {
-                draft.set_vocal(next)
+                pianino_output::wasapi::Wasapi::active_endpoints()
             };
-            if let Ok(reset) = reset {
-                self.profile = draft;
-                if reset {
+            Ok(ResultItem::Outputs(outputs))
+        })?;
+        self.pending_picker = next;
+        self.notice("Получаем список аудиовыходов Windows…", false);
+        Ok(())
+    }
+
+    fn open_picker(&mut self, kind: picker::Kind) -> Result<(), String> {
+        let picker = picker::Picker::new(kind, &self.profile, self.outputs.as_deref())?;
+        self.focus = picker.focus(kind.origin());
+        self.picker = Some(picker);
+        Ok(())
+    }
+
+    fn choose_output(&mut self, ci: bool, monitor: bool) -> Result<(), String> {
+        let kind = if monitor {
+            picker::Kind::Monitor
+        } else {
+            picker::Kind::Vocal
+        };
+        if self.outputs.is_none() {
+            self.refresh_outputs(ci, Some(kind))
+        } else {
+            self.open_picker(kind)
+        }
+    }
+
+    fn choose_voice(&mut self, ci: bool) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
+            let choices = self.profile.voice_choices(&[]);
+            if choices.is_empty() {
+                return Err("Нет свободной голосовой клавиши.".into());
+            }
+            let selected = choices
+                .iter()
+                .position(|&key| key == self.profile.config.voice.physical());
+            self.profile.set_voice(
+                choices[selected.map_or(0, |i| (i + 1) % choices.len())],
+                &[],
+            )?;
+            self.notice(
+                "Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
+                false,
+            );
+            Ok(())
+        } else {
+            self.open_picker(picker::Kind::Voice)
+        }
+    }
+
+    fn choose_interaction(&mut self, ci: bool) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
+            self.profile.cycle_interaction(&[])?;
+            self.notice(
+                "Сверьте клавишу взаимодействия в игре и сохраните профиль.",
+                false,
+            );
+            Ok(())
+        } else {
+            self.open_picker(picker::Kind::Interaction)
+        }
+    }
+
+    fn choose_command(&mut self, ci: bool, action: TransportAction) -> Result<(), String> {
+        if ci && !Self::fixture_picker(ci) {
+            self.profile.cycle_command(action, &[])?;
+            self.notice(
+                "«Нет» оставляет только кнопку на панели. Сохраните профиль.",
+                false,
+            );
+            Ok(())
+        } else {
+            self.open_picker(picker::Kind::Transport(action))
+        }
+    }
+
+    fn picker_command(&mut self, ci: bool, mut command: usize) {
+        if command == 9 {
+            self.tab(false);
+            return;
+        }
+        if command == 13 {
+            let Some(focus) = self.focused() else {
+                return;
+            };
+            command = focus;
+        }
+        if command == BACK {
+            command = picker::CANCEL;
+        }
+        let Some(picker) = &mut self.picker else {
+            return;
+        };
+        if !picker.enabled(command) {
+            return;
+        }
+        if picker.turn(command) {
+            self.focus = picker.focus(0);
+            return;
+        }
+        let kind = picker.kind;
+        if command == picker::CANCEL {
+            self.picker = None;
+            self.focus = kind.origin();
+            self.notice("Выбор отменён. Настройки не изменены.", false);
+            return;
+        }
+        if kind == picker::Kind::Track {
+            let result = picker.track_choice(command, &self.catalog.tracks);
+            self.picker = None;
+            self.focus = TRACK_CHOOSE;
+            match result {
+                Ok(index) => {
+                    self.select_catalog_track(index);
                     self.notice(
-                        "Выход изменён · поправка сброшена. Проверьте синхронизацию.",
+                        "Дорожка выбрана. Нажмите «Привязать», чтобы проверить файл.",
                         false,
                     );
                 }
-                return Ok(());
+                Err(error) => self.notice(error, true),
             }
+            return;
         }
-        Err("Нет другого допустимого аудиовыхода.".into())
+        if kind == picker::Kind::Target {
+            let result = picker.target_choice(command, ci);
+            self.picker = None;
+            self.focus = TARGET;
+            match result {
+                Ok(target) => {
+                    self.target = target;
+                    self.notice(
+                        if self.target.is_some() {
+                            "Окно выбрано. Проверьте название на странице запуска."
+                        } else {
+                            "Выбор окна снят."
+                        },
+                        false,
+                    );
+                }
+                Err(error) => self.notice(error, true),
+            }
+            return;
+        }
+        let result = picker.apply(command, &mut self.profile);
+        self.picker = None;
+        self.focus = kind.origin();
+        match result {
+            Ok(reset) => {
+                let hint = match kind {
+                    picker::Kind::Vocal | picker::Kind::Monitor if reset => {
+                        "Выход изменён · поправка сброшена. Проверьте синхронизацию."
+                    }
+                    picker::Kind::Vocal | picker::Kind::Monitor => {
+                        "Выход выбран. Нажмите «Тест выхода», затем сохраните профиль."
+                    }
+                    picker::Kind::Voice => {
+                        "Назначьте эту же кнопку голосового чата в игре и сохраните профиль."
+                    }
+                    picker::Kind::Interaction => {
+                        "Сверьте клавишу взаимодействия в игре и сохраните профиль."
+                    }
+                    picker::Kind::Transport(_) => {
+                        "Сохраните профиль. «Нет» оставляет только кнопку панели."
+                    }
+                    picker::Kind::Target | picker::Kind::Track => {
+                        unreachable!("catalog and target selection handled separately")
+                    }
+                };
+                self.notice(hint, false);
+            }
+            Err(error) => self.notice(error, true),
+        }
     }
 
-    fn cycle_voice(&mut self) -> Result<(), String> {
-        let keys = [
-            0x38, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x41, 0x42, 0x43, 0x44, 0x57, 0xe047, 0xe049,
-            0xe04f, 0xe051, 0xe052,
-        ];
-        let start = keys
-            .iter()
-            .position(|&k| k == self.profile.config.voice.physical().0)
-            .unwrap_or(0);
-        for i in 1..=keys.len() {
-            if self
-                .profile
-                .set_voice(PhysicalKey(keys[(start + i) % keys.len()]), &[])
-                .is_ok()
-            {
-                return Ok(());
-            }
+    fn select_catalog_track(&mut self, index: usize) {
+        if index < self.catalog.tracks.len() && index != self.track_cursor {
+            self.track_cursor = index;
+            // A retained Bind button must never apply to a different track.
+            self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
         }
-        Err("Нет свободной голосовой клавиши.".into())
     }
 
     fn settings(&mut self) -> Result<&mut Settings, String> {
@@ -1416,7 +1838,7 @@ impl Panel {
     }
 
     fn export_report(&mut self, hwnd: Handle, ci: bool) -> Result<(), String> {
-        if self.busy() || !self.saved_receipt {
+        if !self.controls().enabled(EXPORT_REPORT) {
             return Err("Завершите сеанс и дождитесь сохранения отчёта P09.".into());
         }
         let summary = receipt::load_summary(&self.diagnostic_root)?;
@@ -1442,16 +1864,17 @@ impl Panel {
             SHOW_LIVE => {
                 self.page = Page::Live;
                 self.focus = TARGET;
-                self.saved_receipt = receipt::load_summary(&self.diagnostic_root).is_ok();
+                self.saved_receipt = self.manual_status.is_none()
+                    && receipt::load_summary(&self.diagnostic_root).is_ok();
                 self.recovery_state = recovery::status(&self.diagnostic_root);
                 self.notice(
                     self.recovery_state
                         .message()
-                        .unwrap_or("Выберите окно игры, затем «С вокалом» или «Только MIDI»."),
+                        .unwrap_or("Выберите окно игры и явный запуск: с вокалом, автоматический MIDI или вручную без MP3."),
                     self.recovery_state != RecoveryState::Ready,
                 );
             }
-            TARGET => self.action(hwnd, ci, SHOW_LIVE)?,
+            TARGET => self.select_target(ci)?,
             CABLE_TEST => {
                 if ci {
                     return Err("Физический тест выхода заблокирован в CI.".into());
@@ -1538,6 +1961,7 @@ impl Panel {
                 self.focus = TRACK_USE;
                 self.catalog = Catalog::default();
                 self.track_cursor = 0;
+                self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 let root = self.diagnostic_root.clone();
                 self.worker(move |stop, _| {
                     Bindings::new(&root)
@@ -1549,12 +1973,18 @@ impl Panel {
             TRACK_PREV | TRACK_NEXT => {
                 let count = self.catalog.tracks.len();
                 if count != 0 {
-                    self.track_cursor = if command == TRACK_PREV {
+                    let index = if command == TRACK_PREV {
                         (self.track_cursor + count - 1) % count
                     } else {
                         (self.track_cursor + 1) % count
                     };
+                    self.select_catalog_track(index);
                 }
+            }
+            TRACK_CHOOSE => {
+                let picker = picker::Picker::tracks(&self.catalog.tracks, self.track_cursor)?;
+                self.focus = picker.focus(TRACK_CHOOSE);
+                self.picker = Some(picker);
             }
             TRACK_USE => {
                 let selected = self
@@ -1616,6 +2046,12 @@ impl Panel {
             ENABLED => {
                 let settings = self.settings()?;
                 settings.enabled = !settings.enabled;
+                let hint = if settings.enabled {
+                    "Акапелла включена в черновике. Сохраните привязку."
+                } else {
+                    "Акапелла отключена в черновике. Сохраните привязку."
+                };
+                self.notice(hint, false);
             }
             VOLUME_DOWN | VOLUME_UP => {
                 let settings = self.settings()?;
@@ -1650,8 +2086,7 @@ impl Panel {
                     COMMAND_PAUSE => TransportAction::Pause,
                     _ => TransportAction::Stop,
                 };
-                self.profile.cycle_command(action, &[])?;
-                self.notice("Повторное нажатие меняет клавишу. «Нет» оставляет только кнопку на панели. Сохраните профиль.", false);
+                self.choose_command(ci, action)?;
             }
             RESET_TIMING => {
                 let defaults = Profile::default();
@@ -1670,36 +2105,15 @@ impl Panel {
                 let settings = self.settings()?;
                 settings.normalize = !settings.normalize;
             }
-            MODE => {
-                self.profile.mode = self.profile.mode.next();
+            MODE | MODE_MANUAL | MODE_CHORDS => {
+                self.profile.mode = mode_for_button(command).expect("explicit mode");
                 self.notice(self.mode_hint(), false);
             }
-            VOCAL => self.cycle_output(false)?,
-            MONITOR => self.cycle_output(true)?,
-            REFRESH => {
-                // Discard the previous inventory immediately. Failed or
-                // pending enumeration must not present stale devices as active.
-                self.outputs = None;
-                self.worker(|_, _| {
-                    Ok(ResultItem::Outputs(
-                        pianino_output::wasapi::Wasapi::active_endpoints(),
-                    ))
-                })?;
-            }
-            VOICE => {
-                self.cycle_voice()?;
-                self.notice(
-                    "Повторное нажатие меняет клавишу. Назначьте эту же кнопку голосового чата в игре и сохраните профиль.",
-                    false,
-                );
-            }
-            INTERACTION => {
-                self.profile.cycle_interaction(&[])?;
-                self.notice(
-                    "Клавиша изменена в черновике. Сверьте назначение в игре и сохраните профиль.",
-                    false,
-                );
-            }
+            VOCAL => self.choose_output(ci, false)?,
+            MONITOR => self.choose_output(ci, true)?,
+            REFRESH => self.refresh_outputs(ci, None)?,
+            VOICE => self.choose_voice(ci)?,
+            INTERACTION => self.choose_interaction(ci)?,
             AUTO_E => {
                 self.profile.config.automatic_interaction =
                     !self.profile.config.automatic_interaction
@@ -1739,6 +2153,10 @@ impl Panel {
         // While a real window close owns cancellation, no late UIA,
         // mouse or keyboard command may start or replace another job.
         if self.window_close.waiting {
+            return false;
+        }
+        if self.picker.is_some() {
+            self.picker_command(ci, command);
             return false;
         }
         if self.cable_test_active() {
@@ -1787,6 +2205,14 @@ impl Panel {
             }
             return false;
         }
+        // A pending target inventory on Live retains the same owner as
+        // the settings worker. Back cancels it before any page navigation.
+        if self.job.is_some() && self.page == Page::Live {
+            if command == BACK {
+                self.guard_close();
+            }
+            return false;
+        }
         if self.page == Page::Calibration {
             if !CALIBRATION_FOCUS.contains(&command) {
                 return false;
@@ -1819,8 +2245,11 @@ impl Panel {
                     Ok(())
                 }
                 TARGET => self.select_target(ci),
-                ARM => self.recover_or_arm(hwnd, ci, false),
-                ARM_MIDI => self.recover_or_arm(hwnd, ci, true),
+                ARM | ARM_MIDI | ARM_MANUAL => self.recover_or_arm(
+                    hwnd,
+                    ci,
+                    StartRoute::from_command(command).expect("explicit launch command"),
+                ),
                 EXPORT_REPORT => self.export_report(hwnd, ci),
                 _ => Ok(()),
             };
@@ -1867,43 +2296,21 @@ impl Panel {
     }
 }
 
-fn audio_availability(
-    vocal: Option<&str>,
-    monitor: Option<&str>,
-    outputs: Option<&[(String, String)]>,
-    live: Option<&Snapshot>,
-) -> (&'static str, bool) {
-    use live::Phase;
-    use pianino_output::State;
-
-    if let Some(s) = live {
-        if s.audio == State::Failed || s.error.is_some() {
-            return ("Ошибка", true);
-        }
-        match s.phase {
-            Phase::Preparing => return ("Проверяем", false),
-            Phase::AwaitingStart => return ("Подготовлен", false),
-            Phase::Running(_) if !s.cleanup_confirmed => return ("Открыт", false),
-            _ => {}
-        }
-    }
-    let Some(vocal) = vocal else {
-        return ("Не выбран", true);
-    };
-    let Some(outputs) = outputs else {
-        return ("Не проверен", false);
-    };
-    let available = |id: &str| outputs.iter().any(|(key, _)| key == id);
-    if !available(vocal) || monitor.is_some_and(|id| !available(id)) {
-        ("Недоступен", true)
-    } else {
-        ("Найден", false)
-    }
-}
-
 #[cfg(test)]
 mod control_tests {
     use super::*;
+
+    #[test]
+    fn explicit_mode_buttons_are_distinct_and_do_not_cycle() {
+        let modes = [Mode::Automatic, Mode::Continuous, Mode::Chords];
+        let keys = [MODE, MODE_MANUAL, MODE_CHORDS];
+        for (key, mode) in keys.into_iter().zip(modes) {
+            assert_eq!(mode_for_button(key), Some(mode));
+            assert!(mode_button_label(key, mode).starts_with('✓'));
+            assert_eq!(mode_for_button(key), Some(mode));
+        }
+        assert_eq!(mode_for_button(BACK), None);
+    }
 
     #[test]
     fn ordinary_window_close_waits_for_join_and_continues_exactly_once() {
@@ -1940,44 +2347,6 @@ mod control_tests {
         // Explicit ordinary restart remains possible after the user has
         // seen the terminal failure; do not silently restart or apply.
         assert!(!close.request(false, true, true));
-    }
-
-    #[test]
-    fn audio_indicator_distinguishes_enumeration_from_owned_output() {
-        use live::Phase;
-        use pianino_output::State;
-
-        let rows = vec![("cable".into(), "Virtual cable".into())];
-        assert_eq!(
-            audio_availability(None, None, None, None),
-            ("Не выбран", true)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), None, None, None),
-            ("Не проверен", false)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), None, Some(&rows), None),
-            ("Найден", false)
-        );
-        assert_eq!(
-            audio_availability(Some("cable"), Some("monitor"), Some(&rows), None),
-            ("Недоступен", true)
-        );
-        let mut snapshot = Snapshot {
-            phase: Phase::AwaitingStart,
-            cleanup_confirmed: false,
-            ..Snapshot::default()
-        };
-        assert_eq!(
-            audio_availability(Some("cable"), None, None, Some(&snapshot)),
-            ("Подготовлен", false)
-        );
-        snapshot.audio = State::Failed;
-        assert_eq!(
-            audio_availability(Some("cable"), None, Some(&rows), Some(&snapshot)),
-            ("Ошибка", true)
-        );
     }
 
     #[test]
@@ -2029,8 +2398,10 @@ mod control_tests {
         c.mode = ControlMode::Idle;
         c.page = Page::Tracks;
         assert!(!c.enabled(TRACK_USE));
+        assert!(!c.enabled(TRACK_CHOOSE));
         c.tracks = 1;
         assert!(c.enabled(TRACK_USE));
+        assert!(c.enabled(TRACK_CHOOSE));
         assert!(!c.enabled(TRACK_NEXT));
         c.tracks = 2;
         assert!(c.enabled(TRACK_NEXT));
@@ -2042,6 +2413,7 @@ mod control_tests {
         assert!(!c.enabled(EXPORT_REPORT));
         assert!(!c.enabled(ARM));
         assert!(!c.enabled(ARM_MIDI));
+        assert!(!c.enabled(ARM_MANUAL));
         assert!(c.enabled(LIVE_STOP));
         c.mode = ControlMode::Locked;
         assert!(c.enabled(EXPORT_REPORT));
@@ -2052,6 +2424,9 @@ mod control_tests {
         c.mode = ControlMode::Idle;
         assert!(c.enabled(EXPORT_REPORT));
         assert!(c.enabled(ARM_MIDI));
+        assert!(c.enabled(ARM_MANUAL));
+        assert_eq!(c.next(ARM_MIDI, false), Some(ARM_MANUAL));
+        assert_eq!(c.next(ARM_MANUAL, true), Some(ARM_MIDI));
         c.page = Page::Calibration;
         c.mode = ControlMode::CableTest;
         assert!(c.enabled(CABLE_TEST));
@@ -2079,6 +2454,8 @@ mod control_tests {
             SAVE_TRACK,
             SAVE_PROFILE,
             MODE,
+            MODE_MANUAL,
+            MODE_CHORDS,
             VOICE,
             PREVIEW,
             SHOW_CALIBRATION,
@@ -2095,12 +2472,15 @@ mod control_tests {
         controls.page = Page::Live;
         assert!(!controls.enabled(ARM));
         assert!(controls.enabled(ARM_MIDI));
+        assert!(controls.enabled(ARM_MANUAL));
         controls.recovery_attention = true;
         assert!(controls.enabled(ARM)); // recovery only, no vocal admission
         assert!(controls.enabled(ARM_MIDI));
+        assert!(controls.enabled(ARM_MANUAL));
         controls.mode = ControlMode::Locked;
         assert!(!controls.enabled(ARM));
         assert!(!controls.enabled(ARM_MIDI));
+        assert!(!controls.enabled(ARM_MANUAL));
     }
 
     #[test]

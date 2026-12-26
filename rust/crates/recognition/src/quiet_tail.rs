@@ -154,6 +154,10 @@ fn keep_mode(
         return Ok(vec![true; count]);
     }
     let mut source = Source::new(wav, stop, cached)?;
+    // Segmented inference owns the native source clock. The energy adapter
+    // rounds its separate 44.1 kHz length to the nearest sample; that length
+    // can be slightly shorter or longer than the admitted source fragment.
+    let duration = source.wav.frames() as f64 / f64::from(source.wav.rate());
     let mut levels = Vec::with_capacity(source.samples.div_ceil(STRIDE));
     for start in (0..source.samples).step_by(STRIDE) {
         levels.push(source.rms(start..(start + STRIDE).min(source.samples), stop)?);
@@ -171,18 +175,23 @@ fn keep_mode(
         .iter()
         .rposition(|&v| reference > 0. && v >= threshold)
         .map_or(0, |i| ((i + 1) * STRIDE).min(source.samples));
-    if (source.samples - tail) as f64 / (RATE as f64) < 0.8 {
-        return Ok(vec![true; count]);
-    }
+    let filter_tail = (source.samples - tail) as f64 / (RATE as f64) >= 0.8;
     let ratio = 10f64.powf(6. / 20.);
     let mut kept = Vec::with_capacity(count);
     let mut previous = None;
     for onset in onsets {
         check(stop)?;
-        if !onset.is_finite() || onset < 0. || onset > source.samples as f64 / RATE as f64 {
+        if !onset.is_finite() || onset < 0. || onset > duration {
             return Err(BAD.into());
         }
-        let at = (onset * RATE as f64).round_ties_even() as usize;
+        if !filter_tail {
+            kept.push(true);
+            continue;
+        }
+        // Clamp only the analysis cursor, never the recognized onset or
+        // release. A valid last-source-sample onset may round to the end of
+        // the analysis buffer, whose local window still has real support.
+        let at = ((onset * RATE as f64).round_ties_even() as usize).min(source.samples);
         // Chord notes sharing one rounded source attack use the same
         // immutable PCM ranges and the exact same decision.
         if cached
@@ -219,8 +228,11 @@ mod tests {
     use std::{cell::Cell, io::Cursor};
 
     fn fixture(rate: u32, float: bool) -> Vec<u8> {
+        fixture_frames(rate, float, rate * 4)
+    }
+
+    fn fixture_frames(rate: u32, float: bool, frames: u32) -> Vec<u8> {
         let bytes = if float { 4u16 } else { 2 };
-        let frames = rate * 4;
         let size = frames * u32::from(bytes);
         let mut out = b"RIFF".to_vec();
         out.extend((36 + size).to_le_bytes());
@@ -251,6 +263,94 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn native_source_tail_onsets_survive_a_shorter_rounded_analysis_clock() {
+        let stop = AtomicBool::new(false);
+        for (rate, frames) in [(32_000, 96_025), (96_000, 288_025), (192_000, 576_050)] {
+            let wav = fixture_frames(rate, false, frames);
+            let mut input = SourceReader::open(&wav, &stop).unwrap();
+            let end = f64::from(frames) / f64::from(rate);
+            let analysis_end = RangeRate::new(rate, RATE as u32, frames as usize, &stop)
+                .unwrap()
+                .frames() as f64
+                / RATE as f64;
+            let onset = (analysis_end + end) / 2.;
+            assert!(analysis_end < onset && onset < end);
+            // This is a real, admitted stitch interval, including the exact
+            // minimum SMF tick boundary. The filter cannot reject the whole
+            // result merely because its separate energy clock rounds down.
+            let song =
+                crate::dettato::stitch_at_rate(frames as usize, rate as usize, &stop, |_| {
+                    Ok(vec![crate::dettato::Track {
+                        program: 0,
+                        drum: false,
+                        name: None,
+                        notes: vec![[onset, end, 60., 80.]],
+                    }])
+                })
+                .unwrap();
+            assert_eq!(song.notes.len(), 1);
+            assert!(song.midi().unwrap().is_some());
+            assert_eq!(
+                keep(
+                    song.notes.iter().map(|n| n.note.start),
+                    &mut input,
+                    &stop,
+                    true
+                )
+                .unwrap(),
+                [false]
+            );
+        }
+    }
+
+    #[test]
+    fn enabled_filter_validates_native_onsets_even_without_a_quiet_tail() {
+        let stop = AtomicBool::new(false);
+        for frames in [8_001, 96_025] {
+            let wav = fixture_frames(32_000, false, frames);
+            let end = f64::from(frames) / 32_000.;
+            for bad in [f64::NAN, f64::INFINITY, -0.1, end + 0.1] {
+                let mut input = SourceReader::open(&wav, &stop).unwrap();
+                assert!(
+                    keep([0., bad].into_iter(), &mut input, &stop, true).is_err(),
+                    "frames={frames} onset={bad}"
+                );
+            }
+        }
+        // The converse rounding direction must not admit a time beyond the
+        // native source merely because the energy buffer contains one more
+        // fraction of a sample.
+        for (rate, frames) in [(32_000, 96_002), (96_000, 288_004)] {
+            let wav = fixture_frames(rate, false, frames);
+            let end = f64::from(frames) / f64::from(rate);
+            let analysis_end = RangeRate::new(rate, RATE as u32, frames as usize, &stop)
+                .unwrap()
+                .frames() as f64
+                / RATE as f64;
+            let invalid = (end + analysis_end) / 2.;
+            assert!(end < invalid && invalid < analysis_end);
+            let mut input = SourceReader::open(&wav, &stop).unwrap();
+            assert!(keep([invalid].into_iter(), &mut input, &stop, true).is_err());
+        }
+    }
+
+    #[test]
+    fn no_tail_validation_observes_cancellation_before_returning_a_mask() {
+        let wav = fixture_frames(44_100, false, 8_000);
+        let stop = AtomicBool::new(false);
+        let mut input = SourceReader::open(&wav, &stop).unwrap();
+        let onsets = [0., 0.1].into_iter().inspect(|onset| {
+            if *onset == 0.1 {
+                stop.store(true, std::sync::atomic::Ordering::Release);
+            }
+        });
+        assert_eq!(
+            keep(onsets, &mut input, &stop, true).unwrap_err(),
+            crate::CANCELLED
+        );
     }
 
     struct Measured<'a> {

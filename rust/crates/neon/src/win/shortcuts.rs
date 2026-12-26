@@ -729,7 +729,7 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
         return Some(0);
     }
     match view {
-        sc::GAME => game::command(hwnd, app, command),
+        sc::GAME => game::keyboard(hwnd, app, command, shift),
         sc::SOUND => sound::keyboard(hwnd, app, command),
         sc::MIDI => rehearsal::command(hwnd, app, command),
         sc::CAL => calibrate::command(hwnd, app, command),
@@ -796,9 +796,12 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     if source::available(app) {
                         slots.push(11);
                         if game::entry_available(app) {
-                            slots.push(game::ENTRY_FOCUS);
+                            slots.extend([game::SETUP_FOCUS, game::ENTRY_FOCUS]);
                         }
                     }
+                }
+                if game::assist_available(app) {
+                    slots.push(game::ASSIST_FOCUS);
                 }
                 slots.push(10);
                 if playback::seek_visible(app) {
@@ -844,6 +847,8 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                         10 => notice_bridge::open(hwnd, app, false),
                         11 => source::handle(hwnd, app, 0x45),
                         game::ENTRY_FOCUS if game::entry_available(app) => game::open(hwnd, app),
+                        game::SETUP_FOCUS => game::open_setup(hwnd, app),
+                        game::ASSIST_FOCUS => game::toggle_assist(hwnd, app),
                         game::ENTRY_FOCUS => {}
                         playback::SEEK_FOCUS | music::quick::FOCUS => {}
                         7 => {

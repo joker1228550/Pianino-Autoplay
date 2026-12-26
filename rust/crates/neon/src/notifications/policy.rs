@@ -27,15 +27,20 @@ impl Entry {
         if self.update || update {
             return self.update && update;
         }
-        if self.source != event.source {
+        if self.source != event.source
+            || self.category != event.category
+            || self.kind != event.kind
+            || self.action != event.action
+        {
             return false;
         }
-        if self.kind == Kind::Progress || event.kind == Kind::Progress {
-            return self.kind == Kind::Progress && event.kind == Kind::Progress;
+        // An explicit producer identity is not display text. A progress
+        // stream keeps its own stable key while its message changes.
+        match (&self.key, &event.key) {
+            (Some(old), Some(new)) => old == new,
+            (None, None) => self.kind == Kind::Progress || self.message == event.message,
+            _ => false,
         }
-        self.category == event.category
-            && self.key.as_deref().unwrap_or(&self.message)
-                == event.key.as_deref().unwrap_or(&event.message)
     }
 
     fn recent(&self, now: u64, window: u64) -> bool {
@@ -258,8 +263,11 @@ impl Center {
             // A suppressed completion still retires its source's retained
             // progress. Otherwise the center could remain loading forever.
             let before = self.entries.len();
-            self.entries
-                .retain(|entry| !(entry.kind == Kind::Progress && entry.source == event.source));
+            self.entries.retain(|entry| {
+                !(entry.kind == Kind::Progress
+                    && entry.source == event.source
+                    && entry.key == event.key)
+            });
             changed = before != self.entries.len();
         }
         let retain = update || self.preferences.retains(event.category);
@@ -276,20 +284,25 @@ impl Center {
                     || event.kind == Kind::Progress
                     || entry.recent(context.now_ms, DEDUP_MS))
         });
-        // Legacy adjacent surfaces can report the same completion twice.
-        // Collapse that exact text/kind for two seconds without guessing
-        // its category from words or restarting a popup.
-        let cross_source = if index.is_none() && event.kind != Kind::Progress && !update {
-            index = self.entries.iter().position(|entry| {
-                !entry.update
-                    && entry.kind == event.kind
-                    && entry.message == event.message
-                    && entry.recent(context.now_ms, 2000)
-            });
-            index.is_some()
-        } else {
-            false
-        };
+        // Legacy adjacent surfaces can report the same unkeyed completion
+        // twice. Only collapse identical typed destinations from different
+        // sources; never discard a distinct explicit identity or action.
+        let cross_source =
+            if index.is_none() && event.kind != Kind::Progress && !update && event.key.is_none() {
+                index = self.entries.iter().position(|entry| {
+                    !entry.update
+                        && entry.source != event.source
+                        && entry.key.is_none()
+                        && entry.category == event.category
+                        && entry.kind == event.kind
+                        && entry.action == event.action
+                        && entry.message == event.message
+                        && entry.recent(context.now_ms, 2000)
+                });
+                index.is_some()
+            } else {
+                false
+            };
         let prior = index
             .map(|i| self.entries[i].clone())
             .or_else(|| {

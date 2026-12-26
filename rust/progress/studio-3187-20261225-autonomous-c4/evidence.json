@@ -1,0 +1,287 @@
+{
+  "schema": "pianino.local-c4.preparation.v1",
+  "date": "2026-12-25",
+  "timezone": "Europe/Moscow",
+  "state": "local_verified_pending_windows",
+  "base_product_commit": "31200a25d22203023a32f539ea68419c6e5d81ca",
+  "tested_code_and_tools_commit": "8110dbe785a4a0fac1eea95aa0af9b14f7c4644e",
+  "rust_run_started_commit": "84cfa0ada9eae26bcbe992db2421f4f1dbb010bd",
+  "rust_inputs_unchanged_through_tested_commit": true,
+  "product_branch": "implementation/autonomous-cycle-20261225-c4",
+  "canonical_C3_snapshot": "831d5b786e00fda549857d84e1d0f820e5ea9aed",
+  "inherited_ledger": {
+    "file": "../CURRENT-OPEN-TZ-20261225-C3.json",
+    "sha256": "1c0e3e73658a58792f9a27ecb252197f88036b730988fec3e56a30086987cd2b",
+    "acceptance_promoted": false
+  },
+  "rust_gates": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--check"
+      ],
+      "code": 0,
+      "elapsed_s": 3.502
+    },
+    {
+      "name": "linux-debug",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--frozen"
+      ],
+      "code": 0,
+      "elapsed_s": 85.756
+    },
+    {
+      "name": "linux-release",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--release",
+        "--frozen"
+      ],
+      "code": 0,
+      "elapsed_s": 77.652
+    },
+    {
+      "name": "linux-release-build",
+      "command": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--release",
+        "--frozen"
+      ],
+      "code": 0,
+      "elapsed_s": 0.029
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "code": 0,
+      "elapsed_s": 18.23
+    },
+    {
+      "name": "windows-cross-check",
+      "command": [
+        "cargo",
+        "check",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--target",
+        "x86_64-pc-windows-msvc"
+      ],
+      "code": 0,
+      "elapsed_s": 20.456,
+      "native_execution": false
+    },
+    {
+      "name": "windows-cross-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "code": 0,
+      "elapsed_s": 35.024,
+      "native_execution": false
+    }
+  ],
+  "rust_counts": {
+    "linux-debug": {
+      "suites": 51,
+      "passed": 2792,
+      "failed": 0,
+      "ignored": 83
+    },
+    "linux-release": {
+      "suites": 51,
+      "passed": 2792,
+      "failed": 0,
+      "ignored": 83
+    }
+  },
+  "python_gates": [
+    {
+      "name": "retained-guards",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_retained_c4"
+      ],
+      "code": 0,
+      "elapsed_s": 0.972
+    },
+    {
+      "name": "delivery-guards",
+      "command": [
+        "python3",
+        "-B",
+        "manual-kit/test_delivery_guards.py",
+        "-v"
+      ],
+      "code": 0,
+      "elapsed_s": 0.121
+    },
+    {
+      "name": "diagnostic-reader",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_diagnostic_cycle_receipt"
+      ],
+      "code": 0,
+      "elapsed_s": 0.091
+    },
+    {
+      "name": "assist-reader",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_assist_owner_receipt.py",
+        "-v"
+      ],
+      "code": 0,
+      "elapsed_s": 0.25
+    }
+  ],
+  "python_test_counts": {
+    "retained-guards": 18,
+    "assist-reader": 10,
+    "delivery-guards": 6,
+    "diagnostic-reader": 4
+  },
+  "python_syntax_files": 12,
+  "workflow_syntax_files": 4,
+  "files": [
+    {
+      "file": "evidence/assist-reader.log",
+      "bytes": 1779,
+      "sha256": "015d93f816b570cc3447b75022f148bc51b674bbfdfef3bcc3cfdb490518a7cb"
+    },
+    {
+      "file": "evidence/delivery-guards.log",
+      "bytes": 964,
+      "sha256": "c35f2bf51ca160bb42fb80624c0e34d16e555b67786ee2380ceebe70e0de4412"
+    },
+    {
+      "file": "evidence/diagnostic-reader.log",
+      "bytes": 712,
+      "sha256": "4527314807a0ade311c93be229310dd944fd20056a74e76bc5c0dca84e556fb8"
+    },
+    {
+      "file": "evidence/format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "evidence/linux-clippy.log",
+      "bytes": 13947,
+      "sha256": "618249433657a4229818a7ede50185372c7693d7c9817937523c41f751136d3b"
+    },
+    {
+      "file": "evidence/linux-debug.log",
+      "bytes": 313959,
+      "sha256": "70de0963ac5799bcfaea265dbe984f7facd054b96eb2deae5da9061efb77712d"
+    },
+    {
+      "file": "evidence/linux-gates.json",
+      "bytes": 934,
+      "sha256": "3d75191154cf93f22f60b53995f5665769ef17958593d0fba8843691db3cffbf"
+    },
+    {
+      "file": "evidence/linux-release-build.log",
+      "bytes": 12883,
+      "sha256": "2875659159d3c9934115cd2dd37eeaae1fa3187fe43629e40cec9ac28d609e61"
+    },
+    {
+      "file": "evidence/linux-release.log",
+      "bytes": 314036,
+      "sha256": "10fff31f4e6af6a5740f5ec1f812b080156ab71958a78a946c30b3db215b0a53"
+    },
+    {
+      "file": "evidence/python-gates.json",
+      "bytes": 878,
+      "sha256": "01357105335cebce323920553c2fc642ddfa058b78348df417349191297a61e6"
+    },
+    {
+      "file": "evidence/retained-guards.log",
+      "bytes": 2853,
+      "sha256": "aeb860d019978dd5cff34f7ed0518782503a98395eadad966015052c59ff45a2"
+    },
+    {
+      "file": "evidence/windows-cross-check.log",
+      "bytes": 13534,
+      "sha256": "bf65658667a1a6cd4a71b463a6972b71e4b4d6260e8b687c8412d99c82f01222"
+    },
+    {
+      "file": "evidence/windows-cross-clippy.log",
+      "bytes": 13534,
+      "sha256": "5232ec300b7bc859342ca8227122f142ef76e93c05ee2b90d8329bb727788e72"
+    },
+    {
+      "file": "evidence/windows-cross-gates.json",
+      "bytes": 605,
+      "sha256": "02af1cc5cb626030f1ed3ad1ddc94b477940e4177d3df5b416873d7ccba337df"
+    }
+  ],
+  "new_native_execution": false,
+  "new_windows_exe_built": false,
+  "new_m0": "not_run",
+  "retained_assist": "not_run",
+  "resource_cycles": "not_run",
+  "retained_binding": "unbound",
+  "manual_kit": "not_assembled",
+  "manual_smoke": "not_run",
+  "physical_keyboard_verified": false,
+  "physical_game_verified": false,
+  "physical_audio_verified": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false,
+  "stable_channel_changed": false,
+  "owner_feedback_blocking": [
+    "T33",
+    "T43"
+  ],
+  "publication": {
+    "remote_writes_completed": false,
+    "automatic_review": "rejected",
+    "rejected_action": "push prepared canonical C3 journal to public implementation/neon-studio-20261207",
+    "direct_destination_and_payload_confirmation_required": true
+  }
+}

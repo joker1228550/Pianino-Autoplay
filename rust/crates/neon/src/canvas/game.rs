@@ -2,7 +2,7 @@
 mod acapella;
 mod changes;
 use super::*;
-use crate::win::game::{INSPECT, TAILS, acapella as p09};
+use crate::win::game::{INSPECT, SUSTAIN, TAILS, acapella as p09};
 use crate::win::manual::ENTRY;
 use pianino_assist::majestic::Clock;
 use pianino_midi::{Project, Song};
@@ -51,28 +51,30 @@ impl Button {
         (self.1..self.1 + self.3).contains(&x) && (self.2..self.2 + self.4).contains(&y)
     }
 }
+pub(crate) struct ReviewAction {
+    pub(crate) key: usize,
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) bounds: crate::accessibility::Bounds,
+    pub(crate) enabled: bool,
+}
+
 impl Layout {
-    fn game_entry(&self, app: &App) -> Button {
-        let key = app.keys.label(sc::STUDIO, 0x78).len() > 3;
-        let width = if self.w < 983 {
-            if key { 148 } else { 116 }
-        } else if key {
-            233
-        } else {
-            200
-        };
-        let x = if self.w < 983 {
-            self.w - 554 - width
-        } else {
-            self.w - 569 - width
-        };
+    /// The normal Studio's primary actions share one visible row. The
+    /// minimum logical width is 850; no actions hide in a menu or overlap.
+    /// Keep the legacy adaptation route separate from performance setup.
+    pub(super) fn studio_nav_button(&self, slot: usize) -> Button {
+        let widths = [160, 112, 104, 112, 78, 70, 82];
+        let extra = ((self.w - 850).max(0) / 7).min(64);
+        let x = 48 + widths[..slot].iter().sum::<i32>() + slot as i32 * (6 + extra);
         let top = if self.h < 680 { 149 } else { 170 };
-        Button(0x78, x, top + 9, width, 34)
+        Button(slot, x, top + 9, widths[slot] + extra, 34)
     }
-    pub(super) fn compose_button(&self, app: &App) -> Button {
-        let Button(_, right, y, _, _) = self.game_entry(app);
-        let left = if right >= 406 { 176 } else { 48 };
-        Button(sc::NEW, left, y, (right - left - 10).min(221), 34)
+    fn game_entry(&self, _app: &App) -> Button {
+        self.studio_nav_button(1)
+    }
+    pub(super) fn compose_button(&self, _app: &App) -> Button {
+        self.studio_nav_button(4)
     }
     pub fn compose_hit(&self, app: &App, x: i32, y: i32) -> bool {
         let (x, y) = self.logical_point(x, y);
@@ -82,18 +84,149 @@ impl Layout {
         let Button(_, x, y, w, h) = self.game_entry(app);
         self.accessible_rect(x, y, w, h)
     }
-
-    pub(crate) fn accessible_acapella_entry(
-        &self,
-        app: &App,
-    ) -> Option<crate::accessibility::Bounds> {
-        if app.game.confirm != 0 || app.game.inspecting || app.game.acapella.is_some() {
-            return None;
+    pub(crate) fn performance_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        crate::win::game::entry_available(app) && self.studio_nav_button(0).hit(x, y)
+    }
+    pub(crate) fn accessible_performance_entry(&self) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.studio_nav_button(0);
+        self.accessible_rect(x, y, w, h)
+    }
+    fn assist_button(&self, app: &App) -> Button {
+        if app.practice.is_some() {
+            let top = if self.h < 680 { 149 } else { 170 };
+            Button(2, 48, top + 9, 164, 34)
+        } else {
+            self.studio_nav_button(2)
         }
-        self.game_buttons(app)
+    }
+    pub(crate) fn assist_hit(&self, app: &App, x: i32, y: i32) -> bool {
+        let (x, y) = self.logical_point(x, y);
+        crate::win::game::assist_available(app) && self.assist_button(app).hit(x, y)
+    }
+    pub(crate) fn accessible_assist_entry(&self, app: &App) -> crate::accessibility::Bounds {
+        let Button(_, x, y, w, h) = self.assist_button(app);
+        self.accessible_rect(x, y, w, h)
+    }
+
+    pub(crate) fn accessible_game_loading(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, self.h / 2 - 12, self.w - 72, 24)
+    }
+
+    pub(crate) fn accessible_game_review(&self, app: &App) -> Vec<ReviewAction> {
+        use crate::win::game::{ROW, SOURCE};
+        let p = &app.game;
+        if !p.open || p.acapella.is_some() {
+            return Vec::new();
+        }
+        let buttons = if p.inspecting {
+            let Some(changes) = p.changes.as_ref() else {
+                return Vec::new();
+            };
+            self.navigation(changes, app.book.project.song().notes.len())
+        } else {
+            let mut buttons = self.game_buttons(app);
+            if p.draft.is_some() && p.confirm == 0 && !p.loading() {
+                buttons.extend(self.game_cards());
+            }
+            buttons
+        };
+        buttons
             .into_iter()
-            .find(|b| b.0 == p09::ENTRY)
-            .map(|Button(_, x, y, w, h)| self.accessible_rect(x, y, w, h))
+            .filter_map(|Button(key, x, y, w, h)| {
+                let (tail, label) = if p.inspecting {
+                    match key {
+                        27 => ("changes.back", "Назад к сравнению"),
+                        SOURCE => ("changes.source", "Открыть исходную ноту"),
+                        0x41 => ("changes.before", "Прослушать исходный фрагмент"),
+                        0x42 => ("changes.after", "Прослушать адаптированный фрагмент"),
+                        0x20 => ("changes.pause", "Пауза или продолжение"),
+                        sc::STOP => ("changes.stop", "Остановить прослушивание"),
+                        0x21 => ("changes.previous", "Предыдущее изменение"),
+                        0x22 => ("changes.next", "Следующее изменение"),
+                        0x25 => ("changes.previous-attack", "Предыдущее нажатие"),
+                        0x27 => ("changes.next-attack", "Следующее нажатие"),
+                        0x26 => ("changes.up", "Предыдущая исходная нота"),
+                        0x28 => ("changes.down", "Следующая исходная нота"),
+                        9 => ("changes.other-source", "Другой источник общей ноты"),
+                        ROW.. => {
+                            let index = key - ROW;
+                            let note = app.book.project.song().notes.get(index)?;
+                            return Some(ReviewAction {
+                                key,
+                                id: format!("game.changes.note.{index}"),
+                                name: format!(
+                                    "Нота {}: MIDI {}, тик {}",
+                                    index + 1,
+                                    note.pitch,
+                                    note.start_tick
+                                ),
+                                bounds: self.accessible_rect(x, y, w, h),
+                                enabled: true,
+                            });
+                        }
+                        _ => return None,
+                    }
+                } else {
+                    match key {
+                        27 if p.confirm != 0 => ("back", "Отмена подтверждения"),
+                        27 => ("back", "Назад в Студию"),
+                        13 if p.confirm == 0x53 => ("confirm", "Подтвердить сохранение копии MIDI"),
+                        13 if p.confirm != 0 => ("confirm", "Подтвердить изменение темпа"),
+                        13 => ("apply", "Применить адаптацию"),
+                        0x53 => ("save", "Сохранить отдельный MIDI"),
+                        0x52 => ("restore", "Вернуть исходную партию"),
+                        sc::POLICY if p.reliable => ("policy", "Надёжный ввод"),
+                        sc::POLICY => ("policy", "Обычный расчёт"),
+                        0x54 if !p.timing.automatic() => {
+                            ("tempo", "Ручные интервалы · исходный темп")
+                        }
+                        0x54 if p.slower => ("tempo", "Сохранить темп"),
+                        0x54 => ("tempo", "Разрешить замедление"),
+                        SUSTAIN if p.measured => {
+                            ("sustain", "Звучание 2 секунды · замер владельца")
+                        }
+                        SUSTAIN => ("sustain", "Совместимость 3.17.9"),
+                        TAILS => ("tails", "Повторы в паузах"),
+                        p09::ENTRY => ("acapella", "Настроить игру и акапеллу"),
+                        INSPECT => ("inspect", "Что изменилось"),
+                        ENTRY => ("steps", "Репетиция по шагам"),
+                        0x25 => ("previous", "Предыдущий такт"),
+                        0x27 => ("next", "Следующий такт"),
+                        0x20 => ("pause", "Пауза или продолжение"),
+                        0x73 => ("stop", "Остановить прослушивание"),
+                        0x41 => ("before", "Прослушать исходную партию"),
+                        0x42 => ("after", "Прослушать адаптированную партию"),
+                        _ => return None,
+                    }
+                };
+                Some(ReviewAction {
+                    key,
+                    id: format!("game.{tail}"),
+                    name: label.into(),
+                    bounds: self.accessible_rect(x, y, w, h),
+                    enabled: p.inspecting || key != 0x54 || p.timing.automatic(),
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) fn accessible_game_status(&self, app: &App) -> crate::accessibility::Bounds {
+        let center = if app.game.inspecting {
+            self.h - 101
+        } else if app.game.draft.as_ref().is_some_and(|r| {
+            r.report.acoustic.is_some()
+                || repeat_note(&app.book.project, r.report.restored).is_some()
+        }) {
+            self.h - 95
+        } else {
+            self.h - 103
+        };
+        self.accessible_rect(36, center - 9, self.w - 72, 18)
+    }
+
+    pub(crate) fn accessible_game_acoustic(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, self.h - 125, self.w - 72, 18)
     }
 
     pub fn game_open(&self, app: &App, x: i32, y: i32) -> bool {
@@ -131,8 +264,16 @@ impl Layout {
         v.push(Button(0x54, w - 300, 80, 266, 38));
         v.push(Button(sc::POLICY, w - 508, 80, 198, 38));
         if let Some(r) = &p.draft {
-            if r.report.clock != Clock::Beats {
-                v.push(Button(TAILS, w - 746, 80, 228, 38));
+            let legacy_tails = r.report.acoustic.is_none() && r.report.clock != Clock::Beats;
+            v.push(Button(
+                SUSTAIN,
+                w - 746,
+                80,
+                if legacy_tails { 92 } else { 228 },
+                38,
+            ));
+            if legacy_tails {
+                v.push(Button(TAILS, w - 644, 80, 126, 38));
             }
             v.extend([
                 Button(0x25, 34, h - 224, 40, 32),
@@ -160,7 +301,7 @@ impl Layout {
     pub fn game_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
         if let Some(panel) = &app.game.acapella {
             return self
-                .acapella_hit(panel.page, x, y)
+                .p09_current_hit(panel, x, y)
                 .filter(|&key| panel.button_enabled(key));
         }
         if app.game.inspecting {
@@ -190,44 +331,62 @@ impl Layout {
 }
 
 impl Canvas<'_> {
-    pub(super) fn composition_entry(&mut self, app: &App, top: i32) {
-        let Button(_, x, y, w, h) = self.layout.compose_button(app);
-        if x > 48 {
-            self.label((56, top + 26, 115), "Партитура", 17, 700, WHITE, 0);
-        }
-        if app.focus == Some(7) {
-            self.round(x - 2, y - 2, w + 4, h + 4, 12, PURPLE);
-        }
-        self.round(x, y, w, h, 10, 0x292344);
-        let label = match w {
-            ..145 => "+ Новая",
-            145..184 => "+ Новая партия",
-            _ => "+ Новая композиция",
-        };
-        self.action_label(
-            (x, y + h / 2, w),
-            &app.keys.caption(sc::STUDIO, sc::NEW, label),
-            0xd4c5ff,
-        );
-    }
-    pub(super) fn game_entry(&mut self, app: &App, top: i32) {
-        let Button(_, x, y, w, h) = self.layout.game_entry(app);
-        if app.focus == Some(crate::win::game::ENTRY_FOCUS) {
+    fn studio_nav_label(&mut self, slot: usize, label: &str, focus: bool, primary: bool) {
+        let Button(_, x, y, w, h) = self.layout.studio_nav_button(slot);
+        if focus {
             self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
         }
-        self.round(x, y, w, h, 8, 0x19323e);
-        let text = if self.layout.w < 983 {
-            "Игра / вокал"
-        } else {
-            "Игра и акапелла"
-        };
-        let hint = app.keys.label(sc::STUDIO, 0x78);
-        let width = cap_width(&hint, w - if self.layout.w < 983 { 100 } else { 160 });
-        self.label((x, top + 26, w - width - 5), text, 14, 700, WHITE, 1);
-        if width > 0 {
-            self.round(x + w - width, top + 16, width, 20, 6, 0x173741);
-            self.label((x + w - width, top + 26, width), &hint, 12, 700, CYAN, 1);
+        self.cta(x, y, w, h, primary);
+        self.label_as(
+            if primary {
+                Role::SelectionText
+            } else {
+                Role::ButtonText
+            },
+            (x + 4, y + h / 2, w - 8),
+            label,
+            (13, 700),
+            if primary { BG } else { WHITE },
+            1,
+        );
+    }
+    pub(super) fn composition_entry(&mut self, app: &App, _top: i32) {
+        self.studio_nav_label(4, "+ Новая", app.focus == Some(7), false);
+    }
+    pub(super) fn game_entry(&mut self, app: &App, _top: i32) {
+        self.studio_nav_label(
+            1,
+            "Адаптация",
+            app.focus == Some(crate::win::game::ENTRY_FOCUS),
+            false,
+        );
+    }
+    pub(super) fn performance_entry(&mut self, app: &App) {
+        self.studio_nav_label(
+            0,
+            "Majestic / MP3",
+            app.focus == Some(crate::win::game::SETUP_FOCUS),
+            true,
+        );
+    }
+    pub(super) fn assist_entry(&mut self, app: &App) {
+        self.studio_nav_label(
+            2,
+            "Assist (ПК)",
+            app.focus == Some(crate::win::game::ASSIST_FOCUS),
+            false,
+        );
+    }
+    pub(super) fn preview_exit(&mut self, app: &App, top: i32) {
+        // Local Assist keeps its existing toolbar and note area; a separate
+        // explicit return replaces the otherwise unused left heading.
+        let x = 48;
+        self.cta(x, top + 9, 164, 34, false);
+        if app.focus == Some(crate::win::game::ASSIST_FOCUS) {
+            self.round(x - 2, top + 7, 168, 38, 10, PURPLE);
+            self.cta(x, top + 9, 164, 34, false);
         }
+        self.label((x + 4, top + 26, 156), "Выйти из Assist", 13, 700, WHITE, 1);
     }
     fn game_music(&mut self, b: Button, song: &Song, app: &App) {
         let Button(key, x, y, w, h) = b;
@@ -237,6 +396,10 @@ impl Canvas<'_> {
         let active = p.side == key - 0x40 && p.phase.busy();
         let c = if second { CYAN } else { 0xc3a7ff };
         self.panel(x, y, w, h, c);
+        if p.review_focus == Some(key) {
+            self.round(x - 2, y - 2, w + 4, h + 4, 12, WHITE);
+            self.panel(x, y, w, h, c);
+        }
         self.round(
             x + 16,
             y + 12,
@@ -418,10 +581,7 @@ impl Canvas<'_> {
             Some(s) => format!("{title}    /    Ноты {}", s.version),
             None => title.to_owned(),
         };
-        let tails = p.confirm == 0
-            && p.draft
-                .as_ref()
-                .is_some_and(|r| r.report.clock != Clock::Beats);
+        let tails = p.confirm == 0 && p.draft.is_some();
         let title = if tails && w < 1130 {
             "Ноты"
         } else {
@@ -527,8 +687,22 @@ impl Canvas<'_> {
             } else {
                 "Повторы"
             };
-            if let Some((text, tint)) = note {
-                self.label((36, h - 116, w - 72), &text, 13, 600, tint, 0);
+            if let Some(acoustic) = r.acoustic {
+                self.label(
+                    (36, h - 116, w - 72),
+                    &acoustic.label(),
+                    13,
+                    600,
+                    if acoustic.uncovered_notes == 0 {
+                        CYAN
+                    } else {
+                        GOLD
+                    },
+                    0,
+                );
+                status_y = h - 95;
+            } else if let Some((text, tint)) = &note {
+                self.label((36, h - 116, w - 72), text, 13, 600, *tint, 0);
                 status_y = h - 95;
             }
             let col = (w - 68) / 4;
@@ -596,6 +770,14 @@ impl Canvas<'_> {
                 );
             } else if r.rejected || r.grid_limited {
                 status = "Дополнительные повторы ограничены. Приоритет у исходных нот.".into();
+            } else if r.acoustic.is_some() {
+                status = note.map_or_else(
+                    || {
+                        "Повторы по 2 с в реальном времени. Неполные остатки не продлеваются."
+                            .into()
+                    },
+                    |(text, _)| text,
+                );
             } else if r.clock == Clock::Tails {
                 status="Длинные ноты в паузах звучат повторно. Между нажатиями одной ноты не менее 2 с.".into();
             } else if r.clock == Clock::Onsets {
@@ -625,7 +807,7 @@ impl Canvas<'_> {
         if p.loading() {
             self.label(
                 (36, h / 2, w - 72),
-                "Проверяем клавиши, темп и длинные ноты…",
+                crate::win::game::PREPARING_LABEL,
                 17,
                 600,
                 MUTED,
@@ -662,14 +844,16 @@ impl Canvas<'_> {
                         "Обычный расчёт"
                     }
                 }
+                SUSTAIN if p.measured => "Звучание 2 с · замер",
+                SUSTAIN => "3.17.9",
                 TAILS
                     if p.draft
                         .as_ref()
                         .is_some_and(|r| r.report.clock == Clock::Tails) =>
                 {
-                    "✓ Повторы в паузах"
+                    "✓ В паузах"
                 }
-                TAILS => "Повторы в паузах",
+                TAILS => "В паузах",
                 INSPECT => "Что изменилось",
                 p09::ENTRY => "Акапелла и запуск",
                 ENTRY => "По шагам",
@@ -697,7 +881,8 @@ impl Canvas<'_> {
                 0x27 => "+",
                 _ => "",
             };
-            if (key == TAILS && p.tail_focus)
+            if p.review_focus == Some(key)
+                || (key == TAILS && p.tail_focus)
                 || (key == ENTRY && p.steps_focus)
                 || (key == INSPECT && p.inspect_focus)
                 || (key == p09::ENTRY && p.acapella_focus)
@@ -717,6 +902,30 @@ impl Canvas<'_> {
                     WHITE
                 },
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod studio_workflow_tests {
+    use super::*;
+    #[test]
+    fn primary_workflow_buttons_fit_and_do_not_overlap_at_every_scale() {
+        for (width, height) in [(850, 500), (880, 520), (1024, 640), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let l = Layout::new(width, height, dpi);
+                let buttons = (0..7)
+                    .map(|slot| l.studio_nav_button(slot))
+                    .collect::<Vec<_>>();
+                for (i, b) in buttons.iter().enumerate() {
+                    assert!(b.1 >= 48 && b.1 + b.3 <= l.w - 48);
+                    assert!(b.3 > 0 && b.4 == 34);
+                    assert!(b.hit(b.1 + b.3 / 2, b.2 + b.4 / 2));
+                    for other in &buttons[..i] {
+                        assert!(other.1 + other.3 < b.1);
+                    }
+                }
+            }
         }
     }
 }

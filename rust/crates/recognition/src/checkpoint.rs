@@ -2,7 +2,7 @@
 //! are reusable; no legacy PNCHK01 block is interpreted as native data.
 //! The caller owns the durable store and the exclusive job lease.
 use crate::{Activations, HOP, KEPT, PIN, SAMPLE_RATE, check, frames_for};
-use pianino_midi::project_file::sha256;
+use pianino_midi::project_file::{Sha256, sha256};
 use std::sync::atomic::AtomicBool;
 
 mod parallel;
@@ -103,8 +103,27 @@ impl Identity {
     }
 
     pub fn encode(&self, index: usize, map: &Activations) -> Result<Vec<u8>, String> {
+        self.encode_cancellable(index, map, &AtomicBool::new(false))
+    }
+
+    pub fn encode_cancellable(
+        &self,
+        index: usize,
+        map: &Activations,
+        stop: &AtomicBool,
+    ) -> Result<Vec<u8>, String> {
+        self.encode_with(index, map, || check(stop))
+    }
+
+    fn encode_with(
+        &self,
+        index: usize,
+        map: &Activations,
+        mut allowed: impl FnMut() -> Result<(), String>,
+    ) -> Result<Vec<u8>, String> {
+        allowed()?;
         let frames = self.frames(index)?;
-        validate(map, frames)?;
+        validate_with(map, frames, &mut allowed)?;
         // Keep one exact-size output allocation; fill its checksum after the
         // payload has been written. The PNBPCHK1 wire format is unchanged.
         let size = self.encoded_size(index)?;
@@ -116,19 +135,42 @@ impl Identity {
         out.extend_from_slice(&((size - HEADER) as u32).to_le_bytes());
         out.extend_from_slice(&[0; 32]);
         for matrix in [&map.notes, &map.onsets] {
-            for row in matrix {
+            for (i, row) in matrix.iter().enumerate() {
+                if i % 32 == 0 {
+                    allowed()?;
+                }
                 for &value in row {
                     out.extend_from_slice(&value.to_bits().to_le_bytes());
                 }
             }
         }
         debug_assert_eq!(out.len(), size);
-        let digest = sha256(&out[HEADER..]);
+        let digest = payload_digest(&out[HEADER..], &mut allowed)?;
         out[52..HEADER].copy_from_slice(&digest);
+        allowed()?;
         Ok(out)
     }
 
     pub fn decode(&self, index: usize, bytes: &[u8]) -> Result<Activations, String> {
+        self.decode_cancellable(index, bytes, &AtomicBool::new(false))
+    }
+
+    pub fn decode_cancellable(
+        &self,
+        index: usize,
+        bytes: &[u8],
+        stop: &AtomicBool,
+    ) -> Result<Activations, String> {
+        self.decode_with(index, bytes, || check(stop))
+    }
+
+    fn decode_with(
+        &self,
+        index: usize,
+        bytes: &[u8],
+        mut allowed: impl FnMut() -> Result<(), String>,
+    ) -> Result<Activations, String> {
+        allowed()?;
         let frames = self.frames(index)?;
         let word = |offset: usize| {
             u32::from_le_bytes(bytes[offset..offset + 4].try_into().unwrap()) as usize
@@ -140,40 +182,69 @@ impl Identity {
             || word(40) != index
             || word(44) != frames
             || word(48) != bytes.len() - HEADER
-            || bytes[52..HEADER] != sha256(&bytes[HEADER..])
+            || bytes[52..HEADER] != payload_digest(&bytes[HEADER..], &mut allowed)?
         {
             return Err(BAD.into());
         }
         let mut values = bytes[HEADER..]
             .chunks_exact(4)
             .map(|v| f32::from_bits(u32::from_le_bytes(v.try_into().unwrap())));
-        let mut matrix = || {
-            (0..frames)
-                .map(|_| std::array::from_fn(|_| values.next().unwrap()))
-                .collect::<Vec<[f32; 88]>>()
+        let mut matrix = || -> Result<Vec<[f32; 88]>, String> {
+            let mut rows = Vec::with_capacity(frames);
+            for i in 0..frames {
+                if i % 32 == 0 {
+                    allowed()?;
+                }
+                rows.push(std::array::from_fn(|_| values.next().unwrap()));
+            }
+            Ok(rows)
         };
         let map = Activations {
-            notes: matrix(),
-            onsets: matrix(),
+            notes: matrix()?,
+            onsets: matrix()?,
         };
-        validate(&map, frames)?;
+        validate_with(&map, frames, &mut allowed)?;
+        allowed()?;
         Ok(map)
     }
 }
 
 pub(crate) fn validate(map: &Activations, frames: usize) -> Result<(), String> {
-    if map.notes.len() != frames
-        || map.onsets.len() != frames
-        || !map
-            .notes
-            .iter()
-            .chain(&map.onsets)
-            .flatten()
-            .all(|p| (0.0..=1.0).contains(p))
-    {
+    validate_with(map, frames, &mut || Ok(()))
+}
+
+fn validate_with(
+    map: &Activations,
+    frames: usize,
+    allowed: &mut impl FnMut() -> Result<(), String>,
+) -> Result<(), String> {
+    allowed()?;
+    if map.notes.len() != frames || map.onsets.len() != frames {
         return Err(BAD.into());
     }
+    for (i, row) in map.notes.iter().chain(&map.onsets).enumerate() {
+        if i % 32 == 0 {
+            allowed()?;
+        }
+        if !row.iter().all(|p| (0.0..=1.0).contains(p)) {
+            return Err(BAD.into());
+        }
+    }
+    allowed()?;
     Ok(())
+}
+
+fn payload_digest(
+    bytes: &[u8],
+    allowed: &mut impl FnMut() -> Result<(), String>,
+) -> Result<[u8; 32], String> {
+    let mut hash = Sha256::new();
+    for block in bytes.chunks(64 * 1024) {
+        allowed()?;
+        hash.update(block).map_err(|_| BAD)?;
+    }
+    allowed()?;
+    Ok(hash.finish())
 }
 
 /// Implementations must reject a corrupt published block, not silently
@@ -188,6 +259,28 @@ pub trait Windows {
     }
     fn read(&mut self, index: usize) -> Result<Option<Activations>, String>;
     fn save(&mut self, index: usize, map: &Activations) -> Result<(), String>;
+
+    fn read_cancellable(
+        &mut self,
+        index: usize,
+        stop: &AtomicBool,
+    ) -> Result<Option<Activations>, String> {
+        check(stop)?;
+        let map = self.read(index)?;
+        check(stop)?;
+        Ok(map)
+    }
+
+    fn save_cancellable(
+        &mut self,
+        index: usize,
+        map: &Activations,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        check(stop)?;
+        self.save(index, map)?;
+        check(stop)
+    }
 }
 
 /// Reassemble in the original timeline order before decoding notes, so
@@ -213,7 +306,7 @@ pub(crate) fn collect(
         check(stop)?;
         let frames = KEPT.min(n - i * KEPT);
         let saved = match cache.as_mut() {
-            Some(c) => c.read(i)?,
+            Some(c) => c.read_cancellable(i, stop)?,
             None => None,
         };
         let restored = saved.is_some();
@@ -224,7 +317,7 @@ pub(crate) fn collect(
         check(stop)?;
         validate(&map, frames)?;
         if !restored && let Some(c) = cache.as_mut() {
-            c.save(i, &map)?;
+            c.save_cancellable(i, &map, stop)?;
         }
         check(stop)?;
         all.notes.extend(map.notes);
@@ -309,6 +402,137 @@ mod tests {
             let decoded = id.decode(index, &previous).unwrap();
             assert_eq!(decoded.notes[0][0].to_bits(), (-0.0f32).to_bits());
             assert_eq!(id.encode(index, &decoded).unwrap(), previous);
+        }
+    }
+
+    #[test]
+    fn checkpoint_cancellation_at_every_validation_copy_and_hash_boundary_returns_no_value() {
+        let running = AtomicBool::new(false);
+        let pcm = vec![0.; HOP + 1];
+        let id = Identity::new([1; 32], [2; 32], &pcm, &running).unwrap();
+        let map = fake(0, KEPT);
+        let bytes = id.encode(0, &map).unwrap();
+        let mut encode_steps = 0;
+        let encoded = id
+            .encode_with(0, &map, || {
+                encode_steps += 1;
+                Ok(())
+            })
+            .unwrap();
+        let mut decode_steps = 0;
+        let decoded = id
+            .decode_with(0, &bytes, || {
+                decode_steps += 1;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(encoded, bytes);
+        assert_eq!(decoded.notes, map.notes);
+        assert_eq!(decoded.onsets, map.onsets);
+        for boundary in 1..=encode_steps {
+            let mut visits = 0;
+            let result = id.encode_with(0, &map, || {
+                visits += 1;
+                if visits == boundary {
+                    Err(crate::CANCELLED.into())
+                } else {
+                    Ok(())
+                }
+            });
+            assert!(matches!(result, Err(error) if error == crate::CANCELLED));
+            assert_eq!(visits, boundary);
+        }
+        for boundary in 1..=decode_steps {
+            let mut visits = 0;
+            let result = id.decode_with(0, &bytes, || {
+                visits += 1;
+                if visits == boundary {
+                    Err(crate::CANCELLED.into())
+                } else {
+                    Ok(())
+                }
+            });
+            assert!(matches!(result, Err(error) if error == crate::CANCELLED));
+            assert_eq!(visits, boundary);
+        }
+        let stopped = AtomicBool::new(true);
+        assert!(matches!(
+            id.encode_cancellable(0, &map, &stopped),
+            Err(error) if error == crate::CANCELLED
+        ));
+        assert!(matches!(
+            id.decode_cancellable(0, &bytes, &stopped),
+            Err(error) if error == crate::CANCELLED
+        ));
+        assert_eq!(id.encode(0, &map).unwrap(), bytes);
+    }
+
+    #[test]
+    fn serial_and_parallel_collectors_use_cancellable_store_for_restore_and_commit() {
+        struct Guarded {
+            restored: bool,
+            reads: usize,
+            writes: usize,
+        }
+        impl Windows for Guarded {
+            fn reusable_prefix(&self) -> Option<usize> {
+                Some(usize::from(self.restored))
+            }
+            fn read(&mut self, _: usize) -> Result<Option<Activations>, String> {
+                panic!("uncancellable read");
+            }
+            fn save(&mut self, _: usize, _: &Activations) -> Result<(), String> {
+                panic!("uncancellable save");
+            }
+            fn read_cancellable(
+                &mut self,
+                _: usize,
+                stop: &AtomicBool,
+            ) -> Result<Option<Activations>, String> {
+                self.reads += 1;
+                if self.restored {
+                    stop.store(true, Ordering::Release);
+                    Err(crate::CANCELLED.into())
+                } else {
+                    Ok(None)
+                }
+            }
+            fn save_cancellable(
+                &mut self,
+                _: usize,
+                _: &Activations,
+                stop: &AtomicBool,
+            ) -> Result<(), String> {
+                self.writes += 1;
+                stop.store(true, Ordering::Release);
+                Err(crate::CANCELLED.into())
+            }
+        }
+        for threads in [1, 2, 4, 8] {
+            for restored in [false, true] {
+                let stop = AtomicBool::new(false);
+                let mut store = Guarded {
+                    restored,
+                    reads: 0,
+                    writes: 0,
+                };
+                let result = collect_parallel(
+                    HOP + 1,
+                    &stop,
+                    Some(&mut store),
+                    threads,
+                    || {
+                        move |i, frames| {
+                            assert!(!restored, "restored data must not become a cache miss");
+                            Ok(fake(i, frames))
+                        }
+                    },
+                    |_, _, _| panic!("cancelled checkpoint must not publish progress"),
+                );
+                assert!(matches!(result, Err(error) if error == crate::CANCELLED));
+                assert_eq!(store.reads, 1);
+                assert_eq!(store.writes, usize::from(!restored));
+            }
         }
     }
 

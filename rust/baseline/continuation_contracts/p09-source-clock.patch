@@ -1,0 +1,182 @@
+diff --git a/rust/crates/neon/src/acapella/performance.rs b/rust/crates/neon/src/acapella/performance.rs
+index a704185c..5b82de46 100644
+--- a/rust/crates/neon/src/acapella/performance.rs
++++ b/rust/crates/neon/src/acapella/performance.rs
+@@ -951,6 +951,8 @@ mod tests {
+         fail_health: Rc<Cell<bool>>,
+         seek_blocked: Rc<Cell<bool>>,
+         fail_seek: Rc<Cell<bool>>,
++        device_frame: Rc<Cell<Option<Result<u64, &'static str>>>>,
++        after_music_ack: Rc<Cell<Option<(u64, Result<u64, &'static str>)>>>,
+     }
+ 
+     impl Fixture {
+@@ -976,7 +978,15 @@ mod tests {
+ 
+         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+             self.push(&format!("{:02x}:{edge:?}", key.0));
+-            self.clock.set(self.clock.now_ms() + 7);
++            let delay = if key == A && edge == Edge::Down {
++                self.after_music_ack.take().map(|(delay, frame)| {
++                    self.device_frame.set(Some(frame));
++                    delay
++                })
++            } else {
++                None
++            };
++            self.clock.set(self.clock.now_ms() + delay.unwrap_or(7));
+             if key == F8 && edge == Edge::Up && self.fail_voice_up.get() {
+                 return Err("fixture voice release failed".into());
+             }
+@@ -1015,7 +1025,11 @@ mod tests {
+         }
+ 
+         fn clock_frame(&self) -> Result<u64, String> {
+-            Ok(self.frame)
++            self.fixture
++                .device_frame
++                .get()
++                .unwrap_or(Ok(self.frame))
++                .map_err(str::to_owned)
+         }
+ 
+         fn set_fence(&mut self, frame: u64) -> Result<(), String> {
+@@ -1130,6 +1144,20 @@ mod tests {
+     }
+ 
+     fn make_with_timeline(f: &Fixture, auto: bool, timeline: Timeline) -> TestPerformance {
++        let mut layout: Layout = [None; 128];
++        layout[60] = Some(Key {
++            code: 0x1e,
++            shift: false,
++        });
++        make_with_layout(f, auto, timeline, &layout)
++    }
++
++    fn make_with_layout(
++        f: &Fixture,
++        auto: bool,
++        timeline: Timeline,
++        layout: &Layout,
++    ) -> TestPerformance {
+         let voice = VoiceKey::validate(F8, E, &[]).unwrap();
+         let config = Config {
+             voice,
+@@ -1137,12 +1165,7 @@ mod tests {
+             automatic_interaction: auto,
+             seating_ms: 250,
+         };
+-        let mut layout: Layout = [None; 128];
+-        layout[60] = Some(Key {
+-            code: 0x1e,
+-            shift: false,
+-        });
+-        let keys = Ledger::new(f.clone(), 1, voice, E, auto, &layout, &[]).unwrap();
++        let keys = Ledger::new(f.clone(), 1, voice, E, auto, layout, &[]).unwrap();
+         let audio = Audio {
+             fixture: f.clone(),
+             state: State::Ready,
+@@ -1431,6 +1454,103 @@ mod tests {
+         assert!(p.cleanup_confirmed());
+     }
+ 
++    fn chord_performance(f: &Fixture) -> TestPerformance {
++        use pianino_assist::majestic::{KeyDeadline, Timing};
++        let deadlines = [
++            KeyDeadline {
++                at_us: 0,
++                code: 0x1e,
++                down: true,
++            },
++            KeyDeadline {
++                at_us: 0,
++                code: 0x1f,
++                down: true,
++            },
++            KeyDeadline {
++                at_us: 60_000,
++                code: 0x1e,
++                down: false,
++            },
++            KeyDeadline {
++                at_us: 60_000,
++                code: 0x1f,
++                down: false,
++            },
++        ];
++        let plan = super::super::scheduler::KeyPlan::from_deadlines(
++            &deadlines,
++            4410,
++            Timing {
++                max_notes_per_burst: 128,
++                ..Timing::default()
++            },
++            8820,
++            0,
++            0,
++        )
++        .unwrap();
++        let mut layout = [None; 128];
++        layout[60] = Some(Key {
++            code: 0x1e,
++            shift: false,
++        });
++        layout[62] = Some(Key {
++            code: 0x1f,
++            shift: false,
++        });
++        let mut performance = make_with_layout(f, true, plan.timeline(), &layout);
++        performance
++            .install_driver(plan.driver(20).unwrap())
++            .unwrap();
++        start_planned(&mut performance, f);
++        performance
++    }
++
++    #[test]
++    fn advancing_primary_clock_after_ack_blocks_late_chord_attack_and_releases_voice() {
++        let f = Fixture::new();
++        let mut p = chord_performance(&f);
++        f.after_music_ack.set(Some((40, Ok(1764))));
++        assert!(p.poll().is_err());
++        assert_eq!(p.stage(), Stage::Error);
++        assert!(p.cleanup_confirmed());
++        assert!(!p.voice_held());
++        assert_eq!(
++            &f.events.borrow()[4..],
++            ["1e:Down", "audio:stop", "1e:Up", "42:Up"]
++        );
++        let timing = p.timing_stats().unwrap();
++        assert_eq!(timing.delivered, 1);
++        assert_eq!(timing.max_due_lag_frames, 1764);
++        assert!(timing.deadline_failed);
++    }
++
++    #[test]
++    fn drained_primary_clock_after_ack_forbids_the_remaining_chord_attack() {
++        let f = Fixture::new();
++        let mut p = chord_performance(&f);
++        let end = p.audio.timeline.duration();
++        f.after_music_ack.set(Some((200, Ok(end))));
++        assert!(p.poll().is_err());
++        assert!(p.cleanup_confirmed());
++        assert!(!f.events.borrow().iter().any(|event| event == "1f:Down"));
++        assert!(!p.voice_held());
++    }
++
++    #[test]
++    fn primary_clock_read_failure_after_ack_stops_without_another_chord_attack() {
++        let f = Fixture::new();
++        let mut p = chord_performance(&f);
++        f.after_music_ack
++            .set(Some((7, Err("fixture primary clock disconnected"))));
++        let error = p.poll().unwrap_err();
++        assert!(error.contains("fixture primary clock disconnected"));
++        assert!(p.cleanup_confirmed());
++        assert!(!f.events.borrow().iter().any(|event| event == "1f:Down"));
++        assert!(!p.voice_held());
++    }
++
+     #[test]
+     fn pause_rejects_backward_or_out_of_range_primary_cursor() {
+         for invalid in [19, 101] {

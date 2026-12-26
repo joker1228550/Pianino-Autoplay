@@ -100,6 +100,12 @@ impl Selection {
     pub fn same_window(&self, other: &Self) -> bool {
         (self.hwnd, self.thread, self.pid) == (other.hwnd, other.thread, other.pid)
     }
+
+    /// Recheck the exact selected HWND/TID/PID, without activating the
+    /// window or opening a process. Never replace it with a different row.
+    pub fn refresh(&self) -> Option<Self> {
+        selection_at(self.hwnd as Handle).filter(|next| self.same_window(next))
+    }
 }
 
 fn game_title(title: &str) -> bool {
@@ -109,35 +115,38 @@ fn game_title(title: &str) -> bool {
         .any(|part| title.contains(part))
 }
 
+fn selection_at(hwnd: Handle) -> Option<Selection> {
+    let (thread, pid) = identity(hwnd)?;
+    // SAFETY: only top-level visibility and bounded caption queries.
+    if unsafe { IsWindowVisible(hwnd) == 0 || GetCurrentProcessId() == pid } {
+        return None;
+    }
+    let mut text = [0u16; 256];
+    let n = unsafe { GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32) };
+    if n <= 0 || n as usize >= text.len() - 1 {
+        return None;
+    }
+    let title = String::from_utf16_lossy(&text[..n as usize]);
+    if !game_title(&title) || identity(hwnd) != Some((thread, pid)) {
+        return None;
+    }
+    Some(Selection {
+        hwnd: hwnd as isize,
+        thread,
+        pid,
+        title,
+    })
+}
+
 pub fn selectable_windows() -> Result<Vec<Selection>, String> {
     extern "system" fn visit(hwnd: Handle, data: isize) -> i32 {
-        // SAFETY: EnumWindows is synchronous; data points at the unique
-        // Vec on the enumerating thread, never at game process memory.
+        // SAFETY: synchronous EnumWindows; data points to the unique Vec.
         let rows = unsafe { &mut *(data as *mut Vec<Selection>) };
         if rows.len() >= 64 {
             return 0;
         }
-        let Some((thread, pid)) = identity(hwnd) else {
-            return 1;
-        };
-        // SAFETY: bounded local text buffer for an external top-level
-        // window caption. Do not read messages or text from its controls.
-        if unsafe { IsWindowVisible(hwnd) == 0 || GetCurrentProcessId() == pid } {
-            return 1;
-        }
-        let mut text = [0u16; 256];
-        let n = unsafe { GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32) };
-        if n <= 0 || n as usize >= text.len() - 1 {
-            return 1;
-        }
-        let title = String::from_utf16_lossy(&text[..n as usize]);
-        if game_title(&title) {
-            rows.push(Selection {
-                hwnd: hwnd as isize,
-                thread,
-                pid,
-                title,
-            });
+        if let Some(selection) = selection_at(hwnd) {
+            rows.push(selection);
         }
         1
     }

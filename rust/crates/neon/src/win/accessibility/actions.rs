@@ -182,7 +182,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 ffi::UNAVAILABLE
             };
         }
-        return focus(app, command);
+        return focus(hwnd, app, command);
     }
     // Product invocations use the same checkpoint boundary as keyboard/mouse
     // input. Read-only tree queries, focus and viewport scrolling never enter
@@ -371,24 +371,40 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             game::open(hwnd, app);
         }
-        (Command::P09Entry, Operation::Invoke) => {
-            if !app.game.open
-                || app.game.loading()
-                || app.game.confirm != 0
-                || app.game.inspecting
-                || app.game.draft.is_none()
-                || app.game.acapella.is_some()
-            {
+        (Command::PerformanceEntry, Operation::Invoke) => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            game::open_setup(hwnd, app);
+        }
+        (Command::AssistEntry, Operation::Invoke) => {
+            if !game::assist_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            game::toggle_assist(hwnd, app);
+        }
+        (Command::GameReview { key, stamp }, Operation::Invoke) => {
+            if game::review_stamp(app, *key).as_ref() != Some(stamp) {
                 return ffi::UNAVAILABLE;
             }
-            game::command(hwnd, app, game::acapella::ENTRY);
+            if !game::review_action_enabled(hwnd, app, *key) {
+                return ffi::NOT_ENABLED;
+            }
+            game::explicit_review_action(hwnd, app, *key);
         }
-        (Command::P09 { owner, page, key }, Operation::Invoke) => {
-            let Some(p) = app
-                .game
-                .acapella
-                .as_ref()
-                .filter(|p| p.ui_owner == *owner && p.page == *page)
+        (
+            Command::P09 {
+                owner,
+                page,
+                key,
+                picker,
+            },
+            Operation::Invoke,
+        ) => {
+            let Some(p) =
+                app.game.acapella.as_ref().filter(|p| {
+                    p.ui_owner == *owner && p.page == *page && p.picker_stamp() == *picker
+                })
             else {
                 return ffi::UNAVAILABLE;
             };
@@ -503,6 +519,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             _ => return ffi::NOT_SUPPORTED,
         },
         (Command::Music(key), Operation::Invoke | Operation::Toggle) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             music::accessibility_action(hwnd, app, *key)
         }
         (Command::Resume(key), Operation::Invoke) => music::accessibility_resume(hwnd, app, *key),
@@ -583,12 +602,40 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             music::accessibility_action(hwnd, app, music::Action::Open);
         }
+        (
+            Command::MusicSet { action, stamp },
+            operation @ (Operation::Invoke | Operation::Value(_)),
+        ) => {
+            if music::accessibility_set_stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::accessibility_set_enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            match operation {
+                Operation::Value(value) if *action == music::SetAction::Name => {
+                    if !music::accessibility_set_name(app, value) {
+                        return ffi::INVALID_ARGUMENT;
+                    }
+                }
+                Operation::Invoke if *action != music::SetAction::Name => {
+                    music::accessibility_set_action(hwnd, app, *action);
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+        }
         (Command::MusicValue, Operation::Value(value)) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             if !music::accessibility_value(app, value) {
                 return ffi::INVALID_ARGUMENT;
             }
         }
         (Command::MusicScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let count = client_layout(hwnd).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
@@ -596,7 +643,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             let scroll = crate::accessibility::Scroll::new(
                 p.view.first_row(count),
                 count,
-                p.view.rows.len(),
+                p.view.rows().len(),
             );
             let first = match scroll_target(scroll, op) {
                 Ok(first) => first,
@@ -605,17 +652,25 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             p.view.scroll_to(first, count);
         }
         (Command::Song(id), Operation::ScrollIntoView) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let count = client_layout(hwnd).music_count();
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
-            let Some(index) = p.view.rows.iter().position(|&i| p.lib.songs()[i].id == *id) else {
+            let Some(index) = p
+                .view
+                .rows()
+                .iter()
+                .position(|&i| p.lib.songs()[i].id == *id)
+            else {
                 return ffi::UNAVAILABLE;
             };
             let scroll = crate::accessibility::Scroll::new(
                 p.view.first_row(count),
                 count,
-                p.view.rows.len(),
+                p.view.rows().len(),
             );
             p.view.scroll_to(scroll.reveal(index), count);
         }
@@ -673,7 +728,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
     invalidate(hwnd);
     ffi::OK
 }
-fn focus(app: &mut App, command: &Command) -> i32 {
+fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
         Command::Piano { action, revision } => {
             let Some(panel) = app.piano_edit.as_mut().filter(|p| p.revision == *revision) else {
@@ -760,13 +815,37 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
             app.focus = Some(game::ENTRY_FOCUS);
         }
-        Command::P09Entry => app.game.acapella_focus = true,
-        Command::P09 { owner, page, key } => {
-            let Some(p) = app
-                .game
-                .acapella
-                .as_mut()
-                .filter(|p| p.ui_owner == *owner && p.page == *page)
+        Command::PerformanceEntry => {
+            if !game::entry_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(game::SETUP_FOCUS);
+        }
+        Command::AssistEntry => {
+            if !game::assist_available(app) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(game::ASSIST_FOCUS);
+        }
+        Command::GameReview { key, stamp } => {
+            if game::review_stamp(app, *key).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !game::review_action_enabled(hwnd, app, *key) {
+                return ffi::NOT_ENABLED;
+            }
+            game::focus_review(app, *key);
+        }
+        Command::P09 {
+            owner,
+            page,
+            key,
+            picker,
+        } => {
+            let Some(p) =
+                app.game.acapella.as_mut().filter(|p| {
+                    p.ui_owner == *owner && p.page == *page && p.picker_stamp() == *picker
+                })
             else {
                 return ffi::UNAVAILABLE;
             };
@@ -810,10 +889,22 @@ fn focus(app: &mut App, command: &Command) -> i32 {
         }
         Command::Entry(key) => app.focus = Some([9, 11, 8, 7][*key]),
         Command::Music(key) => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };
             p.focus = *key;
+        }
+        Command::MusicSet { action, stamp } => {
+            if music::accessibility_set_stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::accessibility_set_enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::accessibility_set_focus(app, *action);
         }
         Command::Song(id) => {
             if !music::accessibility_select(app, *id, 3) {
@@ -821,6 +912,9 @@ fn focus(app: &mut App, command: &Command) -> i32 {
             }
         }
         Command::MusicValue => {
+            if !music::accessibility_snapshot(app) {
+                return ffi::UNAVAILABLE;
+            }
             let Some(p) = app.music.as_mut() else {
                 return ffi::UNAVAILABLE;
             };

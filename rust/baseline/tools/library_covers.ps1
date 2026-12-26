@@ -243,7 +243,7 @@ function Test-PianinoLibraryCovers {
             Set-PianinoClientSize 880 520
             $window.SimulateFocus($true)
             $notes=$window.Practice(70,0)
-            $window.ClickSync(620,175)
+            $window.ClickSync(512,175)
             Wait-PianinoText "Covers $stage library" 190 1
             if ($stage -eq 'Install') {
                 Wait-PianinoText 'Covers initial empty' 191 0

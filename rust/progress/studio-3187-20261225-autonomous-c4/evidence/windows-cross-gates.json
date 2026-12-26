@@ -1,0 +1,35 @@
+[
+  {
+    "name": "windows-cross-check",
+    "command": [
+      "cargo",
+      "check",
+      "--workspace",
+      "--all-targets",
+      "--frozen",
+      "--target",
+      "x86_64-pc-windows-msvc"
+    ],
+    "code": 0,
+    "elapsed_s": 20.456,
+    "native_execution": false
+  },
+  {
+    "name": "windows-cross-clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--workspace",
+      "--all-targets",
+      "--frozen",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "code": 0,
+    "elapsed_s": 35.024,
+    "native_execution": false
+  }
+]

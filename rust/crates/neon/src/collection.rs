@@ -190,6 +190,28 @@ impl SearchIndex {
     }
 }
 
+// Exact semantic authority used by UIA for destructive batch commands.
+// Preserve the old concatenated little-endian byte hash without allocating
+// an ID vector and a second byte vector on every semantic publication.
+#[cfg(any(windows, test))]
+pub(crate) fn digest_ids(ids: impl IntoIterator<Item = Id>) -> [u8; 32] {
+    use pianino_midi::project_file::Sha256;
+
+    let mut hash = Sha256::new();
+    let mut block = [0u8; 64];
+    let mut used = 0;
+    for id in ids {
+        block[used..used + 8].copy_from_slice(&id.to_le_bytes());
+        used += 8;
+        if used == block.len() {
+            hash.update(&block).expect("bounded library IDs");
+            used = 0;
+        }
+    }
+    hash.update(&block[..used]).expect("bounded library IDs");
+    hash.finish()
+}
+
 #[derive(Default)]
 pub struct View {
     pub query: String,
@@ -197,9 +219,13 @@ pub struct View {
     pub unchecked: bool,
     pub set: Option<Id>,
     pub alphabetical: bool,
-    pub marked: BTreeSet<Id>,
+    marked: BTreeSet<Id>,
     pub current: usize,
-    pub rows: Vec<usize>,
+    rows: Vec<usize>,
+    #[cfg(any(windows, test))]
+    marked_authority: std::cell::Cell<Option<[u8; 32]>>,
+    #[cfg(any(windows, test))]
+    visible_authority: std::cell::Cell<Option<[u8; 32]>>,
     /// A temporary viewport is anchored to the keyboard cursor. A direct
     /// navigation change therefore resumes the existing page-follow behavior.
     viewport: Option<(usize, usize)>,
@@ -207,6 +233,38 @@ pub struct View {
     search: SearchIndex,
 }
 impl View {
+    #[cfg(any(windows, test))]
+    pub(crate) fn rows(&self) -> &[usize] {
+        &self.rows
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn marked(&self) -> &BTreeSet<Id> {
+        &self.marked
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn set_mark(&mut self, id: Id, selected: bool) {
+        let changed = if selected {
+            self.marked.insert(id)
+        } else {
+            self.marked.remove(&id)
+        };
+        if changed {
+            self.marked_authority.set(None);
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn selected_digest(&self) -> [u8; 32] {
+        if let Some(digest) = self.marked_authority.get() {
+            return digest;
+        }
+        let digest = digest_ids(self.marked.iter().copied());
+        self.marked_authority.set(Some(digest));
+        digest
+    }
+
     pub fn first_row(&self, visible: usize) -> usize {
         let visible = visible.max(1);
         self.viewport
@@ -252,6 +310,8 @@ impl View {
             terms: SearchTerms::new(&self.query),
         };
         self.search.filter(lib, key, &mut self.rows);
+        #[cfg(any(windows, test))]
+        self.visible_authority.set(None);
         let songs = lib.songs();
         let pos = keep
             .and_then(|id| self.rows.iter().position(|&i| songs[i].id == id))
@@ -262,6 +322,33 @@ impl View {
     pub fn visible_ids(&self, lib: &Library) -> Vec<Id> {
         self.rows.iter().map(|&i| lib.songs()[i].id).collect()
     }
+    #[cfg(any(windows, test))]
+    pub(crate) fn snapshot_current(&self, lib: &Library) -> bool {
+        let (path, revision) = lib.view_stamp();
+        self.search
+            .stamp
+            .as_ref()
+            .is_some_and(|(old, hash)| old.as_path() == path && *hash == revision)
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn visible_digest(&self, lib: &Library) -> Option<[u8; 32]> {
+        // Positional rows belong to one exact library revision. Even an
+        // equally sized replacement may assign those positions other IDs.
+        // A shortened replacement could make an index out of bounds.
+        // Never synthesize command authority until the view is rebuilt.
+        if !self.snapshot_current(lib) {
+            self.visible_authority.set(None);
+            return None;
+        }
+        if let Some(digest) = self.visible_authority.get() {
+            return Some(digest);
+        }
+        let digest = digest_ids(self.rows.iter().map(|&i| lib.songs()[i].id));
+        self.visible_authority.set(Some(digest));
+        Some(digest)
+    }
+
     pub fn reorder(&mut self, lib: &mut Library, down: bool) -> Result<(), String> {
         if self.alphabetical || self.favorites || self.unchecked || !self.query.is_empty() {
             return Err(
@@ -281,6 +368,8 @@ impl View {
         !self.rows.is_empty() && self.marked.len() == self.rows.len()
     }
     pub fn toggle_all(&mut self, lib: &Library) {
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
         let clear = self.all_marked();
         self.marked.clear();
         if !clear {
@@ -300,6 +389,8 @@ impl View {
             .and_then(|id| self.rows.iter().position(|&i| lib.songs()[i].id == id))
             .unwrap_or(self.current);
         self.marked = marked;
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
     }
     pub fn reset_filters(&mut self, lib: &Library) {
         let current = self.selected(lib);
@@ -310,6 +401,8 @@ impl View {
         self.filter(lib, current);
     }
     pub fn select(&mut self, lib: &Library, i: usize, toggle: bool, range: bool) {
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
         self.follow_cursor();
         if self.rows.is_empty() {
             self.current = 0;
@@ -357,3 +450,21 @@ impl View {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod semantic_digest_tests {
+    use super::*;
+    use pianino_midi::project_file::sha256;
+
+    #[test]
+    fn streamed_semantic_digest_is_exact_at_all_block_boundaries_and_library_limit() {
+        for len in [0, 1, 7, 8, 9, 15, 16, 17, 9999, 10000] {
+            let ids: Vec<Id> = (0..len).map(|i| u64::MAX.wrapping_sub(i * 65539)).collect();
+            for order in [ids.clone(), ids.into_iter().rev().collect()] {
+                let bytes: Vec<_> = order.iter().flat_map(|id| id.to_le_bytes()).collect();
+                assert_eq!(digest_ids(order), sha256(&bytes));
+            }
+        }
+        assert_ne!(digest_ids([1, 2, 3]), digest_ids([3, 2, 1]));
+    }
+}

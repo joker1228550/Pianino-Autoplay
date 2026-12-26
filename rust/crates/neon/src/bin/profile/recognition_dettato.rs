@@ -31,9 +31,25 @@ pub(super) struct Store {
 }
 
 impl Store {
+    #[cfg(test)]
     pub(super) fn open(job: &Job, attempt: u32, resume: bool, identity: Identity) -> Result<Self> {
+        Self::open_cancellable(job, attempt, resume, identity, &AtomicBool::new(false))
+    }
+
+    // Admission is read-only and bounded by the manifest/inventory limits.
+    // Fresh runs repeat it after loading models, before creating anything.
+    fn admit(job: &Job, attempt: u32, resume: bool, stop: &AtomicBool) -> Result<PathBuf> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         job.check()?;
-        if job.spec.engine != EngineKind::Dettato || attempt == 0 || attempt > MAX_ATTEMPTS + 1 {
+        // The extra number permits inspection of the final attempt's
+        // preserved pending file. It is never another writer attempt.
+        if job.spec.engine != EngineKind::Dettato
+            || attempt == 0
+            || attempt > MAX_ATTEMPTS + 1
+            || (!resume && attempt > MAX_ATTEMPTS)
+        {
             return Err(INVALID.into());
         }
         let path = job.path.join(DIR);
@@ -41,10 +57,27 @@ impl Store {
             if attempt < 2 || state(&path) != State::Directory {
                 return Err(INVALID.into());
             }
-        } else {
-            if state(&path) != State::Missing {
-                return Err("Контрольные точки уже существуют. Выберите явное продолжение или обычный запуск.".into());
-            }
+        } else if state(&path) != State::Missing {
+            return Err(
+                "Контрольные точки уже существуют. Выберите явное продолжение или обычный запуск."
+                    .into(),
+            );
+        }
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        Ok(path)
+    }
+
+    fn open_cancellable(
+        job: &Job,
+        attempt: u32,
+        resume: bool,
+        identity: Identity,
+        stop: &AtomicBool,
+    ) -> Result<Self> {
+        let path = Self::admit(job, attempt, resume, stop)?;
+        if !resume {
             fs::create_dir(&path).map_err(|_| INVALID)?;
             let guard = Directory::acquire(&path)?;
             publication::ready(&guard, &path, MANIFEST, identity.manifest())?;
@@ -58,8 +91,11 @@ impl Store {
             complete: 0,
             bytes: 0,
         };
-        store.scan()?;
+        store.scan(stop)?;
         job.check()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(store)
     }
 
@@ -71,13 +107,19 @@ impl Store {
         Ok(())
     }
 
-    fn scan(&mut self) -> Result<()> {
+    fn scan(&mut self, stop: &AtomicBool) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
         let mut complete = BTreeSet::new();
         let mut pending = BTreeSet::new();
         let mut bytes = 0u64;
         let mut count = 0usize;
         for entry in fs::read_dir(&self.path).map_err(|_| INVALID)? {
+            if stop.load(Ordering::Acquire) {
+                return Err(CANCELLED.into());
+            }
             count += 1;
             if count > MAX_SEGMENTS + MAX_ATTEMPTS as usize + 1 {
                 return Err(INVALID.into());
@@ -132,6 +174,9 @@ impl Store {
         }
         self.complete = complete.len();
         self.bytes = bytes;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()
     }
 
@@ -140,17 +185,26 @@ impl Store {
         source: &mut audio::SourceReader<impl Read + Seek>,
         stop: &AtomicBool,
     ) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        self.check()?;
+        self.identity
+            .validate_source(source.frames(), source.rate(), Some(source.rate()))?;
         let chunks = dettato::chunks_at_rate(source.frames(), source.rate() as usize)?;
         for (index, chunk) in chunks.into_iter().take(self.complete).enumerate() {
             if stop.load(Ordering::Acquire) {
                 return Err(CANCELLED.into());
             }
             let digest = pcm_digest(&source.read_range(chunk.context, stop)?, stop)?;
-            if self.read(index, digest)?.is_none() {
+            if self.read_cancellable(index, digest, stop)?.is_none() {
                 return Err(INVALID.into());
             }
         }
-        Ok(())
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        self.check()
     }
 
     pub(super) fn completed(&self) -> usize {
@@ -168,6 +222,18 @@ impl Store {
 
 impl Segments for Store {
     fn read(&mut self, index: usize, pcm: Digest) -> Result<Option<(Vec<Track>, SegmentInfo)>> {
+        self.read_cancellable(index, pcm, &AtomicBool::new(false))
+    }
+
+    fn read_cancellable(
+        &mut self,
+        index: usize,
+        pcm: Digest,
+        stop: &AtomicBool,
+    ) -> Result<Option<(Vec<Track>, SegmentInfo)>> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
         if index >= self.identity.segments() {
             return Err(INVALID.into());
@@ -177,11 +243,39 @@ impl Segments for Store {
             if index != self.complete || state(&path) != State::Missing {
                 return Err(INVALID.into());
             }
-            return Ok(None);
+            return if stop.load(Ordering::Acquire) {
+                Err(CANCELLED.into())
+            } else {
+                Ok(None)
+            };
         }
-        let data = read(&path, MAX_BLOCK as u64)?;
-        let map = self.identity.decode(index, pcm, &data)?;
+        // Preserve the existing no-follow descriptor/stamp checks while
+        // reading bounded blocks. A cancelled read never becomes a miss.
+        let data = verify::with_stable_file(
+            &probe(path, "recognition-checkpoint"),
+            MAX_BLOCK as u64,
+            |mut file, expected| {
+                let mut data = Vec::with_capacity(expected as usize);
+                let mut block = [0u8; 64 * 1024];
+                while data.len() < expected as usize {
+                    if stop.load(Ordering::Acquire) {
+                        return Err(CANCELLED);
+                    }
+                    let n = (expected as usize - data.len()).min(block.len());
+                    file.read_exact(&mut block[..n]).map_err(|_| INVALID)?;
+                    data.extend_from_slice(&block[..n]);
+                }
+                if stop.load(Ordering::Acquire) {
+                    return Err(CANCELLED);
+                }
+                Ok(data)
+            },
+        )?;
+        let map = self.identity.decode_cancellable(index, pcm, &data, stop)?;
         self.check()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(Some(map))
     }
 
@@ -192,11 +286,27 @@ impl Segments for Store {
         tracks: &[Track],
         info: &SegmentInfo,
     ) -> Result<()> {
+        self.save_cancellable(index, pcm, tracks, info, &AtomicBool::new(false))
+    }
+
+    fn save_cancellable(
+        &mut self,
+        index: usize,
+        pcm: Digest,
+        tracks: &[Track],
+        info: &SegmentInfo,
+        stop: &AtomicBool,
+    ) -> Result<()> {
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         self.check()?;
-        if index != self.complete {
+        if index != self.complete || self.attempt > MAX_ATTEMPTS {
             return Err(INVALID.into());
         }
-        let data = self.identity.encode(index, pcm, tracks, info)?;
+        let data = self
+            .identity
+            .encode_cancellable(index, pcm, tracks, info, stop)?;
         let bytes = self
             .bytes
             .checked_add(data.len() as u64)
@@ -207,6 +317,12 @@ impl Segments for Store {
         if state(&pending) != State::Missing || state(&final_path) != State::Missing {
             return Err(INVALID.into());
         }
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
+        // From the first durable write onward finish the existing atomic
+        // transaction, including in-memory counters, before reporting Stop.
+        // This leaves either the prior prefix or one complete new segment.
         bundle::create(&pending, &data)?;
         if read(&pending, MAX_BLOCK as u64)? != data {
             return Err(INVALID.into());
@@ -221,6 +337,9 @@ impl Segments for Store {
         }
         self.complete += 1;
         self.bytes = bytes;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         Ok(())
     }
 }
@@ -233,6 +352,9 @@ pub(super) fn cpu_resume_target(
     source: &mut audio::SourceReader<impl Read + Seek>,
     stop: &AtomicBool,
 ) -> Result<(&'static str, usize)> {
+    if stop.load(Ordering::Acquire) {
+        return Err(CANCELLED.into());
+    }
     let path = job.path.join(DIR);
     let guard = Directory::acquire(&path)?;
     let bytes = read(&path.join(MANIFEST), 4096)?;
@@ -248,9 +370,12 @@ pub(super) fn cpu_resume_target(
         if bytes != expected.manifest() {
             continue;
         }
-        let mut store = Store::open(job, attempt, true, expected)?;
+        let mut store = Store::open_cancellable(job, attempt, true, expected, stop)?;
         store.validate_all(source, stop)?;
         guard.check()?;
+        if stop.load(Ordering::Acquire) {
+            return Err(CANCELLED.into());
+        }
         return Ok((target, store.completed()));
     }
     Err(INVALID.into())
@@ -280,7 +405,7 @@ pub(super) fn inspect(root: &Path, id: &str, n: u32) -> Result<()> {
     let identity = identity(&job, &source)?;
     // Inspect the current attempt's preserved pending file as historical.
     // This path never writes, even at the 64-attempt limit.
-    let mut store = Store::open(&job, n + 1, true, identity)?;
+    let mut store = Store::open_cancellable(&job, n + 1, true, identity, &stop)?;
     store.validate_all(&mut source, &stop)?;
     queue.check()?;
     job.check()?;
@@ -321,6 +446,25 @@ pub(super) fn run(
                 let mut source = audio::SourceReader::open_reader(input, job.spec.bytes, stop)?;
                 let rate = source.rate();
                 let samples = source.frames();
+                // Refuse stale/incompatible resume identities, invalid
+                // inventories and impossible fresh requests before loading
+                // any weights. This reads no saved PCM context or payload:
+                // the engine still validates each prefix block exactly once
+                // before reuse, in source order, with no new work on failure.
+                let mut cache = match checkpoint {
+                    Some(true) => Some(Store::open_cancellable(
+                        job,
+                        n,
+                        true,
+                        identity(job, &source)?,
+                        stop,
+                    )?),
+                    Some(false) => {
+                        Store::admit(job, n, false, stop)?;
+                        None
+                    }
+                    None => None,
+                };
                 // Verified pinned weights are mandatory even when all segments
                 // were restored. Failure never selects Basic Pitch instead.
                 let engine = match Engine::open(model, stop) {
@@ -331,21 +475,30 @@ pub(super) fn run(
                         return Ok(Analysis::Failed);
                     }
                 };
-                let mut cache = match checkpoint {
-                    Some(resume) => {
-                        // The engine reads and validates the contiguous saved
-                        // prefix in order before computing any new segment.
-                        // Avoid decoding every restored context twice.
-                        let store = Store::open(job, n, resume, identity(job, &source)?)?;
-                        println!(
-                            "checkpoint.mode={};segments.available={}",
-                            if resume { "resume" } else { "new" },
-                            store.completed()
-                        );
-                        Some(store)
-                    }
-                    None => None,
-                };
+                if checkpoint == Some(false) {
+                    // A model failure leaves a new checkpoint request absent.
+                    // Admission is repeated to refuse a directory appearing
+                    // during loading; no existing generation is replaced.
+                    cache = Some(Store::open_cancellable(
+                        job,
+                        n,
+                        false,
+                        identity(job, &source)?,
+                        stop,
+                    )?);
+                }
+                if let Some(store) = &cache {
+                    store.check()?;
+                    println!(
+                        "checkpoint.mode={};segments.available={}",
+                        if checkpoint == Some(true) {
+                            "resume"
+                        } else {
+                            "new"
+                        },
+                        store.completed()
+                    );
+                }
                 let mut restored = false;
                 let mut result = engine.run_ranges_cached(
                     samples,
@@ -395,7 +548,7 @@ pub(super) fn run(
                     result.song.notes.retain(|_| mask.next().unwrap_or(false));
                     println!("quiet-tail.removed={}", before - result.song.notes.len());
                 }
-                let Some(midi) = result.song.midi()? else {
+                let Some(midi) = result.song.midi_cancellable(stop)? else {
                     return Ok(Analysis::Empty { samples });
                 };
                 let notes = result.song.notes.len();

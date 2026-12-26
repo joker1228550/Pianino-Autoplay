@@ -7,7 +7,7 @@
 //! with new NoteOns. Internal PCM seeking has its own exact-phase renderer.
 use super::{Channels, MAX_HELD, Message};
 use pianino_midi::{ControlMessage, MAX_EVENTS, MAX_NOTES, Song};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -30,6 +30,7 @@ pub struct Plan {
     channels: Channels,
     source_port: u8,
     notes: usize,
+    used_channels: u16,
 }
 
 impl Plan {
@@ -41,6 +42,22 @@ impl Plan {
         channels: Channels,
         speed: u8,
     ) -> Result<Self, String> {
+        Self::prepare_if(song, source_port, channels, speed, || true)?
+            .ok_or_else(|| "Подготовка MIDI-выхода отменена".into())
+    }
+
+    /// The worker's generation is checked throughout preflight, even for
+    /// excluded routes. No partial schedule can be opened as a MIDI session.
+    pub fn prepare_if(
+        song: &Song,
+        source_port: u8,
+        channels: Channels,
+        speed: u8,
+        mut allowed: impl FnMut() -> bool,
+    ) -> Result<Option<Self>, String> {
+        if !allowed() {
+            return Ok(None);
+        }
         if !pianino_preview::valid_queue_speed(speed) || source_port > 127 {
             return Err("Неверная скорость или исходный MIDI-порт".into());
         }
@@ -55,6 +72,9 @@ impl Plan {
         let mut notes = 0;
         let mut duration_us = time(song.duration_us)?;
         for (id, note) in song.notes.iter().enumerate() {
+            if id % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             if note.port != source_port || !channels.contains(note.channel) {
                 continue;
             }
@@ -87,10 +107,16 @@ impl Plan {
             });
             notes += 1;
         }
+        if !allowed() {
+            return Ok(None);
+        }
         if notes == 0 {
             return Err("На выбранном порту и каналах нет нот".into());
         }
-        for control in song.controls() {
+        for (i, control) in song.controls().iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             if control.port != source_port || !channels.contains(control.channel) {
                 continue;
             }
@@ -122,28 +148,40 @@ impl Plan {
         if events.len() > MAX_EVENTS {
             return Err("Слишком много событий MIDI-выхода".into());
         }
+        if !allowed() {
+            return Ok(None);
+        }
         events.sort_by_key(|event| (event.at_us, event.order));
-        if events
-            .windows(2)
-            .any(|pair| (pair[0].at_us, pair[0].order) == (pair[1].at_us, pair[1].order))
-        {
-            return Err("Неоднозначный порядок MIDI-событий".into());
+        if !allowed() {
+            return Ok(None);
         }
         if let Some(last) = events.last() {
             duration_us = duration_us.max(last.at_us);
         }
         // Validate the bounded sounding-voice set before any device action.
         let mut state = Voices::default();
-        for event in &events {
-            state.apply(*event)?;
+        let mut previous = None;
+        let mut used_channels = 0u16;
+        for (i, &event) in events.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
+            let order = (event.at_us, event.order);
+            if previous == Some(order) {
+                return Err("Неоднозначный порядок MIDI-событий".into());
+            }
+            previous = Some(order);
+            state.apply(event)?;
+            used_channels |= 1 << event.message.channel();
         }
-        Ok(Self {
+        Ok(allowed().then_some(Self {
             events,
             duration_us,
             channels,
             source_port,
             notes,
-        })
+            used_channels,
+        }))
     }
 
     pub fn duration_us(&self) -> u64 {
@@ -154,6 +192,10 @@ impl Plan {
     }
     pub fn channels(&self) -> Channels {
         self.channels
+    }
+
+    pub fn used_channels(&self) -> u16 {
+        self.used_channels
     }
     pub fn source_port(&self) -> u8 {
         self.source_port
@@ -182,23 +224,44 @@ impl Plan {
     /// the actual next-event cursor rather than replaying an already emitted
     /// zero-length note or moving a controller across a pending attack.
     pub fn seed_before(&self, next_event: usize) -> Result<Vec<Message>, String> {
+        self.seed_before_if(next_event, || true)?
+            .ok_or_else(|| "Подготовка MIDI-выхода отменена".into())
+    }
+
+    /// Cancellation of a stopped generation must never yield a partial
+    /// controller/voice reconstruction. The actual event cursor is retained.
+    pub fn seed_before_if(
+        &self,
+        next_event: usize,
+        mut allowed: impl FnMut() -> bool,
+    ) -> Result<Option<Vec<Message>>, String> {
         let prefix = self
             .events
             .get(..next_event)
             .ok_or("Неверный курсор событий MIDI-выхода")?;
+        if !allowed() {
+            return Ok(None);
+        }
         let mut state = Voices::default();
-        for &event in prefix {
+        for (i, &event) in prefix.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
             state.apply(event)?;
         }
-        let alive: BTreeSet<_> = state.voices.keys().copied().collect();
-        Ok(prefix
-            .iter()
-            .filter(|event| match event.kind {
+        let mut messages = Vec::new();
+        for (i, event) in prefix.iter().enumerate() {
+            if i % 256 == 0 && !allowed() {
+                return Ok(None);
+            }
+            if match event.kind {
                 Kind::Control => true,
-                Kind::Attack(id) | Kind::Release(id) => alive.contains(&id),
-            })
-            .map(|event| event.message)
-            .collect())
+                Kind::Attack(id) | Kind::Release(id) => state.voices.contains_key(&id),
+            } {
+                messages.push(event.message);
+            }
+        }
+        Ok(allowed().then_some(messages))
     }
 }
 
@@ -246,10 +309,17 @@ impl Voices {
                 }
             }
             Kind::Release(id) => {
+                // Every other voice already satisfies the retention
+                // invariant; only this release can change eligibility.
+                // Pedal and channel-mode changes still sweep the channel.
                 if let Some(voice) = self.voices.get_mut(&id) {
                     voice.held = false;
+                    if !(self.sustain[voice.channel]
+                        || voice.captured && self.sostenuto[voice.channel])
+                    {
+                        self.voices.remove(&id);
+                    }
                 }
-                self.release_dead(channel);
             }
             Kind::Control => {
                 let [status, control, value] = event.message.bytes();

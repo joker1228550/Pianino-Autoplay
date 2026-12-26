@@ -1,0 +1,3 @@
+# Native navigation regression controls
+
+Run 51660866218 progressed past the formerly failing VP download queue: 218 native checks, seven frames, two clean exits. Its next failure was catalog_virtual_window.ps1 opening private My Music at the old point (620,175); metric 190 remained zero. Corrected that click. Audited check_window.ps1 for the old Studio action row and replaced all 33 mapped occurrences of stale adaptation/source/new/version/library coordinates with a 96-DPI pointer helper derived from current client width, height and the seven slots. Kept the original post-action assertions and actual pointer injection; no bypasses or reduced coverage. This is a verification candidate, not a final package or physical-device proof.

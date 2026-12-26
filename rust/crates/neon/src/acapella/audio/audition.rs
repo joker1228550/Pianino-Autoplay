@@ -2,7 +2,7 @@
 //! monitor ID, never the cable or a default endpoint. No input backend.
 
 use super::{MonitorRoute, Route, VocalRead};
-use pianino_output::{Engine, Sink, Source, StartGate, State, Status};
+use pianino_output::{Engine, PumpTick, Sink, Source, StartGate, State, Status};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -189,6 +189,13 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
             Status {
                 position: self.start + s.position,
                 duration: self.total,
+                state: if self.failed {
+                    State::Failed
+                } else if self.paused && s.state == State::Ready {
+                    State::Paused
+                } else {
+                    s.state
+                },
                 ..s
             }
         } else {
@@ -210,39 +217,97 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     }
 
     pub fn play(&mut self) -> Result<(), String> {
-        self.live()?;
-        if self.start == self.total || self.status().state == State::Finished {
-            return Ok(());
+        if self.play_while(|| true)? {
+            Ok(())
+        } else {
+            Err(CANCELLED.into())
         }
-        if self.engine.is_none() {
-            self.prepare_segment()?;
+    }
+
+    /// A newer cue or pause can arrive during a slow open or cold decode.
+    /// If priming is discarded, preserve the previous played cursor.
+    pub fn play_while(&mut self, ready: impl Fn() -> bool) -> Result<bool, String> {
+        self.live()?;
+        if !ready() {
+            return Ok(false);
+        }
+        let before = self.status();
+        if before.state == State::Finished {
+            return Ok(true);
+        }
+        if self.engine.is_none()
+            && let Err(error) = self.prepare_segment()
+        {
+            self.failed = true;
+            return Err(error);
         }
         let engine = self.engine.as_mut().ok_or("Нет локального аудиовыхода.")?;
-        if !engine.play_cancellable(&self.gate, self.generation, &self.cancel)? {
-            return Err(CANCELLED.into());
+        let started =
+            engine.play_cancellable_while(&self.gate, self.generation, &self.cancel, ready);
+        let started = match started {
+            Ok(started) => started,
+            Err(error) => {
+                self.failed = true;
+                return Err(error);
+            }
+        };
+        if !started {
+            if self.cancel.load(Ordering::Acquire) {
+                return Err(CANCELLED.into());
+            }
+            if engine.status().state == State::Stopped {
+                self.engine = None;
+                self.start = before.position;
+                self.paused = true;
+            }
+            return Ok(false);
         }
         self.paused = false;
-        Ok(())
+        Ok(true)
     }
 
     pub fn pause(&mut self) -> Result<(), String> {
         self.live()?;
-        if let Some(engine) = &mut self.engine {
-            engine.pause()?;
+        if let Some(engine) = &mut self.engine
+            && let Err(error) = engine.pause()
+        {
+            self.failed = true;
+            return Err(error);
         }
         self.paused = true;
         Ok(())
     }
 
     pub fn pump(&mut self) -> Result<bool, String> {
+        self.pump_while(|| true)
+    }
+
+    pub fn pump_while(&mut self, ready: impl Fn() -> bool) -> Result<bool, String> {
         self.live()?;
         if let Some(engine) = &mut self.engine {
-            if engine.status().state == State::Paused {
-                engine.check_quiet_health()?;
+            let result = (|| {
+                if engine.status().state == State::Paused {
+                    engine.check_quiet_health()?;
+                }
+                engine.pump_cancellable_while(&self.gate, self.generation, &self.cancel, ready)
+            })();
+            match result {
+                Ok(PumpTick::Idle) => Ok(false),
+                Ok(PumpTick::Finished) => Ok(true),
+                Ok(PumpTick::Superseded(position)) => {
+                    self.start += position;
+                    self.engine = None;
+                    self.paused = true;
+                    Ok(false)
+                }
+                Err(error) => {
+                    self.failed = true;
+                    Err(error)
+                }
             }
-            return engine.pump_cancellable(&self.gate, self.generation, &self.cancel);
+        } else {
+            Ok(false)
         }
-        Ok(false)
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
@@ -289,6 +354,8 @@ mod tests {
         running: bool,
         fail_reset: bool,
         resets: usize,
+        fail_submit: bool,
+        reset_revokes: Option<Rc<std::cell::Cell<bool>>>,
     }
 
     #[derive(Clone, Default)]
@@ -305,6 +372,9 @@ mod tests {
 
         fn submit(&mut self, pcm: &[i16]) -> Result<(), String> {
             let mut d = self.0.borrow_mut();
+            if d.fail_submit {
+                return Err("submit refused".into());
+            }
             d.queued += pcm.len();
             d.submitted.extend_from_slice(pcm);
             Ok(())
@@ -328,6 +398,9 @@ mod tests {
             }
             d.queued = 0;
             d.running = false;
+            if let Some(ready) = d.reset_revokes.take() {
+                ready.set(false);
+            }
             Ok(())
         }
     }
@@ -459,5 +532,235 @@ mod tests {
         assert!(cancel.load(Ordering::Acquire));
         drop(p);
         assert_eq!(opens, 1);
+    }
+
+    #[test]
+    fn superseded_vocal_start_never_submits_stale_priming_and_retains_cue() {
+        use std::cell::Cell;
+
+        struct Interrupted<'a> {
+            permit: &'a Cell<bool>,
+            first: bool,
+        }
+        impl VocalRead for Interrupted<'_> {
+            fn frames(&self) -> u64 {
+                1000
+            }
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                for (i, sample) in dst.iter_mut().enumerate() {
+                    *sample = (start + i as u64 + 1) as i16;
+                }
+                if self.first {
+                    self.first = false;
+                    self.permit.set(false);
+                }
+                Ok(dst.len())
+            }
+        }
+
+        let ready = Cell::new(true);
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let sink = TestSink::default();
+        let opens = Cell::new(0);
+        let mut output = Audition::new_monitor(
+            Interrupted {
+                permit: &ready,
+                first: true,
+            },
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Ok(sink.clone())
+            },
+        )
+        .unwrap();
+        output.seek(500).unwrap();
+        assert!(!output.play_while(|| ready.get()).unwrap());
+        assert_eq!(output.status().position, 500);
+        assert_eq!(output.status().state, State::Paused);
+        assert!(!sink.0.borrow().running);
+        assert!(sink.0.borrow().submitted.is_empty());
+        assert_eq!(sink.0.borrow().queued, 0);
+        assert_eq!(opens.get(), 1);
+        ready.set(true);
+        assert!(output.play_while(|| ready.get()).unwrap());
+        assert_eq!(sink.0.borrow().submitted[0], 501);
+        assert_eq!(opens.get(), 2);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn superseded_resume_preserves_consumed_cursor_and_terminal_failure_never_reopens() {
+        use std::cell::Cell;
+
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let sink = TestSink::default();
+        let opens = Cell::new(0);
+        let mut output = Audition::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Ok(sink.clone())
+            },
+        )
+        .unwrap();
+        output.seek(200).unwrap();
+        output.play().unwrap();
+        sink.0.borrow_mut().queued = 64;
+        output.pause().unwrap();
+        assert_eq!(output.status().position, 264);
+
+        let checks = Cell::new(0);
+        assert!(
+            !output
+                .play_while(|| {
+                    checks.set(checks.get() + 1);
+                    checks.get() < 4
+                })
+                .unwrap()
+        );
+        assert!(!sink.0.borrow().running);
+        assert_eq!(output.status().position, 264);
+        assert_eq!(sink.0.borrow().queued, 0);
+        let sent = sink.0.borrow().submitted.len();
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted[sent], 265);
+        sink.0.borrow_mut().queued = 0;
+        sink.0.borrow_mut().fail_submit = true;
+        assert_eq!(output.pump().unwrap_err(), "submit refused");
+        assert_eq!(output.status().state, State::Failed);
+        assert!(output.seek(600).is_err());
+        assert!(output.play().is_err());
+        assert_eq!(opens.get(), 2);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn running_pump_revocation_discards_unsubmitted_pcm_and_resumes_consumed_frame() {
+        use std::cell::Cell;
+
+        struct ReaderAfterStart<'a> {
+            ready: &'a Cell<bool>,
+            interrupt: &'a Cell<bool>,
+        }
+        impl VocalRead for ReaderAfterStart<'_> {
+            fn frames(&self) -> u64 {
+                1000
+            }
+            fn read_at(
+                &mut self,
+                start: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                for (i, sample) in dst.iter_mut().enumerate() {
+                    *sample = (start + i as u64 + 1) as i16;
+                }
+                if self.interrupt.replace(false) {
+                    self.ready.set(false);
+                }
+                Ok(dst.len())
+            }
+        }
+
+        let ready = Cell::new(true);
+        let interrupt = Cell::new(false);
+        let sink = TestSink::default();
+        let opens = Cell::new(0);
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let mut output = Audition::new_monitor(
+            ReaderAfterStart {
+                ready: &ready,
+                interrupt: &interrupt,
+            },
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Ok(sink.clone())
+            },
+        )
+        .unwrap();
+        output.seek(200).unwrap();
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted.len(), 128);
+        sink.0.borrow_mut().queued = 64;
+        interrupt.set(true);
+        assert!(!output.pump_while(|| ready.get()).unwrap());
+        assert_eq!(output.status().position, 264);
+        assert_eq!(output.status().state, State::Paused);
+        assert_eq!(sink.0.borrow().submitted.len(), 128);
+        assert!(!sink.0.borrow().running);
+        assert_eq!(sink.0.borrow().queued, 0);
+        ready.set(true);
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted[128], 265);
+        assert_eq!(opens.get(), 2);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn replacement_during_final_reset_never_reports_old_natural_completion() {
+        use std::cell::Cell;
+
+        let ready = Rc::new(Cell::new(true));
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let sink = TestSink::default();
+        let mut output = Audition::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| Ok(sink.clone()),
+        )
+        .unwrap();
+        output.seek(950).unwrap();
+        output.play().unwrap();
+        sink.0.borrow_mut().queued = 0;
+        sink.0.borrow_mut().reset_revokes = Some(ready.clone());
+        assert!(!output.pump_while(|| ready.get()).unwrap());
+        assert_eq!(output.status().position, 1000);
+        assert!(!sink.0.borrow().running);
+        ready.set(true);
+        output.seek(500).unwrap();
+        output.play().unwrap();
+        assert_eq!(sink.0.borrow().submitted[50], 501);
+        output.stop().unwrap();
+    }
+
+    #[test]
+    fn failed_monitor_open_latches_terminal_audition() {
+        use std::cell::Cell;
+
+        let opens = Cell::new(0);
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let mut output = Audition::<Reader, TestSink, _>::new_monitor(
+            Reader,
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| {
+                opens.set(opens.get() + 1);
+                Err("unavailable".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(output.play().unwrap_err(), "unavailable");
+        assert_eq!(output.status().state, State::Failed);
+        assert!(output.play().is_err());
+        assert!(output.seek(100).is_err());
+        assert_eq!(opens.get(), 1);
+        output.stop().unwrap();
     }
 }

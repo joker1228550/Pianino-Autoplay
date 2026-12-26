@@ -340,7 +340,13 @@ impl Layout {
             return None;
         }
         let top = if self.h < 680 { 149 } else { 170 };
-        if (self.w - 547..self.w - 441).contains(&x) && (y - top - 26).abs() < 18 {
+        let super::game::Button(_, left, _, width, _) = self.studio_nav_button(5);
+        let (left, width) = if app.practice.is_some() {
+            (self.w - 547, 106)
+        } else {
+            (left, width)
+        };
+        if (left..left + width).contains(&x) && (y - top - 26).abs() < 18 {
             return Some(0x45);
         }
         if app.staged() {

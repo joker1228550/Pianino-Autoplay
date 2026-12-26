@@ -72,7 +72,7 @@ impl ManualPlan {
         song: &Song,
         timeline: Timeline,
         stop: &AtomicBool,
-    ) -> Result<(), &'static str> {
+    ) -> Result<usize, &'static str> {
         check_preparation(stop)?;
         let midi_frames = song
             .tempo_map
@@ -84,13 +84,23 @@ impl ManualPlan {
         if song.notes.is_empty() || song.notes.len() > pianino_midi::MAX_NOTES {
             return Err("Некорректная последовательность нот.");
         }
-        for (i, pair) in song.notes.windows(2).enumerate() {
+        let mut group_count = 0;
+        let mut previous = None;
+        for (i, note) in song.notes.iter().enumerate() {
             if i % 256 == 0 {
                 check_preparation(stop)?;
             }
-            if pair[0].start_tick > pair[1].start_tick {
+            if note.end_tick < note.start_tick
+                || note.end_tick > song.duration_ticks
+                || note.end_us < note.start_us
+                || previous.is_some_and(|(us, tick)| note.start_us < us || note.start_tick < tick)
+            {
                 return Err("Некорректная последовательность нот.");
             }
+            if previous.is_none_or(|(us, _)| note.start_us != us) {
+                group_count += 1;
+            }
+            previous = Some((note.start_us, note.start_tick));
         }
         let last = song.notes.last().ok_or("В партии нет нот.")?;
         let last_frame = song
@@ -100,7 +110,8 @@ impl ManualPlan {
         if last_frame >= midi_frames {
             return Err("Последний аккорд должен предшествовать концу MIDI.");
         }
-        Ok(())
+        check_preparation(stop)?;
+        Ok(group_count)
     }
 
     #[cfg(test)]
@@ -110,6 +121,7 @@ impl ManualPlan {
         timeline: Timeline,
     ) -> Result<(), &'static str> {
         Self::validate_continuous_cancellable(song, mapping, timeline, &AtomicBool::new(false))
+            .map(|_| ())
     }
 
     pub(super) fn validate_continuous_cancellable(
@@ -117,9 +129,10 @@ impl ManualPlan {
         mapping: Mapping,
         timeline: Timeline,
         stop: &AtomicBool,
-    ) -> Result<(), &'static str> {
-        Self::validate_timeline(song, timeline, stop)?;
-        Guide::validate_cancellable(song, mapping, || check_preparation(stop))
+    ) -> Result<usize, &'static str> {
+        let groups = Self::validate_timeline(song, timeline, stop)?;
+        Guide::validate_cancellable(song, mapping, || check_preparation(stop))?;
+        Ok(groups)
     }
 
     pub fn prepare(
@@ -161,6 +174,16 @@ impl ManualPlan {
 
     pub fn progress(&self) -> (usize, usize) {
         self.guide.progress()
+    }
+
+    pub(super) fn counts(&self) -> (usize, usize, usize) {
+        self.guide.counts()
+    }
+
+    /// A manual-only pause drops observation holds, never physical keys.
+    /// Already accepted notes in the partial chord remain accepted.
+    pub(super) fn release(&mut self) {
+        self.guide.release();
     }
 
     pub fn chord(&self) -> impl Iterator<Item = (u8, bool)> + '_ {
@@ -288,5 +311,41 @@ mod tests {
         assert!(
             ManualPlan::validate_continuous(project.song(), Mapping::Virtual, timeline).is_ok()
         );
+    }
+
+    #[test]
+    fn both_manual_modes_refuse_invalid_note_extent_and_clock_before_arming() {
+        let project = Project::open(include_bytes!("../../../../fixtures/t10-chords.mid")).unwrap();
+        let original = project.song();
+        let timeline = Timeline::from_midi(original, 44_100, 0).unwrap();
+        let accepts = |song: &Song| {
+            (
+                ManualPlan::prepare(song, Mapping::Virtual, timeline).is_ok(),
+                ManualPlan::validate_continuous(song, Mapping::Virtual, timeline).is_ok(),
+            )
+        };
+        assert_eq!(accepts(original), (true, true));
+        let mut song = original.clone();
+        song.notes[0].end_tick = song.duration_ticks + 1;
+        assert_eq!(accepts(&song), (false, false));
+        let mut song = original.clone();
+        let last = song.notes.last_mut().unwrap();
+        last.end_tick = last.start_tick - 1;
+        assert_eq!(accepts(&song), (false, false));
+        let mut song = original.clone();
+        song.notes.last_mut().unwrap().start_us = 0;
+        assert_eq!(accepts(&song), (false, false));
+        let mut song = original.clone();
+        let last = song.notes.last_mut().unwrap();
+        last.end_us = last.start_us - 1;
+        assert_eq!(accepts(&song), (false, false));
+        let count = ManualPlan::validate_continuous_cancellable(
+            original,
+            Mapping::Virtual,
+            timeline,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(count, 3);
     }
 }

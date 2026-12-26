@@ -1,7 +1,12 @@
 //! The picker changes membership independently of the library selection.
 //! The active filter is the source. The highlighted set is the destination.
 use super::{Action, GetKeyState, Library, Panel};
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetAction {
@@ -9,6 +14,7 @@ pub enum SetAction {
     Create,
     Save,
     Rename,
+    Name,
     Delete,
     Restore,
     Open,
@@ -26,6 +32,8 @@ pub struct Picker {
     pub editing: Option<SetAction>,
     pub deleting: bool,
     pub counts: Vec<usize>,
+    owner: u64,
+    revision: u64,
 }
 
 impl Picker {
@@ -48,10 +56,81 @@ impl Picker {
             editing: None,
             deleting: false,
             counts,
+            owner: NEXT_OWNER.fetch_add(1, Ordering::Relaxed),
+            revision: 0,
         }
     }
 }
 impl Panel {
+    pub(crate) fn set_enabled(&self, action: SetAction) -> bool {
+        let Some(picker) = &self.picker else {
+            return false;
+        };
+        if self.accessibility_writing()
+            || self.busy()
+            || self.composing
+            || !self.view.snapshot_current(&self.lib)
+        {
+            return false;
+        }
+        if let Some(editing) = picker.editing {
+            return match action {
+                Back | Name => true,
+                action if action == editing => self.name.as_ref().is_some_and(|s| {
+                    let title = s.trim();
+                    !title.is_empty()
+                        && title.chars().count() <= 64
+                        && !title.chars().any(char::is_control)
+                }),
+                _ => false,
+            };
+        }
+        let selected = self.lib.sets().get(picker.current);
+        let same = selected.is_some_and(|s| Some(s.id) == self.view.set);
+        let marked = !self.view.marked().is_empty();
+        let shown = !self.view.rows().is_empty();
+        match action {
+            Back | Create => true,
+            Name => false,
+            Row(i) => i < self.lib.sets().len(),
+            Save => shown,
+            Restore => self.lib.can_undo_exclude(),
+            AddMarked => selected.is_some() && !same && marked,
+            AddVisible => selected.is_some() && !same && shown,
+            Move => self.view.set.is_some() && selected.is_some() && !same && marked,
+            Exclude => same && marked,
+            _ => selected.is_some(),
+        }
+    }
+
+    /// Bind contextual operations to this exact collection owner and current
+    /// persisted library, source filter, marks, destination and confirmation.
+    /// Only the save action depends on name bytes; editing the field does not
+    /// invalidate its own Value provider.
+    pub(super) fn set_stamp(&self, action: SetAction) -> Option<String> {
+        let p = self.picker.as_ref()?;
+        let visible = self.view.visible_digest(&self.lib)?;
+        let (path, library) = self.lib.view_stamp();
+        let target = self.lib.sets().get(p.current).map(|s| s.id);
+        let draft = (p.editing == Some(action)).then(|| {
+            pianino_midi::project_file::sha256(self.name.as_deref().unwrap_or("").as_bytes())
+        });
+        Some(format!(
+            "{}:{}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}:{:?}",
+            p.owner,
+            p.revision,
+            path,
+            library,
+            self.view.set,
+            self.view.selected_digest(),
+            visible,
+            target,
+            p.editing,
+            p.deleting,
+            draft
+        ))
+    }
+
     pub(super) fn open_sets(&mut self) {
         let index = self
             .lib
@@ -77,14 +156,19 @@ impl Panel {
             245 => self.view.set.is_some() as isize,
             246 => self.lib.can_undo_exclude() as isize,
             247 => (picker.is_some() && self.error) as isize,
-            248 => self.view.marked.len() as isize,
-            249 => self.view.rows.len() as isize,
+            248 => self.view.marked().len() as isize,
+            249 => self.view.rows().len() as isize,
             _ => -1,
         }
     }
     pub(super) fn set_key(&mut self, wp: usize, page: usize) -> Option<SetAction> {
         if wp == 8 {
-            self.edit(8);
+            if self.set_enabled(Name) {
+                self.edit(8);
+            }
+            return None;
+        }
+        if self.accessibility_writing() || self.busy() || self.composing {
             return None;
         }
         let p = self.picker.as_mut()?;
@@ -100,7 +184,7 @@ impl Panel {
         if wp == 9 {
             p.deleting = false;
             let buttons: &[_] = if let Some(op) = p.editing {
-                &[op, Back]
+                &[Name, Back, op]
             } else {
                 &[
                     Create,
@@ -124,29 +208,56 @@ impl Panel {
             } else {
                 1
             };
-            p.focus = buttons[(pos + step) % buttons.len()];
+            // Disabled controls are not keyboard destinations. Evaluate the
+            // same authority used by canvas and UIA after cancelling delete.
+            let next = (1..=buttons.len())
+                .map(|n| buttons[(pos + n * step) % buttons.len()])
+                .find(|&action| self.set_enabled(action));
+            if let Some(action) = next
+                && let Some(picker) = self.picker.as_mut()
+            {
+                picker.focus = action;
+            }
             self.notice("", false);
             return None;
         }
         if p.editing.is_some() {
-            return (wp == 13).then_some(p.focus);
+            return (wp == 13).then_some(if p.focus == Name {
+                p.editing.unwrap_or(Back)
+            } else {
+                p.focus
+            });
         }
+        let last = p.counts.len().checked_sub(1);
         Some(match wp {
+            13 if matches!(p.focus, Row(i) if i != p.current) => p.focus,
             13 if matches!(p.focus, Row(_)) => Open,
             13 => p.focus,
-            0x24 => Row(0),
-            0x23 => Row(p.counts.len().saturating_sub(1)),
-            0x26 => Row(i.saturating_sub(1)),
-            0x28 => Row(i + 1),
-            0x21 => Row(i.saturating_sub(page)),
-            0x22 => Row(i + page),
+            0x24 => last.map(|_| Row(0))?,
+            0x23 => Row(last?),
+            0x26 => Row(i.saturating_sub(1).min(last?)),
+            0x28 => Row(i.saturating_add(1).min(last?)),
+            0x21 => Row(i.saturating_sub(page).min(last?)),
+            0x22 => Row(i.saturating_add(page).min(last?)),
             _ => return None,
         })
     }
     pub(super) fn set_action(&mut self, op: SetAction) -> Result<(), String> {
+        // Native mouse, keyboard and UIA must enforce the same enablement.
+        // Disabled clicks cannot edit the index, cancel a confirmation or
+        // invalidate a retained provider. The accessibility layer separately
+        // returns NOT_ENABLED to its caller.
+        if !self.set_enabled(op) {
+            return Ok(());
+        }
         self.surrogate = None;
         self.notice("", false);
         let picker = self.picker.as_mut().unwrap();
+        if op == Name && picker.editing.is_some() {
+            picker.focus = Name;
+            return Ok(());
+        }
+        picker.revision = picker.revision.wrapping_add(1);
         let confirmed = std::mem::take(&mut picker.deleting);
         let mut index = picker.current;
         let target = self
@@ -157,6 +268,7 @@ impl Panel {
             .ok_or("Сначала выберите подборку.");
         let keep = self.view.selected(&self.lib);
         let note = match op {
+            Name => return Err("Поле названия сейчас недоступно.".into()),
             Back => {
                 self.name = None;
                 if let Some(active) = picker.editing.take() {
@@ -190,12 +302,12 @@ impl Panel {
                 if op == Rename {
                     target?;
                 }
-                if op == Save && self.view.rows.is_empty() {
+                if op == Save && self.view.rows().is_empty() {
                     return Err("Список пуст. Можно создать пустую подборку.".into());
                 }
                 if picker.editing != Some(op) {
                     picker.editing = Some(op);
-                    picker.focus = op;
+                    picker.focus = Name;
                     self.name = Some(String::new());
                     return Ok(());
                 }
@@ -204,12 +316,12 @@ impl Panel {
                     self.lib.rename_set(target?, title)?;
                     "Название подборки изменено."
                 } else {
-                    let ids: Vec<_> = if op == Save {
-                        self.view.visible_ids(&self.lib)
+                    let id = if op == Save {
+                        let ids = self.view.visible_ids(&self.lib);
+                        self.lib.create_set_from_visible(title, &ids)?
                     } else {
-                        vec![]
+                        self.lib.create_set(title, &[])?
                     };
-                    let id = self.lib.create_set(title, &ids)?;
                     index = self.lib.sets().iter().position(|s| s.id == id).unwrap();
                     "Подборка создана. Нажмите «Открыть», чтобы перейти к её композициям."
                 }

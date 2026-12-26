@@ -1,0 +1,3 @@
+# Separate P09 launch preflight
+
+Owner launch screenshot showed the same missing-window guidance twice and only MIDI transport shortcuts. In the unarmed initial Live page, show both actual readiness gates, each start shortcut, explicit saved-vocal/profile/device inventory and configured microphone key. Canvas and UIA share one read-only three-line projection, use existing slots; preserve active/finished timing and all launch/confirmation/recovery guards. Device found != opened or heard. Native performance route verifies actual saved MP3/profile, missing target and output independently. No game/physical acceptance claim.

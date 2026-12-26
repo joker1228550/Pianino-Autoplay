@@ -1,0 +1,3 @@
+# Shared native Neon controls
+
+Preparation, next-MIDI, keyboard timing, playback settings and recognition owner-draw buttons share native-resolution rounded coverage and existing dark/cyan/violet palette. The shared playback theme is also used by help, diagnostics, model manager, legacy timing and other native settings. Check mark uses the common antialiased capsule stroke over the unchanged checkbox backing. One bounded reusable RGB tile per UI thread; no additional GDI objects. Preserve actual HWNDs, tab/focus, system UIA, text, high-contrast branch and original native fallback. Independent real native checkbox test and full M0 visual audit required.

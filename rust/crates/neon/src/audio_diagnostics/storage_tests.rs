@@ -318,3 +318,49 @@ fn source_corruption_unknown_fields_and_redirected_files_are_refused() {
         assert_eq!(fs::read(outside).unwrap(), wav);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn lease_releases_with_an_inherited_open_description_but_not_on_failed_contender() {
+    let f = Fixture::new();
+    let session = f.session();
+    // dup shares the same open file description just like a child between
+    // fork and exec. Keep it alive deterministically, without racing fork.
+    let inherited = session._lease.file.try_clone().unwrap();
+    for _ in 0..8 {
+        assert!(Inspection::open(&f.root).is_err());
+    }
+    drop(session);
+    let before = Inspection::open(&f.root).unwrap();
+    assert_eq!(before.report.state, State::Interrupted);
+    // The old description is still alive, but the next real lease is
+    // exclusive and cannot be released by closing that old descriptor.
+    let lease = Lease::open(&f.root, false).unwrap();
+    drop(inherited);
+    assert!(Lease::open(&f.root, false).is_err());
+    drop(lease);
+    assert!(Inspection::open(&f.root).is_ok());
+}
+
+#[cfg(unix)]
+#[test]
+fn publication_readback_does_not_reacquire_a_released_capture_lease() {
+    let f = Fixture::new();
+    let session = f.session();
+    let inherited = session._lease.file.try_clone().unwrap();
+    let inspection = session
+        .finish(None, "cancelled", 0, 0, Snapshot::default())
+        .unwrap();
+    assert_eq!(inspection.report.state, State::Cancelled);
+    assert_eq!(Inspection::open(&f.root).unwrap().report, inspection.report);
+    drop(inherited);
+
+    let g = Fixture::new();
+    let before = g.record(false);
+    let analysis = AnalysisSession::begin(&g.root, &before.report.fingerprint).unwrap();
+    let inherited = analysis._lease.file.try_clone().unwrap();
+    let result = analysis.finish(binding(&before)).unwrap();
+    assert_eq!(result.report.analysis, "completed");
+    assert_eq!(Inspection::open(&g.root).unwrap().report, result.report);
+    drop(inherited);
+}

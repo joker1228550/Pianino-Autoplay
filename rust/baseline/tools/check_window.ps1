@@ -649,6 +649,23 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     throw "Expected client ${Width}x${Height}, observed $($size[0])x$($size[1])."
 }
 
+# The seven Studio actions moved into one responsive row. Test actual
+# pointer input using its logical geometry, not old unrelated hit targets.
+# Every caller still checks the exact destination and state afterwards.
+function Click-PianinoStudioNav([int]$Slot) {
+    $size = $window.Client()
+    if ($size[2] -ne 96 -or $Slot -lt 0 -or $Slot -gt 6) {
+        throw "Unexpected DPI or Studio action slot: $Slot"
+    }
+    $widths = @(160,112,104,112,78,70,82)
+    $extra = [int][Math]::Min(64,[Math]::Floor([Math]::Max(0,$size[0]-850)/7))
+    $x = 48
+    for ($i=0; $i -lt $Slot; $i++) { $x += $widths[$i] + 6 + $extra }
+    $x += [int][Math]::Floor(($widths[$Slot]+$extra)/2)
+    $y = if ($size[1] -lt 680) { 175 } else { 196 }
+    $window.ClickSync($x,$y)
+}
+
 function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) {
     $deadline = $clock.ElapsedMilliseconds + 3000
     do {
@@ -2788,6 +2805,19 @@ try {
         Save-PianinoFrame game-error $window.State() $size[0] $size[1]
         throw "T08 $Step. Metric $Metric expected $Expected, observed $value."
     }
+    function Select-PianinoLegacyPreparation {
+        if ($window.Rehearsal(360) -eq 1) {
+            $size=$window.Client()
+            $window.ClickSync($size[0]-700,99)
+            $deadline=$clock.ElapsedMilliseconds+10000
+            do {
+                if ($window.Rehearsal(101) -eq 1 -and $window.Rehearsal(360) -eq 0) { return }
+                [Threading.Thread]::Sleep(16)
+            } while ($clock.ElapsedMilliseconds -lt $deadline)
+            throw 'Historical T08 explicit compatibility selection failed.'
+        }
+        if ($window.Rehearsal(360) -ne 0) { throw 'Historical T08 has no reviewed compatibility mode.' }
+    }
     $gameInput=Join-Path $profileRoot 'etude.mid'
     $gameCopy=Join-Path $profileRoot 'etude.majestic.mid'
     $secondCopy=Join-Path $profileRoot 'etude.majestic.majestic.mid'
@@ -2817,10 +2847,11 @@ try {
         if ($inputPath -eq $gameInput) {
             Wait-PianinoGame 'original chart includes percussion' 111 $gameSourceInventory.notes
             Save-PianinoFrame game-ready Ready 1280 720
-            $window.Click(590,196)
+            Click-PianinoStudioNav 1
         } else { Send-PianinoKey 0x78 }
         Wait-PianinoGame 'review visible' 100 1
         Wait-PianinoGame 'preview calculated' 101 1
+        Select-PianinoLegacyPreparation
         Wait-PianinoGame 'no pending application' 106 0
         Wait-PianinoGame 'tempo kept by default' 102 100
         if ($inputPath -eq $gameInput) {
@@ -2877,6 +2908,7 @@ try {
             Wait-PianinoState Stopped 'T08 stop'
             Send-PianinoKey 0x78
             Wait-PianinoGame 'reopen' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'no cumulative taps' 103 6
             Send-PianinoKey 0x52
             Wait-PianinoGame 'restore' 106 0
@@ -3006,6 +3038,7 @@ try {
         Wait-PianinoEdit 'T05 leave panel' 30 0
         Send-PianinoKey 0x78
         Wait-PianinoGame 'T05 loaded by F9' 101 1
+        Select-PianinoLegacyPreparation
         Wait-PianinoGame 'T05 playable' 104 1
         Wait-PianinoGame 'T05 no slowdown' 102 100
         if($inputPath -eq $legacyProject){
@@ -3208,7 +3241,7 @@ try {
                 foreach($vk in 112..135){$window.Tap($vk)}
                 if($window.State() -ne 'Ready' -or $window.Rehearsal(100) -ne 0){throw 'Function key still active'}
                 Save-PianinoFrame keys-disabled Ready 1280 720
-                $window.ClickSync(779,196)
+                Click-PianinoStudioNav 5
                 Assert-Shortcut 30 1 'Notes open with mouse'
                 $window.Tap(13)
                 $window.Tap(0x56)
@@ -3232,7 +3265,7 @@ try {
                 Close-PianinoRun Stopped
             }
             'Reopen' {
-                $window.ClickSync(779,196)
+                Click-PianinoStudioNav 5
                 Assert-Shortcut 33 63 'Exported velocity persisted'
                 Assert-Shortcut 46 48 'Original events retained'
                 $window.Tap(27)
@@ -3300,7 +3333,7 @@ try {
         $window.SimulateFocus($true)
         Wait-Archive "$part defaults" 121 3
         if($part -eq 't05-streams'){
-            $window.ClickSync(779,196)
+            Click-PianinoStudioNav 5
             Wait-Archive 'Inspect notes' 30 1
             $window.ClickSync(1000,110)
             Wait-Archive 'Hear selection' 58 2
@@ -3362,8 +3395,9 @@ try {
             $window.Tap(27)
             Wait-Archive 'Close notes' 30 0
         }else{
-            $window.ClickSync(622,196)
+            Click-PianinoStudioNav 1
             Wait-PianinoGame "$part plan" 101 1
+            Select-PianinoLegacyPreparation
             if($part -eq 't08-owned'){
                 Wait-PianinoGame 'Marked repeats' 113 2
                 Wait-PianinoGame 'Recreated once' 103 2
@@ -3397,8 +3431,9 @@ try {
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
         if($phase -ne 'manual'){
-            $window.ClickSync(620,196)
+            Click-PianinoStudioNav 1
             Wait-PianinoGame "$phase review" 101 1
+            Select-PianinoLegacyPreparation
             if($phase -eq 'prepared'){
                 Wait-PianinoGame 'Other pitch edit keeps two markers' 113 2
                 Save-PianinoFrame exchange-kept Ready 1280 720
@@ -3408,7 +3443,7 @@ try {
             $window.Tap(27)
             Wait-PianinoGame "$phase back" 100 0
         }
-        $window.ClickSync(779,196)
+        Click-PianinoStudioNav 5
         Wait-Archive "$phase open" 30 1
         if($phase -eq 'reopen'){
             Wait-Archive 'Edited split velocity' 33 85
@@ -3473,8 +3508,9 @@ try {
         Wait-PianinoState Ready "T10 load $part"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        $window.ClickSync(590,196)
+        Click-PianinoStudioNav 1
         Wait-PianinoGame 'T10 loaded draft' 101 1
+        Select-PianinoLegacyPreparation
         if($part -eq 't10-chords'){
             Save-PianinoFrame manual-entry Ready 1280 720
             $window.Tap(9)
@@ -3592,8 +3628,9 @@ try {
         Wait-PianinoState Ready "T25 $part"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        $window.ClickSync(590,196)
+        Click-PianinoStudioNav 1
         Wait-PianinoGame 'T25 draft' 101 1
+        Select-PianinoLegacyPreparation
         if($part -eq 't08-majestic') {
             $window.ClickSync(1020,32)
             Wait-PianinoGame 'Changes by mouse' 119 1
@@ -3808,6 +3845,7 @@ public static class PianinoDropProbe {
     Write-Host 'M1_LOCAL_LOAD_PASS responsive held reader; Esc cancelled; following open completed'
     $window.Tap(0x78)
     Wait-PianinoGame 'Drop preparation ready' 101 1
+    Select-PianinoLegacyPreparation
     Test-PianinoDrop 'Busy preparation panel' 2 0 $gameSourceInventory.notes -1
     Wait-PianinoGame 'Drop kept preparation panel' 100 1
     Wait-PianinoGame 'Drop kept draft and source drums' 112 $gameSourceInventory.drums
@@ -3901,7 +3939,7 @@ public static class PianinoDropProbe {
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
         Wait-PianinoSelection 'No shortcuts assigned' 121 0
-        if ($window.Practice(30,0) -eq 0) { $window.ClickSync(779,196) }
+        if ($window.Practice(30,0) -eq 0) { Click-PianinoStudioNav 5 }
         Wait-PianinoSelection 'Source details' 30 1
         Wait-PianinoSelection 'No implicit selection' 60 -1
         if ($rangePath -eq $rangeProject) {
@@ -4120,7 +4158,7 @@ Version: 3.2
         Wait-PianinoState Ready "T08 $testName"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        $window.ClickSync(590,196)
+        Click-PianinoStudioNav 1
         Wait-PianinoGame "$testName Virtual Piano" 127 1
         Wait-PianinoGame "$testName four source notes" 111 4
         Wait-PianinoGame "$testName no opt-in" 114 0
@@ -4217,7 +4255,7 @@ Version: 3.2
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
         Wait-Archive 'Manual phrase without shortcuts' 121 0
-        $window.ClickSync(779,196)
+        Click-PianinoStudioNav 5
         Wait-Archive 'Open manual phrase' 30 1
         Wait-Archive 'Both original MIDI events' 46 2
         $window.ClickSync(150,357)
@@ -4250,7 +4288,7 @@ Version: 3.2
             Wait-Archive 'Fourth velocity after restart' 33 81
             $window.ClickSync(95,671)
             Wait-Archive 'Back to the studio' 30 0
-            $window.ClickSync(590,196)
+            Click-PianinoStudioNav 1
             Wait-PianinoGame 'Manual phrase after export' 101 1
             Wait-PianinoGame 'No reclaimed manual notes' 113 0
             Wait-PianinoGame 'No new repetitions' 103 0
@@ -4327,7 +4365,7 @@ Version: 3.2
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
         Wait-PianinoTrack 'Empty shortcut profile' 121 0
-        if ($window.Practice(30,0) -eq 0) { $window.ClickSync(779,196) }
+        if ($window.Practice(30,0) -eq 0) { Click-PianinoStudioNav 5 }
         Wait-PianinoTrack 'Source details' 30 1
         if ($mixPath -eq $mixMidi) {
             Test-PianinoScore 'Full MIDI' 4 60 88
@@ -4564,6 +4602,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         Send-PianinoKey 0x78
         Wait-PianinoGame 'Tail ready' 101 1
+        Select-PianinoLegacyPreparation
         if ($inputPath -eq $tailFile){
             Wait-PianinoGame 'Tail original two attacks' 111 2
             Wait-PianinoGame 'Tail default matches 3179' 128 0
@@ -4622,7 +4661,7 @@ Version: 3.2
         Wait-PianinoState Ready "Notation $pass"
         Set-PianinoClientSize 1280 720
         $window.SimulateFocus($true)
-        if($pass -ne 2 -and $window.Practice(30,0) -eq 0){$window.ClickSync(779,196)}
+        if($pass -ne 2 -and $window.Practice(30,0) -eq 0){Click-PianinoStudioNav 5}
         Wait-PianinoText "Notes open $pass" 30 1
         Set-PianinoClientSize 880 520
         if ($pass -eq 1) {
@@ -4781,7 +4820,7 @@ Version: 3.2
         } elseif($scenario -eq 'Use') {
             Assert-Shortcut 121 10 'Reload text shortcuts'
             foreach($i in 0..6){Assert-Shortcut 122 $bindings[$i] 'Restored command' (53+$i)}
-            $window.ClickSync(779,196)
+            Click-PianinoStudioNav 5
             Assert-Shortcut 30 1 'Enter Notes'
             $window.Letter(0x54,'t')
             Assert-Shortcut 160 1 'T opens the draft'
@@ -4827,7 +4866,7 @@ Version: 3.2
             if((Get-FileHash -LiteralPath $settings).Hash -ne $priorKeys){throw 'Removing text commands failed to restore v1 bytes'}
         } else {
             Assert-Shortcut 121 3 'Reload v1 without implicit bindings'
-            $window.ClickSync(779,196)
+            Click-PianinoStudioNav 5
             $window.Letter(0x54,'t')
             Assert-Shortcut 160 0 'Unassigned T no longer opens text'
             Set-PianinoClientSize 880 520
@@ -4889,6 +4928,7 @@ Version: 3.2
             Wait-PianinoText 'Phrase studio after restart' 30 0
             $window.Tap(0x78)
             Wait-PianinoGame 'Phrase preparation' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'Phrase ordinary projection' 103 0
             Wait-PianinoGame 'Phrase original tempo' 102 100
             Save-PianinoFrame phrase-classic Ready 880 520
@@ -4959,7 +4999,7 @@ Version: 3.2
             $window.Tap(13)
             Wait-PianinoText 'New edit committed only in memory' 42 1
             $window.Tap(27)
-            $window.ClickSync(92,175)
+            Click-PianinoStudioNav 4
             Wait-PianinoText 'New cannot discard an unsaved edit' 160 0
             Wait-PianinoText 'New preserves velocity' 33 ($oldVelocity+1)
             $window.Tap(0x45)
@@ -4970,7 +5010,7 @@ Version: 3.2
             $draftFocus=$window.FocusState()
             $window.Tap(0x2D)
             Test-PianinoHud $true 'New HUD visible before composing' $draftFocus
-            $window.ClickSync(92,175)
+            Click-PianinoStudioNav 4
             Wait-PianinoText 'New independent draft' 175 1
             Test-PianinoHud $false 'New HUD hidden during composition' $draftFocus
             Wait-PianinoText 'New starts empty' 162 0
@@ -4998,7 +5038,7 @@ Version: 3.2
             Wait-PianinoText 'New restored cursor' 31 1
             Wait-PianinoText 'New preserved redo stack' 39 1
             if([IO.File]::Exists($newProject)){throw 'Cancelling created a project'}
-            $window.ClickSync(92,175)
+            Click-PianinoStudioNav 4
             Wait-PianinoText 'New reopened clean' 162 0
             $window.TypeScore($newPrefix)
             if($newClipboard){
@@ -5090,6 +5130,7 @@ Version: 3.2
             Save-PianinoFrame new-playing-part Ready 880 520
             $window.Tap(0x78)
             Wait-PianinoGame 'New ready to prepare' 101 1
+            Select-PianinoLegacyPreparation
             Wait-PianinoGame 'New ordinary calculation' 103 0
             $window.ClickSync(248,99)
             Wait-PianinoGame 'New two tail repetitions' 103 2
@@ -5517,14 +5558,14 @@ Version: 3.2
         $window.SimulateFocus($true)
         Wait-PianinoText "History $stage starts without dialog" 180 0
         if($stage -eq 'Draft'){
-            $window.ClickSync(502,175)
+            Click-PianinoStudioNav 6
             Wait-PianinoText 'History empty studio list' 180 1
             Wait-PianinoText 'History isolated profile' 181 0
             $window.Tap(0x71)
             Wait-PianinoText 'History F2 stays in list' 180 1
             if($window.State() -ne 'Ready'){throw 'History F2 started playback'}
             $window.Tap(27)
-            $window.ClickSync(92,175)
+            Click-PianinoStudioNav 4
             Wait-PianinoText 'History independent draft' 175 1
             if(@(Get-PianinoVersionFiles).Count -lt 1){throw 'History missing pre-switch snapshot'}
             $window.TypeScore($historyText)
@@ -5592,7 +5633,7 @@ Version: 3.2
             Wait-PianinoText 'History corrected before closing' 162 ($historyBytes+3)
             $beforeClose=@(Get-PianinoVersionFiles)
         }elseif($stage -eq 'Restore'){
-            $window.ClickSync(502,175)
+            Click-PianinoStudioNav 6
             Wait-PianinoText 'History studio list after restart' 180 1
             $entries=$window.Practice(181,0)
             if($entries -lt 3){throw 'History missing switch, idle or named version'}
@@ -5610,7 +5651,7 @@ Version: 3.2
             [IO.File]::Delete($historyDraft)
             $window.Tap(27)
             Wait-PianinoText 'History old studio survives conflict' 70 6
-            $window.ClickSync(92,175)
+            Click-PianinoStudioNav 4
             Wait-PianinoText 'History another independent draft' 175 1
             $window.TypeScore($historyCurrent)
             Wait-PianinoText 'History newer unsaved text' 162 $historyCurrent.Length
@@ -5748,7 +5789,7 @@ Version: 3.2
         }
     }
     function Open-PianinoLibrary([string]$Step) {
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Library $Step panel open" 190 1
         Wait-PianinoText "Library $Step no pending import" 198 0
     }
@@ -6038,7 +6079,7 @@ Version: 3.2
         $qOldNotes=$window.Practice(70,0)
         $qOldPitch=$window.Practice(71,0)
         $qOldChart=$window.Practice(178,0)
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Queue $stage library" 190 1
         if($stage -eq 'Build'){
             Wait-PianinoText 'Queue fresh catalog' 191 0
@@ -6163,11 +6204,12 @@ Version: 3.2
                 $window.ClickSync(355,472)
                 Wait-PianinoText 'Queue next skips missing middle' 212 2
                 Wait-PianinoText 'Queue next plays available MIDI' 215 2
-                Wait-PianinoText 'Queue next selects MIDI' 214 2
+                # TZ 11.5: active playback is independent of the selected row.
+                Wait-PianinoText 'Queue next preserves selected legacy row' 214 3
                 $window.ClickSync(230,472)
                 Wait-PianinoText 'Queue previous skips missing middle' 212 3
                 Wait-PianinoText 'Queue previous plays legacy' 215 2
-                Wait-PianinoText 'Queue previous selects legacy' 214 3
+                Wait-PianinoText 'Queue previous preserves selected legacy row' 214 3
                 $window.ClickSync(485,472)
                 Wait-PianinoText 'Queue stop button stops' 215 4
                 Wait-PianinoText 'Queue stop button resets frame' 223 0
@@ -6183,7 +6225,7 @@ Version: 3.2
             Wait-PianinoText 'Queue natural advance to next MIDI' 212 2
             Wait-PianinoText 'Queue following MIDI playing' 215 2
             $evidence.queue['natural_transition_ms']=$clock.ElapsedMilliseconds-$qStarted
-            Wait-PianinoText 'Queue following MIDI selected' 214 2
+            Wait-PianinoText 'Queue natural advance preserves selected short study' 214 1
             $window.ClickSync(485,472)
             Wait-PianinoText 'Queue stop after automatic advance' 215 4
             $window.ClickSync(230,170)
@@ -6337,7 +6379,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         $metaOldNotes=$window.Practice(70,0)
         $metaOldChart=$window.Practice(178,0)
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Meta $stage library" 190 1
         Wait-PianinoText "Meta $stage pending filter initially off" 234 0
         if($stage -eq 'Edit'){
@@ -6579,7 +6621,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         $setsOldNotes=$window.Practice(70,0)
         $setsOldChart=$window.Practice(178,0)
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Sets $stage library" 190 1
         Wait-PianinoText "Sets $stage initially unfiltered" 245 0
         if($stage -eq 'Build'){
@@ -6843,7 +6885,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         $bundleOldNotes=$window.Practice(70,0)
         $bundleOldChart=$window.Practice(178,0)
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Bundle $stage music" 190 1
         if($stage -eq 'Export'){
             $window.ClickSync(108,94)
@@ -7046,7 +7088,7 @@ Version: 3.2
     Wait-PianinoState Ready 'Retry launch'
     Set-PianinoClientSize 880 520
     $window.SimulateFocus($true)
-    $window.ClickSync(620,175)
+    Click-PianinoStudioNav 3
     Wait-PianinoText 'Retry fresh profile' 191 0
     $window.ClickSync(615,32)
     Wait-PianinoText 'Retry panel' 250 1
@@ -7242,7 +7284,7 @@ Version: 3.2
         $window.SimulateFocus($true)
         $orderOldNotes=$window.Practice(70,0)
         $orderOldChart=$window.Practice(178,0)
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Order $stage library" 190 1
         Wait-PianinoText "Order $stage normal controls" 261 0
         Wait-PianinoText "Order $stage no pending action" 262 0
@@ -7506,7 +7548,7 @@ Version: 3.2
     $window.SimulateFocus($true)
     $auditOldNotes=$window.Practice(70,0)
     $auditOldChart=$window.Practice(178,0)
-    $window.ClickSync(620,175)
+    Click-PianinoStudioNav 3
     Wait-PianinoText 'Audit library' 190 1
     Wait-PianinoText 'Audit empty index' 191 0
     $window.ClickSync(108,94)
@@ -7605,7 +7647,7 @@ Version: 3.2
         }
     }
     function Open-PianinoStudioMusic([string]$Step,[int]$Linked){
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "StudioSave $Step library" 190 1
         Wait-PianinoText "StudioSave $Step bound ID" 278 $Linked
         Wait-PianinoText "StudioSave $Step fresh session" 280 0
@@ -7826,7 +7868,7 @@ Version: 3.2
         native_picker=$false
     }
     function Open-PianinoSessionLibrary([string]$Step,[int]$Linked){
-        $window.ClickSync(620,175)
+        Click-PianinoStudioNav 3
         Wait-PianinoText "Session $Step library" 190 1
         Wait-PianinoText "Session $Step binding" 278 $Linked
     }

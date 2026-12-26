@@ -1,15 +1,24 @@
 //! A library queue is an independent listening session. The open Book, its
 //! undo history, MIDI routing, playback cursor and input states stay in place.
+#[cfg_attr(not(windows), path = "playlist/reader.rs")]
 mod reader;
+#[cfg(windows)]
 use super::*;
 use crate::{
     library::{Library, Song},
     queue::{Item, Queue, Repeat, Step, Store},
+    runtime::{Phase, Player},
 };
 use pianino_neon::queue_work::{Lane, Task};
-use pianino_preview::{RATE, scaled_frame};
-use reader::{Sources, Track};
+#[cfg(windows)]
+use pianino_preview::RATE;
+use pianino_preview::{Tone, bank::Bank, scaled_frame};
+#[cfg(windows)]
+use reader::Sources;
+use reader::Track;
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 pub(super) const TIMER: usize = 8;
@@ -159,6 +168,7 @@ impl Deck {
         self.save(q)?;
         Ok(n)
     }
+    #[cfg(windows)]
     fn watch(&mut self, hwnd: Handle) -> Result<(), String> {
         if !self.timer {
             // SAFETY: owned HWND, no callback or pointers.
@@ -170,6 +180,7 @@ impl Deck {
             Err("Недоступен таймер очереди".into())
         }
     }
+    #[cfg(windows)]
     fn idle(&mut self, hwnd: Handle) {
         if self.timer
             && self.info.is_none()
@@ -199,7 +210,14 @@ impl Deck {
         self.phase = Phase::Error;
         self.notice(reason, true);
     }
-    fn start(&mut self, t: Track, app: &App) -> Result<(), String> {
+    fn start(
+        &mut self,
+        t: Track,
+        bank: Arc<Bank>,
+        ci: bool,
+        tone: Tone,
+        volume: u8,
+    ) -> Result<(), String> {
         let first = if self.resume == Some(t.id) {
             self.position
         } else {
@@ -211,10 +229,10 @@ impl Deck {
             } else {
                 0
             };
-        let mut player = Player::new(t.song, app.bank.clone(), app.ci, t.frames, None)
+        let mut player = Player::new(t.song, bank, ci, t.frames, None)
             .map_err(|_| "Не удалось открыть проигрыватель очереди")?;
-        player.set_sound(app.sound.applied, 1., 0, t.frames);
-        player.set_volume(app.player.volume());
+        player.set_sound(tone, 1., 0, t.frames);
+        player.set_volume(volume);
         player.queue_start(t.speed, start)?;
         let mut q = self.queue.clone();
         q.current = Some(t.id);
@@ -223,7 +241,9 @@ impl Deck {
         self.position = start;
         self.duration = t.length;
         self.playing_speed = t.speed;
-        self.select(self.at(t.id));
+        // The active identity is independent of the browsed row. Automatic
+        // transitions and late preparation results must not move selection,
+        // its visible page, or the user's focused keyboard control.
         self.phase = Phase::Opening;
         self.notice(
             if t.skipped > 0 {
@@ -243,6 +263,7 @@ impl Deck {
         Ok(())
     }
 }
+#[cfg(windows)]
 pub(super) fn metric(app: &App, k: usize) -> isize {
     let Some(p) = &app.music else {
         return if k == 210 { 0 } else { -1 };
@@ -268,6 +289,7 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         _ => -1,
     }
 }
+#[cfg(windows)]
 fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let p = app.music.as_mut().unwrap();
     p.deck.info = None;
@@ -282,6 +304,7 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
     p.deck.info = Some(sources.lengths(&mut p.deck.info_lane)?);
     Ok(())
 }
+#[cfg(windows)]
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
@@ -304,6 +327,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     }
     Ok(())
 }
+#[cfg(windows)]
 fn close(hwnd: Handle, app: &mut App) {
     let p = app.music.as_mut().unwrap();
     let d = &mut p.deck;
@@ -317,6 +341,7 @@ fn close(hwnd: Handle, app: &mut App) {
         p.message = format!("Позиция не сохранена. {err}");
     }
 }
+#[cfg(windows)]
 fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
     let p = app.music.as_ref().unwrap();
     if p.deck.queue.items.is_empty() {
@@ -354,6 +379,7 @@ fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
     p.deck.loading = Some(sources.pick(ids, &mut p.deck.play_lane)?);
     Ok(())
 }
+#[cfg(windows)]
 fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     match a {
@@ -457,6 +483,7 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
 
 /// The focused notification window can relay only the user's current Stop
 /// command. It has no authority to start, resume or advance the queue.
+#[cfg(windows)]
 pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
     let Some(panel) = app.music.as_ref() else {
         return;
@@ -471,6 +498,7 @@ pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
     }
     invalidate(hwnd);
 }
+#[cfg(windows)]
 fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     let mut changed = false;
@@ -500,7 +528,13 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
         // The candidate was prepared in isolation. Only the current request
         // may acquire the output and publish its ID and position.
         let mut panel = app.music.take().unwrap();
-        let started = panel.deck.start(track, app);
+        let started = panel.deck.start(
+            track,
+            app.bank.clone(),
+            app.ci,
+            app.sound.applied,
+            app.player.volume(),
+        );
         app.music = Some(panel);
         started?;
         if refresh_times {
@@ -535,6 +569,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     }
     Ok(changed)
 }
+#[cfg(windows)]
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
     if !app.music.as_ref().is_some_and(|p| p.deck.open) {
         return;
@@ -551,6 +586,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
     }
     d.idle(hwnd);
 }
+#[cfg(windows)]
 fn key(d: &mut Deck, bindings: &sc::Bindings, wp: usize, lp: isize, n: usize) -> Option<Action> {
     // SAFETY: keyboard state belongs to the current input queue.
     let down = |k| unsafe { GetKeyState(k) < 0 };
@@ -605,6 +641,7 @@ fn key(d: &mut Deck, bindings: &sc::Bindings, wp: usize, lp: isize, n: usize) ->
         _ => return None,
     })
 }
+#[cfg(windows)]
 pub(super) fn route(
     hwnd: Handle,
     app: &mut App,
@@ -662,3 +699,7 @@ pub(super) fn route(
     invalidate(hwnd);
     true
 }
+
+#[cfg(test)]
+#[cfg_attr(not(windows), path = "playlist/tests.rs")]
+mod tests;

@@ -211,7 +211,7 @@ impl Panel {
             self.status = "Папка подробных разборов недоступна".into();
             return;
         };
-        let wake = crate::win::history_waker(self.ci);
+        let wake = super::history_waker(self.ci);
         match Job::spawn(read_only, wake, move |stop| {
             Store::open(root).and_then(|store| action(store, stop))
         }) {

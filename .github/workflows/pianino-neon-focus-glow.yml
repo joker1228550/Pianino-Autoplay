@@ -1,0 +1,82 @@
+name: Pianino Neon focus and glow regression
+on:
+  push:
+    branches: ['verification/neon-focus-glow-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  menus:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover exact pinned piano and fonts
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'menu-audit'
+          python -B Release3187/native.py prepare --root $root
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned assets unavailable' }
+      - name: Check raster composition and formatting
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE -ne 0) { throw 'Rust format failed' }
+          cargo test --release --frozen -p pianino-neon --lib appearance::raster
+          if ($LASTEXITCODE -ne 0) { throw 'Raster tests failed' }
+      - name: Build exact focused executable
+        working-directory: rust
+        run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Bind the actual binaries and original manual
+        id: bind
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'menu-audit'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact input binding failed' }
+          Copy-Item -LiteralPath "$root/piano.bin" -Destination "$root/proof/bin/piano.bin"
+          $env:PIANINO_HELP_PROOF_BIN = "$root/proof/bin"
+          python -B -c "import os,sys; from pathlib import Path; sys.path.insert(0,'rust/baseline/tools'); from help_receipt import delivered_readme; Path(os.environ['PIANINO_HELP_PROOF_BIN'],'README_RU.txt').write_bytes(delivered_readme())"
+          if ($LASTEXITCODE -ne 0) { throw 'Delivered instructions unavailable' }
+          New-Item -ItemType Directory -Path "$root/proof/window" -Force | Out-Null
+      - name: Actual audio profiles and device picker
+        if: always() && steps.bind.outcome == 'success'
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'menu-audit'
+          python -B rust/baseline/tools/audio_profiles_window.py "$root/proof/bin/pianino-neon.exe" "$root/proof/bin/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/window" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Audio profiles actual route failed' }
+      - name: Check actual bright CTA lower edge remains visible around focus core
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'menu-audit'
+          python -B rust/baseline/tools/check_neon_focus_pixels.py "$root/proof/window/audio-profiles/stable_picker.png"
+          if ($LASTEXITCODE -ne 0) { throw 'Focus pixel regression' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: neon-focus-glow-native-proof
+          path: |
+            ${{ runner.temp }}/menu-audit/proof/window/**
+            ${{ runner.temp }}/menu-audit/proof/inputs.json
+            ${{ runner.temp }}/menu-audit/proof/bin/**
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14

@@ -33,15 +33,14 @@ pub(super) struct PreparedDocument {
 
 /// Startup options are data only. Training assignment can be prepared with
 /// the decoded score; its journal and player remain owned by the UI thread.
-pub(super) struct StartupTraining {
-    pub level: String,
-    pub speed: u8,
-    pub hints: bool,
-    pub fixed: bool,
-    pub keyboard: keys::Mapping,
-    pub skill: Option<pianino_assist::fixed::Skill>,
-}
+pub(super) use crate::training::setup::Options as StartupTraining;
 impl PreparedDocument {
+    pub(super) fn assist_counts(&self) -> Option<(usize, usize)> {
+        let assigned = self.practice.as_ref()?.session.assigned();
+        let human = assigned.iter().filter(|&&human| human).count();
+        Some((human, assigned.len() - human))
+    }
+
     pub(super) fn new(
         project: &Project,
         bank: Arc<Bank>,
@@ -67,24 +66,7 @@ impl PreparedDocument {
         let chart = Chart::new(&song);
         let training_layout = training.as_ref().map(|options| options.keyboard);
         let practice = training
-            .map(|options| {
-                let mut practice = Training::new(
-                    &song,
-                    &chart,
-                    duration,
-                    &options.level,
-                    options.speed,
-                    options.hints,
-                )?;
-                practice.sheet_clock = crate::virtual_score::sheet_clock(project);
-                practice.bind_review_project(project)?;
-                practice.layout = options.keyboard;
-                practice.skill = options.skill;
-                if options.fixed {
-                    practice.fixed(options.keyboard, options.speed)?;
-                }
-                Ok::<_, &'static str>(practice)
-            })
+            .map(|options| options.prepare(&song, &chart, duration, project))
             .transpose()?;
         let history_digest = practice
             .as_ref()
@@ -102,16 +84,46 @@ impl PreparedDocument {
     }
 
     pub(super) fn finish(self, app: &App) -> Result<Take, &'static str> {
-        self.finish_for(app, None)
+        self.finish_for(app, None, false)
     }
 
     pub(super) fn finish_startup(self, app: &App, title: &str) -> Result<Take, &'static str> {
-        self.finish_for(app, Some(title))
+        self.finish_for(app, Some(title), false)
     }
 
-    fn finish_for(self, app: &App, title: Option<&str>) -> Result<Take, &'static str> {
-        if app.practice.is_some()
-            || app.sound.applied != self.tone
+    /// Only the explicit ordinary Assist setup may replace an idle existing
+    /// training. Its owner and project are validated by that dialog's result.
+    pub(super) fn finish_assist(self, app: &App, title: &str) -> Result<Take, &'static str> {
+        if self.practice.is_none() || app.player.read().0.busy() {
+            return Err("Остановите исполнение перед изменением сложности.");
+        }
+        let timing = app
+            .calibration
+            .saved
+            .as_ref()
+            .map_or((0, 0), |saved| (saved.offset_us(), saved.identity()));
+        self.finish_checked(app, Some(title), Some(timing))
+    }
+
+    fn finish_for(
+        self,
+        app: &App,
+        title: Option<&str>,
+        leave_assist: bool,
+    ) -> Result<Take, &'static str> {
+        if (app.practice.is_some() != leave_assist) || (leave_assist && self.practice.is_some()) {
+            return Err("Настройки студии изменились. Откройте композицию ещё раз.");
+        }
+        self.finish_checked(app, title, None)
+    }
+
+    fn finish_checked(
+        self,
+        app: &App,
+        title: Option<&str>,
+        selected_timing: Option<(i64, u64)>,
+    ) -> Result<Take, &'static str> {
+        if app.sound.applied != self.tone
             || !Arc::ptr_eq(&app.bank, &self.bank)
             || self
                 .training_layout
@@ -128,7 +140,6 @@ impl PreparedDocument {
         player.set_sound(self.tone, 1., 0, self.duration);
         let duration = match &mut practice {
             Some(practice) => {
-                let duration = practice.apply(&mut chart, &mut player)?;
                 // history_waker captures GetCurrentThreadId. Attaching the
                 // journal in the reader would notify a thread without a pump.
                 practice.attach_history_digest(
@@ -136,7 +147,10 @@ impl PreparedDocument {
                     app.ci,
                     self.history_digest.ok_or("Нет исходника тренировки")?,
                 );
-                duration
+                match selected_timing {
+                    Some(timing) => practice.apply_start(&mut chart, &mut player, timing)?,
+                    None => practice.apply(&mut chart, &mut player)?,
+                }
             }
             None => self.duration,
         };
@@ -149,6 +163,11 @@ impl PreparedDocument {
     }
 }
 impl Take {
+    pub(super) fn ordinary_assist(&mut self) {
+        if let Some(training) = &mut self.practice {
+            training.normal_controls = true;
+        }
+    }
     pub(super) fn cue(&mut self, frame: u64) -> Result<(), &'static str> {
         self.player.cue(frame)
     }
@@ -208,6 +227,12 @@ impl Take {
             PreparedDocument::new(project, Arc::clone(&app.bank), app.sound.applied)?.finish(app)
         }
     }
+    pub(super) fn leave_assist(app: &App) -> Result<Self, &'static str> {
+        let project = &app.book.project;
+        let bank = Arc::clone(&app.bank);
+        let tone = app.sound.applied;
+        PreparedDocument::new(project, bank, tone)?.finish_for(app, None, true)
+    }
     pub(super) fn for_home(app: &App, project: &Project) -> Result<Self, &'static str> {
         let song = project.song();
         if !song.notes.is_empty() || song.duration_ticks != 0 || app.practice.is_some() {
@@ -241,16 +266,18 @@ impl Take {
             .practice
             .as_ref()
             .map(|prev| {
-                let name = ["beginner", "easy", "medium", "hard", "expert"]
-                    [prev.session.ceiling() as usize];
-                Training::new(
-                    song,
-                    &chart,
-                    duration,
-                    name,
-                    prev.session.speed(),
-                    prev.hints,
-                )
+                let choice = crate::training::setup::Choice::current(prev);
+                let mut training = StartupTraining {
+                    level: choice.name().into(),
+                    speed: choice.speed,
+                    hints: prev.hints,
+                    fixed: choice.fixed,
+                    keyboard: app.keyboard,
+                    skill: prev.skill.clone(),
+                }
+                .prepare(song, &chart, duration, project)?;
+                training.normal_controls = prev.normal_controls;
+                Ok::<_, &'static str>(training)
             })
             .transpose()?;
         let mask = practice.as_ref().map(|t| t.session.assigned().to_vec());
@@ -258,8 +285,6 @@ impl Take {
             .map_err(|_| "Не удалось открыть проигрыватель")?;
         player.set_sound(app.sound.applied, 1., 0, duration);
         let duration = if let Some(t) = &mut practice {
-            t.layout = app.keyboard;
-            t.bind_review_project(project)?;
             t.attach_history(&app.title, app.ci, project.bytes());
             t.apply(&mut chart, &mut player)?
         } else {

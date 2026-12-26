@@ -32,11 +32,17 @@ pub(super) enum Command {
         action: music::quick::EditAction,
     },
     GameEntry,
-    P09Entry,
+    PerformanceEntry,
+    AssistEntry,
+    GameReview {
+        key: usize,
+        stamp: String,
+    },
     P09 {
         owner: u64,
         page: game::acapella::Page,
         key: usize,
+        picker: Option<(u64, usize)>,
     },
     Tool(usize),
     Hud {
@@ -45,6 +51,10 @@ pub(super) enum Command {
     },
     Entry(usize),
     Music(music::Action),
+    MusicSet {
+        action: music::SetAction,
+        stamp: String,
+    },
     Song(crate::library::Id),
     MusicValue,
     MusicScroll,
@@ -263,12 +273,35 @@ impl Builder<'_> {
         if game::entry_available(self.app) {
             let mut n = Node::button(
                 "studio.game",
-                "Игра и акапелла",
+                "Адаптация Majestic",
                 self.layout.accessible_game_entry(self.app),
             );
-            n.help = "Подготовка партии для Majestic, выбор режима исполнения и вокала".into();
+            n.help = "Сравнить исходную и адаптированную партии, F9".into();
             n.focused = self.app.focus == Some(game::ENTRY_FOCUS);
             self.add(n, Some(Command::GameEntry));
+            let mut n = Node::button(
+                "studio.performance",
+                "Majestic / MP3",
+                self.layout.accessible_performance_entry(),
+            );
+            n.help = "Настройка Majestic: режим исполнения, MP3, окно процесса и аудиовыход. Не запускает игру.".into();
+            n.focused = self.app.focus == Some(game::SETUP_FOCUS);
+            self.add(n, Some(Command::PerformanceEntry));
+        }
+        if game::assist_available(self.app) {
+            let mut n = Node::button(
+                "studio.assist",
+                if self.app.practice.is_some() {
+                    "Выйти из Assist"
+                } else {
+                    "Assist (ПК)"
+                },
+                self.layout.accessible_assist_entry(self.app),
+            );
+            n.help =
+                "Локальный Assist на ПК: часть нот играет человек, часть — приложение. Не управляет Majestic.".into();
+            n.focused = self.app.focus == Some(game::ASSIST_FOCUS);
+            self.add(n, Some(Command::AssistEntry));
         }
         if self.app.practice.is_some() {
             self.lesson_controls();
@@ -435,16 +468,80 @@ impl Builder<'_> {
     fn game(&mut self) {
         use game::acapella as p09;
         if let Some(p) = &self.app.game.acapella {
-            for (key, bounds) in self.layout.accessible_p09_buttons(p.page) {
+            if let Some(picker) = &p.picker {
+                self.add(
+                    Node::new(
+                        "p09.picker.title",
+                        picker.kind.title(),
+                        Role::Text,
+                        self.layout.accessible_picker_heading(),
+                    ),
+                    None,
+                );
+                self.add(
+                    Node::new(
+                        "p09.picker.count",
+                        picker.count_label(),
+                        Role::Text,
+                        self.layout.accessible_picker_count(),
+                    ),
+                    None,
+                );
+                for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
+                    let Some(label) = picker.label(key) else {
+                        continue;
+                    };
+                    let mut node = Node::button(
+                        format!("p09.picker.{}", p09::picker::Picker::id(key)),
+                        label,
+                        bounds,
+                    );
+                    node.enabled = p.button_enabled(key);
+                    node.focused = p.focused() == Some(key);
+                    node.identity = format!("{:?}", picker.stamp());
+                    self.add(
+                        node,
+                        Some(Command::P09 {
+                            owner: p.ui_owner,
+                            page: p.page,
+                            key,
+                            picker: p.picker_stamp(),
+                        }),
+                    );
+                }
+                return;
+            }
+            for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
                 let (id, name) = p09_label(p, key);
                 let mut n = Node::button(format!("p09.{id}"), name, bounds);
                 n.enabled = p.button_enabled(key);
                 n.focused = p.focused() == Some(key);
-                if key == p09::ARM || key == p09::ARM_MIDI {
-                    n.help = if key == p09::ARM_MIDI {
-                        p.midi_readiness_hint()
-                    } else {
-                        p.readiness_hint()
+                if key == p09::ATTACH {
+                    let file = p.binding.as_ref().and_then(|b| b.path().file_name());
+                    n.help = file.map_or_else(
+                        || "Поддерживаются MP3, WAV, FLAC и OGG.".into(),
+                        |name| format!("Файл: {}. MP3, WAV, FLAC и OGG.", name.to_string_lossy()),
+                    );
+                }
+                if key == p09::VOICE {
+                    n.help =
+                        "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
+                }
+                if key == p09::TRACK_USE {
+                    n.identity = format!("{}:{}", p.ui_owner, p.track_cursor);
+                    n.help = p
+                        .catalog
+                        .tracks
+                        .get(p.track_cursor)
+                        .map_or_else(String::new, |track| {
+                            track.path().to_string_lossy().into_owned()
+                        });
+                }
+                if matches!(key, p09::ARM | p09::ARM_MIDI | p09::ARM_MANUAL) {
+                    n.help = match key {
+                        p09::ARM_MIDI => p.midi_readiness_hint(),
+                        p09::ARM_MANUAL => p.manual_readiness_hint(),
+                        _ => p.readiness_hint(),
                     }
                     .into();
                     n.identity = p.target_label();
@@ -455,8 +552,35 @@ impl Builder<'_> {
                         owner: p.ui_owner,
                         page: p.page,
                         key,
+                        picker: None,
                     }),
                 );
+            }
+            if p.page == p09::Page::Live && p.midi_status.is_none() && p.manual_status.is_none() {
+                for (i, cell) in p.live_indicators().into_iter().enumerate() {
+                    self.add(
+                        Node::new(
+                            format!("p09.indicator.{}", cell.id),
+                            format!("{}: {}", cell.label, cell.value),
+                            Role::Text,
+                            self.layout.accessible_live_cell(i as i32),
+                        ),
+                        None,
+                    );
+                }
+            }
+            if let Some(lines) = p.preflight_lines() {
+                for (index, line) in lines.into_iter().enumerate() {
+                    self.add(
+                        Node::new(
+                            format!("p09.preflight.{}", line.id),
+                            line.text,
+                            Role::Text,
+                            self.layout.accessible_live_preflight(index),
+                        ),
+                        None,
+                    );
+                }
             }
             let status = if p.page == p09::Page::Live && !p.live_active() {
                 format!(
@@ -479,14 +603,73 @@ impl Builder<'_> {
                     None,
                 );
             }
-        } else if let Some(bounds) = self.layout.accessible_acapella_entry(self.app) {
-            let mut n = Node::button("game.acapella", "Настроить игру и акапеллу", bounds);
-            n.enabled = self.app.game.draft.is_some() && !self.app.game.loading();
-            n.focused = self.app.game.acapella_focus;
-            self.add(n, Some(Command::P09Entry));
-            self.status(&self.app.game.status);
         } else {
-            self.status(&self.app.game.status);
+            for action in self.layout.accessible_game_review(self.app) {
+                let Some(stamp) = game::review_stamp(self.app, action.key) else {
+                    continue;
+                };
+                let mut node = Node::button(action.id, action.name, action.bounds);
+                node.enabled = action.enabled;
+                node.focused = self.app.game.review_focus == Some(action.key);
+                node.identity = stamp.clone();
+                self.add(
+                    node,
+                    Some(Command::GameReview {
+                        key: action.key,
+                        stamp,
+                    }),
+                );
+            }
+            if self.app.game.loading() {
+                self.add(
+                    Node::new(
+                        "game.preparing",
+                        game::PREPARING_LABEL,
+                        Role::Text,
+                        self.layout.accessible_game_loading(),
+                    ),
+                    None,
+                );
+            } else {
+                let p = &self.app.game;
+                if !p.inspecting
+                    && let Some(acoustic) = p.draft.as_ref().and_then(|r| r.report.acoustic)
+                {
+                    self.add(
+                        Node::new(
+                            "game.acoustic",
+                            acoustic.label(),
+                            Role::Text,
+                            self.layout.accessible_game_acoustic(),
+                        ),
+                        None,
+                    );
+                }
+                let hint = if p.inspecting && !p.error {
+                    p.changes
+                        .as_ref()
+                        .zip(p.draft.as_ref())
+                        .map_or("", |(c, r)| {
+                            c.output().map_or(
+                                "Нет пары для сравнения. Нота остаётся в исходнике.",
+                                |idx| r.repeat_reason(idx),
+                            )
+                        })
+                } else {
+                    &p.status
+                };
+                if !hint.is_empty() {
+                    self.add(
+                        Node::new(
+                            "screen.status",
+                            hint,
+                            Role::Text,
+                            self.layout.accessible_game_status(self.app),
+                        ),
+                        None,
+                    );
+                }
+            }
         }
     }
 
@@ -649,8 +832,60 @@ impl Builder<'_> {
             });
             return;
         }
+        if let Some(picker) = &p.picker {
+            if !p.view.snapshot_current(&p.lib) {
+                self.status("Библиотека изменилась. Откройте её заново.");
+                return;
+            }
+            use music::SetAction::*;
+            for (action, bounds, label) in self.layout.accessible_sets(p, picker) {
+                let Some(stamp) = music::accessibility_set_stamp(self.app, action) else {
+                    continue;
+                };
+                let id = if let Row(i) = action {
+                    format!("library.set.row.{}", p.lib.sets()[i].id)
+                } else {
+                    let tail = match action {
+                        Back => "back",
+                        Create => "create",
+                        Save => "save",
+                        Rename => "rename",
+                        Name => "name",
+                        Delete => "delete",
+                        Restore => "restore",
+                        Open => "open",
+                        AddMarked => "add-marked",
+                        AddVisible => "add-visible",
+                        Move => "move",
+                        Exclude => "exclude",
+                        Row(_) => unreachable!(),
+                    };
+                    format!("library.set.{tail}")
+                };
+                let mut n = Node::button(id, label, bounds);
+                n.identity = stamp.clone();
+                n.enabled = p.set_enabled(action);
+                n.focused = picker.focus == action;
+                if action == Name {
+                    n.role = Role::Edit;
+                    n.invoke = false;
+                    n.value = p.name.clone();
+                }
+                if let Row(i) = action {
+                    n.help = if p.view.set == Some(p.lib.sets()[i].id) {
+                        "Открытая подборка".into()
+                    } else if picker.current == i {
+                        "Выбранная подборка".into()
+                    } else {
+                        "Выбрать подборку".into()
+                    };
+                }
+                self.add(n, Some(Command::MusicSet { action, stamp }));
+            }
+            self.status(p.message.clone());
+            return;
+        }
         if p.card.is_some()
-            || p.picker.is_some()
             || p.legacy.is_some()
             || p.art.editor.is_some()
             || p.transfer.is_some()
@@ -661,20 +896,11 @@ impl Builder<'_> {
             return;
         }
         let writing = p.accessibility_writing();
-        let selected_bytes: Vec<_> = p
-            .view
-            .marked
-            .iter()
-            .flat_map(|id| id.to_le_bytes())
-            .collect();
-        let selected_digest = pianino_midi::project_file::sha256(&selected_bytes);
-        let visible_bytes: Vec<_> = p
-            .view
-            .visible_ids(&p.lib)
-            .into_iter()
-            .flat_map(|id| id.to_le_bytes())
-            .collect();
-        let visible_digest = pianino_midi::project_file::sha256(&visible_bytes);
+        let selected_digest = p.view.selected_digest();
+        let Some(visible_digest) = p.view.visible_digest(&p.lib) else {
+            self.status("Библиотека изменилась. Откройте её заново.");
+            return;
+        };
         for (key, bounds, name) in self.layout.accessible_music(p) {
             let id = music_id(key);
             let mut n = Node::button(id, name, bounds);
@@ -725,7 +951,7 @@ impl Builder<'_> {
                 key,
                 Open | Name | Favorite | Remove | Details | Insert | Append | Archive | Locate
             ) {
-                n.enabled &= !p.view.marked.is_empty();
+                n.enabled &= !p.view.marked().is_empty();
             }
             if key == Undo || key == Restore {
                 n.enabled &= p.restorable();
@@ -758,13 +984,13 @@ impl Builder<'_> {
             list.enabled = !writing;
             let count = self.layout.music_count();
             let first = p.view.first_row(count);
-            list.scroll = Some(Scroll::new(first, count, p.view.rows.len()));
+            list.scroll = Some(Scroll::new(first, count, p.view.rows().len()));
             self.add(list, Some(Command::MusicScroll));
             // Only the viewport and marked/current rows form the fragment.
             // Retained selected entries can scroll back without changing selection.
-            for (index, &row) in p.view.rows.iter().enumerate() {
+            for (index, &row) in p.view.rows().iter().enumerate() {
                 let song = &p.lib.songs()[row];
-                let selected = p.view.marked.contains(&song.id);
+                let selected = p.view.marked().contains(&song.id);
                 if !(first..first + count).contains(&index) && !selected && index != p.view.current
                 {
                     continue;
@@ -800,8 +1026,8 @@ impl Builder<'_> {
         self.status(if p.message.is_empty() {
             format!(
                 "Композиций: {}. Выбрано: {}.",
-                p.view.rows.len(),
-                p.view.marked.len()
+                p.view.rows().len(),
+                p.view.marked().len()
             )
         } else {
             p.message.clone()
@@ -1359,10 +1585,10 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         REMOVE => ("remove", "Убрать привязку вокала"),
         ENABLED => (
             "enabled",
-            if binding.is_some_and(|b| b.settings.enabled) {
-                "Акапелла включена"
-            } else {
-                "Акапелла выключена"
+            match binding {
+                Some(b) if b.settings.enabled => "Акапелла включена",
+                Some(_) => "Включить акапеллу",
+                None => "Сначала добавьте аудиофайл",
             },
         ),
         VOLUME_DOWN => ("volume-down", "Уменьшить громкость вокала"),
@@ -1381,9 +1607,12 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         SHOW_TRACKS => ("tracks", "Библиотека вокала"),
         TRACK_PREV => ("track-prev", "Предыдущая дорожка"),
         TRACK_NEXT => ("track-next", "Следующая дорожка"),
+        TRACK_CHOOSE => ("track-choose", "Открыть список дорожек"),
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
-        MODE => return ("mode", format!("Режим: {}", p.profile.mode.label())),
+        MODE => return ("mode", mode_button_label(key, p.profile.mode)),
+        MODE_MANUAL => return ("mode-manual", mode_button_label(key, p.profile.mode)),
+        MODE_CHORDS => return ("mode-chords", mode_button_label(key, p.profile.mode)),
         VOCAL => {
             return (
                 "vocal",
@@ -1443,11 +1672,12 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         PREVIEW_STOP => ("preview-stop", "Остановить прослушивание"),
         SEEK_BACK => ("seek-back", "Назад на пять секунд"),
         SEEK_FORWARD => ("seek-forward", "Вперёд на пять секунд"),
-        SHOW_LIVE => ("live", "Подготовка выступления"),
+        SHOW_LIVE => ("live", "Запуск в игре"),
         TARGET if p.page == Page::Live => return ("target", p.target_label()),
-        TARGET => ("target", "Перейти к выбору игрового окна"),
+        TARGET => return ("target", p.target_label()),
         ARM => ("arm", "Подготовить сеанс с вокалом и подтверждением"),
         ARM_MIDI => ("arm-midi", "Подготовить только MIDI без микрофона"),
+        ARM_MANUAL => ("arm-manual", "Ручная игра без вокала и автоматических нот"),
         LIVE_STOP => ("live-stop", "Остановить сеанс"),
         SHOW_CALIBRATION => ("calibration", "Калибровка"),
         CORRECTION_DOWN => ("correction-down", "Уменьшить поправку"),

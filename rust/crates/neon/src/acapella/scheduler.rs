@@ -493,37 +493,56 @@ impl Driver {
         }
     }
 
+    fn observe_frame(
+        &mut self,
+        observe: &mut impl FnMut() -> Result<u64, String>,
+    ) -> Result<u64, String> {
+        if self.failed {
+            return Err(INVALID.into());
+        }
+        let frame = observe()?;
+        if frame < self.last_frame || frame > self.duration() {
+            return Err(INVALID.into());
+        }
+        if self.paused && frame != self.last_frame {
+            return Err("Аудиошкала продолжила движение на паузе.".into());
+        }
+        self.last_frame = frame;
+        Ok(frame)
+    }
+
+    fn check_due(&mut self, event: TimedEdge, frame: u64) -> Result<(), String> {
+        let lag = frame.saturating_sub(event.frame);
+        self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
+        // A final consumed frame never authorizes a new attack, even if
+        // the outer audio owner has not polled its Finished state yet.
+        if lag > self.max_late || event.down && frame == self.duration() {
+            self.deadline_failed = true;
+            Err(LATE.into())
+        } else {
+            Ok(())
+        }
+    }
+
     fn advance_inner(
         &mut self,
-        frame: u64,
+        mut observe: impl FnMut() -> Result<u64, String>,
         clock: impl Fn() -> u64,
         mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
-        if self.failed || frame < self.last_frame || frame > self.duration() {
-            return Err(INVALID.into());
-        }
+        let mut frame = self.observe_frame(&mut observe)?;
         if self.paused {
-            return if frame == self.last_frame {
-                Ok(())
-            } else {
-                Err("Аудиошкала продолжила движение на паузе.".into())
-            };
+            return Ok(());
         }
-        self.last_frame = frame;
         let mut count = 0;
         if self.restore_notes != 0 {
-            let lag = frame - self.restore_frame;
-            self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
-            if lag > self.max_late {
-                self.deadline_failed = true;
-                return Err(LATE.into());
-            }
             if self.logical_shift && self.held & (1u64 << SHIFT) == 0 {
                 let shift = TimedEdge {
                     frame: self.restore_frame,
                     code: SHIFT,
                     down: true,
                 };
+                self.check_due(shift, frame)?;
                 if !self.ready(shift, clock()) {
                     return self.wait_for_restore(frame);
                 }
@@ -532,12 +551,14 @@ impl Driver {
                 count += 1;
             }
             while self.restore_notes != 0 {
+                frame = self.observe_frame(&mut observe)?;
                 let code = self.restore_notes.trailing_zeros() as u8;
                 let edge = TimedEdge {
                     frame: self.restore_frame,
                     code,
                     down: true,
                 };
+                self.check_due(edge, frame)?;
                 if !self.ready(edge, clock()) {
                     return self.wait_for_restore(frame);
                 }
@@ -548,12 +569,12 @@ impl Driver {
             }
         }
         while let Some(&e) = self.plan.events.get(self.next) {
+            frame = self.observe_frame(&mut observe)?;
             if e.frame > frame {
                 break;
             }
-            let lag = frame - e.frame;
-            self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
-            if lag > self.max_late || count >= MAX_DUE_EDGES {
+            self.check_due(e, frame)?;
+            if count >= MAX_DUE_EDGES {
                 self.deadline_failed = true;
                 return Err(LATE.into());
             }
@@ -586,6 +607,10 @@ impl Driver {
                     self.deadline_failed = true;
                     return Err(LATE.into());
                 }
+                // The modifier's positive ACK may arrive after the audio
+                // has advanced. Never use its pre-send frame for the note.
+                frame = self.observe_frame(&mut observe)?;
+                self.check_due(e, frame)?;
             }
             if !self.ready(e, clock()) {
                 break;
@@ -607,13 +632,27 @@ impl Driver {
         Ok(())
     }
 
+    /// Advance a deterministic, fixed-source fixture. Live transports use
+    /// `advance_clocked` so a slow acknowledgement cannot stale the cursor.
     pub fn advance(
         &mut self,
         frame: u64,
         clock: impl Fn() -> u64,
         emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
-        let result = self.advance_inner(frame, clock, emit);
+        self.advance_clocked(|| Ok(frame), clock, emit)
+    }
+
+    /// Live owners supply the actual source cursor, sampled again before
+    /// every edge. Backend acknowledgement time is only a physical hold /
+    /// gap clock; it must not stand in for a consumed audio position.
+    pub fn advance_clocked(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, String>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let result = self.advance_inner(observe, clock, emit);
         if result.is_err() {
             self.failed = true;
         }
@@ -1276,6 +1315,102 @@ mod tests {
                 (PhysicalKey(SHIFT as u16), Edge::Up),
             ]
         );
+    }
+
+    #[test]
+    fn restored_shift_ack_rechecks_the_source_before_its_sustained_note() {
+        let edges = [
+            deadline(0, SHIFT, true),
+            deadline(2_000, 0x1e, true),
+            deadline(80_000, 0x1e, false),
+            deadline(80_000, SHIFT, false),
+        ];
+        let mut d = plan(&edges, 0, 0).driver(20).unwrap();
+        d.pause(100);
+        d.seek(441).unwrap();
+        d.resume();
+        let frame = Cell::new(441);
+        let clock = Cell::new(200);
+        let mut sent = Vec::new();
+        assert!(
+            d.advance_clocked(
+                || Ok(frame.get()),
+                || clock.get(),
+                |key, edge| {
+                    sent.push((key, edge));
+                    frame.set(1764);
+                    clock.set(230);
+                    Ok(())
+                },
+            )
+            .is_err()
+        );
+        assert_eq!(sent, [(PhysicalKey(u16::from(SHIFT)), Edge::Down)]);
+        assert_eq!(d.stats().restored, 1);
+        assert_eq!(d.stats().max_due_lag_frames, 1323);
+        assert!(d.stats().deadline_failed);
+        assert!(
+            d.advance_clocked(
+                || panic!("a failed driver must not observe another cursor"),
+                || panic!("a failed driver must not observe another ACK clock"),
+                |_, _| panic!("a failed driver must not restore a note"),
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn implicit_shift_restore_ack_rechecks_the_next_unplayed_note() {
+        let edges = [
+            deadline(0, SHIFT, true),
+            deadline(2_000, 0x1e, true),
+            deadline(22_000, 0x1e, false),
+            deadline(30_000, 0x1f, true),
+            deadline(50_000, 0x1f, false),
+            deadline(50_000, SHIFT, false),
+        ];
+        let mut d = plan(&edges, 0, 0).driver(20).unwrap();
+        d.advance(0, || 100, |_, _| Ok(())).unwrap();
+        d.advance(89, || 102, |_, _| Ok(())).unwrap();
+        d.pause(103);
+        d.resume();
+        let frame = Cell::new(1323);
+        let clock = Cell::new(1000);
+        let mut sent = Vec::new();
+        assert!(
+            d.advance_clocked(
+                || Ok(frame.get()),
+                || clock.get(),
+                |key, edge| {
+                    sent.push((key, edge));
+                    frame.set(2646);
+                    clock.set(1030);
+                    Ok(())
+                },
+            )
+            .is_err()
+        );
+        assert_eq!(sent, [(PhysicalKey(u16::from(SHIFT)), Edge::Down)]);
+        assert_eq!(d.stats().restored, 1);
+        assert_eq!(d.stats().skipped, 1);
+        assert_eq!(d.stats().max_due_lag_frames, 1323);
+        assert!(d.stats().deadline_failed);
+    }
+
+    #[test]
+    fn final_source_frame_forbids_attack_even_inside_the_lateness_allowance() {
+        let edges = [deadline(0, 0x1e, true), deadline(20_000, 0x1e, false)];
+        let mut d = KeyPlan::from_deadlines(&edges, 882, timing(), 882, 0, 0)
+            .unwrap()
+            .driver(90)
+            .unwrap();
+        assert_eq!(d.duration(), 883);
+        assert!(
+            d.advance(d.duration(), || 100, |_, _| panic!("attack after drain"))
+                .is_err()
+        );
+        assert_eq!(d.stats().delivered, 0);
+        assert!(d.stats().deadline_failed);
     }
 
     #[test]

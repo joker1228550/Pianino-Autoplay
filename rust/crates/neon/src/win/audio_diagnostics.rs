@@ -7,6 +7,8 @@ use pianino_output::loopback::control::{Progress, Signal};
 use std::{cell::Cell, ffi::OsString, time::Duration};
 
 #[cfg(test)]
+mod lifetime_tests;
+#[cfg(test)]
 mod tests;
 mod view;
 mod work;
@@ -49,6 +51,7 @@ struct Pending {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
     font: Handle,
     exe: PathBuf,
     ci: bool,
@@ -62,6 +65,60 @@ struct Panel {
 thread_local! {
     static PANEL:RefCell<Option<Panel>>=const{RefCell::new(None)};
     static REGISTERED:Cell<bool>=const{Cell::new(false)};
+    static NEXT_SERIAL:Cell<usize>=const{Cell::new(0)};
+    static IDENTITY:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+    static RETIRED:Cell<Option<PanelIdentity>>=const{Cell::new(None)};
+    static DRAINING:Cell<bool>=const{Cell::new(false)};
+    static LAYOUT_ACTIVE:Cell<bool>=const{Cell::new(false)};
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct PanelIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+struct DrainGuard;
+impl Drop for DrainGuard {
+    fn drop(&mut self) {
+        DRAINING.set(false);
+    }
+}
+
+/// Native destruction can reenter a control update while PANEL is borrowed.
+/// Reap the exact retired generation only after that callback has unwound.
+pub(super) fn drain() {
+    if LAYOUT_ACTIVE.get() {
+        return;
+    }
+    let Some(retired) = RETIRED.get() else {
+        return;
+    };
+    if DRAINING.replace(true) {
+        return;
+    }
+    let _guard = DrainGuard;
+    let taken = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        Some(if slot.as_ref().is_some_and(|p| p.identity() == retired) {
+            slot.take()
+        } else {
+            None
+        })
+    });
+    let Some(panel) = taken else {
+        return;
+    };
+    if RETIRED.get() == Some(retired) {
+        RETIRED.set(None);
+    }
+    if IDENTITY.get() == Some(retired) {
+        IDENTITY.set(None);
+    }
+    // Cancellation, worker join and font destruction must not run inside
+    // WM_NCDESTROY or while a synchronous native update owns the panel.
+    drop(panel);
 }
 impl Drop for Panel {
     fn drop(&mut self) {
@@ -77,6 +134,13 @@ impl Drop for Panel {
     }
 }
 impl Panel {
+    fn identity(&self) -> PanelIdentity {
+        PanelIdentity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
     fn engine(&self) -> &'static str {
         if selection(self.hwnd, ENGINE) == Some(1) {
             "basic-pitch"
@@ -499,23 +563,31 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             s.try_borrow()
                 .ok()
                 .and_then(|s| {
-                    s.as_ref().filter(|p| p.ci).map(|p| match wp {
-                        1 => p.stage,
-                        2 => isize::from(p.pending.is_some()),
-                        3 => isize::from(p.observed.is_some()),
-                        4 => isize::from(p.closing),
-                        5 => p.endpoints.len() as isize,
-                        _ => -1,
-                    })
+                    s.as_ref()
+                        .filter(|p| p.ci && p.hwnd == hwnd)
+                        .map(|p| match wp {
+                            1 => p.stage,
+                            2 => isize::from(p.pending.is_some()),
+                            3 => isize::from(p.observed.is_some()),
+                            4 => isize::from(p.closing),
+                            5 => p.endpoints.len() as isize,
+                            _ => -1,
+                        })
                 })
                 .unwrap_or(-1)
         }),
         0x111 | 0x113 | 0x10 => {
+            if msg == 0x111 && (lp == 0 || child(hwnd, wp & 0xffff) != lp as Handle)
+                || msg == 0x113 && wp != 1
+                || RETIRED.get().is_some_and(|p| p.hwnd == hwnd)
+            {
+                return 0;
+            }
             let close = PANEL.with(|s| {
                 let Ok(mut s) = s.try_borrow_mut() else {
                     return false;
                 };
-                let Some(p) = s.as_mut() else {
+                let Some(p) = s.as_mut().filter(|p| p.hwnd == hwnd) else {
                     return false;
                 };
                 if msg == 0x113 {
@@ -538,8 +610,12 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe {
                 KillTimer(hwnd, 1);
             }
-            let p = PANEL.with(|s| s.borrow_mut().take());
-            drop(p);
+            if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
+                RETIRED.set(Some(identity));
+                unsafe {
+                    PostMessageW(identity.owner, modal_owner::WAKE, 0, 0);
+                }
+            }
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x2e0 => {
@@ -551,7 +627,20 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
+    open_panel(owner, app.ci)
+}
+
+fn open_panel(owner: Handle, ci: bool) -> Result<(), String> {
+    drain();
+    if DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() {
+        return Err("Дождитесь завершения закрытия проверки звучания.".into());
+    }
+    let existing = PANEL.with(|s| {
+        s.try_borrow()
+            .map(|s| s.as_ref().map(|p| p.hwnd))
+            .map_err(|_| "Дождитесь завершения действия в проверке звучания.")
+    })?;
+    if let Some(hwnd) = existing {
         unsafe {
             SetForegroundWindow(hwnd);
         }
@@ -561,6 +650,14 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
         return Err("Сначала закройте другое модальное окно.".into());
     }
     let exe = recognition::companion()?;
+    let serial = NEXT_SERIAL.with(|next| {
+        let serial = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан номер звукового окна.")?;
+        next.set(serial);
+        Ok::<_, &str>(serial)
+    })?;
     let name = wide("Pianino.Neon.Audio.Diagnostics");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -606,9 +703,10 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
         s.replace(Some(Panel {
             hwnd,
             owner,
+            serial,
             font: 0,
             exe,
-            ci: app.ci,
+            ci,
             endpoints: Vec::new(),
             observed: None,
             pending: None,
@@ -617,6 +715,11 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
             stage: 0,
         }))
     });
+    IDENTITY.set(Some(PanelIdentity {
+        hwnd,
+        owner,
+        serial,
+    }));
     for control in controls() {
         if unsafe {
             CreateWindowExW(
@@ -723,11 +826,13 @@ pub(super) fn close_guard(owner: Handle) -> bool {
     })
 }
 pub(super) fn close_all() {
+    drain();
     if let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) {
         unsafe {
             DestroyWindow(hwnd);
         }
     }
+    drain();
 }
 pub(super) fn translate(message: &mut Msg) -> bool {
     let Some(hwnd) = PANEL.with(|s| s.borrow().as_ref().map(|p| p.hwnd)) else {

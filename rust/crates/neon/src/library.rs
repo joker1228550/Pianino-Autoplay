@@ -1166,6 +1166,22 @@ impl Library {
     }
 
     pub fn create_set(&mut self, title: &str, ids: &[Id]) -> Result<Id, String> {
+        self.create_set_inner(title, ids, false)
+    }
+
+    /// Save the shown repertoire in its actual display order, regardless of
+    /// the current search, alphabetical view or manual source arrangement.
+    /// The ordinary empty/unordered collection constructor is unchanged.
+    pub fn create_set_from_visible(&mut self, title: &str, ids: &[Id]) -> Result<Id, String> {
+        self.create_set_inner(title, ids, true)
+    }
+
+    fn create_set_inner(
+        &mut self,
+        title: &str,
+        ids: &[Id],
+        preserve_order: bool,
+    ) -> Result<Id, String> {
         if self.sets().len() == SET_LIMIT {
             return Err(SET_FULL.into());
         }
@@ -1181,6 +1197,13 @@ impl Library {
             title,
             members: ids.iter().copied().collect(),
         });
+        if preserve_order {
+            let mut seen = HashSet::with_capacity(ids.len());
+            let order = ids.iter().copied().filter(|&id| seen.insert(id)).collect();
+            next.orders.insert(id, order);
+        }
+        // Membership and ordering share a single durable write. Reconciliation
+        // discards a redundant canonical order and retains the old schema.
         self.commit(next)?;
         Ok(id)
     }
@@ -1213,9 +1236,15 @@ impl Library {
         let selected = self.selected(ids)?;
         let mut next = self.index.clone();
         next.set_mut(set)?.members.extend(&selected);
-        // Explicitly re-adding an excluded song resolves that part of undo.
+        // Match explicit ZIP membership import: a later explicit addition
+        // supersedes only the affected link. Undo still restores the source,
+        // but must not erase a destination link the owner explicitly kept.
         if next.exclusion.as_ref().is_some_and(|u| u.from == set) {
             next.forget_exclusions(&selected);
+        } else if let Some(undo) = &mut next.exclusion
+            && undo.to == Some(set)
+        {
+            undo.added.retain(|id| !selected.contains(id));
         }
         self.commit(next)
     }
