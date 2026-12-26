@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Exercise the actual extracted R2 Portable through ordinary owned UIA paths.
 
-The supplied exercise is the existing synthetic nine-note fixture. Three owned
-T key messages are software input, and --ci uses the established output clock.
+Both indexed exercises are original synthetic nine-note fixtures. The first
+take has three owned T presses; two clean earned-level repeats add eight.
+These are software input, and --ci uses the established output clock.
 No physical keyboard, audio device, game, private library or model is accessed.
 """
 import argparse
+import ctypes as C
+from ctypes import wintypes as W
 import json
 import os
 from pathlib import Path
@@ -22,7 +25,7 @@ from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from unified_r2_display import DisplayScope
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
-    OFFER_HIT_TIMES, navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
+    OFFER_HIT_TIMES, HEADER_STAGES, workspace_header, header_pane, navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
 
 
@@ -105,6 +108,11 @@ class Proof(AssistProof):
             response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
             read = native_tree if self.kind == "panel" else tree
             nodes = read(response["result"], self.process.pid) if snapshot_reply(response) else None
+            if nodes is not None and step in HEADER_STAGES:
+                try:
+                    workspace_header(nodes, interactive=HEADER_STAGES[step])
+                except ValueError:
+                    nodes = None
             if nodes is not None and (check is None or check(nodes)):
                 geometry(nodes, self.size if self.kind == "studio" else None)
                 break
@@ -123,6 +131,9 @@ class Proof(AssistProof):
             panel_geometry = self.panel.geometry()
             item.update(panel_hwnd=int(self.panel.hwnd), panel_owner=int(window_owner(self.panel.hwnd, 4)),
                         parent_enabled=bool(is_enabled(self.hwnd)), panel_size=panel_geometry["client"])
+        if step == "studio" or step.startswith("header-"):
+            item["header_runtime"] = dict(sound_open=self.sound(80), sound_phase=self.sound(85),
+                                           volume=self.metric(717), remembered_output=self.metric(718))
         self.evidence["observations"].append(item)
         return nodes
 
@@ -155,6 +166,75 @@ class Proof(AssistProof):
             except ValueError:
                 return False
         return ready
+
+    def header_profiles(self):
+        folder = self.work / "Local" / "PianinoStudio" / "NeonPreview"
+        result = {}
+        for name in ("desktop-settings.v1", "shortcuts.v1"):
+            path = folder / name
+            if path.is_file():
+                data = path.read_bytes()
+                result[name] = dict(bytes=len(data), sha256=sha256(data).hexdigest())
+            else:
+                result[name] = None
+        return result
+
+    def notification_window(self):
+        self.owned()
+        windows = self.ui.find(self.process, "Pianino.Neon.Notifications.Center")
+        require(len(windows) == 1, "R2 expected one actual owned notifications center")
+        hwnd = windows[0]
+        pid, client = W.DWORD(), W.RECT()
+        name = C.create_unicode_buffer(128)
+        thread = self.ui.pid(hwnd, C.byref(pid))
+        require(self.ui.class_name(hwnd, name, len(name))
+                and self.ui.get_client(hwnd, C.byref(client)), "R2 notifications window readback failed")
+        result = dict(hwnd=int(hwnd), pid=pid.value, thread=int(thread), owner=int(window_owner(hwnd, 4)),
+                      class_name=name.value, title=self.ui.text(hwnd), visible=bool(self.ui.visible(hwnd)),
+                      enabled=bool(self.ui.enabled(hwnd)), owner_enabled=bool(self.ui.enabled(self.hwnd)),
+                      client=[client.right, client.bottom], dpi=int(self.ui.get_dpi(hwnd)))
+        require(result["pid"] == self.process.pid and result["thread"] > 0
+                and result["owner"] == int(self.hwnd) and result["hwnd"] != int(self.hwnd)
+                and result["class_name"] == "Pianino.Neon.Notifications.Center"
+                and result["title"] == "Pianino · Уведомления" and result["visible"] and result["enabled"]
+                and result["owner_enabled"] and result["client"] == [640, 560] and result["dpi"] == 96
+                and client.left == client.top == 0, "R2 notification center ownership/title/geometry differs")
+        return result
+
+    def visit_header(self):
+        before = self.header_profiles()
+        for pane in ("sound", "controls"):
+            self.invoke("header-" + pane + "-open", "workspace." + pane)
+            self.observe("header-" + pane, phase="Ready", check=self.checked(header_pane, pane=pane))
+            self.shot("r2-header-" + pane + "-1280.png")
+            self.invoke("header-" + pane + "-cancel", pane + ".cancel")
+            self.observe("header-" + pane + "-returned", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("header-notifications-open", "workspace.notifications")
+        open_command = len(self.evidence["commands"])
+        self.wait(lambda: len(self.ui.find(self.process, "Pianino.Neon.Notifications.Center")) == 1,
+                  "actual owned notifications center", 5)
+        opened = self.notification_window()
+        visit = dict(open_command=open_command, opened=opened)
+        self.evidence["header_notifications"] = visit
+        self.observe("header-notifications", phase="Ready", check=self.mode(MODES[0]))
+        # This pane has no custom UIA provider. Retain its actual owned Win32
+        # identity, and close only that same window through ordinary WM_CLOSE.
+        visit["before_close"] = self.notification_window()
+        require(visit["before_close"] == opened, "R2 notification center identity changed before Close")
+        visit["close_after_command"] = len(self.evidence["commands"])
+        visit["close_message"] = "WM_CLOSE"
+        visit["closed_hwnd"] = opened["hwnd"]
+        visit["close_result"] = self.ui.message(opened["hwnd"], 0x10)
+        self.wait(lambda: not self.ui.is_window(opened["hwnd"]) or not self.ui.visible(opened["hwnd"]),
+                  "owned notifications center closed", 5)
+        visit["remaining_windows"] = [int(value) for value in self.ui.find(self.process, "Pianino.Neon.Notifications.Center")]
+        visit["visible_after"] = bool(self.ui.is_window(opened["hwnd"]) and self.ui.visible(opened["hwnd"]))
+        require(visit["remaining_windows"] == [] and not visit["visible_after"],
+                "R2 notifications center remained visible after ordinary Close")
+        self.observe("header-notifications-returned", phase="Ready", check=self.mode(MODES[0]))
+        after = self.header_profiles()
+        self.evidence["header_profiles"] = dict(before=before, after=after)
+        require(before == after, "R2 header viewing/Cancel changed saved sound or shortcut settings")
 
     def choices(self, step, mode, ceiling, speed, *, measured=False):
         return self.observe(step, phase="Ready",
@@ -307,6 +387,7 @@ $result | ConvertTo-Json -Compress
         self.invoke("open-song", "library.song.43")
         self.observe("studio", phase="Ready", check=self.checked(main_screen))
         self.shot("r2-studio-1280.png")
+        self.visit_header()
         self.resize(880, 520)
         self.observe("studio-small", phase="Ready", check=self.checked(main_screen, compact=True))
         self.shot("r2-studio-880.png")

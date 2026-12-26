@@ -19,7 +19,7 @@ impl Layout {
         vec![
             Control {
                 hit: Hit::Stop,
-                rect: [self.w - 148, 20, 112, 32],
+                rect: self.catalog_stop_rect(),
                 enabled: true,
             },
             Control {
@@ -50,7 +50,11 @@ impl Canvas<'_> {
         self.label((300, 32, w - 464), "Добавить в очередь", 17, 700, WHITE, 0);
         self.round(PAD, 78, w - 2 * PAD, 108, 10, SURFACE);
         self.label(
-            (PAD + 12, 103, w - 2 * PAD - 24),
+            (
+                PAD + 12,
+                103,
+                w - 2 * PAD - 24 - if self.layout.workspace { 124 } else { 0 },
+            ),
             &draft.item.title,
             17,
             700,

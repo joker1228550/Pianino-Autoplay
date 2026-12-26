@@ -99,10 +99,20 @@ impl Layout {
         if !(first..first + count).contains(&index) {
             return Bounds::default();
         }
-        self.accessible_rect(36, 150 + (index - first) as i32 * 40, self.w - 72, 40)
+        self.accessible_rect(
+            36,
+            self.music_top() + (index - first) as i32 * 40,
+            self.w - 72,
+            40,
+        )
     }
     pub fn accessible_music_list(&self) -> Bounds {
-        self.accessible_rect(36, 150, self.w - 72, self.music_count() as i32 * 40)
+        self.accessible_rect(
+            36,
+            self.music_top(),
+            self.w - 72,
+            self.music_count() as i32 * 40,
+        )
     }
     pub fn accessible_resume(&self) -> Vec<Area<win::music::ResumeAction>> {
         self.resume_buttons()

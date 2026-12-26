@@ -16,6 +16,9 @@ const PAD: i32 = 36;
 const ROW: i32 = 42;
 
 impl Layout {
+    fn catalog_stop_rect(&self) -> [i32; 4] {
+        [self.w - 148, if self.workspace { 78 } else { 20 }, 112, 32]
+    }
     fn catalog_list_top(&self, p: &Panel) -> i32 {
         if p.tab == 1 {
             212
@@ -42,8 +45,13 @@ impl Layout {
         let mut controls = Vec::with_capacity(32);
         let mut add = |hit, rect, enabled| controls.push(Control { hit, rect, enabled });
         let w = self.w;
-        add(Hit::Stop, [w - 148, 20, 112, 32], true);
-        let tab_w = (w - 2 * PAD - 24) / 4;
+        add(Hit::Stop, self.catalog_stop_rect(), true);
+        let reserved = if self.workspace {
+            if p.material.item.is_some() { 272 } else { 120 }
+        } else {
+            0
+        };
+        let tab_w = (w - 2 * PAD - 24 - reserved) / 4;
         for i in 0..4 {
             add(
                 Hit::Tab(i),
@@ -211,7 +219,11 @@ impl Layout {
         }
         if p.material.item.is_some() {
             // A prepared card remains reachable after returning to any list.
-            add(Hit::MaterialResume, [w - 300, 20, 144, 32], true);
+            add(
+                Hit::MaterialResume,
+                [w - 300, if self.workspace { 78 } else { 20 }, 144, 32],
+                true,
+            );
         }
         controls
     }

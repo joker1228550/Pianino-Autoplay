@@ -783,7 +783,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                     slots.push(return_review);
                 }
                 if !app.state.busy() {
-                    slots.push(4);
+                    if app_layout(hwnd, app).legacy_workspace() {
+                        slots.push(4);
+                    }
                     if app.practice.is_none() {
                         slots.push(5);
                     }
@@ -804,7 +806,9 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 if app_layout(hwnd, app).legacy_workspace() && game::assist_available(app) {
                     slots.push(game::ASSIST_FOCUS);
                 }
-                slots.push(10);
+                if app_layout(hwnd, app).legacy_workspace() {
+                    slots.push(10);
+                }
                 if playback::seek_visible(app) {
                     slots.push(playback::SEEK_FOCUS);
                 }

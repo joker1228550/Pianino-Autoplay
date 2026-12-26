@@ -9,7 +9,7 @@ impl Layout {
         let mut add = |hit, rect, enabled| controls.push(Control { hit, rect, enabled });
         let width = self.w - 2 * PAD;
         let y = self.h - 48;
-        add(Hit::Stop, [self.w - 148, 20, 112, 32], true);
+        add(Hit::Stop, self.catalog_stop_rect(), true);
         add(
             Hit::MaterialCancel,
             [PAD, 134, 160, 32],
@@ -191,7 +191,11 @@ impl Canvas<'_> {
         let h = self.layout.h;
         self.label((300, 32, w - 464), "Материал каталога", 17, 700, WHITE, 0);
         self.label(
-            (PAD, 88, w - 2 * PAD),
+            (
+                PAD,
+                88,
+                w - 2 * PAD - if self.layout.workspace { 124 } else { 0 },
+            ),
             s.item.as_ref().map_or("Подготовка композиции", |item| {
                 item.title.as_str()
             }),

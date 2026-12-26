@@ -18,7 +18,7 @@ struct Geometry {
 impl Geometry {
     fn new(width: i32, height: i32) -> Self {
         let short = height < 680;
-        let top = if short { 228 } else { 320 };
+        let top = if short { 228 } else { 304 };
         let bottom = height - 84;
         let side_width = if width >= 1280 && !short { 304 } else { 0 };
         let card = Rect::new(24, top, width - 48 - side_width, bottom - top);
@@ -28,7 +28,7 @@ impl Geometry {
             short,
             tabs: if short { 105 } else { 143 },
             profile: if short { 148 } else { 199 },
-            tools: if short { 191 } else { 270 },
+            tools: if short { 191 } else { 262 },
             card,
             side: (side_width != 0)
                 .then(|| Rect::new(card.x + card.width + 16, top, side_width - 16, bottom - top)),
@@ -79,15 +79,16 @@ impl Geometry {
         ]
     }
     fn piano(&self) -> Rect {
+        let height = if self.short { 38 } else { 76 };
         Rect::new(
             self.card.x + 12,
-            self.card.y + self.card.height - 48,
+            self.card.y + self.card.height - height - 10,
             self.card.width - 24,
-            38,
+            height,
         )
     }
     fn roll(&self) -> Rect {
-        let y = self.card.y + if self.short { 107 } else { 115 };
+        let y = self.card.y + if self.short { 119 } else { 135 };
         Rect::new(
             self.card.x + 40,
             y,
@@ -95,6 +96,57 @@ impl Geometry {
             (self.piano().y - y - 12).max(16),
         )
     }
+}
+
+fn viewport(app: &App) -> Option<(std::ops::Range<u64>, u64)> {
+    let d = app.practice.as_ref()?.desk.as_ref()?;
+    let selected = d.range();
+    let cursor = selected
+        .start
+        .saturating_add(app.frame.saturating_mul(u64::from(d.speed)) / 100);
+    let window = u64::from(RATE) * 16;
+    let from = if d.page == Page::Playing {
+        cursor
+            .saturating_sub(u64::from(RATE) * 2)
+            .max(selected.start)
+            .min(selected.end.saturating_sub(window).max(selected.start))
+    } else {
+        selected.start
+    };
+    Some((from..selected.end.min(from.saturating_add(window)), cursor))
+}
+
+fn time_captions(g: Geometry, range: std::ops::Range<u64>) -> Vec<Caption> {
+    let roll = g.roll();
+    const IDS: [&str; 6] = [
+        "learning.time.0",
+        "learning.time.1",
+        "learning.time.2",
+        "learning.time.3",
+        "learning.time.4",
+        "learning.time.5",
+    ];
+    IDS.into_iter()
+        .enumerate()
+        .map(|(i, id)| {
+            let frame = range.start
+                + ((u128::from(range.end.saturating_sub(range.start)) * i as u128) / 5) as u64;
+            let x = roll.x + roll.width * i as i32 / 5;
+            Caption {
+                id,
+                rect: Rect::new(
+                    (x - 36).clamp(roll.x, roll.x + roll.width - 72),
+                    roll.y - 20,
+                    72,
+                    18,
+                ),
+                text: crate::desk::time(frame),
+                size: if g.short { 10 } else { 12 },
+                weight: 500,
+                ink: MUTED,
+            }
+        })
+        .collect()
 }
 
 struct Caption {
@@ -299,6 +351,11 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
         }
     }
     let desk = app.practice.as_ref().and_then(|t| t.desk.as_ref());
+    if app.workspace.learning_tab == Tab::Exercises
+        && let Some((range, _)) = viewport(app)
+    {
+        out.extend(time_captions(g, range));
+    }
     out.extend(side_captions(
         g.side,
         desk.and_then(|d| d.problems.get(d.selected)),
@@ -310,23 +367,7 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
 impl Layout {
     pub(in crate::canvas) fn learning_actions(&self, app: &App) -> Vec<(Action, Rect, String)> {
         let g = Geometry::new(self.w, self.h);
-        let mut items = vec![
-            (
-                Action::Sound,
-                Rect::new(self.w - 292, 10, 120, 40),
-                "Звук".into(),
-            ),
-            (
-                Action::Controls,
-                Rect::new(self.w - 164, 10, 140, 40),
-                "Управление".into(),
-            ),
-            (
-                Action::Notifications,
-                Rect::new(239, 13, 34, 38),
-                "Уведомления".into(),
-            ),
-        ];
+        let mut items = Vec::new();
         let mut add =
             |control, rect, label: String| items.push((Action::Learning(control), rect, label));
         for (tab, rect) in Tab::ALL.into_iter().zip(g.row(g.tabs, 36, 4)) {
@@ -578,24 +619,9 @@ impl Canvas<'_> {
         };
         let Some(d) = &t.desk else { return };
         let selected_range = d.range();
-        let source_frame = selected_range
-            .start
-            .saturating_add(app.frame.saturating_mul(u64::from(d.speed)) / 100);
-        let window = u64::from(RATE) * 16;
-        let from = if d.page == Page::Playing {
-            source_frame
-                .saturating_sub(u64::from(RATE) * 2)
-                .max(selected_range.start)
-                .min(
-                    selected_range
-                        .end
-                        .saturating_sub(window)
-                        .max(selected_range.start),
-                )
-        } else {
-            selected_range.start
+        let Some((range, source_frame)) = viewport(app) else {
+            return;
         };
-        let range = from..selected_range.end.min(from.saturating_add(window));
         let project = |frame: u64| {
             roll.x
                 + (((frame.clamp(range.start, range.end) - range.start) as u128
@@ -610,6 +636,15 @@ impl Canvas<'_> {
                 - (i32::from(pitch) - i32::from(low)) * (roll.height - 8)
                     / i32::from(high - low).max(1)
         };
+        for i in 0..=5 {
+            self.bar(
+                roll.x + roll.width * i / 5,
+                roll.y,
+                1,
+                roll.height,
+                0x1b1e34,
+            );
+        }
         for pitch in low..=high {
             if pitch % 12 == 0 && (roll.height >= 90 || pitch % 24 == 12) {
                 let y = py(pitch);
@@ -663,6 +698,26 @@ mod tests {
     use super::*;
     fn overlaps(a: Rect, b: Rect) -> bool {
         a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    }
+    #[test]
+    fn learning_time_axis_uses_exact_source_range_and_stays_clear_of_controls() {
+        for (width, height) in [(880, 520), (1096, 720), (1400, 821)] {
+            let g = Geometry::new(width, height);
+            let rows = time_captions(g, u64::from(RATE) * 20..u64::from(RATE) * 24);
+            assert_eq!(rows.first().unwrap().text, "00:20.0");
+            assert_eq!(rows.last().unwrap().text, "00:24.0");
+            assert_eq!(g.piano().height, if g.short { 38 } else { 76 });
+            for (i, row) in rows.iter().enumerate() {
+                assert!(row.rect.y + row.rect.height <= g.roll().y);
+                assert!(g.range().into_iter().all(|r| !overlaps(row.rect, r)));
+                assert!(!overlaps(row.rect, g.piano()));
+                assert!(
+                    rows.iter()
+                        .skip(i + 1)
+                        .all(|other| !overlaps(row.rect, other.rect))
+                );
+            }
+        }
     }
     #[test]
     fn learning_controls_fit_and_do_not_overlap_at_the_four_approved_sizes() {

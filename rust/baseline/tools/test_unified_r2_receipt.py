@@ -48,6 +48,82 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_header_cancel_preserves_ready_source_and_never_auditions_or_changes_output(self):
+        values = dict.fromkeys(reader.HEADER_PRESERVED_KEYS, 0)
+        values.update({"70": 9, "286": 43})
+        baseline = dict(phase="Ready", values=values,
+                        header_runtime=dict(sound_open=0, sound_phase=0, volume=65, remembered_output=0))
+        sound = copy.deepcopy(baseline)
+        sound["header_runtime"]["sound_open"] = 1
+        reader.header_preserves_ready(baseline, sound, sound_open=1)
+        returned = copy.deepcopy(baseline)
+        returned["header_runtime"]["sound_phase"] = 4
+        reader.header_preserves_ready(baseline, returned, sound_open=0)
+        for group, key, value in ((None, "phase", "Playing"), ("values", "0", 1),
+                                  ("values", "43", 1), ("values", "70", 8),
+                                  ("values", "286", 44), ("values", "981", 1),
+                                  ("header_runtime", "sound_open", 1), ("header_runtime", "sound_phase", 2),
+                                  ("header_runtime", "volume", 64), ("header_runtime", "remembered_output", 1)):
+            invalid = copy.deepcopy(returned)
+            (invalid if group is None else invalid[group])[key] = value
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                reader.header_preserves_ready(baseline, invalid, sound_open=0)
+
+    def test_bell_visit_requires_actual_owned_visible_window_and_the_same_close_target(self):
+        owner = dict(pid=42, hwnd=420)
+        window = dict(hwnd=421, pid=42, thread=19, owner=420, class_name="Pianino.Neon.Notifications.Center",
+                      title="Pianino · Уведомления", visible=True, enabled=True, owner_enabled=True,
+                      client=[640, 560], dpi=96)
+        visit = dict(opened=window, before_close=copy.deepcopy(window), closed_hwnd=421,
+                     close_message="WM_CLOSE", close_result=0, visible_after=False, remaining_windows=[])
+        reader.header_notification_visit(visit, owner)
+        for key, value in (("hwnd", 420), ("pid", 43), ("owner", 422), ("visible", False),
+                           ("class_name", "Pianino.Neon.Notifications.Toast"), ("title", "Другое окно"),
+                           ("client", [1, 1]), ("dpi", 120)):
+            invalid = copy.deepcopy(visit)
+            invalid["opened"][key] = value
+            invalid["before_close"][key] = value
+            with self.subTest(window_key=key), self.assertRaises(ValueError):
+                reader.header_notification_visit(invalid, owner)
+        for key, value in (("closed_hwnd", 420), ("close_message", "WM_COMMAND"),
+                           ("visible_after", True), ("remaining_windows", [421])):
+            invalid = copy.deepcopy(visit)
+            invalid[key] = value
+            with self.subTest(visit_key=key), self.assertRaises(ValueError):
+                reader.header_notification_visit(invalid, owner)
+
+    def test_common_header_is_drawn_once_in_the_top_row_and_tracks_playback_readiness(self):
+        nodes = {"pianino.studio": dict(offscreen=False, bounds_empty=False, bounds=[28, 51, 880, 520])}
+        left = 500
+        for identity, label in reader.HEADER_CONTROLS.items():
+            top, height = (13, 38) if identity == "workspace.notifications" else (10, 40)
+            nodes[identity] = dict(name=label, control_type=50000, patterns=[10000], enabled=True,
+                                   offscreen=False, bounds_empty=False, bounds=[left, 51 + top, 100, height])
+            left += 110
+        reader.workspace_header(nodes, interactive=True)
+        playing = copy.deepcopy(nodes)
+        for identity in ("workspace.sound", "workspace.controls"):
+            playing[identity]["enabled"] = False
+        reader.workspace_header(playing, interactive=False)
+        with self.assertRaises(ValueError):
+            reader.workspace_header(playing, interactive=True)
+        for identity, field, value in (("workspace.sound", "name", "Звучание"),
+                                        ("workspace.controls", "patterns", []),
+                                        ("workspace.notifications", "enabled", False),
+                                        ("workspace.sound", "bounds", [500, 115, 100, 40]),
+                                        ("workspace.controls", "bounds", [550, 61, 100, 40]),
+                                        ("workspace.notifications", "bounds", [850, 64, 100, 38]),
+                                        ("workspace.notifications", "offscreen", True)):
+            invalid = copy.deepcopy(nodes)
+            invalid[identity][field] = value
+            with self.subTest(identity=identity, field=field), self.assertRaises(ValueError):
+                reader.workspace_header(invalid, interactive=True)
+        for identity in ("studio.sound", "studio.controls"):
+            invalid = dict(nodes)
+            invalid[identity] = dict(nodes["workspace.sound"])
+            with self.subTest(legacy=identity), self.assertRaises(ValueError):
+                reader.workspace_header(invalid, interactive=True)
+
     def test_result_action_is_exclusive_and_requires_the_exact_earned_finished_stage(self):
         learn = {"studio.learn.fragment": dict(offscreen=False, bounds_empty=False)}
         offer = {"studio.assist.next-level": dict(name="Показать «Эксперт»", enabled=True,
@@ -91,6 +167,7 @@ class ReadbackRefusals(unittest.TestCase):
     def test_earned_preview_requires_locked_expert_choice_and_actual_larger_party(self):
         nodes = assist_panel(mode=5, ceiling=4, speed=3)
         nodes["1006"]["name"] = "Подготовить"
+        nodes["1004"]["name"] = "«Эксперт»: ваша партия 4 → 8 нот. На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."
         for node in nodes.values():
             node["bounds_empty"] = False
         for control in ("1001", "1002", "1003"):
@@ -98,6 +175,8 @@ class ReadbackRefusals(unittest.TestCase):
         reader.offered_preview(nodes)
         for control, field, value in (("1002", "enabled", True), ("1002", "selection_names", ["Сложный"]),
                                       ("1004", "name", "На старте: ваша партия 4 из 9 нот (44.4%); сопровождение 5 (55.6%)."),
+                                      ("1004", "name", "На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."),
+                                      ("1004", "name", "«Эксперт»: ваша партия 4 → 8 нот. На старте: ваша партия 8 из 9 нот (88.8%); сопровождение 1 (11.2%)."),
                                       ("1006", "name", "Начать")):
             bad = copy.deepcopy(nodes)
             bad[control][field] = value

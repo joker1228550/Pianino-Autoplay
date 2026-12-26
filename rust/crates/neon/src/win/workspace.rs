@@ -252,6 +252,8 @@ pub fn enabled(app: &App, a: Action) -> bool {
         Action::Sound | Action::Controls => {
             !app.state.busy()
                 && !app.player.read().0.busy()
+                && app.manual.is_none()
+                && app.pressed.is_none()
                 && (primary(app) || learning_visible(app))
         }
         Action::Navigate(Destination::Studio) => !app.placement.editing(),
@@ -458,6 +460,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         Action::Learning(control) => learning::activate(hwnd, app, control),
         Action::Notifications => notice_bridge::open(hwnd, app, false),
         Action::Sound | Action::Controls => {
+            app.workspace.drawer = false;
             if !learning::restore(hwnd, app) {
                 return;
             }
@@ -667,6 +670,11 @@ pub fn route(
             }
             app.workspace.more = false;
             app.workspace.focus = None;
+        }
+        if !l.legacy_workspace() && l.logical_point(0, (lp >> 16) as i16 as i32).1 < 64 {
+            // The shared R2 header owns empty space as well as its buttons.
+            // Former mapping/calibration/library hit targets are not visible.
+            return true;
         }
         if learning_visible(app) {
             // The visible learning surface owns its entire content rectangle.

@@ -168,7 +168,18 @@ impl Layout {
     fn notification_bell_rect(&self, hud_editing: bool) -> (i32, i32, i32, i32) {
         // The HUD editor uses the brand row for four centered control groups.
         // Its right corner retains a separate notification target at every scale.
-        (if hud_editing { self.w - 43 } else { 239 }, 13, 34, 38)
+        (
+            if hud_editing {
+                self.w - 43
+            } else if self.workspace {
+                self.w - 58
+            } else {
+                239
+            },
+            13,
+            34,
+            38,
+        )
     }
     pub fn notification_bell_hit(&self, x: i32, y: i32, hud_editing: bool) -> bool {
         let (left, top, width, height) = self.notification_bell_rect(hud_editing);
@@ -252,10 +263,10 @@ impl Layout {
         ]
     }
     pub fn sound_open(&self, x: i32, y: i32) -> bool {
-        self.header_actions()[1].hit(self, x, y)
+        !self.workspace && self.header_actions()[1].hit(self, x, y)
     }
     pub fn rehearsal_open(&self, x: i32, y: i32) -> bool {
-        self.header_actions()[0].hit(self, x, y)
+        !self.workspace && self.header_actions()[0].hit(self, x, y)
     }
     fn slider(&self) -> (i32, i32) {
         self.transport_reflow
@@ -285,7 +296,8 @@ impl Layout {
             .clamp(0., 100.) as u8
     }
     pub fn mapping_hit(&self, x: i32, y: i32) -> bool {
-        (self.xpx(self.w - 155)..self.xpx(self.w - 25)).contains(&x)
+        !self.workspace
+            && (self.xpx(self.w - 155)..self.xpx(self.w - 25)).contains(&x)
             && (self.px(12)..self.px(52)).contains(&y)
     }
     pub fn hit(&self, x: i32, y: i32) -> Option<usize> {
@@ -623,6 +635,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
         palette,
     };
     c.draw(app, &mut surface.lights);
+    c.workspace_header(app);
     c.workspace_popovers(app);
     c.workspace_navigation(app);
     c.notification_bell(app, &mut surface.notification_icon);
@@ -664,8 +677,16 @@ impl Canvas<'_> {
         let r = self.rect(x, y, width, height);
         let unread = app.notifications.unread() > 0;
         let ink = self.palette.color(
-            if unread { Role::Accent } else { Role::Text },
-            if unread { CYAN } else { MUTED },
+            if unread || self.layout.workspace {
+                Role::Accent
+            } else {
+                Role::Text
+            },
+            if unread || self.layout.workspace {
+                CYAN
+            } else {
+                MUTED
+            },
         );
         let badge = self.palette.color(Role::Accent, CYAN);
         let focus = self.palette.color(Role::Focus, PURPLE);
@@ -678,7 +699,8 @@ impl Canvas<'_> {
                 badge,
                 focus,
                 unread,
-                focused: app.focus == Some(10),
+                focused: app.focus == Some(10)
+                    || app.workspace.focus == Some(crate::win::workspace::Action::Notifications),
             },
         );
     }

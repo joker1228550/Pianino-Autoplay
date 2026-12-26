@@ -8,6 +8,29 @@ mod learning;
 const RAIL: i32 = 184;
 
 impl Layout {
+    pub(crate) fn workspace_header_actions(&self) -> Vec<(Action, Rect, String)> {
+        if !self.workspace {
+            return Vec::new();
+        }
+        let (x, y, width, height) = self.notification_bell_rect(false);
+        vec![
+            (
+                Action::Sound,
+                Rect::new(self.w - 348, 10, 120, 40),
+                "Звук".into(),
+            ),
+            (
+                Action::Controls,
+                Rect::new(self.w - 220, 10, 150, 40),
+                "Управление".into(),
+            ),
+            (
+                Action::Notifications,
+                Rect::new(x, y, width, height),
+                "Уведомления".into(),
+            ),
+        ]
+    }
     pub(crate) fn legacy_workspace(&self) -> bool {
         !self.workspace
     }
@@ -68,7 +91,7 @@ impl Layout {
         if !self.workspace {
             return Vec::new();
         }
-        let mut out = Vec::new();
+        let mut out = self.workspace_header_actions();
         let compact = self.compact_workspace();
         if compact {
             out.push((Action::Menu, Rect::new(28, 10, 207, 46), "Разделы".into()));
@@ -256,6 +279,49 @@ pub(crate) fn profile_label(app: &App) -> String {
 }
 
 impl Canvas<'_> {
+    pub(super) fn workspace_header(&mut self, app: &App) {
+        if !self.layout.workspace {
+            return;
+        }
+        // R2 owns this row on every page. Page-specific commands are placed
+        // in their content rows; hidden legacy header targets never receive
+        // pointer events or accessibility nodes.
+        let offset = self.layout.offset;
+        self.wash(
+            (-offset, 0, self.layout.w + offset, 64),
+            0,
+            0x0b2530,
+            0x171127,
+        );
+        self.bar(-offset, 63, self.layout.w + offset, 1, BORDER);
+        self.brand("Pianino Studio");
+        for (action, r, label) in self.layout.workspace_header_actions() {
+            if action == Action::Notifications {
+                continue;
+            }
+            let enabled = workspace::enabled(app, action);
+            if app.workspace.focus == Some(action) {
+                self.round(r.x - 2, r.y - 2, r.width + 4, r.height + 4, 10, PURPLE);
+                self.round(r.x, r.y, r.width, r.height, 8, BG);
+            } else if app.workspace.hover == Some(action) && enabled {
+                self.round(r.x, r.y, r.width, r.height, 8, SURFACE);
+            }
+            self.label(
+                (r.x, r.y + r.height / 2, r.width),
+                &label,
+                15,
+                600,
+                if !enabled {
+                    0x65728b
+                } else if action == Action::Sound {
+                    CYAN
+                } else {
+                    0xd4c5ff
+                },
+                1,
+            );
+        }
+    }
     pub(super) fn workspace_navigation(&mut self, app: &App) {
         if !self.layout.workspace {
             return;
@@ -317,12 +383,15 @@ impl Canvas<'_> {
             _ => false,
         };
         let enabled = workspace::enabled(app, a);
+        let primary = matches!(a, Action::Learning(workspace::LearningControl::Start));
         let focus = app.workspace.focus == Some(a);
         if focus {
             self.round(r.x - 2, r.y - 2, r.width + 4, r.height + 4, 10, PURPLE);
         }
         let nav = matches!(a, Action::Navigate(_));
-        if chosen {
+        if primary && enabled {
+            self.cta(r.x, r.y, r.width, r.height, true);
+        } else if chosen {
             if matches!(
                 a,
                 Action::Mode(_) | Action::Learning(workspace::LearningControl::Tab(_))
@@ -349,15 +418,22 @@ impl Canvas<'_> {
                 r.width - if nav { 24 } else { 8 },
             ),
             label,
-            if nav { 15 } else { 13 },
+            if nav {
+                15
+            } else if self.layout.h >= 680 {
+                14
+            } else {
+                13
+            },
             if chosen { 700 } else { 600 },
             if !enabled {
                 0x65728b
-            } else if chosen
-                && matches!(
-                    a,
-                    Action::Mode(_) | Action::Learning(workspace::LearningControl::Tab(_))
-                )
+            } else if primary
+                || chosen
+                    && matches!(
+                        a,
+                        Action::Mode(_) | Action::Learning(workspace::LearningControl::Tab(_))
+                    )
             {
                 BG
             } else if chosen {
@@ -394,8 +470,14 @@ impl Canvas<'_> {
             self.label((right - 84, y + 62, 80), "Помощь", 11, 600, PURPLE, 0);
         }
         for (a, r, name) in self.layout.workspace_actions(app) {
-            if !matches!(a, Action::Navigate(_) | Action::Menu)
-                && r.y <= self.layout.workspace_score_top(app) + 8
+            if !matches!(
+                a,
+                Action::Navigate(_)
+                    | Action::Menu
+                    | Action::Sound
+                    | Action::Controls
+                    | Action::Notifications
+            ) && r.y <= self.layout.workspace_score_top(app) + 8
             {
                 self.workspace_button(app, a, r, &name);
             }
@@ -421,6 +503,46 @@ impl Canvas<'_> {
             }
             for (a, r, name) in items {
                 self.workspace_button(app, a, r, &name);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod header_tests {
+    use super::*;
+
+    #[test]
+    fn common_header_is_disjoint_and_legacy_header_targets_are_absent() {
+        for (width, height) in [
+            (880, 520),
+            (1024, 768),
+            (1280, 720),
+            (1584, 821),
+            (1920, 1080),
+        ] {
+            for dpi in [96, 120, 144, 192] {
+                let mut l = Layout::new(width, height, dpi);
+                l.workspace = true;
+                l.offset = if l.w < 1160 || l.h < 680 { 0 } else { RAIL };
+                l.w -= l.offset;
+                let items = l.workspace_header_actions();
+                assert_eq!(
+                    items.iter().map(|v| v.0).collect::<Vec<_>>(),
+                    vec![Action::Sound, Action::Controls, Action::Notifications]
+                );
+                for (i, (_, r, name)) in items.iter().enumerate() {
+                    assert!(!name.is_empty() && r.x + l.offset >= 300);
+                    assert!(r.y >= 10 && r.y + r.height <= 53 && r.width >= 34);
+                    assert!(r.x + r.width <= l.w - 24);
+                    for (_, next, _) in items.iter().skip(i + 1) {
+                        assert!(r.x + r.width + 8 <= next.x);
+                    }
+                    let (x, y) = (l.xpx(r.x + r.width / 2), l.px(r.y + r.height / 2));
+                    assert!(!l.sound_open(x, y) && !l.rehearsal_open(x, y));
+                    assert!(!l.mapping_hit(x, y) && !l.calibration_open(x, y));
+                    assert_eq!(l.notification_bell_hit(x, y, false), i == 2);
+                }
             }
         }
     }

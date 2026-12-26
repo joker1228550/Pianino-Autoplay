@@ -16,7 +16,7 @@ mod online;
 type Control = (Button, i32, i32, i32, &'static str);
 impl Layout {
     pub fn cover_region(&self, row: usize) -> Rect {
-        let top = 150 + 40 * row as i32;
+        let top = self.music_top() + 40 * row as i32;
         Rect {
             l: self.xpx(78),
             t: self.px(top),
@@ -275,7 +275,7 @@ pub(crate) fn paint_tiles(target: H, l: &Layout, app: &App, r: Rect) -> bool {
             p,
             song.id,
             i,
-            150 + 40 * offset as i32,
+            l.music_top() + 40 * offset as i32,
             p.view.marked().contains(&song.id),
         );
     }

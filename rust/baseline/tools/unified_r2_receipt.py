@@ -33,6 +33,18 @@ NAVIGATION = {
 }
 MODES = ("studio.mode.automatic", "studio.mode.semi", "studio.mode.manual")
 EARNED_STUDIO_STAGES = ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled")
+HEADER_CONTROLS = {
+    "workspace.sound": "Звук", "workspace.controls": "Управление",
+    "workspace.notifications": "Уведомления",
+}
+HEADER_STAGES = dict.fromkeys((
+    "home", "studio", "studio-small", "learning", "learning-wide", "learning-small",
+    "learning-profile", "learning-review", "learning-history", "learning-exercises",
+    "inline-ready", "restart-home", "restart-studio", "offer-home", "offer-studio",
+    "header-sound-returned", "header-controls-returned", "header-notifications", "header-notifications-returned",
+), True)
+HEADER_STAGES.update(dict.fromkeys(("playing", "inline-playing", "offer-1-playing", "offer-2-playing"), False))
+HEADER_PRESERVED_KEYS = ("0", "1", "2", "3", "5", "7", "8", "20", "29", "43", "57", "70", "286", "981")
 LEARNING = ("learning.assess", "learning.assist", "learning.review", "learning.input",
             "learning.song", "learning.keyboard")
 LEARNING_TABS = {
@@ -46,7 +58,8 @@ LEARNING_REASONS = {
     "learning.reason.line.2": "Два успешных повтора повышают темп.",
 }
 CAPTURES = (
-    "r2-home-1280.png", "r2-studio-1280.png", "r2-studio-880.png", "r2-navigation-880.png",
+    "r2-home-1280.png", "r2-studio-1280.png", "r2-header-sound-1280.png", "r2-header-controls-1280.png",
+    "r2-studio-880.png", "r2-navigation-880.png",
     "r2-manual-unmapped-1280.png", "r2-manual-1280.png", "r2-automatic-1280.png",
     "r2-assist-options.png", "r2-semi-1280.png", "r2-learning-1280.png", "r2-learning-wide.png", "r2-learning-880.png",
     "r2-learning-profile-1280.png", "r2-learning-review-1280.png", "r2-learning-history-1280.png",
@@ -60,7 +73,8 @@ CAPTURES = (
 FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_accepted",
                "production_acceptance", "forced_completion")
 STEPS = (
-    "home", "library", "studio", "studio-small", "studio-small-navigation",
+    "home", "library", "studio", "header-sound", "header-sound-returned", "header-controls", "header-controls-returned",
+    "header-notifications", "header-notifications-returned", "studio-small", "studio-small-navigation",
     "manual-unmapped", "manual-layout-learning", "manual-layout-virtual", "manual-layout-studio",
     "manual-selected", "automatic-selected", "restore-layout-learning", "restore-layout-studio", "automatic-restored",
     "assist-choices", "assist-adaptive-ready", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
@@ -85,6 +99,70 @@ def visible(nodes, identities):
         node = nodes.get(identity)
         require(isinstance(node, dict) and node.get("offscreen") is False
                 and node.get("bounds_empty") is False, "R2 visible action missing: " + identity)
+
+
+def workspace_header(nodes, *, interactive):
+    visible(nodes, ("pianino.studio", *HEADER_CONTROLS))
+    require(not {"studio.sound", "studio.controls"}.intersection(nodes),
+            "R2 header exposed an undrawn legacy sound or controls action")
+    root = nodes["pianino.studio"].get("bounds")
+    require(isinstance(root, list) and len(root) == 4,
+            "R2 common header lacks its actual client bounds")
+    previous_right = root[0]
+    for identity, label in HEADER_CONTROLS.items():
+        node = nodes[identity]
+        rect = node.get("bounds")
+        top, height = (13, 38) if identity == "workspace.notifications" else (10, 40)
+        require(node.get("name") == label and node.get("control_type") == 50000
+                and 10000 in node.get("patterns", [])
+                and node.get("enabled") is (True if identity == "workspace.notifications" else interactive),
+                "R2 common header label, action pattern or readiness differs: " + identity)
+        require(isinstance(rect, list) and len(rect) == 4 and all(type(value) in (int, float) for value in rect)
+                and rect[1] == root[1] + top and rect[3] == height and rect[2] > 0
+                and previous_right <= rect[0] and rect[0] + rect[2] <= root[0] + root[2],
+                "R2 common header is outside its top row or overlaps another action: " + identity)
+        previous_right = rect[0] + rect[2]
+
+
+def header_pane(nodes, pane):
+    require(pane in ("sound", "controls"), "Unknown R2 header pane")
+    controls = ("sound.cancel", "sound.output", "sound.apply") if pane == "sound" else (
+        "controls.cancel", "controls.save", "controls.find")
+    visible(nodes, controls)
+    cancel = nodes[pane + ".cancel"]
+    require(cancel.get("name") == "Отмена" and cancel.get("enabled") is True
+            and cancel.get("control_type") == 50000 and 10000 in cancel.get("patterns", []),
+            "R2 header pane has no ordinary enabled Cancel action")
+
+
+def header_preserves_ready(before, stage, *, sound_open):
+    original, values = before.get("values", {}), stage.get("values", {})
+    runtime, previous = stage.get("header_runtime", {}), before.get("header_runtime", {})
+    require(before.get("phase") == stage.get("phase") == "Ready"
+            and original.get("0") == original.get("43") == 0
+            and all(type(original.get(key)) is int and values.get(key) == original[key]
+                    for key in HEADER_PRESERVED_KEYS)
+            and runtime.get("sound_open") == sound_open
+            and type(runtime.get("sound_phase")) is int and runtime["sound_phase"] in (0, 4)
+            and all(type(previous.get(key)) is int and runtime.get(key) == previous[key]
+                    for key in ("volume", "remembered_output")),
+            "R2 header view/Cancel changed its Ready source, saved output or started playback")
+
+
+def header_notification_visit(visit, owner):
+    require(isinstance(visit, dict), "R2 common bell has no actual owned-window visit")
+    window = visit.get("opened", {})
+    require(type(window.get("hwnd")) is int and window["hwnd"] > 0 and window["hwnd"] != owner["hwnd"]
+            and window.get("pid") == owner["pid"] and window.get("owner") == owner["hwnd"]
+            and type(window.get("thread")) is int and window["thread"] > 0
+            and window.get("class_name") == "Pianino.Neon.Notifications.Center"
+            and window.get("title") == "Pianino · Уведомления"
+            and all(window.get(key) is True for key in ("visible", "enabled", "owner_enabled"))
+            and window.get("client") == [640, 560] and window.get("dpi") == 96
+            and visit.get("before_close") == window and visit.get("closed_hwnd") == window["hwnd"]
+            and visit.get("close_message") == "WM_CLOSE" and visit.get("close_result") == 0
+            and visit.get("visible_after") is False and visit.get("remaining_windows") == [],
+            "R2 bell did not open and close the same visible owned notifications center")
 
 
 def navigation(nodes):
@@ -343,7 +421,7 @@ def offered_preview(nodes):
     for control, text in (("1001", "Адаптивный"), ("1002", "Эксперт"), ("1003", "100%")):
         require(nodes[control].get("enabled") is False and nodes[control].get("selection_names") == [text],
                 "R2 earned preview is not the locked exact proposed choice: " + control)
-    require(nodes["1004"].get("name") == "На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."
+    require(nodes["1004"].get("name") == "«Эксперт»: ваша партия 4 → 8 нот. На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."
             and nodes["1006"].get("enabled") is True and nodes["1006"].get("name") == "Подготовить"
             and nodes["1007"].get("enabled") is True and nodes["1007"].get("name") == "Отмена",
             "R2 earned preview did not show the real larger party and separate Prepare/Cancel")
@@ -514,6 +592,25 @@ def verify(root, portable, commit):
                 "R2 observation has a missing, busy or inconsistent Training: " + name)
         geometry(nodes, row.get("size") if kind == "studio" else None)
         stages[name], states[name] = row, nodes
+    for name, interactive in HEADER_STAGES.items():
+        if name in stages:
+            workspace_header(states[name], interactive=interactive)
+    for pane in ("sound", "controls"):
+        header_pane(states["header-" + pane], pane)
+    for name in ("header-sound", "header-sound-returned", "header-controls", "header-controls-returned",
+                 "header-notifications", "header-notifications-returned"):
+        header_preserves_ready(stages["studio"], stages[name], sound_open=int(name == "header-sound"))
+        if name.endswith("-returned") or name == "header-notifications":
+            mode_screen(states[name], MODES[0])
+    header_notification_visit(report.get("header_notifications"), processes[0])
+    profiles = report.get("header_profiles", {})
+    require(set(profiles.get("before", {})) == {"desktop-settings.v1", "shortcuts.v1"}
+            and profiles["before"] == profiles.get("after"), "R2 header viewing changed saved settings")
+    for profile in profiles["before"].values():
+        require(profile is None or (isinstance(profile, dict) and type(profile.get("bytes")) is int
+                and 0 <= profile["bytes"] <= 1024 * 1024 and type(profile.get("sha256")) is str
+                and re.fullmatch(r"[0-9a-f]{64}", profile["sha256"]) is not None),
+                "R2 header settings snapshot lacks the original byte identity")
     for name in ("home", "learning", "learning-return", "studio-small-navigation"):
         navigation(states[name])
     visible(states["home"], ("home.music",))
@@ -680,6 +777,9 @@ def verify(root, portable, commit):
             "R2 saved review exercise/Return route missing")
     needed_actions = (
         ("open-library", "home.music"), ("open-song", "library.song.43"),
+        ("header-sound-open", "workspace.sound"), ("header-sound-cancel", "sound.cancel"),
+        ("header-controls-open", "workspace.controls"), ("header-controls-cancel", "controls.cancel"),
+        ("header-notifications-open", "workspace.notifications"),
         ("open-compact-navigation", "navigation.menu"), ("close-compact-navigation", "navigation.menu"),
         ("try-unmapped-manual", MODES[2]), ("manual-layout-learning", "navigation.learning"),
         ("manual-layout-virtual", "learning.keyboard"), ("manual-layout-studio", "navigation.studio"),
@@ -727,6 +827,21 @@ def verify(root, portable, commit):
     require(all((label, "select-index", control) in actions for label, control in choices),
             "R2 Assist choices were not selected through ordinary native list items")
     ordinals = {command["label"]: command["ordinal"] for command in report["commands"]}
+    header_commands = [command for command in report["commands"]
+                       if stages["studio"]["command"] < command["ordinal"] < stages["header-notifications-returned"]["command"]
+                       and command["request"].get("op") != "snapshot"]
+    require([(command["request"].get("op"), command["request"].get("id")) for command in header_commands]
+            == [("invoke", identity) for identity in ("workspace.sound", "sound.cancel", "workspace.controls",
+                                                       "controls.cancel", "workspace.notifications")],
+            "R2 header visit used a setting change, audition, Apply or nonordinary action")
+    require(ordinals["header-sound-open"] < stages["header-sound"]["command"] < ordinals["header-sound-cancel"]
+            < stages["header-sound-returned"]["command"] < ordinals["header-controls-open"]
+            < stages["header-controls"]["command"] < ordinals["header-controls-cancel"]
+            < stages["header-controls-returned"]["command"] < ordinals["header-notifications-open"]
+            < stages["header-notifications"]["command"] < stages["header-notifications-returned"]["command"]
+            and report["header_notifications"]["open_command"] == ordinals["header-notifications-open"]
+            and report["header_notifications"]["close_after_command"] == stages["header-notifications"]["command"],
+            "R2 header open, observed owned destination, Cancel and Ready-return order differs")
     require(ordinals["choose-adaptive"] < stages["assist-adaptive-ready"]["command"]
             < ordinals["choose-hard-ceiling"] < ordinals["choose-full-speed"] < stages["assist-selected"]["command"],
             "R2 adaptive level was selected before its real control/preview settled")
@@ -802,6 +917,7 @@ def verify(root, portable, commit):
         require([width, height] == expected, "R2 actual frame size differs")
     return dict(schema="pianino.unified-r2.native-readback.v1", passed=True, commit=commit,
                 ordinary_start=True, navigation_destinations=8, modes_visible=3, learning_entry=True,
+                common_header_controls_checked=True,
                 manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
                 wide_learning_caption_checked=wide, wide_learning_scope=report["wide_learning"]["reason"],

@@ -154,6 +154,7 @@ class ReadbackGuards(Fixture):
                              ("earned_level_source_sha256", "5" * 64),
                              ("earned_level_before_human_note_ids", [1, 3, 5]),
                              ("earned_level_after_human_note_ids", [1, 3, 5, 7]),
+                             ("common_header_controls_checked", False),
                              ("forced_completion", True), ("physical_skill_assessment", True)):
             with self.subTest(field=field):
                 report = self.report()
@@ -162,10 +163,11 @@ class ReadbackGuards(Fixture):
                 with self.assertRaises(ValueError):
                     delivery.verify_readbacks(raw, raw, raw, self.product)
 
-    def test_missing_earned_offer_evidence_is_not_an_older_compatible_receipt(self):
+    def test_missing_earned_offer_or_common_header_evidence_is_not_an_older_compatible_receipt(self):
         for field in ("no_unearned_level_offer", "earned_level_preview_cancel_prepare",
                       "earned_level_live_repeats", "earned_level_source_sha256",
-                      "earned_level_before_human_note_ids", "earned_level_after_human_note_ids"):
+                      "earned_level_before_human_note_ids", "earned_level_after_human_note_ids",
+                      "common_header_controls_checked"):
             with self.subTest(field=field):
                 report = self.report()
                 del report["native"][field]

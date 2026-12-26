@@ -4,8 +4,29 @@ use super::*;
 use crate::manual::Guide;
 
 impl Layout {
+    fn manual_options_top(&self) -> i32 {
+        if self.workspace {
+            self.workspace_mode_y() + 54
+        } else {
+            14
+        }
+    }
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
+    }
+    fn manual_chord_layout(&self, top: i32, keyboard: i32, count: i32) -> (i32, i32, i32) {
+        let rows = (count + 23) / 24;
+        let size = if count <= 10 && self.h >= 620 {
+            62
+        } else if count <= 14 {
+            44
+        } else {
+            30
+        };
+        let content = top + if self.workspace { 46 } else { 29 };
+        let tile = (size - 5).min((keyboard - content - 5) / rows - 3);
+        let first = content + (keyboard - content - rows * (tile + 3)) / 2;
+        (size, tile, first)
     }
     pub(crate) fn accessible_manual(
         &self,
@@ -17,7 +38,7 @@ impl Layout {
             .map(|(i, (x, w))| {
                 (
                     i + 4,
-                    self.accessible_rect(x, 14, w, 36),
+                    self.accessible_rect(x, self.manual_options_top(), w, 36),
                     if i == 0 {
                         if app.placement.visible() {
                             "Скрыть HUD"
@@ -33,7 +54,8 @@ impl Layout {
             .collect()
     }
     pub fn manual_hit(&self, x: i32, y: i32) -> Option<usize> {
-        if !(self.px(13)..self.px(51)).contains(&y) {
+        let top = self.manual_options_top();
+        if !(self.px(top)..self.px(top + 36)).contains(&y) {
             return None;
         }
         self.manual_options()
@@ -47,41 +69,8 @@ impl Canvas<'_> {
     pub(super) fn manual(&mut self, app: &App, g: &Guide) {
         let (w, h) = (self.layout.w, self.layout.h);
         let small = h < 620;
+        let options_top = self.layout.manual_options_top();
         self.label((296, 32, w - 630), "Игра по шагам", 16, 700, WHITE, 0);
-        for (i, (x, width)) in self.layout.manual_options().into_iter().enumerate() {
-            if app.focus == Some(i + 4) || app.hover == Some(i + 4) {
-                self.round(
-                    x - 2,
-                    12,
-                    width + 4,
-                    40,
-                    11,
-                    if app.focus == Some(i + 4) {
-                        WHITE
-                    } else {
-                        PURPLE
-                    },
-                );
-            }
-            self.cta(x, 14, width, 36, false);
-            let name = if i == 0 {
-                if app.placement.visible() {
-                    "Скрыть HUD"
-                } else {
-                    "Показать HUD"
-                }
-            } else {
-                "Назад   Esc"
-            };
-            self.label(
-                (x, 32, width),
-                name,
-                14,
-                700,
-                if i == 0 { CYAN } else { WHITE },
-                1,
-            );
-        }
         let (complete, count) = g.progress();
         let (hits, total, extras) = g.counts();
         let step = if g.done() { count } else { complete + 1 };
@@ -162,6 +151,40 @@ impl Canvas<'_> {
         self.workspace_studio_controls(app);
         let bottom = h - 153;
         self.panel(32, top, w - 64, bottom - top, PURPLE);
+        for (i, (x, width)) in self.layout.manual_options().into_iter().enumerate() {
+            if app.focus == Some(i + 4) || app.hover == Some(i + 4) {
+                self.round(
+                    x - 2,
+                    options_top - 2,
+                    width + 4,
+                    40,
+                    11,
+                    if app.focus == Some(i + 4) {
+                        WHITE
+                    } else {
+                        PURPLE
+                    },
+                );
+            }
+            self.cta(x, options_top, width, 36, false);
+            let name = if i == 0 {
+                if app.placement.visible() {
+                    "Скрыть HUD"
+                } else {
+                    "Показать HUD"
+                }
+            } else {
+                "Назад   Esc"
+            };
+            self.label(
+                (x, options_top + 18, width),
+                name,
+                14,
+                700,
+                if i == 0 { CYAN } else { WHITE },
+                1,
+            );
+        }
         let ky = bottom - if small { 85 } else { (h / 5).min(155) };
         let mut lit = [0u32; 128];
         for pitch in 36..=96 {
@@ -182,30 +205,23 @@ impl Canvas<'_> {
                 1,
             );
         } else {
-            let rows = (keys_count + 23) / 24;
-            let size = if keys_count <= 10 && !small {
-                62
-            } else if keys_count <= 14 {
-                44
-            } else {
-                30
-            };
-            let tile = (size - 5).min((ky - top - 34) / rows - 3);
-            let first = top + 29 + (ky - top - 29 - rows * (tile + 3)) / 2;
+            let (size, tile, first) = self.layout.manual_chord_layout(top, ky, keys_count);
             let msg = if keys_count == 1 {
                 "Одна нота".into()
             } else {
                 format!("Аккорд    {passed} / {keys_count}")
             };
             self.label((53, top + 19, 260), &msg, 14, 700, WHITE, 0);
-            self.label(
-                (w - 520, top + 19, 466),
-                "Светлые — сыграть     ·     Бирюзовые — готово",
-                13,
-                600,
-                MUTED,
-                2,
-            );
+            if !self.layout.workspace {
+                self.label(
+                    (w - 520, top + 19, 466),
+                    "Светлые — сыграть     ·     Бирюзовые — готово",
+                    13,
+                    600,
+                    MUTED,
+                    2,
+                );
+            }
             for (i, (pitch, ok)) in g.chord().enumerate() {
                 let row = i as i32 / 24;
                 let n = (keys_count - 24 * row).min(24);
@@ -237,6 +253,46 @@ impl Canvas<'_> {
         };
         self.keyboard(kb, &lit, ky, bottom - 14);
         self.legends(kb, ky, bottom - 14, app.keyboard, &lit);
+        if self.layout.workspace {
+            self.label(
+                (38, bottom + 15, w - 76),
+                "Светлые — сыграть     ·     Бирюзовые — готово",
+                12,
+                600,
+                MUTED,
+                0,
+            );
+        }
         self.transport(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r2_manual_commands_keep_real_hit_targets_below_the_common_header() {
+        for (w, h) in [(880, 520), (1096, 720), (1400, 821)] {
+            let mut l = Layout::new(w, h, 96);
+            l.workspace = true;
+            let top = l.manual_options_top();
+            assert_eq!(top, l.workspace_mode_y() + 54);
+            assert!(top > 64 && top + 36 < h - 153 - if h < 620 { 85 } else { (h / 5).min(155) });
+            for (i, (x, width)) in l.manual_options().into_iter().enumerate() {
+                assert_eq!(
+                    l.manual_hit(l.xpx(x + width / 2), l.px(top + 18)),
+                    Some(i + 4)
+                );
+                assert_eq!(l.manual_hit(l.xpx(x + width / 2), l.px(32)), None);
+            }
+            let keyboard = h - 153 - if h < 620 { 85 } else { (h / 5).min(155) };
+            for count in [1, 10, 24, 25, 48, 61] {
+                let (_, tile, first) =
+                    l.manual_chord_layout(l.workspace_mode_y() + 50, keyboard, count);
+                assert!(tile >= 12 && first >= top + 36);
+                assert!(first + ((count + 23) / 24 - 1) * (tile + 3) + tile <= keyboard);
+            }
+        }
     }
 }
