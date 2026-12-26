@@ -38,7 +38,9 @@ impl Layout {
     ) -> Vec<(Action, crate::accessibility::Bounds)> {
         let g = Geometry::new(self.w, self.h);
         let mut controls = g.sections().to_vec();
-        if let Some(page) = app.settings_page {
+        if app.import_page {
+            controls.extend(g.imports());
+        } else if let Some(page) = app.settings_page {
             controls.extend(g.settings(page));
         } else if app.learning_page {
             controls.extend(g.learning());
@@ -117,7 +119,11 @@ impl Canvas<'_> {
         for (i, (action, rect)) in g.sections().into_iter().enumerate() {
             self.navigation_button(app, action, rect, i);
         }
-        if !app.learning_page && app.settings_page.is_none() && !app.book.is_home() {
+        if !app.learning_page
+            && app.settings_page.is_none()
+            && !app.import_page
+            && !app.book.is_home()
+        {
             for (i, (action, rect)) in g.modes().into_iter().enumerate() {
                 self.navigation_button(app, action, rect, 8 + i);
             }
@@ -165,6 +171,7 @@ impl Canvas<'_> {
             0,
         );
         let tips = [
+            "Выберите профиль, сложность и свою партию в предпросмотре",
             "Измерьте скорость, повторы и устойчивые аккорды",
             "Выберите партию, темп и участок без автозапуска",
             "Посмотрите ранние, поздние, пропущенные и лишние атаки",
@@ -184,8 +191,9 @@ impl Canvas<'_> {
             }
         }
         if let Some(error) = &app.hud_error {
+            let status = g.learning_status();
             self.label(
-                (left, g.height - 24, g.width - left - 38),
+                (status.x, status.center_y(), status.width),
                 error,
                 12,
                 500,
@@ -279,5 +287,83 @@ impl Canvas<'_> {
             MUTED,
             0,
         );
+    }
+
+    pub(super) fn import_hub(&mut self, app: &App) {
+        let g = Geometry::new(self.layout.w, self.layout.h);
+        let left = g.left() + 26;
+        self.label(
+            (left, 100, g.width - left - 38),
+            "Импорт · Файлы и папки",
+            26,
+            700,
+            WHITE,
+            0,
+        );
+        let status = g.import_status();
+        self.label(
+            (status.x, status.center_y(), status.width),
+            app.hud_error
+                .as_deref()
+                .unwrap_or_else(|| crate::win::navigation::import_status(app)),
+            12,
+            500,
+            MUTED,
+            0,
+        );
+        for (index, (action, rect)) in g.imports().into_iter().enumerate() {
+            let Action::Import(entry) = action else {
+                continue;
+            };
+            if index >= 9 {
+                self.navigation_button(app, action, rect, 8 + index);
+                continue;
+            }
+            let enabled = crate::win::navigation::enabled(app, action);
+            if app.focus == Some(crate::win::navigation::FOCUS_BASE + 8 + index) {
+                self.round(
+                    rect.x - 2,
+                    rect.y - 2,
+                    rect.width + 4,
+                    rect.height + 4,
+                    10,
+                    WHITE,
+                );
+            }
+            self.round_as(
+                Role::Button,
+                (rect.x, rect.y, rect.width, rect.height),
+                8,
+                0x171a30,
+            );
+            self.label_as(
+                if enabled {
+                    Role::ButtonText
+                } else {
+                    Role::DisabledText
+                },
+                (rect.x + 12, rect.y + 17, rect.width - 24),
+                entry.label(),
+                (14, 700),
+                if enabled { WHITE } else { MUTED },
+                0,
+            );
+            self.label_as(
+                if enabled {
+                    Role::Text
+                } else {
+                    Role::DisabledText
+                },
+                (
+                    rect.x + 12,
+                    rect.y + if rect.height < 60 { 38 } else { 46 },
+                    rect.width - 24,
+                ),
+                entry.description(),
+                (11, 500),
+                MUTED,
+                0,
+            );
+        }
     }
 }

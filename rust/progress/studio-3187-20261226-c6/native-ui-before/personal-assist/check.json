@@ -1,0 +1,930 @@
+{
+  "schema": "pianino.r2-personal-assist.native.v1",
+  "commit": "8602965f45cd23f31a875b834364da2b1e20de17",
+  "tree": "ce4d1b8271827adbda984b68e6dcd03fd1892a04",
+  "execution_completed": false,
+  "exe_sha256": "8e4d2ee6a390c2319b79e11cd8a9e0aa2a7a8d3df4d3ea9ea79f9dbc68bc2e75",
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "clean_exits": 1,
+  "processes": [
+    {
+      "label": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    }
+  ],
+  "process_exits": [
+    {
+      "label": "first",
+      "pid": 5124,
+      "code": 0
+    }
+  ],
+  "launch_attempts": [
+    {
+      "label": "first",
+      "pid": 5124,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "first-stdout.log",
+      "stderr": "first-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "first-bind",
+      "request": {
+        "op": "bind",
+        "pid": 5124,
+        "hwnd": 524382
+      },
+      "response_bytes": 501,
+      "response_sha256": "f036718c2ebcc2c88895a5d543e68c5d7c5496768b8aaa08c562e4abf59a0f01"
+    },
+    {
+      "ordinal": 2,
+      "label": "initial-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8213,
+      "response_sha256": "49a6b103e0d98e67eb0efd010096a4303818a188d0a0cd0a841730c7e52eb926"
+    },
+    {
+      "ordinal": 3,
+      "label": "empty-open-learning",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "72e91556765db2aaecf8739959ffe08e91307dff192be260a02cd2701cd0060a"
+    },
+    {
+      "ordinal": 4,
+      "label": "empty-learning-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8325,
+      "response_sha256": "6d44d20390dd861eb32d763d237531477ba02ef4b2c8894e61368833ee1bc1cd"
+    },
+    {
+      "ordinal": 5,
+      "label": "empty-open-assessment",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assess",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "6d985b96e2de5d57926e4696ca314512a754bd5688e04a98928eec4a4c18fe96"
+    },
+    {
+      "ordinal": 6,
+      "label": "empty-assessment-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "c24a45501a33217b078b1d9425d488265d9e6f41944503689ddd44b5db39a4d7"
+    },
+    {
+      "ordinal": 7,
+      "label": "empty-assessment-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "fce272b882f568ad0430488b498edaf0d8a4e8f309af1157e7a85fc136cd96b1"
+    },
+    {
+      "ordinal": 8,
+      "label": "empty-assessment-returned-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "1c23da14db761a98db0264afc45c5152fcabddd6a46ac27ebce97f039cc22e31"
+    },
+    {
+      "ordinal": 9,
+      "label": "empty-assessment-returned-snapshot-2",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "4467c482eb20aaff2f888480b493eee136c6fd11d0552bf24c47689f8f32636a"
+    },
+    {
+      "ordinal": 10,
+      "label": "empty-assessment-returned-snapshot-3",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1109,
+      "response_sha256": "e27ea642a79edcadbe36cccc52b9133d9198f30d4eb82925ab033f1749757cfa"
+    },
+    {
+      "ordinal": 11,
+      "label": "empty-assessment-returned-snapshot-4",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "8f0a6506b8df9277b60bdb49a1acd704c9505586cd99cc9705645d5b4cc64dc9"
+    },
+    {
+      "ordinal": 12,
+      "label": "empty-assessment-returned-snapshot-5",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "e3d2219a5dcfa523a3394589cfe607c22d2d477d88836a76d54deede13d695b5"
+    },
+    {
+      "ordinal": 13,
+      "label": "empty-assessment-returned-snapshot-6",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "254064fb175863c78433a52f27eb4833d2da069c8cbcdeb80e7aef055c52358c"
+    },
+    {
+      "ordinal": 14,
+      "label": "empty-assessment-returned-snapshot-7",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "7f7adbfe522d4d10a22d14f62a9664601ca9e05eac28961822c5b8660050ee98"
+    },
+    {
+      "ordinal": 15,
+      "label": "empty-assessment-returned-snapshot-8",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "27556aeb084839c7a425fc660fae130bc3edb8983f33e2f074b75c5fb23c5923"
+    },
+    {
+      "ordinal": 16,
+      "label": "empty-assessment-returned-snapshot-9",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1109,
+      "response_sha256": "12508e6d6f0668914cd5417b87afd33766102a0724cc7f9c56a7b3bb8a55a5dc"
+    },
+    {
+      "ordinal": 17,
+      "label": "empty-assessment-returned-snapshot-10",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "8e8f53869be5be5eafe603a9b85f559d18c4f425c96a140ed159fe16881bcb66"
+    },
+    {
+      "ordinal": 18,
+      "label": "empty-assessment-returned-snapshot-11",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "247ea856e29540e00e24a3865a41c30df60cf3c5076ec244b1b259c3c30dc628"
+    },
+    {
+      "ordinal": 19,
+      "label": "empty-assessment-returned-snapshot-12",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "3763ee55b125ea8d4aa6623f791dd06673639b3cb63b112b39595fa194020e7b"
+    },
+    {
+      "ordinal": 20,
+      "label": "empty-assessment-returned-snapshot-13",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1109,
+      "response_sha256": "85560a3ee6e81f7767bf335d356054a9d4e29eab5252319081fa6d40bac685fb"
+    },
+    {
+      "ordinal": 21,
+      "label": "empty-assessment-returned-snapshot-14",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1096,
+      "response_sha256": "6dfb5e11a4f09feaf9b3afdda5f9cdf58667d112d2e51ccf7ba7eaa34a68cb98"
+    },
+    {
+      "ordinal": 22,
+      "label": "empty-assessment-returned-snapshot-15",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "f98d85c1c1f320eda515b1e80fef1c0548b6b766226ae5b444eecc8e89baec74"
+    },
+    {
+      "ordinal": 23,
+      "label": "empty-assessment-returned-snapshot-16",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1109,
+      "response_sha256": "abad9c829938a50815e585e7e02b157d49ad26b0f7b3038128fc3133b661385b"
+    },
+    {
+      "ordinal": 24,
+      "label": "empty-assessment-returned-snapshot-17",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "8681cb9a54e7781d0a97d26d8555b5b938b5372af66347471b9c1702effc9caf"
+    },
+    {
+      "ordinal": 25,
+      "label": "empty-assessment-returned-snapshot-18",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1096,
+      "response_sha256": "874065080007eea4deb0f3048e429ee4d7ef594491958d05a31babcf2fb0273e"
+    },
+    {
+      "ordinal": 26,
+      "label": "empty-assessment-returned-snapshot-19",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1098,
+      "response_sha256": "e1f95c8a30e3dd86d56811a7c6ecf7022941549aea606abf1025af4f7c18b7b1"
+    }
+  ],
+  "observations": [
+    {
+      "step": "initial-home",
+      "process": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "command": 2,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0
+    },
+    {
+      "step": "empty-learning",
+      "process": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "command": 4,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0
+    },
+    {
+      "step": "empty-assessment-ready",
+      "process": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "command": 6,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 1,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0
+    }
+  ],
+  "captures": [
+    {
+      "file": "home-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "26ddc60c20096c17f81e97503ed16de762ebcb8e23a0262a2c4fb96aa1f313dc",
+      "colors": 630,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 36387,
+      "step": "initial-home",
+      "command": 2,
+      "process": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "kind": "studio",
+      "capture_hwnd": 524382
+    },
+    {
+      "file": "assessment-ready-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "83fc792ef9c3bb64c58b7c7212bfcaba2197b126f4fc9fb10023ccc5e5c2786c",
+      "colors": 584,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 31542,
+      "step": "empty-assessment-ready",
+      "command": 6,
+      "process": "first",
+      "pid": 5124,
+      "hwnd": 524382,
+      "kind": "studio",
+      "capture_hwnd": 524382
+    }
+  ],
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-r2-personal-assist.yml",
+      "bytes": 8263,
+      "sha256": "6022c0ede3993e738be0c3eb5af31b4e4220f2dfd51930099e6338306f1b4e3e"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_window.py",
+      "bytes": 20876,
+      "sha256": "eff05f64d48fcb0fa6244c944299e2fa1a305682030421642317901759b5cd29"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_receipt.py",
+      "bytes": 34298,
+      "sha256": "e8352b262c32e7b03a4b4057c2d7d2f3ad16708b3f4bc6a0d280ad0b834df47c"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_inputs.py",
+      "bytes": 6454,
+      "sha256": "04e6969a478f8cf5b4524927122d12d8d249c4bc1e8191c91c24186dcfb2a1dc"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_personal_assist_receipt.py",
+      "bytes": 14506,
+      "sha256": "fd7af33e0a556346528cad2e2d254c039b1c5f6ff1d69b04347595363b425c1f"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_window.py",
+      "bytes": 18416,
+      "sha256": "7f19bda7a29f63b730318a5db4be8829cf77bcfc85ef091cd4232f73a0ee480b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 33619,
+      "sha256": "b430e7c7807740bc2f98ab6eac4b2a7fba03ac05ebf43db04e33225500feef0e"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 27343,
+      "sha256": "17cd206b5630cfc3793dc3659fcc5b8e7d44c409c04467e98c430974a473cd9d"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 31769,
+      "sha256": "42fc1a00f6454dc102478a69826712f126e1c08b9f3c421e998e438173b97ca7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 39814,
+      "sha256": "692bca1dab4c10b6e31c2d1f9ebfa2986fc0633366b88994fe76a88b48c21ae2"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "bytes": 51387,
+      "sha256": "502d2d2e8903c07e33806b4ec1d33ec519be4dc67d8aa0ec87f245d45625a692"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup.rs",
+      "bytes": 19865,
+      "sha256": "08008fe7a120ef0a3efc54bba922a0e7f90698ac5daab2420c83fbf2b8513ee1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/profile.rs",
+      "bytes": 6507,
+      "sha256": "496dd61f8df6650d2209512a0ad0a74180f9a44b35a1e38fffbbf5e4a5086ab1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/preferences.rs",
+      "bytes": 12063,
+      "sha256": "25f131ba2ecbe7a4a517517579afc81a1ba437b70c5b7e45ef099204ea804a88"
+    },
+    {
+      "file": "rust/crates/neon/src/training/clip_tests.rs",
+      "bytes": 10125,
+      "sha256": "8f6822c446ed4cf686a7ad8b7320badb126a5a1ef73f0fb048431bfcdb4169c6"
+    },
+    {
+      "file": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23545,
+      "sha256": "589b25f3ee6c3b9a5fcb29ef1c485e763c3c1ff2f945564186b3cba8adc0a469"
+    },
+    {
+      "file": "rust/crates/neon/src/studio_navigation.rs",
+      "bytes": 17756,
+      "sha256": "ceac2d7487f5398b888aa5062fdcb2f04dac785fc602a4ffefab92a566ad4f95"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "bytes": 59743,
+      "sha256": "81166cd12ca7c564d2772532a53a54fa181625f9b564b0668360924911c5d493"
+    },
+    {
+      "file": "rust/crates/neon/src/desk.rs",
+      "bytes": 16335,
+      "sha256": "7cb321bfcfbe8f59259a5a0ee26024016fe4218db019f7aa60840f94e03fdc52"
+    },
+    {
+      "file": "rust/crates/neon/src/help.rs",
+      "bytes": 17783,
+      "sha256": "842b0ca94a1a775d190eaca0a37e413ed85be318b20f4ee06b0d819266056485"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 721,
+      "sha256": "0204115e5d49650f6440889aafeaaa3e0ffaad1b1615c650f0ee39384bb66a5b"
+    },
+    {
+      "file": "rust/crates/neon/src/bank_input.rs",
+      "bytes": 3337,
+      "sha256": "4ccd53b663ea36088e97d423b75047db9e5f8cbf6d31fbb94ae5afdccb9a1255"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/navigation.rs",
+      "bytes": 9578,
+      "sha256": "cb86250110a1e31f645ebf965a02f774352f1343ad09bf1b67bb1e568731337f"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/home.rs",
+      "bytes": 4352,
+      "sha256": "2f589ba7c1e502b3d2d8a376449f71202a575ca62b7628d7a9decb194cc7079c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/manual.rs",
+      "bytes": 8513,
+      "sha256": "75d14cbb58ecc15189d3c0596c793d631aea897ef2b2531feebb400297207bc0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/quick_music.rs",
+      "bytes": 16772,
+      "sha256": "2509c6903462518ed16218484ef4a052c06f97ac4f5ac191ebb662a3b60d529b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41805,
+      "sha256": "c01b09b2670c385d9f5b8e292eb67e15061a839f906d2f743d327bcd40535607"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "bytes": 39255,
+      "sha256": "282e71b7263c6f0728e93a36c44b930e0173d3762eb0d6b9cd47350fc8b627a2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/hud_controls.rs",
+      "bytes": 10606,
+      "sha256": "dbd3064a4b3653df5afc7a0c1f3998a708b9101fa0ddefd467aea7646e5e7ca1"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/text_layout.rs",
+      "bytes": 8857,
+      "sha256": "8f25aac4c9fc518defc162dfdeceb072adb1aeb179646e5cebf4fcebe98141aa"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate.rs",
+      "bytes": 13493,
+      "sha256": "fe8e537e4b0069dacb346c183daff114d1d64f6a38970ddf0ae81f04a9d4f8f0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate/skills.rs",
+      "bytes": 11298,
+      "sha256": "1bb9fe908814e094fdb6c6e53775c649b0227e924120741b68f8d88a5d18aa4b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/lesson.rs",
+      "bytes": 45821,
+      "sha256": "67cc30351a642e48d24ae7313462fa1f18798388fbb595240033593bacbc4498"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 85188,
+      "sha256": "aca871f3b51d7b43e78744d1cdd3943f6953ec9693eda502c9e8622068c8214a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 48830,
+      "sha256": "1c7eaecf4de90ab6df99bda621ccbdb1d24bd209aeb93447e9bd816d152b2b50"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 76916,
+      "sha256": "ea34d5eb69a92b8e00207a6c9191fb63e16f971b876ad6904f862dd379854e35"
+    },
+    {
+      "file": "rust/crates/neon/src/win/navigation.rs",
+      "bytes": 20244,
+      "sha256": "3926b9f638ba94ac6fcd58dcce852daf66ba7fe4fdeacf6e836cfa92cdda2aba"
+    },
+    {
+      "file": "rust/crates/neon/src/win/manual.rs",
+      "bytes": 5394,
+      "sha256": "cb81b855ba0c2430e4d926370c2927c1ffea68b31e591f4055f9a4ff3d9283b2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/home.rs",
+      "bytes": 4830,
+      "sha256": "48009ae65e567b9a989ab00397e264f5eed42e0c537a1e50b5ead54b9e76be21"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "bytes": 31857,
+      "sha256": "1bc77e5b829e55133dd944bc12f93deac941888f3c9740cc98c0cc63dc2f6a3f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22122,
+      "sha256": "4858d7d42692b5263b1a5ed357745636761b44280384da81590438976271a38f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "bytes": 8202,
+      "sha256": "31d8da2ac9f83fa9226461b148c58c15d180ed2ecfa4b281b7cb43776370b4b0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/help.rs",
+      "bytes": 31119,
+      "sha256": "b4e37f766bac428b7db52027352abd88b1d9cf96a0951f3be8f688d106d850db"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 50059,
+      "sha256": "6caca94af846b64e9e4f31b8b80fdeb3d686a57bdfb489a6622f650f41966c2a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/quick.rs",
+      "bytes": 40533,
+      "sha256": "33faff6a2967da617c114757a61a162d1cbeb6f9e9c8fd2cc66264c88bfb99a8"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "bytes": 21510,
+      "sha256": "173641a7d7def97a6a7d997027cd60dcc3e888afc42baa6bfb7408bdfda3e05c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 28566,
+      "sha256": "8f6b7432b48bddd0752a28ee910bb616d61990f601c4eedcd4fd02ae00326632"
+    },
+    {
+      "file": "rust/crates/assist/src/plan.rs",
+      "bytes": 27115,
+      "sha256": "80ff4396a7405937c1531ecb85e28252d910b4df64f787f7b1ff0a03795868b0"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured.rs",
+      "bytes": 5710,
+      "sha256": "b212ad6134bcd82a2a33c181d3d1cfe618aa4cc29f7975c751b3d55488d12413"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured/tests.rs",
+      "bytes": 12744,
+      "sha256": "fa8a76895dd82eddfde13d28b426fe8f88e16d01fe74c16309b0b0a3c6bfa242"
+    },
+    {
+      "file": "rust/crates/assist/src/fixed/skill.rs",
+      "bytes": 12394,
+      "sha256": "654b8f92ac772dd899e7694d7bd952ee6d0aa0bfd56a43efffd1dee1120979a1"
+    },
+    {
+      "file": "rust/crates/preview/src/practice.rs",
+      "bytes": 10860,
+      "sha256": "21502f87bd0c8126241814e1b35a20f621f27a9b14dde143e95f1c4d3cbbdfa5"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 23824,
+      "sha256": "db4698b338b41097640f6754fe21772efc0cd0860842717a50196b201bd027c3"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/archive.rs",
+      "bytes": 35864,
+      "sha256": "f5437d792135cb86ca3b97eb804eb03dcc7044b3eb5df21fa5cf41b43b360f39"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/exercise.rs",
+      "bytes": 10513,
+      "sha256": "685e69030d75ae725f3e13e598e186113b81fd31c6336c83f265c424f53e7bfd"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests.rs",
+      "bytes": 18336,
+      "sha256": "cc087097797749dc31792afbb33ecc15d2e1720896070ea56b385d06429b7dae"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests/measured.rs",
+      "bytes": 15520,
+      "sha256": "f9d386297b922d5c8b96cd4e2bb24fc698155e84bddc46cb2cd7152027915bc2"
+    },
+    {
+      "file": "rust/crates/preview/src/bank.rs",
+      "bytes": 11165,
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/x64/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/UPSTREAM.json",
+      "bytes": 1322,
+      "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+    }
+  ],
+  "files": [
+    {
+      "file": "focused-inputs.json",
+      "bytes": 1890,
+      "sha256": "ec3515b5f4e786785aeb72623ecddef067ea5abd9e24d580fbf44388c12e2543"
+    },
+    {
+      "file": "original.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "variant.mid",
+      "bytes": 128,
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "file": "corrupt.mid",
+      "bytes": 10,
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "file": "skill-initial.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    }
+  ],
+  "cleanup_errors": [],
+  "preference_checks": [
+    {
+      "step": "loaded",
+      "exists": false,
+      "stage_exists": false
+    }
+  ],
+  "owned_keys": [
+    {
+      "step": "leave-empty-assessment",
+      "key": 27,
+      "physical": false
+    }
+  ],
+  "fixture_clocked_output": true,
+  "picker_environment_fixture": true,
+  "synthetic_bank": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "native_file_dialog_verified": false,
+  "network_inputs": false,
+  "model_weights": false,
+  "sampled_piano_quality": false,
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 3891,
+    "pid": 2840,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "failure": {
+    "type": "ValueError",
+    "message": "R2 native visible state did not settle: empty-assessment-returned",
+    "waiting_for": "empty-assessment-returned-snapshot-19",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 372, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 268, in run\n    self.empty_assessment()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 222, in empty_assessment\n    self.observe(\"empty-assessment-returned\", check=lambda n: \"navigation.studio\" in n and self.metric(400) == 0)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: empty-assessment-returned\n",
+    "child_exit": null
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 40311,
+    "sha256": "4051849218334ac66056f00fd9dea139abde40b5722e8bdd64c29183d4f8f264"
+  },
+  "elapsed_ms": 7171
+}

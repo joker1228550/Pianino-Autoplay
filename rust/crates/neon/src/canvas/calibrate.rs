@@ -4,10 +4,13 @@ mod skills;
 use super::*;
 use crate::calibration::{MIN_TRIALS, Method};
 use crate::win::calibrate::Step;
-use crate::win::calibrate::exercise::{self, Page};
+use crate::win::calibrate::exercise;
 
 const TOP: i32 = 150;
 impl Layout {
+    pub(crate) fn assessment_view(&self, app: &App) -> crate::skill_test::surface::View {
+        exercise::view(app, self.w, self.h)
+    }
     pub fn calibration_open(&self, x: i32, y: i32) -> bool {
         (self.px(self.w - 320)..self.px(self.w - 163)).contains(&x)
             && (self.px(12)..self.px(52)).contains(&y)
@@ -17,29 +20,13 @@ impl Layout {
         let y = (y as f32 / self.scale) as i32;
         let (w, h) = (self.w, self.h);
         let step = app.calibration.step;
+        if step == Step::Skill {
+            return self
+                .assessment_view(app)
+                .hit(x, y)
+                .map(|action| action.key());
+        }
         if (h - 78..h - 34).contains(&y) {
-            if step == Step::Skill {
-                let page = &app.calibration.exercise;
-                return match x {
-                    36..=193 => Some(27),
-                    208..=377 if matches!(page, Page::Ready) && app.practice.is_some() => {
-                        Some(0x25)
-                    }
-                    392..=561
-                        if matches!(page, Page::Ready)
-                            && app.practice.as_ref().is_some_and(|t| t.skill.is_some()) =>
-                    {
-                        Some(0x27)
-                    }
-                    208..=377 if matches!(page, Page::Rejected(_) | Page::Review(_)) => Some(0x52),
-                    _ if (w - 258..w - 36).contains(&x)
-                        && matches!(page, Page::Ready | Page::Review(_) | Page::Choice(_)) =>
-                    {
-                        Some(13)
-                    }
-                    _ => None,
-                };
-            }
             if matches!(step, Step::Screen | Step::Error)
                 && exercise::available(app)
                 && (w - 258..w - 36).contains(&x)

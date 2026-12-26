@@ -20,6 +20,7 @@ mod text_scale_scene;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
     Navigation(pianino_neon::studio_navigation::Action),
+    Assessment(crate::skill_test::surface::Action),
     Manual(usize),
     Home(usize),
     Transport(usize),
@@ -188,6 +189,51 @@ impl Builder<'_> {
                 .or(self.app.hud_error.as_deref())
                 .unwrap_or("Нет открытой композиции"),
         );
+    }
+    fn assessment(&mut self) {
+        use crate::skill_test::surface;
+        use crate::win::calibrate::exercise;
+        let view = self.layout.assessment_view(self.app);
+        for (id, name, rect) in [
+            (
+                "learning.assessment.title".to_owned(),
+                surface::TITLE.to_owned(),
+                view.title(),
+            ),
+            (
+                format!("learning.assessment.{}", view.stage.id()),
+                exercise::description(self.app),
+                view.body(),
+            ),
+            (
+                "learning.assessment.status".to_owned(),
+                exercise::hint(self.app),
+                view.status(),
+            ),
+        ] {
+            let bounds = self
+                .layout
+                .accessible_rect(rect.x, rect.y, rect.width, rect.height);
+            self.add(Node::new(id, name, Role::Text, bounds), None);
+        }
+        for (action, rect) in view.controls() {
+            let bounds = self
+                .layout
+                .accessible_rect(rect.x, rect.y, rect.width, rect.height);
+            let mut node = Node::button(
+                action.id(),
+                exercise::action_label(self.app, action),
+                bounds,
+            );
+            node.enabled = exercise::action_available(self.app, action);
+            node.focused = self.app.focus == Some(action.focus());
+            node.shortcut = match action.key() {
+                13 => "Enter".into(),
+                27 => "Escape".into(),
+                key => self.app.keys.label(sc::CAL, key),
+            };
+            self.add(node, Some(Command::Assessment(action)));
+        }
     }
     fn transport(&mut self) {
         for (index, bounds, mut name) in self.layout.accessible_transport() {
@@ -1467,6 +1513,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "catalog"
     } else if app.music.is_some() {
         "music"
+    } else if app.import.is_some() {
+        "import"
     } else if app.appearance.panel.is_some() {
         "appearance"
     } else if app.piano_edit.is_some() {
@@ -1488,7 +1536,13 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     } else if app.midi.step != 0 {
         "rehearsal"
     } else if app.calibration.active() {
-        "calibration"
+        if app.calibration.step == calibrate::Step::Skill {
+            "assessment"
+        } else {
+            "calibration"
+        }
+    } else if app.import_page && navigation::visible(app) {
+        "import-hub"
     } else if app.settings_page.is_some() && navigation::visible(app) {
         if app.settings_page == Some(pianino_neon::studio_navigation::SettingsPage::Execution) {
             "settings-execution"
@@ -1498,11 +1552,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     } else if app.learning_page && navigation::visible(app) {
         "learning"
     } else if app.book.is_home() && !app.book.open {
-        if app.import.is_some() {
-            "import"
-        } else {
-            "home"
-        }
+        "home"
     } else if app.book.open {
         "source"
     } else if app.practice.as_ref().and_then(|t| t.panel()).is_some() {
@@ -1525,6 +1575,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         app.book.root().bytes().as_ptr(),
         app.book.project.bytes().as_ptr(),
     );
+    if context == "assessment" {
+        // A retained Start must not become Apply/Save after a state change.
+        identity.push_str(&format!(":{}", app.calibration.exercise.stage().id()));
+    }
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
             identity.push_str(&format!(
@@ -1594,11 +1648,16 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     b.add(root, None);
     if matches!(
         context,
-        "home" | "studio" | "learning" | "settings" | "settings-execution"
+        "home" | "studio" | "learning" | "settings" | "settings-execution" | "import-hub"
     ) {
         b.navigation();
     }
     match context {
+        "import-hub" => b.status(
+            app.hud_error
+                .as_deref()
+                .unwrap_or_else(|| navigation::import_status(app)),
+        ),
         "settings" | "settings-execution" => b.status(
             app.hud_error
                 .as_deref()
@@ -1621,6 +1680,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             );
         }
         "home" => b.home(),
+        "assessment" => b.assessment(),
         "import" => b.import(),
         "studio" => b.studio(),
         "manual" => b.manual(),

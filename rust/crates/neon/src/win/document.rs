@@ -849,6 +849,9 @@ fn install_with_title(
     app.sound = sound;
     app.history.reset();
     app.book = book;
+    // Only a successfully prepared replacement leaves I01. Native chooser
+    // cancellation and failed asynchronous reads retain the import address.
+    app.import_page = false;
     app.pending = None;
     app.shifts = 0;
     app.hover = None;

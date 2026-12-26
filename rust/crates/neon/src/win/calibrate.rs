@@ -424,6 +424,9 @@ fn begin(hwnd: Handle, app: &mut App) {
 
 fn close(hwnd: Handle, app: &mut App) {
     let p = std::mem::take(&mut app.calibration);
+    if p.step == Step::Skill {
+        app.focus = None;
+    }
     app.calibration = Panel {
         saved: p.saved,
         config: p.config,

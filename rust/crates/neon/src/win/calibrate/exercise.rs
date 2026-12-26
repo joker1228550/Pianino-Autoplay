@@ -1,6 +1,7 @@
 //! Independent of the P04 audio and screen estimates. No automatic save.
 use super::*;
 use crate::keys::Mapping;
+use crate::skill_test::surface::{self, Action, Stage, View};
 use crate::skill_test::{ResultCard, Run};
 use pianino_assist::fixed::Skill;
 
@@ -71,6 +72,120 @@ pub enum Page {
     Playing(Box<Run>, Instant),
     Review(ResultCard),
     Rejected(&'static str),
+}
+
+impl Page {
+    pub fn stage(&self) -> Stage {
+        match self {
+            Self::Ready => Stage::Ready,
+            Self::Choice(_) => Stage::Choice,
+            Self::Playing(..) => Stage::Playing,
+            Self::Review(_) => Stage::Review,
+            Self::Rejected(_) => Stage::Rejected,
+        }
+    }
+}
+
+pub fn view(app: &App, width: i32, height: i32) -> View {
+    View {
+        width,
+        height,
+        stage: app.calibration.exercise.stage(),
+        assist: app.practice.is_some(),
+        profile: app.practice.as_ref().is_some_and(|t| t.skill.is_some()),
+    }
+}
+
+pub fn action_available(app: &App, action: Action) -> bool {
+    app.calibration.step == Step::Skill
+        && app
+            .calibration
+            .exercise
+            .stage()
+            .actions(
+                app.practice.is_some(),
+                app.practice.as_ref().is_some_and(|t| t.skill.is_some()),
+            )
+            .contains(&action)
+        && (!matches!(
+            action,
+            Action::Start | Action::OpenProfile | Action::ApplyProfile | Action::SaveResult
+        ) || app.focused && available(app))
+}
+
+pub fn action_label(app: &App, action: Action) -> String {
+    if action == Action::Retry {
+        app.keys.caption(sc::CAL, action.key(), "Повторить")
+    } else {
+        action.label(app.practice.is_some()).into()
+    }
+}
+
+pub fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) -> bool {
+    if !action_available(app, action) {
+        return false;
+    }
+    // The same owner command as Enter/Escape and the painted pointer target.
+    // No profile, result, timer or key response is manufactured by UIA.
+    app.focus = None;
+    super::command(hwnd, app, action.key());
+    true
+}
+
+pub fn hint(app: &App) -> String {
+    let p = &app.calibration;
+    match &p.exercise {
+        Page::Ready => {
+            if !p.message.is_empty() {
+                p.message.clone()
+            } else if let Some(skill) = app.practice.as_ref().and_then(|t| t.skill.as_ref()) {
+                format!("Активный профиль    {:+.2} мс", skill.offset_ms()).replace('.', ",")
+            } else if app.practice.is_none() {
+                "Пройдите тест и сохраните профиль; выбрать его можно в настройке Assist.".into()
+            } else {
+                "Базовые настройки. Можно открыть сохранённый профиль или пройти тест.".into()
+            }
+        }
+        Page::Choice(_) => {
+            "Для следующей фиксированной или адаптивной партии Virtual Piano.".into()
+        }
+        Page::Playing(..) => "Играйте слева при вспышке. Справа показаны следующие клавиши.".into(),
+        Page::Review(_) if !p.message.is_empty() => p.message.clone(),
+        Page::Review(_) if app.practice.is_some() => {
+            "Новая копия в Practice/Skills применится при следующем старте Assist.".into()
+        }
+        Page::Review(_) => {
+            "Новая копия в Practice/Skills. Выберите её в настройке Assist перед игрой.".into()
+        }
+        Page::Rejected(_) => "Прежний профиль сохранён.".into(),
+    }
+}
+
+pub fn description(app: &App) -> String {
+    match &app.calibration.exercise {
+        Page::Ready => [
+            surface::READY_COUNT,
+            surface::READY_TITLE,
+            surface::READY_KEYS,
+            surface::READY_CHORDS,
+        ]
+        .join("\n"),
+        Page::Choice(Some(_)) => "ПРОФИЛЬ НАВЫКОВ\nПодключить профиль?".into(),
+        Page::Choice(None) => "ПРОФИЛЬ НАВЫКОВ\nВернуться к базовым настройкам?".into(),
+        Page::Playing(run, _) => format!(
+            "Верно   {} / {}     Лишних   {}",
+            run.correct(),
+            crate::skill_test::COUNT,
+            run.wrong
+        ),
+        Page::Review(card) => format!(
+            "РЕЗУЛЬТАТ ТЕСТА\nВерно   {} / {}      Лишних нажатий   {}",
+            card.correct,
+            crate::skill_test::COUNT,
+            card.wrong
+        ),
+        Page::Rejected(reason) => format!("Повторите тест\n{reason}"),
+    }
 }
 
 pub fn available(app: &App) -> bool {
@@ -192,6 +307,23 @@ fn save(app: &mut App) -> Result<(), &'static str> {
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
+    if matches!(key, 13 | 32)
+        && let Some(action) = app
+            .calibration
+            .exercise
+            .stage()
+            .actions(
+                app.practice.is_some(),
+                app.practice.as_ref().is_some_and(|t| t.skill.is_some()),
+            )
+            .into_iter()
+            .find(|action| app.focus == Some(action.focus()))
+    {
+        // UIA focus names an actual footer control. Enter on Cancel must
+        // keep its meaning instead of falling through to the default Start.
+        accessibility_action(hwnd, app, action);
+        return;
+    }
     match (&app.calibration.exercise, key) {
         (Page::Ready, 0x25) if app.focused && app.practice.is_some() => {
             app.calibration.message.clear();

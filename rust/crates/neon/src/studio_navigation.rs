@@ -56,6 +56,132 @@ pub enum Mode {
     Assist,
     Manual,
 }
+
+/// Approved I01 destinations. Library operations keep the open Studio take;
+/// replacement routes retain the existing document transaction and guards.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImportAction {
+    OpenFile,
+    New,
+    AddFiles,
+    AddFolder,
+    Archive,
+    MidiSettings,
+    Catalog,
+    Recognition,
+    Legacy,
+    SaveCurrent,
+    Back,
+}
+
+impl ImportAction {
+    pub const ALL: [Self; 11] = [
+        Self::OpenFile,
+        Self::New,
+        Self::AddFiles,
+        Self::AddFolder,
+        Self::Archive,
+        Self::MidiSettings,
+        Self::Catalog,
+        Self::Recognition,
+        Self::Legacy,
+        Self::SaveCurrent,
+        Self::Back,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::OpenFile => "import.open-file",
+            Self::New => "import.new",
+            Self::AddFiles => "import.add-files",
+            Self::AddFolder => "import.add-folder",
+            Self::Archive => "import.archive",
+            Self::MidiSettings => "import.midi-settings",
+            Self::Catalog => "import.catalog",
+            Self::Recognition => "import.recognition",
+            Self::Legacy => "import.legacy",
+            Self::SaveCurrent => "import.save-current",
+            Self::Back => "import.back",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::OpenFile => "Открыть файл…",
+            Self::New => "Новая партия",
+            Self::AddFiles => "Добавить файлы…",
+            Self::AddFolder => "Добавить папку…",
+            Self::Archive => "Библиотека через ZIP",
+            Self::MidiSettings => "Следующий импорт MIDI",
+            Self::Catalog => "Из каталога MIDI / нот",
+            Self::Recognition => "Из аудиозаписи",
+            Self::Legacy => "Из прежней программы…",
+            Self::SaveCurrent => "Сохранить текущие правки",
+            Self::Back => "Назад в Студию",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::OpenFile => "Одна композиция в Студии",
+            Self::New => "Отдельный текстовый черновик",
+            Self::AddFiles => "Группа файлов в «Мою музыку»",
+            Self::AddFolder => "Проверить и добавить папку",
+            Self::Archive => "План, импорт, отчёт и повтор",
+            Self::MidiSettings => "Октава для следующего открытия",
+            Self::Catalog => "Выбрать MIDI или текст нот",
+            Self::Recognition => "Задача аудио → MIDI",
+            Self::Legacy => "Проверить независимую копию",
+            Self::SaveCurrent => "Открыть ноты и сохранение",
+            Self::Back => "Оставить текущую работу",
+        }
+    }
+}
+
+/// Read-only admission shared by pointer, keyboard and accessibility routes.
+/// Entering I01 does not imply replacing a document or leaving Assist.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ImportState {
+    pub has_document: bool,
+    pub dirty: bool,
+    pub assist: bool,
+    pub source_ready: bool,
+    pub pending: bool,
+}
+
+impl ImportState {
+    pub fn unavailable(self, action: ImportAction) -> Option<&'static str> {
+        use ImportAction::*;
+        if action == Back {
+            return None;
+        }
+        if self.pending {
+            return Some("Дождитесь подготовки текущей партии.");
+        }
+        if matches!(
+            action,
+            OpenFile | New | AddFiles | AddFolder | Archive | Catalog
+        ) {
+            if self.assist {
+                return Some(
+                    "Текущая партия Assist сохранена. Вернитесь к автоматическому режиму перед выбором другого источника.",
+                );
+            }
+            if !self.source_ready {
+                return Some("Остановите исполнение и закройте текущую подготовку партии.");
+            }
+        }
+        if matches!(action, OpenFile | New) && self.dirty {
+            return Some(
+                "Есть несохранённые правки. Откройте «Сохранить текущие правки» перед сменой композиции.",
+            );
+        }
+        if action == SaveCurrent && (!self.has_document || !self.dirty || !self.source_ready) {
+            return Some("Сохранение доступно для изменённой текущей партии.");
+        }
+        None
+    }
+}
 impl Mode {
     pub const ALL: [Self; 3] = [Self::Automatic, Self::Assist, Self::Manual];
     pub fn label(self) -> &'static str {
@@ -179,8 +305,10 @@ pub enum Action {
     Section(Section),
     Mode(Mode),
     Setting(Setting),
+    Import(ImportAction),
     Computer,
     Game,
+    LearningAssist,
     Assess,
     Review,
     Fragment,
@@ -191,11 +319,13 @@ impl Action {
         match self {
             Self::Section(s) => format!("navigation.{}", s.id()),
             Self::Setting(s) => s.id().into(),
+            Self::Import(action) => action.id().into(),
             Self::Mode(Mode::Automatic) => "studio.mode.automatic".into(),
             Self::Mode(Mode::Assist) => "studio.mode.assist".into(),
             Self::Mode(Mode::Manual) => "studio.mode.manual".into(),
             Self::Computer => "studio.destination.computer".into(),
             Self::Game => "studio.destination.game".into(),
+            Self::LearningAssist => "learning.assist".into(),
             Self::Assess => "learning.assess".into(),
             Self::Review => "learning.review".into(),
             Self::Fragment => "learning.fragment".into(),
@@ -207,8 +337,10 @@ impl Action {
             Self::Section(s) => s.label(),
             Self::Mode(m) => m.label(),
             Self::Setting(s) => s.label(),
+            Self::Import(action) => action.label(),
             Self::Computer => "На ПК",
             Self::Game => "В игре…",
+            Self::LearningAssist => "Начать обучение с помощью",
             Self::Assess => "Оценить уровень",
             Self::Review => "Разбор игры",
             Self::Fragment => "Учить фрагмент",
@@ -276,12 +408,17 @@ impl Geometry {
             (Action::Game, Rect::new(self.width - 116, top, 80, 32)),
         ]
     }
-    pub fn learning(self) -> [(Action, Rect); 4] {
+    pub fn learning(self) -> [(Action, Rect); 5] {
         let left = self.left() + 26;
         let width = self.width - left - 38;
         let compact = self.height < 600;
-        let gap = if compact { 54 } else { 80 };
+        let top = if compact { 252 } else { 285 };
+        // Five real actions share the existing overview. Short windows keep
+        // each full label; taller windows retain the explanatory second line.
+        let step = ((self.height - top - 52) / 5).min(if compact { 54 } else { 80 });
+        let height = (step - if compact { 6 } else { 24 }).min(if compact { 44 } else { 52 });
         let actions = [
+            Action::LearningAssist,
             Action::Assess,
             Action::Fragment,
             Action::Review,
@@ -290,12 +427,7 @@ impl Geometry {
         std::array::from_fn(|i| {
             (
                 actions[i],
-                Rect::new(
-                    left,
-                    if compact { 252 } else { 285 } + i as i32 * gap,
-                    width,
-                    if compact { 44 } else { 52 },
-                ),
+                Rect::new(left, top + i as i32 * step, width, height),
             )
         })
     }
@@ -306,6 +438,10 @@ impl Geometry {
             self.width - self.left() - 64,
             if self.height < 600 { 90 } else { 116 },
         )
+    }
+    pub fn learning_status(self) -> Rect {
+        let left = self.left() + 26;
+        Rect::new(left, self.height - 36, self.width - left - 38, 24)
     }
     pub fn settings(self, page: SettingsPage) -> Vec<(Action, Rect)> {
         let left = self.left() + 26;
@@ -332,6 +468,35 @@ impl Geometry {
     pub fn settings_status(self) -> Rect {
         let left = self.left() + 26;
         Rect::new(left, self.height - 43, self.width - left - 38, 24)
+    }
+
+    pub fn imports(self) -> [(Action, Rect); 11] {
+        let left = self.left() + 26;
+        let width = (self.width - left - 38 - 14) / 2;
+        let compact = self.height < 680;
+        std::array::from_fn(|i| {
+            let rect = if i < 9 {
+                Rect::new(
+                    left + (i % 2) as i32 * (width + 14),
+                    154 + (i / 2) as i32 * if compact { 58 } else { 76 },
+                    width,
+                    if compact { 52 } else { 66 },
+                )
+            } else {
+                Rect::new(
+                    left + (i - 9) as i32 * (width + 14),
+                    self.height - 60,
+                    width,
+                    36,
+                )
+            };
+            (Action::Import(ImportAction::ALL[i]), rect)
+        })
+    }
+
+    pub fn import_status(self) -> Rect {
+        let left = self.left() + 26;
+        Rect::new(left, 119, self.width - left - 38, 26)
     }
     /// Direct learning entries share the second line of the existing title
     /// area. They do not consume another row of the compact piano roll.
@@ -404,6 +569,48 @@ mod tests {
     }
 
     #[test]
+    fn learning_assist_and_existing_actions_fit_each_scale_without_hidden_targets() {
+        use crate::appearance::{TextScale, reflow::font};
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (880, 599),
+            (880, 600),
+            (1366, 620),
+            (1366, 768),
+            (1920, 1080),
+        ] {
+            let geometry = Geometry::new(width, height);
+            let controls = geometry.learning();
+            assert_eq!(controls[0].0, Action::LearningAssist);
+            assert_eq!(controls[0].0.id(), "learning.assist");
+            assert!(controls.iter().any(|(action, _)| *action == Action::Assess));
+            for scale in TextScale::ALL {
+                let label = font(scale, if width < 1050 { 12 } else { 14 });
+                for (index, (_, rect)) in controls.iter().enumerate() {
+                    assert!(rect.width >= 600 && rect.height >= label + 8);
+                    assert!(rect.x > geometry.rail && rect.right() < width);
+                    assert!(rect.y > geometry.learning_profile().bottom());
+                    let last_text_pixel = if height < 600 {
+                        rect.bottom()
+                    } else {
+                        rect.bottom() + 13 + (font(scale, 12) + 1) / 2
+                    };
+                    assert!(last_text_pixel < geometry.learning_status().y);
+                    let focus = Rect::new(rect.x - 2, rect.y - 2, rect.width + 4, rect.height + 4);
+                    assert!(!overlap(focus, geometry.learning_profile()));
+                    assert!(!overlap(focus, geometry.learning_status()));
+                    for (_, other) in &controls[index + 1..] {
+                        let next =
+                            Rect::new(other.x - 2, other.y - 2, other.width + 4, other.height + 4);
+                        assert!(!overlap(focus, next));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn settings_categories_and_execution_fit_without_hidden_targets_or_status_overlap() {
         for (width, height) in [
             (850, 500),
@@ -456,6 +663,123 @@ mod tests {
             ids.len(),
             general.actions().len() + execution.actions().len()
         );
+    }
+
+    #[test]
+    fn import_dirty_source_keeps_library_operations_and_requires_explicit_save() {
+        let source = ImportState {
+            has_document: true,
+            dirty: true,
+            source_ready: true,
+            ..ImportState::default()
+        };
+        for replacement in [ImportAction::OpenFile, ImportAction::New] {
+            assert!(
+                source
+                    .unavailable(replacement)
+                    .unwrap()
+                    .contains("Сохранить")
+            );
+        }
+        for preserved in [
+            ImportAction::AddFiles,
+            ImportAction::AddFolder,
+            ImportAction::Archive,
+            ImportAction::MidiSettings,
+            ImportAction::SaveCurrent,
+            ImportAction::Back,
+        ] {
+            assert_eq!(source.unavailable(preserved), None);
+        }
+        let saved = ImportState {
+            dirty: false,
+            ..source
+        };
+        assert_eq!(saved.unavailable(ImportAction::OpenFile), None);
+        assert_eq!(saved.unavailable(ImportAction::New), None);
+        assert!(saved.unavailable(ImportAction::SaveCurrent).is_some());
+        // A successful save is the only state change here. The import route
+        // must not silently remove a dirty flag to enable replacement.
+        assert!(source.dirty);
+    }
+
+    #[test]
+    fn import_prepared_assist_keeps_nonreplacing_routes_available() {
+        let source = ImportState {
+            has_document: true,
+            assist: true,
+            source_ready: true,
+            ..ImportState::default()
+        };
+        for action in [
+            ImportAction::OpenFile,
+            ImportAction::New,
+            ImportAction::AddFiles,
+            ImportAction::AddFolder,
+            ImportAction::Archive,
+            ImportAction::Catalog,
+        ] {
+            assert!(source.unavailable(action).unwrap().contains("Assist"));
+        }
+        for action in [
+            ImportAction::MidiSettings,
+            ImportAction::Recognition,
+            ImportAction::Legacy,
+            ImportAction::Back,
+        ] {
+            assert_eq!(source.unavailable(action), None);
+        }
+        let pending = ImportState {
+            pending: true,
+            ..source
+        };
+        assert!(pending.unavailable(ImportAction::Recognition).is_some());
+        assert_eq!(pending.unavailable(ImportAction::Back), None);
+    }
+
+    #[test]
+    fn import_empty_studio_has_actual_create_and_load_routes() {
+        let home = ImportState {
+            source_ready: true,
+            ..ImportState::default()
+        };
+        for action in ImportAction::ALL {
+            assert_eq!(
+                home.unavailable(action).is_none(),
+                action != ImportAction::SaveCurrent,
+                "{}",
+                action.id(),
+            );
+        }
+        let blocked = ImportState {
+            source_ready: false,
+            ..home
+        };
+        assert!(blocked.unavailable(ImportAction::OpenFile).is_some());
+        assert_eq!(blocked.unavailable(ImportAction::MidiSettings), None);
+        assert_eq!(blocked.unavailable(ImportAction::Back), None);
+    }
+
+    #[test]
+    fn import_controls_share_one_nonoverlapping_geometry_and_unique_addresses() {
+        for (width, height) in [(880, 520), (1024, 768), (1366, 768), (1920, 1080)] {
+            let geometry = Geometry::new(width, height);
+            let controls = geometry.imports();
+            let ids: std::collections::BTreeSet<_> = controls.iter().map(|(a, _)| a.id()).collect();
+            assert_eq!(ids.len(), ImportAction::ALL.len());
+            for (index, (action, rect)) in controls.iter().enumerate() {
+                assert_eq!(*action, Action::Import(ImportAction::ALL[index]));
+                assert!(rect.x > geometry.rail && rect.right() < width);
+                assert!(rect.width >= 300 && rect.height >= 36);
+                assert!(rect.y >= geometry.import_status().bottom() && rect.bottom() < height);
+                for &(_, other) in &controls[index + 1..] {
+                    assert!(!overlap(*rect, other));
+                }
+                for (_, rail) in geometry.sections() {
+                    assert!(!overlap(*rect, rail));
+                }
+            }
+        }
     }
 
     #[test]

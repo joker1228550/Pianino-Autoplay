@@ -13,10 +13,12 @@
   "alternative_remote_write_attempted": false,
   "new_confirmation_requested_during_ongoing_work": true,
   "local_development_continues": true,
-  "new_windows_ci_started": false,
+  "new_windows_ci_started": true,
   "new_confirmation_received": true,
   "confirmation_date": "2026-12-26",
   "confirmation_statement": "Разрешаю публикацию изменений текущего цикла и запуск CI в указанной ветке",
   "authorized_scope": "Prepared C6 and further changes of this autonomous Pianino specification cycle, public source/tests/logs and GitHub Actions artifacts, only implementation/autonomous-cycle-20261226-c5; excludes stable release and signing keys",
-  "current_status": "authorized_pending_push"
+  "current_status": "resolved_explicit_owner_confirmation_and_authorized_publication",
+  "published_commit": "8602965f45cd23f31a875b834364da2b1e20de17",
+  "remote_publication": "remote-publication.json"
 }

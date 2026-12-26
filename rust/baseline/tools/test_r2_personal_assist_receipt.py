@@ -9,8 +9,9 @@ from unittest.mock import patch
 
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
-from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, capture_binding, digest, invalid_selection,
-    library_list, library_refusal, native_tree, preferences, preview, skill_bytes, transcript, verify)
+from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, digest, invalid_selection,
+    learning_assist, learning_cancel_preserved, library_list, library_refusal, native_tree, preferences,
+    preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
 
 
@@ -66,6 +67,104 @@ def protocol_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_learning_assist_has_a_real_entry_and_explains_the_empty_home_refusal(self):
+        good = {"navigation.learning": {}, "learning.assist": dict(control_type=50000, enabled=True,
+            offscreen=False, patterns=[10000], name="Начать обучение с помощью", help="Откройте композицию.")}
+        learning_assist(good, enabled=True)
+        empty = deepcopy(good)
+        empty["learning.assist"]["enabled"] = False
+        learning_assist(empty, enabled=False)
+        for expected, base in ((True, good), (False, empty)):
+            for field, value in (("enabled", not expected), ("patterns", []), ("offscreen", True),
+                    ("control_type", 50020), ("name", "Другая операция")):
+                wrong = deepcopy(base)
+                wrong["learning.assist"][field] = value
+                with self.subTest(expected=expected, field=field), self.assertRaises(ValueError):
+                    learning_assist(wrong, enabled=expected)
+        empty["learning.assist"]["help"] = ""
+        with self.assertRaises(ValueError):
+            learning_assist(empty, enabled=False)
+        good["studio.play"] = dict(enabled=False)
+        with self.assertRaises(ValueError):
+            learning_assist(good, enabled=True)
+
+    def test_learning_cancel_cannot_change_a_stopped_measured_take_or_hide_edits(self):
+        values = {str(key): 0 for key in (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 286, 404, 981)}
+        values.update({"5": 85, "11": 4, "29": 1, "70": 9, "286": 43, "404": 12250, "981": 1})
+        before = dict(phase="Stopped", process="first", pid=17, hwnd=100, values=values,
+            project_sha256=digest(fixture_bytes()), document_metrics={"18": 0, "19": 0})
+        learning_cancel_preserved(before, deepcopy(before))
+        for field, value in (("phase", "Playing"), ("pid", 18), ("hwnd", 101),
+                ("project_sha256", digest(variant_bytes())),
+                ("document_metrics", {"18": 1, "19": 1}), ("document_metrics", {"18": 0, "19": 2})):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                learning_cancel_preserved(before, dict(before, **{field: value}))
+        for key in values:
+            changed = deepcopy(before)
+            changed["values"][key] += 1
+            with self.subTest(metric=key), self.assertRaises(ValueError):
+                learning_cancel_preserved(before, changed)
+        wrong_baseline = deepcopy(before)
+        wrong_baseline["values"]["404"] = 0
+        with self.assertRaises(ValueError):
+            learning_cancel_preserved(wrong_baseline, deepcopy(wrong_baseline))
+
+    def test_assessment_ready_requires_the_visible_skills_page_and_both_real_actions(self):
+        good = {"pianino.studio": {}}
+        for name, caption in (("title", "Тест навыков"),
+                ("ready", "Играйте в момент подсветки. Для чёрных клавиш удерживайте Shift."),
+                ("status", "Пройдите тест и сохраните профиль.")):
+            good["learning.assessment."+name] = dict(control_type=50020, name=caption, enabled=True, offscreen=False)
+        for name, caption in (("start", "Начать   Enter"), ("cancel", "Отмена   Esc")):
+            good["learning.assessment."+name] = dict(control_type=50000, name=caption,
+                enabled=True, offscreen=False, patterns=[10000])
+        assessment_ready(good)
+        for name in ("title", "ready", "status", "start", "cancel"):
+            bad = deepcopy(good)
+            del bad["learning.assessment."+name]
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                assessment_ready(bad)
+        for name, field, value in (("start", "enabled", False), ("cancel", "patterns", []),
+                ("ready", "name", "Нет открытой композиции"), ("title", "name", "Pianino Studio"),
+                ("status", "offscreen", True), ("cancel", "control_type", 50020)):
+            bad = deepcopy(good)
+            bad["learning.assessment."+name][field] = value
+            with self.subTest(name=name, field=field), self.assertRaises(ValueError):
+                assessment_ready(bad)
+        for ident in ("home.music", "navigation.studio", "studio.play", "piano.key.60", "learning.assessment.playing"):
+            bad = deepcopy(good)
+            bad[ident] = dict(control_type=50000, enabled=False)
+            with self.subTest(hidden=ident), self.assertRaises(ValueError):
+                assessment_ready(bad)
+
+    def test_failed_c6_generic_panel_snapshot_is_not_assessment_ready(self):
+        previous_failure = {"pianino.studio": dict(name="Pianino Studio"), "screen.status":
+            dict(name="Нет открытой композиции — дополнительная панель. Escape возвращает к предыдущему экрану.")}
+        with self.assertRaisesRegex(ValueError, "Ready semantics"):
+            assessment_ready(previous_failure)
+
+    def test_assessment_start_requires_playing_surface_and_keeps_cancel_available(self):
+        good = {"pianino.studio": {}}
+        for name, caption in (("title", "Тест навыков"), ("playing", "Группа 1 из 72"),
+                ("status", "Играйте в момент подсветки")):
+            good["learning.assessment."+name] = dict(control_type=50020, name=caption, enabled=True, offscreen=False)
+        good["learning.assessment.cancel"] = dict(control_type=50000, name="Отмена   Esc",
+            enabled=True, offscreen=False, patterns=[10000])
+        assessment_playing(good)
+        for ident in ("learning.assessment.ready", "learning.assessment.start", "home.music", "studio.play"):
+            wrong = deepcopy(good)
+            wrong[ident] = dict(control_type=50000, enabled=True)
+            with self.subTest(wrong_stage=ident), self.assertRaises(ValueError):
+                assessment_playing(wrong)
+        for ident in ("title", "playing", "status", "cancel"):
+            wrong = deepcopy(good)
+            del wrong["learning.assessment."+ident]
+            with self.subTest(missing=ident), self.assertRaises(ValueError):
+                assessment_playing(wrong)
+        good["learning.assessment.cancel"]["enabled"] = False
+        with self.assertRaises(ValueError):
+            assessment_playing(good)
+
     def test_capture_requires_the_named_state_and_exact_owned_observation(self):
         self.assertEqual(set(CAPTURES), set(CAPTURE_STEPS))
         name, step = "personal-fixed-panel.png", "fixed-selected"

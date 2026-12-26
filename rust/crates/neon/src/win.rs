@@ -203,6 +203,7 @@ pub fn report(s: &str) {
 pub struct App {
     pub learning_page: bool,
     pub settings_page: Option<pianino_neon::studio_navigation::SettingsPage>,
+    pub import_page: bool,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -505,6 +506,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
         App {
             learning_page: false,
             settings_page: None,
+            import_page: false,
             loading: if startup.is_some() {
                 document::Loading::for_startup()
             } else {
@@ -836,6 +838,8 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
         || app.learning_page
         || app.settings_page.is_some()
+        || app.import_page
+        || app.import.is_some()
         || app.desktop.hud_choosing
         || app.data.is_some()
         || app.preferences.is_some()
@@ -1458,6 +1462,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if app.book.is_home()
         && app.book.text.is_none()
+        // The empty document remains Home while an assessment or another
+        // workspace is open. Its hidden controls must not consume that input.
+        && navigation::visible(app)
         && app.music.is_none()
         && app.history.panel.is_none()
         && app.preferences.is_none()
@@ -1826,6 +1833,8 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 if msg == 0x201
                     && let Some(key) = layout.calibration_hit(app, x, y)
                 {
+                    accessibility::product_focus();
+                    app.focus = None;
                     calibrate::command(hwnd, app, key);
                 }
                 return Some(0);

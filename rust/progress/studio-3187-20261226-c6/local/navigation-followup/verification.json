@@ -1,0 +1,78 @@
+{
+  "source_commit": "4c96c62c7a80106762b550c8d376c26fc20dcbc9",
+  "scope": "Combined I01, P01.A001 and Home input/C# proof corrections; Windows runtime not executed locally",
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 3.369,
+      "file": "format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "navigation",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "-p",
+        "pianino-neon",
+        "--lib",
+        "studio_navigation::tests",
+        "-j",
+        "2",
+        "--",
+        "--nocapture"
+      ],
+      "exit_code": 0,
+      "seconds": 8.069,
+      "file": "navigation.log.gz",
+      "bytes": 2120,
+      "sha256": "edd282b41a67326df1af85fcf06e5bcf235afbee94a1e0fd7e93b88abf79b559",
+      "raw_bytes": 14258,
+      "raw_sha256": "3d37732c84f82acd9e6ac7c3ec597684463eef6a9fe38cf8ea4859df8c07c6a7",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 31.392,
+      "file": "msvc-clippy.log.gz",
+      "bytes": 1616,
+      "sha256": "8126129ef0f136fb8d60c939f87195c25d91560f966fe9ff9c070122a3fa49ff",
+      "raw_bytes": 12984,
+      "raw_sha256": "0a8e699c36a0b5aa28a5d08c0794908118afaecf9d1a8b64e45e72eda252dec4"
+    }
+  ],
+  "completed": true,
+  "source_unchanged": true,
+  "passed": true
+}

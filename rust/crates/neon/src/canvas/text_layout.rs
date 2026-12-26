@@ -9,11 +9,22 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
         self.r2 = crate::win::navigation::visible(app);
+        if self.r2 && app.import_page {
+            self.text_scope = 5;
+            self.text_scale = app.appearance.applied.text_scale;
+            return self;
+        }
         if self.r2 && app.settings_page.is_some() {
             // The Settings cards have room for all supported text scales.
             // Their typography must not depend on whether an Assist source
             // happens to remain open behind the section page.
             self.text_scope = 4;
+            self.text_scale = app.appearance.applied.text_scale;
+            return self;
+        }
+        if self.r2 && app.learning_page {
+            // The same overview remains scalable with a retained Assist take.
+            self.text_scope = 6;
             self.text_scale = app.appearance.applied.text_scale;
             return self;
         }

@@ -1,0 +1,183 @@
+name: Pianino R2 personal Assist and native navigation
+on:
+  push:
+    branches:
+      - implementation/autonomous-cycle-20261226-c5
+      - implementation/neon-studio-20261207
+    paths:
+      - .github/workflows/pianino-r2-personal-assist.yml
+      - rust/baseline/tools/r2_personal_assist_*.py
+      - rust/baseline/tools/test_r2_personal_assist_*.py
+      - rust/baseline/tools/r2_settings_*.py
+      - rust/baseline/tools/test_r2_settings_*.py
+      - rust/baseline/tools/c6_native_lifetimes.py
+      - rust/baseline/tools/test_c6_native_lifetimes.py
+      - rust/baseline/tools/accessibility_client.cs
+      - rust/baseline/tools/accessibility_client.ps1
+      - rust/baseline/tools/accessibility_window.py
+      - rust/baseline/tools/assist_owner_window.py
+      - rust/crates/assist/src/**
+      - rust/crates/preview/src/practice.rs
+      - rust/crates/preview/src/practice/**
+      - rust/crates/neon/src/training.rs
+      - rust/crates/neon/src/training/**
+      - rust/crates/neon/src/canvas.rs
+      - rust/crates/neon/src/canvas/**
+      - rust/crates/neon/src/desk.rs
+      - rust/crates/neon/src/help.rs
+      - rust/crates/neon/src/lib.rs
+      - rust/crates/neon/src/bank_input.rs
+      - rust/crates/neon/src/studio_navigation.rs
+      - rust/crates/neon/src/win.rs
+      - rust/crates/neon/src/win/assist_settings.rs
+      - rust/crates/neon/src/win/document.rs
+      - rust/crates/neon/src/win/document/loading.rs
+      - rust/crates/neon/src/win/music.rs
+      - rust/crates/neon/src/win/music/quick.rs
+      - rust/crates/neon/src/win/source.rs
+      - rust/crates/neon/src/win/navigation.rs
+      - rust/crates/neon/src/win/home.rs
+      - rust/crates/neon/src/win/help.rs
+      - rust/crates/neon/src/win/manual.rs
+      - rust/crates/neon/src/win/shortcuts.rs
+      - rust/crates/neon/src/win/updates.rs
+      - rust/crates/neon/src/win/updates/**
+      - rust/crates/neon/src/win/recognition.rs
+      - rust/crates/neon/src/win/recognition/**
+      - rust/crates/neon/src/win/model_manager.rs
+      - rust/crates/neon/src/win/model_manager/**
+      - rust/crates/neon/src/win/calibrate.rs
+      - rust/crates/neon/src/win/calibrate/**
+      - rust/crates/neon/src/win/accessibility/**
+      - rust/Cargo.lock
+      - rust/Cargo.toml
+      - rust/rust-toolchain.toml
+      - rust/.cargo/config.toml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-r2-personal-assist-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  CARGO_INCREMENTAL: '0'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  workspace-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Workspace debug tests
+        working-directory: rust
+        run: cargo test --frozen --offline --workspace
+      - name: Workspace release tests
+        working-directory: rust
+        run: cargo test --frozen --offline --release --workspace
+      - name: Strict retained-byte reader refusal controls
+        run: python -B rust/baseline/tools/test_r2_personal_assist_receipt.py
+      - name: Require one actually executed native case per lifecycle process
+        run: python -B rust/baseline/tools/test_c6_native_lifetimes.py
+      - name: Settings retained-state reader refusal controls
+        run: python -B rust/baseline/tools/test_r2_settings_receipt.py
+  lint:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Format
+        working-directory: rust
+        run: cargo fmt --all -- --check
+      - name: Workspace lint
+        working-directory: rust
+        run: cargo clippy --frozen --offline --workspace --all-targets -- -D warnings
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build this exact native product and companion
+        working-directory: rust
+        run: cargo build --frozen --offline --release --bin pianino-neon --bin pianino-profile
+      - name: Bind local synthetic bank, exercise, binaries and pinned fonts
+        id: native_inputs
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/r2_personal_assist_inputs.py $root $bin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native input binding failed' }
+      - name: Exercise ordinary native navigation, profile refusal and durable choice
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/r2_personal_assist_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/personal-assist" $env:GITHUB_SHA "$root/proof/inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native R2 personal Assist proof failed; inspect retained observations' }
+          python -B rust/baseline/tools/r2_personal_assist_receipt.py "$root/proof/personal-assist" $env:GITHUB_SHA --output "$root/proof/personal-assist-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent R2 retained-byte readback failed' }
+      - name: Exercise Settings categories, retained input and ordinary close
+        if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/r2_settings_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/settings" $env:GITHUB_SHA "$root/proof/inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native R2 Settings proof failed; inspect retained observations' }
+          python -B rust/baseline/tools/r2_settings_receipt.py "$root/proof/settings" $env:GITHUB_SHA --output "$root/proof/settings-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent R2 Settings readback failed' }
+      - name: Retain owned window screenshots, raw UIA and exact inputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-r2-personal-assist-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/r2-personal-assist/proof/**
+  native-lifetimes:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build exact companions and exercise isolated native ownership
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'c6-native-lifetimes'
+          python -B rust/baseline/tools/c6_native_lifetimes.py $root $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle regression failed; retain the exact test output' }
+      - name: Retain native lifecycle logs and source identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-c6-native-lifetimes-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/c6-native-lifetimes/**

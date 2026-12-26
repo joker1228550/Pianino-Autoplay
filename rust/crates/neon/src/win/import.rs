@@ -1,4 +1,5 @@
-//! The home screen can prepare an isolated copy. The default profile stays active.
+//! Home and the Import hub can prepare an isolated copy. The current take and
+//! default profile stay active behind this page.
 //! A preview authorizes only one explicit attempt with the same plan hash.
 use super::*;
 use std::ffi::OsString;
@@ -799,7 +800,10 @@ pub(super) fn route(
         0x233 => {
             let _ = document::dropped(wp);
         }
-        0x100..=0x102 | 0x200 | 0x202 | 0x20a => {}
+        // Let native Alt+F4 and key releases reach the owning window. A modifier
+        // held before opening this page must still be released in the workspace.
+        0x104 if wp == 0x73 && lp & (1 << 29) != 0 => return None,
+        message if pianino_neon::studio_navigation::owns_workspace_input(message) => {}
         _ => return None,
     }
     Some(0)

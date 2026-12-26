@@ -1,5 +1,7 @@
 //! The finite visual test from PerformanceTimeline3187 and CalibrationRun3187.
 //! Only physical positions in the focused Virtual Piano view are observed.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub mod surface;
 use crate::keys::Mapping;
 use pianino_assist::fixed::Skill;
 use std::fs;

@@ -944,6 +944,7 @@ pub(super) fn drain() {
                     training.close_history();
                 }
                 take.activate(app);
+                app.learning_page = false;
                 app.focus = None;
                 app.hover = None;
                 app.hud_error = preference_error.map(str::to_owned);

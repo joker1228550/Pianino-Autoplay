@@ -22,12 +22,12 @@ from attempt_review_receipt import fixture_bytes, summary
 from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import is_enabled
-from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, digest,
-    geometry, invalid_selection, native_tree, preferences, preview, skill_bytes,
+from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
+    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, preferences, preview, skill_bytes,
     source_binding, source_tree)
 from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
 
-METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286, 315, 316, 400, 404,
+METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286, 315, 316, 400, 402, 404,
            690, 691, 692, 693, 694, 695, 697, 719, 790, 791, 792, 793, 981)
 
 
@@ -122,7 +122,10 @@ class Proof(AssistProof):
             raise ValueError("R2 native visible state did not settle: " + step)
         item = dict(step=step, process=self.label, pid=self.process.pid, hwnd=int(self.hwnd),
             command=len(self.evidence["commands"]), kind=self.kind, size=list(self.size), phase=self.phase(),
-            values={str(key): self.metric(key) for key in METRICS}, game_open=self.sound(100))
+            values={str(key): self.metric(key) for key in METRICS}, game_open=self.sound(100),
+            project_sha256=b"".join((self.ui.message(self.hwnd, 0x8165, key) & 0xffffffff).to_bytes(4, "little")
+                for key in range(48, 56)).hex(),
+            document_metrics={str(key): self.ui.message(self.hwnd, 0x816a, key) for key in (18, 19)})
         if self.kind == "panel":
             item.update(panel_hwnd=int(self.panel.hwnd), panel_owner=int(window_owner(self.panel.hwnd, 4)),
                 parent_enabled=bool(is_enabled(self.hwnd)), panel_size=self.panel.geometry()["client"],
@@ -138,6 +141,7 @@ class Proof(AssistProof):
                 return True
             except ValueError:
                 return False
+
         return self.observe(step, check=ready)
 
     def invalid(self, step, mode):
@@ -187,6 +191,30 @@ class Proof(AssistProof):
         self.invoke(label + "-open-assist", "studio.mode.assist")
         self.bind_panel(label + "-panel-bind")
 
+    def learning(self, step, *, enabled=True, phase=None):
+        def ready(nodes):
+            try:
+                learning_assist(nodes, enabled=enabled)
+                return True
+            except ValueError:
+                return False
+        return self.observe(step, check=ready, phase=phase)
+
+    def cancel_from_learning(self, preferences):
+        self.invoke("learning-retained-open", "navigation.learning")
+        self.learning("learning-retained-before", phase="Stopped")
+        before = self.evidence["observations"][-1]
+        self.invoke("learning-retained-open-assist", "learning.assist")
+        self.bind_panel("learning-retained-panel-bind")
+        self.choices("learning-retained-preview", 4, 4, 2, True, False)
+        self.panel_close("learning-retained-cancel", 1007)
+        self.learning("learning-retained-after", phase="Stopped")
+        learning_cancel_preserved(before, self.evidence["observations"][-1])
+        self.check_preferences("learning-retained-cancelled", preferences)
+        self.invoke("learning-retained-return-studio", "navigation.studio")
+        self.observe("learning-retained-studio", phase="Stopped", check=lambda n: "studio.play" in n)
+        learning_cancel_preserved(before, self.evidence["observations"][-1])
+
     def navigation(self):
         self.observe("studio-compact", phase="Ready")
         self.shot("studio-880x520.png")
@@ -210,16 +238,46 @@ class Proof(AssistProof):
         self.observe("manual-returned", phase="Ready", check=lambda n: "studio.mode.assist" in n and self.metric(140) == -1)
 
     def empty_assessment(self):
+        def ready(nodes):
+            try:
+                assessment_ready(nodes)
+                return True
+            except ValueError:
+                return False
+
+        def playing(nodes):
+            try:
+                assessment_playing(nodes)
+                return True
+            except ValueError:
+                return False
+
         self.invoke("empty-open-learning", "navigation.learning")
-        self.observe("empty-learning", check=lambda n: n.get("learning.assess", {}).get("enabled"))
+        self.learning("empty-learning", enabled=False)
         self.invoke("empty-open-assessment", "learning.assess")
         self.wait(lambda: self.metric(400) == 1 and self.metric(981) == 0, "assessment admission from empty Home")
-        self.observe("empty-assessment-ready")
+        self.observe("empty-assessment-ready", check=ready)
         self.shot("assessment-ready-880x520.png")
+        self.call("empty-focus-assessment-cancel", "focus", id="learning.assessment.cancel")
+        self.observe("empty-assessment-cancel-focused", check=lambda n:
+            ready(n) and n["learning.assessment.cancel"].get("focused") is True)
+        self.invoke("empty-start-assessment", "learning.assessment.start")
+        self.wait(lambda: self.metric(400) == 2 and self.metric(402) == 0 and self.metric(981) == 0,
+                  "actual assessment Start after Cancel focus", 20)
+        self.observe("empty-assessment-playing", check=playing)
+        self.invoke("empty-cancel-assessment", "learning.assessment.cancel")
+        self.observe("empty-assessment-cancelled", check=lambda n:
+            "home.music" in n and "navigation.studio" in n and self.metric(400) == 0)
+        self.invoke("empty-reopen-learning", "navigation.learning")
+        self.learning("empty-learning-again", enabled=False)
+        self.invoke("empty-reopen-assessment", "learning.assess")
+        self.wait(lambda: self.metric(400) == 1 and self.metric(981) == 0, "assessment readmission from empty Home")
+        self.observe("empty-assessment-reopened", check=ready)
         self.owned()
         self.key(27)
         self.evidence["owned_keys"].append(dict(step="leave-empty-assessment", key=27, physical=False))
-        self.observe("empty-assessment-returned", check=lambda n: "navigation.studio" in n and self.metric(400) == 0)
+        self.observe("empty-assessment-returned", check=lambda n:
+            "home.music" in n and "navigation.studio" in n and self.metric(400) == 0)
         self.invoke("empty-return-studio", "navigation.studio")
 
     def library_switch(self, adaptive):
@@ -290,7 +348,10 @@ class Proof(AssistProof):
         self.observe("cancelled", phase="Ready")
         self.check_preferences("cancelled")
 
-        self.open_assist("fixed")
+        self.invoke("fixed-open-learning", "navigation.learning")
+        self.learning("fixed-learning", phase="Ready")
+        self.invoke("fixed-open-assist", "learning.assist")
+        self.bind_panel("fixed-panel-bind")
         self.choose("fixed-difficulty", 1001, 4)
         self.choose("fixed-speed", 1003, 2)
         self.choices("fixed-base", 4, 4, 2)
@@ -299,11 +360,13 @@ class Proof(AssistProof):
         self.shot("personal-fixed-panel.png")
         self.check_preferences("fixed-preview")
         self.panel_close("fixed-start", 1006)
-        self.observe("fixed-playing", phase="Playing")
+        self.observe("fixed-playing", phase="Playing", check=lambda n:
+            n.get("studio.stop", {}).get("enabled") and not any(name.startswith("learning.") for name in n))
         self.invoke("fixed-stop", "studio.stop")
         self.observe("fixed-stopped", phase="Stopped")
         self.check_preferences("fixed-started", fixed, "preferences-fixed.bin")
         self.shot("fixed-stopped-880x520.png")
+        self.cancel_from_learning(fixed)
 
         self.open_assist("stale")
         self.choose("stale-adaptive", 1001, 5)

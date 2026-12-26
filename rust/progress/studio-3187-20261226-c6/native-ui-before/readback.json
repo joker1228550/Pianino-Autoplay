@@ -1,0 +1,310 @@
+{
+  "schema": "pianino.native-ui-failure-readback.v2",
+  "run_id": 51953762126,
+  "job_id": 160631265890,
+  "artifact_id": 17914462313,
+  "commit": "8602965f45cd23f31a875b834364da2b1e20de17",
+  "tree": "ce4d1b8271827adbda984b68e6dcd03fd1892a04",
+  "local_same_tree_commit": "e3d8c4c915b78d70584461fd2602631beb20cac6",
+  "artifact_zip_bytes": 8879773,
+  "artifact_zip_sha256": "67b43dcdc1ae133230a029eca66daec26625dd54fadc9dde6027c5234e89de98",
+  "api_artifact_digest_matched": true,
+  "exe_sha256": "8e4d2ee6a390c2319b79e11cd8a9e0aa2a7a8d3df4d3ea9ea79f9dbc68bc2e75",
+  "native_build_passed": true,
+  "input_binding_passed": true,
+  "ordinary_home_startup_observed": true,
+  "c5_scenario_passed": false,
+  "settings_scenario_passed": false,
+  "reader_thresholds_relaxed": false,
+  "cases": [
+    {
+      "case": "personal-assist",
+      "failure": {
+        "type": "ValueError",
+        "message": "R2 native visible state did not settle: empty-assessment-returned",
+        "waiting_for": "empty-assessment-returned-snapshot-19",
+        "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 372, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 268, in run\n    self.empty_assessment()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 222, in empty_assessment\n    self.observe(\"empty-assessment-returned\", check=lambda n: \"navigation.studio\" in n and self.metric(400) == 0)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: empty-assessment-returned\n",
+        "child_exit": null
+      },
+      "processes_with_window": 1,
+      "commands": 26,
+      "observations": 3,
+      "captures": 2,
+      "clean_exits": 1,
+      "process_exits": [
+        {
+          "label": "first",
+          "pid": 5124,
+          "code": 0
+        }
+      ],
+      "source_files_verified": 74,
+      "transcript_command_hashes_verified": true,
+      "final_retry_count": 20,
+      "first_retry": {
+        "command": 7,
+        "automation_ids": [
+          "pianino.studio",
+          "screen.status"
+        ],
+        "status": "Нет открытой композиции — дополнительная панель. Escape возвращает к предыдущему экрану."
+      },
+      "last_retry": {
+        "command": 26,
+        "automation_ids": [
+          "pianino.studio",
+          "screen.status"
+        ],
+        "status": "Нет открытой композиции — дополнительная панель. Escape возвращает к предыдущему экрану."
+      },
+      "last_successful_observation": {
+        "step": "empty-assessment-ready",
+        "process": "first",
+        "pid": 5124,
+        "hwnd": 524382,
+        "command": 6,
+        "kind": "studio",
+        "size": [
+          880,
+          520
+        ],
+        "phase": "Ready",
+        "values": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "5": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "11": 0,
+          "20": 0,
+          "29": 0,
+          "43": 0,
+          "70": 0,
+          "140": -1,
+          "141": -1,
+          "286": 0,
+          "315": 1,
+          "316": 0,
+          "400": 1,
+          "404": -1,
+          "690": 0,
+          "691": 0,
+          "692": 0,
+          "693": 0,
+          "694": 0,
+          "695": 0,
+          "697": 0,
+          "719": 0,
+          "790": 0,
+          "791": 3,
+          "792": 43,
+          "793": 0,
+          "981": 0
+        },
+        "game_open": 0
+      },
+      "diagnosis": "Calibration engine state 400=1 was reached, but the retained assessment-ready PNG visibly renders Home: the Canvas Home early return precedes calibration painting. The Ready predicate accepted this incorrect rendering because it required only a metric and generic two-node UIA. After owned Escape the generic additional-panel snapshot remained: Home dispatch also consumed WM_KEYDOWN before calibration handling without navigation::visible. Both product paths and the insufficient Ready predicate need correction.",
+      "final_runtime_metrics_retained": false,
+      "native_scenario_passed": false,
+      "assessment_ready_visually_verified": false,
+      "assessment_capture_shows_home": true,
+      "assessment_ready_predicate_sufficient": false
+    },
+    {
+      "case": "settings",
+      "failure": {
+        "type": "ValueError",
+        "message": "R2 native visible state did not settle: home-settings",
+        "waiting_for": "home-settings-snapshot-19",
+        "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 226, in <module>\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 140, in run\n    self.hub(\"home-settings\", home=True)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 58, in hub\n    return self.observe(step, check=ready)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 47, in observe\n    nodes = super().observe(step, **kwargs)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: home-settings\n",
+        "child_exit": null
+      },
+      "processes_with_window": 1,
+      "commands": 23,
+      "observations": 1,
+      "captures": 0,
+      "clean_exits": 1,
+      "process_exits": [
+        {
+          "label": "settings",
+          "pid": 7152,
+          "code": 0
+        }
+      ],
+      "source_files_verified": 93,
+      "transcript_command_hashes_verified": true,
+      "final_retry_count": 20,
+      "first_retry": {
+        "command": 4,
+        "automation_ids": [
+          "pianino.studio",
+          "navigation.studio",
+          "navigation.learning",
+          "navigation.midi-catalog",
+          "navigation.notes-catalog",
+          "navigation.import",
+          "navigation.recognition",
+          "navigation.settings",
+          "navigation.help",
+          "screen.status"
+        ],
+        "status": "Звук доступен после открытия композиции. Остальные разделы готовы."
+      },
+      "last_retry": {
+        "command": 23,
+        "automation_ids": [
+          "pianino.studio",
+          "navigation.studio",
+          "navigation.learning",
+          "navigation.midi-catalog",
+          "navigation.notes-catalog",
+          "navigation.import",
+          "navigation.recognition",
+          "navigation.settings",
+          "navigation.help",
+          "screen.status"
+        ],
+        "status": "Звук доступен после открытия композиции. Остальные разделы готовы."
+      },
+      "last_successful_observation": {
+        "step": "home-ready",
+        "process": "settings",
+        "pid": 7152,
+        "hwnd": 262644,
+        "command": 2,
+        "kind": "studio",
+        "size": [
+          880,
+          520
+        ],
+        "phase": "Ready",
+        "values": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "5": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "11": 0,
+          "20": 0,
+          "29": 0,
+          "43": 0,
+          "70": 0,
+          "140": -1,
+          "141": -1,
+          "286": 0,
+          "315": 1,
+          "316": 0,
+          "400": 0,
+          "404": -1,
+          "690": 0,
+          "691": 0,
+          "692": 0,
+          "693": 0,
+          "694": 0,
+          "695": 0,
+          "697": 0,
+          "719": 0,
+          "790": 0,
+          "791": 3,
+          "792": 43,
+          "793": 0,
+          "981": 0
+        },
+        "game_open": 0,
+        "data_metrics": [
+          0,
+          -1,
+          -1,
+          -1
+        ]
+      },
+      "diagnosis": "The Settings page was selected and emitted its correct Home explanation, but accessibility_client.cs Ours omitted the settings. prefix. Snapshot filtered all seven actual Settings providers from the retained node list. This is a CI client filtering defect; retained evidence does not establish missing product buttons.",
+      "final_runtime_metrics_retained": false,
+      "native_scenario_passed": false
+    }
+  ],
+  "files": [
+    {
+      "file": "artifacts.json",
+      "bytes": 1861,
+      "sha256": "18e6381aa40b290fefe2e7e41b023d8580cfbb70fb5f9f744947de6b1a164844"
+    },
+    {
+      "file": "job-steps.json",
+      "bytes": 1698,
+      "sha256": "2c0b130fd83b8e32b9db235a1eb8895caa37d4c84920e6604fe4e8aa39f2ea75"
+    },
+    {
+      "file": "job.log.gz",
+      "bytes": 12455,
+      "sha256": "22620d43f9e3d26f614ac354b21e5e76e2394f6f48a9d52672c866f7a0db0068",
+      "uncompressed_bytes": 58826,
+      "uncompressed_sha256": "63534e5d8837b978e0914d9802d8b2683344d922e5e363d9f2372ce452d94c87"
+    },
+    {
+      "file": "inputs.json",
+      "bytes": 1890,
+      "sha256": "ec3515b5f4e786785aeb72623ecddef067ea5abd9e24d580fbf44388c12e2543"
+    },
+    {
+      "file": "personal-assist/check.json",
+      "bytes": 28332,
+      "sha256": "763932f43f199b4904156c7abc89ae2a457d4da735764c256fae8ab361df5dd4"
+    },
+    {
+      "file": "personal-assist/accessibility-client-transcript.jsonl.gz",
+      "bytes": 2073,
+      "sha256": "59149e306d9bdf4ac60e03e4aba7521e401f76233e5e008deaf72e256d0c7588",
+      "uncompressed_bytes": 40311,
+      "uncompressed_sha256": "4051849218334ac66056f00fd9dea139abde40b5722e8bdd64c29183d4f8f264"
+    },
+    {
+      "file": "personal-assist/first-stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "personal-assist/first-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "personal-assist/home-880x520.png",
+      "bytes": 36387,
+      "sha256": "26ddc60c20096c17f81e97503ed16de762ebcb8e23a0262a2c4fb96aa1f313dc"
+    },
+    {
+      "file": "personal-assist/assessment-ready-880x520.png",
+      "bytes": 31542,
+      "sha256": "83fc792ef9c3bb64c58b7c7212bfcaba2197b126f4fc9fb10023ccc5e5c2786c"
+    },
+    {
+      "file": "settings/check.json",
+      "bytes": 29203,
+      "sha256": "933944e28ab8dbea7651a0ead136d52f8897c9f2b2f6a29b5b1c947ab2512086"
+    },
+    {
+      "file": "settings/accessibility-client-transcript.jsonl.gz",
+      "bytes": 2098,
+      "sha256": "aad4cf656187779d4bb34aa44cefba007b6a0463ecbad203ac4ac933069cee49",
+      "uncompressed_bytes": 116038,
+      "uncompressed_sha256": "e76795d8196c239519458393cab8e8b9ed63f8e6c6594ab270d402b8658de866"
+    },
+    {
+      "file": "settings/settings-stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "settings/settings-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

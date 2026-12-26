@@ -727,6 +727,10 @@ impl Canvas<'_> {
             self.shortcuts(app, p);
             return;
         }
+        if let Some(panel) = &app.import {
+            self.import(panel);
+            return;
+        }
         if app.game.open {
             self.game(app);
             return;
@@ -755,6 +759,10 @@ impl Canvas<'_> {
             return;
         }
         self.navigation(app);
+        if self.layout.r2 && app.import_page {
+            self.import_hub(app);
+            return;
+        }
         if self.layout.r2
             && let Some(page) = app.settings_page
         {
@@ -765,12 +773,8 @@ impl Canvas<'_> {
             self.learning(app);
             return;
         }
-        if app.book.is_home() && !app.book.open {
-            if let Some(panel) = &app.import {
-                self.import(panel);
-            } else {
-                self.home(app);
-            }
+        if app.book.is_home() && !app.book.open && !app.calibration.active() {
+            self.home(app);
             return;
         }
         let ready =

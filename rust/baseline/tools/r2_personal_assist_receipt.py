@@ -70,10 +70,11 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
         "training/clip_tests.rs", "training/saved_clip.rs", "studio_navigation.rs", "canvas.rs", "desk.rs", "help.rs", "lib.rs", "bank_input.rs",
         "canvas/navigation.rs", "canvas/home.rs", "canvas/manual.rs", "canvas/quick_music.rs", "canvas/source.rs",
         "canvas/game.rs", "canvas/hud_controls.rs", "canvas/text_layout.rs", "canvas/calibrate.rs",
-        "canvas/calibrate/skills.rs", "canvas/lesson.rs", "win.rs", "win/accessibility/actions.rs",
+        "canvas/calibrate/skills.rs", "skill_test.rs", "skill_test/surface.rs", "canvas/lesson.rs", "win.rs", "win/accessibility/actions.rs",
         "win/accessibility/scene.rs", "win/navigation.rs", "win/manual.rs", "win/home.rs", "win/shortcuts.rs",
         "win/calibrate.rs", "win/calibrate/exercise.rs", "win/help.rs", "win/music.rs", "win/music/quick.rs",
-        "win/document/loading.rs", "win/source.rs")),
+        "win/document/loading.rs", "win/source.rs", "win/catalog.rs", "notes.rs")),
+    "rust/crates/midi/src/editor.rs",
     *("rust/crates/assist/src/" + name for name in ("plan.rs", "plan/measured.rs", "plan/measured/tests.rs", "fixed/skill.rs")),
     *("rust/crates/preview/src/" + name for name in ("practice.rs", "practice/session.rs", "practice/session/archive.rs",
         "practice/session/exercise.rs", "practice/session/tests.rs", "practice/session/tests/measured.rs")),
@@ -85,6 +86,73 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
 
 def digest(raw):
     return sha256(raw).hexdigest()
+
+
+def assessment_ready(nodes):
+    expected = {"learning.assessment." + name for name in ("title", "ready", "status", "start", "cancel")}
+    require({name for name in nodes if name.startswith("learning.assessment.")} == expected,
+            "assessment Ready semantics are missing or belong to another stage")
+    require(not any(name.startswith(("home.", "navigation.", "studio.", "piano.")) for name in nodes),
+            "assessment Ready exposes an unrelated Home or Studio surface")
+    for name in ("title", "ready", "status"):
+        row = nodes["learning.assessment." + name]
+        require(row.get("control_type") == 50020 and row.get("name")
+                and row.get("enabled") is True and row.get("offscreen") is False,
+                "assessment Ready visible text is missing: " + name)
+    require(nodes["learning.assessment.title"]["name"] == "Тест навыков"
+            and "Играйте в момент подсветки" in nodes["learning.assessment.ready"]["name"]
+            and "Shift" in nodes["learning.assessment.ready"]["name"],
+            "assessment Ready instruction differs from the painted skills page")
+    for name, caption in (("start", "Начать"), ("cancel", "Отмена")):
+        row = nodes["learning.assessment." + name]
+        require(row.get("control_type") == 50000 and row.get("name", "").startswith(caption)
+                and row.get("enabled") is True and row.get("offscreen") is False
+                and 10000 in row.get("patterns", []), "assessment Ready action unavailable: " + name)
+
+
+def assessment_playing(nodes):
+    expected = {"learning.assessment." + name for name in ("title", "playing", "status", "cancel")}
+    require({name for name in nodes if name.startswith("learning.assessment.")} == expected
+            and not any(name.startswith(("home.", "navigation.", "studio.", "piano.")) for name in nodes),
+            "assessment Start did not expose the playing skills stage")
+    for name in ("title", "playing", "status"):
+        row = nodes["learning.assessment."+name]
+        require(row.get("control_type") == 50020 and row.get("name")
+                and row.get("enabled") is True and row.get("offscreen") is False,
+                "assessment playing text is missing: " + name)
+    require(nodes["learning.assessment.title"]["name"] == "Тест навыков", "assessment playing title differs")
+    cancel = nodes["learning.assessment.cancel"]
+    require(cancel.get("control_type") == 50000 and cancel.get("name", "").startswith("Отмена")
+            and cancel.get("enabled") is True and cancel.get("offscreen") is False
+            and 10000 in cancel.get("patterns", []), "assessment playing Cancel unavailable")
+
+
+def learning_assist(nodes, *, enabled):
+    row = nodes.get("learning.assist", {})
+    require(row.get("control_type") == 50000 and row.get("enabled") is enabled
+            and row.get("offscreen") is False and 10000 in row.get("patterns", [])
+            and row.get("name", "").startswith("Начать обучение с помощью")
+            and "navigation.learning" in nodes,
+            "Learning Assist entry is missing or unavailable")
+    if not enabled:
+        require(row.get("help"), "Learning Assist refusal has no explanation")
+    require(not any(name.startswith(("studio.play", "studio.pause", "studio.stop", "piano.")) for name in nodes),
+            "Learning Assist exposes hidden Studio playback")
+
+
+def learning_cancel_preserved(before, after):
+    require(before.get("phase") == after.get("phase") == "Stopped"
+            and all(before.get(key) == after.get(key) for key in ("process", "pid", "hwnd")),
+            "Learning Assist Cancel changed its stopped owner")
+    require(before.get("project_sha256") == after.get("project_sha256") == digest(fixture_bytes())
+            and before.get("document_metrics") == after.get("document_metrics") == {"18": 0, "19": 0},
+            "Learning Assist Cancel changed the source archive or edits")
+    keys = ("0", "1", "2", "3", "5", "7", "8", "9", "11", "20", "29", "43", "70", "286", "404", "981")
+    require(all(before["values"][key] == after["values"][key] for key in keys),
+            "Learning Assist Cancel changed the take, profile, choice, position or score")
+    require(all(before["values"][key] == value for key, value in
+        (("5", 85), ("11", 4), ("29", 1), ("43", 0), ("70", 9), ("286", 43), ("404", 12250), ("981", 1))),
+        "Learning Assist Cancel lacked the explicitly selected fixed take")
 
 
 def capture_binding(name, row, observations):
@@ -271,7 +339,7 @@ def transcript(root, report):
         labels.add(label)
         request, result = command["request"], response.get("result")
         op = request["op"]
-        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "select-index", "quit"),
+        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "focus", "select-index", "quit"),
                 "R2 unexpected UIA operation")
         if op != "snapshot":
             require(response.get("ok") is True, "R2 native action failed")
@@ -303,6 +371,10 @@ def transcript(root, report):
         elif op == "select-index":
             require(kind == "panel" and result.get("process_id") == bound["pid"], "R2 unowned selection")
             choice_contract(result, request["id"], request["number"])
+        elif op == "focus":
+            require(bound is not None and kind == "studio" and result is True
+                    and label == "empty-focus-assessment-cancel" and request.get("id") == "learning.assessment.cancel",
+                    "R2 focus was not the owned assessment Cancel")
         elif op == "invoke":
             require(bound is not None and result is True, "R2 action without owned native target")
             ident = request["id"]
@@ -385,7 +457,13 @@ def verify(root, commit):
         ("open-learning", "navigation.learning"), ("return-to-studio", "navigation.studio"),
         ("open-local-manual", "studio.mode.manual"),
         ("empty-open-learning", "navigation.learning"), ("empty-open-assessment", "learning.assess"),
+        ("empty-cancel-assessment", "learning.assessment.cancel"),
+        ("empty-start-assessment", "learning.assessment.start"),
+        ("empty-reopen-learning", "navigation.learning"), ("empty-reopen-assessment", "learning.assess"),
         ("empty-return-studio", "navigation.studio"),
+        ("fixed-open-learning", "navigation.learning"), ("fixed-open-assist", "learning.assist"),
+        ("learning-retained-open", "navigation.learning"), ("learning-retained-open-assist", "learning.assist"),
+        ("learning-retained-cancel", "1007"), ("learning-retained-return-studio", "navigation.studio"),
         ("assist-library-open-variant", "studio.compact.song.44"),
         ("assist-library-history-play", "studio.play"),
         ("assist-library-open-corrupt", "studio.compact.song.45")}
@@ -398,6 +476,7 @@ def verify(root, commit):
         "cancel-selected": (5, 2, 2, True, True),
         "fixed-base": (4, 4, 2, False, False),
         "fixed-selected": (4, 4, 2, True, True),
+        "learning-retained-preview": (4, 4, 2, True, False),
         "stale-selected": (5, 1, 1, True, True),
         "retained-fixed": (4, 4, 2, True, False),
         "adaptive-selected": (5, 1, 1, True, True),
@@ -471,9 +550,30 @@ def verify(root, commit):
     library_refusal(observations["assist-library-before-refusal"], observations["assist-library-refused"])
     learning = observations["learning-ready"]
     learning_nodes = tree(replies[learning["command"]]["result"], learning["pid"])
+    learning_assist(learning_nodes, enabled=True)
     require(not learning_nodes["learning.review"]["enabled"]
             and all(learning_nodes[key]["enabled"] for key in ("learning.assess", "learning.fragment", "learning.calibration")),
             "R2 learning entry or pre-attempt Review guard differs")
+    for step in ("empty-learning", "empty-learning-again"):
+        learning_assist(snapshots[observations[step]["command"]][0], enabled=False)
+    for step in ("fixed-learning", "learning-retained-before", "learning-retained-after"):
+        learning_assist(snapshots[observations[step]["command"]][0], enabled=True)
+    fixed_entry = observations["fixed-learning"]
+    require(fixed_entry["phase"] == "Ready" and fixed_entry["values"]["981"] == 0
+            and fixed_entry["values"]["0"] == 0 and fixed_entry["values"]["70"] == 9
+            and fixed_entry["project_sha256"] == digest(fixture_bytes())
+            and fixed_entry["document_metrics"] == {"18": 0, "19": 0},
+            "Learning Assist entry started or edited the source before accepted Start")
+    fixed_playing = snapshots[observations["fixed-playing"]["command"]][0]
+    require(fixed_playing.get("studio.stop", {}).get("enabled") is True
+            and not any(name.startswith("learning.") for name in fixed_playing),
+            "Learning accepted Assist Start did not return Studio")
+    retained_before = observations["learning-retained-before"]
+    for step in ("learning-retained-preview", "learning-retained-after", "learning-retained-studio"):
+        learning_cancel_preserved(retained_before, observations[step])
+    learning_cancel_preserved(observations["fixed-stopped"], retained_before)
+    require("studio.play" in snapshots[observations["learning-retained-studio"]["command"]][0],
+            "Learning Assist Cancel could not return to the retained Studio take")
     for step in ("learning-ready", "navigation-returned", "manual-ready", "manual-returned"):
         row = observations[step]
         require(row["values"]["0"] == 0 and row["values"]["981"] == 0
@@ -483,14 +583,41 @@ def verify(root, commit):
             and observations["manual-ready"]["values"]["141"] == 9
             and observations["manual-returned"]["values"]["140"] == -1,
             "R2 local manual visit was not reversible and stopped")
-    for step in ("empty-assessment-ready", "empty-assessment-returned"):
+    assessment_steps = ("empty-assessment-ready", "empty-assessment-cancel-focused",
+                        "empty-assessment-playing", "empty-assessment-cancelled",
+                        "empty-assessment-reopened", "empty-assessment-returned")
+    require(all(observations[first]["command"] < observations[second]["command"]
+                for first, second in zip(assessment_steps, assessment_steps[1:])),
+            "assessment cancellation/reopen observation order differs")
+    for step in assessment_steps:
         row = observations[step]
         require(row["values"]["0"] == 0 and row["values"]["981"] == 0
                 and row["values"]["315"] == 1 and row["game_open"] == 0
                 and row["phase"] not in ("Playing", "CountIn"), "assessment started transport or prepared a take")
-    require(observations["empty-assessment-ready"]["values"]["400"] == 1
-            and observations["empty-assessment-returned"]["values"]["400"] == 0,
-            "empty Home assessment did not open and close")
+        nodes = snapshots[row["command"]][0]
+        if step in ("empty-assessment-ready", "empty-assessment-cancel-focused", "empty-assessment-reopened"):
+            assessment_ready(nodes)
+            require(row["values"]["400"] == 1, "assessment visible Ready state has no ready engine")
+            if step == "empty-assessment-cancel-focused":
+                require(nodes["learning.assessment.cancel"].get("focused") is True,
+                        "assessment Start was not tested after Cancel focus")
+        elif step == "empty-assessment-playing":
+            assessment_playing(nodes)
+            require(row["values"]["400"] == 2 and row["values"]["402"] == 0,
+                    "assessment Start did not run without synthetic responses")
+        else:
+            require(row["values"]["400"] == 0 and "home.music" in nodes and "navigation.studio" in nodes
+                    and not any(name.startswith("learning.assessment.") for name in nodes),
+                    "assessment Cancel or Escape did not restore Home")
+    assessment_commands = {command["label"]: command["ordinal"] for command in commands}
+    require(observations["empty-assessment-ready"]["command"]
+            < assessment_commands.get("empty-focus-assessment-cancel", 0)
+            < observations["empty-assessment-cancel-focused"]["command"]
+            < assessment_commands["empty-start-assessment"]
+            < observations["empty-assessment-playing"]["command"]
+            < assessment_commands["empty-cancel-assessment"]
+            < observations["empty-assessment-cancelled"]["command"],
+            "assessment explicit Start/focused Cancel sequence differs")
     require(report.get("owned_keys") == [dict(step="leave-empty-assessment", key=27, physical=False),
                                          dict(step="leave-local-manual", key=27, physical=False)],
             "unexpected non-UIA input in native proof")
@@ -499,7 +626,7 @@ def verify(root, commit):
     for step in ("loaded", "invalid-profile", "cancelled", "fixed-preview"):
         require(checks[step]["exists"] is False and checks[step]["stage_exists"] is False,
                 "preference file written before successful Start")
-    for step in ("fixed-started", "stale-rejected"):
+    for step in ("fixed-started", "learning-retained-cancelled", "stale-rejected"):
         require(checks[step]["sha256"] == digest(files["preferences-fixed.bin"])
                 and checks[step]["bytes"] == 11 and not checks[step]["stage_exists"], "stale Start changed preferences")
     for step in ("adaptive-started", "replacement-cancelled", "library-switched", "library-refused", "restarted", "restart-cancelled"):
@@ -519,6 +646,8 @@ def verify(root, commit):
     return dict(schema="pianino.r2-personal-assist.readback.v1", commit=commit, tree=report["tree"], passed=True,
                 native_choices=True, selected_profile_refusal=True, preference_restart=True,
                 assist_library_switch=True, corrupt_library_refusal=True,
+                visible_assessment_ready=True, assessment_start_after_cancel_focus=True, assessment_cancel_and_escape=True,
+                learning_assist_start=True, learning_assist_cancel_preserved=True,
                 captures=list(CAPTURES), full_tz_accepted=False, physical_input=False,
                 physical_sound=False, physical_game=False)
 

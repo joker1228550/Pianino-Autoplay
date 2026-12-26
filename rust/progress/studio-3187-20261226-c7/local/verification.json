@@ -1,0 +1,221 @@
+{
+  "source_commit": "81da90adb1a52111cc15175ed1055ffacfa412f9",
+  "source_tree": "069a4dc1cffdbd1501523796f44253ccf5e4257e",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "scope": "Linux execution; MSVC cross-lint is not Windows execution",
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 3.503,
+      "file": "format.log.gz",
+      "bytes": 20,
+      "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec",
+      "raw_bytes": 0,
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "linux-debug",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 70.707,
+      "file": "linux-debug.log.gz",
+      "bytes": 76147,
+      "sha256": "b63f00b948b2b127a5ecd27fd848ef15b2b6bde1713fce07a4657aa5fe70935e",
+      "raw_bytes": 318844,
+      "raw_sha256": "aa164bcc79fc9e53b3f21834a9daea0f2ac8bee41b7b198103757defbb54e412",
+      "test_summaries": 51,
+      "passed": 2850,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "linux-release",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "--release",
+        "--workspace",
+        "-j",
+        "2"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 149.097,
+      "file": "linux-release.log.gz",
+      "bytes": 76068,
+      "sha256": "760856cc145fc385df7796299b1a04c1c5765fb4ffdd30b43a569bdcba7d5eb8",
+      "raw_bytes": 318934,
+      "raw_sha256": "f601bdf3345d88981abab52fa252e341842e3acb1cfc752a839de35f94f5a036",
+      "test_summaries": 51,
+      "passed": 2850,
+      "failed": 0,
+      "ignored": 83
+    },
+    {
+      "name": "clippy-linux",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 22.041,
+      "file": "clippy-linux.log.gz",
+      "bytes": 1616,
+      "sha256": "a1179c7cfa7833065d1ddc90014d41da51678b4fa833e00069544d8f0dcba3ce",
+      "raw_bytes": 12984,
+      "raw_sha256": "77976de1d8d222cdd868ce5cba7e3ecec8c63f200caaa726b050b23153bc493f"
+    },
+    {
+      "name": "clippy-msvc",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "-j",
+        "2",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "rust",
+      "exit_code": 0,
+      "seconds": 22.265,
+      "file": "clippy-msvc.log.gz",
+      "bytes": 1616,
+      "sha256": "3bfcbaffad2164e1d93a14b784132c4d440a29c8145341975c3ca6c5fe2b7678",
+      "raw_bytes": 12984,
+      "raw_sha256": "9a29ff30cbcd748cf1ea979696dcc08e95f4044cbf10faa7445c19f2b9811813"
+    },
+    {
+      "name": "reader-assist",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_r2_personal_assist_receipt.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.132,
+      "file": "reader-assist.log.gz",
+      "bytes": 55,
+      "sha256": "e067738f30dc76f63a4b4173c88b19701b026f996072ca260f96e176b103a904",
+      "raw_bytes": 120,
+      "raw_sha256": "eb60a5e6c63c7ac4882a991e39f6720f63518b2fd507cd1a85d28076ba76c50e",
+      "python_tests": 21
+    },
+    {
+      "name": "reader-settings",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_r2_settings_receipt.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.081,
+      "file": "reader-settings.log.gz",
+      "bytes": 54,
+      "sha256": "6a71ac2ec35156e12dd0313e17ab1fd3a4fa5dbcc0a3cfad0633d3d5ac61d007",
+      "raw_bytes": 106,
+      "raw_sha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd",
+      "python_tests": 8
+    },
+    {
+      "name": "reader-lifetimes",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_c6_native_lifetimes.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.04,
+      "file": "reader-lifetimes.log.gz",
+      "bytes": 54,
+      "sha256": "d2adbd9c522520adf203a9334589de8212a5c5b3d06ea5304746e7dfa1ef3a25",
+      "raw_bytes": 101,
+      "raw_sha256": "33060fd73862c5e1af97335504d5b45211fce6d229657f556d8deceeadc52ce4",
+      "python_tests": 3
+    },
+    {
+      "name": "reader-import",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_r2_import_receipt.py"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 0.292,
+      "file": "reader-import.log.gz",
+      "bytes": 55,
+      "sha256": "db86c61f5d326f2bc269e3e9737760e5decffc1ddf305433d0dfe9689ef837c2",
+      "raw_bytes": 113,
+      "raw_sha256": "62e6bd3a77554540929dd26eab6204ab86056dc07bacce00a71e4482e9f4bcb8",
+      "python_tests": 14
+    },
+    {
+      "name": "source-binding",
+      "command": [
+        "python3",
+        "-B",
+        "-c",
+        "import json,sys;sys.path.insert(0,\"rust/baseline/tools\");from r2_settings_receipt import source_binding as settings;from c6_native_lifetimes import source_binding as lifetimes;from r2_import_receipt import source_binding as imports;from r2_personal_assist_receipt import source_binding as personal;print(json.dumps({\"personal_files\":len(personal(sys.argv[1])),\"settings_files\":len(settings(sys.argv[1])),\"import_files\":len(imports(sys.argv[1])),\"lifetime_build_inputs\":len(lifetimes(sys.argv[1]))}))",
+        "81da90adb1a52111cc15175ed1055ffacfa412f9"
+      ],
+      "cwd": ".",
+      "exit_code": 0,
+      "seconds": 1.46,
+      "file": "source-binding.log.gz",
+      "bytes": 95,
+      "sha256": "a8000d4e64b74885604f5143e49eead4eff3914bc67380a939e228b9ca89e60b",
+      "raw_bytes": 96,
+      "raw_sha256": "488b5912e5512cba2f3f8e518cc7b117fb3eaf153b0624978e5945006fd755ae"
+    }
+  ],
+  "completed": true,
+  "windows_executed": false,
+  "passed": true,
+  "source_unchanged": true
+}

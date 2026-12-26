@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.authorized-publication.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "branch": "implementation/autonomous-cycle-20261226-c5",
+  "owner_confirmation": "Разрешаю публикацию изменений текущего цикла и запуск CI в указанной ветке",
+  "local_commit": "e3d8c4c915b78d70584461fd2602631beb20cac6",
+  "published_commit": "8602965f45cd23f31a875b834364da2b1e20de17",
+  "source_tree": "ce4d1b8271827adbda984b68e6dcd03fd1892a04",
+  "remote_tree_matches_local": true,
+  "prior_remote_commit": "1c6e55bb286a99b62986c1f9822faec00e8ad163",
+  "method": "Connected GitHub Git Database API; exact blobs and tree verified before a non-forced ref update with expected head",
+  "cli_push_outcome": "Missing credentials; no CLI publication occurred",
+  "original_approval_block_resolved": true,
+  "workflow_run": 51953762126,
+  "workflow_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51953762126",
+  "workflow_status_at_recording": "in_progress",
+  "native_acceptance_claimed": false
+}

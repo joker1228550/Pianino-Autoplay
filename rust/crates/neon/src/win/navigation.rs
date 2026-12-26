@@ -1,7 +1,9 @@
 //! R2 entries use the existing document and output owners. Navigation never
 //! arms P09, emits a key edge or starts the current composition.
 use super::*;
-use pianino_neon::studio_navigation::{Action, Mode, Section, Setting, SettingsPage};
+use pianino_neon::studio_navigation::{
+    Action, ImportAction, ImportState, Mode, Section, Setting, SettingsPage,
+};
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -36,7 +38,7 @@ pub(crate) fn enabled(app: &App, action: Action) -> bool {
     let idle = !app.state.busy() && !app.player.read().0.busy();
     match action {
         Action::Section(Section::Studio | Section::Learning | Section::Help) => idle,
-        Action::Section(Section::MidiCatalog | Section::NotesCatalog | Section::Import) => {
+        Action::Section(Section::MidiCatalog | Section::NotesCatalog) => {
             idle && app.practice.is_none() && app.pending.is_none()
         }
         Action::Section(_) => idle,
@@ -52,6 +54,11 @@ pub(crate) fn enabled(app: &App, action: Action) -> bool {
                     _ => true,
                 }
         }
+        Action::Import(action) => {
+            idle && app.import_page
+                && !notice_bridge::performing(app)
+                && import_state(app).unavailable(action).is_none()
+        }
         Action::Mode(Mode::Assist) => game::assist_available(app) && idle,
         Action::Mode(_) => {
             idle && source::available(app)
@@ -61,6 +68,9 @@ pub(crate) fn enabled(app: &App, action: Action) -> bool {
         }
         Action::Computer => idle && !app.book.is_home(),
         Action::Game => game::entry_available(app) && !app.book.is_home(),
+        Action::LearningAssist => {
+            app.learning_page && source::available(app) && assist_settings::available(app)
+        }
         Action::Assess => idle && calibrate::exercise::available(app),
         Action::Calibration => idle && source::available(app),
         Action::Fragment => idle && lesson::enabled(app, 0x42),
@@ -74,9 +84,12 @@ fn blocked(app: &App) -> bool {
 
 pub(crate) fn selected(app: &App, action: Action) -> bool {
     match action {
-        Action::Section(Section::Studio) => !app.learning_page && app.settings_page.is_none(),
+        Action::Section(Section::Studio) => {
+            !app.learning_page && app.settings_page.is_none() && !app.import_page
+        }
         Action::Section(Section::Learning) => app.learning_page,
         Action::Section(Section::Settings) => app.settings_page.is_some(),
+        Action::Section(Section::Import) => app.import_page,
         Action::Mode(Mode::Automatic) => app.practice.is_none(),
         Action::Mode(Mode::Assist) => app.practice.is_some(),
         Action::Computer => true,
@@ -86,6 +99,9 @@ pub(crate) fn selected(app: &App, action: Action) -> bool {
 
 pub(crate) fn help(app: &App, action: Action) -> &'static str {
     match action {
+        Action::Import(action) => import_state(app)
+            .unavailable(action)
+            .unwrap_or_else(|| action.description()),
         Action::Setting(Setting::Sound) if app.book.is_home() => {
             "Откройте композицию в Студии для выбора звучания и MIDI-выхода."
         }
@@ -108,6 +124,15 @@ pub(crate) fn help(app: &App, action: Action) -> &'static str {
         }
         Action::Mode(Mode::Manual) => {
             "Ручная репетиция текущей партии на компьютере. Приложение ждёт ваши нажатия."
+        }
+        Action::LearningAssist if app.book.is_home() => {
+            "Откройте композицию в Студии для обучения с помощью. Оценка навыков доступна и без композиции."
+        }
+        Action::LearningAssist if app.book.dirty() => {
+            "Сохраните текущие правки композиции перед подготовкой обучения с помощью."
+        }
+        Action::LearningAssist => {
+            "Открыть выбор профиля, сложности и распределения нот. Исполнение начнётся после кнопки «Начать» в настройке помощи."
         }
         Action::Assess if app.keyboard != keys::Mapping::Virtual => {
             "Для измерения навыка выберите раскладку Virtual Piano в шапке Studio."
@@ -151,6 +176,12 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
     ) {
         app.settings_page = None;
     }
+    if !matches!(
+        action,
+        Action::Import(_) | Action::Section(Section::Import | Section::Help)
+    ) {
+        app.import_page = false;
+    }
     match action {
         Action::Section(Section::Studio) => app.learning_page = false,
         Action::Section(Section::Learning) => app.learning_page = true,
@@ -169,8 +200,9 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
         }
         Action::Section(Section::Import) => {
             app.learning_page = false;
-            document::request(hwnd, app, None);
+            app.import_page = true;
         }
+        Action::Import(action) => open_import(hwnd, app, action),
         Action::Section(Section::Recognition) => recognition::open(hwnd, app),
         Action::Section(Section::Settings) => {
             app.learning_page = false;
@@ -210,6 +242,13 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
         Action::Game => {
             app.learning_page = false;
             game::open_setup(hwnd, app);
+        }
+        Action::LearningAssist => {
+            // Keep the overview and the current take behind the preview.
+            // Only a successfully accepted Start leaves Learning.
+            if let Err(error) = assist_settings::open(hwnd, app) {
+                app.hud_error = Some(error);
+            }
         }
         Action::Assess => {
             app.learning_page = false;
@@ -259,6 +298,57 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, action: Action) {
     }
     sync_layer(hwnd, app);
     invalidate(hwnd);
+}
+
+fn import_state(app: &App) -> ImportState {
+    ImportState {
+        has_document: !app.book.is_home(),
+        dirty: app.book.dirty(),
+        assist: app.practice.is_some(),
+        source_ready: source::available(app),
+        pending: app.pending.is_some(),
+    }
+}
+
+fn open_import(hwnd: Handle, app: &mut App, action: ImportAction) {
+    match action {
+        ImportAction::OpenFile => document::request(hwnd, app, None),
+        ImportAction::New => document::create(hwnd, app),
+        ImportAction::AddFiles | ImportAction::AddFolder | ImportAction::Archive => {
+            music::open(hwnd, app);
+            music::accessibility_action(
+                hwnd,
+                app,
+                match action {
+                    ImportAction::AddFiles => music::Action::Add,
+                    ImportAction::AddFolder => music::Action::Folder,
+                    _ => music::Action::Archive,
+                },
+            );
+        }
+        ImportAction::MidiSettings => {
+            if let Err(error) = midi_import_settings::open(hwnd, app.ci) {
+                app.hud_error = Some(error);
+            }
+        }
+        ImportAction::Catalog => catalog::open(hwnd, app),
+        ImportAction::Recognition => recognition::open(hwnd, app),
+        ImportAction::Legacy => import::open(app),
+        ImportAction::SaveCurrent => source::handle(hwnd, app, 0x45),
+        ImportAction::Back => app.import_page = false,
+    }
+}
+
+pub(crate) fn import_status(app: &App) -> &'static str {
+    if app.loading.active() {
+        "Открываю композицию… Esc — отменить."
+    } else if app.practice.is_some() {
+        "Партия Assist сохранена. Для смены источника вернитесь к автоматическому режиму."
+    } else if app.book.dirty() {
+        "Есть несохранённые правки. Сохраните их перед открытием или созданием партии."
+    } else {
+        "MIDI · TXT · .autoplay · .pianino — открыть в Студии или добавить в библиотеку."
+    }
 }
 
 fn open_setting(hwnd: Handle, app: &mut App, setting: Setting) {
@@ -341,8 +431,16 @@ pub(crate) fn learning_summary(app: &App) -> Vec<String> {
                 app.title.clone()
             },
             "Измеренный профиль для текущей партии не выбран.".into(),
-            "Пройдите оценку, сохраните профиль и выберите его в настройке Assist.".into(),
-            "Упражнение и разбор станут доступны после подготовки партии.".into(),
+            if app.book.is_home() {
+                "Для обучения с помощью откройте композицию в Студии.".into()
+            } else {
+                "«Начать обучение с помощью» откроет профиль и распределение нот.".into()
+            },
+            if app.book.is_home() {
+                "Оценка навыков доступна без композиции.".into()
+            } else {
+                "Упражнение и разбор станут доступны после подготовки партии.".into()
+            },
         ];
     };
     let choice = crate::training::setup::Choice::current(training);
@@ -389,7 +487,7 @@ pub(super) fn route(
     if !visible(app) || blocked(app) {
         return false;
     }
-    let secondary = app.learning_page || app.settings_page.is_some();
+    let secondary = app.learning_page || app.settings_page.is_some() || app.import_page;
     if matches!(msg, 0x200..=0x202) {
         let hit = layout.navigation_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32);
         if let Some(action) = hit {
@@ -473,7 +571,10 @@ pub(super) fn route(
             match app.settings_page {
                 Some(SettingsPage::Execution) => app.settings_page = Some(SettingsPage::General),
                 Some(SettingsPage::General) => app.settings_page = None,
-                None => app.learning_page = false,
+                None => {
+                    app.learning_page = false;
+                    app.import_page = false;
+                }
             }
             app.focus = None;
             sync_layer(hwnd, app);

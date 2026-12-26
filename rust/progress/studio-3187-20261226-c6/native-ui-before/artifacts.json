@@ -1,0 +1,42 @@
+{
+  "artifacts": [
+    {
+      "id": 17914476562,
+      "name": "pianino-c6-native-lifetimes-8602965f45cd23f31a875b834364da2b1e20de17-51953762126-1",
+      "size_in_bytes": 14365478,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17914476562",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17914476562/zip",
+      "expired": false,
+      "created_at": "2026-12-26T13:24:43Z",
+      "expires_at": "2027-01-09T13:24:41Z",
+      "updated_at": "2026-12-26T13:24:43Z",
+      "digest": "sha256:3941a11aad5177caa90b096eb79218ac33c9e60f20b17d466016be39c44f896c",
+      "workflow_run": {
+        "id": 51953762126,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c5",
+        "head_sha": "8602965f45cd23f31a875b834364da2b1e20de17"
+      }
+    },
+    {
+      "id": 17914462313,
+      "name": "pianino-r2-personal-assist-8602965f45cd23f31a875b834364da2b1e20de17-51953762126-1",
+      "size_in_bytes": 8879773,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17914462313",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17914462313/zip",
+      "expired": false,
+      "created_at": "2026-12-26T13:26:04Z",
+      "expires_at": "2027-01-09T13:26:01Z",
+      "updated_at": "2026-12-26T13:26:04Z",
+      "digest": "sha256:67b43dcdc1ae133230a029eca66daec26625dd54fadc9dde6027c5234e89de98",
+      "workflow_run": {
+        "id": 51953762126,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c5",
+        "head_sha": "8602965f45cd23f31a875b834364da2b1e20de17"
+      }
+    }
+  ]
+}

@@ -10,6 +10,8 @@ on:
       - rust/baseline/tools/test_r2_personal_assist_*.py
       - rust/baseline/tools/r2_settings_*.py
       - rust/baseline/tools/test_r2_settings_*.py
+      - rust/baseline/tools/r2_import_*.py
+      - rust/baseline/tools/test_r2_import_*.py
       - rust/baseline/tools/c6_native_lifetimes.py
       - rust/baseline/tools/test_c6_native_lifetimes.py
       - rust/baseline/tools/accessibility_client.cs
@@ -28,6 +30,8 @@ on:
       - rust/crates/neon/src/lib.rs
       - rust/crates/neon/src/bank_input.rs
       - rust/crates/neon/src/studio_navigation.rs
+      - rust/crates/neon/src/skill_test.rs
+      - rust/crates/neon/src/skill_test/**
       - rust/crates/neon/src/win.rs
       - rust/crates/neon/src/win/assist_settings.rs
       - rust/crates/neon/src/win/document.rs
@@ -37,6 +41,7 @@ on:
       - rust/crates/neon/src/win/source.rs
       - rust/crates/neon/src/win/navigation.rs
       - rust/crates/neon/src/win/home.rs
+      - rust/crates/neon/src/win/import.rs
       - rust/crates/neon/src/win/help.rs
       - rust/crates/neon/src/win/manual.rs
       - rust/crates/neon/src/win/shortcuts.rs
@@ -95,6 +100,8 @@ jobs:
         run: python -B rust/baseline/tools/test_c6_native_lifetimes.py
       - name: Settings retained-state reader refusal controls
         run: python -B rust/baseline/tools/test_r2_settings_receipt.py
+      - name: Import retained-state and native chooser refusal controls
+        run: python -B rust/baseline/tools/test_r2_import_receipt.py
   lint:
     strategy:
       fail-fast: false
@@ -151,6 +158,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native R2 Settings proof failed; inspect retained observations' }
           python -B rust/baseline/tools/r2_settings_receipt.py "$root/proof/settings" $env:GITHUB_SHA --output "$root/proof/settings-readback.json"
           if ($LASTEXITCODE -ne 0) { throw 'Independent R2 Settings readback failed' }
+      - name: Exercise Import choices, owned file dialogs and retained source
+        if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+          $bin = (Resolve-Path 'rust/target/release').Path
+          python -B rust/baseline/tools/r2_import_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/import" $env:GITHUB_SHA "$root/proof/inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native I01 Import scenario failed; inspect retained observations' }
+          python -B rust/baseline/tools/r2_import_receipt.py "$root/proof/import" $env:GITHUB_SHA --output "$root/proof/import-readback.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Independent I01 Import retained-byte readback failed' }
       - name: Retain owned window screenshots, raw UIA and exact inputs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

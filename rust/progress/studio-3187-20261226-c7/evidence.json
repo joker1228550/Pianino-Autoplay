@@ -1,0 +1,28 @@
+{
+  "schema": "pianino.c7.continuation.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "branch": "implementation/autonomous-cycle-20261226-c5",
+  "prior_public_commit": "8602965f45cd23f31a875b834364da2b1e20de17",
+  "tested_commit": "81da90adb1a52111cc15175ed1055ffacfa412f9",
+  "tested_tree": "069a4dc1cffdbd1501523796f44253ccf5e4257e",
+  "verification": "local/verification.json",
+  "source_binding": {
+    "personal_files": 79,
+    "settings_files": 98,
+    "import_files": 99,
+    "lifetime_build_inputs": 1110
+  },
+  "full_local_checks_passed": true,
+  "native_windows_execution": "not_run_for_this_candidate",
+  "native_capture_targets": {
+    "assist": 13,
+    "settings": 4,
+    "import": 4
+  },
+  "prior_native_failure": "../studio-3187-20261226-c6/native-ui-before/readback.json",
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "stable_channel_changed": false,
+  "production_keys_changed": false
+}

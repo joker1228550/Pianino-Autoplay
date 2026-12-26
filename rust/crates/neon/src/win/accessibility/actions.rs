@@ -193,8 +193,10 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             | Operation::ScrollPercent(..)
             | Operation::ScrollIntoView
             | Operation::TextScroll(..)
-    ) && !matches!(command, Command::CompactEdit { .. })
-        && app.history.panel.is_none()
+    ) && !matches!(
+        command,
+        Command::CompactEdit { .. } | Command::Assessment(_)
+    ) && app.history.panel.is_none()
         && app.music.is_none()
         && app.catalog.is_none()
         && app.data.is_none()
@@ -206,6 +208,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::NOT_ENABLED;
             }
             navigation::activate(hwnd, app, *action);
+        }
+        (Command::Assessment(action), Operation::Invoke) => {
+            if !calibrate::exercise::accessibility_action(hwnd, app, *action) {
+                return ffi::NOT_ENABLED;
+            }
         }
         (Command::Manual(key), Operation::Invoke) => {
             if app.manual.is_none() || !matches!(*key, 4 | 5) {
@@ -748,6 +755,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Assessment(action) => {
+            if !calibrate::exercise::action_available(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(action.focus());
+        }
         Command::Manual(key) => {
             if app.manual.is_none() || !matches!(*key, 4 | 5) {
                 return ffi::UNAVAILABLE;
