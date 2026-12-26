@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-26",
+  "base_commit": "ca8b7bf70a3ccca87cb96e0516d366acea1ff7b9",
+  "toolchain": "rustc 1.88.0 (edition 2024)",
+  "baseline_sources_sha256": {
+    "rust/crates/neon/src/acapella/live.rs": "f9ae3ec706510326eb98367654bfec8c0e47074079790830b8dfdae903d3912a",
+    "rust/crates/neon/src/acapella/receipt.rs": "04c60607b6afee3d8503b2d0c8119f2776ce6650a0e1f179b7e5e5de0d4c1fbf",
+    "rust/crates/neon/src/win/game/acapella.rs": "02285cf1efa0d0b76ff4dd4d9941e34364765e7ce54358fb431c992cbba655ae"
+  },
+  "fixed_sources_sha256": {
+    "rust/crates/neon/src/acapella/live.rs": "aebbfbd2b3f8ee7a9d00223fd7ce36213addaafccfe44d390c9ec33908e1622c",
+    "rust/crates/neon/src/acapella/receipt.rs": "14e839727cb61adf22a1de0cf4da14cb7155e0ec6379f2e7e3d2934a31e1431b",
+    "rust/crates/neon/src/win/game/acapella.rs": "160fad746d666dbbc03edbbd447de4cf3d21cfa32657e5cd95872e277352bfd2"
+  },
+  "results": {
+    "unchanged_baseline_terminal_tests": {
+      "passed": 4,
+      "failed": 3,
+      "exit": 101
+    },
+    "unchanged_fixed_terminal_tests": {
+      "passed": 7,
+      "failed": 0,
+      "exit": 0
+    },
+    "fixed_terminal_plus_exact_native_unit_tests": {
+      "passed": 12,
+      "failed": 0,
+      "exit": 0
+    },
+    "portable_production_receipt_tests": {
+      "passed": 13,
+      "failed": 0,
+      "exit": 0
+    },
+    "windows_msvc_all_targets_strict_clippy": {
+      "exit": 0,
+      "scope": "cross compilation, no native execution"
+    },
+    "cargo_fmt_check": {
+      "exit": 0
+    },
+    "git_diff_check": {
+      "exit": 0
+    }
+  },
+  "boundaries": [
+    "Controlled native Supervisor; no Win32 input, WASAPI output, game activation or physical verification.",
+    "Extracted Snapshot, Control, terminal statements, helpers and native UI predicate are unchanged for each source revision.",
+    "The helper fixture accepts Stop from a real thread while inside the FINAL boundary.",
+    "Receipt serialization, revision checking and disk I/O execute the production pianino-neon library built for each revision.",
+    "The same seven source harness test bodies are run before and after; the extra five unit tests are copied from the changed native module."
+  ],
+  "commands": [
+    "cargo test -p pianino-neon --lib acapella::receipt::tests --offline",
+    "cargo build -p pianino-neon --lib --offline",
+    "python3 docs/vocal-completion/evidence/build_harness.py LIVE_SOURCE UI_SOURCE OUTPUT.rs [--include-native-unit-tests]",
+    "rustc --edition 2024 --test OUTPUT.rs --extern pianino_neon=PRODUCTION_RLIB --extern pianino_output=PRODUCTION_RLIB -L dependency=TARGET/debug/deps -o OUTPUT",
+    "OUTPUT --nocapture",
+    "cargo clippy -p pianino-neon --all-targets --target x86_64-pc-windows-msvc --offline -- -D warnings",
+    "cargo fmt --all -- --check",
+    "git diff --check"
+  ],
+  "build_environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "artifacts": {
+    "red.rs": {
+      "sha256_uncompressed": "9abf99e770baa6628c39f657f926f2c8a97e23d204e399998b45a2881c8d318b",
+      "bytes_uncompressed": 24926,
+      "bytes_gzip": 6435
+    },
+    "red.log": {
+      "sha256_uncompressed": "512832e9be1ee8cc82e5abdf2c25faf28371378de1529921f090feacdba09d35",
+      "bytes_uncompressed": 1703,
+      "bytes_gzip": 666
+    },
+    "green.rs": {
+      "sha256_uncompressed": "5c8a357c691270908fbe9f38d796652e50096004ab7e29a4fdaca694ede8464a",
+      "bytes_uncompressed": 26748,
+      "bytes_gzip": 6819
+    },
+    "green.log": {
+      "sha256_uncompressed": "da9bf2c8e0c363eb2ca07a078c6d00bec2b10fe9258271d35e051c493e53e893",
+      "bytes_uncompressed": 835,
+      "bytes_gzip": 488
+    },
+    "native-unit-green.rs": {
+      "sha256_uncompressed": "87e576b02fc9e00834c86e7b1ff942639e94bb1b5641dfd4fd902f3b295bd522",
+      "bytes_uncompressed": 31657,
+      "bytes_gzip": 7530
+    },
+    "native-unit-green.log": {
+      "sha256_uncompressed": "5274365a80de146f19d9ab3922f04d497d0fdb8a206cc652eed18afe377e9738",
+      "bytes_uncompressed": 1257,
+      "bytes_gzip": 642
+    },
+    "receipt-green.log": {
+      "sha256_uncompressed": "aa4e448d3cf7af48247eccc61cb5328a47bb52fe3fbe338b2a8debae85401c6e",
+      "bytes_uncompressed": 14524,
+      "bytes_gzip": 2155
+    },
+    "windows-clippy.log": {
+      "sha256_uncompressed": "4e633913c21d59060f7633582a42c52e8e03199828db6ccec00ec6b2c9ac2fab",
+      "bytes_uncompressed": 12983,
+      "bytes_gzip": 1616
+    },
+    "fmt.log": {
+      "sha256_uncompressed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes_uncompressed": 0,
+      "bytes_gzip": 20
+    }
+  }
+}

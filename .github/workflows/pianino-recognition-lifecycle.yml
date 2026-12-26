@@ -11,12 +11,7 @@ on:
       - rust/rust-toolchain.toml
       - rust/Cargo.toml
       - rust/Cargo.lock
-      - rust/crates/neon/src/win.rs
-      - rust/crates/neon/src/win/data/process.rs
-      - rust/crates/neon/src/win/recognition.rs
-      - rust/crates/neon/src/win/recognition/**
-      - rust/crates/neon/src/win/midi_import_settings.rs
-      - rust/crates/neon/src/win/midi_import_settings/**
+      - rust/crates/**
   workflow_dispatch:
 
 permissions:

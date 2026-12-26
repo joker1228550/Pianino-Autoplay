@@ -1,5 +1,6 @@
 //! B07.2: absolute PCM-frame deadlines from the existing Majestic timing
-//! plan. The vocal output is the master clock; no second running timer.
+//! plan. Vocal playback uses consumed output frames as its only source
+//! clock. Standalone MIDI has a separate entry for its monotonic source.
 //! Physical dispatch minima use acknowledged monotonic milliseconds.
 //! A missed deadline fails closed instead of dumping overdue notes.
 
@@ -379,6 +380,12 @@ pub(super) enum DeliveryKind {
     Restore,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SourceClock {
+    ConsumedAudio,
+    MonotonicMidi,
+}
+
 pub struct Driver {
     plan: KeyPlan,
     next: usize,
@@ -598,7 +605,7 @@ impl Driver {
         &mut self,
         frame: u64,
     ) -> Result<(), E> {
-        if frame == self.duration() {
+        if frame >= self.duration() {
             self.deadline_failed = true;
             Err(LATE.into())
         } else {
@@ -608,13 +615,16 @@ impl Driver {
 
     fn observe_frame<E: From<String> + From<&'static str>>(
         &mut self,
+        source: SourceClock,
         observe: &mut impl FnMut() -> Result<u64, E>,
     ) -> Result<u64, E> {
         if self.failed {
             return Err(INVALID.into());
         }
         let frame = observe()?;
-        if frame < self.last_frame || frame > self.duration() {
+        if frame < self.last_frame
+            || source == SourceClock::ConsumedAudio && frame > self.duration()
+        {
             return Err(INVALID.into());
         }
         if self.paused && frame != self.last_frame {
@@ -633,7 +643,7 @@ impl Driver {
         self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
         // A final consumed frame never authorizes a new attack, even if
         // the outer audio owner has not polled its Finished state yet.
-        if lag > self.max_late || event.down && frame == self.duration() {
+        if lag > self.max_late || event.down && frame >= self.duration() {
             self.deadline_failed = true;
             Err(LATE.into())
         } else {
@@ -643,11 +653,12 @@ impl Driver {
 
     fn advance_inner<E: From<String> + From<&'static str>>(
         &mut self,
+        source: SourceClock,
         mut observe: impl FnMut() -> Result<u64, E>,
         clock: impl Fn() -> u64,
         mut emit: impl FnMut(PhysicalKey, Edge, DeliveryKind) -> Result<(), E>,
     ) -> Result<(), E> {
-        let mut frame = self.observe_frame::<E>(&mut observe)?;
+        let mut frame = self.observe_frame::<E>(source, &mut observe)?;
         if self.paused {
             return Ok(());
         }
@@ -670,7 +681,7 @@ impl Driver {
                 count += 1;
             }
             while self.restore_notes != 0 {
-                frame = self.observe_frame::<E>(&mut observe)?;
+                frame = self.observe_frame::<E>(source, &mut observe)?;
                 let code = self.restore_notes.trailing_zeros() as u8;
                 let edge = TimedEdge {
                     frame: self.restore_frame,
@@ -690,7 +701,7 @@ impl Driver {
             }
         }
         while let Some(&e) = self.plan.events.get(self.next) {
-            frame = self.observe_frame::<E>(&mut observe)?;
+            frame = self.observe_frame::<E>(source, &mut observe)?;
             if e.frame > frame {
                 break;
             }
@@ -732,7 +743,7 @@ impl Driver {
                 }
                 // The modifier's positive ACK may arrive after the audio
                 // has advanced. Never use its pre-send frame for the note.
-                frame = self.observe_frame::<E>(&mut observe)?;
+                frame = self.observe_frame::<E>(source, &mut observe)?;
                 self.check_due::<E>(e, frame)?;
             }
             if !self.ready(e, clock()) {
@@ -750,7 +761,7 @@ impl Driver {
         }
         // At drain no more consumed frames are available. Any unfinished
         // physical edge is an error rather than a stuck silent session.
-        if frame == self.duration() && !self.finished() {
+        if source == SourceClock::ConsumedAudio && frame == self.duration() && !self.finished() {
             self.deadline_failed = true;
             return Err(LATE.into());
         }
@@ -777,7 +788,12 @@ impl Driver {
         clock: impl Fn() -> u64,
         mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
-        let result = self.advance_inner(observe, clock, |key, edge, _| emit(key, edge));
+        let result = self.advance_inner(
+            SourceClock::ConsumedAudio,
+            observe,
+            clock,
+            |key, edge, _| emit(key, edge),
+        );
         if result.is_err() {
             self.failed = true;
         }
@@ -808,7 +824,33 @@ impl Driver {
             DeliveryKind,
         ) -> Result<(), crate::acapella::operation::OperationError>,
     ) -> Result<(), crate::acapella::operation::OperationError> {
-        let result = self.advance_inner(observe, clock, emit);
+        let result = self.advance_inner(SourceClock::ConsumedAudio, observe, clock, emit);
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
+    }
+
+    /// The standalone MIDI source clock keeps advancing after its reviewed
+    /// final frame. Only an already-owned release may wait there for its
+    /// physical hold. check_due still sees the actual, unclamped source
+    /// position and enforces the same event deadline; Down and Restore
+    /// remain forbidden at or beyond the end. No audio clock uses this path.
+    pub(super) fn advance_midi_clocked_delivery_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+            DeliveryKind,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
+        if self.plan.timeline.vocal_frames() != 0 {
+            self.failed = true;
+            return Err(INVALID.into());
+        }
+        let result = self.advance_inner(SourceClock::MonotonicMidi, observe, clock, emit);
         if result.is_err() {
             self.failed = true;
         }

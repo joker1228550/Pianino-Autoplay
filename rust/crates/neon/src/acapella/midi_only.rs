@@ -129,15 +129,20 @@ impl<B: InputBackend> Transport<B> {
         let last_ns = &mut self.last_ns;
         let frame = &mut self.frame;
         let terminal_acks = &mut self.terminal_acks;
-        if let Err(error) = self.driver.advance_clocked_delivery_cancellable(
+        if let Err(error) = self.driver.advance_midi_clocked_delivery_cancellable(
             || {
                 let now = now_ns();
                 if now < *last_ns {
                     return Err("Обратное движение часов MIDI.".into());
                 }
                 *last_ns = now;
-                *frame = Self::position_from(anchor, duration, now).0;
-                Ok(*frame)
+                // Display stops at the reviewed duration. The deadline
+                // clock must not: a last release can still owe its physical
+                // hold after a slightly late accepted Down, and a genuinely
+                // overdue Up must retain its full observed lateness.
+                let source = Self::position_from(anchor, u64::MAX, now).0;
+                *frame = source.min(duration);
+                Ok(source)
             },
             || now_ns() / 1_000_000,
             |key, edge, kind| Self::scheduled_edge(ledger, session, key, edge, kind, terminal_acks),
@@ -174,7 +179,7 @@ impl<B: InputBackend> Transport<B> {
     fn position_at(&self, now_ns: u64) -> (u64, u32) {
         Self::position_from(
             (self.anchor_ns, self.anchor_frame, self.anchor_fraction),
-            self.duration(),
+            u64::MAX,
             now_ns,
         )
     }
@@ -213,7 +218,7 @@ impl<B: InputBackend> Transport<B> {
             return self.fail_cancellable(error);
         }
         self.driver.pause(acknowledged_ms());
-        self.frame = frame;
+        self.frame = frame.min(self.duration());
         self.anchor_frame = frame;
         self.anchor_fraction = fraction;
         self.anchor_ns = now_ns;
@@ -253,7 +258,9 @@ impl<B: InputBackend> Transport<B> {
         if let Err(error) = self.ledger.resume_cancellable(self.ledger.session()) {
             return self.fail_cancellable(error);
         }
-        self.anchor_frame = self.frame;
+        // Pause/Seek already retained the exact source anchor. The public
+        // frame may be clamped during the final release and cannot replace
+        // that anchor without rewinding the deadline clock on Resume.
         self.anchor_ns = now_ns;
         self.driver.resume();
         self.state = State::Playing;
@@ -292,6 +299,8 @@ mod tests {
     use crate::acapella::{audio::Timeline, scheduler::KeyPlan, voice_key::PhysicalKey};
     use pianino_assist::majestic::{Key, KeyDeadline, Layout, Timing};
     use std::{cell::RefCell, rc::Rc};
+
+    mod release_tail;
 
     #[derive(Default)]
     struct Mock {

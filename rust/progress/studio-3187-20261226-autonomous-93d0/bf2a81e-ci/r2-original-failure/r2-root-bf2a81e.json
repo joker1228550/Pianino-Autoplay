@@ -1,0 +1,15 @@
+{
+  "schema": "pianino.unified-r2.readback.v1",
+  "passed": false,
+  "source_commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "failure": {
+    "type": "ValueError",
+    "message": "Assist native probe failed or timed out"
+  },
+  "full_m0_verified": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "full_tz_accepted": false,
+  "production_acceptance": false
+}

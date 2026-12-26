@@ -57,9 +57,73 @@ rollback теперь сохраняет файлы, которые успел �
 он больше не описывает текущую авторизацию. После отправки требуется
 проверить фактические Windows, R2 и Rust результаты именно нового commit.
 
-Параллельно продолжается точечное исправление завершения обычного вокального
-сеанса: Completed разрешается только явным исходом после очистки и FINAL,
-а конкурентные Stop/UI fault должны согласовываться с одним terminal decision.
+Первый объединённый срез опубликован как [bf2a81e](
+https://github.com/joker1228550/Pianino-Autoplay/commit/bf2a81ec0cc414f2fc3b54309ab933e055d10ad8),
+tree `d5328d765b8ec0f5d2e5ba3d1c87df283c940244`, равный локальному `5d14124`.
+Фактические [native lifetime](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085398),
+[bundle](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085214),
+[migration](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085208)
+и [signed models](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085242)
+завершились SUCCESS. Десять native lifetime-сценариев исполнены на Windows;
+Windows/Linux/root readback совпали побайтно. В bundle сохранены 911 исходных
+файлов и активный профиль, проверены коллизии и preview-before-copy; в migration
+сохранены 906 файлов. Полные исходные журналы и API receipts сохранены в
+[checkpoint bf2a81e](../rust/progress/studio-3187-20261226-autonomous-93d0/bf2a81e-ci/).
+
+Первый [R2 51931085203](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085203)
+завершился FAILURE. Основной UI и компактная библиотека отдельно прошли
+независимое чтение (34+2 PNG, 3+1 штатных выхода), но executable Assist/MIDI
+probe остановился на первом MIDI `pause-seek-complete`. Последний Down
+опоздал на 203 frames (~4,6 мс), а на duration=92611 минимальное физическое
+удержание ещё не истекло. Общий scheduler воспринял последний кадр как конец
+доступных PCM frames и отказал последнему Up: processed=3/4, deadline_failed=true.
+Все клавиши всё равно освобождены, helper FINAL получен; ложный Completed
+не выдан. Исходный RED и одинаковые отказные Windows/Linux/root reports
+[сохранены без подмены](../rust/progress/studio-3187-20261226-autonomous-93d0/bf2a81e-ci/r2-original-failure/summary.json).
+Точечное исправление MIDI-only monotonic release tail выполняется отдельно;
+предел 90 мс и запрет новых Down после конца сохраняются. Общая
+[Rust-матрица 51931085212](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51931085212)
+завершилась **6/6 SUCCESS**: Windows debug и release по **3537/0/117 ignored**,
+Linux debug и release по **3125/0/86 ignored**. Профили считаются отдельно;
+ignored, исторические и повторные проверки в PASS не добавлялись.
+
+## Окончательный результат вокального сеанса
+
+Следующий срез `ccb0a88` включает [явный окончательный исход](
+vocal-completion-outcome.md). Completed разрешается после очистки и FINAL,
+а принятые конкурентные Stop/UI fault согласуются с одним terminal mutex.
+Ошибка, записанная между прежним чтением fault и generation, больше не
+превращается в нормальную отмену. Решение фиксируется до записи квитанции;
+поздние запросы после этого решения отклоняются. Работа с устройствами,
+файловый ввод-вывод квитанции и публикация снимка выполняются вне mutex.
+
+Исходное ошибочное завершение: **3 FAIL / 4 PASS → 7 PASS**. Найденная при
+независимом review конкурентная гонка: **1 FAIL / 7 PASS → 16 PASS**.
+Объединённый локальный Rust: **3128 passed / 0 failed / 86 ignored**, 52 набора;
+Windows/MSVC all-target strict Clippy, fmt, **76** R2 и **5** lifecycle Python
+проверок прошли. [Исходные журналы](
+../rust/progress/studio-3187-20261226-autonomous-93d0/cycle4-local/summary.json).
+Нативное исполнение этого нового вокального среза требует отдельного Windows
+прогона его точного опубликованного commit.
+
+## Исправление по фактическому Windows RED
+
+В `aa71cd8` объединено [MIDI final release](midi-final-release.md): отображаемая
+позиция ограничена исходной длительностью, а часы дедлайнов продолжают движение
+для обязательного последнего Up. Прежний 90 мс deadline применяется к полному
+фактическому лагу; Down, восстановление ноты и Shift после конца запрещены.
+Pause/Resume сохраняет внутреннюю позицию и её дробную часть. Правила
+окончательного consumed-audio кадра остаются прежними.
+
+Шесть настоящих Transport/Driver-регрессий дали **4 FAIL / 2 PASS** на
+исходном коде и **6 PASS** после исправления. Executable probe и Python reader
+не менялись. R2 дополнительно исполняет эти transport-регрессии на Windows.
+Объединённый Rust subtree `53908c8` прошёл **3134 passed / 0 failed /
+86 ignored**, Windows/MSVC all-target strict Clippy, fmt и diff check.
+[Исходные журналы и binding](
+../rust/progress/studio-3187-20261226-autonomous-93d0/cycle5-local/summary.json).
+Следующее обязательное действие — повторить фактический R2 на новом
+опубликованном дереве и проверить исходные события последнего Up.
 
 Полная M0,
 T18/T34, длительность T24, физические звук/MIDI/VAC/игра, Windows 10/11 и

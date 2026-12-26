@@ -163,6 +163,9 @@ pub struct Snapshot {
     pub duration: u64,
     pub voice_held: bool,
     pub midi_done: bool,
+    /// A genuine Completed outcome after source, input and FINAL barriers.
+    /// Position and MIDI progress alone never authorize this flag.
+    pub completed: bool,
     pub audio: State,
     pub audio_faults: Faults,
     pub signal_peak: u16,
@@ -187,6 +190,7 @@ impl Default for Snapshot {
             duration: 0,
             voice_held: false,
             midi_done: false,
+            completed: false,
             audio: State::Ready,
             audio_faults: Faults::default(),
             signal_peak: 0,
@@ -211,6 +215,7 @@ impl Snapshot {
             || self.duration != previous.duration
             || self.voice_held != previous.voice_held
             || self.midi_done != previous.midi_done
+            || self.completed != previous.completed
             || self.audio != previous.audio
             || self.audio_faults != previous.audio_faults
             || self.waiting != previous.waiting
@@ -233,10 +238,25 @@ impl Snapshot {
     fn confirm_finalization(&mut self, marker: &Result<(), String>) {
         if let Err(error) = marker {
             self.cleanup_confirmed = false;
+            self.completed = false;
             if self.error.is_none() {
                 self.error = Some(error.clone());
             }
         }
+    }
+
+    fn confirm_outcome(
+        &mut self,
+        reason: EndReason,
+        result: &Result<(), String>,
+        marker: &Result<(), String>,
+    ) {
+        self.confirm_finalization(marker);
+        self.completed = reason == EndReason::Completed
+            && result.is_ok()
+            && self.phase == Phase::Closed
+            && self.cleanup_confirmed
+            && self.error.is_none();
     }
 
     fn control_phase(&self) -> ControlPhase {
@@ -249,12 +269,33 @@ impl Snapshot {
     }
 }
 
+#[derive(Default)]
+struct TerminalDecision {
+    failure: Option<&'static str>,
+    decided: bool,
+}
+
+impl TerminalDecision {
+    fn reported_result(
+        &self,
+        reason: &Cell<EndReason>,
+        result: Result<(), String>,
+    ) -> Result<(), String> {
+        result?;
+        if let Some(error) = self.failure {
+            reason.set(EndReason::UiUnavailable);
+            return Err(error.into());
+        }
+        Ok(())
+    }
+}
+
 struct Control {
     gate: Arc<StartGate>,
     cancel: Arc<AtomicBool>,
     commands: CommandGate,
     input_cancel: Mutex<Option<CancelHandle>>,
-    failure: Mutex<Option<&'static str>>,
+    terminal: Mutex<TerminalDecision>,
     parent_clean: AtomicBool,
     input_clean: AtomicBool,
     snapshot: Mutex<Snapshot>,
@@ -309,12 +350,32 @@ impl Control {
         reason: &Cell<EndReason>,
         result: Result<(), String>,
     ) -> Result<(), String> {
-        result?;
-        if let Some(error) = *self.failure.lock().unwrap_or_else(|e| e.into_inner()) {
-            reason.set(EndReason::UiUnavailable);
-            return Err(error.into());
+        self.terminal
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .reported_result(reason, result)
+    }
+
+    fn final_result(
+        &self,
+        session: u64,
+        reason: &Cell<EndReason>,
+        result: Result<(), String>,
+    ) -> Result<(), String> {
+        // After every resource/helper barrier, serialize the terminal
+        // decision with acceptance of Stop/fail. Read the sticky fault and
+        // generation under the same lock: fail cannot become only Cancelled
+        // between those observations. No receipt I/O is inside this lock.
+        let mut terminal = self.terminal.lock().unwrap_or_else(|e| e.into_inner());
+        let result = terminal.reported_result(reason, result);
+        if result.is_ok()
+            && reason.get() == EndReason::Completed
+            && self.check_completion_generation(session).is_err()
+        {
+            reason.set(EndReason::Cancelled);
         }
-        Ok(())
+        terminal.decided = true;
+        result
     }
 
     fn publish(&self, mut snapshot: Snapshot) {
@@ -323,6 +384,9 @@ impl Control {
         let input_clean = self.input_clean.load(Ordering::Acquire);
         let audio_clean = self.parent_clean.load(Ordering::Acquire);
         snapshot.cleanup_confirmed &= input_clean && audio_clean;
+        snapshot.completed &= snapshot.phase == Phase::Closed
+            && snapshot.cleanup_confirmed
+            && snapshot.error.is_none();
         if snapshot.phase == Phase::Closed {
             // A panic may leave the last sampled indicator stale. Clear
             // each only when its actual independent owner confirms Stop.
@@ -348,9 +412,21 @@ impl Control {
         self.cancel.load(Ordering::Acquire)
     }
 
-    fn stop(&self) {
-        self.commands.stop();
+    fn stop(&self) -> bool {
+        // Only an explicit stop/failure invalidates completion authority.
+        // Internal cleanup still cancels every resource and command owner.
+        let terminal = self.terminal.lock().unwrap_or_else(|e| e.into_inner());
+        if terminal.decided {
+            return false;
+        }
         self.gate.cancel();
+        drop(terminal);
+        self.cancel_resources();
+        true
+    }
+
+    fn cancel_resources(&self) {
+        self.commands.stop();
         self.cancel.store(true, Ordering::Release);
         if let Some(cancel) = &*self.input_cancel.lock().unwrap_or_else(|e| e.into_inner()) {
             cancel.cancel();
@@ -366,18 +442,26 @@ impl Control {
         *slot = Some(cancel);
     }
 
-    fn fail(&self, reason: &'static str) {
-        self.failure
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get_or_insert(reason);
-        self.stop();
+    fn fail(&self, reason: &'static str) -> bool {
+        let mut terminal = self.terminal.lock().unwrap_or_else(|e| e.into_inner());
+        if terminal.decided {
+            return false;
+        }
+        terminal.failure.get_or_insert(reason);
+        self.gate.cancel();
+        drop(terminal);
+        self.cancel_resources();
+        true
     }
 
     fn startup_failed(&self, error: StartFailure) -> Result<(), String> {
         self.input_clean
             .store(error.cleanup_confirmed, Ordering::Release);
         let result = Err(error.message);
+        self.terminal
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .decided = true;
         self.complete_if_open(&result);
         result
     }
@@ -385,12 +469,13 @@ impl Control {
     // Even preparation errors and cancellation before arm must publish
     // a terminal snapshot. Never claim reset after losing an armed owner.
     fn complete_if_open(&self, result: &Result<(), String>) {
-        self.stop();
+        self.cancel_resources();
         let mut snapshot = self.read();
         if snapshot.phase == Phase::Closed {
             return;
         }
         snapshot.phase = Phase::Closed;
+        snapshot.completed = false;
         snapshot.waiting = false;
         snapshot.seeking = false;
         snapshot.chord_keys = None;
@@ -460,7 +545,7 @@ impl Job {
             cancel: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new()?,
             input_cancel: Mutex::new(None),
-            failure: Mutex::new(None),
+            terminal: Mutex::new(TerminalDecision::default()),
             parent_clean: AtomicBool::new(true),
             input_clean: AtomicBool::new(true),
             snapshot: Mutex::new(Snapshot::default()),
@@ -505,7 +590,11 @@ impl Job {
                 });
                 let mut result = match (
                     result,
-                    *owner.failure.lock().unwrap_or_else(|e| e.into_inner()),
+                    owner
+                        .terminal
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .failure,
                 ) {
                     (Ok(()), Some(error)) => {
                         reason.set(EndReason::UiUnavailable);
@@ -592,6 +681,7 @@ impl Job {
                 // retains its original message and reason; this is not a
                 // retrospective guess about the source of that failure.
                 result = final_supervision(result, &reason, supervisor.supervision_failure());
+                result = owner.final_result(session, &reason, result);
                 snapshot.error = result.as_ref().err().cloned();
                 snapshot.receipt_saved = Some(
                     pending_receipt
@@ -602,7 +692,7 @@ impl Job {
                 );
                 // The receipt records the two resource owners separately;
                 // the UI must additionally require the final lease handshake.
-                snapshot.confirm_finalization(&marker);
+                snapshot.confirm_outcome(reason.get(), &result, &marker);
                 owner.publish(snapshot);
                 result.and(marker)
             })
@@ -667,7 +757,12 @@ impl Job {
     pub fn finish_with_snapshot(mut self) -> (Snapshot, Result<(), String>) {
         let joined = self.thread.take().expect("finished session").join();
         let (snapshot, result) = final_join(self.control.read(), joined);
-        self.control.stop();
+        self.control
+            .terminal
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .decided = true;
+        self.control.cancel_resources();
         self.control.publish(snapshot.clone());
         (snapshot, result)
     }
@@ -687,6 +782,7 @@ fn final_join(
                 Ok(Ok(())) => "Владелец P09 не опубликовал завершение.".into(),
                 Err(_) => "Рабочий поток выступления аварийно завершён.".into(),
             };
+            snapshot.completed = false;
             snapshot.cleanup_confirmed = false;
             snapshot.phase = Phase::Closed;
             snapshot.waiting = false;
@@ -700,11 +796,13 @@ fn final_join(
         }
     };
     if !snapshot.cleanup_confirmed && result.is_ok() {
+        snapshot.completed = false;
         let error = "Очистка P09 не подтверждена.".to_owned();
         snapshot.error = Some(error.clone());
         return (snapshot, Err(error));
     }
     if let Err(error) = &result {
+        snapshot.completed = false;
         snapshot.error.get_or_insert_with(|| error.clone());
     }
     (snapshot, result)
@@ -725,7 +823,7 @@ fn close_armed(
     mut stop: impl FnMut() -> Result<(), String>,
     mut retry: impl FnMut(),
 ) -> Result<(), String> {
-    control.stop();
+    control.cancel_resources();
     snapshot.waiting = false;
     snapshot.seeking = false;
     snapshot.chord_keys = None;
@@ -1083,7 +1181,7 @@ fn run(
     });
     let result = control.operation_result(reason, result).map(|_| ());
     let mut result = control.reported_result(reason, result);
-    control.stop();
+    control.cancel_resources();
     snapshot.seeking = false;
     snapshot.continuous_cue = None;
     snapshot.error = result.as_ref().err().cloned();
@@ -1166,7 +1264,7 @@ mod tests {
             cancel: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().unwrap(),
             input_cancel: Mutex::new(None),
-            failure: Mutex::new(None),
+            terminal: Mutex::new(TerminalDecision::default()),
             parent_clean: AtomicBool::new(snapshot.cleanup_confirmed),
             input_clean: AtomicBool::new(true),
             snapshot: Mutex::new(snapshot),
@@ -1260,6 +1358,271 @@ mod tests {
             control.check_completion_generation(session),
             Err(OperationError::Cancelled)
         );
+    }
+
+    #[test]
+    fn full_progress_never_substitutes_for_the_terminal_completion_reason() {
+        for reason in [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+            EndReason::TransportFailure,
+            EndReason::WorkerUnresponsive,
+        ] {
+            let mut snapshot = Snapshot {
+                phase: Phase::Closed,
+                frame: 100,
+                duration: 100,
+                midi_done: true,
+                cleanup_confirmed: true,
+                ..Snapshot::default()
+            };
+            assert!(!snapshot.completed);
+            snapshot.confirm_outcome(reason, &Ok(()), &Ok(()));
+            assert_eq!(snapshot.completed, reason == EndReason::Completed);
+        }
+    }
+
+    #[test]
+    fn internal_cleanup_keeps_completion_authority_until_explicit_late_stop() {
+        for stopped in [false, true] {
+            let control = control(Snapshot::default());
+            let session = control.gate.request();
+            control.cancel_resources();
+            assert!(control.cancelled());
+            assert_eq!(control.check_completion_generation(session), Ok(()));
+            assert!(control.check_generation(session).is_err());
+            if stopped {
+                control.stop();
+            }
+            let reason = Cell::new(EndReason::Completed);
+            assert_eq!(control.final_result(session, &reason, Ok(())), Ok(()));
+            assert_eq!(
+                reason.get(),
+                if stopped {
+                    EndReason::Cancelled
+                } else {
+                    EndReason::Completed
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn terminal_decision_observes_late_ui_failure_without_replacing_an_earlier_fault() {
+        let control = control(Snapshot::default());
+        let session = control.gate.request();
+        control.cancel_resources();
+        control.fail("fixture UI failed during FINAL");
+        for initial in [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+        ] {
+            let reason = Cell::new(initial);
+            assert_eq!(
+                control.final_result(session, &reason, Ok(())),
+                Err("fixture UI failed during FINAL".into())
+            );
+            assert_eq!(reason.get(), EndReason::UiUnavailable);
+        }
+        let reason = Cell::new(EndReason::TransportFailure);
+        assert_eq!(
+            control.final_result(session, &reason, Err("fixture first source fault".into())),
+            Err("fixture first source fault".into())
+        );
+        assert_eq!(reason.get(), EndReason::TransportFailure);
+    }
+
+    #[test]
+    fn terminal_decision_serializes_concurrent_stop_and_failure_acceptance() {
+        for ui_fault in [false, true] {
+            for first_fault in [false, true] {
+                let control = Arc::new(control(Snapshot::default()));
+                let session = control.gate.request();
+                let ready = Arc::new(std::sync::Barrier::new(3));
+                let requester = Arc::clone(&control);
+                let requester_ready = Arc::clone(&ready);
+                let request = thread::spawn(move || {
+                    requester_ready.wait();
+                    if ui_fault {
+                        requester.fail("fixture concurrent UI fault")
+                    } else {
+                        requester.stop()
+                    }
+                });
+                let owner = Arc::clone(&control);
+                let owner_ready = Arc::clone(&ready);
+                let decision = thread::spawn(move || {
+                    let reason = Cell::new(if first_fault {
+                        EndReason::TransportFailure
+                    } else {
+                        EndReason::Completed
+                    });
+                    let result = if first_fault {
+                        Err("fixture first source fault".into())
+                    } else {
+                        Ok(())
+                    };
+                    owner_ready.wait();
+                    let result = owner.final_result(session, &reason, result);
+                    (reason.get(), result)
+                });
+                ready.wait();
+                let accepted = request.join().unwrap();
+                let (reason, result) = decision.join().unwrap();
+                if first_fault {
+                    assert_eq!(reason, EndReason::TransportFailure);
+                    assert_eq!(result, Err("fixture first source fault".into()));
+                } else if accepted && ui_fault {
+                    assert_eq!(reason, EndReason::UiUnavailable);
+                    assert_eq!(result, Err("fixture concurrent UI fault".into()));
+                } else {
+                    assert_eq!(result, Ok(()));
+                    assert_eq!(
+                        reason,
+                        if accepted {
+                            EndReason::Cancelled
+                        } else {
+                            EndReason::Completed
+                        }
+                    );
+                }
+                assert!(!control.stop());
+                assert!(!control.fail("fixture request after decision"));
+            }
+        }
+    }
+
+    #[test]
+    fn accepted_terminal_request_cancels_resources_outside_the_decision_lock() {
+        for ui_fault in [false, true] {
+            let control = Arc::new(control(Snapshot::default()));
+            let session = control.gate.request();
+            // Keep an accepted request inside its real resource-cancel
+            // path while the resource-free terminal decision proceeds.
+            let input = control.input_cancel.lock().unwrap();
+            let requester = Arc::clone(&control);
+            let request = thread::spawn(move || {
+                if ui_fault {
+                    requester.fail("fixture accepted UI fault")
+                } else {
+                    requester.stop()
+                }
+            });
+            let started = Instant::now();
+            while !control.cancelled() && started.elapsed() < Duration::from_secs(3) {
+                thread::yield_now();
+            }
+            assert!(control.cancelled());
+            assert!(!request.is_finished());
+            assert!(control.terminal.try_lock().is_ok());
+            let reason = Cell::new(EndReason::Completed);
+            let result = control.final_result(session, &reason, Ok(()));
+            if ui_fault {
+                assert_eq!(reason.get(), EndReason::UiUnavailable);
+                assert_eq!(result, Err("fixture accepted UI fault".into()));
+            } else {
+                assert_eq!(reason.get(), EndReason::Cancelled);
+                assert_eq!(result, Ok(()));
+            }
+            // A post-decision request returns before touching this still
+            // locked resource owner, including a late UI failure.
+            assert!(!control.stop());
+            assert!(!control.fail("fixture later UI fault"));
+            drop(input);
+            assert!(request.join().unwrap());
+        }
+    }
+
+    #[test]
+    fn decided_completion_rejects_ui_requests_while_receipt_work_is_pending() {
+        use std::sync::mpsc;
+
+        let control = Arc::new(control(Snapshot::default()));
+        let session = control.gate.request();
+        let owner = Arc::clone(&control);
+        let (decided, decision) = mpsc::channel();
+        let (release, pending) = mpsc::channel();
+        let worker = thread::spawn(move || {
+            let reason = Cell::new(EndReason::Completed);
+            let result = owner.final_result(session, &reason, Ok(()));
+            decided.send(()).unwrap();
+            // The production caller writes the receipt after this method.
+            // Keep that interval open without changing its real decision.
+            pending.recv_timeout(Duration::from_secs(3)).unwrap();
+            (reason.get(), result)
+        });
+        decision.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert!(!worker.is_finished());
+        assert!(control.terminal.try_lock().is_ok());
+        assert!(!control.stop());
+        assert!(!control.fail("fixture obsolete UI fault"));
+        assert!(control.gate.is_current(session));
+        assert!(control.terminal.lock().unwrap().failure.is_none());
+        release.send(()).unwrap();
+        assert_eq!(worker.join().unwrap(), (EndReason::Completed, Ok(())));
+    }
+
+    #[test]
+    fn completion_requires_closed_clean_fault_free_finalization() {
+        let candidate = Snapshot {
+            phase: Phase::Closed,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        };
+        for mut snapshot in [
+            Snapshot {
+                phase: Phase::Running(Stage::Stopping),
+                ..candidate.clone()
+            },
+            Snapshot {
+                cleanup_confirmed: false,
+                ..candidate.clone()
+            },
+            Snapshot {
+                error: Some("fixture first fault".into()),
+                ..candidate.clone()
+            },
+        ] {
+            snapshot.confirm_outcome(EndReason::Completed, &Ok(()), &Ok(()));
+            assert!(!snapshot.completed);
+        }
+        let mut snapshot = candidate.clone();
+        snapshot.confirm_outcome(
+            EndReason::Completed,
+            &Err("fixture joined source fault".into()),
+            &Ok(()),
+        );
+        assert!(!snapshot.completed && snapshot.cleanup_confirmed);
+        let mut snapshot = candidate;
+        snapshot.confirm_outcome(EndReason::Completed, &Ok(()), &Ok(()));
+        assert!(snapshot.completed);
+        snapshot.confirm_finalization(&Err("fixture missing FINAL".into()));
+        assert!(!snapshot.completed && !snapshot.cleanup_confirmed);
+    }
+
+    #[test]
+    fn completion_publication_requires_both_owners_and_bypasses_progress_throttling() {
+        let previous = Snapshot {
+            phase: Phase::Closed,
+            cleanup_confirmed: true,
+            ..Snapshot::default()
+        };
+        let candidate = Snapshot {
+            completed: true,
+            ..previous.clone()
+        };
+        assert!(candidate.publish_due(&previous, Duration::ZERO));
+        for parent_clean in [false, true] {
+            for input_clean in [false, true] {
+                let control = control(previous.clone());
+                control.parent_clean.store(parent_clean, Ordering::Release);
+                control.input_clean.store(input_clean, Ordering::Release);
+                control.publish(candidate.clone());
+                assert_eq!(control.read().completed, parent_clean && input_clean);
+            }
+        }
     }
 
     #[test]
@@ -1568,6 +1931,7 @@ mod tests {
         let closed = Snapshot {
             phase: Phase::Closed,
             cleanup_confirmed: true,
+            completed: true,
             ..Snapshot::default()
         };
         for phase in [Phase::Preparing, Phase::AwaitingStart, Phase::Closed] {
@@ -1582,18 +1946,21 @@ mod tests {
             assert!(result.is_err());
             assert_eq!(final_state.phase, Phase::Closed);
             assert!(!final_state.cleanup_confirmed);
+            assert!(!final_state.completed);
             assert_eq!(final_state.audio, State::Failed);
             assert_eq!(final_state.signal_peak, 0);
         }
         let (state, result) = final_join(Snapshot::default(), Ok(Ok(())));
         assert!(result.is_err());
         assert!(!state.cleanup_confirmed);
+        assert!(!state.completed);
         let (state, result) = final_join(closed.clone(), Ok(Err("fixture route failed".into())));
         assert!(state.cleanup_confirmed);
         assert!(result.is_err());
+        assert!(!state.completed);
         assert_eq!(state.error.as_deref(), Some("fixture route failed"));
         let (state, result) = final_join(closed, Ok(Ok(())));
-        assert!(state.cleanup_confirmed && result.is_ok());
+        assert!(state.completed && state.cleanup_confirmed && result.is_ok());
     }
 
     #[test]
@@ -1611,6 +1978,8 @@ mod tests {
             assert_eq!(state.audio, State::Stopped);
             assert_eq!(state.error.as_deref(), Some("fixture startup failure"));
             assert!(control.cancelled());
+            assert!(!control.stop());
+            assert!(!control.fail("fixture UI failure after startup outcome"));
         }
     }
 

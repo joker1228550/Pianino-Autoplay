@@ -1,0 +1,19 @@
+{
+  "schema": "pianino.recognition-window-lifecycle.v1",
+  "source_commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "passed": true,
+  "native_cases": 10,
+  "binaries": {
+    "recognition-tests.exe": {
+      "bytes": 23239168,
+      "sha256": "a03b7d83ccb4d96fb15c23b0e2ec713b96e8773985a58b7ea8a59ab97bb4cef8"
+    },
+    "pianino-profile.exe": {
+      "bytes": 7399424,
+      "sha256": "32c19c586a9e6c58e3dc9f0d58e258cffcd8df0ecf52c542a292b58d59b39e83"
+    }
+  },
+  "physical_sound": false,
+  "physical_game": false,
+  "full_tz_accepted": false
+}

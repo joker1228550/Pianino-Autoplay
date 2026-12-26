@@ -514,20 +514,24 @@ impl PendingReceipt {
         self.finish_with_reason(confirmed, reason)
     }
 
-    /// A late watchdog receipt may promote an otherwise normal terminal
-    /// outcome to failure after FINAL. Never change an existing fault or
-    /// turn one kind of normal completion into another. The original
-    /// pending revision still owns the only allowed on-disk replacement.
+    /// A late watchdog or UI failure may promote a normal outcome to a
+    /// fault after FINAL. An explicit Stop may revoke only a candidate
+    /// Completed outcome. Never replace an existing fault or promote a
+    /// stopped session to completion. The original pending revision still
+    /// owns the only allowed on-disk replacement.
     pub fn finish_with_reason(
         mut self,
         confirmed: bool,
         reason: EndReason,
     ) -> Result<(), &'static str> {
         if reason != self.receipt.reason
-            && !(matches!(
-                self.receipt.reason,
-                EndReason::Completed | EndReason::Cancelled | EndReason::StopKey
-            ) && reason == EndReason::WorkerUnresponsive)
+            && !matches!(
+                (self.receipt.reason, reason),
+                (
+                    EndReason::Completed | EndReason::Cancelled | EndReason::StopKey,
+                    EndReason::WorkerUnresponsive | EndReason::UiUnavailable
+                ) | (EndReason::Completed, EndReason::Cancelled)
+            )
         {
             return Err(BAD);
         }
@@ -724,7 +728,70 @@ mod tests {
     }
 
     #[test]
-    fn late_reason_cannot_replace_an_existing_fault_or_reclassify_a_normal_stop() {
+    fn late_stop_revokes_only_candidate_completion_and_preserves_receipt_metadata() {
+        for confirmed in [false, true] {
+            let root = TestDir::new("p09-late-stop-receipt");
+            let mut receipt = record(EndReason::Completed);
+            receipt.frame = receipt.duration;
+            receipt.monitor = true;
+            receipt.start.cleaned_ms = Some(2007);
+            let pending = receipt.begin(&root.0).unwrap();
+            let path = root.0.join(FILE_NAME);
+            let begun = Record::decode(&fs::read(&path).unwrap()).unwrap();
+            assert_eq!(begun.receipt.reason, EndReason::FinalizationPending);
+            pending
+                .finish_with_reason(confirmed, EndReason::Cancelled)
+                .unwrap();
+            receipt.reason = EndReason::Cancelled;
+            let expected = Record {
+                receipt,
+                build: begun.build,
+                revision: begun.revision,
+                finalization: if confirmed {
+                    Finalization::Confirmed
+                } else {
+                    Finalization::Failed
+                },
+            };
+            assert_eq!(fs::read(path).unwrap(), expected.encode().as_bytes());
+        }
+    }
+
+    #[test]
+    fn late_ui_failure_promotes_only_normal_outcomes_without_losing_cleanup() {
+        for initial in [
+            EndReason::Completed,
+            EndReason::Cancelled,
+            EndReason::StopKey,
+        ] {
+            for confirmed in [false, true] {
+                let root = TestDir::new("p09-late-ui-receipt");
+                let receipt = record(initial);
+                receipt
+                    .begin(&root.0)
+                    .unwrap()
+                    .finish_with_reason(confirmed, EndReason::UiUnavailable)
+                    .unwrap();
+                let parsed = Record::decode(&fs::read(root.0.join(FILE_NAME)).unwrap()).unwrap();
+                assert_eq!(parsed.receipt.reason, EndReason::UiUnavailable);
+                assert_eq!(parsed.receipt.frame, receipt.frame);
+                assert_eq!(parsed.receipt.start, receipt.start);
+                assert_eq!(parsed.receipt.audio_cleanup, Some(true));
+                assert_eq!(parsed.receipt.input_cleanup, Some(true));
+                assert_eq!(
+                    parsed.finalization,
+                    if confirmed {
+                        Finalization::Confirmed
+                    } else {
+                        Finalization::Failed
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn late_reason_cannot_replace_a_fault_or_promote_stopped_playback_to_completed() {
         let faults = [
             EndReason::PreparationFailure,
             EndReason::WaitFailure,
@@ -746,9 +813,17 @@ mod tests {
             EndReason::StopKey,
         ];
         for previous in faults.into_iter().chain(normal) {
-            for next in normal.into_iter().chain([EndReason::WorkerUnresponsive]) {
+            for next in normal
+                .into_iter()
+                .chain([EndReason::WorkerUnresponsive, EndReason::UiUnavailable])
+            {
                 if next == previous
-                    || (normal.contains(&previous) && next == EndReason::WorkerUnresponsive)
+                    || (normal.contains(&previous)
+                        && matches!(
+                            next,
+                            EndReason::WorkerUnresponsive | EndReason::UiUnavailable
+                        ))
+                    || (previous == EndReason::Completed && next == EndReason::Cancelled)
                 {
                     continue;
                 }
@@ -761,6 +836,24 @@ mod tests {
                 assert!(!root.0.join(STAGE_NAME).exists());
             }
         }
+    }
+
+    #[test]
+    fn late_stop_cannot_replace_a_newer_pending_session() {
+        let root = TestDir::new("p09-late-stop-order");
+        let old = record(EndReason::Completed).begin(&root.0).unwrap();
+        let new = record(EndReason::StopKey).begin(&root.0).unwrap();
+        let path = root.0.join(FILE_NAME);
+        let newer = fs::read(&path).unwrap();
+        assert_eq!(
+            old.finish_with_reason(true, EndReason::Cancelled),
+            Err(STALE)
+        );
+        assert_eq!(fs::read(&path).unwrap(), newer);
+        new.finish(true).unwrap();
+        let parsed = Record::decode(&fs::read(path).unwrap()).unwrap();
+        assert_eq!(parsed.revision, 2);
+        assert_eq!(parsed.receipt.reason, EndReason::StopKey);
     }
 
     #[test]

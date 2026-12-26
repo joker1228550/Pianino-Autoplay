@@ -86,6 +86,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'P09 terminal watchdog and receipt supervision regressions failed' }
           cargo test --frozen --release -p pianino-neon --lib acapella::midi_only_live::tests:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'MIDI-only terminal watchdog and first-fault regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::midi_only::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI transport, final release deadline and physical hold regressions failed' }
           cargo test --frozen --release -p pianino-neon --lib typed_producer_ -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Typed source cancellation, pinned PCM and first decoder fault regressions failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon quick_library::tests:: -- --test-threads=1

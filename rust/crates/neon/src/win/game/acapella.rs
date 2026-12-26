@@ -1360,10 +1360,7 @@ impl Panel {
                 } else {
                     match result {
                         Ok(()) => self.notice(
-                            if snapshot.midi_done
-                                && snapshot.frame == snapshot.duration
-                                && snapshot.duration != 0
-                            {
+                            if snapshot.completed {
                                 "Выступление завершено. Клавиши и звук освобождены."
                             } else {
                                 "Сеанс остановлен."

@@ -6,13 +6,23 @@
 проверка source clock и первых нот MIDI-only native probe. Объединены отмена
 ZIP/snapshot preflight, защита принятых другим экземпляром файлов при rollback,
 сохранение ошибок preview/pipe reader и владение окнами распознавания и импорта
-MIDI до внешнего cleanup. Последний локальный Rust subtree `0f293cc` прошёл
-**3125/0/86 ignored**, Windows/MSVC all-target strict cross-Clippy и fmt;
-R2 reader ранее дал 76/76, новый lifecycle reader — 5/5.
+MIDI до внешнего cleanup. Добавлены явный результат обычного вокального сеанса
+и атомарное согласование конкурентных Stop/UI fault с окончательным решением.
+Последний объединённый Rust subtree `53908c8` прошёл **3134/0/86 ignored**,
+Windows/MSVC all-target strict cross-Clippy и fmt. Ранее на неизменённых
+Python readers прошли 76 R2 и 5 lifecycle проверок.
 [Журнал нового цикла](docs/autonomous-cycle-20261226-93d0.md) содержит исходные
-результаты и границы проверки. Десять отдельных native lifecycle-сценариев
-подготовлены к фактическому Windows запуску. Параллельно исправляется
-согласование позднего Stop/UI fault с окончательным исходом вокального сеанса.
+результаты и границы проверки. Первый срез опубликован как `bf2a81e`, tree
+`d5328d765b8ec0f5d2e5ba3d1c87df283c940244`, равный локальному `5d14124`.
+Native lifecycle (10/10), bundle, migration и signed models прошли. R2 сохранил
+успешные ordinary/compact UI-маршруты, но новый actual MIDI probe выявил отказ
+последнего Up при допустимо позднем Down и уже достигнутой длительности.
+Исходный отказ сохранён. MIDI-only tail исправлен с прежним пределом 90 мс:
+часы дедлайнов больше не ограничиваются отображаемой длительностью,
+но новые Down/restore после конца запрещены; Pause/Resume сохраняет raw anchor.
+Шесть регрессий: исходные 4 FAIL / 2 PASS → 6 PASS. Общая Rust-матрица `bf2a81e`
+завершилась 6/6 SUCCESS (Windows 3537 и Linux 3125 на каждый debug/release
+профиль). Объединённый вокальный/MIDI срез ожидает повторного точного CI.
 ТЗ и аппаратная приёмка остаются открытыми; разрешение отправлять изменения
 в `implementation/unified-r2-20261226` и запускать Actions действует.
 

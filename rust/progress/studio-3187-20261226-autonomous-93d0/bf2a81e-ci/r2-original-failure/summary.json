@@ -1,0 +1,74 @@
+{
+  "commit": "bf2a81ec0cc414f2fc3b54309ab933e055d10ad8",
+  "run_id": 51931085203,
+  "overall_passed": false,
+  "ordinary_ui_partial_passed": true,
+  "compact_ui_partial_passed": true,
+  "artifact_id": 17906076441,
+  "artifact_sha256": "c9cf560e3f2a8f81b252939fd8f08021cc76c9ebfc24ed483668db63fd241f92",
+  "retained": {
+    "source-binding.json": {
+      "bytes": 8945,
+      "sha256": "3f55ac7e2761e359dd1738e0145d8edad2483369de3ba171b91d65ec46108ef6"
+    },
+    "result-native.json": {
+      "bytes": 406,
+      "sha256": "1724cfd06bbe1f5ceb233f9f1f95f585ca6ebc6dfeaa623ef7e3c2ed2a14e400"
+    },
+    "package.json": {
+      "bytes": 2981,
+      "sha256": "28989a3db25a34472f5fb95581dcd137e254bac77059ed6073da986941e92f87"
+    },
+    "exit.json": {
+      "bytes": 39,
+      "sha256": "aacef07d4d9d099b3e99e45ea444e4ddc5dccccf481c9581387976d81b01c302"
+    },
+    "compact-exit.json": {
+      "bytes": 38,
+      "sha256": "12d6085d4f5a53e02bad926bbcfcadf29aa81314575c1a00f2e37a6039602f9a"
+    },
+    "assist-probe/exit.json": {
+      "bytes": 39,
+      "sha256": "0f83d444a8d855771cd3a0408d2029a85c989000a23336af72df21fcf5d05b97"
+    },
+    "assist-probe/invocation.json": {
+      "bytes": 310,
+      "sha256": "34ab15d4a91114183659f4dee36df022c0361d5f86f0d9a00d77b560af70e8f8"
+    },
+    "assist-probe/stdout.log": {
+      "bytes": 90,
+      "sha256": "7389c1235f9170a93c6f2c9cb0f39346bdaaa1f010583ce9c1eecdbabeecc8aa"
+    },
+    "assist-probe/stderr.log": {
+      "bytes": 3673,
+      "sha256": "bc7dfe56e44a68406507a06646be5a0d949453e4e32c5a7aa8b6d47ab22b76be"
+    },
+    "assist-probe/native/assist-native.json": {
+      "bytes": 14429,
+      "sha256": "7f51e91486cd3871edb25195bb9e20d31da9dbbc5cbf7468319d15303fb12921"
+    },
+    "assist-probe/native/midi-native.json": {
+      "bytes": 4517,
+      "sha256": "c06b145e4d9cf071add3fafa178611ecab5b5fea9c004701666d038c1739bce1"
+    },
+    "assist-probe/native/midi/pause-seek-complete/active-session.p09": {
+      "bytes": 9,
+      "sha256": "1036ff311f628036f4854968d30ce5b7fbca7b85f48b3329a4569e1e558f4c35"
+    },
+    "native/check.json": {
+      "bytes": 432454,
+      "sha256": "99fc785ff7a4082a33d87f4123d90288d9c8cb8f9e4b29d02e28da1400ca6ca7"
+    },
+    "compact-library/check.json": {
+      "bytes": 44722,
+      "sha256": "0598adfd1ca1774710a07fcdfae9a379c48e596fcbde74002689ce17d36846d9"
+    }
+  },
+  "native_failure": "MIDI pause-seek-complete: final Up refused at duration while physical hold remained",
+  "deadline_failed": true,
+  "processed_events": 3,
+  "total_events": 4,
+  "max_due_lag_frames": 203,
+  "duration_frames": 92611,
+  "full_tz_accepted": false
+}
