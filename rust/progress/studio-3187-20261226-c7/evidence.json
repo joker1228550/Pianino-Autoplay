@@ -14,7 +14,7 @@
     "lifetime_build_inputs": 1110
   },
   "full_local_checks_passed": true,
-  "native_windows_execution": "not_run_for_this_candidate",
+  "native_windows_execution": "completed_failure",
   "native_capture_targets": {
     "assist": 13,
     "settings": 4,
@@ -24,5 +24,12 @@
   "full_tz_accepted": false,
   "physical_acceptance": false,
   "stable_channel_changed": false,
-  "production_keys_changed": false
+  "production_keys_changed": false,
+  "published_commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "published_tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "publication": "remote-publication.json",
+  "native_workflow_run": 51957143574,
+  "full_ci": "full-ci-277ac355/readback.json",
+  "native_lifetimes": "native-lifetimes/independent-review.json",
+  "native_ui_original_and_corrected": "native-ui-before/corrected-readback.json"
 }

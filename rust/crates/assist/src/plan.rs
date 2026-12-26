@@ -84,7 +84,7 @@ impl PartCounts {
     }
 }
 
-fn count(notes: &[PartNote], owners: &[Owner]) -> PartCounts {
+pub(super) fn count(notes: &[PartNote], owners: &[Owner]) -> PartCounts {
     let mut out = PartCounts::default();
     let mut tails = Vec::new();
     let mut attacks = VecDeque::new();
@@ -354,6 +354,7 @@ impl PhraseIndex {
 /// attacks from the immediately higher plan. No timing is edited at runtime.
 pub struct LocalPlan {
     notes: Vec<PartNote>,
+    speed_percent: u16,
     fixed: [Vec<Owner>; 5],
     parts: Vec<Range<usize>>,
     levels: Vec<Level>,
@@ -435,6 +436,7 @@ impl LocalPlan {
         let current_counts = index.suffix[initial as usize][0];
         Ok(Self {
             notes,
+            speed_percent,
             owners: fixed[initial as usize].clone(),
             fixed,
             levels: vec![initial; parts.len()],
@@ -451,6 +453,11 @@ impl LocalPlan {
 
     pub fn notes(&self) -> &[PartNote] {
         &self.notes
+    }
+
+    /// A game preflight must not silently reuse a slowed local exercise.
+    pub fn speed_percent(&self) -> u16 {
+        self.speed_percent
     }
 
     pub fn owners(&self) -> &[Owner] {

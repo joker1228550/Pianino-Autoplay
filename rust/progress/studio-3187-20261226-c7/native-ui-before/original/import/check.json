@@ -1,0 +1,4366 @@
+{
+  "schema": "pianino.r2-import.native.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "execution_completed": true,
+  "exe_sha256": "1fc792ac67e70b670e76c8167cf9ee09e236811c03f59e868a0844b23f5446cd",
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "clean_exits": 2,
+  "processes": [
+    {
+      "label": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    },
+    {
+      "label": "close-import",
+      "pid": 6420,
+      "hwnd": 721182,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    }
+  ],
+  "process_exits": [
+    {
+      "label": "import",
+      "pid": 5088,
+      "code": 0
+    },
+    {
+      "label": "close-import",
+      "pid": 6420,
+      "code": 0
+    }
+  ],
+  "launch_attempts": [
+    {
+      "label": "import",
+      "pid": 5088,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "import-stdout.log",
+      "stderr": "import-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1",
+      "import_environment": {
+        "PIANINO_LIBRARY_NATIVE_PICKER": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music",
+        "PIANINO_MIDI_IMPORT_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\midi-import-settings.v1"
+      }
+    },
+    {
+      "label": "close-import",
+      "pid": 6420,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "close-import-stdout.log",
+      "stderr": "close-import-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1",
+      "import_environment": {
+        "PIANINO_LIBRARY_NATIVE_PICKER": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music",
+        "PIANINO_MIDI_IMPORT_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\midi-import-settings.v1"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "import-bind",
+      "request": {
+        "op": "bind",
+        "pid": 5088,
+        "hwnd": 590112
+      },
+      "response_bytes": 489,
+      "response_sha256": "03a96f13c93d9e51dac109441b2529d681f54da0b35c1575ad00af9d6c54d538"
+    },
+    {
+      "ordinal": 2,
+      "label": "home-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8213,
+      "response_sha256": "336fd29af4e0b3b349d5ae39b46cbd5a5568f2f6ef7a1165fd7d90563f266ec2"
+    },
+    {
+      "ordinal": 3,
+      "label": "home-open-import",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "4236b7e493a919f228a7de0c4cdbbf3e68c5ffeb3cf4e1aadd8edc93a9943726"
+    },
+    {
+      "ordinal": 4,
+      "label": "home-import-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10663,
+      "response_sha256": "598b2e1ffd67f8a199f898d5fd19109af62479ad302f0e80839f3849a6b8cdd7"
+    },
+    {
+      "ordinal": 5,
+      "label": "home-open-file",
+      "request": {
+        "op": "invoke",
+        "id": "import.open-file",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e009182041cd10839bac81d9937dd524b2f3ef2a8fbebba35a3c73ebc266d434"
+    },
+    {
+      "ordinal": 6,
+      "label": "home-open-cancelled-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10664,
+      "response_sha256": "97462e98e1fcc739f08410df9f6fca872bd1de4e4f6a06158cc48dab058146cf"
+    },
+    {
+      "ordinal": 7,
+      "label": "home-midi-open",
+      "request": {
+        "op": "invoke",
+        "id": "import.midi-settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "0aecc6a895a94ea1a33da7ad14aa286d230a833c82a90cea905a8379a8e6487d"
+    },
+    {
+      "ordinal": 8,
+      "label": "home-midi-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10668,
+      "response_sha256": "ab57b11061a84aaf00930895fe473fba40a88768f54bf1df3c7a168dd30e4e59"
+    },
+    {
+      "ordinal": 9,
+      "label": "home-add-files",
+      "request": {
+        "op": "invoke",
+        "id": "import.add-files",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c2fa7595aeced3aac9e2711067748df20bba51ac9fe6cb06427a2aeb2dbb5335"
+    },
+    {
+      "ordinal": 10,
+      "label": "home-files-music-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 12759,
+      "response_sha256": "9515f5972b34a0e77f13526fcb6b952fb41452966db9979e811382e71f78b645"
+    },
+    {
+      "ordinal": 11,
+      "label": "home-files-back",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "74f9c0c41f36361cfe545a19f146ffae433d16d23fc6763ec6ec7abb472f0d75"
+    },
+    {
+      "ordinal": 12,
+      "label": "home-files-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10663,
+      "response_sha256": "30ba436e4ca1ac46c65722d3c8ece9b746a78fc4ba2dacdf855eee5fb4539f8e"
+    },
+    {
+      "ordinal": 13,
+      "label": "home-add-folder",
+      "request": {
+        "op": "invoke",
+        "id": "import.add-folder",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "2fb11d8781153d38b88a451c6abc4bd9df7d747e4496e05128dcdd74caab71dc"
+    },
+    {
+      "ordinal": 14,
+      "label": "home-folder-music-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 12774,
+      "response_sha256": "1990ad6e45d3730278cee00234fce462b563e7b9fe0496241251da6873748bfa"
+    },
+    {
+      "ordinal": 15,
+      "label": "home-folder-back",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "d3e5127c52cec2e1838dc7c61a7e162f2c2ae69abf93f8b146c3110b45fd39a2"
+    },
+    {
+      "ordinal": 16,
+      "label": "home-folder-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10683,
+      "response_sha256": "842ca77d68f3d4edf65cf6c2c5da745bc69df94710a3ac2ac5a56ca1242d94d8"
+    },
+    {
+      "ordinal": 17,
+      "label": "home-open-archive",
+      "request": {
+        "op": "invoke",
+        "id": "import.archive",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "98efbc9bd6287b9a2c09b2043e34e454a44ee5262c9a5e2c8dd4af567f93cc07"
+    },
+    {
+      "ordinal": 18,
+      "label": "home-archive-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1047,
+      "response_sha256": "c9a3bc5f65167e490f2d3020b04d9a3946faea4881b4244a4764ab2a452daf7b"
+    },
+    {
+      "ordinal": 19,
+      "label": "home-archive-music-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 12790,
+      "response_sha256": "69eabbc8225fc72d9647af76ca821223bb09166bc7ee60b19cd89889eaf8855b"
+    },
+    {
+      "ordinal": 20,
+      "label": "home-archive-back",
+      "request": {
+        "op": "invoke",
+        "id": "library.action.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "bef63ac3ce610bee9f9684e2687a4eeb9b55978a35445ec84082471ee513d5b2"
+    },
+    {
+      "ordinal": 21,
+      "label": "home-archive-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10683,
+      "response_sha256": "1db6ddf6e905f52688ec5929297493e8dba7d08511c7f66aa3cc34565c3019c9"
+    },
+    {
+      "ordinal": 22,
+      "label": "home-open-legacy",
+      "request": {
+        "op": "invoke",
+        "id": "import.legacy",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c91925069ee2460af4c33966d6a3b702b8afd9a8a6b78467edcf57e4e18356eb"
+    },
+    {
+      "ordinal": 23,
+      "label": "home-legacy-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7263,
+      "response_sha256": "bf185222aebf68fa8b4adaebb4772ca1ea19b230f367f963ebfa74770ff3c278"
+    },
+    {
+      "ordinal": 24,
+      "label": "home-legacy-back",
+      "request": {
+        "op": "invoke",
+        "id": "import.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "dd2dce7ad634c5e141e7cbd193ddc1809cd7f70a33bd728dfadc79abdcc015b1"
+    },
+    {
+      "ordinal": 25,
+      "label": "home-legacy-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10683,
+      "response_sha256": "8851f830d9a237a45a710720a67e165f612f710261c106ea1b5a7139a318f8b1"
+    },
+    {
+      "ordinal": 26,
+      "label": "home-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8237,
+      "response_sha256": "a90fb6c2c1e3c8ca828dd6f5ddb832bda74e82f20b6e82ea3db9af13b5b57b1e"
+    },
+    {
+      "ordinal": 27,
+      "label": "home-import-reopen",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "520f9e52c2bd048a2183731b04f6f5f7c74e68f7b01a16782d2412fadc52bf66"
+    },
+    {
+      "ordinal": 28,
+      "label": "home-import-again-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10683,
+      "response_sha256": "9ef235cdc50fe007572e7d9caa0ee74c900dfd9aa06460e73f8b1ef94705ebd4"
+    },
+    {
+      "ordinal": 29,
+      "label": "home-open-original",
+      "request": {
+        "op": "invoke",
+        "id": "import.open-file",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "20991760aceefc36b856430187c69259ca0fdbf3472b39167bc9b2fdf939ce8a"
+    },
+    {
+      "ordinal": 30,
+      "label": "original-opened-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "7780e97766c5b417bfec8485cba5340f49a8702babfc4fc3a7c2c64f7ca4a2d8"
+    },
+    {
+      "ordinal": 31,
+      "label": "loaded-scrub-preview-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22137,
+      "response_sha256": "2c59a3a710e40c781409e4a33d378064e1b9581138bdbc1acc575f0097b252d0"
+    },
+    {
+      "ordinal": 32,
+      "label": "loaded-open-import",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "effad7698753b33ca0b6732692215b8bd3fb515f8b5f59fb703b28c29630dcfc"
+    },
+    {
+      "ordinal": 33,
+      "label": "loaded-import-before-release-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10676,
+      "response_sha256": "ffe1a86bff111a634eca8dcf3d6aa0dcde93076a2c371a45cba3fb34826e0043"
+    },
+    {
+      "ordinal": 34,
+      "label": "loaded-import-scrub-blocked-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10676,
+      "response_sha256": "21a7a7049086c56ea99840ef2c6cd9335db9dd2203738ea2bf3c80bb49cb7c3a"
+    },
+    {
+      "ordinal": 35,
+      "label": "loaded-import-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10678,
+      "response_sha256": "a30484e3c3192f9b7d1b8c2f3fa6390ecac3a0aa9dc03c84ec6e3fb067838748"
+    },
+    {
+      "ordinal": 36,
+      "label": "loaded-open-file",
+      "request": {
+        "op": "invoke",
+        "id": "import.open-file",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5530d079a0d532e5c7451b1999d013f81b27ff1f179a13312d931e4257e57769"
+    },
+    {
+      "ordinal": 37,
+      "label": "loaded-open-cancelled-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10669,
+      "response_sha256": "e6c96ea8eb4886ec1fb8c683ea33fa5c51f94ae5ac9afb8bc3acf4d5ad66c397"
+    },
+    {
+      "ordinal": 38,
+      "label": "loaded-open-corrupt",
+      "request": {
+        "op": "invoke",
+        "id": "import.open-file",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "3b183374fb60c89c1b0079ccfc90d507be25719146f8b2289281f56109c63337"
+    },
+    {
+      "ordinal": 39,
+      "label": "loaded-corrupt-refused-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10626,
+      "response_sha256": "b471dc53ecd1b9dbb83dfc9d74d42632ed23c04cd92a8374bbe559855e7e8541"
+    },
+    {
+      "ordinal": 40,
+      "label": "loaded-new",
+      "request": {
+        "op": "invoke",
+        "id": "import.new",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5113085ce3a2c1c101014d1da731b9b65f2a2087e118908cba6b176821a335f4"
+    },
+    {
+      "ordinal": 41,
+      "label": "loaded-new-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7130,
+      "response_sha256": "415bfe921c5454f6bd494d1bf5e1a76decab440bdef88705853e22f81cec567d"
+    },
+    {
+      "ordinal": 42,
+      "label": "loaded-new-cancel",
+      "request": {
+        "op": "invoke",
+        "id": "source.text.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "b7663ff1d8271549b80419cc01fe693525b88281cfc2805fc0441f52c7b5b2e5"
+    },
+    {
+      "ordinal": 43,
+      "label": "loaded-new-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10668,
+      "response_sha256": "783719d9ad752d0fc45cd1179540f789befe5f12f7b5da00102a8622507decf7"
+    },
+    {
+      "ordinal": 44,
+      "label": "loaded-open-legacy",
+      "request": {
+        "op": "invoke",
+        "id": "import.legacy",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "4ef19b1b08616e09be2227756ea22c9ea6d10a087f4d9757a285f2911d804ca8"
+    },
+    {
+      "ordinal": 45,
+      "label": "loaded-legacy-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7255,
+      "response_sha256": "6ebdb5c142b0c5b4ee00e920a301c5438c794150dfda1b97b60a4d18778b8efd"
+    },
+    {
+      "ordinal": 46,
+      "label": "loaded-legacy-back",
+      "request": {
+        "op": "invoke",
+        "id": "import.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "90fe37b5c963d6252a6f8db66421724d3f123d9edb592c15ca04042c51b4a877"
+    },
+    {
+      "ordinal": 47,
+      "label": "loaded-legacy-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10678,
+      "response_sha256": "de671eaa764e4f5d0d2418bd7fde797e34bd8ff11ece446c481df91d9895427b"
+    },
+    {
+      "ordinal": 48,
+      "label": "loaded-return-studio",
+      "request": {
+        "op": "invoke",
+        "id": "import.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "9469c9dec71cbce49968e7e05719a5c30f8da5ef437e9dc9a93bb3c6bc0d985a"
+    },
+    {
+      "ordinal": 49,
+      "label": "loaded-studio-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22151,
+      "response_sha256": "d16852b18b15756e2fd967acfca80c3bc3e827e885f316a2aa8fbc1e0a210a87"
+    },
+    {
+      "ordinal": 50,
+      "label": "import-assist-open-assist",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mode.assist",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "6beeceb8a833ac9442c31dca309d558bcd5daa8ea326be8dd0c2e6f0bf425074"
+    },
+    {
+      "ordinal": 51,
+      "label": "import-assist-panel-bind",
+      "request": {
+        "op": "bind-native-settings",
+        "pid": 5088,
+        "hwnd": 917918
+      },
+      "response_bytes": 480,
+      "response_sha256": "749c70035ff32261f7a6a288429e302a047e85d4d0a78b494eb75424c4a32c3d"
+    },
+    {
+      "ordinal": 52,
+      "label": "assist-select-profile",
+      "request": {
+        "op": "invoke",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7b049ce2c4eec1a6d6d52659cfc10d6cfd8c9be7c103dfa8e31fe2a820805589"
+    },
+    {
+      "ordinal": 53,
+      "label": "assist-preview-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5615,
+      "response_sha256": "e18ac150c10779623681764b2cb10a5a774aebaa8f82fb09c3570789df9674ae"
+    },
+    {
+      "ordinal": 54,
+      "label": "assist-start",
+      "request": {
+        "op": "invoke",
+        "id": "1006",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "f025fc4c821565317fc2f941ba04908ca3c58279618bbffce61b9d7576702e51"
+    },
+    {
+      "ordinal": 55,
+      "label": "assist-start-rebind",
+      "request": {
+        "op": "bind",
+        "pid": 5088,
+        "hwnd": 590112
+      },
+      "response_bytes": 484,
+      "response_sha256": "0e8079151cbec2562fa0b24ab97d03bd0a6914431c5c1c77d4d78c53d063c1b7"
+    },
+    {
+      "ordinal": 56,
+      "label": "assist-playing-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17576,
+      "response_sha256": "a1f602a7c4c050113577498989acf2631d02207e0cec9f70a1d86219a5b0627a"
+    },
+    {
+      "ordinal": 57,
+      "label": "assist-stop",
+      "request": {
+        "op": "invoke",
+        "id": "studio.stop",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "b892aee645ace3275adc82e53d95c8b2f888bd06f5f597569aaf39bd1ba1e877"
+    },
+    {
+      "ordinal": 58,
+      "label": "assist-before-import-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19846,
+      "response_sha256": "3a5a4466aeab607e517793dddf13424947d8c52b63a994e585cb9d9bf34a9373"
+    },
+    {
+      "ordinal": 59,
+      "label": "keep-assist-play",
+      "request": {
+        "op": "keep",
+        "id": "studio.play",
+        "key": "hidden-play"
+      },
+      "response_bytes": 558,
+      "response_sha256": "8a4ab0f80c3708521bed48209698e66844affabb9304aef930298fad164589bb"
+    },
+    {
+      "ordinal": 60,
+      "label": "assist-open-import",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "71957bebed7d5200c932a5296acba7909d67511e2c07bcafeefba279918ba93a"
+    },
+    {
+      "ordinal": 61,
+      "label": "assist-import-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11491,
+      "response_sha256": "b249000d03a5ab319e77965bae20af9cd21025464feebd78216d6cceaffe3bea"
+    },
+    {
+      "ordinal": 62,
+      "label": "hidden-play-refused",
+      "request": {
+        "op": "retained-invoke",
+        "key": "hidden-play"
+      },
+      "response_bytes": 154,
+      "response_sha256": "247f524b6634048e756a4103e3f839fb123f6288ed1f67e56e59e27baa2ecfaf"
+    },
+    {
+      "ordinal": 63,
+      "label": "hidden-play-unchanged-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11501,
+      "response_sha256": "fc6d1e2c82956ca2afb8a53650e723a43f10834ff07e136f72fab526b7582cef"
+    },
+    {
+      "ordinal": 64,
+      "label": "hidden-keys-unchanged-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11501,
+      "response_sha256": "32da21d18c2dce088d322762d4a72ae066d3775f1c693fbe498672b94ff179b0"
+    },
+    {
+      "ordinal": 65,
+      "label": "assist-midi-open",
+      "request": {
+        "op": "invoke",
+        "id": "import.midi-settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "636f282fed9758c2099e28f1a74dca609beb09221839d0d4561fc473e060c725"
+    },
+    {
+      "ordinal": 66,
+      "label": "assist-midi-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11506,
+      "response_sha256": "34c2695a1d75e92549da9d61d88ad0bfcb17ec37f5d2d0dfc7b17d6918fee201"
+    },
+    {
+      "ordinal": 67,
+      "label": "assist-open-legacy",
+      "request": {
+        "op": "invoke",
+        "id": "import.legacy",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e327cbd764922e747e025dfe811decb88a214d10a92644c418186ed184c71e73"
+    },
+    {
+      "ordinal": 68,
+      "label": "assist-legacy-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7246,
+      "response_sha256": "7eb2fe483df3499696e0c244fd6d6592577f95013192cb173a5ced21ab18a728"
+    },
+    {
+      "ordinal": 69,
+      "label": "assist-legacy-back",
+      "request": {
+        "op": "invoke",
+        "id": "import.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e38482ef832a99a711cbf365632629412e8c54e5cec9374df2e977f4cf0afde6"
+    },
+    {
+      "ordinal": 70,
+      "label": "assist-legacy-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 11501,
+      "response_sha256": "34e285d14fefbe944c7e36b5a4c8d426f41750fc9420612193cb4cc1e1ab1a1c"
+    },
+    {
+      "ordinal": 71,
+      "label": "assist-return-studio",
+      "request": {
+        "op": "invoke",
+        "id": "import.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "e761b9220537bea89613388d8a86465187ee9ba136068abcc57131930694426a"
+    },
+    {
+      "ordinal": 72,
+      "label": "assist-after-import-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19836,
+      "response_sha256": "0812f218c930d3a3e9551b8e3f2823998b9e531e768d1b656fed5af59d583d52"
+    },
+    {
+      "ordinal": 73,
+      "label": "close-import-bind",
+      "request": {
+        "op": "bind",
+        "pid": 6420,
+        "hwnd": 721182
+      },
+      "response_bytes": 501,
+      "response_sha256": "ef4f811958e1fc96531ba90f6d68fbfe57ac87f0351801ea298c045a047974c7"
+    },
+    {
+      "ordinal": 74,
+      "label": "close-import-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8213,
+      "response_sha256": "cfec2df957d0a407a7358cf7c2c30ff1bcdbded7ed5f566960b81dcf8a94c411"
+    },
+    {
+      "ordinal": 75,
+      "label": "close-import-open",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "40dfdc6d5395910626ef50fb729c5a10e5e49042ef387b20c2972da1894561c2"
+    },
+    {
+      "ordinal": 76,
+      "label": "close-import-page-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 10663,
+      "response_sha256": "ff54e50555166e7fb5851dad8867e3615d9faaec140b4d6b8229d2f088c9de28"
+    },
+    {
+      "ordinal": 77,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 47,
+      "response_sha256": "84e7c03b4257ce30f2bde5805c6c761b4ea281b517ffe080dddcc559dd64954a"
+    }
+  ],
+  "observations": [
+    {
+      "step": "home-ready",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 2,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-import",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 4,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-open-cancelled",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 6,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-midi-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 8,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-files-music",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 10,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": "home-files-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 12,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-folder-music",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 14,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": "home-folder-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 16,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-archive",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 18,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": "home-archive-music",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 19,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": "home-archive-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 21,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-legacy",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 23,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-legacy-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 25,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 26,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-import-again",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 28,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "original-opened",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 30,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-scrub-preview",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 31,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-import-before-release",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 33,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-import-scrub-blocked",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 34,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-import",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 35,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-open-cancelled",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 37,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 1,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-corrupt-refused",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 39,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 1,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-new",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 41,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-new-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 43,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-legacy",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 45,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-legacy-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 47,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-studio-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 49,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-preview",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 53,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 917918,
+      "panel_owner": 590112,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 100,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 1,
+        "10": 1
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-playing",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 56,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Playing",
+      "values": {
+        "0": 17922,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 1,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-before-import",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 58,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-import",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 61,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "hidden-play-unchanged",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 63,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "hidden-keys-unchanged",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 64,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-midi-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 66,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-legacy",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 68,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-legacy-returned",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 70,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-after-import",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "command": 72,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 1,
+        "695": 1,
+        "697": 3,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-import-home",
+      "process": "close-import",
+      "pid": 6420,
+      "hwnd": 721182,
+      "command": 74,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-import-page",
+      "process": "close-import",
+      "pid": 6420,
+      "hwnd": 721182,
+      "command": 76,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "transfer_metrics": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "import-home-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "3783261236a5481ee484b66229ca4ea7cdeabb37b76120af4f7bd3e88fecf803",
+      "colors": 849,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 45268,
+      "step": "home-import",
+      "command": 4,
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "capture_hwnd": 590112,
+      "kind": "studio"
+    },
+    {
+      "file": "import-loaded-1366x768.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "sha256": "21d113c02ea909facf5fe523e1ae6875f15d0528720230c5cbc7c23330e31312",
+      "colors": 756,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 55826,
+      "step": "loaded-import",
+      "command": 35,
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "capture_hwnd": 590112,
+      "kind": "studio"
+    },
+    {
+      "file": "import-assist-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "b96c7c045246c803847f256c6698c7a556c288bb6f1295e889621142778b9aaa",
+      "colors": 867,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 46034,
+      "step": "assist-import",
+      "command": 61,
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "capture_hwnd": 590112,
+      "kind": "studio"
+    },
+    {
+      "file": "import-legacy-assist-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "dbb832565884a3fafed38302c0e80077083c0aaf7dd0e9d06a4b905d74ed305d",
+      "colors": 701,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 35087,
+      "step": "assist-legacy",
+      "command": 68,
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "capture_hwnd": 590112,
+      "kind": "studio"
+    }
+  ],
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-r2-personal-assist.yml",
+      "bytes": 9457,
+      "sha256": "a63fc9d22f898201c2468761ac7776fdf24f4fd4ab29186a692ca1eef8ff69c6"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_window.py",
+      "bytes": 24370,
+      "sha256": "e8dc434c800a8d745ee38c8f372fe9729b8d8f486072642d5c51b261421df8fe"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_receipt.py",
+      "bytes": 43600,
+      "sha256": "628982c24daf8d5362142eed73cce9e9c21d19fd5c943e32aa53435bab492804"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_inputs.py",
+      "bytes": 6454,
+      "sha256": "04e6969a478f8cf5b4524927122d12d8d249c4bc1e8191c91c24186dcfb2a1dc"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_personal_assist_receipt.py",
+      "bytes": 21056,
+      "sha256": "229a52ebbe00209fc0d6000a24292b24d7f72bcac1a3b0777c1c6f743022806f"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_window.py",
+      "bytes": 18416,
+      "sha256": "7f19bda7a29f63b730318a5db4be8829cf77bcfc85ef091cd4232f73a0ee480b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 33632,
+      "sha256": "78753a4906d11fe46c3ad87a08840b805e8395917361b20ac7f0b170528dbf15"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 27343,
+      "sha256": "17cd206b5630cfc3793dc3659fcc5b8e7d44c409c04467e98c430974a473cd9d"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 31812,
+      "sha256": "e5e960f1f4eb1cf78385c678af6c5f3b098f70d2054fd21f7144d6c1705bc252"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 39995,
+      "sha256": "4a26c66df35d4819c12a4e0ded6399f4592287066fa19c6070fb8364c001e688"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "bytes": 51387,
+      "sha256": "502d2d2e8903c07e33806b4ec1d33ec519be4dc67d8aa0ec87f245d45625a692"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup.rs",
+      "bytes": 19865,
+      "sha256": "08008fe7a120ef0a3efc54bba922a0e7f90698ac5daab2420c83fbf2b8513ee1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/profile.rs",
+      "bytes": 6507,
+      "sha256": "496dd61f8df6650d2209512a0ad0a74180f9a44b35a1e38fffbbf5e4a5086ab1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/preferences.rs",
+      "bytes": 12063,
+      "sha256": "25f131ba2ecbe7a4a517517579afc81a1ba437b70c5b7e45ef099204ea804a88"
+    },
+    {
+      "file": "rust/crates/neon/src/training/clip_tests.rs",
+      "bytes": 10125,
+      "sha256": "8f6822c446ed4cf686a7ad8b7320badb126a5a1ef73f0fb048431bfcdb4169c6"
+    },
+    {
+      "file": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23545,
+      "sha256": "589b25f3ee6c3b9a5fcb29ef1c485e763c3c1ff2f945564186b3cba8adc0a469"
+    },
+    {
+      "file": "rust/crates/neon/src/studio_navigation.rs",
+      "bytes": 30614,
+      "sha256": "43875c97ea0a9ba2ea088edbcff604b049c10c7def4d174f9a57f37b56e12270"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "bytes": 59866,
+      "sha256": "b7ddc8478045eca0d30e7b4caa76159e9148d801cac7717781efed65ead865cf"
+    },
+    {
+      "file": "rust/crates/neon/src/desk.rs",
+      "bytes": 16335,
+      "sha256": "7cb321bfcfbe8f59259a5a0ee26024016fe4218db019f7aa60840f94e03fdc52"
+    },
+    {
+      "file": "rust/crates/neon/src/help.rs",
+      "bytes": 17783,
+      "sha256": "842b0ca94a1a775d190eaca0a37e413ed85be318b20f4ee06b0d819266056485"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 721,
+      "sha256": "0204115e5d49650f6440889aafeaaa3e0ffaad1b1615c650f0ee39384bb66a5b"
+    },
+    {
+      "file": "rust/crates/neon/src/bank_input.rs",
+      "bytes": 3337,
+      "sha256": "4ccd53b663ea36088e97d423b75047db9e5f8cbf6d31fbb94ae5afdccb9a1255"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/navigation.rs",
+      "bytes": 12322,
+      "sha256": "6bfba496f84f600a37c757e037e0e22c7c93a506f12c1436da27215b288c7e90"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/home.rs",
+      "bytes": 4352,
+      "sha256": "2f589ba7c1e502b3d2d8a376449f71202a575ca62b7628d7a9decb194cc7079c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/manual.rs",
+      "bytes": 8513,
+      "sha256": "75d14cbb58ecc15189d3c0596c793d631aea897ef2b2531feebb400297207bc0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/quick_music.rs",
+      "bytes": 16772,
+      "sha256": "2509c6903462518ed16218484ef4a052c06f97ac4f5ac191ebb662a3b60d529b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41805,
+      "sha256": "c01b09b2670c385d9f5b8e292eb67e15061a839f906d2f743d327bcd40535607"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "bytes": 39255,
+      "sha256": "282e71b7263c6f0728e93a36c44b930e0173d3762eb0d6b9cd47350fc8b627a2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/hud_controls.rs",
+      "bytes": 10606,
+      "sha256": "dbd3064a4b3653df5afc7a0c1f3998a708b9101fa0ddefd467aea7646e5e7ca1"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/text_layout.rs",
+      "bytes": 9284,
+      "sha256": "eb80769478227c3e49d0f64cb77421fe6fc23a6cd9a3d43c7428dbd74d1dc449"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate.rs",
+      "bytes": 12835,
+      "sha256": "389948ae4650fd3222bda2a6741fc3f524e9688c4ee0057d24dc468d3b0ebdfa"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate/skills.rs",
+      "bytes": 9144,
+      "sha256": "2e1fc00bfcbf5e8ed0957cf6c6889e2795435c0e24bed25cf548ade80a113a63"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test.rs",
+      "bytes": 14329,
+      "sha256": "2d5ffb1441b7c7975903cf1e2ed6128ebab999ed1a1cc4efcd926343eeff6240"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test/surface.rs",
+      "bytes": 8298,
+      "sha256": "43f8019f66ea1962d1c9cf05ac08c1bf462f6e7cda13fc52531267b9333c65d3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/lesson.rs",
+      "bytes": 45821,
+      "sha256": "67cc30351a642e48d24ae7313462fa1f18798388fbb595240033593bacbc4498"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 85585,
+      "sha256": "1c62061dafe241f388c5908e03aea4182fb0ea1bfa64d0c975b8a3964a962e31"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 49298,
+      "sha256": "b11eb47f477cf7c99bc2df91c989ed962ed40c2d45515d033fdf346d7221315a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 79236,
+      "sha256": "5e967da808660c13387c284b2ce45bc5d088978896031fbde2608810adfb7428"
+    },
+    {
+      "file": "rust/crates/neon/src/win/navigation.rs",
+      "bytes": 24732,
+      "sha256": "0b2a59645b5a48b67ccc6f6444c115032a23aedb743e26fd00531b85145cb207"
+    },
+    {
+      "file": "rust/crates/neon/src/win/manual.rs",
+      "bytes": 5394,
+      "sha256": "cb81b855ba0c2430e4d926370c2927c1ffea68b31e591f4055f9a4ff3d9283b2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/home.rs",
+      "bytes": 4830,
+      "sha256": "48009ae65e567b9a989ab00397e264f5eed42e0c537a1e50b5ead54b9e76be21"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "bytes": 31857,
+      "sha256": "1bc77e5b829e55133dd944bc12f93deac941888f3c9740cc98c0cc63dc2f6a3f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22185,
+      "sha256": "b00f71e38b3557ef3835f02ef270bb7b083ed5b7ecac988e72266e6c2b368aa4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "bytes": 13313,
+      "sha256": "5822c785f6c65cba03ead86dcedccbb041147cecb092651fe246e1a31c4bbc08"
+    },
+    {
+      "file": "rust/crates/neon/src/win/help.rs",
+      "bytes": 31119,
+      "sha256": "b4e37f766bac428b7db52027352abd88b1d9cf96a0951f3be8f688d106d850db"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 50059,
+      "sha256": "6caca94af846b64e9e4f31b8b80fdeb3d686a57bdfb489a6622f650f41966c2a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/quick.rs",
+      "bytes": 40561,
+      "sha256": "5291d853392d4cd1ee3cfc778a0fbeb8787b892dfb87bd83ac1b49918e43f371"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "bytes": 21510,
+      "sha256": "173641a7d7def97a6a7d997027cd60dcc3e888afc42baa6bfb7408bdfda3e05c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 28566,
+      "sha256": "8f6b7432b48bddd0752a28ee910bb616d61990f601c4eedcd4fd02ae00326632"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "bytes": 49750,
+      "sha256": "af3eebc3737dbc230886daca39cea61a33f75ee0bf77e4777b5a5333cf2c0e08"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "bytes": 30037,
+      "sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "bytes": 25019,
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "file": "rust/crates/assist/src/plan.rs",
+      "bytes": 27115,
+      "sha256": "80ff4396a7405937c1531ecb85e28252d910b4df64f787f7b1ff0a03795868b0"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured.rs",
+      "bytes": 5710,
+      "sha256": "b212ad6134bcd82a2a33c181d3d1cfe618aa4cc29f7975c751b3d55488d12413"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured/tests.rs",
+      "bytes": 12744,
+      "sha256": "fa8a76895dd82eddfde13d28b426fe8f88e16d01fe74c16309b0b0a3c6bfa242"
+    },
+    {
+      "file": "rust/crates/assist/src/fixed/skill.rs",
+      "bytes": 12394,
+      "sha256": "654b8f92ac772dd899e7694d7bd952ee6d0aa0bfd56a43efffd1dee1120979a1"
+    },
+    {
+      "file": "rust/crates/preview/src/practice.rs",
+      "bytes": 10860,
+      "sha256": "21502f87bd0c8126241814e1b35a20f621f27a9b14dde143e95f1c4d3cbbdfa5"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 23824,
+      "sha256": "db4698b338b41097640f6754fe21772efc0cd0860842717a50196b201bd027c3"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/archive.rs",
+      "bytes": 35864,
+      "sha256": "f5437d792135cb86ca3b97eb804eb03dcc7044b3eb5df21fa5cf41b43b360f39"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/exercise.rs",
+      "bytes": 10513,
+      "sha256": "685e69030d75ae725f3e13e598e186113b81fd31c6336c83f265c424f53e7bfd"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests.rs",
+      "bytes": 18336,
+      "sha256": "cc087097797749dc31792afbb33ecc15d2e1720896070ea56b385d06429b7dae"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests/measured.rs",
+      "bytes": 15520,
+      "sha256": "f9d386297b922d5c8b96cd4e2bb24fc698155e84bddc46cb2cd7152027915bc2"
+    },
+    {
+      "file": "rust/crates/preview/src/bank.rs",
+      "bytes": 11165,
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/x64/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/UPSTREAM.json",
+      "bytes": 1322,
+      "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+    },
+    {
+      "file": "rust/baseline/tools/r2_import_window.py",
+      "bytes": 20556,
+      "sha256": "15497851debc845ef36b5baf1b0e35e818e5204c18ef7b60e10618cbef442494"
+    },
+    {
+      "file": "rust/baseline/tools/r2_import_receipt.py",
+      "bytes": 26891,
+      "sha256": "effe8a30f99d737c149c9a2d6774e892711ae281117cb232ec3db92181c51928"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_import_receipt.py",
+      "bytes": 14901,
+      "sha256": "aca73eb2c8bd572c35d5d0800922594757f7d7fbd1fa0efc04c5caf79267d072"
+    },
+    {
+      "file": "rust/baseline/tools/r2_settings_receipt.py",
+      "bytes": 22105,
+      "sha256": "2ca7fc619465b4172461724302744e3a7a2bcab4c45286aa04bdd1e6af567192"
+    },
+    {
+      "file": "rust/baseline/tools/browser_window.py",
+      "bytes": 44655,
+      "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/appearance_receipt.py",
+      "bytes": 24210,
+      "sha256": "738562749348bb262c7d6256466fa13b312e9fbdb72743fbdfb73ef5aa416ee8"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/midi_output_receipt.py",
+      "bytes": 31417,
+      "sha256": "89c0e9826c2de3d4e729d9529d99cc058506d67720ffc108608c4c8441cdfadd"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_window.py",
+      "bytes": 20153,
+      "sha256": "b9ecdee584290f6dcf982017d594e25ace3eb587f4c00cd86ed0b4c83b260638"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/import.rs",
+      "bytes": 32227,
+      "sha256": "0b11428bacf55f8952a52c11a51eb5361c4449bde372128d3a3e1cb0c0c15dec"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "bytes": 19057,
+      "sha256": "264390c3cc3319f41ccaf603a10659b25a40e1ffc96a0088d195fa6646fb3dac"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility.rs",
+      "bytes": 40605,
+      "sha256": "1da93e4a212df78fa935aa2c5d819cdd51dd7f602d385ac777f9765bea406cb6"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/import.rs",
+      "bytes": 14042,
+      "sha256": "6b690f4a789eca912af8cd751089bbe05e4e79c3e99e03f220766d7969cdea6a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import.rs",
+      "bytes": 31372,
+      "sha256": "a10317fbd2d8eae2ba669f425281fed929b3ba402eca16cc2143b8d8d07ae3a3"
+    },
+    {
+      "file": "rust/crates/neon/src/win/import/drafts.rs",
+      "bytes": 25519,
+      "sha256": "01442b5c9ec2962f14b57d3d750153037c8a88a571ca922dbe5d18580cfe4b88"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/folder.rs",
+      "bytes": 8369,
+      "sha256": "f635f4327e954e9144aceebdb71c61ecf40e1e3df09338a1f8e0d784df86f8f1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/transfer.rs",
+      "bytes": 10757,
+      "sha256": "86bec18a4a8b7b5ea05dd31863590d949c85807a4c1aa5d31c9b665d5d31ccd3"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings.rs",
+      "bytes": 20809,
+      "sha256": "26e2039c391ee83ca2fc95b96e744d1cd182c53c30f84bc75d3af4af79c2a6eb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback.rs",
+      "bytes": 3436,
+      "sha256": "fcfbd338e811b87c7e61e2cedbe82f0f8073ae8654db2fa021ee49e2a2290e65"
+    }
+  ],
+  "files": [
+    {
+      "file": "focused-inputs.json",
+      "bytes": 1890,
+      "sha256": "4bf7762e1fc1b7c411fe5a99ec016685bcf39a6c8ea1c6699e28d5d06dc6ae72"
+    },
+    {
+      "file": "original.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "variant.mid",
+      "bytes": 128,
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "file": "corrupt.mid",
+      "bytes": 10,
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "file": "skill-initial.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "file": "library-before.bin",
+      "bytes": 555,
+      "sha256": "b7a4c1016e5d4035e8443d40df814c487a7b341eb3e2fdbd75c9c48809e9ed1d"
+    },
+    {
+      "file": "assist-before.bin",
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "file": "assist-after.bin",
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "file": "source-after.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "variant-after.mid",
+      "bytes": 128,
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "file": "corrupt-after.mid",
+      "bytes": 10,
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "file": "skill-after.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "file": "library-after.bin",
+      "bytes": 555,
+      "sha256": "b7a4c1016e5d4035e8443d40df814c487a7b341eb3e2fdbd75c9c48809e9ed1d"
+    }
+  ],
+  "cleanup_errors": [],
+  "preference_checks": [
+    {
+      "step": "assist-before-import",
+      "exists": true,
+      "stage_exists": false,
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "step": "assist-after-import",
+      "exists": true,
+      "stage_exists": false,
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    }
+  ],
+  "owned_keys": [
+    {
+      "step": "archive-escape",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "home-escape",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "hidden-start",
+      "key": 113,
+      "physical": false
+    },
+    {
+      "step": "hidden-note",
+      "key": 65,
+      "physical": false
+    }
+  ],
+  "fixture_clocked_output": true,
+  "picker_environment_fixture": true,
+  "synthetic_bank": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "native_file_dialog_verified": true,
+  "network_inputs": false,
+  "model_weights": false,
+  "sampled_piano_quality": false,
+  "native_dialogs": [
+    {
+      "step": "home-open-cancel",
+      "command": 5,
+      "class": "#32770",
+      "title": "Открыть партию",
+      "pid": 5088,
+      "hwnd": 917612,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 2,
+      "selection": null,
+      "filename": null,
+      "button": 655870,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        917612
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-files-cancel",
+      "command": 9,
+      "class": "#32770",
+      "title": "Моя музыка · добавить файлы",
+      "pid": 5088,
+      "hwnd": 459318,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 2,
+      "selection": null,
+      "filename": null,
+      "button": 262742,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        459318
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-folder-cancel",
+      "command": 13,
+      "class": "#32770",
+      "title": "Моя музыка · добавить папку",
+      "pid": 5088,
+      "hwnd": 262846,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 2,
+      "selection": null,
+      "filename": null,
+      "button": 786838,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        262846
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "open-original",
+      "command": 29,
+      "class": "#32770",
+      "title": "Открыть партию",
+      "pid": 5088,
+      "hwnd": 852070,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 1,
+      "selection": {
+        "file": "original.mid",
+        "path": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music\\Original nine-note exercise.mid",
+        "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+      },
+      "filename": {
+        "hwnd": 393812,
+        "pid": 5088,
+        "dialog": 852070,
+        "parent": 328330,
+        "ancestors": [
+          328330,
+          590386,
+          852070
+        ],
+        "descendant": true,
+        "visible": true,
+        "enabled": true,
+        "class": "Edit",
+        "readback": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music\\Original nine-note exercise.mid"
+      },
+      "button": 590392,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        852070
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "loaded-open-cancel",
+      "command": 36,
+      "class": "#32770",
+      "title": "Открыть партию",
+      "pid": 5088,
+      "hwnd": 786750,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 2,
+      "selection": null,
+      "filename": null,
+      "button": 393918,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        786750
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "loaded-corrupt",
+      "command": 38,
+      "class": "#32770",
+      "title": "Открыть партию",
+      "pid": 5088,
+      "hwnd": 590504,
+      "owner": 590112,
+      "parent_enabled": false,
+      "visible": true,
+      "enabled": true,
+      "physical": false,
+      "message": 273,
+      "choice": 1,
+      "selection": {
+        "file": "corrupt.mid",
+        "path": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music\\ZZ corrupt local fixture.mid",
+        "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+      },
+      "filename": {
+        "hwnd": 655924,
+        "pid": 5088,
+        "dialog": 590504,
+        "parent": 524884,
+        "ancestors": [
+          524884,
+          459454,
+          590504
+        ],
+        "descendant": true,
+        "visible": true,
+        "enabled": true,
+        "class": "Edit",
+        "readback": "D:\\a\\_temp\\r2-personal-assist\\proof\\import\\work\\profile\\Music\\ZZ corrupt local fixture.mid"
+      },
+      "button": 459426,
+      "button_pid": 5088,
+      "button_class": "Button",
+      "button_descendant": true,
+      "button_visible": true,
+      "button_enabled": true,
+      "button_ancestors": [
+        590504
+      ],
+      "closed": true,
+      "parent_enabled_after": true
+    }
+  ],
+  "native_panels": [
+    {
+      "step": "home-midi",
+      "command": 7,
+      "class": "Pianino.Neon.Midi.Import.Settings",
+      "pid": 5088,
+      "hwnd": 131774,
+      "owner": 590112,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33147,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "9": 0,
+          "10": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 655762,
+            "pid": 5088,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 393784,
+            "pid": 5088,
+            "enabled": true
+          },
+          {
+            "id": 1005,
+            "hwnd": 393778,
+            "pid": 5088,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "assist-midi",
+      "command": 65,
+      "class": "Pianino.Neon.Midi.Import.Settings",
+      "pid": 5088,
+      "hwnd": 983454,
+      "owner": 590112,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33147,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "9": 0,
+          "10": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 918062,
+            "pid": 5088,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 524904,
+            "pid": 5088,
+            "enabled": true
+          },
+          {
+            "id": 1005,
+            "hwnd": 655978,
+            "pid": 5088,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    }
+  ],
+  "system_closes": [
+    {
+      "step": "close-import-page",
+      "process": "close-import",
+      "pid": 6420,
+      "hwnd": 721182,
+      "message": 260,
+      "key": 115,
+      "lparam": 536870913,
+      "physical": false,
+      "code": 0
+    }
+  ],
+  "interrupted_scrubs": [
+    {
+      "step": "loaded-import-scrub-blocked",
+      "process": "import",
+      "pid": 5088,
+      "hwnd": 590112,
+      "source_command": 30,
+      "point": [
+        509,
+        403
+      ],
+      "down": [
+        513,
+        1,
+        26411517
+      ],
+      "up": [
+        514,
+        0,
+        26411517
+      ],
+      "physical": false,
+      "preview_command": 31,
+      "navigation_command": 32,
+      "entered_command": 33,
+      "released_command": 34
+    }
+  ],
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 468,
+    "pid": 2456,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 454807,
+    "sha256": "007ad8b95f2b81e630a64c0f4a35465a9c01f37f80da582da4b8ace92e542bde"
+  },
+  "elapsed_ms": 14500
+}

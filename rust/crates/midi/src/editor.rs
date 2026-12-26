@@ -339,6 +339,31 @@ pub struct Project {
     revision: u64,
 }
 
+/// An identity for one in-memory document state. Keeps its immutable archive,
+/// projection and settings alive, without copying or retaining undo/redo steps.
+/// Reopening the same bytes is a different document owner; sibling edits with
+/// the same revision number are different snapshots too.
+#[derive(Debug, Clone)]
+pub struct ProjectSnapshot {
+    archive: Arc<Archive>,
+    view: Arc<Projection>,
+    edits: Arc<Edits>,
+    mixer: Arc<Mixer>,
+    bookmarks: Arc<Bookmarks>,
+    revision: u64,
+}
+
+impl ProjectSnapshot {
+    pub fn matches(&self, project: &Project) -> bool {
+        self.revision == project.revision
+            && Arc::ptr_eq(&self.archive, &project.archive)
+            && Arc::ptr_eq(&self.view, &project.view)
+            && Arc::ptr_eq(&self.edits, &project.edits)
+            && Arc::ptr_eq(&self.mixer, &project.mixer)
+            && Arc::ptr_eq(&self.bookmarks, &project.bookmarks)
+    }
+}
+
 impl Project {
     pub fn new(bytes: &[u8]) -> Result<Self, &'static str> {
         Self::restore(bytes, Edits::new())
@@ -460,6 +485,16 @@ impl Project {
     }
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+    pub fn snapshot(&self) -> ProjectSnapshot {
+        ProjectSnapshot {
+            archive: Arc::clone(&self.archive),
+            view: Arc::clone(&self.view),
+            edits: Arc::clone(&self.edits),
+            mixer: Arc::clone(&self.mixer),
+            bookmarks: Arc::clone(&self.bookmarks),
+            revision: self.revision,
+        }
     }
     /// Cloned readers can prove that both the archive and current musical
     /// state still belong to their captured snapshot. A revision number

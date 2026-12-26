@@ -103,6 +103,7 @@ def prepare(root, binary, commit):
         retain(root / "proof/bin" / name, raw)
     evidence = dict(schema=SCHEMA, commit=commit, tree=tree,
         exe_sha256=digest(binaries["pianino-neon.exe"]), worker_sha256=digest(binaries["pianino-profile.exe"]),
+        exe_bytes=len(binaries["pianino-neon.exe"]), worker_bytes=len(binaries["pianino-profile.exe"]),
         bank_sha256=digest(bank), bank_bytes=len(bank), bank_source=BANK_SOURCE + "::fixture",
         midi_sha256=digest(fixture_bytes()), loader_sha256=digest(loader), fonts=FONTS,
         variant_midi_sha256=digest(variant_bytes()), corrupt_midi_sha256=digest(CORRUPT_MIDI),

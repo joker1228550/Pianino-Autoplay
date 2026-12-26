@@ -21,12 +21,14 @@ pub mod mix;
 pub mod notation;
 pub mod project_file;
 mod reader;
+mod song_identity;
 pub mod take;
 pub mod tracks;
 
 pub use bookmarks::Bookmarks;
-pub use editor::{Edit, NoteId, Project, SourceInfo};
+pub use editor::{Edit, NoteId, Project, ProjectSnapshot, SourceInfo};
 pub use meter::Bar;
+pub use song_identity::SongIdentity;
 
 pub const MAX_FILE_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_TRACKS: u16 = 256;

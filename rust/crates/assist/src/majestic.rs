@@ -13,6 +13,7 @@ pub type Layout = [Option<Key>; 128];
 
 mod file;
 mod measured;
+mod provenance;
 mod timing;
 pub use measured::{AcousticReport, SOUND_US};
 use pianino_midi::{Project, Song, legacy::ExecutionProfile};
@@ -35,7 +36,7 @@ pub enum Clock {
     Tails,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
     pub clock: Clock,
     /// Input attacks in the current draft, before recovering any subdivisions.
@@ -75,8 +76,19 @@ pub struct Review {
     pub generated: Vec<bool>,
     repeat_reasons: Vec<Reason>,
     bytes: Vec<u8>,
+    provenance: Option<provenance::Prepared>,
 }
 impl Review {
+    /// This review was computed from this exact in-memory project snapshot
+    /// and layout, and its public musical result has not been changed since.
+    /// Does not authorize user acceptance, playback or OS input. A review
+    /// made from a bare Song has no document provenance and returns false.
+    pub fn matches_prepared_project(&self, project: &Project, layout: &Layout) -> bool {
+        self.provenance
+            .as_ref()
+            .is_some_and(|prepared| prepared.matches(self, project, layout))
+    }
+
     /// Indexed by the exported song, including newly generated attacks.
     /// The original attack summarizes the decisions across its whole hold.
     pub fn repeat_reason(&self, index: usize) -> &'static str {
@@ -246,6 +258,8 @@ fn prepare_policy(
         review.report.restored = song.notes.len() - base.notes.len();
         review.report.original = song.notes.len();
     }
+    // Capture only after recovered-source groups and their report are final.
+    review.provenance = Some(provenance::Prepared::new(&review, project, layout)?);
     Ok(review)
 }
 
@@ -358,6 +372,7 @@ fn review(
         generated: export.generated,
         repeat_reasons,
         bytes: export.bytes,
+        provenance: None,
     })
 }
 

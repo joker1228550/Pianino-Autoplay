@@ -66,7 +66,8 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
                  "accessibility_client.cs", "accessibility_client.ps1", "accessibility_window.py",
                  "assist_owner_receipt.py", "attempt_review_receipt.py", "desktop_settings_window.py")),
     *("rust/crates/neon/src/" + name for name in ("win/assist_settings.rs", "win/document.rs",
-        "training.rs", "training/setup.rs", "training/profile.rs", "training/preferences.rs",
+        "training.rs", "training/setup.rs", "training/game_setup.rs", "training/game_setup/tests.rs",
+        "training/profile.rs", "training/preferences.rs", "keys.rs", "win/game.rs", "win/game/assist_setup.rs",
         "training/clip_tests.rs", "training/saved_clip.rs", "studio_navigation.rs", "canvas.rs", "desk.rs", "help.rs", "lib.rs", "bank_input.rs",
         "canvas/navigation.rs", "canvas/home.rs", "canvas/manual.rs", "canvas/quick_music.rs", "canvas/source.rs",
         "canvas/game.rs", "canvas/hud_controls.rs", "canvas/text_layout.rs", "canvas/calibrate.rs",
@@ -74,8 +75,10 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
         "win/accessibility/scene.rs", "win/navigation.rs", "win/manual.rs", "win/home.rs", "win/shortcuts.rs",
         "win/calibrate.rs", "win/calibrate/exercise.rs", "win/help.rs", "win/music.rs", "win/music/quick.rs",
         "win/document/loading.rs", "win/source.rs", "win/catalog.rs", "notes.rs")),
-    "rust/crates/midi/src/editor.rs",
-    *("rust/crates/assist/src/" + name for name in ("plan.rs", "plan/measured.rs", "plan/measured/tests.rs", "fixed/skill.rs")),
+    *("rust/crates/midi/" + name for name in ("src/lib.rs", "src/editor.rs", "src/song_identity.rs", "tests/identities.rs")),
+    *("rust/crates/assist/src/" + name for name in ("lib.rs", "plan.rs", "plan/measured.rs", "plan/measured/tests.rs",
+        "fixed/skill.rs", "game_plan.rs", "game_plan/tests.rs", "majestic.rs", "majestic/provenance.rs", "majestic/timing.rs")),
+    "rust/crates/assist/tests/review_provenance.rs",
     *("rust/crates/preview/src/" + name for name in ("practice.rs", "practice/session.rs", "practice/session/archive.rs",
         "practice/session/exercise.rs", "practice/session/tests.rs", "practice/session/tests/measured.rs")),
     "rust/crates/preview/src/bank.rs", *(FONT_ROOT + "/" + name for name in FONTS),
@@ -86,6 +89,74 @@ SOURCES = (".github/workflows/pianino-r2-personal-assist.yml", *("rust/baseline/
 
 def digest(raw):
     return sha256(raw).hexdigest()
+
+
+def checked_binary(root, name, inputs, prefix):
+    """Read a whole executable pinned by the retained producer's input record.
+
+    C7 inputs recorded SHA256 only. Their observed length is a bounded read,
+    not an invented expected size. Later producers also record exact lengths.
+    Ordinary retained files continue to require checked()'s size and digest.
+    """
+    require(name == {"exe": "pianino-neon.exe", "worker": "pianino-profile.exe"}.get(prefix),
+            "R2 binary input identity")
+    expected = inputs.get(prefix + "_sha256")
+    require(isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected),
+            "R2 binary input digest")
+    path = root / name
+    require(path.is_file() and not path.is_symlink(), "R2 retained binary must be a regular file: " + name)
+    size = path.stat().st_size
+    require(64 <= size <= 256*1024*1024, "R2 retained binary length bound: " + name)
+    expected_size = inputs.get(prefix + "_bytes")
+    if prefix + "_bytes" in inputs:
+        require(type(expected_size) is int and expected_size == size,
+                "R2 retained binary expected length differs: " + name)
+    with path.open("rb") as stream:
+        raw = stream.read(256*1024*1024 + 1)
+    require(len(raw) == size and digest(raw) == expected, "R2 retained binary digest differs: " + name)
+    pe = int.from_bytes(raw[60:64], "little")
+    require(raw[:2] == b"MZ" and 64 <= pe <= len(raw)-26 and raw[pe:pe+4] == b"PE\0\0"
+            and int.from_bytes(raw[pe+4:pe+6], "little") == 0x8664
+            and int.from_bytes(raw[pe+24:pe+26], "little") == 0x20b,
+            "R2 retained binary is not an AMD64 PE32+ executable: " + name)
+    return raw
+
+
+def playing_studio(nodes):
+    """Studio has three Learning shortcuts; the full Learning page does not have transport."""
+    controls = (("studio.stop", True), ("studio.pause", True), ("studio.play", False),
+                ("learning.assess", False), ("learning.review", False), ("learning.fragment", False))
+    return (all(nodes.get(name, {}).get("control_type") == 50000
+                and nodes[name].get("enabled") is enabled and nodes[name].get("offscreen") is False
+                and 10000 in nodes[name].get("patterns", []) for name, enabled in controls)
+            and "Выбрано." in nodes.get("navigation.studio", {}).get("help", "")
+            and nodes.get("studio.mode.assist", {}).get("enabled") is False
+            and nodes.get("screen.status", {}).get("name") == "Воспроизведение"
+            and not any(name in nodes for name in ("learning.assist", "learning.profile", "learning.calibration"))
+            and not any(name.startswith("learning.assessment.") for name in nodes))
+
+
+def measured_adaptive_constraint(before, after):
+    require(before.get("phase") == after.get("phase") == "Ready"
+            and before.get("kind") == after.get("kind") == "panel"
+            and all(before.get(key) == after.get(key) for key in
+                    ("process", "pid", "hwnd", "panel_hwnd", "panel_owner"))
+            and before.get("parent_enabled") is False and after.get("parent_enabled") is False,
+            "measured preview comparison changed its unstarted native owner")
+    require(before.get("project_sha256") == after.get("project_sha256") == digest(fixture_bytes())
+            and before.get("document_metrics") == after.get("document_metrics") == {"18": 0, "19": 0},
+            "measured preview comparison changed its source or edits")
+    left, right = before["panel_metrics"], after["panel_metrics"]
+    require(tuple(left.get(key) for key in ("2", "3", "4"))
+            == tuple(right.get(key) for key in ("2", "3", "4")) == (5, 2, 85),
+            "measured preview comparison needs the same adaptive mode, ceiling and speed")
+    require(left.get("1") == right.get("1") == 1
+            and (left.get("9"), left.get("10")) == (0, 0)
+            and (right.get("9"), right.get("10")) == (1, 1),
+            "measured preview comparison lacks an explicit profile selection")
+    require(left["5"] + left["6"] == right["5"] + right["6"] == 9
+            and 0 < right["5"] < left["5"] < 9 and left["6"] < right["6"],
+            "measured profile did not constrain the same adaptive choice")
 
 
 def assessment_ready(nodes):
@@ -426,8 +497,8 @@ def verify(root, commit):
                                                         "full_corpus", "user_playlist")),
             "R2 exact local-only executable/input binding")
     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
-    checked(root.parent / "bin", dict(file="pianino-profile.exe", sha256=inputs["worker_sha256"]), 256*1024*1024)
+    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
+    checked_binary(root.parent / "bin", "pianino-profile.exe", inputs, "worker")
     processes = report.get("processes", [])
     require(len(processes) == 2 and {p["label"] for p in processes} == {"first", "restart"}
             and len({p["pid"] for p in processes}) == 2, "R2 independent restart")
@@ -473,6 +544,7 @@ def verify(root, commit):
     panel_steps = {
         "cancel-default": (2, 2, 3, False, False),
         "invalid-cleared": (4, 4, 3, False, False),
+        "cancel-adaptive-base": (5, 2, 2, False, False),
         "cancel-selected": (5, 2, 2, True, True),
         "fixed-base": (4, 4, 2, False, False),
         "fixed-selected": (4, 4, 2, True, True),
@@ -519,8 +591,7 @@ def verify(root, commit):
         require(row["values"]["43"] == 0, "R2 started audition")
     require(panel_steps.keys() <= observations.keys(), "R2 panel observations missing")
     require({"invalid-selected", "invalid-after-difficulty"} <= observations.keys(), "R2 invalid profile proof missing")
-    require(counts["fixed-selected"]["human"] < counts["fixed-base"]["human"],
-            "measured profile did not constrain the same fixed choice")
+    measured_adaptive_constraint(observations["cancel-adaptive-base"], observations["cancel-selected"])
     for step in ("cancelled", "restart-cancelled"):
         row = observations[step]
         require(row["phase"] == "Ready" and row["values"]["0"] == 0 and row["values"]["981"] == 0,
@@ -565,8 +636,7 @@ def verify(root, commit):
             and fixed_entry["document_metrics"] == {"18": 0, "19": 0},
             "Learning Assist entry started or edited the source before accepted Start")
     fixed_playing = snapshots[observations["fixed-playing"]["command"]][0]
-    require(fixed_playing.get("studio.stop", {}).get("enabled") is True
-            and not any(name.startswith("learning.") for name in fixed_playing),
+    require(playing_studio(fixed_playing),
             "Learning accepted Assist Start did not return Studio")
     retained_before = observations["learning-retained-before"]
     for step in ("learning-retained-preview", "learning-retained-after", "learning-retained-studio"):

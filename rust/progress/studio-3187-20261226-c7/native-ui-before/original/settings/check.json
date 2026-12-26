@@ -1,0 +1,4504 @@
+{
+  "schema": "pianino.r2-settings.native.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "execution_completed": true,
+  "exe_sha256": "1fc792ac67e70b670e76c8167cf9ee09e236811c03f59e868a0844b23f5446cd",
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "clean_exits": 3,
+  "processes": [
+    {
+      "label": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    },
+    {
+      "label": "close-settings",
+      "pid": 3820,
+      "hwnd": 262370,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    },
+    {
+      "label": "close-learning",
+      "pid": 5776,
+      "hwnd": 328126,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    }
+  ],
+  "process_exits": [
+    {
+      "label": "settings",
+      "pid": 1176,
+      "code": 0
+    },
+    {
+      "label": "close-settings",
+      "pid": 3820,
+      "code": 0
+    },
+    {
+      "label": "close-learning",
+      "pid": 5776,
+      "code": 0
+    }
+  ],
+  "launch_attempts": [
+    {
+      "label": "settings",
+      "pid": 1176,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "settings-stdout.log",
+      "stderr": "settings-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1",
+      "settings_profiles": {
+        "PIANINO_PREPARATION_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\preparation-settings.v1",
+        "PIANINO_MIDI_IMPORT_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\midi-import-settings.v1",
+        "PIANINO_KEYBOARD_TIMING_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\keyboard-timing-settings.v1",
+        "PIANINO_PLAYBACK_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\playback-settings.v1",
+        "PIANINO_UPDATES_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\update-settings.v1"
+      }
+    },
+    {
+      "label": "close-settings",
+      "pid": 3820,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "close-settings-stdout.log",
+      "stderr": "close-settings-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1",
+      "settings_profiles": {
+        "PIANINO_PREPARATION_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\preparation-settings.v1",
+        "PIANINO_MIDI_IMPORT_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\midi-import-settings.v1",
+        "PIANINO_KEYBOARD_TIMING_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\keyboard-timing-settings.v1",
+        "PIANINO_PLAYBACK_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\playback-settings.v1",
+        "PIANINO_UPDATES_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\update-settings.v1"
+      }
+    },
+    {
+      "label": "close-learning",
+      "pid": 5776,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "close-learning-stdout.log",
+      "stderr": "close-learning-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1",
+      "settings_profiles": {
+        "PIANINO_PREPARATION_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\preparation-settings.v1",
+        "PIANINO_MIDI_IMPORT_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\midi-import-settings.v1",
+        "PIANINO_KEYBOARD_TIMING_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\keyboard-timing-settings.v1",
+        "PIANINO_PLAYBACK_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\playback-settings.v1",
+        "PIANINO_UPDATES_PROFILE": "D:\\a\\_temp\\r2-personal-assist\\proof\\settings\\work\\profile\\Local\\PianinoStudio\\NeonPreview\\update-settings.v1"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "settings-bind",
+      "request": {
+        "op": "bind",
+        "pid": 1176,
+        "hwnd": 262420
+      },
+      "response_bytes": 500,
+      "response_sha256": "5e6c2ef6ed44409218b0079d6f2d160d5ea8b0cf9f7a48f69e76816cab6f2679"
+    },
+    {
+      "ordinal": 2,
+      "label": "home-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8223,
+      "response_sha256": "8f17f72ffbc273ce6fdb58200341e7fb67b762d32ce421780b0443442f060416"
+    },
+    {
+      "ordinal": 3,
+      "label": "home-open-settings",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "dbf97c961058594e6325003f892b88cb09e41487eab9a61500700b06e7af9ff3"
+    },
+    {
+      "ordinal": 4,
+      "label": "home-settings-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8849,
+      "response_sha256": "564f702d98c220577a453e0ffd06e89afb28175226a31d40b216648cae177138"
+    },
+    {
+      "ordinal": 5,
+      "label": "home-shortcuts-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.shortcuts",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5ddc9fa9ad12179d8dba24583ee062bed182c5b08ae07175c9ef80d9aaf29fa0"
+    },
+    {
+      "ordinal": 6,
+      "label": "home-shortcuts-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 15204,
+      "response_sha256": "baa71400d9d22e1b53b1d2b8e1963859df4b51394bbb49247564be55572b30cf"
+    },
+    {
+      "ordinal": 7,
+      "label": "home-shortcuts-cancel",
+      "request": {
+        "op": "invoke",
+        "id": "controls.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "8ba8e71fcdf7cc79c0e076cc722690537477a0f69c4f8959f5c6315394006da4"
+    },
+    {
+      "ordinal": 8,
+      "label": "home-shortcuts-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8849,
+      "response_sha256": "520b52948511be3f47688cd2e2cf432bdc79eb3bd54f823be4aa8ecbfaf68263"
+    },
+    {
+      "ordinal": 9,
+      "label": "home-appearance-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.appearance",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "97b9cca520b7030083c515d579260ba740c87eb92739770b2e9767e153a654a0"
+    },
+    {
+      "ordinal": 10,
+      "label": "home-appearance-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4625,
+      "response_sha256": "be20937c66d0442ff6d409370651ed6a8f52aecd08e8213a4cf475e3845d9f5c"
+    },
+    {
+      "ordinal": 11,
+      "label": "home-appearance-cancel",
+      "request": {
+        "op": "invoke",
+        "id": "appearance.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "0e1d6e9ac79663f4772a36376b5d3b13ce928da76b59b5ae4749c03c599975b1"
+    },
+    {
+      "ordinal": 12,
+      "label": "home-appearance-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8867,
+      "response_sha256": "96cda08990cf10501285f26d52d9413933c1bc04c83293f0455ccaac7bb44546"
+    },
+    {
+      "ordinal": 13,
+      "label": "home-data-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.data",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "ce53801d595a0b1b185ea86060bdbb0b86dceab8f6153bf5e8906115c75b1b5e"
+    },
+    {
+      "ordinal": 14,
+      "label": "home-data-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 1110,
+      "response_sha256": "0f986dd294889e02e797d5fdcd4ee96a3a4aa128e8180bdf1f30ae2c97403914"
+    },
+    {
+      "ordinal": 15,
+      "label": "home-data-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8865,
+      "response_sha256": "82eb05cb0e0830462ee08361eb3cd7272ead186bcba2c7583e0b9f27537fb86b"
+    },
+    {
+      "ordinal": 16,
+      "label": "home-updates-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.updates",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "10475ac6cb1dd13fa5e0e6d4651bde0a1badfcf518209ec8d4fc64c57495778c"
+    },
+    {
+      "ordinal": 17,
+      "label": "home-updates-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8866,
+      "response_sha256": "d14479515ee07781e795988aad4b6ae0207177ea9f6a22cf2a444ab95ef80198"
+    },
+    {
+      "ordinal": 18,
+      "label": "home-notifications-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.notifications",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "38c7a1773958e889fc484c260c6286144223c5d8fb0e0ad63feb66f717dc423f"
+    },
+    {
+      "ordinal": 19,
+      "label": "home-notifications-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8865,
+      "response_sha256": "a79230687857f5346a0401a7be123c0977e79d513cf11323faeb27a23b975a71"
+    },
+    {
+      "ordinal": 20,
+      "label": "home-open-execution",
+      "request": {
+        "op": "invoke",
+        "id": "settings.execution",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "9942dc303d89de673746d840c1483690a65153ed5889cecc254cff66d31d2f21"
+    },
+    {
+      "ordinal": 21,
+      "label": "home-execution-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7827,
+      "response_sha256": "e050797acc66627e36b8ddf1724131200b6a3b8fbe2f8aff2f05708025387a78"
+    },
+    {
+      "ordinal": 22,
+      "label": "home-preparation-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.preparation",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "359f1e1bcdb77c204910a7e3342e139d67a583a8a7a174a9d58d78cea9430efc"
+    },
+    {
+      "ordinal": 23,
+      "label": "home-preparation-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7832,
+      "response_sha256": "4852d1c028a86cedf2651663d817b298890f5e67315eadd5c41c1064a6785b91"
+    },
+    {
+      "ordinal": 24,
+      "label": "home-midi-import-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.midi-import",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "7446e7250f7ff4e72a074173a7f966d628d4cbd4142756b53520d69fba41c252"
+    },
+    {
+      "ordinal": 25,
+      "label": "home-midi-import-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7832,
+      "response_sha256": "b2594bc4cf97efba68d34791fc32deaecff02485c2bf2d433010190383fd0427"
+    },
+    {
+      "ordinal": 26,
+      "label": "home-keyboard-timing-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.keyboard-timing",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "bf718eeecd31d6e10628e695975d0bc50f730360d38edb872782277e811fbba6"
+    },
+    {
+      "ordinal": 27,
+      "label": "home-keyboard-timing-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7846,
+      "response_sha256": "356604315d0c54fb9271165daa78c45127153ac45207e82a5bd4f18c48af9881"
+    },
+    {
+      "ordinal": 28,
+      "label": "home-playback-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.playback",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "6f4d7534bc3b94f61fafd12c29eb40751cc64f02d948cd8cb742cd6f4ff81baf"
+    },
+    {
+      "ordinal": 29,
+      "label": "home-playback-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7827,
+      "response_sha256": "bfbd65ceac16b257b971a4f4bae958eb5201f3a23adcf947c72d1c661a20631e"
+    },
+    {
+      "ordinal": 30,
+      "label": "home-root-restored-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8875,
+      "response_sha256": "048750185f28b6db22e8aef9db1684258434005f397525e28a2f548232c82198"
+    },
+    {
+      "ordinal": 31,
+      "label": "home-restored-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8237,
+      "response_sha256": "6b58de1babc393d647797312a89f4a48734842bac692ab256f738d1c1224faae"
+    },
+    {
+      "ordinal": 32,
+      "label": "settings-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8237,
+      "response_sha256": "a4fc49f0adc4d650872e4b4097d047219a7d8e4e5127ec1905d981c97a1cbe12"
+    },
+    {
+      "ordinal": 33,
+      "label": "settings-open-library",
+      "request": {
+        "op": "invoke",
+        "id": "home.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "856fa831829f2dd2b304e9a140b0c6167cc238d73e3481e12306bd5ec369bc0d"
+    },
+    {
+      "ordinal": 34,
+      "label": "settings-library-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 12789,
+      "response_sha256": "ac8c4420d22ac4117676ce2ecbb77e9ad0f7dd40b4bd2e7741e81cd9549d0ccb"
+    },
+    {
+      "ordinal": 35,
+      "label": "settings-open-song",
+      "request": {
+        "op": "invoke",
+        "id": "library.song.43",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "243951d490eec5f138317691c924ccd5e630dec7633dd409514df5e3d4814aa2"
+    },
+    {
+      "ordinal": 36,
+      "label": "settings-studio-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 165,
+      "response_sha256": "9ede8ac7e5efeebad93d33a8cc46307406128f23c7e036d9ff1c9998b9202f2e"
+    },
+    {
+      "ordinal": 37,
+      "label": "settings-studio-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "679c0f95369f980a1b816d1c1e2ac2bb2816b46490c09e268816f289276df3fc"
+    },
+    {
+      "ordinal": 38,
+      "label": "keep-loaded-play",
+      "request": {
+        "op": "keep",
+        "id": "studio.play",
+        "key": "hidden-play"
+      },
+      "response_bytes": 560,
+      "response_sha256": "7c5c7b32e99fe3b09ba5f2f996aeaa1def188cebe1ab357dd0a64988cb9693b1"
+    },
+    {
+      "ordinal": 39,
+      "label": "loaded-open-settings",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "5d3a6c19fb2ed6ac80464a314d124ca05cb4727cd3bd1ae7d8cb0a340acbb874"
+    },
+    {
+      "ordinal": 40,
+      "label": "loaded-settings-wide-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8799,
+      "response_sha256": "27504f87b040bde0ac5f7713b9a45258ac44e26a81b65c7eb758b59fa63b9c54"
+    },
+    {
+      "ordinal": 41,
+      "label": "hidden-play-refused",
+      "request": {
+        "op": "retained-invoke",
+        "key": "hidden-play"
+      },
+      "response_bytes": 155,
+      "response_sha256": "c0f838e63d8960c92f32c2c355e1250ca240dfdc9419e5f107c750e57fbe5baa"
+    },
+    {
+      "ordinal": 42,
+      "label": "hidden-play-unchanged-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8789,
+      "response_sha256": "73cf45a45852058c7f5ecb8bdd86aa315eec500aacc58f06e85cc7fa133067e9"
+    },
+    {
+      "ordinal": 43,
+      "label": "hidden-keys-unchanged-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8789,
+      "response_sha256": "c5dad060b9ab83e1fa883bd62f59ce31313750fff675c3038d6dacb479e9ce14"
+    },
+    {
+      "ordinal": 44,
+      "label": "loaded-sound-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.sound",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "521254dd805484f3336439dcabe70f8a0538e8272583730e60df4ea6e0c3e62e"
+    },
+    {
+      "ordinal": 45,
+      "label": "loaded-sound-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 155,
+      "response_sha256": "ce1630d66814c90d42231e11d39d04a4d8350f1707d23bceb3faae12a156049d"
+    },
+    {
+      "ordinal": 46,
+      "label": "loaded-sound-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7206,
+      "response_sha256": "9fb3756034d2f24c7c0fcd6716be51095982119f0cd2faeeee6518f33282c9f5"
+    },
+    {
+      "ordinal": 47,
+      "label": "loaded-sound-cancel",
+      "request": {
+        "op": "invoke",
+        "id": "sound.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "79963e0fb3846b03ca065034da2dedb5b5cb1cabfc4cb05089cb75ad9e72100a"
+    },
+    {
+      "ordinal": 48,
+      "label": "loaded-sound-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8789,
+      "response_sha256": "f1d07e1c37e5546da7dfab3602be17383b82b90aeaab60310be5d7302ee57afa"
+    },
+    {
+      "ordinal": 49,
+      "label": "keyboard-focus-shortcuts",
+      "request": {
+        "op": "focus",
+        "id": "settings.shortcuts",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "615d87f433db100f9f99612118bf8068976da787e5c194b9cc6244f6cb171df4"
+    },
+    {
+      "ordinal": 50,
+      "label": "keyboard-tab-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8792,
+      "response_sha256": "434da681c7e2ba0dd73bc146418194ee0c16dd0a12b2623fd29a7eddc6ac3662"
+    },
+    {
+      "ordinal": 51,
+      "label": "keyboard-appearance-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 4621,
+      "response_sha256": "eb326102a230f4fbc35791c979ead0c688aaaa312b0a5e2b3d701ef892971fe7"
+    },
+    {
+      "ordinal": 52,
+      "label": "keyboard-settings-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8799,
+      "response_sha256": "970f3e0a1cb9730f1e7559485d8a23bd57556bcdc7f30fab95443f51402b2e0a"
+    },
+    {
+      "ordinal": 53,
+      "label": "loaded-return-studio",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.studio",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "37325a599efea0156a172863d9aefceec221fae9e9215313d34e355d8747c51f"
+    },
+    {
+      "ordinal": 54,
+      "label": "loaded-studio-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22141,
+      "response_sha256": "4a9056ac680252e3a36fc69ae028f5d80d1d55ba07199d275c281bd6f6da3633"
+    },
+    {
+      "ordinal": 55,
+      "label": "settings-assist-open-assist",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mode.assist",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "ee6cfaf1990a44755332ac6d742ebb698eee6fafcb71b6735af9f6333d15f1b6"
+    },
+    {
+      "ordinal": 56,
+      "label": "settings-assist-panel-bind",
+      "request": {
+        "op": "bind-native-settings",
+        "pid": 1176,
+        "hwnd": 590142
+      },
+      "response_bytes": 492,
+      "response_sha256": "e03da475c351012d6bb6481881d46844b37f9136bcb4ad3b85b38583f089dff0"
+    },
+    {
+      "ordinal": 57,
+      "label": "settings-assist-select-profile",
+      "request": {
+        "op": "invoke",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "4266176fbcc0f3457caf994e047eab234a1dbecd1c49b37d7dfca4e536006cf2"
+    },
+    {
+      "ordinal": 58,
+      "label": "assist-preview-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5610,
+      "response_sha256": "681ec02851d52fc7a429eaa162f6cf90948daa9df9292f3c6d385d5614d96d4e"
+    },
+    {
+      "ordinal": 59,
+      "label": "settings-assist-start",
+      "request": {
+        "op": "invoke",
+        "id": "1006",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "185d490f2b7335111c062c9020f472ca37af567f2ee3ee7094a239fd1aa5bf6b"
+    },
+    {
+      "ordinal": 60,
+      "label": "settings-assist-start-rebind",
+      "request": {
+        "op": "bind",
+        "pid": 1176,
+        "hwnd": 262420
+      },
+      "response_bytes": 474,
+      "response_sha256": "aa3b01ff0ab16bb1b84df84d88ecad6b5837f3b08b93db3e24a373b5c221451f"
+    },
+    {
+      "ordinal": 61,
+      "label": "assist-playing-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17585,
+      "response_sha256": "9390fbd41ae62ddf850d7ed1a28683643b3ac3bab7cbd023a2618a8d075e200c"
+    },
+    {
+      "ordinal": 62,
+      "label": "settings-assist-stop",
+      "request": {
+        "op": "invoke",
+        "id": "studio.stop",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "71fc50718327a8125e4528982fafc2666de4a18981d25a11377f7122782243bd"
+    },
+    {
+      "ordinal": 63,
+      "label": "assist-before-settings-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19855,
+      "response_sha256": "2b092f6fadc67d73ea889ecf4899e714c59932ad7d0de8c8b0d168add1790c91"
+    },
+    {
+      "ordinal": 64,
+      "label": "assist-open-settings",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "482f60922e55878a727f19647bd06a7ade535ed8e60fece9f71feaeaf5866ebd"
+    },
+    {
+      "ordinal": 65,
+      "label": "assist-settings-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8791,
+      "response_sha256": "14dd93ba4868c7f047807c293c2a726e9046441058e0bf0a562bc3e2ac6fa359"
+    },
+    {
+      "ordinal": 66,
+      "label": "assist-open-execution",
+      "request": {
+        "op": "invoke",
+        "id": "settings.execution",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "5cbfab9f64b6953cde856f9ccbd18ae3c1d198985395d426fba5022079902595"
+    },
+    {
+      "ordinal": 67,
+      "label": "assist-execution-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7824,
+      "response_sha256": "1fa7c88a90301d9504253c7fc3f17ce4901f8c8669f16bc2093d440da439d9ea"
+    },
+    {
+      "ordinal": 68,
+      "label": "assist-keyboard-timing-open",
+      "request": {
+        "op": "invoke",
+        "id": "settings.keyboard-timing",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "1b9cbd370f54e526f8bcf849f346b9a42b3f3ea73e4009d1f0f9ad5b3aa8f57f"
+    },
+    {
+      "ordinal": 69,
+      "label": "assist-keyboard-timing-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 7833,
+      "response_sha256": "3b56a09ac5b6ed67d9e1ca942010cf706b923fdbccd8d8830dfac2afeb861c48"
+    },
+    {
+      "ordinal": 70,
+      "label": "assist-return-root",
+      "request": {
+        "op": "invoke",
+        "id": "settings.back",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "a2b421574c8ad6a28c8fb2200a17140e7df37a4db39aff3cb9a63b7e97898393"
+    },
+    {
+      "ordinal": 71,
+      "label": "assist-root-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8791,
+      "response_sha256": "2052a5cc675b413495422c4216f745fb506343b87e772a7b8948dc4231d946e2"
+    },
+    {
+      "ordinal": 72,
+      "label": "assist-return-studio",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.studio",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "2a5ccc5c4817adf404449c89ff26078111a2882e4a93840de987f6e595a41d43"
+    },
+    {
+      "ordinal": 73,
+      "label": "assist-after-settings-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19837,
+      "response_sha256": "e12929752d1a6c52c4bace71e4a5592774edacb64a3263adcef0c70b7c771432"
+    },
+    {
+      "ordinal": 74,
+      "label": "close-settings-bind",
+      "request": {
+        "op": "bind",
+        "pid": 3820,
+        "hwnd": 262370
+      },
+      "response_bytes": 500,
+      "response_sha256": "ec5b07409fbf5682b534f25f1172dbc1e03252afec6e7219630e39463706d6f4"
+    },
+    {
+      "ordinal": 75,
+      "label": "close-settings-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8213,
+      "response_sha256": "27dde07715aa42e25c6d3cec943bbd75e727dd6fb07456523a118ea7d2b7679b"
+    },
+    {
+      "ordinal": 76,
+      "label": "close-settings-open",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.settings",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "cee941779296b29325d2e66383f6aa7b860db8ae88432616f551a83c420b1f4f"
+    },
+    {
+      "ordinal": 77,
+      "label": "close-settings-page-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8859,
+      "response_sha256": "a43552368a3893197a134a6ff5340584cf0d2a020b1cc2d5d5a3e9c63f4233f0"
+    },
+    {
+      "ordinal": 78,
+      "label": "close-learning-bind",
+      "request": {
+        "op": "bind",
+        "pid": 5776,
+        "hwnd": 328126
+      },
+      "response_bytes": 501,
+      "response_sha256": "9382a9febfbd792c54838e8c6e311a223a68dcbfb04f5e5031516cd799074bf6"
+    },
+    {
+      "ordinal": 79,
+      "label": "close-learning-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8213,
+      "response_sha256": "05835a31847ebaa7b20c675a880c9a10c9617b918c92eaf5f4c3d8dbbfca5033"
+    },
+    {
+      "ordinal": 80,
+      "label": "close-learning-open",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "24da3933d6f43ed4e57b9a2cf718de37fb3d42f614c42f0adbd6f34e24d34a07"
+    },
+    {
+      "ordinal": 81,
+      "label": "close-learning-page-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8870,
+      "response_sha256": "f993972b29ba91536ad2561480c3f37383aa0c29e01879aeeacc92a5144d9311"
+    },
+    {
+      "ordinal": 82,
+      "label": "client_quit",
+      "request": {
+        "op": "quit"
+      },
+      "response_bytes": 59,
+      "response_sha256": "282033c64941732c3e61248469ad693343a58ff539646a97fa35fd9d3819d7c0"
+    }
+  ],
+  "observations": [
+    {
+      "step": "home-ready",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 2,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-settings",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 4,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-shortcuts",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 6,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-shortcuts-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 8,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-appearance",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 10,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-appearance-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 12,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-data",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 14,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "step": "home-data-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 15,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-updates-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 17,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-notifications-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 19,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-execution",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 21,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-preparation-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 23,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-midi-import-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 25,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-keyboard-timing-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 27,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-playback-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 29,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-root-restored",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 30,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "home-restored",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 31,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "settings-home",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 32,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "settings-library",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 34,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "settings-studio",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 37,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-settings-wide",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 40,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "hidden-play-unchanged",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 42,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "hidden-keys-unchanged",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 43,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-sound",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 46,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-sound-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 48,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "keyboard-tab",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 50,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "keyboard-appearance",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 51,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "keyboard-settings-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 52,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "loaded-studio-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 54,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-preview",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 58,
+      "kind": "panel",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 590142,
+      "panel_owner": 262420,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 100,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 1,
+        "10": 1
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-playing",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 61,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Playing",
+      "values": {
+        "0": 18673,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 1,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-before-settings",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 63,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-settings",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 65,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-execution",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 67,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-keyboard-timing-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 69,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-root-returned",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 71,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "assist-after-settings",
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "command": 73,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Stopped",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 100,
+        "7": 1,
+        "8": 1,
+        "9": 2,
+        "11": 2,
+        "20": 0,
+        "29": 1,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": 12250,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 1
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-settings-home",
+      "process": "close-settings",
+      "pid": 3820,
+      "hwnd": 262370,
+      "command": 75,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-settings-page",
+      "process": "close-settings",
+      "pid": 3820,
+      "hwnd": 262370,
+      "command": 77,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-learning-home",
+      "process": "close-learning",
+      "pid": 5776,
+      "hwnd": 328126,
+      "command": 79,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "step": "close-learning-page",
+      "process": "close-learning",
+      "pid": 5776,
+      "hwnd": 328126,
+      "command": 81,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "data_metrics": [
+        0,
+        -1,
+        -1,
+        -1
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "settings-home-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "997fd106627ad739b400ce370334d8c12920910a359981503f8c1e466215ae56",
+      "colors": 716,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 41433,
+      "step": "home-settings",
+      "command": 4,
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "capture_hwnd": 262420,
+      "kind": "studio"
+    },
+    {
+      "file": "settings-execution-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "fce202c0685206777b1115dda7497d7aa02aa2b2b22fb97fdf75e487c9bc186a",
+      "colors": 839,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 39795,
+      "step": "home-execution",
+      "command": 21,
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "capture_hwnd": 262420,
+      "kind": "studio"
+    },
+    {
+      "file": "settings-studio-1366x768.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "sha256": "dafc64022a9a5835d27d570aabd8ec6cc905ea15586e4a6c8cef0cd920489de6",
+      "colors": 696,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 50912,
+      "step": "loaded-settings-wide",
+      "command": 40,
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "capture_hwnd": 262420,
+      "kind": "studio"
+    },
+    {
+      "file": "settings-assist-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "c9300baa8475291f16db58236038485edabce83b5d101149f345a35e93b18d14",
+      "colors": 716,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 41238,
+      "step": "assist-settings",
+      "command": 65,
+      "process": "settings",
+      "pid": 1176,
+      "hwnd": 262420,
+      "capture_hwnd": 262420,
+      "kind": "studio"
+    }
+  ],
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-r2-personal-assist.yml",
+      "bytes": 9457,
+      "sha256": "a63fc9d22f898201c2468761ac7776fdf24f4fd4ab29186a692ca1eef8ff69c6"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_window.py",
+      "bytes": 24370,
+      "sha256": "e8dc434c800a8d745ee38c8f372fe9729b8d8f486072642d5c51b261421df8fe"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_receipt.py",
+      "bytes": 43600,
+      "sha256": "628982c24daf8d5362142eed73cce9e9c21d19fd5c943e32aa53435bab492804"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_inputs.py",
+      "bytes": 6454,
+      "sha256": "04e6969a478f8cf5b4524927122d12d8d249c4bc1e8191c91c24186dcfb2a1dc"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_personal_assist_receipt.py",
+      "bytes": 21056,
+      "sha256": "229a52ebbe00209fc0d6000a24292b24d7f72bcac1a3b0777c1c6f743022806f"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_window.py",
+      "bytes": 18416,
+      "sha256": "7f19bda7a29f63b730318a5db4be8829cf77bcfc85ef091cd4232f73a0ee480b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 33632,
+      "sha256": "78753a4906d11fe46c3ad87a08840b805e8395917361b20ac7f0b170528dbf15"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 27343,
+      "sha256": "17cd206b5630cfc3793dc3659fcc5b8e7d44c409c04467e98c430974a473cd9d"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 31812,
+      "sha256": "e5e960f1f4eb1cf78385c678af6c5f3b098f70d2054fd21f7144d6c1705bc252"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 39995,
+      "sha256": "4a26c66df35d4819c12a4e0ded6399f4592287066fa19c6070fb8364c001e688"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "bytes": 51387,
+      "sha256": "502d2d2e8903c07e33806b4ec1d33ec519be4dc67d8aa0ec87f245d45625a692"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup.rs",
+      "bytes": 19865,
+      "sha256": "08008fe7a120ef0a3efc54bba922a0e7f90698ac5daab2420c83fbf2b8513ee1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/profile.rs",
+      "bytes": 6507,
+      "sha256": "496dd61f8df6650d2209512a0ad0a74180f9a44b35a1e38fffbbf5e4a5086ab1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/preferences.rs",
+      "bytes": 12063,
+      "sha256": "25f131ba2ecbe7a4a517517579afc81a1ba437b70c5b7e45ef099204ea804a88"
+    },
+    {
+      "file": "rust/crates/neon/src/training/clip_tests.rs",
+      "bytes": 10125,
+      "sha256": "8f6822c446ed4cf686a7ad8b7320badb126a5a1ef73f0fb048431bfcdb4169c6"
+    },
+    {
+      "file": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23545,
+      "sha256": "589b25f3ee6c3b9a5fcb29ef1c485e763c3c1ff2f945564186b3cba8adc0a469"
+    },
+    {
+      "file": "rust/crates/neon/src/studio_navigation.rs",
+      "bytes": 30614,
+      "sha256": "43875c97ea0a9ba2ea088edbcff604b049c10c7def4d174f9a57f37b56e12270"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "bytes": 59866,
+      "sha256": "b7ddc8478045eca0d30e7b4caa76159e9148d801cac7717781efed65ead865cf"
+    },
+    {
+      "file": "rust/crates/neon/src/desk.rs",
+      "bytes": 16335,
+      "sha256": "7cb321bfcfbe8f59259a5a0ee26024016fe4218db019f7aa60840f94e03fdc52"
+    },
+    {
+      "file": "rust/crates/neon/src/help.rs",
+      "bytes": 17783,
+      "sha256": "842b0ca94a1a775d190eaca0a37e413ed85be318b20f4ee06b0d819266056485"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 721,
+      "sha256": "0204115e5d49650f6440889aafeaaa3e0ffaad1b1615c650f0ee39384bb66a5b"
+    },
+    {
+      "file": "rust/crates/neon/src/bank_input.rs",
+      "bytes": 3337,
+      "sha256": "4ccd53b663ea36088e97d423b75047db9e5f8cbf6d31fbb94ae5afdccb9a1255"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/navigation.rs",
+      "bytes": 12322,
+      "sha256": "6bfba496f84f600a37c757e037e0e22c7c93a506f12c1436da27215b288c7e90"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/home.rs",
+      "bytes": 4352,
+      "sha256": "2f589ba7c1e502b3d2d8a376449f71202a575ca62b7628d7a9decb194cc7079c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/manual.rs",
+      "bytes": 8513,
+      "sha256": "75d14cbb58ecc15189d3c0596c793d631aea897ef2b2531feebb400297207bc0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/quick_music.rs",
+      "bytes": 16772,
+      "sha256": "2509c6903462518ed16218484ef4a052c06f97ac4f5ac191ebb662a3b60d529b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41805,
+      "sha256": "c01b09b2670c385d9f5b8e292eb67e15061a839f906d2f743d327bcd40535607"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "bytes": 39255,
+      "sha256": "282e71b7263c6f0728e93a36c44b930e0173d3762eb0d6b9cd47350fc8b627a2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/hud_controls.rs",
+      "bytes": 10606,
+      "sha256": "dbd3064a4b3653df5afc7a0c1f3998a708b9101fa0ddefd467aea7646e5e7ca1"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/text_layout.rs",
+      "bytes": 9284,
+      "sha256": "eb80769478227c3e49d0f64cb77421fe6fc23a6cd9a3d43c7428dbd74d1dc449"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate.rs",
+      "bytes": 12835,
+      "sha256": "389948ae4650fd3222bda2a6741fc3f524e9688c4ee0057d24dc468d3b0ebdfa"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate/skills.rs",
+      "bytes": 9144,
+      "sha256": "2e1fc00bfcbf5e8ed0957cf6c6889e2795435c0e24bed25cf548ade80a113a63"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test.rs",
+      "bytes": 14329,
+      "sha256": "2d5ffb1441b7c7975903cf1e2ed6128ebab999ed1a1cc4efcd926343eeff6240"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test/surface.rs",
+      "bytes": 8298,
+      "sha256": "43f8019f66ea1962d1c9cf05ac08c1bf462f6e7cda13fc52531267b9333c65d3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/lesson.rs",
+      "bytes": 45821,
+      "sha256": "67cc30351a642e48d24ae7313462fa1f18798388fbb595240033593bacbc4498"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 85585,
+      "sha256": "1c62061dafe241f388c5908e03aea4182fb0ea1bfa64d0c975b8a3964a962e31"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 49298,
+      "sha256": "b11eb47f477cf7c99bc2df91c989ed962ed40c2d45515d033fdf346d7221315a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 79236,
+      "sha256": "5e967da808660c13387c284b2ce45bc5d088978896031fbde2608810adfb7428"
+    },
+    {
+      "file": "rust/crates/neon/src/win/navigation.rs",
+      "bytes": 24732,
+      "sha256": "0b2a59645b5a48b67ccc6f6444c115032a23aedb743e26fd00531b85145cb207"
+    },
+    {
+      "file": "rust/crates/neon/src/win/manual.rs",
+      "bytes": 5394,
+      "sha256": "cb81b855ba0c2430e4d926370c2927c1ffea68b31e591f4055f9a4ff3d9283b2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/home.rs",
+      "bytes": 4830,
+      "sha256": "48009ae65e567b9a989ab00397e264f5eed42e0c537a1e50b5ead54b9e76be21"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "bytes": 31857,
+      "sha256": "1bc77e5b829e55133dd944bc12f93deac941888f3c9740cc98c0cc63dc2f6a3f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22185,
+      "sha256": "b00f71e38b3557ef3835f02ef270bb7b083ed5b7ecac988e72266e6c2b368aa4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "bytes": 13313,
+      "sha256": "5822c785f6c65cba03ead86dcedccbb041147cecb092651fe246e1a31c4bbc08"
+    },
+    {
+      "file": "rust/crates/neon/src/win/help.rs",
+      "bytes": 31119,
+      "sha256": "b4e37f766bac428b7db52027352abd88b1d9cf96a0951f3be8f688d106d850db"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 50059,
+      "sha256": "6caca94af846b64e9e4f31b8b80fdeb3d686a57bdfb489a6622f650f41966c2a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/quick.rs",
+      "bytes": 40561,
+      "sha256": "5291d853392d4cd1ee3cfc778a0fbeb8787b892dfb87bd83ac1b49918e43f371"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "bytes": 21510,
+      "sha256": "173641a7d7def97a6a7d997027cd60dcc3e888afc42baa6bfb7408bdfda3e05c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 28566,
+      "sha256": "8f6b7432b48bddd0752a28ee910bb616d61990f601c4eedcd4fd02ae00326632"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "bytes": 49750,
+      "sha256": "af3eebc3737dbc230886daca39cea61a33f75ee0bf77e4777b5a5333cf2c0e08"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "bytes": 30037,
+      "sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "bytes": 25019,
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "file": "rust/crates/assist/src/plan.rs",
+      "bytes": 27115,
+      "sha256": "80ff4396a7405937c1531ecb85e28252d910b4df64f787f7b1ff0a03795868b0"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured.rs",
+      "bytes": 5710,
+      "sha256": "b212ad6134bcd82a2a33c181d3d1cfe618aa4cc29f7975c751b3d55488d12413"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured/tests.rs",
+      "bytes": 12744,
+      "sha256": "fa8a76895dd82eddfde13d28b426fe8f88e16d01fe74c16309b0b0a3c6bfa242"
+    },
+    {
+      "file": "rust/crates/assist/src/fixed/skill.rs",
+      "bytes": 12394,
+      "sha256": "654b8f92ac772dd899e7694d7bd952ee6d0aa0bfd56a43efffd1dee1120979a1"
+    },
+    {
+      "file": "rust/crates/preview/src/practice.rs",
+      "bytes": 10860,
+      "sha256": "21502f87bd0c8126241814e1b35a20f621f27a9b14dde143e95f1c4d3cbbdfa5"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 23824,
+      "sha256": "db4698b338b41097640f6754fe21772efc0cd0860842717a50196b201bd027c3"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/archive.rs",
+      "bytes": 35864,
+      "sha256": "f5437d792135cb86ca3b97eb804eb03dcc7044b3eb5df21fa5cf41b43b360f39"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/exercise.rs",
+      "bytes": 10513,
+      "sha256": "685e69030d75ae725f3e13e598e186113b81fd31c6336c83f265c424f53e7bfd"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests.rs",
+      "bytes": 18336,
+      "sha256": "cc087097797749dc31792afbb33ecc15d2e1720896070ea56b385d06429b7dae"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests/measured.rs",
+      "bytes": 15520,
+      "sha256": "f9d386297b922d5c8b96cd4e2bb24fc698155e84bddc46cb2cd7152027915bc2"
+    },
+    {
+      "file": "rust/crates/preview/src/bank.rs",
+      "bytes": 11165,
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/x64/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/UPSTREAM.json",
+      "bytes": 1322,
+      "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+    },
+    {
+      "file": "rust/baseline/tools/r2_settings_window.py",
+      "bytes": 11917,
+      "sha256": "a1d23e06783f2ceb74fd33eccb0a21e0e31d7aad7d23b272c28a240c8af31274"
+    },
+    {
+      "file": "rust/baseline/tools/r2_settings_receipt.py",
+      "bytes": 22105,
+      "sha256": "2ca7fc619465b4172461724302744e3a7a2bcab4c45286aa04bdd1e6af567192"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_settings_receipt.py",
+      "bytes": 6468,
+      "sha256": "7fa8f212744a6c3522cac801335e3f4e91578e67f1e2b959d51587a9fd06942f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/sound.rs",
+      "bytes": 12935,
+      "sha256": "3f98051b07d7e16a7270889e2816489cc4e1ea745d323e0ac3ca5d8d69d81312"
+    },
+    {
+      "file": "rust/crates/neon/src/win/data.rs",
+      "bytes": 26526,
+      "sha256": "4acc4ac911e8f83c77477a822c0bb95655720e0c75393f7e4ae6156cb7b9dcdb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/data/interaction.rs",
+      "bytes": 16104,
+      "sha256": "d43b74b4e5091a96bcc2c8862b12c678f67768c9831b5bb116b65783956d649d"
+    },
+    {
+      "file": "rust/crates/neon/src/win/updates.rs",
+      "bytes": 36710,
+      "sha256": "9fcc884a2b8a91d9c66f85d170503fbf9521db4f493e4a7521129929048f6ae7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/updates/lifetime_tests.rs",
+      "bytes": 7187,
+      "sha256": "d7df64dc1ee172ad11cf6d3a7846a97d3afb5e2e2ab3cf159a7a009801c725f1"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition.rs",
+      "bytes": 128317,
+      "sha256": "84483a66957f9758476801b131f311a6d2081d271957ebad42cf5b023fcaad97"
+    },
+    {
+      "file": "rust/crates/neon/src/win/recognition/lifetime_tests.rs",
+      "bytes": 15010,
+      "sha256": "0e04ab2509dff4707122c5c798fefff7402cc4955a1039f7e39739c780056f5b"
+    },
+    {
+      "file": "rust/crates/neon/src/win/preparation_settings.rs",
+      "bytes": 18965,
+      "sha256": "5e2a0ffac6e8452a302f397d47b66e0959e295aa187889bdf3cd283711e6350e"
+    },
+    {
+      "file": "rust/crates/neon/src/win/midi_import_settings.rs",
+      "bytes": 20809,
+      "sha256": "26e2039c391ee83ca2fc95b96e744d1cd182c53c30f84bc75d3af4af79c2a6eb"
+    },
+    {
+      "file": "rust/crates/neon/src/win/keyboard_timing_settings.rs",
+      "bytes": 21617,
+      "sha256": "2aef22a9a73658d9d2bcfa8dbc496800e4157b1eade725b84650951e6c497e95"
+    },
+    {
+      "file": "rust/crates/neon/src/win/playback_settings.rs",
+      "bytes": 21372,
+      "sha256": "542247414c3fca6c2b8b4df0576f560b1a1879df8bc31c02c1ec10945dd154ed"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notifications/native.rs",
+      "bytes": 17290,
+      "sha256": "1f8a6d1b49bc0a8af202bd378f26ae28f0a805fc6df15432f55c8efea90af9f6"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notice_bridge.rs",
+      "bytes": 13137,
+      "sha256": "9fe2de3b00a00a3017cc18832a6df66e7283f5f9d1038e66a25b295798f5a631"
+    },
+    {
+      "file": "rust/crates/neon/src/appearance_settings.rs",
+      "bytes": 8659,
+      "sha256": "bb7748b3c2bf016a9e34fd910d4757856ca5a3495801a5e6a44e51f3128d970f"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/accessibility.rs",
+      "bytes": 19057,
+      "sha256": "264390c3cc3319f41ccaf603a10659b25a40e1ffc96a0088d195fa6646fb3dac"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+      "bytes": 24128,
+      "sha256": "633b4820a10a7e6747637b765211203d6ca27d2633e4b052807b20c4f530281e"
+    }
+  ],
+  "files": [
+    {
+      "file": "focused-inputs.json",
+      "bytes": 1890,
+      "sha256": "4bf7762e1fc1b7c411fe5a99ec016685bcf39a6c8ea1c6699e28d5d06dc6ae72"
+    },
+    {
+      "file": "original.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "variant.mid",
+      "bytes": 128,
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "file": "corrupt.mid",
+      "bytes": 10,
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "file": "skill-initial.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "file": "assist-before.bin",
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "file": "assist-after.bin",
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "file": "source-after.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "skill-after.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    }
+  ],
+  "cleanup_errors": [],
+  "preference_checks": [
+    {
+      "step": "assist-before-settings",
+      "exists": true,
+      "stage_exists": false,
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    },
+    {
+      "step": "assist-after-settings",
+      "exists": true,
+      "stage_exists": false,
+      "bytes": 11,
+      "sha256": "742548ac27d34a8c9eec1ae3196b2d7276b995f2faab3b218bb5a5c4bbec4796"
+    }
+  ],
+  "owned_keys": [
+    {
+      "step": "home-data-back",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "execution-escape",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "home-escape",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "hidden-start",
+      "key": 113,
+      "physical": false
+    },
+    {
+      "step": "hidden-note",
+      "key": 65,
+      "physical": false
+    },
+    {
+      "step": "keyboard-tab",
+      "key": 9,
+      "physical": false
+    },
+    {
+      "step": "keyboard-enter",
+      "key": 13,
+      "physical": false
+    },
+    {
+      "step": "keyboard-escape",
+      "key": 27,
+      "physical": false
+    }
+  ],
+  "fixture_clocked_output": true,
+  "picker_environment_fixture": true,
+  "synthetic_bank": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "native_file_dialog_verified": false,
+  "network_inputs": false,
+  "model_weights": false,
+  "sampled_piano_quality": false,
+  "native_panels": [
+    {
+      "step": "home-updates",
+      "command": 16,
+      "class": "Pianino.Neon.Updates",
+      "pid": 1176,
+      "hwnd": 393390,
+      "owner": 262420,
+      "parent_enabled": false,
+      "close_message": 16,
+      "editor": {
+        "message": 33153,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "6": 0,
+          "8": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 328098,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 328088,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-notifications",
+      "command": 18,
+      "class": "Pianino.Neon.Notifications.Settings",
+      "pid": 1176,
+      "hwnd": 458926,
+      "owner": 262420,
+      "parent_enabled": true,
+      "close_message": 16,
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-preparation",
+      "command": 22,
+      "class": "Pianino.Neon.Preparation.Settings",
+      "pid": 1176,
+      "hwnd": 524390,
+      "owner": 262420,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33145,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "9": 0,
+          "10": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 655438,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 262226,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1005,
+            "hwnd": 327998,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-midi-import",
+      "command": 24,
+      "class": "Pianino.Neon.Midi.Import.Settings",
+      "pid": 1176,
+      "hwnd": 589926,
+      "owner": 262420,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33147,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "9": 0,
+          "10": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 393632,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 66096,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1005,
+            "hwnd": 66094,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-keyboard-timing",
+      "command": 26,
+      "class": "Pianino.Neon.Keyboard.Timing.Settings",
+      "pid": 1176,
+      "hwnd": 655462,
+      "owner": 262420,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33148,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "15": 0,
+          "16": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 393298,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1011,
+            "hwnd": 66124,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1012,
+            "hwnd": 66122,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "home-playback",
+      "command": 28,
+      "class": "Pianino.Neon.Playback.Settings",
+      "pid": 1176,
+      "hwnd": 720998,
+      "owner": 262420,
+      "parent_enabled": false,
+      "close_message": 16,
+      "editor": {
+        "message": 33149,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "8": 0,
+          "9": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 131644,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1004,
+            "hwnd": 524606,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1005,
+            "hwnd": 458834,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    },
+    {
+      "step": "assist-keyboard-timing",
+      "command": 68,
+      "class": "Pianino.Neon.Keyboard.Timing.Settings",
+      "pid": 1176,
+      "hwnd": 852076,
+      "owner": 262420,
+      "parent_enabled": true,
+      "close_message": 16,
+      "editor": {
+        "message": 33148,
+        "values": {
+          "1": 1,
+          "2": 1,
+          "15": 0,
+          "16": 0
+        },
+        "controls": [
+          {
+            "id": 1001,
+            "hwnd": 524698,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1011,
+            "hwnd": 66136,
+            "pid": 1176,
+            "enabled": true
+          },
+          {
+            "id": 1012,
+            "hwnd": 66134,
+            "pid": 1176,
+            "enabled": true
+          }
+        ]
+      },
+      "closed": true,
+      "parent_enabled_after": true
+    }
+  ],
+  "system_closes": [
+    {
+      "step": "close-settings-page",
+      "process": "close-settings",
+      "pid": 3820,
+      "hwnd": 262370,
+      "message": 260,
+      "key": 115,
+      "lparam": 536870913,
+      "physical": false,
+      "code": 0
+    },
+    {
+      "step": "close-learning-page",
+      "process": "close-learning",
+      "pid": 5776,
+      "hwnd": 328126,
+      "message": 260,
+      "key": 115,
+      "lparam": 536870913,
+      "physical": false,
+      "code": 0
+    }
+  ],
+  "settings_profile_checks": [
+    {
+      "step": "before-settings",
+      "absent": [
+        "preparation-settings.v1",
+        "midi-import-settings.v1",
+        "keyboard-timing-settings.v1",
+        "playback-settings.v1",
+        "update-settings.v1"
+      ]
+    },
+    {
+      "step": "after-settings",
+      "absent": [
+        "preparation-settings.v1",
+        "midi-import-settings.v1",
+        "keyboard-timing-settings.v1",
+        "playback-settings.v1",
+        "update-settings.v1"
+      ]
+    }
+  ],
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 422,
+    "pid": 5380,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "client_exit": 0,
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 403940,
+    "sha256": "3cf6bcf40f14ddd05739310cdedd203397f8fa0a69a54219e24f323ff6d4f077"
+  },
+  "elapsed_ms": 12719
+}

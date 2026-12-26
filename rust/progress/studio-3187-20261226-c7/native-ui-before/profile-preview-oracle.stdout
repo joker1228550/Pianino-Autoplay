@@ -1,0 +1,4 @@
+cancel-adaptive-base: base=8, measured=1, total=9
+adaptive-expert: base=8, measured=1, total=9
+fixed-base: human=1, backing=8
+fixed-selected: human=1, backing=8

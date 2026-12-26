@@ -1,0 +1,22 @@
+{
+  "schema": "pianino.c7.profile-preview-oracle.v1",
+  "product_source_commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "product_source_unmodified": true,
+  "execution": "portable public Rust API, no window, audio or input",
+  "oracle_source_sha256": "66112582d0565d99ba79880d3ad394133f9b689419f66ab17780ef4f91044832",
+  "stdout_sha256": "9010f9730f29fe8afb709d2b4b5b13a440c3c1d365fae0f80b7cdfb9c0690c2d",
+  "observed_c7_fixed_counts": {
+    "base": 1,
+    "measured": 1
+  },
+  "portable_adaptive_counts": {
+    "mode": 5,
+    "ceiling": 2,
+    "speed": 85,
+    "base": 8,
+    "measured": 1,
+    "total": 9
+  },
+  "native_new_adaptive_base_observation_executed": false,
+  "full_c5_passed": false
+}

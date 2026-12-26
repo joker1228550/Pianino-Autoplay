@@ -1,0 +1,171 @@
+{
+  "schema": "pianino.retained-native-lifetimes.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "workflow_run": 51957143574,
+  "artifact_id": 17915182718,
+  "archive": {
+    "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574.zip",
+    "bytes": 14369037,
+    "sha256": "68ebd0d0608245d35a7208313f1c416a3890e8d262c677162f321554fe07f54e",
+    "file_count": 17,
+    "api_digest_matches": true,
+    "all_extracted_bytes_match": true
+  },
+  "files": [
+    {
+      "file": "build-companion.jsonl.gz",
+      "bytes": 4751,
+      "sha256": "255b92a7fa94fe7e674d9bc707c3bd2ca2aa58c8c176494626f3ca22f1ef2d6c",
+      "raw_file": "build-companion.jsonl",
+      "raw_bytes": 87718,
+      "raw_sha256": "36ad9a6ebbf1deabf4479fcdcaf6ef7b6e18c80ca83d553794ba60b4d481848b"
+    },
+    {
+      "file": "build-companion.stderr.log.gz",
+      "bytes": 141,
+      "sha256": "41dcdb1d8e466d6275d7b4d9306cc612c5e99f945f27fe47b2d9ddf1c29fc6f8",
+      "raw_file": "build-companion.stderr.log",
+      "raw_bytes": 152,
+      "raw_sha256": "37a5f09b93b631adc708c79913811a642ed7c8475de85575d369015107770627"
+    },
+    {
+      "file": "build-tests.jsonl.gz",
+      "bytes": 4605,
+      "sha256": "5e909b9ff5c77eeba0ddde49bb2a3fb6cd7f491c6881e1b12feba96df680af52",
+      "raw_file": "build-tests.jsonl",
+      "raw_bytes": 87768,
+      "raw_sha256": "4d06c131fbf02a2a449b62743b823546e41647cbb50e321ad0a905f1870413ef"
+    },
+    {
+      "file": "build-tests.stderr.log.gz",
+      "bytes": 267,
+      "sha256": "e69a854bf9fa5ae2be4ea66d9428c52427c23e07f3bc5163332bcdf2a01e35eb",
+      "raw_file": "build-tests.stderr.log",
+      "raw_bytes": 1015,
+      "raw_sha256": "0919e8921a21f741b1a7cdd3bde9b9ba3d9d1388f82a7cf408b634f16d0df675"
+    },
+    {
+      "file": "case-01.log.gz",
+      "bytes": 174,
+      "sha256": "19e8ebdc8b776bfde7f1b68fff85891d3b31119c80e99cce0bcb5a6840266dd2",
+      "raw_file": "case-01.log",
+      "raw_bytes": 231,
+      "raw_sha256": "25933a91e948b5a986c3fca368cb8f55bf38a341947f6d7aab213514da20d4c1"
+    },
+    {
+      "file": "case-02.log.gz",
+      "bytes": 173,
+      "sha256": "d683e36577b7c680c9adbb8ddabd08de9576d13a04ff8fff2f13970137dad845",
+      "raw_file": "case-02.log",
+      "raw_bytes": 222,
+      "raw_sha256": "0be3223dc9d9b6d7bb3d87db73cd0cac5957124c1f0a88ac8963c824113a1f07"
+    },
+    {
+      "file": "case-03.log.gz",
+      "bytes": 225,
+      "sha256": "32a83e38cade8eae3f6189115e4d8b153bbd1eda228cfabeb3f2f555768ce4b9",
+      "raw_file": "case-03.log",
+      "raw_bytes": 276,
+      "raw_sha256": "2c293a170e3424552e192b1296ee594f60355c2c48df4034274f8604aa76a5d1"
+    },
+    {
+      "file": "case-04.log.gz",
+      "bytes": 221,
+      "sha256": "2ce5ef2e99939e3eaa2b076d1a3d866ba0f6788596656b45d6186e8ab380ec4b",
+      "raw_file": "case-04.log",
+      "raw_bytes": 269,
+      "raw_sha256": "7410ce966f2c0f3bb2c54e620db45ba7e5b340387158624185c1cad51608c9b7"
+    },
+    {
+      "file": "case-05.log.gz",
+      "bytes": 218,
+      "sha256": "df2eddaff7b0124f3431e12d0c2ce30774ded6a2c9bddc4491eb5a40011b4854",
+      "raw_file": "case-05.log",
+      "raw_bytes": 261,
+      "raw_sha256": "3a8a9f86a875f44b70df7c0fc169a7dd74b8875ef4120459e528f1014dac5112"
+    },
+    {
+      "file": "case-06.log.gz",
+      "bytes": 213,
+      "sha256": "2240d79b8747b09f6b3ec364c49ae740b1d6a144664bdaf7606c1eee4f4998fe",
+      "raw_file": "case-06.log",
+      "raw_bytes": 255,
+      "raw_sha256": "676415c7d1b04d5a7dcf0ae0bb02ac305f40ed16c9abfbc97acfb506f596f9b7"
+    },
+    {
+      "file": "case-07.log.gz",
+      "bytes": 220,
+      "sha256": "e062fff4fe027ec85769de009f7b0b9d30c62a2a60593a4f68f520fa1cf8bd8f",
+      "raw_file": "case-07.log",
+      "raw_bytes": 264,
+      "raw_sha256": "74993acd9de88d69156279e48f836d14214f1bcb7068614e220c9a88e60efbb6"
+    },
+    {
+      "file": "case-08.log.gz",
+      "bytes": 220,
+      "sha256": "f196e6117428dad88bd9b768d63b6ffe52965c95a9511e744708d0a37d012180",
+      "raw_file": "case-08.log",
+      "raw_bytes": 268,
+      "raw_sha256": "ef982f885ea528a3c836e9a4cfd8efff9e5092908978a601baff5d46c467acd5"
+    },
+    {
+      "file": "case-09.log.gz",
+      "bytes": 218,
+      "sha256": "6a96706c65e7c16ec2880994f275dc5b080c2add697f46ec4917514047b8a58c",
+      "raw_file": "case-09.log",
+      "raw_bytes": 262,
+      "raw_sha256": "9865796b880e2271d2d49c3ca5b34eaa6da218c338d82089c44f351474787847"
+    },
+    {
+      "file": "case-10.log.gz",
+      "bytes": 308,
+      "sha256": "e834df63fa265dbae7c28f0d30f59857c9a10f71c7c675e0f8430de80129bd30",
+      "raw_file": "case-10.log",
+      "raw_bytes": 428,
+      "raw_sha256": "f99a8b32e9edf5e9c1eafe3c71c17ab67236d03dbf0c4fc476f88f11fa61112c"
+    },
+    {
+      "file": "readback.raw.json.gz",
+      "bytes": 84870,
+      "sha256": "92e9a083a92590ca9fb5ee61ad09cbb16301d30016adc686f59f8714a696479f",
+      "raw_file": "readback.json",
+      "raw_bytes": 285063,
+      "raw_sha256": "cea3a49cf4d0c6cc64e3ae3b102d40303729a3c93e68368b2bbc50644c6c67d3"
+    },
+    {
+      "file": "readback.json",
+      "bytes": 278262,
+      "sha256": "dc81501a6871cb2d46142e374155fee24d9828031da00349aef858e15971c049",
+      "view": "LF text view; exact original bytes retained in readback.raw.json.gz"
+    },
+    {
+      "file": "independent-review.json",
+      "bytes": 7358,
+      "sha256": "c02ba71c44ba294ab8458c2a4071c23de5dca0799ad6904f54b6d1986f53429e"
+    },
+    {
+      "file": "job-steps.json",
+      "bytes": 1200,
+      "sha256": "6b525f250e803c8c3212978f32d1b4f5c03ab0aa12f69018b1af75167ee0def3"
+    },
+    {
+      "file": "artifacts.json",
+      "bytes": 1862,
+      "sha256": "3f6f15e0df94c3a4592db93e9f6d4c33acb2a5cac9be84f27446c5906c7be814"
+    },
+    {
+      "file": "job.log.gz",
+      "bytes": 5766,
+      "sha256": "2292736297b5d04d163004cea8776cef9e2fab9b448e9a9a57d4475b6ac204ff",
+      "raw_bytes": 21957,
+      "raw_sha256": "6b48dbd8452c43889b19bb3e4f62752860e645b9c3688eb3f38abc82de608017"
+    },
+    {
+      "file": "independent-review.py",
+      "bytes": 9160,
+      "sha256": "5539539d40fd3a27fd1bca51be718205c9d192ea0bfc69e2da5157ffe47f2e14"
+    }
+  ],
+  "binary_storage": "The original verified GitHub artifact retains both PE files; these reports do not duplicate binaries."
+}

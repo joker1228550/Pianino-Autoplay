@@ -10,7 +10,7 @@ from appearance_receipt import checked
 from assist_owner_receipt import geometry
 from browser_receipt import png_pixels
 from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes
-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, native_tree, preferences,
+from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree, preferences,
     preview, skill_bytes, source_binding as assist_sources, source_tree)
 from r2_settings_receipt import editor_ready, native_panel
 
@@ -196,7 +196,7 @@ def verify(root, commit):
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and report["bank_sha256"] == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
             "Import binary/input binding")
-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
+    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
     profile = root / PROFILE_DIRECTORY
     require(profile.is_dir() and not list(profile.glob(PROFILE_NAME + "*")), "Import cancellation published MIDI settings")

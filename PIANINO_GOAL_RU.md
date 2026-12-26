@@ -1,5 +1,12 @@
 # Цель проекта · завершить полное ТЗ Pianino Studio 3.18.7 на Rust
 
+## Рабочая точка · 26 декабря 2026 · C8, точный источник и игровой план Assist
+
+[Журнал C8](rust/progress/studio-3187-20261226-c8/README.md) · [доказательства](rust/progress/studio-3187-20261226-c8/evidence.json).
+Объединены ProjectSnapshot/SongIdentity и проверка происхождения принятой Review, immutable GameAssistPlan с физическими интервалами и всеми вариантами фраз, закрытый Neon-адаптер с точными байтами профиля и identity конкретной попытки. Исправлена потеря интервала сопровождения через полностью ручную фразу. Live игровой Start ещё не открыт.
+
+Неизменённый `14f61e68`: Linux debug/release — по **2889 PASS / 0 FAIL / 83 ignored**, format и строгие Linux/MSVC Clippy PASS, **50** reader tests PASS. Новый actual Windows-прогон требуется. Предыдущий C7 `277ac355` завершён: Windows по **3185/0/114**, Linux по **2850/0/83**, десять native lifetime cases PASS, общий native UI FAIL сохранён. C8 исправляет установленные ошибки независимого сценария; его исходные результаты не переименованы. Полная/физическая приёмка, T18/T34 и 21000 секунд остаются открытыми.
+
 ## Рабочая точка · 26 декабря 2026 · C7, импорт, Learning и оценка навыков
 
 [Журнал C7](rust/progress/studio-3187-20261226-c7/README.md) · [результаты](rust/progress/studio-3187-20261226-c7/evidence.json).

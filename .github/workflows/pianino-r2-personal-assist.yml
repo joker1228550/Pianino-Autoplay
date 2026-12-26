@@ -19,6 +19,9 @@ on:
       - rust/baseline/tools/accessibility_window.py
       - rust/baseline/tools/assist_owner_window.py
       - rust/crates/assist/src/**
+      - rust/crates/assist/tests/**
+      - rust/crates/midi/src/**
+      - rust/crates/midi/tests/**
       - rust/crates/preview/src/practice.rs
       - rust/crates/preview/src/practice/**
       - rust/crates/neon/src/training.rs
@@ -36,6 +39,8 @@ on:
       - rust/crates/neon/src/win/assist_settings.rs
       - rust/crates/neon/src/win/document.rs
       - rust/crates/neon/src/win/document/loading.rs
+      - rust/crates/neon/src/win/game.rs
+      - rust/crates/neon/src/win/game/**
       - rust/crates/neon/src/win/music.rs
       - rust/crates/neon/src/win/music/quick.rs
       - rust/crates/neon/src/win/source.rs

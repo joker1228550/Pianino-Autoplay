@@ -1,0 +1,216 @@
+{
+  "review": "Independent read-only C7 actual Windows native lifetime artifact review",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "workflow_run": 51957143574,
+  "artifact_id": 17915182718,
+  "errors": [],
+  "archive": {
+    "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574.zip",
+    "bytes": 14369037,
+    "sha256": "68ebd0d0608245d35a7208313f1c416a3890e8d262c677162f321554fe07f54e",
+    "file_count": 17,
+    "api_digest_matches": true,
+    "all_extracted_bytes_match": true
+  },
+  "source_binding": {
+    "files": 1110,
+    "total_bytes": 13974777,
+    "exact_git_paths_objects_sizes_sha256_match": true,
+    "against_explicit_commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa"
+  },
+  "tests": {
+    "count": 10,
+    "passed": 10,
+    "failed": 0,
+    "ignored": 0,
+    "separate_process_ids": [
+      4468,
+      4432,
+      2036,
+      4428,
+      4320,
+      4540,
+      2044,
+      7992,
+      6676,
+      4360
+    ],
+    "cases": [
+      {
+        "name": "win::updates::lifetime_tests::forced_update_destruction_retains_font_until_callback_and_retires_consent",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.343,
+        "sha256": "25933a91e948b5a986c3fca368cb8f55bf38a341947f6d7aab213514da20d4c1"
+      },
+      {
+        "name": "win::updates::lifetime_tests::update_layout_and_deferred_close_survive_native_callback_reentry",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.703,
+        "sha256": "0be3223dc9d9b6d7bb3d87db73cd0cac5957124c1f0a88ac8963c824113a1f07"
+      },
+      {
+        "name": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_retains_pending_until_completion",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.11,
+        "sha256": "2c293a170e3424552e192b1296ee594f60355c2c48df4034274f8604aa76a5d1"
+      },
+      {
+        "name": "win::recognition::lifetime_tests::native_recognition_forced_close_retains_worker_and_terminal_failure",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.109,
+        "sha256": "7410ce966f2c0f3bb2c54e620db45ba7e5b340387158624185c1cad51608c9b7"
+      },
+      {
+        "name": "win::recognition::lifetime_tests::native_recognition_layout_during_update_preserves_live_font",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.063,
+        "sha256": "3a8a9f86a875f44b70df7c0fc169a7dd74b8875ef4120459e528f1014dac5112"
+      },
+      {
+        "name": "win::recognition::lifetime_tests::native_recognition_owner_cancel_reaps_actual_process",
+        "ignored_selected": false,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.047,
+        "sha256": "676415c7d1b04d5a7dcf0ae0bb02ac305f40ed16c9abfbc97acfb506f596f9b7"
+      },
+      {
+        "name": "win::recognition::lifetime_tests::native_recognition_shutdown_after_quit_joins_pending_and_process",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.062,
+        "sha256": "74993acd9de88d69156279e48f836d14214f1bcb7068614e220c9a88e60efbb6"
+      },
+      {
+        "name": "win::model_manager::lifetime_tests::native_model_shutdown_after_owner_quit_joins_pending_and_retains_failure",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.156,
+        "sha256": "ef982f885ea528a3c836e9a4cfd8efff9e5092908978a601baff5d46c467acd5"
+      },
+      {
+        "name": "win::model_manager::lifetime_tests::native_model_close_waits_for_pending_and_retains_terminal_failure",
+        "ignored_selected": true,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.125,
+        "sha256": "9865796b880e2271d2d49c3ca5b34eaa6da218c338d82089c44f351474787847"
+      },
+      {
+        "name": "win::model_manager::tests::model_shutdown_releases_control_folder_after_worker_panic",
+        "ignored_selected": false,
+        "exit_code": 0,
+        "raw_passed": 1,
+        "raw_failed": 0,
+        "raw_ignored": 0,
+        "seconds": 0.063,
+        "sha256": "f99a8b32e9edf5e9c1eafe3c71c17ab67236d03dbf0c4fc476f88f11fa61112c"
+      }
+    ],
+    "panic_fixture_expected": true
+  },
+  "binaries": [
+    {
+      "file": "bin/pianino-neon-lifetimes.exe",
+      "bytes": 32542208,
+      "sha256": "481c4756039d99dda74788393d903ac4e9b374172d822b56be122cc8b5de2b16",
+      "machine": "AMD64",
+      "format": "PE32+"
+    },
+    {
+      "file": "bin/pianino-profile.exe",
+      "bytes": 14308352,
+      "sha256": "e058b587dd61f67363552b62926a6a8fd3d6ba8cc3fecccea3e51ee2749c6390",
+      "machine": "AMD64",
+      "format": "PE32+"
+    }
+  ],
+  "builds": [
+    {
+      "name": "build-tests",
+      "compiler_executable": "D:\\a\\_temp\\c6-native-lifetimes-target\\debug\\deps\\pianino_neon-093d01fcfaf9ba35.exe",
+      "target": "pianino-neon",
+      "test": true,
+      "fresh": false,
+      "build_finished_success": true,
+      "jsonl": {
+        "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574/build-tests.jsonl",
+        "bytes": 87768,
+        "sha256": "4d06c131fbf02a2a449b62743b823546e41647cbb50e321ad0a905f1870413ef"
+      },
+      "stderr": {
+        "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574/build-tests.stderr.log",
+        "bytes": 1015,
+        "sha256": "0919e8921a21f741b1a7cdd3bde9b9ba3d9d1388f82a7cf408b634f16d0df675"
+      }
+    },
+    {
+      "name": "build-companion",
+      "compiler_executable": "D:\\a\\_temp\\c6-native-lifetimes-target\\debug\\pianino-profile.exe",
+      "target": "pianino-profile",
+      "test": false,
+      "fresh": false,
+      "build_finished_success": true,
+      "jsonl": {
+        "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574/build-companion.jsonl",
+        "bytes": 87718,
+        "sha256": "36ad9a6ebbf1deabf4479fcdcaf6ef7b6e18c80ca83d553794ba60b4d481848b"
+      },
+      "stderr": {
+        "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-51957143574/build-companion.stderr.log",
+        "bytes": 152,
+        "sha256": "37a5f09b93b631adc708c79913811a642ed7c8475de85575d369015107770627"
+      }
+    }
+  ],
+  "job": {
+    "job_id": 160641927948,
+    "successful_steps": 6,
+    "log": {
+      "file": "/tmp/pianino-dbed-native/c7-native-lifetimes-160641927948.log",
+      "bytes": 21957,
+      "sha256": "6b48dbd8452c43889b19bb3e4f62752860e645b9c3688eb3f38abc82de608017"
+    },
+    "artifact_and_runner_binding": true
+  },
+  "scope": {
+    "actual_windows_native_tests": true,
+    "physical_input": false,
+    "physical_sound": false,
+    "owner_acceptance": false,
+    "full_tz_accepted": false,
+    "native_ui_job_covered": false
+  },
+  "passed": true
+}

@@ -9,7 +9,7 @@ from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import checked
 from assist_owner_receipt import geometry
 from browser_receipt import png_pixels
-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, native_tree,
+from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree,
     source_binding as assist_sources, source_tree, skill_bytes, preferences, preview)
 from r2_personal_assist_inputs import (CI_BANK_FIXTURE, BANK_SHA256, CORRUPT_MIDI, fixture_bytes, variant_bytes)
 
@@ -155,7 +155,7 @@ def verify(root, commit):
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
             "Settings exact binary/input binding")
-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
+    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
     processes = report.get("processes", [])
     require(len(processes) == 3 and [row["label"] for row in processes] == ["settings", "close-settings", "close-learning"]

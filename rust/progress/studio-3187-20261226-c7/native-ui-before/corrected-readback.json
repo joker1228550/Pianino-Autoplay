@@ -1,0 +1,200 @@
+{
+  "schema": "pianino.c7.corrected-readback.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "run_id": 51957143574,
+  "job_id": 160641927935,
+  "artifact_id": 17915807493,
+  "original_job_conclusion": "failure",
+  "original_zip": {
+    "bytes": 9734395,
+    "sha256": "16a441795caa751ed6f28da436a5d3028f30de2625abc20061a4194ab10a8b35"
+  },
+  "evaluator_commit": "afd7994d746b2243fdb9a992f0b853be31cf9b0d",
+  "evaluator_files": [
+    {
+      "file": "rust/baseline/tools/accessibility_fixture.py",
+      "bytes": 1783,
+      "sha256": "82b392e5d0884db9450ad9f1ccb59685fb14b2824eba411191e9b8582629207c"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_receipt.py",
+      "bytes": 36454,
+      "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+    },
+    {
+      "file": "rust/baseline/tools/appearance_receipt.py",
+      "bytes": 24210,
+      "sha256": "738562749348bb262c7d6256466fa13b312e9fbdb72743fbdfb73ef5aa416ee8"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 27343,
+      "sha256": "17cd206b5630cfc3793dc3659fcc5b8e7d44c409c04467e98c430974a473cd9d"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "file": "rust/baseline/tools/browser_receipt.py",
+      "bytes": 47776,
+      "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/baseline/tools/midi_output_receipt.py",
+      "bytes": 31417,
+      "sha256": "89c0e9826c2de3d4e729d9529d99cc058506d67720ffc108608c4c8441cdfadd"
+    },
+    {
+      "file": "rust/baseline/tools/r2_import_receipt.py",
+      "bytes": 26874,
+      "sha256": "37b008d5f5c6f471ab2a6db3446e6fdb89eede537c8d390f4cce6ab8027c65bf"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_inputs.py",
+      "bytes": 6558,
+      "sha256": "11ca4b74a068466c5f183c697655c0a8233a6148adf4f247bf398d39f6c31751"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_receipt.py",
+      "bytes": 46142,
+      "sha256": "9fc4b0d59974e63c106b69384250ac37e53f9a3c4c1fd398fea401c96e8d1e08"
+    },
+    {
+      "file": "rust/baseline/tools/r2_settings_receipt.py",
+      "bytes": 22088,
+      "sha256": "3346a4cca117567c16d9c61d21d2b3a817df10ace2fc91b41be8134712fa6274"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    }
+  ],
+  "source_bindings": {
+    "personal-assist": {
+      "files": 79,
+      "bytes": 2635440,
+      "check": {
+        "bytes": 75159,
+        "sha256": "210c1ec174bd0e34a09f892e4387498f1fd6aece1aa1d0fa4523c46c40b6b5f0"
+      }
+    },
+    "settings": {
+      "files": 98,
+      "bytes": 3083753,
+      "check": {
+        "bytes": 105104,
+        "sha256": "cce4243ccc640de92fb0ee109a8122a318d64e4efbfb49c9afc11faf680d8c55"
+      }
+    },
+    "import": {
+      "files": 99,
+      "bytes": 3130751,
+      "check": {
+        "bytes": 100886,
+        "sha256": "1acd4b279f3e35f85782701502a5fe91d0c55e4d7f0fb69a5b80e92620ef4841"
+      }
+    }
+  },
+  "binaries": [
+    {
+      "file": "pianino-neon.exe",
+      "sha256": "1fc792ac67e70b670e76c8167cf9ee09e236811c03f59e868a0844b23f5446cd",
+      "observed_bytes": 12971008,
+      "producer_expected_bytes": null,
+      "format": "AMD64 PE32+"
+    },
+    {
+      "file": "pianino-profile.exe",
+      "sha256": "7a24b94de6efedce2a6c011b32f859f07d6d3790abfd842508b76e4171311af6",
+      "observed_bytes": 7397376,
+      "producer_expected_bytes": null,
+      "format": "AMD64 PE32+"
+    }
+  ],
+  "corrected_readbacks": {
+    "settings": {
+      "schema": "pianino.r2-settings.readback.v1",
+      "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+      "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+      "passed": true,
+      "category_return": true,
+      "hidden_play_refused": true,
+      "keyboard_navigation": true,
+      "measured_assist_preserved": true,
+      "settings_learning_alt_f4": true,
+      "captures": [
+        "settings-home-880x520.png",
+        "settings-execution-880x520.png",
+        "settings-studio-1366x768.png",
+        "settings-assist-880x520.png"
+      ],
+      "physical_input": false,
+      "physical_sound": false,
+      "full_tz_accepted": false
+    },
+    "import": {
+      "schema": "pianino.r2-import.readback.v1",
+      "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+      "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+      "passed": true,
+      "native_file_dialog_verified": true,
+      "original_opened": true,
+      "failed_import_retained_source": true,
+      "category_cancel_return": true,
+      "measured_assist_preserved": true,
+      "interrupted_scrub_blocked": true,
+      "captures": [
+        "import-home-880x520.png",
+        "import-loaded-1366x768.png",
+        "import-assist-880x520.png",
+        "import-legacy-assist-880x520.png"
+      ],
+      "physical_input": false,
+      "physical_sound": false,
+      "network_inputs": false,
+      "full_tz_accepted": false
+    }
+  },
+  "personal_assist": {
+    "execution_completed": false,
+    "passed": false,
+    "original_failure": {
+      "type": "ValueError",
+      "message": "R2 native visible state did not settle: fixed-playing",
+      "waiting_for": "fixed-playing-snapshot-19",
+      "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 435, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 363, in run\n    self.observe(\"fixed-playing\", phase=\"Playing\", check=lambda n:\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: fixed-playing\n",
+      "child_exit": null
+    },
+    "actual_playing_snapshots_satisfying_corrected_predicate": [
+      "fixed-playing-snapshot-0",
+      "fixed-playing-snapshot-1",
+      "fixed-playing-snapshot-2",
+      "fixed-playing-snapshot-3",
+      "fixed-playing-snapshot-4",
+      "fixed-playing-snapshot-5",
+      "fixed-playing-snapshot-6",
+      "fixed-playing-snapshot-7",
+      "fixed-playing-snapshot-8",
+      "fixed-playing-snapshot-9",
+      "fixed-playing-snapshot-10",
+      "fixed-playing-snapshot-11",
+      "fixed-playing-snapshot-12",
+      "fixed-playing-snapshot-13",
+      "fixed-playing-snapshot-14",
+      "fixed-playing-snapshot-15"
+    ],
+    "full_native_rerun_required": true
+  },
+  "physical_input": false,
+  "physical_sound": false,
+  "full_tz_accepted": false
+}

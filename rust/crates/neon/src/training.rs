@@ -14,6 +14,7 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+pub(crate) mod game_setup;
 pub(crate) mod preferences;
 pub(crate) mod profile;
 mod review_binding;

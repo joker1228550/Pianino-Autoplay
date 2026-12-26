@@ -7,6 +7,7 @@ use pianino_assist::{
     Attack, Exercise, Fact, Outcome, Performance, Progress, Review, Rhythm, Transition,
 };
 use std::ops::Range;
+use std::sync::Arc;
 
 mod archive;
 mod exercise;
@@ -111,7 +112,20 @@ pub struct Session {
     hints: bool,
 }
 
+/// Identity of one take, including an unstarted take with an empty score.
+/// Retaining this token does not retain the song, journal or mutable scorer.
+#[derive(Clone, Debug)]
+pub struct TakeIdentity(Arc<()>);
+
+impl PartialEq for TakeIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+impl Eq for TakeIdentity {}
+
 struct Take {
+    identity: TakeIdentity,
     plan: Option<LocalPlan>,
     journal: Journal,
     timing: Option<Timing>,
@@ -148,6 +162,7 @@ impl Take {
             (Some(plan), section, assigned, total)
         };
         Ok(Self {
+            identity: TakeIdentity(Arc::new(())),
             total,
             assigned,
             virtual_keys: false,
@@ -287,6 +302,17 @@ impl Session {
 
     pub fn has_measured_skill(&self) -> bool {
         self.source.measured.is_some()
+    }
+
+    /// The immutable allocation prepared for this take, before a whole-song
+    /// legacy restart takes ownership of it. Offline game feasibility uses
+    /// this view; it does not inherit a local player's score or input owner.
+    pub fn prepared_plan(&self) -> Option<&LocalPlan> {
+        self.take.plan.as_ref()
+    }
+
+    pub fn take_identity(&self) -> TakeIdentity {
+        self.take.identity.clone()
     }
 
     /// Decide whether an explicit restart can retain this comparison series.

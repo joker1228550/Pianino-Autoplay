@@ -49,6 +49,12 @@ impl Selection {
         &self.skill
     }
 
+    /// Exact selected file bytes, including harmless metadata/formatting.
+    /// A future preparation must not silently substitute a semantic match.
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
     pub(crate) fn label(&self) -> String {
         self.path
             .file_name()

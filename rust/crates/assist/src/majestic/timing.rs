@@ -84,6 +84,35 @@ pub struct Timing {
     pub jitter_ms: u16,
 }
 impl Timing {
+    /// Validate the exact accepted physical timing, without substituting
+    /// defaults or recalculating a different song. Shared by both owners.
+    pub fn validate(self) -> Result<(), &'static str> {
+        let intervals_valid = match self.choice {
+            TimingChoice::Automatic => {
+                (20..=200).contains(&self.hold_ms)
+                    && (8..=100).contains(&self.key_gap_ms)
+                    && self.modifier_lead_ms <= 100
+                    && self.burst_gap_ms <= 100
+            }
+            TimingChoice::Manual(manual) => {
+                manual.validate().is_ok()
+                    && (1..=10_000).contains(&self.hold_ms)
+                    && (2..=100).contains(&self.key_gap_ms)
+                    && self.modifier_lead_ms <= 10_000
+                    && self.burst_gap_ms <= 10_000
+                    && self.dispatch_checked
+            }
+        };
+        if !self.fits()
+            || !intervals_valid
+            || !(1..=128).contains(&self.max_notes_per_burst)
+            || self.jitter_ms > 60_000
+        {
+            return Err("Игровая партия или профиль не прошли проверку.");
+        }
+        Ok(())
+    }
+
     pub fn worst_us(self) -> u64 {
         self.late_us.max(self.dispatch_us)
     }
@@ -513,29 +542,7 @@ fn validated_keys(
     mut check: impl FnMut() -> Result<(), &'static str>,
 ) -> Result<Vec<(usize, super::Key, usize)>, &'static str> {
     check()?;
-    let intervals_valid = match timing.choice {
-        TimingChoice::Automatic => {
-            (20..=200).contains(&timing.hold_ms)
-                && (8..=100).contains(&timing.key_gap_ms)
-                && timing.modifier_lead_ms <= 100
-                && timing.burst_gap_ms <= 100
-        }
-        TimingChoice::Manual(manual) => {
-            manual.validate().is_ok()
-                && (1..=10_000).contains(&timing.hold_ms)
-                && (2..=100).contains(&timing.key_gap_ms)
-                && timing.modifier_lead_ms <= 10_000
-                && timing.burst_gap_ms <= 10_000
-                && timing.dispatch_checked
-        }
-    };
-    if notes.is_empty()
-        || notes.len() > pianino_midi::MAX_NOTES
-        || !timing.fits()
-        || !intervals_valid
-        || !(1..=128).contains(&timing.max_notes_per_burst)
-        || timing.jitter_ms > 60_000
-    {
+    if notes.is_empty() || notes.len() > pianino_midi::MAX_NOTES || timing.validate().is_err() {
         return Err("Игровая партия или профиль не прошли проверку.");
     }
     let mut keys = Vec::with_capacity(notes.len());

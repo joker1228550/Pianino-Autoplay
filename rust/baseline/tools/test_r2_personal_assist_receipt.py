@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
-from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, digest, invalid_selection,
-    learning_assist, learning_cancel_preserved, library_list, library_refusal, native_tree, preferences,
-    preview, skill_bytes, transcript, verify)
+from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, checked_binary, digest, invalid_selection,
+    learning_assist, learning_cancel_preserved, library_list, library_refusal, measured_adaptive_constraint, native_tree, preferences,
+    playing_studio, preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
 
 
@@ -67,6 +67,105 @@ def protocol_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_measured_constraint_rejects_equal_counts_or_inequivalent_preview_settings(self):
+        before = dict(phase="Ready",kind="panel",process="first",pid=17,hwnd=100,panel_hwnd=200,
+            panel_owner=100,parent_enabled=False,project_sha256=digest(fixture_bytes()),
+            document_metrics={"18":0,"19":0},panel_metrics={"1":1,"2":5,"3":2,"4":85,"5":8,"6":1,"9":0,"10":0})
+        after = deepcopy(before)
+        after["panel_metrics"].update({"5":1,"6":8,"9":1,"10":1})
+        measured_adaptive_constraint(before,after)
+        for key,value in (("2",4),("3",1),("4",70),("9",0),("10",0),("1",0)):
+            wrong = deepcopy(after)
+            wrong["panel_metrics"][key] = value
+            with self.subTest(metric=key), self.assertRaises(ValueError):
+                measured_adaptive_constraint(before,wrong)
+        # Exactly the old C7 fixed1-versus-measured1 evidence must not claim
+        # a stronger allocation constraint merely because profile flags differ.
+        equal = deepcopy(before)
+        equal["panel_metrics"].update({"5":1,"6":8})
+        with self.assertRaisesRegex(ValueError,"did not constrain"):
+            measured_adaptive_constraint(equal,after)
+        fixed_before, fixed_after = deepcopy(before), deepcopy(after)
+        fixed_before["panel_metrics"]["2"] = fixed_after["panel_metrics"]["2"] = 4
+        with self.assertRaisesRegex(ValueError,"same adaptive"):
+            measured_adaptive_constraint(fixed_before,fixed_after)
+        for key,value in (("phase","Playing"),("pid",18),("panel_hwnd",201),
+                ("project_sha256",digest(variant_bytes())),("document_metrics",{"18":1,"19":1})):
+            with self.subTest(changed=key), self.assertRaises(ValueError):
+                measured_adaptive_constraint(before,dict(after,**{key:value}))
+
+    def test_studio_start_allows_real_disabled_learning_shortcuts_but_not_the_learning_page(self):
+        good = {name:dict(control_type=50000, enabled=enabled, offscreen=False, patterns=[10000])
+            for name,enabled in (("studio.stop",True), ("studio.pause",True), ("studio.play",False),
+                                 ("learning.assess",False), ("learning.review",False), ("learning.fragment",False))}
+        good.update({"navigation.studio":dict(help="Выбрано."), "studio.mode.assist":dict(enabled=False),
+                     "screen.status":dict(name="Воспроизведение")})
+        self.assertTrue(playing_studio(good))
+        for name in ("learning.assist", "learning.profile", "learning.calibration", "learning.assessment.playing"):
+            wrong = deepcopy(good)
+            wrong[name] = dict(enabled=False)
+            with self.subTest(hidden=name):
+                self.assertFalse(playing_studio(wrong))
+        for name,field,value in (("studio.stop","enabled",False), ("studio.pause","offscreen",True),
+                ("studio.play","enabled",True), ("learning.review","enabled",True),
+                ("learning.assess","control_type",50020), ("learning.fragment","patterns",[]),
+                ("navigation.studio","help",""), ("studio.mode.assist","enabled",True),
+                ("screen.status","name","Завершено")):
+            wrong = deepcopy(good)
+            wrong[name][field] = value
+            with self.subTest(control=name,field=field):
+                self.assertFalse(playing_studio(wrong))
+
+    def test_executable_reader_accepts_recorded_digest_and_checks_new_exact_lengths(self):
+        raw = bytearray(256)
+        raw[:2] = b"MZ"
+        struct.pack_into("<I",raw,60,128)
+        raw[128:132] = b"PE\0\0"
+        struct.pack_into("<H",raw,132,0x8664)
+        struct.pack_into("<H",raw,152,0x20b)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root/"pianino-neon.exe"
+            path.write_bytes(raw)
+            legacy = dict(exe_sha256=digest(raw))
+            self.assertEqual(checked_binary(root,path.name,legacy,"exe"),raw)
+            self.assertEqual(checked_binary(root,path.name,dict(legacy,exe_bytes=len(raw)),"exe"),raw)
+            for size in (None,True,256.,"256",255,257):
+                with self.subTest(bytes=size), self.assertRaisesRegex(ValueError,"expected length"):
+                    checked_binary(root,path.name,dict(legacy,exe_bytes=size),"exe")
+            for digest_value in (None,"", "0"*64,digest(raw).upper()):
+                with self.subTest(digest=digest_value), self.assertRaises(ValueError):
+                    checked_binary(root,path.name,dict(exe_sha256=digest_value),"exe")
+            path.write_bytes(raw+b"changed")
+            with self.assertRaisesRegex(ValueError,"digest differs"):
+                checked_binary(root,path.name,legacy,"exe")
+            for position,value in ((0,0),(128,0),(132,0),(152,0)):
+                wrong = bytearray(raw)
+                wrong[position] = value
+                path.write_bytes(wrong)
+                with self.subTest(header=position), self.assertRaisesRegex(ValueError,"AMD64 PE32"):
+                    checked_binary(root,path.name,dict(exe_sha256=digest(wrong)),"exe")
+            path.write_bytes(b"MZ")
+            with self.assertRaisesRegex(ValueError,"length bound"):
+                checked_binary(root,path.name,dict(exe_sha256=digest(b"MZ")),"exe")
+
+    def test_input_producer_records_lengths_of_the_exact_retained_executables(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            binary = root/"built"
+            binary.mkdir()
+            exe, worker = b"MZ"+bytes(254), b"MZ"+bytes(382)
+            (binary/"pianino-neon.exe").write_bytes(exe)
+            (binary/"pianino-profile.exe").write_bytes(worker)
+            with patch("r2_personal_assist_inputs.subprocess.check_output",return_value=b"b"*40+b"\n"), \
+                    patch("r2_personal_assist_inputs.verified_loader",return_value=(b"local-loader",{})):
+                report = prepare(root/"inputs",binary,"a"*40)
+            saved = json.loads((root/"inputs/proof/inputs.json").read_text())
+            self.assertEqual(saved,report)
+            self.assertEqual((saved["exe_bytes"],saved["worker_bytes"]),(len(exe),len(worker)))
+            for name,expected in (("pianino-neon.exe",exe),("pianino-profile.exe",worker)):
+                self.assertEqual((root/"inputs/proof/bin"/name).read_bytes(),expected)
+
     def test_learning_assist_has_a_real_entry_and_explains_the_empty_home_refusal(self):
         good = {"navigation.learning": {}, "learning.assist": dict(control_type=50000, enabled=True,
             offscreen=False, patterns=[10000], name="Начать обучение с помощью", help="Откройте композицию.")}

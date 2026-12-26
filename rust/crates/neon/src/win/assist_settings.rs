@@ -215,6 +215,12 @@ fn preference_path(ci: bool) -> Option<PathBuf> {
 }
 
 pub(super) fn available(app: &App) -> bool {
+    source_available(app) && app.game.active.is_none()
+}
+
+/// Shared stopped-owner guard. Local Assist requires the source version;
+/// offline game preparation separately requires an accepted game Review.
+pub(super) fn source_available(app: &App) -> bool {
     !app.state.busy()
         && !app.player.read().0.busy()
         && !app.book.is_home()
@@ -227,7 +233,6 @@ pub(super) fn available(app: &App) -> bool {
         && !app.placement.editing()
         && !app.calibration.active()
         && !app.game.open
-        && app.game.active.is_none()
         && !app.sound.open
         && app.midi.step == 0
         && app.preferences.is_none()

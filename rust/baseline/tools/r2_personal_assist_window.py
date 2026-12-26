@@ -23,7 +23,7 @@ from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import is_enabled
 from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
-    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, preferences, preview, skill_bytes,
+    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, playing_studio, preferences, preview, skill_bytes,
     source_binding, source_tree)
 from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
 
@@ -342,6 +342,7 @@ class Proof(AssistProof):
         self.choose("cancel-adaptive", 1001, 5)
         self.choose("cancel-ceiling", 1002, 2)
         self.choose("cancel-speed", 1003, 2)
+        self.choices("cancel-adaptive-base", 5, 2, 2)
         self.invoke("cancel-select-profile", "1009")
         self.choices("cancel-selected", 5, 2, 2, True, True)
         self.panel_close("cancel-choice", 1007)
@@ -360,8 +361,7 @@ class Proof(AssistProof):
         self.shot("personal-fixed-panel.png")
         self.check_preferences("fixed-preview")
         self.panel_close("fixed-start", 1006)
-        self.observe("fixed-playing", phase="Playing", check=lambda n:
-            n.get("studio.stop", {}).get("enabled") and not any(name.startswith("learning.") for name in n))
+        self.observe("fixed-playing", phase="Playing", check=playing_studio)
         self.invoke("fixed-stop", "studio.stop")
         self.observe("fixed-stopped", phase="Stopped")
         self.check_preferences("fixed-started", fixed, "preferences-fixed.bin")

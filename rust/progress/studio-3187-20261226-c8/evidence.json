@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c8.continuation.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "branch": "implementation/autonomous-cycle-20261226-c5",
+  "prior_public_commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tested_commit": "14f61e68bac669341f91590343474c9b0f1d4383",
+  "tested_tree": "2242b92b888322beb815376ac4b13aec36d96784",
+  "verification": "local/verification.json",
+  "source_binding": {
+    "personal_files": 94,
+    "settings_files": 113,
+    "import_files": 114,
+    "lifetime_build_inputs": 1119
+  },
+  "full_local_checks_passed": true,
+  "native_windows_execution": "pending_publication",
+  "native_capture_targets": {
+    "assist": 13,
+    "settings": 4,
+    "import": 4
+  },
+  "independent_local_log_recount": true,
+  "game_live_entry_enabled": false,
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "stable_channel_changed": false,
+  "production_keys_changed": false
+}

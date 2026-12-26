@@ -1,0 +1,323 @@
+{
+  "schema": "pianino.c7.committed-byte-audit.v1",
+  "evidence_commit": "cf74f127d9a265afb6c6e9e59119727189a9f4e3",
+  "git_object_api": "git cat-file blob",
+  "artifact_id": 17915807493,
+  "zip_sha256": "16a441795caa751ed6f28da436a5d3028f30de2625abc20061a4194ab10a8b35",
+  "passed": true,
+  "files": 31,
+  "artifact_members": 104,
+  "artifact_member_index_exact": true,
+  "rows": [
+    {
+      "file": "original/artifact-api.json",
+      "authority": "retained GitHub API response file",
+      "compressed": false,
+      "git_blob_bytes": 1862,
+      "verified_raw_bytes": 1862,
+      "sha256": "3f6f15e0df94c3a4592db93e9f6d4c33acb2a5cac9be84f27446c5906c7be814",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/import/accessibility-client-transcript.jsonl.gz",
+      "authority": "authenticated original ZIP member",
+      "compressed": true,
+      "git_blob_bytes": 19255,
+      "verified_raw_bytes": 454807,
+      "sha256": "007ad8b95f2b81e630a64c0f4a35465a9c01f37f80da582da4b8ace92e542bde",
+      "exact": true,
+      "crlf": 78
+    },
+    {
+      "file": "original/import/check.json",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 100886,
+      "verified_raw_bytes": 100886,
+      "sha256": "1acd4b279f3e35f85782701502a5fe91d0c55e4d7f0fb69a5b80e92620ef4841",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/import/close-import-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/import/import-assist-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 46034,
+      "verified_raw_bytes": 46034,
+      "sha256": "b96c7c045246c803847f256c6698c7a556c288bb6f1295e889621142778b9aaa",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/import/import-home-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 45268,
+      "verified_raw_bytes": 45268,
+      "sha256": "3783261236a5481ee484b66229ca4ea7cdeabb37b76120af4f7bd3e88fecf803",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/import/import-legacy-assist-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 35087,
+      "verified_raw_bytes": 35087,
+      "sha256": "dbb832565884a3fafed38302c0e80077083c0aaf7dd0e9d06a4b905d74ed305d",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/import/import-loaded-1366x768.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 55826,
+      "verified_raw_bytes": 55826,
+      "sha256": "21d113c02ea909facf5fe523e1ae6875f15d0528720230c5cbc7c23330e31312",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/import/import-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/inputs.json",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 1890,
+      "verified_raw_bytes": 1890,
+      "sha256": "4bf7762e1fc1b7c411fe5a99ec016685bcf39a6c8ea1c6699e28d5d06dc6ae72",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/job-steps.json",
+      "authority": "retained GitHub API response file",
+      "compressed": false,
+      "git_blob_bytes": 1883,
+      "verified_raw_bytes": 1883,
+      "sha256": "76e88bf54dd34dc51f5421d7f91905fba37c84576d22da5e8708aef05011b287",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/native-job.log.gz",
+      "authority": "retained GitHub API response file",
+      "compressed": true,
+      "git_blob_bytes": 12953,
+      "verified_raw_bytes": 62055,
+      "sha256": "7bbb5578d0ee9ee2427768c47937b0ff44332d7810038759f00f836b70826afc",
+      "exact": true,
+      "crlf": 827
+    },
+    {
+      "file": "original/personal-assist/accessibility-client-transcript.jsonl.gz",
+      "authority": "authenticated original ZIP member",
+      "compressed": true,
+      "git_blob_bytes": 18325,
+      "verified_raw_bytes": 615497,
+      "sha256": "07b7707ef26ebaff0587d0079397a07f060c3a5e1c8a7b0b0b87ac651a494622",
+      "exact": true,
+      "crlf": 82
+    },
+    {
+      "file": "original/personal-assist/assessment-ready-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 38852,
+      "verified_raw_bytes": 38852,
+      "sha256": "737ca85e43874c90a17577b6d47c4e5e142b0bba88eec4528f92ac23f45232a0",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/check.json",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 75159,
+      "verified_raw_bytes": 75159,
+      "sha256": "210c1ec174bd0e34a09f892e4387498f1fd6aece1aa1d0fa4523c46c40b6b5f0",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/personal-assist/first-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/personal-assist/home-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 36387,
+      "verified_raw_bytes": 36387,
+      "sha256": "26ddc60c20096c17f81e97503ed16de762ebcb8e23a0262a2c4fb96aa1f313dc",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/learning-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 37752,
+      "verified_raw_bytes": 37752,
+      "sha256": "1f90d60771015a9bada600f9468e8df62a93ff7d742ad67aea55dcae8e69e365",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/manual-stopped-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 45319,
+      "verified_raw_bytes": 45319,
+      "sha256": "2efe1fcfc705abeaacfbb241f0eccb0386a8291a9e8bc2e56217519b682da75d",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/personal-fixed-panel.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 15195,
+      "verified_raw_bytes": 15195,
+      "sha256": "a6f433021ba79688592f8726542e058e2b334f9e25b1482b8c9ca22b56798b49",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/studio-1366x768.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 83260,
+      "verified_raw_bytes": 83260,
+      "sha256": "9d4494213d5195617092071ad876c12758be7c31aa43220655be7fb9c2815620",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/personal-assist/studio-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 60209,
+      "verified_raw_bytes": 60209,
+      "sha256": "7ea37b2525d9ef4addc6f70be5328f02f4862e35bf878d19602c0deb277ef4dd",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/settings/accessibility-client-transcript.jsonl.gz",
+      "authority": "authenticated original ZIP member",
+      "compressed": true,
+      "git_blob_bytes": 19325,
+      "verified_raw_bytes": 403940,
+      "sha256": "3cf6bcf40f14ddd05739310cdedd203397f8fa0a69a54219e24f323ff6d4f077",
+      "exact": true,
+      "crlf": 83
+    },
+    {
+      "file": "original/settings/check.json",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 105104,
+      "verified_raw_bytes": 105104,
+      "sha256": "cce4243ccc640de92fb0ee109a8122a318d64e4efbfb49c9afc11faf680d8c55",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/settings/close-learning-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/settings/close-settings-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/settings/settings-assist-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 41238,
+      "verified_raw_bytes": 41238,
+      "sha256": "c9300baa8475291f16db58236038485edabce83b5d101149f345a35e93b18d14",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/settings/settings-execution-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 39795,
+      "verified_raw_bytes": 39795,
+      "sha256": "fce202c0685206777b1115dda7497d7aa02aa2b2b22fb97fdf75e487c9bc186a",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/settings/settings-home-880x520.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 41433,
+      "verified_raw_bytes": 41433,
+      "sha256": "997fd106627ad739b400ce370334d8c12920910a359981503f8c1e466215ae56",
+      "exact": true,
+      "crlf": null
+    },
+    {
+      "file": "original/settings/settings-stderr.log",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 0,
+      "verified_raw_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exact": true,
+      "crlf": 0
+    },
+    {
+      "file": "original/settings/settings-studio-1366x768.png",
+      "authority": "authenticated original ZIP member",
+      "compressed": false,
+      "git_blob_bytes": 50912,
+      "verified_raw_bytes": 50912,
+      "sha256": "dafc64022a9a5835d27d570aabd8ec6cc905ea15586e4a6c8cef0cd920489de6",
+      "exact": true,
+      "crlf": null
+    }
+  ]
+}

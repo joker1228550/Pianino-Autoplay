@@ -1,0 +1,158 @@
+{
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "run": 51957143574,
+  "artifact": 17915807493,
+  "capture_count": 15,
+  "captures": [
+    {
+      "file": "personal-assist/home-880x520.png",
+      "sha256": "26ddc60c20096c17f81e97503ed16de762ebcb8e23a0262a2c4fb96aa1f313dc",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/assessment-ready-880x520.png",
+      "sha256": "737ca85e43874c90a17577b6d47c4e5e142b0bba88eec4528f92ac23f45232a0",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/studio-880x520.png",
+      "sha256": "7ea37b2525d9ef4addc6f70be5328f02f4862e35bf878d19602c0deb277ef4dd",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/studio-1366x768.png",
+      "sha256": "9d4494213d5195617092071ad876c12758be7c31aa43220655be7fb9c2815620",
+      "dimensions": [
+        1366,
+        768
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/learning-880x520.png",
+      "sha256": "1f90d60771015a9bada600f9468e8df62a93ff7d742ad67aea55dcae8e69e365",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/manual-stopped-880x520.png",
+      "sha256": "2efe1fcfc705abeaacfbb241f0eccb0386a8291a9e8bc2e56217519b682da75d",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "personal-assist/personal-fixed-panel.png",
+      "sha256": "a6f433021ba79688592f8726542e058e2b334f9e25b1482b8c9ca22b56798b49",
+      "dimensions": [
+        680,
+        510
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "settings/settings-home-880x520.png",
+      "sha256": "997fd106627ad739b400ce370334d8c12920910a359981503f8c1e466215ae56",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "settings/settings-execution-880x520.png",
+      "sha256": "fce202c0685206777b1115dda7497d7aa02aa2b2b22fb97fdf75e487c9bc186a",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "settings/settings-studio-1366x768.png",
+      "sha256": "dafc64022a9a5835d27d570aabd8ec6cc905ea15586e4a6c8cef0cd920489de6",
+      "dimensions": [
+        1366,
+        768
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "settings/settings-assist-880x520.png",
+      "sha256": "c9300baa8475291f16db58236038485edabce83b5d101149f345a35e93b18d14",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "import/import-home-880x520.png",
+      "sha256": "3783261236a5481ee484b66229ca4ea7cdeabb37b76120af4f7bd3e88fecf803",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "import/import-loaded-1366x768.png",
+      "sha256": "21d113c02ea909facf5fe523e1ae6875f15d0528720230c5cbc7c23330e31312",
+      "dimensions": [
+        1366,
+        768
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "import/import-assist-880x520.png",
+      "sha256": "b96c7c045246c803847f256c6698c7a556c288bb6f1295e889621142778b9aaa",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    },
+    {
+      "file": "import/import-legacy-assist-880x520.png",
+      "sha256": "dbb832565884a3fafed38302c0e80077083c0aaf7dd0e9d06a4b905d74ed305d",
+      "dimensions": [
+        880,
+        520
+      ],
+      "visually_inspected": true
+    }
+  ],
+  "observations": [
+    "Assessment Ready now renders the actual Test Skills panel, readable instructions, Start and Cancel entirely inside the 880x520 frame; it is not the Home fallback.",
+    "All four Settings captures show the actual category/execution surfaces with complete readable controls; Home sound disabled styling and explanation are visible; loaded/Assist category state is visually distinct.",
+    "All four Import captures show the actual hub/legacy import surface. Controls, saved-take explanation and Save/Back footer fit within 880x520 and 1366x768; blocked source replacement is visibly dimmed in Assist.",
+    "Learning at880x520 shows all five actions including Start learning with help, readable source/profile summary and disabled unavailable actions.",
+    "The680x510 Assist panel shows measured profile, Expert fixed mode,85%tempo,1of9 human notes,8 accompaniment notes, and visible Start/Cancel. It is a setup preview, not proof of accepted playback.",
+    "The compact Studio Versions label prompted visual doubt, but a single PNG does not establish clipped glyph bounds; neighboring Cyrillic и glyphs may explain the appearance. No confirmed clipping defect is claimed and no geometry change is proposed."
+  ],
+  "limits": [
+    "This is independent visual readback plus capture-byte binding, not a full native UI PASS.",
+    "personal-assist receipt execution_completed is false. Later fixed-playing reader failure is being investigated separately.",
+    "Settings and Import receipt execution_completed true does not alone resolve their reported reader call-site failure.",
+    "No evidence here establishes physical keyboard provenance, sound output, Narrator, other DPI or increased text scales."
+  ]
+}

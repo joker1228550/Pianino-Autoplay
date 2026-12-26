@@ -2,6 +2,9 @@
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
 pub(crate) mod acapella;
+// Offline preparation only. No game-input owner or user entry is enabled.
+#[allow(dead_code)]
+pub(crate) mod assist_setup;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
 pub const SUSTAIN: usize = 0x80c;

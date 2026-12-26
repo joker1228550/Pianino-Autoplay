@@ -5,6 +5,7 @@
 mod adaptive;
 mod feedback;
 pub mod fixed;
+pub mod game_plan;
 mod plan;
 mod score;
 

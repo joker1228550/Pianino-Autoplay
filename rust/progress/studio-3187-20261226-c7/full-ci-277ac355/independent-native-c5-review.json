@@ -1,0 +1,77 @@
+{
+  "schema": "pianino.c7.full-ci.independent-review.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "run_id": 51957143574,
+  "original_outcome": "failure",
+  "recount_replay_exact": true,
+  "workflow_git_blob_exact": true,
+  "raw_job_logs": [
+    {
+      "file": "lint-ubuntu-24.04.log.gz",
+      "raw_hash_exact": true,
+      "checkout_commit_exact": true,
+      "profiles": []
+    },
+    {
+      "file": "lint-windows-2022.log.gz",
+      "raw_hash_exact": true,
+      "checkout_commit_exact": true,
+      "profiles": []
+    },
+    {
+      "file": "workspace-tests-windows-2022.log.gz",
+      "raw_hash_exact": true,
+      "checkout_commit_exact": true,
+      "profiles": [
+        {
+          "command": "cargo test --frozen --offline --workspace",
+          "passed": 3185,
+          "failed": 0,
+          "ignored": 114,
+          "summaries": 51,
+          "named_results_exact": true
+        },
+        {
+          "command": "cargo test --frozen --offline --release --workspace",
+          "passed": 3185,
+          "failed": 0,
+          "ignored": 114,
+          "summaries": 51,
+          "named_results_exact": true
+        }
+      ]
+    },
+    {
+      "file": "workspace-tests-ubuntu-24.04.log.gz",
+      "raw_hash_exact": true,
+      "checkout_commit_exact": true,
+      "profiles": [
+        {
+          "command": "cargo test --frozen --offline --workspace",
+          "passed": 2850,
+          "failed": 0,
+          "ignored": 83,
+          "summaries": 51,
+          "named_results_exact": true
+        },
+        {
+          "command": "cargo test --frozen --offline --release --workspace",
+          "passed": 2850,
+          "failed": 0,
+          "ignored": 83,
+          "summaries": 51,
+          "named_results_exact": true
+        }
+      ]
+    }
+  ],
+  "readers_per_os": [
+    21,
+    3,
+    8,
+    14
+  ],
+  "newer_source_covered": false,
+  "full_tz_accepted": false,
+  "independently_refetched_jobs_exact": true
+}

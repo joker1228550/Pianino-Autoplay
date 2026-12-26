@@ -1,0 +1,251 @@
+diff --git a/rust/baseline/tools/r2_import_receipt.py b/rust/baseline/tools/r2_import_receipt.py
+index 17e19d4f..10d43dca 100644
+--- a/rust/baseline/tools/r2_import_receipt.py
++++ b/rust/baseline/tools/r2_import_receipt.py
+@@ -10,7 +10,7 @@ from appearance_receipt import checked
+ from assist_owner_receipt import geometry
+ from browser_receipt import png_pixels
+ from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes
+-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, native_tree, preferences,
++from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree, preferences,
+     preview, skill_bytes, source_binding as assist_sources, source_tree)
+ from r2_settings_receipt import editor_ready, native_panel
+ 
+@@ -196,7 +196,7 @@ def verify(root, commit):
+     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
+             and report["bank_sha256"] == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
+             "Import binary/input binding")
+-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
++    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
+     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
+     profile = root / PROFILE_DIRECTORY
+     require(profile.is_dir() and not list(profile.glob(PROFILE_NAME + "*")), "Import cancellation published MIDI settings")
+diff --git a/rust/baseline/tools/r2_personal_assist_inputs.py b/rust/baseline/tools/r2_personal_assist_inputs.py
+index a2f86674..52637123 100644
+--- a/rust/baseline/tools/r2_personal_assist_inputs.py
++++ b/rust/baseline/tools/r2_personal_assist_inputs.py
+@@ -103,6 +103,7 @@ def prepare(root, binary, commit):
+         retain(root / "proof/bin" / name, raw)
+     evidence = dict(schema=SCHEMA, commit=commit, tree=tree,
+         exe_sha256=digest(binaries["pianino-neon.exe"]), worker_sha256=digest(binaries["pianino-profile.exe"]),
++        exe_bytes=len(binaries["pianino-neon.exe"]), worker_bytes=len(binaries["pianino-profile.exe"]),
+         bank_sha256=digest(bank), bank_bytes=len(bank), bank_source=BANK_SOURCE + "::fixture",
+         midi_sha256=digest(fixture_bytes()), loader_sha256=digest(loader), fonts=FONTS,
+         variant_midi_sha256=digest(variant_bytes()), corrupt_midi_sha256=digest(CORRUPT_MIDI),
+diff --git a/rust/baseline/tools/r2_personal_assist_receipt.py b/rust/baseline/tools/r2_personal_assist_receipt.py
+index f8411f8c..536678f5 100644
+--- a/rust/baseline/tools/r2_personal_assist_receipt.py
++++ b/rust/baseline/tools/r2_personal_assist_receipt.py
+@@ -88,6 +88,51 @@ def digest(raw):
+     return sha256(raw).hexdigest()
+ 
+ 
++def checked_binary(root, name, inputs, prefix):
++    """Read a whole executable pinned by the retained producer's input record.
++
++    C7 inputs recorded SHA256 only. Their observed length is a bounded read,
++    not an invented expected size. Later producers also record exact lengths.
++    Ordinary retained files continue to require checked()'s size and digest.
++    """
++    require(name == {"exe": "pianino-neon.exe", "worker": "pianino-profile.exe"}.get(prefix),
++            "R2 binary input identity")
++    expected = inputs.get(prefix + "_sha256")
++    require(isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected),
++            "R2 binary input digest")
++    path = root / name
++    require(path.is_file() and not path.is_symlink(), "R2 retained binary must be a regular file: " + name)
++    size = path.stat().st_size
++    require(64 <= size <= 256*1024*1024, "R2 retained binary length bound: " + name)
++    expected_size = inputs.get(prefix + "_bytes")
++    if prefix + "_bytes" in inputs:
++        require(type(expected_size) is int and expected_size == size,
++                "R2 retained binary expected length differs: " + name)
++    with path.open("rb") as stream:
++        raw = stream.read(256*1024*1024 + 1)
++    require(len(raw) == size and digest(raw) == expected, "R2 retained binary digest differs: " + name)
++    pe = int.from_bytes(raw[60:64], "little")
++    require(raw[:2] == b"MZ" and 64 <= pe <= len(raw)-26 and raw[pe:pe+4] == b"PE\0\0"
++            and int.from_bytes(raw[pe+4:pe+6], "little") == 0x8664
++            and int.from_bytes(raw[pe+24:pe+26], "little") == 0x20b,
++            "R2 retained binary is not an AMD64 PE32+ executable: " + name)
++    return raw
++
++
++def playing_studio(nodes):
++    """Studio has three Learning shortcuts; the full Learning page does not have transport."""
++    controls = (("studio.stop", True), ("studio.pause", True), ("studio.play", False),
++                ("learning.assess", False), ("learning.review", False), ("learning.fragment", False))
++    return (all(nodes.get(name, {}).get("control_type") == 50000
++                and nodes[name].get("enabled") is enabled and nodes[name].get("offscreen") is False
++                and 10000 in nodes[name].get("patterns", []) for name, enabled in controls)
++            and "Выбрано." in nodes.get("navigation.studio", {}).get("help", "")
++            and nodes.get("studio.mode.assist", {}).get("enabled") is False
++            and nodes.get("screen.status", {}).get("name") == "Воспроизведение"
++            and not any(name in nodes for name in ("learning.assist", "learning.profile", "learning.calibration"))
++            and not any(name.startswith("learning.assessment.") for name in nodes))
++
++
+ def assessment_ready(nodes):
+     expected = {"learning.assessment." + name for name in ("title", "ready", "status", "start", "cancel")}
+     require({name for name in nodes if name.startswith("learning.assessment.")} == expected,
+@@ -426,8 +471,8 @@ def verify(root, commit):
+                                                         "full_corpus", "user_playlist")),
+             "R2 exact local-only executable/input binding")
+     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
+-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
+-    checked(root.parent / "bin", dict(file="pianino-profile.exe", sha256=inputs["worker_sha256"]), 256*1024*1024)
++    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
++    checked_binary(root.parent / "bin", "pianino-profile.exe", inputs, "worker")
+     processes = report.get("processes", [])
+     require(len(processes) == 2 and {p["label"] for p in processes} == {"first", "restart"}
+             and len({p["pid"] for p in processes}) == 2, "R2 independent restart")
+@@ -565,8 +610,7 @@ def verify(root, commit):
+             and fixed_entry["document_metrics"] == {"18": 0, "19": 0},
+             "Learning Assist entry started or edited the source before accepted Start")
+     fixed_playing = snapshots[observations["fixed-playing"]["command"]][0]
+-    require(fixed_playing.get("studio.stop", {}).get("enabled") is True
+-            and not any(name.startswith("learning.") for name in fixed_playing),
++    require(playing_studio(fixed_playing),
+             "Learning accepted Assist Start did not return Studio")
+     retained_before = observations["learning-retained-before"]
+     for step in ("learning-retained-preview", "learning-retained-after", "learning-retained-studio"):
+diff --git a/rust/baseline/tools/r2_personal_assist_window.py b/rust/baseline/tools/r2_personal_assist_window.py
+index a6947ec7..dbf5bda3 100644
+--- a/rust/baseline/tools/r2_personal_assist_window.py
++++ b/rust/baseline/tools/r2_personal_assist_window.py
+@@ -23,7 +23,7 @@ from browser_window import MAIN_CLASS, Win32
+ from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
+ from recognition_window import is_enabled
+ from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
+-    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, preferences, preview, skill_bytes,
++    geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, playing_studio, preferences, preview, skill_bytes,
+     source_binding, source_tree)
+ from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
+ 
+@@ -360,8 +360,7 @@ class Proof(AssistProof):
+         self.shot("personal-fixed-panel.png")
+         self.check_preferences("fixed-preview")
+         self.panel_close("fixed-start", 1006)
+-        self.observe("fixed-playing", phase="Playing", check=lambda n:
+-            n.get("studio.stop", {}).get("enabled") and not any(name.startswith("learning.") for name in n))
++        self.observe("fixed-playing", phase="Playing", check=playing_studio)
+         self.invoke("fixed-stop", "studio.stop")
+         self.observe("fixed-stopped", phase="Stopped")
+         self.check_preferences("fixed-started", fixed, "preferences-fixed.bin")
+diff --git a/rust/baseline/tools/r2_settings_receipt.py b/rust/baseline/tools/r2_settings_receipt.py
+index 8ba6ea0d..59bc01e6 100644
+--- a/rust/baseline/tools/r2_settings_receipt.py
++++ b/rust/baseline/tools/r2_settings_receipt.py
+@@ -9,7 +9,7 @@ from accessibility_receipt import parse_json, require, tree
+ from appearance_receipt import checked
+ from assist_owner_receipt import geometry
+ from browser_receipt import png_pixels
+-from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, native_tree,
++from r2_personal_assist_receipt import (FLAGS, PANEL_CLASS, ROOT, checked_binary, native_tree,
+     source_binding as assist_sources, source_tree, skill_bytes, preferences, preview)
+ from r2_personal_assist_inputs import (CI_BANK_FIXTURE, BANK_SHA256, CORRUPT_MIDI, fixture_bytes, variant_bytes)
+ 
+@@ -155,7 +155,7 @@ def verify(root, commit):
+     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
+             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
+             "Settings exact binary/input binding")
+-    checked(root.parent / "bin", dict(file="pianino-neon.exe", sha256=report["exe_sha256"]), 256*1024*1024)
++    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
+     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
+     processes = report.get("processes", [])
+     require(len(processes) == 3 and [row["label"] for row in processes] == ["settings", "close-settings", "close-learning"]
+diff --git a/rust/baseline/tools/test_r2_personal_assist_receipt.py b/rust/baseline/tools/test_r2_personal_assist_receipt.py
+index 9b75f6aa..fdb4efd5 100644
+--- a/rust/baseline/tools/test_r2_personal_assist_receipt.py
++++ b/rust/baseline/tools/test_r2_personal_assist_receipt.py
+@@ -9,9 +9,9 @@ from unittest.mock import patch
+ 
+ from assist_owner_receipt import MODES
+ from test_assist_owner_receipt import choice, panel
+-from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, digest, invalid_selection,
++from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, checked_binary, digest, invalid_selection,
+     learning_assist, learning_cancel_preserved, library_list, library_refusal, native_tree, preferences,
+-    preview, skill_bytes, transcript, verify)
++    playing_studio, preview, skill_bytes, transcript, verify)
+ from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
+ 
+ 
+@@ -67,6 +67,78 @@ def protocol_fixture(folder):
+ 
+ 
+ class Refusals(unittest.TestCase):
++    def test_studio_start_allows_real_disabled_learning_shortcuts_but_not_the_learning_page(self):
++        good = {name:dict(control_type=50000, enabled=enabled, offscreen=False, patterns=[10000])
++            for name,enabled in (("studio.stop",True), ("studio.pause",True), ("studio.play",False),
++                                 ("learning.assess",False), ("learning.review",False), ("learning.fragment",False))}
++        good.update({"navigation.studio":dict(help="Выбрано."), "studio.mode.assist":dict(enabled=False),
++                     "screen.status":dict(name="Воспроизведение")})
++        self.assertTrue(playing_studio(good))
++        for name in ("learning.assist", "learning.profile", "learning.calibration", "learning.assessment.playing"):
++            wrong = deepcopy(good)
++            wrong[name] = dict(enabled=False)
++            with self.subTest(hidden=name):
++                self.assertFalse(playing_studio(wrong))
++        for name,field,value in (("studio.stop","enabled",False), ("studio.pause","offscreen",True),
++                ("studio.play","enabled",True), ("learning.review","enabled",True),
++                ("learning.assess","control_type",50020), ("learning.fragment","patterns",[]),
++                ("navigation.studio","help",""), ("studio.mode.assist","enabled",True),
++                ("screen.status","name","Завершено")):
++            wrong = deepcopy(good)
++            wrong[name][field] = value
++            with self.subTest(control=name,field=field):
++                self.assertFalse(playing_studio(wrong))
++
++    def test_executable_reader_accepts_recorded_digest_and_checks_new_exact_lengths(self):
++        raw = bytearray(256)
++        raw[:2] = b"MZ"
++        struct.pack_into("<I",raw,60,128)
++        raw[128:132] = b"PE\0\0"
++        struct.pack_into("<H",raw,132,0x8664)
++        struct.pack_into("<H",raw,152,0x20b)
++        with tempfile.TemporaryDirectory() as folder:
++            root = Path(folder)
++            path = root/"pianino-neon.exe"
++            path.write_bytes(raw)
++            legacy = dict(exe_sha256=digest(raw))
++            self.assertEqual(checked_binary(root,path.name,legacy,"exe"),raw)
++            self.assertEqual(checked_binary(root,path.name,dict(legacy,exe_bytes=len(raw)),"exe"),raw)
++            for size in (None,True,256.,"256",255,257):
++                with self.subTest(bytes=size), self.assertRaisesRegex(ValueError,"expected length"):
++                    checked_binary(root,path.name,dict(legacy,exe_bytes=size),"exe")
++            for digest_value in (None,"", "0"*64,digest(raw).upper()):
++                with self.subTest(digest=digest_value), self.assertRaises(ValueError):
++                    checked_binary(root,path.name,dict(exe_sha256=digest_value),"exe")
++            path.write_bytes(raw+b"changed")
++            with self.assertRaisesRegex(ValueError,"digest differs"):
++                checked_binary(root,path.name,legacy,"exe")
++            for position,value in ((0,0),(128,0),(132,0),(152,0)):
++                wrong = bytearray(raw)
++                wrong[position] = value
++                path.write_bytes(wrong)
++                with self.subTest(header=position), self.assertRaisesRegex(ValueError,"AMD64 PE32"):
++                    checked_binary(root,path.name,dict(exe_sha256=digest(wrong)),"exe")
++            path.write_bytes(b"MZ")
++            with self.assertRaisesRegex(ValueError,"length bound"):
++                checked_binary(root,path.name,dict(exe_sha256=digest(b"MZ")),"exe")
++
++    def test_input_producer_records_lengths_of_the_exact_retained_executables(self):
++        with tempfile.TemporaryDirectory() as folder:
++            root = Path(folder)
++            binary = root/"built"
++            binary.mkdir()
++            exe, worker = b"MZ"+bytes(254), b"MZ"+bytes(382)
++            (binary/"pianino-neon.exe").write_bytes(exe)
++            (binary/"pianino-profile.exe").write_bytes(worker)
++            with patch("r2_personal_assist_inputs.subprocess.check_output",return_value=b"b"*40+b"\n"), \
++                    patch("r2_personal_assist_inputs.verified_loader",return_value=(b"local-loader",{})):
++                report = prepare(root/"inputs",binary,"a"*40)
++            saved = json.loads((root/"inputs/proof/inputs.json").read_text())
++            self.assertEqual(saved,report)
++            self.assertEqual((saved["exe_bytes"],saved["worker_bytes"]),(len(exe),len(worker)))
++            for name,expected in (("pianino-neon.exe",exe),("pianino-profile.exe",worker)):
++                self.assertEqual((root/"inputs/proof/bin"/name).read_bytes(),expected)
++
+     def test_learning_assist_has_a_real_entry_and_explains_the_empty_home_refusal(self):
+         good = {"navigation.learning": {}, "learning.assist": dict(control_type=50000, enabled=True,
+             offscreen=False, patterns=[10000], name="Начать обучение с помощью", help="Откройте композицию.")}

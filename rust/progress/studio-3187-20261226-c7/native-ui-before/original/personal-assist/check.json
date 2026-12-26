@@ -1,0 +1,3113 @@
+{
+  "schema": "pianino.r2-personal-assist.native.v1",
+  "commit": "277ac355ce84a5cb47f67508db4eb560b25af2fa",
+  "tree": "28dfdf3fba4d6f300b2fa8ef2c18515ea6190f0d",
+  "execution_completed": false,
+  "exe_sha256": "1fc792ac67e70b670e76c8167cf9ee09e236811c03f59e868a0844b23f5446cd",
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "clean_exits": 1,
+  "processes": [
+    {
+      "label": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ]
+    }
+  ],
+  "process_exits": [
+    {
+      "label": "first",
+      "pid": 4484,
+      "code": 0
+    }
+  ],
+  "launch_attempts": [
+    {
+      "label": "first",
+      "pid": 4484,
+      "args": [
+        "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+        "--ci",
+        "--extended-keys",
+        "--layout",
+        "virtual",
+        "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+      ],
+      "stdout": "first-stdout.log",
+      "stderr": "first-stderr.log",
+      "ci_bank_fixture": "pianino-preview-bank-v1"
+    }
+  ],
+  "commands": [
+    {
+      "ordinal": 1,
+      "label": "first-bind",
+      "request": {
+        "op": "bind",
+        "pid": 4484,
+        "hwnd": 262430
+      },
+      "response_bytes": 492,
+      "response_sha256": "58def2d09f4aaa3f36711b2a0dcf3c68df6baa386c6679065f9ac366fca3d4ce"
+    },
+    {
+      "ordinal": 2,
+      "label": "initial-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8211,
+      "response_sha256": "d6bde2891d0df9cb3ad5a9ab592aa68a18d9fbfcd0fd52c9f12ac79570f1486d"
+    },
+    {
+      "ordinal": 3,
+      "label": "empty-open-learning",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "9a6e5aed834d44fdcb6778c35002c20d81732b0b7882927d39dcc270e3e266bf"
+    },
+    {
+      "ordinal": 4,
+      "label": "empty-learning-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8870,
+      "response_sha256": "ba6975a273250d903974c5f67c961e8f6bdbd8d910855fc0ab1a4df760b03cd8"
+    },
+    {
+      "ordinal": 5,
+      "label": "empty-open-assessment",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assess",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "f15949d3a01cbd4b54863f4a3f749a72e809f6265755b46f99fe27134a215e74"
+    },
+    {
+      "ordinal": 6,
+      "label": "empty-assessment-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3158,
+      "response_sha256": "9d01f210ca16394722eb9575ae0caa5dbcd40d51cb93ed55e3751ce4587ecec9"
+    },
+    {
+      "ordinal": 7,
+      "label": "empty-focus-assessment-cancel",
+      "request": {
+        "op": "focus",
+        "id": "learning.assessment.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "0c24791f5f432aafa880d9181e49e361dd78eef89f4813fb9c219c3a88df3b89"
+    },
+    {
+      "ordinal": 8,
+      "label": "empty-assessment-cancel-focused-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3169,
+      "response_sha256": "25943236d6230a7a1d12981e339816c6881a4db36392bd2fd4ccd1d202451cc1"
+    },
+    {
+      "ordinal": 9,
+      "label": "empty-start-assessment",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assessment.start",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "89c66b35ca1e2f6e807d4d72bd26b30ab6fc222fa9e89cb53916144862d4024e"
+    },
+    {
+      "ordinal": 10,
+      "label": "empty-assessment-playing-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 2362,
+      "response_sha256": "0e6c27a2cafb83e7c66356dc9d80dc716cc3875102b49ab3eddb2f2ec41c189c"
+    },
+    {
+      "ordinal": 11,
+      "label": "empty-cancel-assessment",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assessment.cancel",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 45,
+      "response_sha256": "c7e084431aabb168145d5371bf790ae025647df9037ebc14b52a5e25a9bf9c2e"
+    },
+    {
+      "ordinal": 12,
+      "label": "empty-assessment-cancelled-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8231,
+      "response_sha256": "8048d73e987fc5d7a7a2bd84ba5dc80b14a0ac3867aca43509567cfd697f7a16"
+    },
+    {
+      "ordinal": 13,
+      "label": "empty-reopen-learning",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "3a87ed698c7d0c0180b84508805f1ba6d1d194fda2952c152adb3a512642e449"
+    },
+    {
+      "ordinal": 14,
+      "label": "empty-learning-again-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8870,
+      "response_sha256": "9730b8036757f89f0e8cd4968a7c601f3d3c87c31a41af82bbd3ba66276b15b3"
+    },
+    {
+      "ordinal": 15,
+      "label": "empty-reopen-assessment",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assess",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "c95981763782108bd9204cd9aaa742a86a867152923472ebe420782762f40249"
+    },
+    {
+      "ordinal": 16,
+      "label": "empty-assessment-reopened-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3147,
+      "response_sha256": "b3b345b2d6fe034f9203bc8289528c68d7a2f2923a9a3cfafe37d79612643527"
+    },
+    {
+      "ordinal": 17,
+      "label": "empty-assessment-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8231,
+      "response_sha256": "b390d55b09bdc64f20f5cac74073ba80851d51933e2c8236edd505cfc8305982"
+    },
+    {
+      "ordinal": 18,
+      "label": "empty-return-studio",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.studio",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "64bf83d2fd878f0a8164611111bae9d14125fe1ad11f1d165669b85390e8b878"
+    },
+    {
+      "ordinal": 19,
+      "label": "first-home-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8223,
+      "response_sha256": "bbf8dd3da466e7cdf9ea34833cd7a5cf5df1d66c5aad5c68a39197cd8ef56475"
+    },
+    {
+      "ordinal": 20,
+      "label": "first-open-library",
+      "request": {
+        "op": "invoke",
+        "id": "home.music",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "6c25f30b60741f7d74f55cab6712e99bacf430d4113fa1c76760432c04093c6e"
+    },
+    {
+      "ordinal": 21,
+      "label": "first-library-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 12814,
+      "response_sha256": "9b35a5da2365b9f412e7f307782e74bb3d8804b45570a1441eb53792137f9f36"
+    },
+    {
+      "ordinal": 22,
+      "label": "first-open-song",
+      "request": {
+        "op": "invoke",
+        "id": "library.song.43",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "182160b8a2c75c641bf5192511efdddb1404352579088e28055cbaf5d3a7638a"
+    },
+    {
+      "ordinal": 23,
+      "label": "first-studio-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 155,
+      "response_sha256": "1987faf7e3b057e84f47ec2184df320a18aa143de7adb40b3887417d82509ace"
+    },
+    {
+      "ordinal": 24,
+      "label": "first-studio-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22124,
+      "response_sha256": "97ff8ff1e1a166579641db9987fff16ee75ebb33eba822bc646727680da653ca"
+    },
+    {
+      "ordinal": 25,
+      "label": "studio-compact-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "7a3552310bf4fa982c491ba84bdfabdf86b7d37b03f79229bc09b3438d6cc96a"
+    },
+    {
+      "ordinal": 26,
+      "label": "studio-wide-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22151,
+      "response_sha256": "d5f6ebb9afe2303321bab3ac4a8d7daf801aea8a6f3506fc4af0261f3857ce5c"
+    },
+    {
+      "ordinal": 27,
+      "label": "open-learning",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "7ca8fe0d6f5c75038557c407156101f93f7c913fe5254de84d926bacc07380c6"
+    },
+    {
+      "ordinal": 28,
+      "label": "learning-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8966,
+      "response_sha256": "4f9c8456b1e376542cf8fb96fb6541f8bdf90a77e67fb3abadbb8651cc021579"
+    },
+    {
+      "ordinal": 29,
+      "label": "return-to-studio",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.studio",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 46,
+      "response_sha256": "da802382253c1bbcb076b3148d0857406128cebfc47b590d643de58d03c49c20"
+    },
+    {
+      "ordinal": 30,
+      "label": "navigation-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "5b82b16d85ce1cc2fef7a72142b631007e005ce2fd7a46d9a5b0643b49dc3ffc"
+    },
+    {
+      "ordinal": 31,
+      "label": "open-local-manual",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mode.manual",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "a039f1c793a50b3326048006054ef9b323de8cdbfb88784aa8da4e1720d52daa"
+    },
+    {
+      "ordinal": 32,
+      "label": "manual-ready-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 3749,
+      "response_sha256": "ef8999904395c50cf2b25132a74f91d58389ed3a72dd231190bc1888f3da20dd"
+    },
+    {
+      "ordinal": 33,
+      "label": "manual-returned-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "ef114a999f7022094928bd7e0fcc8138eaf119a5b9ca922af81634aeada34c87"
+    },
+    {
+      "ordinal": 34,
+      "label": "cancel-open-assist",
+      "request": {
+        "op": "invoke",
+        "id": "studio.mode.assist",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "844ba369e02f3ed34ba66cab8641e3f678268b4ec025ce28cd00353028da7a97"
+    },
+    {
+      "ordinal": 35,
+      "label": "cancel-panel-bind",
+      "request": {
+        "op": "bind-native-settings",
+        "pid": 4484,
+        "hwnd": 262318
+      },
+      "response_bytes": 480,
+      "response_sha256": "8eeba149a91ccf762f50da220b7ba8e89c44f67cae7e4a758177e37cd0984b39"
+    },
+    {
+      "ordinal": 36,
+      "label": "cancel-default-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5518,
+      "response_sha256": "4b697e7eae888d4504a02380101c82c113b76d09257622eb05e7831929187f6d"
+    },
+    {
+      "ordinal": 37,
+      "label": "select-invalid-profile",
+      "request": {
+        "op": "invoke",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "8b0d9f0469279d77db1ae09a43ce8a2692994074196835f65181706277291aa4"
+    },
+    {
+      "ordinal": 38,
+      "label": "invalid-selected-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5489,
+      "response_sha256": "e9d9b6e5d3090c357ac014080d2c8bb9280c7fe802eb85da7ffb94dd78ae0fb4"
+    },
+    {
+      "ordinal": 39,
+      "label": "invalid-change-difficulty",
+      "request": {
+        "op": "select-index",
+        "id": "1001",
+        "text": "",
+        "number": 4
+      },
+      "response_bytes": 329,
+      "response_sha256": "6bf213aecba60fd427d397886734550355df6a385e40565588b1ca3e22eb9a34"
+    },
+    {
+      "ordinal": 40,
+      "label": "invalid-after-difficulty-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5489,
+      "response_sha256": "8caa194a3dc8027e91925acd00950437090bf5f308206d2fdf45088d92b5f5fe"
+    },
+    {
+      "ordinal": 41,
+      "label": "clear-invalid-with-base",
+      "request": {
+        "op": "invoke",
+        "id": "1010",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "2823911fae2a64c97f3b4f663a7abaab1a728483e822b2d40cf2d670b8c35a0f"
+    },
+    {
+      "ordinal": 42,
+      "label": "invalid-cleared-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5503,
+      "response_sha256": "25b6dd2efa2d0474a9949af907c3f327041e7bde2baeb4d52665865bd37b9176"
+    },
+    {
+      "ordinal": 43,
+      "label": "cancel-adaptive",
+      "request": {
+        "op": "select-index",
+        "id": "1001",
+        "text": "",
+        "number": 5
+      },
+      "response_bytes": 324,
+      "response_sha256": "380f591ea6489995fcd89d053ac06aa5e56266d7b8769f780b81741286587e18"
+    },
+    {
+      "ordinal": 44,
+      "label": "cancel-ceiling",
+      "request": {
+        "op": "select-index",
+        "id": "1002",
+        "text": "",
+        "number": 2
+      },
+      "response_bytes": 295,
+      "response_sha256": "d58e9f776fcd1e136cd44b9224fa4d037d8b93f5263a55a38a6896d17f155c75"
+    },
+    {
+      "ordinal": 45,
+      "label": "cancel-speed",
+      "request": {
+        "op": "select-index",
+        "id": "1003",
+        "text": "",
+        "number": 2
+      },
+      "response_bytes": 216,
+      "response_sha256": "b4c30636e11c6acbac808ab4f0dcc1d300b769ff2d1fb75a712bacc8d15ecf6e"
+    },
+    {
+      "ordinal": 46,
+      "label": "cancel-select-profile",
+      "request": {
+        "op": "invoke",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "3ff4277254043e5c1a1696fb4af56c373392f473e5cf5ce5ffdfeab707dc3594"
+    },
+    {
+      "ordinal": 47,
+      "label": "cancel-selected-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 6493,
+      "response_sha256": "035a3f88a6abacf30b6dc160ca97c1ba0b2f8db9b129dac31347f95495f20f21"
+    },
+    {
+      "ordinal": 48,
+      "label": "cancel-choice",
+      "request": {
+        "op": "invoke",
+        "id": "1007",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "9a169ce2a911f95233fc46d818abb6414c0256928713c762f46291e7fe24ade2"
+    },
+    {
+      "ordinal": 49,
+      "label": "cancel-choice-rebind",
+      "request": {
+        "op": "bind",
+        "pid": 4484,
+        "hwnd": 262430
+      },
+      "response_bytes": 473,
+      "response_sha256": "d6a5499682d5a05657b9a7e748aab1b40d6d03c01159ea69c188682718f81848"
+    },
+    {
+      "ordinal": 50,
+      "label": "cancelled-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 22114,
+      "response_sha256": "7799003359b725aaebd6dd0238cba7dcb528d339beeddced5c0d88d107093af1"
+    },
+    {
+      "ordinal": 51,
+      "label": "fixed-open-learning",
+      "request": {
+        "op": "invoke",
+        "id": "navigation.learning",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "cf161f36aa0cf02ca7d598e6ba54cd9f141a6c73eb6cbd0063218c0bc6cd0134"
+    },
+    {
+      "ordinal": 52,
+      "label": "fixed-learning-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 8956,
+      "response_sha256": "bc85ed16ce58016aa8a7e70f89312dfe189691da0dab91819f7d9d2c3415fcaf"
+    },
+    {
+      "ordinal": 53,
+      "label": "fixed-open-assist",
+      "request": {
+        "op": "invoke",
+        "id": "learning.assist",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 47,
+      "response_sha256": "27ebc703a0bdbe948e94a045658d776ebcd754fb6ad234bce9d072a223f659fe"
+    },
+    {
+      "ordinal": 54,
+      "label": "fixed-panel-bind",
+      "request": {
+        "op": "bind-native-settings",
+        "pid": 4484,
+        "hwnd": 327854
+      },
+      "response_bytes": 479,
+      "response_sha256": "51406d2b4cda3d217f2aaf61fbda76b698297f67d4f19575a86b0932c04977ee"
+    },
+    {
+      "ordinal": 55,
+      "label": "fixed-difficulty",
+      "request": {
+        "op": "select-index",
+        "id": "1001",
+        "text": "",
+        "number": 4
+      },
+      "response_bytes": 318,
+      "response_sha256": "79910c762073bca2a996cd0b21f150a7451c31850b5e682d809e1324db01aff4"
+    },
+    {
+      "ordinal": 56,
+      "label": "fixed-speed",
+      "request": {
+        "op": "select-index",
+        "id": "1003",
+        "text": "",
+        "number": 2
+      },
+      "response_bytes": 227,
+      "response_sha256": "6c4cbf4dd73d10efce229615ae58af43685c8ee1e93102b00143fa0a38f8e1ab"
+    },
+    {
+      "ordinal": 57,
+      "label": "fixed-base-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5506,
+      "response_sha256": "4df60f849cd9b3efb816b66bab66107309427436ddf86e5931e34319714de689"
+    },
+    {
+      "ordinal": 58,
+      "label": "fixed-select-profile",
+      "request": {
+        "op": "invoke",
+        "id": "1009",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 48,
+      "response_sha256": "274c00a859381a6f52343202fe915fd69e572c15ff18da75bed5ca33bc08a68a"
+    },
+    {
+      "ordinal": 59,
+      "label": "fixed-selected-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 5608,
+      "response_sha256": "fed8c3586ac875dcb7b7bb0b4ad482f638bb1950abd825841bc0645da6811dcd"
+    },
+    {
+      "ordinal": 60,
+      "label": "fixed-start",
+      "request": {
+        "op": "invoke",
+        "id": "1006",
+        "text": "",
+        "number": 0
+      },
+      "response_bytes": 59,
+      "response_sha256": "e65cc2278067a51fde422a8cf02a05fdecd6c4b2ff2eba674282e167b09571d3"
+    },
+    {
+      "ordinal": 61,
+      "label": "fixed-start-rebind",
+      "request": {
+        "op": "bind",
+        "pid": 4484,
+        "hwnd": 262430
+      },
+      "response_bytes": 473,
+      "response_sha256": "766f3a0b67ef2bc6e0ae405875019b7dcc2bf653182beb886f9040538a3877a2"
+    },
+    {
+      "ordinal": 62,
+      "label": "fixed-playing-snapshot-0",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "6a46c8eda68371f56a4d94cabce78fd10b7c7e04bc7590ac351606afdac3152e"
+    },
+    {
+      "ordinal": 63,
+      "label": "fixed-playing-snapshot-1",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "249d3217bf7de0b6f3f7dfeeae2e2f51e19d3214f1eeef24e8018b78f2722d25"
+    },
+    {
+      "ordinal": 64,
+      "label": "fixed-playing-snapshot-2",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17576,
+      "response_sha256": "d7ef141dc95fa05cd5a7bdab622db8810e4f40064ab35ba36528defe811b9edc"
+    },
+    {
+      "ordinal": 65,
+      "label": "fixed-playing-snapshot-3",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17576,
+      "response_sha256": "e8b07430fda33bdd0f7cd324746d10c1fb142699af131657e80328ce95a9b0ab"
+    },
+    {
+      "ordinal": 66,
+      "label": "fixed-playing-snapshot-4",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "cace9a1d1e8cf7ce707d440a0ca99d1711716f0a9a2e21314fd98598fd8e1ea8"
+    },
+    {
+      "ordinal": 67,
+      "label": "fixed-playing-snapshot-5",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17565,
+      "response_sha256": "f733e90950bb911de36e5274c25131370545e8558c8028e9a7aeebf4524bafd7"
+    },
+    {
+      "ordinal": 68,
+      "label": "fixed-playing-snapshot-6",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "92926f999128b7982560143452a3060a8198a68795a253fcfaef317e63b366cb"
+    },
+    {
+      "ordinal": 69,
+      "label": "fixed-playing-snapshot-7",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "0459072565cd0fc566f6992ab06f79d1401f92e2b7341ed9366316a33498f225"
+    },
+    {
+      "ordinal": 70,
+      "label": "fixed-playing-snapshot-8",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "a0b2b5b039248fec435c65fbf1ac9f538eb39d30b64f927f2feee8037598cc84"
+    },
+    {
+      "ordinal": 71,
+      "label": "fixed-playing-snapshot-9",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "e59040a71fe4eb0f63c2be2754e78d5a97699499b04074f5bf2c281694e01d68"
+    },
+    {
+      "ordinal": 72,
+      "label": "fixed-playing-snapshot-10",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17576,
+      "response_sha256": "badb3bd4bc4f17e004f350c4ba6e8eb8364325f963415ad5a401d9453abcaa0d"
+    },
+    {
+      "ordinal": 73,
+      "label": "fixed-playing-snapshot-11",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "ac56a723944d93ed843c87588c841903403b3831b1de77bd141b70389e0f7103"
+    },
+    {
+      "ordinal": 74,
+      "label": "fixed-playing-snapshot-12",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17576,
+      "response_sha256": "8af5fb2139036cdd5fed713327898ccabd9183c84e643282b1661ee513e6dc47"
+    },
+    {
+      "ordinal": 75,
+      "label": "fixed-playing-snapshot-13",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "6c658daefa148cdea6a77d1b9d39e1fcf14eb8c0cf8404c17aaefb57b443ecc3"
+    },
+    {
+      "ordinal": 76,
+      "label": "fixed-playing-snapshot-14",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "33394fbe10a2b4f871592f862d38ab461e4290f1e84fb862362b182e36bde830"
+    },
+    {
+      "ordinal": 77,
+      "label": "fixed-playing-snapshot-15",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 17566,
+      "response_sha256": "11df747112245686d2438dd17cd3f3c159ed495518afd55406048df441c657ed"
+    },
+    {
+      "ordinal": 78,
+      "label": "fixed-playing-snapshot-16",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 136,
+      "response_sha256": "45d890cedb39580a49e2cc64a1029fddbf1a151137b314c70c09368e2cf498ed"
+    },
+    {
+      "ordinal": 79,
+      "label": "fixed-playing-snapshot-17",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19848,
+      "response_sha256": "b751ff343431688c8cc3f71f4a4b19df77f050d3a9c6ec3cd0f68ebc1a2f700b"
+    },
+    {
+      "ordinal": 80,
+      "label": "fixed-playing-snapshot-18",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19838,
+      "response_sha256": "d2259deff3ef8329eb76b86c09295bca016215eb1b868ce2b34d16145da9344e"
+    },
+    {
+      "ordinal": 81,
+      "label": "fixed-playing-snapshot-19",
+      "request": {
+        "op": "snapshot"
+      },
+      "response_bytes": 19838,
+      "response_sha256": "d98fcdf26198a17468c372c7c1004c6987a7bac95718bc4d6d3084e2c77560f2"
+    }
+  ],
+  "observations": [
+    {
+      "step": "initial-home",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 2,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-learning",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 4,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-ready",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 6,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 1,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-cancel-focused",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 8,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 1,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-playing",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 10,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 2,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-cancelled",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 12,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-learning-again",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 14,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-reopened",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 16,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 1,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "empty-assessment-returned",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 17,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "first-home",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 19,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "first-library",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 21,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 0,
+        "140": -1,
+        "141": -1,
+        "286": 0,
+        "315": 1,
+        "316": 0,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 0,
+        "693": 0,
+        "694": 0,
+        "695": 0,
+        "697": 0,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "64454629ee0b60f0d39ccbd48a551d4c267a53371af7e51b1ada65ec3d13007a",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "first-studio",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 24,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "studio-compact",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 25,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "studio-wide",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 26,
+      "kind": "studio",
+      "size": [
+        1366,
+        768
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "learning-ready",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 28,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "navigation-returned",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 30,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "manual-ready",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 32,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": 0,
+        "141": 9,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "manual-returned",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 33,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "cancel-default",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 36,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 262318,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 2,
+        "3": 2,
+        "4": 100,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 0,
+        "10": 0
+      }
+    },
+    {
+      "step": "invalid-selected",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 38,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 262318,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 0,
+        "2": 2,
+        "3": 2,
+        "4": 100,
+        "5": -1,
+        "6": -1,
+        "7": 0,
+        "8": 96,
+        "9": 0,
+        "10": 0
+      }
+    },
+    {
+      "step": "invalid-after-difficulty",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 40,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 262318,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 0,
+        "2": 4,
+        "3": 4,
+        "4": 100,
+        "5": -1,
+        "6": -1,
+        "7": 0,
+        "8": 96,
+        "9": 0,
+        "10": 0
+      }
+    },
+    {
+      "step": "invalid-cleared",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 42,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 262318,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 4,
+        "3": 4,
+        "4": 100,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 0,
+        "10": 0
+      }
+    },
+    {
+      "step": "cancel-selected",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 47,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 262318,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 5,
+        "3": 2,
+        "4": 85,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 1,
+        "10": 1
+      }
+    },
+    {
+      "step": "cancelled",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 50,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 1,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "fixed-learning",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 52,
+      "kind": "studio",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      }
+    },
+    {
+      "step": "fixed-base",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 57,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 327854,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 4,
+        "3": 4,
+        "4": 85,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 0,
+        "10": 0
+      }
+    },
+    {
+      "step": "fixed-selected",
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "command": 59,
+      "kind": "panel",
+      "size": [
+        880,
+        520
+      ],
+      "phase": "Ready",
+      "values": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "5": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "11": 0,
+        "20": 0,
+        "29": 0,
+        "43": 0,
+        "70": 9,
+        "140": -1,
+        "141": -1,
+        "286": 43,
+        "315": 0,
+        "316": 238140,
+        "400": 0,
+        "402": 0,
+        "404": -1,
+        "690": 0,
+        "691": 0,
+        "692": 1,
+        "693": 0,
+        "694": 0,
+        "695": 2,
+        "697": 1,
+        "719": 0,
+        "790": 0,
+        "791": 3,
+        "792": 43,
+        "793": 0,
+        "981": 0
+      },
+      "game_open": 0,
+      "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "document_metrics": {
+        "18": 0,
+        "19": 0
+      },
+      "panel_hwnd": 327854,
+      "panel_owner": 262430,
+      "parent_enabled": false,
+      "panel_size": [
+        680,
+        510
+      ],
+      "panel_metrics": {
+        "1": 1,
+        "2": 4,
+        "3": 4,
+        "4": 85,
+        "5": 1,
+        "6": 8,
+        "7": 0,
+        "8": 96,
+        "9": 1,
+        "10": 1
+      }
+    }
+  ],
+  "captures": [
+    {
+      "file": "home-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "26ddc60c20096c17f81e97503ed16de762ebcb8e23a0262a2c4fb96aa1f313dc",
+      "colors": 630,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 36387,
+      "step": "initial-home",
+      "command": 2,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "assessment-ready-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "737ca85e43874c90a17577b6d47c4e5e142b0bba88eec4528f92ac23f45232a0",
+      "colors": 1349,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 38852,
+      "step": "empty-assessment-ready",
+      "command": 6,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "studio-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "7ea37b2525d9ef4addc6f70be5328f02f4862e35bf878d19602c0deb277ef4dd",
+      "colors": 2545,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 60209,
+      "step": "studio-compact",
+      "command": 25,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "studio-1366x768.png",
+      "width": 1366,
+      "height": 768,
+      "dpi": 96,
+      "sha256": "9d4494213d5195617092071ad876c12758be7c31aa43220655be7fb9c2815620",
+      "colors": 2510,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 83260,
+      "step": "studio-wide",
+      "command": 26,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "learning-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "1f90d60771015a9bada600f9468e8df62a93ff7d742ad67aea55dcae8e69e365",
+      "colors": 995,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 37752,
+      "step": "learning-ready",
+      "command": 28,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "manual-stopped-880x520.png",
+      "width": 880,
+      "height": 520,
+      "dpi": 96,
+      "sha256": "2efe1fcfc705abeaacfbb241f0eccb0386a8291a9e8bc2e56217519b682da75d",
+      "colors": 2178,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes",
+      "bytes": 45319,
+      "step": "manual-ready",
+      "command": 32,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "studio",
+      "capture_hwnd": 262430
+    },
+    {
+      "file": "personal-fixed-panel.png",
+      "sha256": "a6f433021ba79688592f8726542e058e2b334f9e25b1482b8c9ca22b56798b49",
+      "width": 680,
+      "height": 510,
+      "colors": 331,
+      "theme": "neon",
+      "capture_flags": 3,
+      "bytes": 15195,
+      "step": "fixed-selected",
+      "command": 59,
+      "process": "first",
+      "pid": 4484,
+      "hwnd": 262430,
+      "kind": "panel",
+      "capture_hwnd": 327854,
+      "dpi": 96
+    }
+  ],
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-r2-personal-assist.yml",
+      "bytes": 9457,
+      "sha256": "a63fc9d22f898201c2468761ac7776fdf24f4fd4ab29186a692ca1eef8ff69c6"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_window.py",
+      "bytes": 24370,
+      "sha256": "e8dc434c800a8d745ee38c8f372fe9729b8d8f486072642d5c51b261421df8fe"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_receipt.py",
+      "bytes": 43600,
+      "sha256": "628982c24daf8d5362142eed73cce9e9c21d19fd5c943e32aa53435bab492804"
+    },
+    {
+      "file": "rust/baseline/tools/r2_personal_assist_inputs.py",
+      "bytes": 6454,
+      "sha256": "04e6969a478f8cf5b4524927122d12d8d249c4bc1e8191c91c24186dcfb2a1dc"
+    },
+    {
+      "file": "rust/baseline/tools/test_r2_personal_assist_receipt.py",
+      "bytes": 21056,
+      "sha256": "229a52ebbe00209fc0d6000a24292b24d7f72bcac1a3b0777c1c6f743022806f"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_window.py",
+      "bytes": 18416,
+      "sha256": "7f19bda7a29f63b730318a5db4be8829cf77bcfc85ef091cd4232f73a0ee480b"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "bytes": 33632,
+      "sha256": "78753a4906d11fe46c3ad87a08840b805e8395917361b20ac7f0b170528dbf15"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_client.ps1",
+      "bytes": 4708,
+      "sha256": "bf97699eeb744094b7963d4d4ca96df575c376122c6d7cbb1c9b6f1a320d42d8"
+    },
+    {
+      "file": "rust/baseline/tools/accessibility_window.py",
+      "bytes": 25629,
+      "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+    },
+    {
+      "file": "rust/baseline/tools/assist_owner_receipt.py",
+      "bytes": 27343,
+      "sha256": "17cd206b5630cfc3793dc3659fcc5b8e7d44c409c04467e98c430974a473cd9d"
+    },
+    {
+      "file": "rust/baseline/tools/attempt_review_receipt.py",
+      "bytes": 75739,
+      "sha256": "c4ead74e74a724ff6919b9bcdf2fe4ae20a1e0445931bb28b4d8e3d8f673ece0"
+    },
+    {
+      "file": "rust/baseline/tools/desktop_settings_window.py",
+      "bytes": 15148,
+      "sha256": "4bc7d86929cba8e77414beec0019765f4b21d3f7c252a267ed485f8e408b7514"
+    },
+    {
+      "file": "rust/crates/neon/src/win/assist_settings.rs",
+      "bytes": 31812,
+      "sha256": "e5e960f1f4eb1cf78385c678af6c5f3b098f70d2054fd21f7144d6c1705bc252"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document.rs",
+      "bytes": 39995,
+      "sha256": "4a26c66df35d4819c12a4e0ded6399f4592287066fa19c6070fb8364c001e688"
+    },
+    {
+      "file": "rust/crates/neon/src/training.rs",
+      "bytes": 51387,
+      "sha256": "502d2d2e8903c07e33806b4ec1d33ec519be4dc67d8aa0ec87f245d45625a692"
+    },
+    {
+      "file": "rust/crates/neon/src/training/setup.rs",
+      "bytes": 19865,
+      "sha256": "08008fe7a120ef0a3efc54bba922a0e7f90698ac5daab2420c83fbf2b8513ee1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/profile.rs",
+      "bytes": 6507,
+      "sha256": "496dd61f8df6650d2209512a0ad0a74180f9a44b35a1e38fffbbf5e4a5086ab1"
+    },
+    {
+      "file": "rust/crates/neon/src/training/preferences.rs",
+      "bytes": 12063,
+      "sha256": "25f131ba2ecbe7a4a517517579afc81a1ba437b70c5b7e45ef099204ea804a88"
+    },
+    {
+      "file": "rust/crates/neon/src/training/clip_tests.rs",
+      "bytes": 10125,
+      "sha256": "8f6822c446ed4cf686a7ad8b7320badb126a5a1ef73f0fb048431bfcdb4169c6"
+    },
+    {
+      "file": "rust/crates/neon/src/training/saved_clip.rs",
+      "bytes": 23545,
+      "sha256": "589b25f3ee6c3b9a5fcb29ef1c485e763c3c1ff2f945564186b3cba8adc0a469"
+    },
+    {
+      "file": "rust/crates/neon/src/studio_navigation.rs",
+      "bytes": 30614,
+      "sha256": "43875c97ea0a9ba2ea088edbcff604b049c10c7def4d174f9a57f37b56e12270"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas.rs",
+      "bytes": 59866,
+      "sha256": "b7ddc8478045eca0d30e7b4caa76159e9148d801cac7717781efed65ead865cf"
+    },
+    {
+      "file": "rust/crates/neon/src/desk.rs",
+      "bytes": 16335,
+      "sha256": "7cb321bfcfbe8f59259a5a0ee26024016fe4218db019f7aa60840f94e03fdc52"
+    },
+    {
+      "file": "rust/crates/neon/src/help.rs",
+      "bytes": 17783,
+      "sha256": "842b0ca94a1a775d190eaca0a37e413ed85be318b20f4ee06b0d819266056485"
+    },
+    {
+      "file": "rust/crates/neon/src/lib.rs",
+      "bytes": 721,
+      "sha256": "0204115e5d49650f6440889aafeaaa3e0ffaad1b1615c650f0ee39384bb66a5b"
+    },
+    {
+      "file": "rust/crates/neon/src/bank_input.rs",
+      "bytes": 3337,
+      "sha256": "4ccd53b663ea36088e97d423b75047db9e5f8cbf6d31fbb94ae5afdccb9a1255"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/navigation.rs",
+      "bytes": 12322,
+      "sha256": "6bfba496f84f600a37c757e037e0e22c7c93a506f12c1436da27215b288c7e90"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/home.rs",
+      "bytes": 4352,
+      "sha256": "2f589ba7c1e502b3d2d8a376449f71202a575ca62b7628d7a9decb194cc7079c"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/manual.rs",
+      "bytes": 8513,
+      "sha256": "75d14cbb58ecc15189d3c0596c793d631aea897ef2b2531feebb400297207bc0"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/quick_music.rs",
+      "bytes": 16772,
+      "sha256": "2509c6903462518ed16218484ef4a052c06f97ac4f5ac191ebb662a3b60d529b"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/source.rs",
+      "bytes": 41805,
+      "sha256": "c01b09b2670c385d9f5b8e292eb67e15061a839f906d2f743d327bcd40535607"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/game.rs",
+      "bytes": 39255,
+      "sha256": "282e71b7263c6f0728e93a36c44b930e0173d3762eb0d6b9cd47350fc8b627a2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/hud_controls.rs",
+      "bytes": 10606,
+      "sha256": "dbd3064a4b3653df5afc7a0c1f3998a708b9101fa0ddefd467aea7646e5e7ca1"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/text_layout.rs",
+      "bytes": 9284,
+      "sha256": "eb80769478227c3e49d0f64cb77421fe6fc23a6cd9a3d43c7428dbd74d1dc449"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate.rs",
+      "bytes": 12835,
+      "sha256": "389948ae4650fd3222bda2a6741fc3f524e9688c4ee0057d24dc468d3b0ebdfa"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/calibrate/skills.rs",
+      "bytes": 9144,
+      "sha256": "2e1fc00bfcbf5e8ed0957cf6c6889e2795435c0e24bed25cf548ade80a113a63"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test.rs",
+      "bytes": 14329,
+      "sha256": "2d5ffb1441b7c7975903cf1e2ed6128ebab999ed1a1cc4efcd926343eeff6240"
+    },
+    {
+      "file": "rust/crates/neon/src/skill_test/surface.rs",
+      "bytes": 8298,
+      "sha256": "43f8019f66ea1962d1c9cf05ac08c1bf462f6e7cda13fc52531267b9333c65d3"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/lesson.rs",
+      "bytes": 45821,
+      "sha256": "67cc30351a642e48d24ae7313462fa1f18798388fbb595240033593bacbc4498"
+    },
+    {
+      "file": "rust/crates/neon/src/win.rs",
+      "bytes": 85585,
+      "sha256": "1c62061dafe241f388c5908e03aea4182fb0ea1bfa64d0c975b8a3964a962e31"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 49298,
+      "sha256": "b11eb47f477cf7c99bc2df91c989ed962ed40c2d45515d033fdf346d7221315a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 79236,
+      "sha256": "5e967da808660c13387c284b2ce45bc5d088978896031fbde2608810adfb7428"
+    },
+    {
+      "file": "rust/crates/neon/src/win/navigation.rs",
+      "bytes": 24732,
+      "sha256": "0b2a59645b5a48b67ccc6f6444c115032a23aedb743e26fd00531b85145cb207"
+    },
+    {
+      "file": "rust/crates/neon/src/win/manual.rs",
+      "bytes": 5394,
+      "sha256": "cb81b855ba0c2430e4d926370c2927c1ffea68b31e591f4055f9a4ff3d9283b2"
+    },
+    {
+      "file": "rust/crates/neon/src/win/home.rs",
+      "bytes": 4830,
+      "sha256": "48009ae65e567b9a989ab00397e264f5eed42e0c537a1e50b5ead54b9e76be21"
+    },
+    {
+      "file": "rust/crates/neon/src/win/shortcuts.rs",
+      "bytes": 31857,
+      "sha256": "1bc77e5b829e55133dd944bc12f93deac941888f3c9740cc98c0cc63dc2f6a3f"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate.rs",
+      "bytes": 22185,
+      "sha256": "b00f71e38b3557ef3835f02ef270bb7b083ed5b7ecac988e72266e6c2b368aa4"
+    },
+    {
+      "file": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "bytes": 13313,
+      "sha256": "5822c785f6c65cba03ead86dcedccbb041147cecb092651fe246e1a31c4bbc08"
+    },
+    {
+      "file": "rust/crates/neon/src/win/help.rs",
+      "bytes": 31119,
+      "sha256": "b4e37f766bac428b7db52027352abd88b1d9cf96a0951f3be8f688d106d850db"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music.rs",
+      "bytes": 50059,
+      "sha256": "6caca94af846b64e9e4f31b8b80fdeb3d686a57bdfb489a6622f650f41966c2a"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/quick.rs",
+      "bytes": 40561,
+      "sha256": "5291d853392d4cd1ee3cfc778a0fbeb8787b892dfb87bd83ac1b49918e43f371"
+    },
+    {
+      "file": "rust/crates/neon/src/win/document/loading.rs",
+      "bytes": 21510,
+      "sha256": "173641a7d7def97a6a7d997027cd60dcc3e888afc42baa6bfb7408bdfda3e05c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/source.rs",
+      "bytes": 28566,
+      "sha256": "8f6b7432b48bddd0752a28ee910bb616d61990f601c4eedcd4fd02ae00326632"
+    },
+    {
+      "file": "rust/crates/neon/src/win/catalog.rs",
+      "bytes": 49750,
+      "sha256": "af3eebc3737dbc230886daca39cea61a33f75ee0bf77e4777b5a5333cf2c0e08"
+    },
+    {
+      "file": "rust/crates/neon/src/notes.rs",
+      "bytes": 30037,
+      "sha256": "fb3a613fd604e56709d89983ddef4c3a35766dc70dbda2caefe4c1ba0acd1306"
+    },
+    {
+      "file": "rust/crates/midi/src/editor.rs",
+      "bytes": 25019,
+      "sha256": "b930abd08f44ff51e053b7ddece23c78fc96bc3f61dbcd541d948b7fcdb95eaf"
+    },
+    {
+      "file": "rust/crates/assist/src/plan.rs",
+      "bytes": 27115,
+      "sha256": "80ff4396a7405937c1531ecb85e28252d910b4df64f787f7b1ff0a03795868b0"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured.rs",
+      "bytes": 5710,
+      "sha256": "b212ad6134bcd82a2a33c181d3d1cfe618aa4cc29f7975c751b3d55488d12413"
+    },
+    {
+      "file": "rust/crates/assist/src/plan/measured/tests.rs",
+      "bytes": 12744,
+      "sha256": "fa8a76895dd82eddfde13d28b426fe8f88e16d01fe74c16309b0b0a3c6bfa242"
+    },
+    {
+      "file": "rust/crates/assist/src/fixed/skill.rs",
+      "bytes": 12394,
+      "sha256": "654b8f92ac772dd899e7694d7bd952ee6d0aa0bfd56a43efffd1dee1120979a1"
+    },
+    {
+      "file": "rust/crates/preview/src/practice.rs",
+      "bytes": 10860,
+      "sha256": "21502f87bd0c8126241814e1b35a20f621f27a9b14dde143e95f1c4d3cbbdfa5"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session.rs",
+      "bytes": 23824,
+      "sha256": "db4698b338b41097640f6754fe21772efc0cd0860842717a50196b201bd027c3"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/archive.rs",
+      "bytes": 35864,
+      "sha256": "f5437d792135cb86ca3b97eb804eb03dcc7044b3eb5df21fa5cf41b43b360f39"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/exercise.rs",
+      "bytes": 10513,
+      "sha256": "685e69030d75ae725f3e13e598e186113b81fd31c6336c83f265c424f53e7bfd"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests.rs",
+      "bytes": 18336,
+      "sha256": "cc087097797749dc31792afbb33ecc15d2e1720896070ea56b385d06429b7dae"
+    },
+    {
+      "file": "rust/crates/preview/src/practice/session/tests/measured.rs",
+      "bytes": 15520,
+      "sha256": "f9d386297b922d5c8b96cd4e2bb24fc698155e84bddc46cb2cd7152027915bc2"
+    },
+    {
+      "file": "rust/crates/preview/src/bank.rs",
+      "bytes": 11165,
+      "sha256": "2d6a3cea258ee17d119d512959b9223c3be6da28436cdfac1149c8dc0031285a"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "file": "Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "file": "rust/baseline/tools/webview2_loader.py",
+      "bytes": 2319,
+      "sha256": "31f11855a4b77fbeb3a5e71360685766e474875b45170cc9b9e347136810a18d"
+    },
+    {
+      "file": "rust/baseline/tools/draft_transfer_inputs.py",
+      "bytes": 4601,
+      "sha256": "1fff0bd6880b221545623c85f9edb54d2a8331140ecdf66ae683bdc03cbded13"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/x64/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    {
+      "file": "rust/vendor/webview2-loader/UPSTREAM.json",
+      "bytes": 1322,
+      "sha256": "275950570ea8a3399cd8559f34c11fbbebd78168619bd5c0bb3592e847d2c856"
+    }
+  ],
+  "files": [
+    {
+      "file": "focused-inputs.json",
+      "bytes": 1890,
+      "sha256": "4bf7762e1fc1b7c411fe5a99ec016685bcf39a6c8ea1c6699e28d5d06dc6ae72"
+    },
+    {
+      "file": "original.mid",
+      "bytes": 126,
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "file": "variant.mid",
+      "bytes": 128,
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "file": "corrupt.mid",
+      "bytes": 10,
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "file": "skill-initial.json",
+      "bytes": 278,
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    }
+  ],
+  "cleanup_errors": [],
+  "preference_checks": [
+    {
+      "step": "loaded",
+      "exists": false,
+      "stage_exists": false
+    },
+    {
+      "step": "invalid-profile",
+      "exists": false,
+      "stage_exists": false
+    },
+    {
+      "step": "cancelled",
+      "exists": false,
+      "stage_exists": false
+    },
+    {
+      "step": "fixed-preview",
+      "exists": false,
+      "stage_exists": false
+    }
+  ],
+  "owned_keys": [
+    {
+      "step": "leave-empty-assessment",
+      "key": 27,
+      "physical": false
+    },
+    {
+      "step": "leave-local-manual",
+      "key": 27,
+      "physical": false
+    }
+  ],
+  "fixture_clocked_output": true,
+  "picker_environment_fixture": true,
+  "synthetic_bank": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "production_acceptance": false,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "native_file_dialog_verified": false,
+  "network_inputs": false,
+  "model_weights": false,
+  "sampled_piano_quality": false,
+  "client_startup": {
+    "phase": "client-bootstrap",
+    "timeout_ms": 45000,
+    "startup_ms": 3797,
+    "pid": 4452,
+    "exit_code": null,
+    "ready": true
+  },
+  "client": {
+    "ready": true,
+    "apartment": "MTA",
+    "api": "System.Windows.Automation"
+  },
+  "failure": {
+    "type": "ValueError",
+    "message": "R2 native visible state did not settle: fixed-playing",
+    "waiting_for": "fixed-playing-snapshot-19",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 435, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 363, in run\n    self.observe(\"fixed-playing\", phase=\"Playing\", check=lambda n:\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: fixed-playing\n",
+    "child_exit": null
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 615497,
+    "sha256": "07b7707ef26ebaff0587d0079397a07f060c3a5e1c8a7b0b0b87ac651a494622"
+  },
+  "elapsed_ms": 20281
+}
