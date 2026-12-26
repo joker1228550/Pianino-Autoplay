@@ -111,9 +111,10 @@ def return_command(nonce, ident, pc, pairs, *, update=False):
     # documented bitwise 'and'/'or' combine them without C++ &&/|| syntax.
     condition = " or ".join(f"((@$tid == 0x{tid:x}) and (@rsp == 0x{rsp:x}))" for tid, rsp in pairs) or "0"
     body = (f'.if ({condition}) {{.printf "' + token(nonce) +
-            ' R %x %x %p %p %p\\n", @$tpid, @$tid, @rip, @rsp, @rax} .else {gc}')
+            ' R %x %x %p %p %p\\n", @$tpid, @$tid, @rip, @rsp, @rax} .else {.printf "' + token(nonce) +
+            ' I %x %x %p %p %p\\n", @$tpid, @$tid, @rip, @rsp, @rax; gc}')
     # Retain every observed PC/ID until detach.  No live frame means .if (0),
-    # so an inactive hit can only gc and can never emit an accepted return.
+    # so an inactive hit emits only I then gc, never an accepted return.
     # No /1: another thread may reach the same code address first.
     prefix = f"bs {ident}" if update else f"bp{ident} 0x{pc:x}"
     return prefix + " " + quote(body)
@@ -208,17 +209,17 @@ def parse_event(line, nonce):
     if not text.startswith(prefix):
         return None
     parts = text[len(prefix):].split()
-    if not parts or parts[0] not in ("E", "R", "P"):
+    if not parts or parts[0] not in ("E", "R", "P", "I"):
         return None
     kind = parts[0]
-    require(len(parts) == {"E": 8, "R": 6, "P": 5}[kind], "malformed debugger event")
+    require(len(parts) == {"E": 8, "R": 6, "P": 5, "I": 6}[kind], "malformed debugger event")
     values = list(map(number, parts[1:]))
     result = dict(type=kind, pid=values[0], tid=values[1], pc=values[2], rsp=values[3])
     if kind == "E":
         # Group IDs are emitted as literal decimal text, not by printf.
         require(parts[6].isdecimal(), "invalid entry group")
         result.update(return_pc=values[4], group=int(parts[6]), argument=values[6])
-    if kind == "R":
+    if kind in ("R", "I"):
         result["rax"] = values[4]
     return result
 
@@ -229,6 +230,7 @@ class Correlator:
         self.initial = initial
         self.groups = {g["id"]: g for g in initial["groups"]}
         self.stacks, self.events, self.calls = {}, [], []
+        self.inactive_hits = []
         self.seen_return_pcs = set()
         self.max_pending = self.max_depth = self.max_threads = 0
 
@@ -242,13 +244,28 @@ class Correlator:
         require(len(result) <= BOUNDS["return_pcs"], "simultaneous return PC bound")
         return result
 
+    def inactive(self, event):
+        """Observe conditional gc without inventing or consuming a return."""
+        require(event["type"] == "I" and event["pid"] == self.initial["pid"],
+                "inactive hit process/type differs")
+        require(integer(event["tid"], 1, 0xffffffff) and integer(event["pc"], 1)
+                and integer(event["rsp"], 8) and event["rsp"] % 8 == 0 and integer(event["rax"]),
+                "invalid inactive x64 hit identity")
+        require(event["pc"] in self.seen_return_pcs, "inactive hit at an uninstalled return PC")
+        require((event["tid"], event["rsp"]) not in self.returns().get(event["pc"], set()),
+                "CDB rejected an active return pair")
+        require(len(self.events) + len(self.inactive_hits) < BOUNDS["events"], "USER event limit exceeded")
+        record = dict(event, ordinal=len(self.inactive_hits)+1, after_event=len(self.events))
+        self.inactive_hits.append(record)
+        return record
+
     def apply(self, event):
         require(event["type"] in ("E", "R") and event["pid"] == self.initial["pid"],
                 "event process/type differs")
         require(integer(event["tid"], 1, 0xffffffff) and integer(event["pc"], 1)
                 and integer(event["rsp"], 8) and event["rsp"] % 8 == 0,
                 "invalid x64 event identity")
-        require(len(self.events) < BOUNDS["events"], "USER event limit exceeded")
+        require(len(self.events) + len(self.inactive_hits) < BOUNDS["events"], "USER event limit exceeded")
         event = dict(event, ordinal=len(self.events) + 1)
         stack = self.stacks.setdefault(event["tid"], [])
         if event["type"] == "E":
@@ -304,7 +321,8 @@ class Correlator:
         require(not self.pending(), "trace ended with unfinished USER calls")
         require(all(c["returned"] is not None for c in self.calls), "missing actual return observation")
         return dict(events=len(self.events), calls=len(self.calls), max_pending=self.max_pending,
-                    max_thread_depth=self.max_depth, simultaneous_threads=self.max_threads)
+                    max_thread_depth=self.max_depth, simultaneous_threads=self.max_threads,
+                    inactive_hits=len(self.inactive_hits), trace_markers=len(self.events)+len(self.inactive_hits))
 
     def interval(self, begin, end):
         require(integer(begin, 0, len(self.events)) and integer(end, begin, len(self.events)),
