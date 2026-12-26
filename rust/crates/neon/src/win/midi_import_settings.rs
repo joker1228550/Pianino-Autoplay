@@ -3,6 +3,8 @@
 use super::*;
 use crate::midi_import_settings::{self as model, Editor, Settings, Store};
 use std::cell::Cell;
+#[cfg(test)]
+mod lifetime_tests;
 mod theme;
 
 const MODE: usize = 1001;
@@ -42,6 +44,12 @@ unsafe extern "system" {
     fn GetWindowTextW(hwnd: Handle, text: *mut u16, max: i32) -> i32;
     fn MonitorFromWindow(hwnd: Handle, flags: u32) -> Handle;
     fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
+    fn IsWindow(hwnd: Handle) -> i32;
+    fn PostThreadMessageW(thread: u32, message: u32, wp: usize, lp: isize) -> i32;
+}
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetCurrentThreadId() -> u32;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -75,6 +83,7 @@ struct MonitorInfo {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
     ci: bool,
     editor: Result<Editor, String>,
     notice: String,
@@ -86,7 +95,7 @@ struct Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         if self.font != 0 {
-            // SAFETY: WM_NCDESTROY runs after every child has released its font.
+            // Reaped outside dispatch, after children and synchronous updates.
             unsafe { DeleteObject(self.font) };
         }
     }
@@ -94,6 +103,70 @@ impl Drop for Panel {
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static NEXT_SERIAL: Cell<usize> = const { Cell::new(0) };
+    static IDENTITY: Cell<Option<WindowIdentity>> = const { Cell::new(None) };
+    static RETIRED: Cell<Option<WindowIdentity>> = const { Cell::new(None) };
+    static OPENING: Cell<bool> = const { Cell::new(false) };
+    static LAYOUT_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    static PENDING_LAYOUT: Cell<Option<WindowIdentity>> = const { Cell::new(None) };
+    static DRAINING: Cell<bool> = const { Cell::new(false) };
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct WindowIdentity {
+    hwnd: Handle,
+    owner: Handle,
+    serial: usize,
+}
+
+impl WindowIdentity {
+    fn alive(self) -> bool {
+        IDENTITY.get() == Some(self) && RETIRED.get() != Some(self)
+    }
+}
+
+fn retire(hwnd: Handle) {
+    if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd) {
+        RETIRED.set(Some(identity));
+        unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
+    }
+}
+
+pub(super) fn drain() {
+    if OPENING.get() || LAYOUT_ACTIVE.get() || DRAINING.get() {
+        return;
+    }
+    let Some(retired) = RETIRED.get() else {
+        if let Some(identity) = PENDING_LAYOUT.take()
+            && identity.alive()
+        {
+            layout(identity.hwnd, identity.owner);
+        }
+        return;
+    };
+    let taken = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        if slot.as_ref().is_some_and(|p| p.identity() == retired) {
+            Some(slot.take())
+        } else {
+            Some(None)
+        }
+    });
+    let Some(panel) = taken else {
+        return;
+    };
+    DRAINING.set(true);
+    if IDENTITY.get() == Some(retired) {
+        IDENTITY.set(None);
+    }
+    if RETIRED.get() == Some(retired) {
+        RETIRED.set(None);
+    }
+    if PENDING_LAYOUT.get() == Some(retired) {
+        PENDING_LAYOUT.set(None);
+    }
+    drop(panel);
+    DRAINING.set(false);
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -113,6 +186,9 @@ pub(super) fn defaults(ci: bool) -> Result<Settings, &'static str> {
     }
 }
 fn child(hwnd: Handle, id: usize) -> Handle {
+    if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) {
+        return 0;
+    }
     // SAFETY: stable IDs owned by this top-level window.
     unsafe { GetDlgItem(hwnd, id as i32) }
 }
@@ -127,6 +203,14 @@ fn checked(hwnd: Handle, id: usize) -> bool {
     unsafe { SendMessageW(child(hwnd, id), 0xf0, 0, 0) == 1 }
 }
 impl Panel {
+    fn identity(&self) -> WindowIdentity {
+        WindowIdentity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
+
     fn update(&self) {
         let hwnd = self.hwnd;
         let mut import = false;
@@ -346,6 +430,23 @@ fn scaled(value: i32, dpi: u32) -> i32 {
     value * dpi as i32 / 96
 }
 fn layout(hwnd: Handle, owner: Handle) {
+    let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd && p.alive()) else {
+        return;
+    };
+    if LAYOUT_ACTIVE.get() || PANEL.with(|slot| slot.try_borrow_mut().is_err()) {
+        PENDING_LAYOUT.set(Some(identity));
+        unsafe { PostThreadMessageW(GetCurrentThreadId(), modal_owner::WAKE, 0, 0) };
+        return;
+    }
+    struct LayoutGuard;
+    impl Drop for LayoutGuard {
+        fn drop(&mut self) {
+            LAYOUT_ACTIVE.set(false);
+        }
+    }
+    LAYOUT_ACTIVE.set(true);
+    let _guard = LayoutGuard;
+    PENDING_LAYOUT.set(None);
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
     let mut frame = Rect::default();
     let mut info = MonitorInfo {
@@ -377,6 +478,9 @@ fn layout(hwnd: Handle, owner: Handle) {
         let y = (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t);
         SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
     }
+    if !identity.alive() {
+        return;
+    }
     let font = unsafe {
         CreateFontW(
             -scaled(14, dpi),
@@ -396,9 +500,17 @@ fn layout(hwnd: Handle, owner: Handle) {
         )
     };
     for control in controls() {
+        if !identity.alive() {
+            break;
+        }
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
             MoveWindow(child(hwnd, control.id), x, y, w, h, 1);
+        }
+        if !identity.alive() {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -407,27 +519,38 @@ fn layout(hwnd: Handle, owner: Handle) {
             );
         }
     }
-    let old = PANEL.with(|slot| {
-        slot.borrow_mut().as_mut().map_or(0, |panel| {
-            panel.dpi = dpi;
-            std::mem::replace(&mut panel.font, font)
-        })
+    let adopted = PANEL.with(|slot| {
+        let mut slot = slot.try_borrow_mut().ok()?;
+        slot.as_mut()
+            .filter(|panel| panel.identity() == identity && identity.alive())
+            .map(|panel| {
+                panel.dpi = dpi;
+                std::mem::replace(&mut panel.font, font)
+            })
     });
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    // Synchronous control messages may destroy this window. This invocation
+    // still owns an unadopted font; it cannot transfer it to a later HWND.
+    let discard = adopted.unwrap_or(font);
+    if discard != 0 {
+        unsafe { DeleteObject(discard) };
     }
 }
 
 extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
+    if RETIRED.get().is_some_and(|p| p.hwnd == hwnd) && !matches!(msg, 2 | 0x82) {
+        return unsafe { DefWindowProcW(hwnd, msg, wp, lp) };
+    }
     if let Some(value) = theme::message(hwnd, msg, wp, lp) {
         return value;
     }
     match msg {
         0x111 if wp >> 16 == 0 || (wp >> 16 == 1 && wp & 0xffff == OCTAVE) => {
             let close = PANEL.with(|slot| {
-                slot.borrow_mut()
-                    .as_mut()
-                    .is_some_and(|panel| panel.command(wp & 0xffff))
+                slot.try_borrow_mut().is_ok_and(|mut slot| {
+                    slot.as_mut()
+                        .filter(|panel| panel.hwnd == hwnd)
+                        .is_some_and(|panel| panel.command(wp & 0xffff))
+                })
             });
             if close {
                 unsafe { DestroyWindow(hwnd) };
@@ -438,32 +561,57 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
             unsafe { DestroyWindow(hwnd) };
             0
         }
-        0x82 => {
-            PANEL.with(|slot| slot.borrow_mut().take());
+        2 | 0x82 => {
+            retire(hwnd);
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x2e0 => {
-            let owner = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.owner));
-            if let Some(owner) = owner {
-                layout(hwnd, owner);
+            if let Some(identity) = IDENTITY.get().filter(|p| p.hwnd == hwnd && p.alive()) {
+                layout(hwnd, identity.owner);
             }
             0
         }
         METRIC => PANEL.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .filter(|panel| panel.ci)
-                .map_or(-1, |panel| panel.metric(wp))
+            slot.try_borrow().map_or(-1, |slot| {
+                slot.as_ref()
+                    .filter(|panel| panel.hwnd == hwnd && panel.ci)
+                    .map_or(-1, |panel| panel.metric(wp))
+            })
         }),
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd)) {
+    drain();
+    if OPENING.get() || DRAINING.get() || LAYOUT_ACTIVE.get() || RETIRED.get().is_some() {
+        return Err("Дождитесь завершения закрытия параметров импорта MIDI.".into());
+    }
+    let existing = PANEL.with(|slot| {
+        slot.try_borrow()
+            .map(|slot| slot.as_ref().map(|panel| panel.hwnd))
+            .map_err(|_| "Параметры импорта MIDI заняты.")
+    })?;
+    if let Some(hwnd) = existing {
         unsafe { SetForegroundWindow(hwnd) };
         return Ok(());
     }
+    struct OpeningGuard;
+    impl Drop for OpeningGuard {
+        fn drop(&mut self) {
+            OPENING.set(false);
+        }
+    }
+    OPENING.set(true);
+    let _opening = OpeningGuard;
+    let serial = NEXT_SERIAL.with(|next| {
+        let serial = next
+            .get()
+            .checked_add(1)
+            .ok_or("Исчерпан номер окна параметров импорта MIDI.")?;
+        next.set(serial);
+        Ok::<_, &str>(serial)
+    })?;
     let editor = path(ci)
         .ok_or("Папка параметров импорта MIDI недоступна.")
         .and_then(|path| Editor::new(Store::new(path)))
@@ -524,6 +672,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         slot.replace(Some(Panel {
             hwnd,
             owner,
+            serial,
             ci,
             editor,
             notice,
@@ -533,6 +682,19 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             dpi: 96,
         }))
     });
+    let identity = WindowIdentity {
+        hwnd,
+        owner,
+        serial,
+    };
+    IDENTITY.set(Some(identity));
+    let alive = || {
+        if identity.alive() && unsafe { IsWindow(hwnd) != 0 } {
+            Ok(())
+        } else {
+            Err("Окно параметров импорта MIDI закрыто во время открытия. Повторите команду.")
+        }
+    };
     for control in controls() {
         let made = unsafe {
             CreateWindowExW(
@@ -554,6 +716,7 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
             unsafe { DestroyWindow(hwnd) };
             return Err("Не удалось создать элементы параметров импорта MIDI.".into());
         }
+        alive()?;
     }
     for octave in -3..=3 {
         let label = Settings {
@@ -562,24 +725,30 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
         }
         .octave_label();
         unsafe { SendMessageW(child(hwnd, OCTAVE), 0x143, 0, wide(label).as_ptr() as isize) };
+        alive()?;
     }
     theme::refresh(hwnd);
+    alive()?;
     layout(hwnd, owner);
+    alive()?;
     PANEL.with(|slot| {
         if let Some(panel) = slot.borrow().as_ref() {
             panel.update();
         }
     });
-    unsafe {
-        ShowWindow(hwnd, 5);
-        SetForegroundWindow(hwnd);
-        SetFocus(child(hwnd, MODE));
-    }
+    alive()?;
+    unsafe { ShowWindow(hwnd, 5) };
+    alive()?;
+    unsafe { SetForegroundWindow(hwnd) };
+    alive()?;
+    unsafe { SetFocus(child(hwnd, MODE)) };
+    alive()?;
     Ok(())
 }
 
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
+    drain();
+    let hwnd = IDENTITY.get().filter(|p| p.alive()).map(|p| p.hwnd);
     let Some(hwnd) = hwnd else { return false };
     if unsafe { GetAncestor(message.hwnd, 2) } != hwnd {
         return false;
@@ -608,8 +777,9 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
 pub(super) fn close_all() {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
+    let hwnd = IDENTITY.get().map(|p| p.hwnd);
     if let Some(hwnd) = hwnd {
         unsafe { DestroyWindow(hwnd) };
     }
+    drain();
 }

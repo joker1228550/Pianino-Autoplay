@@ -2,7 +2,7 @@
 //! output; the decoder and WASAPI COM objects never leave this thread.
 use pianino_neon::acapella::{
     audio::{
-        MonitorRoute, Route,
+        MonitorRoute, Route, VocalRead,
         analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
         audition::Audition,
         test_signal,
@@ -10,7 +10,7 @@ use pianino_neon::acapella::{
     binding::Binding,
     recovery::Lease,
 };
-use pianino_output::{State, Status, wasapi::Wasapi};
+use pianino_output::{OperationError, State, Status, wasapi::Wasapi};
 use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
@@ -28,6 +28,35 @@ const PAUSED_INTERVAL: Duration = Duration::from_millis(100);
 fn guarded(operation: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     catch_unwind(AssertUnwindSafe(operation))
         .unwrap_or_else(|_| Err("Авария рабочего потока аудио P09.".into()))
+}
+
+fn close_prepared_reader(mut reader: impl VocalRead) -> Result<(), String> {
+    // No endpoint is open yet. Observe the owned producer's final result
+    // before its Drop can discard a fault returned while Stop was arriving.
+    guarded(|| {
+        reader.cancel_pending();
+        reader.finish_pending()
+    })
+}
+
+fn guarded_cancellable(
+    operation: impl FnOnce() -> Result<(), OperationError>,
+) -> Result<(), OperationError> {
+    catch_unwind(AssertUnwindSafe(operation))
+        .unwrap_or_else(|_| Err("Авария рабочего потока аудио P09.".into()))
+}
+
+fn finish_playback(
+    result: Result<(), OperationError>,
+    cleanup: Result<(), String>,
+    source: Result<(), String>,
+) -> Result<(), String> {
+    // Only a cancellation returned by the interrupted operation is normal.
+    // A later Stop cannot reclassify a decoder, endpoint or worker fault.
+    match result {
+        Err(OperationError::Fault(error)) => Err(error),
+        Ok(()) | Err(OperationError::Cancelled) => cleanup.and(source),
+    }
 }
 
 // An unwind outside the guarded playback/reset region cannot inherit a
@@ -80,7 +109,7 @@ fn confirm_cleanup(
     mut reset: impl FnMut() -> Result<(), String>,
     mut retry: impl FnMut(),
 ) -> Result<(), String> {
-    let mut last = None;
+    let mut first = None;
     for i in 0..4 {
         if i != 0 {
             retry();
@@ -88,12 +117,14 @@ fn confirm_cleanup(
         match guarded(&mut reset) {
             Ok(()) => {
                 confirmed.store(true, Ordering::Release);
-                return Ok(());
+                return first.map_or(Ok(()), Err);
             }
-            Err(error) => last = Some(error),
+            Err(error) => {
+                first.get_or_insert(error);
+            }
         }
     }
-    Err(last.expect("at least one reset attempt"))
+    Err(first.expect("at least one reset attempt"))
 }
 
 /// One bounded command mailbox. Relative seeks accumulate from the
@@ -424,19 +455,20 @@ fn run(
     c: &Control,
 ) -> Result<(), String> {
     let volume = binding.settings.volume;
-    let reader = match Preparation::tracked(&c.stop, &c.scan).open_for_preview(binding, cached) {
-        Ok(reader) => reader,
-        Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
-        Err(error) => return Err(error),
-    };
+    let reader =
+        match Preparation::tracked(&c.stop, &c.scan).open_for_preview_typed(binding, cached) {
+            Ok(reader) => reader,
+            Err(OperationError::Cancelled) => return Ok(()),
+            Err(OperationError::Fault(error)) => return Err(error),
+        };
     if c.stop.load(Ordering::Acquire) {
-        return Ok(());
+        return close_prepared_reader(reader);
     }
     // Even a previously saved attachment now restores its waveform
     // after successful preparation, before any device is opened.
     c.publish_report(reader.verified_report()?);
     if c.stop.load(Ordering::Acquire) {
-        return Ok(());
+        return close_prepared_reader(reader);
     }
     let mut output = Audition::new_monitor(
         reader,
@@ -446,18 +478,18 @@ fn run(
         Wasapi::open_endpoint,
     )?;
     c.cleanup_confirmed.store(false, Ordering::Release);
-    let result = guarded(|| {
+    let result = guarded_cancellable(|| {
         let duration = output.status().duration;
         if cue != 0 {
-            output.seek(cue.min(duration))?;
+            output.seek_typed(cue.min(duration))?;
         }
         c.publish(output.status());
         loop {
             if c.stop.load(Ordering::Acquire) {
-                return Ok(());
+                return Err(OperationError::Cancelled);
             }
             if let Some(seek) = c.take_seek() {
-                output.seek(seek.min(duration))?;
+                output.seek_typed(seek.min(duration))?;
                 c.acknowledge_seek(output.status());
                 // Coalesce requests that arrived during the reset.
                 if c.has_seek() {
@@ -473,16 +505,16 @@ fn run(
             }
             let paused = c.paused.load(Ordering::Acquire);
             if paused {
-                output.pause()?;
-                output.pump()?;
+                output.pause_typed()?;
+                output.pump_while_typed(|| true)?;
             } else {
                 let Some(ticket) = c.play_ticket() else {
                     continue;
                 };
-                if !output.play_while(|| c.play_ready(ticket))? {
+                if !output.play_while_typed(|| c.play_ready(ticket))? {
                     continue;
                 }
-                output.pump_while(|| c.play_ready(ticket))?;
+                output.pump_while_typed(|| c.play_ready(ticket))?;
                 if !c.play_ready(ticket) {
                     c.publish(output.status());
                     continue;
@@ -498,33 +530,37 @@ fn run(
             c.wait(paused);
         }
     });
-    // Never hide a failed reset as a normal cancellation.
-    let cancelled = c.stop.load(Ordering::Acquire);
-    confirm_cleanup(
+    let cleanup = confirm_cleanup(
         &c.cleanup_confirmed,
         || output.stop(),
         || thread::sleep(Duration::from_millis(250)),
-    )?;
-    if cancelled { Ok(()) } else { result }
+    );
+    let source = if c.cleanup_confirmed.load(Ordering::Acquire) {
+        guarded(|| output.finish_source())
+    } else {
+        Ok(())
+    };
+    finish_playback(result, cleanup, source)
 }
 
 fn run_test(route: &Route, c: &Control) -> Result<(), String> {
-    let mut output = match test_signal::prepare(route, Arc::clone(&c.stop), Wasapi::open_endpoint) {
-        Ok(output) => output,
-        Err(_) if c.stop.load(Ordering::Acquire) => return Ok(()),
-        Err(error) => return Err(error),
-    };
+    let mut output =
+        match test_signal::prepare_typed(route, Arc::clone(&c.stop), Wasapi::open_endpoint) {
+            Ok(output) => output,
+            Err(OperationError::Cancelled) => return Ok(()),
+            Err(OperationError::Fault(error)) => return Err(error),
+        };
     c.cleanup_confirmed.store(false, Ordering::Release);
-    let result = guarded(|| {
-        if !output.start()? {
+    let result = guarded_cancellable(|| {
+        if !output.start_typed()? {
             return Ok(());
         }
         let started = std::time::Instant::now();
         loop {
             if c.stop.load(Ordering::Acquire) {
-                return Ok(());
+                return Err(OperationError::Cancelled);
             }
-            output.pump()?;
+            output.pump_typed()?;
             c.publish(output.status());
             if output.status().state == State::Finished {
                 return Ok(());
@@ -535,17 +571,123 @@ fn run_test(route: &Route, c: &Control) -> Result<(), String> {
             thread::sleep(INTERVAL);
         }
     });
-    confirm_cleanup(
+    let cleanup = confirm_cleanup(
         &c.cleanup_confirmed,
         || output.stop(),
         || thread::sleep(Duration::from_millis(250)),
-    )?;
-    result
+    );
+    let source = if c.cleanup_confirmed.load(Ordering::Acquire) {
+        guarded(|| output.finish_source())
+    } else {
+        Ok(())
+    };
+    finish_playback(result, cleanup, source)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct PreparedWorkerReader {
+        release: Option<std::sync::mpsc::Sender<()>>,
+        worker: Option<JoinHandle<Result<(), String>>>,
+        first_fault: Option<Arc<AtomicBool>>,
+    }
+
+    impl PreparedWorkerReader {
+        fn spawn(fault: bool, exited: Arc<AtomicBool>) -> Self {
+            let (release, wait) = std::sync::mpsc::channel();
+            let worker = thread::spawn(move || {
+                wait.recv_timeout(Duration::from_secs(3)).unwrap();
+                exited.store(true, Ordering::Release);
+                if fault {
+                    Err("late prepared decoder fault".into())
+                } else {
+                    Ok(())
+                }
+            });
+            Self {
+                release: Some(release),
+                worker: Some(worker),
+                first_fault: None,
+            }
+        }
+    }
+
+    impl VocalRead for PreparedWorkerReader {
+        fn frames(&self) -> u64 {
+            8
+        }
+        fn read_at(&mut self, _: u64, dst: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+            if let Some(stop) = &self.first_fault {
+                stop.store(true, Ordering::Release);
+                return Err("first preparation read fault".into());
+            }
+            dst.fill(17);
+            Ok(dst.len())
+        }
+        fn cancel_pending(&mut self) {
+            if let Some(release) = self.release.take() {
+                release.send(()).unwrap();
+            }
+        }
+        fn finish_pending(&mut self) -> Result<(), String> {
+            assert!(self.release.is_none());
+            self.worker
+                .take()
+                .map_or(Ok(()), |worker| worker.join().unwrap())
+        }
+    }
+
+    impl Drop for PreparedWorkerReader {
+        fn drop(&mut self) {
+            self.cancel_pending();
+            let _ = self.finish_pending();
+        }
+    }
+
+    #[test]
+    fn prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure() {
+        use pianino_neon::acapella::audio::analysis::PreparedVocal;
+        for fault in [false, true] {
+            let exited = Arc::new(AtomicBool::new(false));
+            let stop = AtomicBool::new(false);
+            let reader = PreparedVocal::prepare_typed(
+                PreparedWorkerReader::spawn(fault, exited.clone()),
+                false,
+                &stop,
+            )
+            .unwrap();
+            assert!(!exited.load(Ordering::Acquire));
+            stop.store(true, Ordering::Release);
+            let result = close_prepared_reader(reader);
+            assert!(exited.load(Ordering::Acquire));
+            assert_eq!(
+                result,
+                if fault {
+                    Err("late prepared decoder fault".into())
+                } else {
+                    Ok(())
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn preparation_fault_is_not_replaced_by_a_later_cancelled_reader_drop() {
+        use pianino_neon::acapella::audio::analysis::PreparedVocal;
+        let stop = Arc::new(AtomicBool::new(false));
+        let exited = Arc::new(AtomicBool::new(false));
+        let mut source = PreparedWorkerReader::spawn(true, exited.clone());
+        source.first_fault = Some(stop.clone());
+        let result = PreparedVocal::prepare_typed(source, false, &stop);
+        assert_eq!(
+            result.err(),
+            Some(OperationError::Fault("first preparation read fault".into()))
+        );
+        assert!(stop.load(Ordering::Acquire));
+        assert!(exited.load(Ordering::Acquire));
+    }
 
     #[test]
     fn preview_join_and_durable_marker_must_both_confirm_cleanup() {
@@ -805,7 +947,7 @@ mod tests {
         let flag = AtomicBool::new(false);
         let mut attempts = 0;
         let mut waits = 0;
-        confirm_cleanup(
+        let result = confirm_cleanup(
             &flag,
             || {
                 attempts += 1;
@@ -819,13 +961,76 @@ mod tests {
                 waits += 1;
                 assert!(!flag.load(Ordering::Acquire));
             },
-        )
-        .unwrap();
+        );
+        assert_eq!(result, Err("fixture error".into()));
         assert_eq!((attempts, waits), (3, 2));
         assert!(flag.load(Ordering::Acquire));
 
         flag.store(false, Ordering::Release);
         assert!(confirm_cleanup(&flag, || Err("persistent failure".into()), || {}).is_err());
         assert!(!flag.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn cleanup_reports_first_failure_when_every_retry_fails() {
+        let flag = AtomicBool::new(false);
+        let mut attempts = 0;
+        let result = confirm_cleanup(
+            &flag,
+            || {
+                attempts += 1;
+                Err(format!("reset {attempts}"))
+            },
+            || {},
+        );
+        assert_eq!(attempts, 4);
+        assert_eq!(result, Err("reset 1".into()));
+        assert!(!flag.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn preview_finalization_keeps_operational_failure_separate_from_cleanup() {
+        assert_eq!(
+            finish_playback(
+                Err(OperationError::Fault("first read fault".into())),
+                Err("reset fault".into()),
+                Err("late source fault".into())
+            ),
+            Err("first read fault".into())
+        );
+        assert_eq!(
+            finish_playback(Err(OperationError::Cancelled), Ok(()), Ok(())),
+            Ok(())
+        );
+        assert_eq!(
+            finish_playback(
+                Err(OperationError::Cancelled),
+                Err("reset fault".into()),
+                Err("late source fault".into())
+            ),
+            Err("reset fault".into())
+        );
+        assert_eq!(
+            finish_playback(
+                Err(OperationError::Cancelled),
+                Ok(()),
+                Err("late source fault".into())
+            ),
+            Err("late source fault".into())
+        );
+        assert_eq!(
+            finish_playback(Ok(()), Ok(()), Err("late source fault".into())),
+            Err("late source fault".into())
+        );
+        let stopped = AtomicBool::new(false);
+        let fault = guarded_cancellable(|| {
+            stopped.store(true, Ordering::Release);
+            Err(OperationError::Fault("endpoint failed before Stop".into()))
+        });
+        assert!(stopped.load(Ordering::Acquire));
+        assert_eq!(
+            finish_playback(fault, Ok(()), Ok(())),
+            Err("endpoint failed before Stop".into())
+        );
     }
 }

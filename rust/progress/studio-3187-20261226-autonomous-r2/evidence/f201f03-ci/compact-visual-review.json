@@ -1,0 +1,43 @@
+{
+  "schema": "pianino.compact-library.visual-review.v1",
+  "source_commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "reviewed_by": "root",
+  "files": [
+    {
+      "file": "compact-filtered-ready.png",
+      "width": 1584,
+      "height": 821,
+      "dpi": 96,
+      "sha256": "fdc61afffef635ec951242e10e515339055fbfef4eb83ab2e64d67c563839e81",
+      "colors": 5948,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    },
+    {
+      "file": "compact-library.png",
+      "width": 1584,
+      "height": 821,
+      "dpi": 96,
+      "sha256": "6b85241a835d0da0089fb70f1a123b0f9a9e90efd6fe7c9c3265a785f2364df7",
+      "colors": 5976,
+      "capture": "WM_PRINTCLIENT/owned destination; exact submitted bytes"
+    }
+  ],
+  "filtered_open": {
+    "query": "A",
+    "selected_id": 1,
+    "loaded_id": 1,
+    "one_visible_row": true,
+    "transport": "Ready"
+  },
+  "restored": {
+    "query": "",
+    "selected_id": 1,
+    "loaded_id": 2,
+    "visible_row_ids": [
+      1,
+      2
+    ]
+  },
+  "observed": "Both original native PNGs inspected: filtered A stays visible after Open, then two-row library restored with A selected and B loaded; controls and piano fit the captured client.",
+  "physical_acceptance": false
+}

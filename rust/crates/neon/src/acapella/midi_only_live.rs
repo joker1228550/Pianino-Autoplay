@@ -5,11 +5,14 @@ use super::{
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
         InputBackend, Ledger,
-        supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
+        supervisor::{
+            BrokerInput, COORDINATOR_CLEANUP_TIMEOUT, CancelHandle, SupervisionFailure, Supervisor,
+        },
         windows::Selection,
     },
     live_input::Command,
     midi_only::{MidiCommands, MidiControls, State, Transport},
+    operation::OperationError,
     scheduler::{Driver, KeyPlan, TimingStats},
     voice_key::PhysicalKey,
 };
@@ -61,6 +64,8 @@ pub struct Snapshot {
     pub timing: Option<TimingStats>,
     pub completed: bool,
     pub cleanup_confirmed: bool,
+    pub helper_keys_clean: bool,
+    pub helper_final_ack: bool,
     pub error: Option<String>,
 }
 
@@ -77,7 +82,7 @@ impl Phase {
 }
 
 struct Control {
-    cancelled: AtomicBool,
+    cancelled: Arc<AtomicBool>,
     commands: CommandGate,
     failure: Mutex<Option<&'static str>>,
     cancel: Mutex<Option<CancelHandle>>,
@@ -113,8 +118,23 @@ impl Control {
         *slot = Some(cancel);
     }
 
-    fn cancelled_preparation(&self) -> Result<(), String> {
-        self.reported_result(Ok(()))
+    fn operation_result(&self, result: Result<(), OperationError>) -> Result<(), String> {
+        match result {
+            Ok(()) | Err(OperationError::Cancelled) => self.reported_result(Ok(())),
+            Err(OperationError::Fault(error)) => Err(error),
+        }
+    }
+
+    fn finish_operation(
+        &self,
+        snapshot: &mut Snapshot,
+        result: Result<(), OperationError>,
+    ) -> Result<(), String> {
+        let result = result.and_then(|()| OperationError::check_stop(&self.cancelled));
+        if result == Err(OperationError::Cancelled) {
+            snapshot.completed = false;
+        }
+        self.operation_result(result)
     }
 
     fn reported_result(&self, result: Result<(), String>) -> Result<(), String> {
@@ -134,7 +154,11 @@ impl Control {
 
     fn publish(&self, next: &Snapshot) {
         self.commands.publish_phase(next.phase.controls());
-        *self.snapshot.lock().unwrap_or_else(|err| err.into_inner()) = next.clone();
+        let mut published = next.clone();
+        // Reaching the final frame is only a local candidate. Publish success
+        // after the actual cleanup/FINAL barrier closes the coordinator.
+        published.completed &= published.phase == Phase::Closed;
+        *self.snapshot.lock().unwrap_or_else(|err| err.into_inner()) = published;
     }
 
     fn close(&self, mut snapshot: Snapshot, result: &Result<(), String>, clean: bool) {
@@ -160,6 +184,11 @@ pub struct UiHandle {
 }
 
 impl UiHandle {
+    /// A read-only terminal observation remains available after Job is dropped.
+    pub fn snapshot(&self) -> Snapshot {
+        self.control.read()
+    }
+
     pub fn state(&self) -> CommandState {
         self.control.commands.state()
     }
@@ -201,7 +230,7 @@ impl Job {
             })
             .map_err(|_| "Исчерпан счётчик сеансов MIDI.")?;
         let owner = Arc::new(Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().map_err(str::to_owned)?,
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
@@ -304,7 +333,43 @@ fn final_join(
 impl Drop for Job {
     fn drop(&mut self) {
         self.stop();
+        // Only this public owner contains the JoinHandle; the worker keeps
+        // Control, never Job, so it cannot join itself. Coordinator/helper
+        // protocol waits are bounded. An expired cleanup remains unconfirmed
+        // and leaves the independent helper's ledger and lease intact.
+        if let Some(worker) = self.worker.take() {
+            let joined = worker.join();
+            let (snapshot, _) = final_join(self.owner.read(), joined);
+            self.owner.publish(&snapshot);
+        }
     }
+}
+
+fn cleanup_wait(
+    keys_clean: bool,
+    unavailable: bool,
+    elapsed: Duration,
+) -> Result<Option<Duration>, &'static str> {
+    if keys_clean {
+        return Ok(None);
+    }
+    if unavailable {
+        return Err(
+            "Помощник MIDI не подтвердил освобождение клавиш. Проверьте клавиши перед повторным запуском.",
+        );
+    }
+    let remaining = COORDINATOR_CLEANUP_TIMEOUT.saturating_sub(elapsed);
+    if remaining.is_zero() {
+        return Err(
+            "Истекло время подтверждения очистки MIDI. Независимый помощник продолжает освобождать клавиши; повторный ввод запрещён.",
+        );
+    }
+    let retry = if elapsed >= Duration::from_secs(2) {
+        CLEANUP_RETRY
+    } else {
+        POLL
+    };
+    Ok(Some(retry.min(remaining)))
 }
 
 fn final_supervision(
@@ -319,26 +384,19 @@ fn final_supervision(
 
 fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), String> {
     let plan = catch_unwind(AssertUnwindSafe(|| {
-        KeyPlan::prepare_midi_only_cancellable(&request.review, &request.layout, &control.cancelled)
-            .and_then(|plan| plan.driver(request.max_late_ms))
-            .map_err(str::to_owned)
+        let plan =
+            KeyPlan::prepare_midi_only_typed(&request.review, &request.layout, &control.cancelled)?;
+        let driver = plan.driver(request.max_late_ms)?;
+        OperationError::check_stop(&control.cancelled)?;
+        Ok::<_, OperationError>(driver)
     }))
     .unwrap_or_else(|_| Err("Авария при подготовке музыкального плана.".into()));
     let driver = match plan {
-        Ok(driver) if !control.stopped() => driver,
-        Ok(_) => {
-            let result = control.cancelled_preparation();
-            control.close(control.read(), &result, true);
-            return result;
-        }
+        Ok(driver) => driver,
         Err(error) => {
-            // A user cancellation during the new cancellable plan is a
-            // clean stop. Preserve independently reported owner failures.
-            let result = if control.stopped() {
-                control.cancelled_preparation()
-            } else {
-                Err(error)
-            };
+            // The originating builder check distinguishes Stop from a
+            // validation failure; a later token cannot rewrite that result.
+            let result = control.operation_result(Err(error));
             control.close(control.read(), &result, true);
             return result;
         }
@@ -366,13 +424,15 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
         ..Snapshot::default()
     };
     control.publish(&snapshot);
-    let mut result = catch_unwind(AssertUnwindSafe(|| {
+    let result = catch_unwind(AssertUnwindSafe(|| {
         run(
             request,
             session,
             control,
             &mut snapshot,
-            supervisor.backend(),
+            supervisor
+                .backend()
+                .with_stop_token(Arc::clone(&control.cancelled)),
             driver,
         )
     }))
@@ -380,7 +440,7 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
 
     // Capture an already reported UI failure before cleanup can fail.
     // Neither later cleanup nor a watchdog report replaces a run fault.
-    result = control.reported_result(result);
+    let mut result = control.finish_operation(&mut snapshot, result);
     // All paths cancel the independent owner. It alone can prove an Up
     // after a lost Down ACK; never use the parent ledger as that proof.
     control.stop();
@@ -388,33 +448,36 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     snapshot.phase = Phase::Cleaning;
     snapshot.cleanup_confirmed = false;
     let since = Instant::now();
-    while !supervisor.keys_clean() {
-        if supervisor.cleanup_unavailable() {
-            result = control.reported_result(result);
-            if result.is_ok() {
-                result = Err("Помощник MIDI не подтвердил освобождение клавиш. Проверьте клавиши перед повторным запуском.".into());
+    let keys_ready = loop {
+        let elapsed = since.elapsed();
+        let delay = match cleanup_wait(
+            supervisor.keys_clean(),
+            supervisor.cleanup_unavailable(),
+            elapsed,
+        ) {
+            Ok(None) => break true,
+            Ok(Some(delay)) => delay,
+            Err(error) => {
+                result = control.reported_result(result).and(Err(error.into()));
+                break false;
             }
-            break;
-        }
-        snapshot.error = if since.elapsed() >= Duration::from_secs(2) {
-            Some("Ожидается подтверждение освобождения клавиш помощником MIDI.".into())
-        } else {
-            result.as_ref().err().cloned()
         };
-        control.publish(&snapshot);
-        thread::sleep(if since.elapsed() >= Duration::from_secs(2) {
-            CLEANUP_RETRY
-        } else {
-            POLL
+        snapshot.error = result.as_ref().err().cloned().or_else(|| {
+            (elapsed >= Duration::from_secs(2))
+                .then(|| "Ожидается подтверждение освобождения клавиш помощником MIDI.".into())
         });
-    }
-    let marker = if supervisor.keys_clean() {
+        control.publish(&snapshot);
+        thread::sleep(delay);
+    };
+    let marker = if keys_ready {
         // This route never opens any audio device.
         supervisor.finish(true)
     } else {
         Err("Очистка независимого владельца MIDI не подтверждена.".into())
     };
     let clean = marker.is_ok();
+    snapshot.helper_keys_clean = supervisor.keys_clean();
+    snapshot.helper_final_ack = marker.is_ok();
     // FINISH waits for the actual FINAL and helper exit. Read the sticky
     // watchdog outcome afterwards, including a failed FINISH attempt:
     // STALLED may have arrived while waiting. Cleanup remains a separate
@@ -440,28 +503,26 @@ fn run(
     snapshot: &mut Snapshot,
     target: BrokerInput,
     driver: Driver,
-) -> Result<(), String> {
+) -> Result<(), OperationError> {
     let origin = Instant::now();
     let mut controls = MidiControls::default();
     loop {
-        if control.stopped() {
-            return Ok(());
-        }
-        if !target.target_exists() || !target.helper_available() {
+        if !target.target_exists() {
             return Err("Выбранное окно или помощник MIDI недоступны.".into());
         }
+        target.check_owner()?;
         if origin.elapsed() >= WAIT {
             return Err("Время ожидания запуска истекло. Подготовьте MIDI заново.".into());
         }
         target.pulse(Instant::now())?;
-        let key = controls.sample(&target, request.commands)?;
+        let key = controls.sample_cancellable(&target, request.commands)?;
         if key == Some(Command::Stop) {
-            return Ok(());
+            control.stop();
+            return Err(OperationError::Cancelled);
         }
         let requested = control.commands.take(ControlPhase::AwaitingStart);
         if (key == Some(Command::Start) || requested == Some(UiCommand::Start))
-            && target.target_current()
-            && !control.stopped()
+            && target.check_physical_cancellable()?
         {
             control.commands.publish_phase(ControlPhase::Unavailable);
             break;
@@ -469,35 +530,27 @@ fn run(
         thread::park_timeout(POLL);
     }
     let active: Vec<PhysicalKey> = request.commands.active().collect();
-    let ledger = Ledger::new_music_only(target.clone(), session, &request.layout, &active)?;
+    let ledger =
+        Ledger::new_music_only_cancellable(target.clone(), session, &request.layout, &active)?;
     let mut transport = Transport::new(ledger, driver)?;
     // A fresh configured Start or the session-scoped popup Start is the
     // explicit confirmation of manual seating. No E/PTT is sent.
-    if control.stopped() {
-        return Ok(());
-    }
-    transport.start(nanos(origin), request.authorized)?;
+    transport.start_cancellable(nanos(origin), request.authorized)?;
     snapshot.phase = Phase::Playing;
     control.publish(snapshot);
     let mut last_progress = Instant::now();
     let playback = (|| {
         loop {
-            if control.stopped() {
-                return Ok(());
-            }
-            if !target.target_current() {
-                return Err("Выбранное окно потеряло фокус; MIDI остановлено.".into());
-            }
+            target.check_target()?;
             target.pulse(Instant::now())?;
             let mut changed = false;
-            let key = controls.sample(&target, request.commands)?;
+            let key = controls.sample_cancellable(&target, request.commands)?;
+            target.check_target()?;
             if key == Some(Command::Stop) {
-                return Ok(());
+                control.stop();
+                return Err(OperationError::Cancelled);
             }
             let requested = control.commands.take(snapshot.phase.controls());
-            if control.stopped() {
-                return Ok(());
-            }
             // A physical pause edge wins over a simultaneous mouse
             // command; never execute two transport transitions per poll.
             let command = if key == Some(Command::Pause) {
@@ -511,12 +564,12 @@ fn run(
             };
             match command {
                 Some(UiCommand::Pause) if transport.state() == State::Playing => {
-                    transport.pause(nanos(origin), || millis(origin))?;
+                    transport.pause_cancellable(nanos(origin), || millis(origin))?;
                     snapshot.phase = Phase::Paused;
                     changed = true;
                 }
                 Some(UiCommand::Resume) if transport.state() == State::Paused => {
-                    transport.resume(nanos(origin))?;
+                    transport.resume_cancellable(nanos(origin))?;
                     snapshot.phase = Phase::Playing;
                     changed = true;
                 }
@@ -536,17 +589,14 @@ fn run(
                             .saturating_add(step)
                             .min(transport.duration())
                     };
-                    transport.seek(nanos(origin), frame)?;
+                    transport.seek_cancellable(nanos(origin), frame)?;
                     snapshot.frame = transport.frame();
                     snapshot.phase = Phase::Paused;
                     changed = true;
                 }
                 _ => {}
             }
-            if control.stopped() {
-                return Ok(());
-            }
-            transport.tick(|| nanos(origin))?;
+            transport.tick_cancellable(|| nanos(origin))?;
             snapshot.frame = transport.frame();
             snapshot.timing = Some(transport.stats());
             if transport.state() == State::Closed {
@@ -560,10 +610,24 @@ fn run(
             thread::park_timeout(POLL);
         }
     })();
-    let cleanup = transport.stop();
+    let cleanup = transport.stop_cancellable();
     snapshot.frame = transport.frame();
     snapshot.timing = Some(transport.stats());
-    playback.and(cleanup)
+    finish_transport(playback, cleanup)
+}
+
+fn finish_transport(
+    playback: Result<(), OperationError>,
+    cleanup: Result<(), OperationError>,
+) -> Result<(), OperationError> {
+    match (playback, cleanup) {
+        (Err(error @ OperationError::Fault(_)), _) => Err(error),
+        (_, Err(error @ OperationError::Fault(_))) => Err(error),
+        (Err(OperationError::Cancelled), _) | (_, Err(OperationError::Cancelled)) => {
+            Err(OperationError::Cancelled)
+        }
+        (Ok(()), Ok(())) => Ok(()),
+    }
 }
 
 #[cfg(test)]
@@ -572,7 +636,7 @@ mod tests {
 
     fn terminal_control() -> Control {
         Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().unwrap(),
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
@@ -587,6 +651,130 @@ mod tests {
             duration: 441_000,
             completed,
             ..Snapshot::default()
+        }
+    }
+
+    #[test]
+    fn midi_drop_waits_for_actual_worker_and_publishes_its_terminal_state() {
+        use std::sync::mpsc;
+        let owner = Arc::new(terminal_control());
+        let worker_owner = Arc::clone(&owner);
+        let (stopping, stopped) = mpsc::sync_channel(1);
+        let (release, released) = mpsc::sync_channel(1);
+        let worker = thread::spawn(move || {
+            while !worker_owner.stopped() {
+                thread::park_timeout(Duration::from_millis(1));
+            }
+            stopping.send(()).unwrap();
+            released.recv_timeout(Duration::from_secs(2)).unwrap();
+            worker_owner.close(terminal_state(false), &Ok(()), true);
+            Ok(())
+        });
+        let job = Job {
+            owner: Arc::clone(&owner),
+            worker: Some(worker),
+        };
+        let (returning, returned) = mpsc::sync_channel(1);
+        let dropper = thread::spawn(move || {
+            drop(job);
+            returning.send(()).unwrap();
+        });
+        stopped.recv_timeout(Duration::from_secs(2)).unwrap();
+        let returned_before_worker = returned.recv_timeout(Duration::from_millis(50)).is_ok();
+        // Release the fixture even when the old detached Drop regresses.
+        release.send(()).unwrap();
+        dropper.join().unwrap();
+        assert!(
+            !returned_before_worker,
+            "Drop returned before its coordinator"
+        );
+        assert_eq!(owner.read().phase, Phase::Closed);
+        assert!(owner.read().cleanup_confirmed);
+        assert!(!owner.read().completed);
+    }
+
+    #[test]
+    fn midi_final_frame_candidate_is_not_published_before_confirmed_close() {
+        let control = terminal_control();
+        let candidate = terminal_state(true);
+        control.publish(&candidate);
+        assert!(
+            candidate.completed,
+            "publication must preserve the local candidate"
+        );
+        assert_eq!(control.read().phase, Phase::Cleaning);
+        assert!(!control.read().completed);
+        control.close(candidate.clone(), &Ok(()), true);
+        assert!(control.read().completed);
+        control.close(candidate.clone(), &Ok(()), false);
+        assert!(!control.read().completed);
+        control.close(candidate, &Err("fixture missing FINAL".into()), false);
+        assert!(!control.read().completed);
+    }
+
+    #[test]
+    fn midi_cleanup_deadline_never_certifies_keys_or_overwrites_first_failure() {
+        let budget = COORDINATOR_CLEANUP_TIMEOUT;
+        assert_eq!(cleanup_wait(false, false, Duration::ZERO), Ok(Some(POLL)));
+        assert_eq!(
+            cleanup_wait(false, false, budget - Duration::from_millis(1)),
+            Ok(Some(Duration::from_millis(1)))
+        );
+        let timeout = cleanup_wait(false, false, budget).unwrap_err();
+        assert!(cleanup_wait(false, false, budget + POLL).is_err());
+        assert!(cleanup_wait(false, true, Duration::ZERO).is_err());
+        // A real observed proof is distinct from expiry or process loss.
+        assert_eq!(cleanup_wait(true, false, budget), Ok(None));
+        assert_eq!(cleanup_wait(true, true, budget), Ok(None));
+        for first in [Ok(()), Err("fixture first physical fault".to_owned())] {
+            let control = terminal_control();
+            let result = control
+                .reported_result(first.clone())
+                .and(Err(timeout.into()));
+            control.close(terminal_state(true), &result, false);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            assert!(result.is_err());
+            assert!(!snapshot.cleanup_confirmed && !snapshot.completed);
+            assert!(!snapshot.helper_keys_clean && !snapshot.helper_final_ack);
+            if first.is_err() {
+                assert_eq!(result, first);
+                assert_eq!(
+                    snapshot.error.as_deref(),
+                    Some("fixture first physical fault")
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn midi_drop_retains_worker_fault_and_never_invents_final_ack() {
+        for clean in [false, true] {
+            let owner = Arc::new(terminal_control());
+            let worker_owner = Arc::clone(&owner);
+            let worker = thread::spawn(move || {
+                let result = Err("fixture actual worker fault".to_owned());
+                let mut snapshot = terminal_state(true);
+                snapshot.helper_keys_clean = clean;
+                snapshot.helper_final_ack = clean;
+                worker_owner.close(snapshot, &result, clean);
+                result
+            });
+            let job = Job {
+                owner,
+                worker: Some(worker),
+            };
+            let handle = job.ui_handle();
+            drop(job);
+            let snapshot = handle.snapshot();
+            assert_eq!(snapshot.phase, Phase::Closed);
+            assert_eq!(
+                snapshot.error.as_deref(),
+                Some("fixture actual worker fault")
+            );
+            assert_eq!(snapshot.cleanup_confirmed, clean);
+            assert_eq!(snapshot.helper_keys_clean, clean);
+            assert_eq!(snapshot.helper_final_ack, clean);
+            assert!(!snapshot.completed);
         }
     }
 
@@ -729,16 +917,20 @@ mod tests {
     #[test]
     fn cancelled_midi_preparation_preserves_independent_ui_failure() {
         let control = Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().unwrap(),
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
             snapshot: Mutex::new(Snapshot::default()),
         };
         control.stop();
-        assert!(control.cancelled_preparation().is_ok());
+        assert!(
+            control
+                .operation_result(Err(OperationError::Cancelled))
+                .is_ok()
+        );
         control.fail("fixture popup owner lost");
-        let result = control.cancelled_preparation();
+        let result = control.operation_result(Err(OperationError::Cancelled));
         assert_eq!(result.as_ref().unwrap_err(), "fixture popup owner lost");
         control.close(control.read(), &result, true);
         let final_state = control.read();
@@ -751,9 +943,55 @@ mod tests {
     }
 
     #[test]
+    fn explicit_stop_cannot_reclassify_a_preparation_or_runtime_fault() {
+        let control = terminal_control();
+        control.stop();
+        for fault in ["fixture preparation fault", "fixture physical read fault"] {
+            let result = control.operation_result(Err(OperationError::Fault(fault.into())));
+            assert_eq!(result, Err(fault.into()));
+            let mut snapshot = terminal_state(true);
+            let result =
+                control.finish_operation(&mut snapshot, Err(OperationError::Fault(fault.into())));
+            control.close(snapshot, &result, true);
+            assert_eq!(control.read().error.as_deref(), Some(fault));
+            assert!(!control.read().completed);
+            assert!(control.read().cleanup_confirmed);
+        }
+    }
+
+    #[test]
+    fn typed_stop_clears_completion_but_never_acknowledges_cleanup() {
+        for explicit_result in [Ok(()), Err(OperationError::Cancelled)] {
+            let control = terminal_control();
+            control.stop();
+            let mut snapshot = terminal_state(true);
+            let result = control.finish_operation(&mut snapshot, explicit_result);
+            assert_eq!(result, Ok(()));
+            assert!(!snapshot.completed);
+            // Actual FINAL is still required independently of the typed Stop.
+            control.close(snapshot, &result, false);
+            assert!(!control.read().completed);
+            assert!(!control.read().cleanup_confirmed);
+        }
+    }
+
+    #[test]
+    fn typed_stop_does_not_hide_a_missing_release_ack_or_an_earlier_fault() {
+        let cancelled = Err(OperationError::Cancelled);
+        let release = Err(OperationError::Fault("fixture missing Up ACK".into()));
+        assert_eq!(
+            finish_transport(cancelled.clone(), release.clone()),
+            release
+        );
+        assert_eq!(finish_transport(cancelled.clone(), Ok(())), cancelled);
+        let first = Err(OperationError::Fault("fixture first input fault".into()));
+        assert_eq!(finish_transport(first.clone(), release), first);
+    }
+
+    #[test]
     fn midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume() {
         let control = Arc::new(Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().unwrap(),
             failure: Mutex::new(None),
             cancel: Mutex::new(None),

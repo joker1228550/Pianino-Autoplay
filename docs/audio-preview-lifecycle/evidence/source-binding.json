@@ -1,0 +1,39 @@
+{
+  "base_commit": "6664c4d",
+  "scope": "Production audition and preview finalization; Linux unit tests and exact-source portable native-helper harness. No physical audio or Windows execution implied.",
+  "baseline_failures": {
+    "segment_typed_cancellation": 2,
+    "cleanup_first_fault": 2,
+    "late_stop_result": 1
+  },
+  "native_helper_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "sources": {
+    "rust/crates/neon/src/acapella/audio/analysis.rs": "4c0901507a0f4c9b2c05da18f0503483a2834d0caea025a606d0a78a07bd916c",
+    "rust/crates/neon/src/acapella/audio/audition.rs": "8990e3a4168018c9f1ae6d8ead938bb5e872b9a4ba079bb33de7a793ae305003",
+    "rust/crates/neon/src/acapella/audio/test_signal.rs": "f86ed16ff63d0a6cbae3330168a52a2779fede8721b0f49e034662291c5d0fb2",
+    "rust/crates/neon/src/win/game/acapella/preview.rs": "bdda7c609b9004bef1a887234dd8cfef7a0a3a607f18808ef6af3f22b7d4b0fe",
+    "rust/crates/output/src/lib.rs": "8860c850fee559b352227c7ac1e75114d2a9dfd495be358f111e76d3dbfce65c"
+  },
+  "linux_audio": {
+    "passed": 120,
+    "failed": 0,
+    "ignored": 5
+  },
+  "linux_output": {
+    "passed": 35,
+    "failed": 0,
+    "ignored": 1
+  },
+  "windows_msvc_all_targets_clippy": "PASS (cross check only)",
+  "format": "PASS",
+  "commands": [
+    "cargo test --offline --locked -p pianino-neon --lib acapella::audio:: -- --test-threads=2",
+    "cargo test --offline --locked -p pianino-output --lib",
+    "cargo clippy --offline --locked -p pianino-neon --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "cargo fmt --all -- --check",
+    "rustc --edition=2024 --test native-green.rs -L dependency=<Linux deps> --extern pianino_output=<production rlib>"
+  ]
+}

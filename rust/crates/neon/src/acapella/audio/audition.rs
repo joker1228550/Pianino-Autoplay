@@ -2,7 +2,7 @@
 //! monitor ID, never the cable or a default endpoint. No input backend.
 
 use super::{MonitorRoute, Route, VocalRead};
-use pianino_output::{Engine, PumpTick, Sink, Source, StartGate, State, Status};
+use pianino_output::{Engine, OperationError, PumpTick, Sink, Source, StartGate, State, Status};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -13,6 +13,13 @@ use std::{
 };
 
 const CANCELLED: &str = "Предпрослушивание отменено.";
+
+fn legacy_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
+    }
+}
 
 struct Segment<R> {
     reader: Rc<RefCell<R>>,
@@ -26,7 +33,11 @@ impl<R: VocalRead> Source for Segment<R> {
     // Engine::stop also runs on a seek, so do not forward terminal
     // cancellation here: the reader is shared with the next segment.
     fn check_health(&self) -> Result<(), String> {
-        self.reader.borrow().check_health()
+        self.check_health_typed().map_err(legacy_error)
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.reader.borrow().check_health_typed()
     }
 
     fn duration(&self) -> u64 {
@@ -44,33 +55,56 @@ impl<R: VocalRead> Source for Segment<R> {
     }
 
     fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        self.try_fill_typed(dst).map_err(legacy_error)
+    }
+
+    fn try_fill_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
         dst.fill(0);
-        if self.cancel.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
-        }
+        self.check_health_typed()?;
+        OperationError::check_stop(&self.cancel)?;
         let count = (self.frames - self.position).min(dst.len() as u64) as usize;
         if count == 0 {
             return Ok(0);
         }
-        let n = self.reader.borrow_mut().read_at(
+        let n = self.reader.borrow_mut().read_at_typed(
             self.start + self.position,
             &mut dst[..count],
             &self.cancel,
         );
         match n {
-            Ok(n) if n == count && !self.cancel.load(Ordering::Acquire) => {
+            Ok(n) if n == count => {
+                if self.cancel.load(Ordering::Acquire) {
+                    dst.fill(0);
+                    return Err(OperationError::Cancelled);
+                }
                 self.position += n as u64;
                 Ok(n)
             }
             Ok(_) => {
                 dst.fill(0);
-                Err("Дорожка изменилась или воспроизведение отменено.".into())
+                Err("Вокальная дорожка закончилась раньше расчётной позиции.".into())
             }
             Err(error) => {
                 dst.fill(0);
                 Err(error)
             }
         }
+    }
+
+    fn try_fill_stereo_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
+        dst.fill(0);
+        if !dst.len().is_multiple_of(2) {
+            return Err("stereo output requires complete frames".into());
+        }
+        let frames = dst.len() / 2;
+        let count = self.try_fill_typed(&mut dst[..frames])?;
+        for i in (0..count).rev() {
+            let sample = dst[i];
+            dst[i * 2] = sample;
+            dst[i * 2 + 1] = sample;
+        }
+        dst[count * 2..].fill(0);
+        Ok(count)
     }
 }
 
@@ -134,12 +168,21 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         })
     }
 
-    fn live(&self) -> Result<(), String> {
-        if self.failed || self.cancel.load(Ordering::Acquire) {
-            Err(CANCELLED.into())
-        } else {
-            Ok(())
+    fn live(&self) -> Result<(), OperationError> {
+        if self.failed {
+            return Err("Необходимо заново открыть отказавшее предпрослушивание.".into());
         }
+        OperationError::check_stop(&self.cancel)
+    }
+
+    fn observe<T>(&mut self, result: Result<T, OperationError>) -> Result<T, OperationError> {
+        let result = result.and_then(|value| self.live().map(|()| value));
+        match &result {
+            Err(OperationError::Fault(_)) => self.failed = true,
+            Err(OperationError::Cancelled) => self.stop()?,
+            Ok(_) => {}
+        }
+        result
     }
 
     fn reset(&mut self) -> Result<(), String> {
@@ -156,17 +199,26 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     /// Commit the absolute frame only after confirmed queue cleanup.
     /// Do not open a route until playback is explicitly resumed.
     pub fn seek(&mut self, frame: u64) -> Result<(), String> {
+        self.seek_typed(frame).map_err(legacy_error)
+    }
+
+    pub fn seek_typed(&mut self, frame: u64) -> Result<(), OperationError> {
+        // Invalid commands do not invalidate a healthy audition or reset it.
+        // Native controls clamp to the known duration before this boundary.
         self.live()?;
         if frame > self.total {
             return Err("Позиция вне вокальной дорожки.".into());
         }
-        self.reset()?;
-        self.live()?;
-        self.start = frame;
-        Ok(())
+        let result = (|| {
+            self.reset()?;
+            self.live()?;
+            self.start = frame;
+            Ok(())
+        })();
+        self.observe(result)
     }
 
-    fn prepare_segment(&mut self) -> Result<(), String> {
+    fn prepare_segment(&mut self) -> Result<(), OperationError> {
         self.live()?;
         let source = Segment {
             reader: Rc::clone(&self.reader),
@@ -227,6 +279,15 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     /// A newer cue or pause can arrive during a slow open or cold decode.
     /// If priming is discarded, preserve the previous played cursor.
     pub fn play_while(&mut self, ready: impl Fn() -> bool) -> Result<bool, String> {
+        self.play_while_typed(ready).map_err(legacy_error)
+    }
+
+    pub fn play_while_typed(&mut self, ready: impl Fn() -> bool) -> Result<bool, OperationError> {
+        let result = self.play_when(ready);
+        self.observe(result)
+    }
+
+    fn play_when(&mut self, ready: impl Fn() -> bool) -> Result<bool, OperationError> {
         self.live()?;
         if !ready() {
             return Ok(false);
@@ -235,25 +296,19 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
         if before.state == State::Finished {
             return Ok(true);
         }
-        if self.engine.is_none()
-            && let Err(error) = self.prepare_segment()
-        {
-            self.failed = true;
-            return Err(error);
+        if self.engine.is_none() {
+            self.prepare_segment()?;
         }
         let engine = self.engine.as_mut().ok_or("Нет локального аудиовыхода.")?;
-        let started =
-            engine.play_cancellable_while(&self.gate, self.generation, &self.cancel, ready);
-        let started = match started {
-            Ok(started) => started,
-            Err(error) => {
-                self.failed = true;
-                return Err(error);
-            }
-        };
+        let started = engine.play_cancellable_while_typed(
+            &self.gate,
+            self.generation,
+            &self.cancel,
+            ready,
+        )?;
         if !started {
             if self.cancel.load(Ordering::Acquire) {
-                return Err(CANCELLED.into());
+                return Err(OperationError::Cancelled);
             }
             if engine.status().state == State::Stopped {
                 self.engine = None;
@@ -267,15 +322,19 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     }
 
     pub fn pause(&mut self) -> Result<(), String> {
-        self.live()?;
-        if let Some(engine) = &mut self.engine
-            && let Err(error) = engine.pause()
-        {
-            self.failed = true;
-            return Err(error);
-        }
-        self.paused = true;
-        Ok(())
+        self.pause_typed().map_err(legacy_error)
+    }
+
+    pub fn pause_typed(&mut self) -> Result<(), OperationError> {
+        let result = (|| {
+            self.live()?;
+            if let Some(engine) = &mut self.engine {
+                engine.pause()?;
+            }
+            self.paused = true;
+            Ok(())
+        })();
+        self.observe(result)
     }
 
     pub fn pump(&mut self) -> Result<bool, String> {
@@ -283,13 +342,27 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     }
 
     pub fn pump_while(&mut self, ready: impl Fn() -> bool) -> Result<bool, String> {
+        self.pump_while_typed(ready).map_err(legacy_error)
+    }
+
+    pub fn pump_while_typed(&mut self, ready: impl Fn() -> bool) -> Result<bool, OperationError> {
+        let result = self.pump_when(ready);
+        self.observe(result)
+    }
+
+    fn pump_when(&mut self, ready: impl Fn() -> bool) -> Result<bool, OperationError> {
         self.live()?;
         if let Some(engine) = &mut self.engine {
             let result = (|| {
                 if engine.status().state == State::Paused {
-                    engine.check_quiet_health()?;
+                    engine.check_quiet_health_typed()?;
                 }
-                engine.pump_cancellable_while(&self.gate, self.generation, &self.cancel, ready)
+                engine.pump_cancellable_while_typed(
+                    &self.gate,
+                    self.generation,
+                    &self.cancel,
+                    ready,
+                )
             })();
             match result {
                 Ok(PumpTick::Idle) => Ok(false),
@@ -300,10 +373,7 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
                     self.paused = true;
                     Ok(false)
                 }
-                Err(error) => {
-                    self.failed = true;
-                    Err(error)
-                }
+                Err(error) => Err(error),
             }
         } else {
             Ok(false)
@@ -313,7 +383,17 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Audition<R, S, 
     pub fn stop(&mut self) -> Result<(), String> {
         self.gate.cancel();
         self.cancel.store(true, Ordering::Release);
+        self.reader.borrow_mut().cancel_pending();
         self.reset()
+    }
+
+    /// Observe a terminal reader only after the endpoint has confirmed
+    /// reset. Segment replacement cannot finalize this shared reader.
+    pub fn finish_source(&mut self) -> Result<(), String> {
+        if !self.cancel.load(Ordering::Acquire) || self.engine.is_some() {
+            return Err("Завершение декодера требует подтверждённой очистки выхода.".into());
+        }
+        self.reader.borrow_mut().finish_pending()
     }
 }
 
@@ -326,6 +406,253 @@ impl<R: VocalRead, S: Sink, F: FnMut(&str) -> Result<S, String>> Drop for Auditi
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct TerminalReader {
+        stop: Arc<AtomicBool>,
+        trigger: Rc<std::cell::Cell<bool>>,
+        fault: bool,
+    }
+
+    impl VocalRead for TerminalReader {
+        fn frames(&self) -> u64 {
+            1000
+        }
+
+        fn read_at(
+            &mut self,
+            at: u64,
+            dst: &mut [i16],
+            stop: &AtomicBool,
+        ) -> Result<usize, String> {
+            self.read_at_typed(at, dst, stop).map_err(legacy_error)
+        }
+
+        fn read_at_typed(
+            &mut self,
+            _: u64,
+            dst: &mut [i16],
+            _: &AtomicBool,
+        ) -> Result<usize, OperationError> {
+            dst.fill(17);
+            if self.trigger.replace(false) {
+                self.stop.store(true, Ordering::Release);
+                if self.fault {
+                    Err(OperationError::Fault("decoder failed before Stop".into()))
+                } else {
+                    Err(OperationError::Cancelled)
+                }
+            } else {
+                Ok(dst.len())
+            }
+        }
+    }
+
+    #[test]
+    fn typed_audition_keeps_cancel_distinct_from_a_completed_decoder_fault() {
+        for pumping in [false, true] {
+            for fault in [false, true] {
+                let stop = Arc::new(AtomicBool::new(false));
+                let trigger = Rc::new(std::cell::Cell::new(!pumping));
+                let sink = TestSink::default();
+                let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+                let mut output = Audition::new_monitor(
+                    TerminalReader {
+                        stop: stop.clone(),
+                        trigger: trigger.clone(),
+                        fault,
+                    },
+                    &route,
+                    100,
+                    stop.clone(),
+                    |_| Ok(sink.clone()),
+                )
+                .unwrap();
+                if pumping {
+                    assert!(output.play_while_typed(|| true).unwrap());
+                    sink.0.borrow_mut().queued = 0;
+                    trigger.set(true);
+                }
+                let result = if pumping {
+                    output.pump_while_typed(|| true)
+                } else {
+                    output.play_while_typed(|| true)
+                };
+                assert_eq!(
+                    result,
+                    Err(if fault {
+                        OperationError::Fault("decoder failed before Stop".into())
+                    } else {
+                        OperationError::Cancelled
+                    })
+                );
+                assert_eq!(output.status().state == State::Failed, fault);
+                assert!(stop.load(Ordering::Acquire));
+                assert_eq!(
+                    sink.0.borrow().submitted.len(),
+                    if pumping { 128 } else { 0 }
+                );
+                assert_eq!(sink.0.borrow().queued, 0);
+                assert!(!sink.0.borrow().running);
+                assert!(output.play_while_typed(|| true).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn typed_monitor_open_fault_is_not_erased_by_stop_from_the_failed_operation() {
+        let stop = Arc::new(AtomicBool::new(false));
+        let route = MonitorRoute::new(Some("explicit monitor"), None).unwrap();
+        let mut output =
+            Audition::<Reader, TestSink, _>::new_monitor(Reader, &route, 100, stop.clone(), |_| {
+                stop.store(true, Ordering::Release);
+                Err("selected monitor is unavailable".into())
+            })
+            .unwrap();
+        assert_eq!(
+            output.play_while_typed(|| true),
+            Err(OperationError::Fault(
+                "selected monitor is unavailable".into()
+            ))
+        );
+        assert_eq!(output.status().state, State::Failed);
+    }
+
+    #[test]
+    fn final_reader_fault_is_observed_only_after_confirmed_endpoint_reset() {
+        struct FinishingReader {
+            device: TestSink,
+            cancelled: bool,
+            joins: Rc<std::cell::Cell<usize>>,
+        }
+        impl VocalRead for FinishingReader {
+            fn frames(&self) -> u64 {
+                1000
+            }
+            fn read_at(
+                &mut self,
+                _: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, String> {
+                dst.fill(17);
+                Ok(dst.len())
+            }
+            fn cancel_pending(&mut self) {
+                self.cancelled = true;
+            }
+            fn finish_pending(&mut self) -> Result<(), String> {
+                assert!(self.cancelled);
+                assert_eq!(self.device.0.borrow().queued, 0);
+                assert!(!self.device.0.borrow().running);
+                self.joins.set(self.joins.get() + 1);
+                Err("late decoder failure".into())
+            }
+        }
+        let sink = TestSink::default();
+        let joins = Rc::new(std::cell::Cell::new(0));
+        let route = MonitorRoute::new(Some("speaker"), None).unwrap();
+        let mut output = Audition::new_monitor(
+            FinishingReader {
+                device: sink.clone(),
+                cancelled: false,
+                joins: joins.clone(),
+            },
+            &route,
+            100,
+            Arc::new(AtomicBool::new(false)),
+            |_| Ok(sink.clone()),
+        )
+        .unwrap();
+        output.play().unwrap();
+        assert!(output.finish_source().is_err());
+        assert_eq!(joins.get(), 0);
+        sink.0.borrow_mut().fail_reset = true;
+        assert!(output.stop().is_err());
+        assert!(output.finish_source().is_err());
+        assert_eq!(joins.get(), 0);
+        sink.0.borrow_mut().fail_reset = false;
+        output.stop().unwrap();
+        assert_eq!(output.finish_source(), Err("late decoder failure".into()));
+        assert_eq!(joins.get(), 1);
+    }
+
+    #[test]
+    fn segment_preserves_typed_decoder_cancellation_and_clears_partial_pcm() {
+        use pianino_output::OperationError;
+
+        struct CancelledReader;
+        impl VocalRead for CancelledReader {
+            fn frames(&self) -> u64 {
+                8
+            }
+            fn read_at(
+                &mut self,
+                at: u64,
+                dst: &mut [i16],
+                stop: &AtomicBool,
+            ) -> Result<usize, String> {
+                self.read_at_typed(at, dst, stop).map_err(Into::into)
+            }
+            fn read_at_typed(
+                &mut self,
+                _: u64,
+                dst: &mut [i16],
+                _: &AtomicBool,
+            ) -> Result<usize, OperationError> {
+                dst.fill(123);
+                Err(OperationError::Cancelled)
+            }
+        }
+        let mut source = Segment {
+            reader: Rc::new(RefCell::new(CancelledReader)),
+            start: 0,
+            frames: 8,
+            position: 0,
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        let mut pcm = [99; 4];
+        assert_eq!(
+            source.try_fill_typed(&mut pcm),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(pcm, [0; 4]);
+        assert_eq!(source.position, 0);
+        assert_eq!(
+            source.try_fill_stereo_typed(&mut pcm),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(pcm, [0; 4]);
+        assert_eq!(source.position, 0);
+    }
+
+    #[test]
+    fn segment_preserves_typed_health_cancellation_while_paused() {
+        use pianino_output::OperationError;
+
+        struct CancelledReader;
+        impl VocalRead for CancelledReader {
+            fn frames(&self) -> u64 {
+                8
+            }
+            fn read_at(&mut self, _: u64, _: &mut [i16], _: &AtomicBool) -> Result<usize, String> {
+                panic!("health polling must not decode")
+            }
+            fn check_health(&self) -> Result<(), String> {
+                self.check_health_typed().map_err(Into::into)
+            }
+            fn check_health_typed(&self) -> Result<(), OperationError> {
+                Err(OperationError::Cancelled)
+            }
+        }
+        let source = Segment {
+            reader: Rc::new(RefCell::new(CancelledReader)),
+            start: 0,
+            frames: 8,
+            position: 0,
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        assert_eq!(source.check_health_typed(), Err(OperationError::Cancelled));
+    }
 
     struct Reader;
 

@@ -1,12 +1,10 @@
 //! Workers have no access to the UI, the player, or the writable stores.
 //! A stale scan cannot commit a transport request after stop, switch or close.
 #[cfg(windows)]
-use super::*;
-#[cfg(windows)]
-use crate::notes::writing::Input;
-#[cfg(windows)]
+use super::music;
+use super::{Bank, HashMap, Lane, PathBuf, Task};
+use crate::notes::{loading, writing::Input};
 use pianino_preview::{Tone, queue_timing};
-#[cfg(windows)]
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -19,14 +17,13 @@ pub(super) struct Track {
     pub song: pianino_midi::Song,
     pub skipped: usize,
 }
-#[cfg(windows)]
 pub(super) struct Sources {
     bank: Arc<Bank>,
     tone: Tone,
     files: HashMap<u64, (PathBuf, [u8; 32], u8)>,
 }
-#[cfg(windows)]
 impl Sources {
+    #[cfg(windows)]
     pub fn new(p: &music::Panel, bank: Arc<Bank>, tone: Tone) -> Self {
         let files = p
             .deck
@@ -45,7 +42,10 @@ impl Sources {
             return None;
         }
         let (path, hash, speed) = self.files.get(&id)?;
-        let (input, digest) = music::read(path).ok()?;
+        // Stop must reach the chunked file reader before this persistent
+        // lane can admit the user's next requested composition.
+        let loaded = loading::read(path, true, cancel).ok()?;
+        let (input, digest) = (loaded.input, loaded.digest);
         if cancel.load(Ordering::Acquire) || digest != *hash {
             return None;
         }
@@ -104,3 +104,7 @@ impl Sources {
         })
     }
 }
+
+#[cfg(test)]
+#[cfg_attr(not(windows), path = "reader/tests.rs")]
+mod tests;

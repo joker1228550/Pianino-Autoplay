@@ -31,6 +31,24 @@ impl From<&str> for OperationError {
     }
 }
 
+impl From<pianino_assist::majestic::PrepareError> for OperationError {
+    fn from(error: pianino_assist::majestic::PrepareError) -> Self {
+        match error {
+            pianino_assist::majestic::PrepareError::Cancelled => Self::Cancelled,
+            pianino_assist::majestic::PrepareError::Fault(message) => Self::Fault(message.into()),
+        }
+    }
+}
+
+impl From<pianino_output::OperationError> for OperationError {
+    fn from(error: pianino_output::OperationError) -> Self {
+        match error {
+            pianino_output::OperationError::Cancelled => Self::Cancelled,
+            pianino_output::OperationError::Fault(error) => Self::Fault(error),
+        }
+    }
+}
+
 impl From<OperationError> for String {
     fn from(error: OperationError) -> Self {
         match error {

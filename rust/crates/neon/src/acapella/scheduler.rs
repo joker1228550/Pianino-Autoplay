@@ -4,7 +4,7 @@
 //! A missed deadline fails closed instead of dumping overdue notes.
 
 use super::{audio::Timeline, input::Edge, voice_key::PhysicalKey};
-use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
+use pianino_assist::majestic::{KeyDeadline, Layout, PrepareError, Profile, Review, Timing};
 use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -66,6 +66,17 @@ impl UnplacedPlan {
         correction_ms: i64,
         stop: &AtomicBool,
     ) -> Result<KeyPlan, &'static str> {
+        self.place_vocal_typed(vocal_frames, offset_ms, correction_ms, stop)
+            .map_err(PrepareError::message)
+    }
+
+    pub(super) fn place_vocal_typed(
+        self,
+        vocal_frames: u64,
+        offset_ms: i64,
+        correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<KeyPlan, PrepareError> {
         let offset = offset_ms.checked_sub(correction_ms).ok_or(INVALID)?;
         self.place(|frames| Timeline::new(frames, vocal_frames, offset), stop)
     }
@@ -74,16 +85,16 @@ impl UnplacedPlan {
         mut self,
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
         stop: &AtomicBool,
-    ) -> Result<KeyPlan, &'static str> {
-        check(stop)?;
+    ) -> Result<KeyPlan, PrepareError> {
+        PrepareError::check_stop(stop)?;
         let timeline = timeline(self.midi_frames)?;
         for (index, e) in self.events.iter_mut().enumerate() {
             if index % 256 == 0 {
-                check(stop)?;
+                PrepareError::check_stop(stop)?;
             }
             e.frame = e.frame.checked_add(timeline.midi_start()).ok_or(INVALID)?;
         }
-        check(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(KeyPlan {
             timeline,
             timing: self.timing,
@@ -132,12 +143,36 @@ impl KeyPlan {
         )
     }
 
+    pub fn prepare_typed(
+        review: &Review,
+        layout: &Layout,
+        vocal_frames: u64,
+        offset_ms: i64,
+        midi_correction_ms: i64,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        Self::prepare_unplaced_typed(review, layout, stop)?.place_vocal_typed(
+            vocal_frames,
+            offset_ms,
+            midi_correction_ms,
+            stop,
+        )
+    }
+
     pub(super) fn prepare_unplaced(
         review: &Review,
         layout: &Layout,
         stop: &AtomicBool,
     ) -> Result<UnplacedPlan, &'static str> {
-        let deadlines = review.key_deadlines_cancellable(layout, stop)?;
+        Self::prepare_unplaced_typed(review, layout, stop).map_err(PrepareError::message)
+    }
+
+    pub(super) fn prepare_unplaced_typed(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<UnplacedPlan, PrepareError> {
+        let deadlines = review.key_deadlines_typed(layout, stop)?;
         let duration = review
             .song
             .tempo_map
@@ -155,7 +190,15 @@ impl KeyPlan {
         layout: &Layout,
         stop: &AtomicBool,
     ) -> Result<Self, &'static str> {
-        let deadlines = review.midi_only_deadlines_cancellable(layout, stop)?;
+        Self::prepare_midi_only_typed(review, layout, stop).map_err(PrepareError::message)
+    }
+
+    pub fn prepare_midi_only_typed(
+        review: &Review,
+        layout: &Layout,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        let deadlines = review.midi_only_deadlines_typed(layout, stop)?;
         let duration = review
             .song
             .tempo_map
@@ -188,7 +231,9 @@ impl KeyPlan {
         timeline: impl FnOnce(u64) -> Result<Timeline, &'static str>,
     ) -> Result<Self, &'static str> {
         let stop = AtomicBool::new(false);
-        Self::unplaced(deadlines, midi_frames, timing, &stop)?.place(timeline, &stop)
+        Self::unplaced(deadlines, midi_frames, timing, &stop)
+            .and_then(|plan| plan.place(timeline, &stop))
+            .map_err(PrepareError::message)
     }
 
     fn unplaced(
@@ -196,10 +241,10 @@ impl KeyPlan {
         midi_frames: u64,
         timing: Timing,
         stop: &AtomicBool,
-    ) -> Result<UnplacedPlan, &'static str> {
-        check(stop)?;
+    ) -> Result<UnplacedPlan, PrepareError> {
+        PrepareError::check_stop(stop)?;
         if deadlines.is_empty() || midi_frames == 0 || !timing.fits() {
-            return Err(INVALID);
+            return Err(INVALID.into());
         }
         let mut events = Vec::new();
         events
@@ -214,16 +259,16 @@ impl KeyPlan {
         let mut last_us = 0;
         for (index, edge) in deadlines.iter().enumerate() {
             if index % 256 == 0 {
-                check(stop)?;
+                PrepareError::check_stop(stop)?;
             }
             if edge.at_us < last_us || !matches!(edge.code, 2..=13 | 16..=27 | 30..=41 | 42..=53) {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             let bit = 1u64 << edge.code;
             if (held_mask & bit != 0) == edge.down
                 || edge.code == SHIFT && held_mask & !(1u64 << SHIFT) != 0
             {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             // Modifier changes never overlap an existing note hold.
             if edge.down {
@@ -242,7 +287,7 @@ impl KeyPlan {
             }
         }
         if held_mask != 0 {
-            return Err(INVALID);
+            return Err(INVALID.into());
         }
         // Preserve a minimum one-frame tail after the last physical edge.
         let physical_end = events
@@ -251,7 +296,7 @@ impl KeyPlan {
             .frame
             .checked_add(1)
             .ok_or(INVALID)?;
-        check(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(UnplacedPlan {
             midi_frames: midi_frames.max(physical_end),
             timing,
@@ -324,6 +369,14 @@ pub struct TimingStats {
     pub restored: usize,
     pub max_due_lag_frames: u64,
     pub deadline_failed: bool,
+}
+
+/// The source of a scheduled edge, including the modifier/sustain restored
+/// after an explicit resume. Cleanup and pause releases never pass here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum DeliveryKind {
+    Planned,
+    Restore,
 }
 
 pub struct Driver {
@@ -592,7 +645,7 @@ impl Driver {
         &mut self,
         mut observe: impl FnMut() -> Result<u64, E>,
         clock: impl Fn() -> u64,
-        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), E>,
+        mut emit: impl FnMut(PhysicalKey, Edge, DeliveryKind) -> Result<(), E>,
     ) -> Result<(), E> {
         let mut frame = self.observe_frame::<E>(&mut observe)?;
         if self.paused {
@@ -610,7 +663,9 @@ impl Driver {
                 if !self.ready(shift, clock()) {
                     return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver::<E>(shift, &clock, &mut emit)?;
+                self.deliver::<E>(shift, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restored += 1;
                 count += 1;
             }
@@ -626,7 +681,9 @@ impl Driver {
                 if !self.ready(edge, clock()) {
                     return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver::<E>(edge, &clock, &mut emit)?;
+                self.deliver::<E>(edge, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restore_notes &= !(1u64 << code);
                 self.restored += 1;
                 count += 1;
@@ -662,7 +719,9 @@ impl Driver {
                 if !self.ready(restore, clock()) {
                     break;
                 }
-                self.deliver::<E>(restore, &clock, &mut emit)?;
+                self.deliver::<E>(restore, &clock, &mut |key, edge| {
+                    emit(key, edge, DeliveryKind::Restore)
+                })?;
                 self.restored += 1;
                 count += 1;
                 // A restored Shift consumes the same physical dispatch
@@ -682,7 +741,9 @@ impl Driver {
             if e.code == SHIFT {
                 self.logical_shift = e.down;
             }
-            self.deliver::<E>(e, &clock, &mut emit)?;
+            self.deliver::<E>(e, &clock, &mut |key, edge| {
+                emit(key, edge, DeliveryKind::Planned)
+            })?;
             self.delivered += 1;
             self.next += 1;
             count += 1;
@@ -714,9 +775,9 @@ impl Driver {
         &mut self,
         observe: impl FnMut() -> Result<u64, String>,
         clock: impl Fn() -> u64,
-        emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
+        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
-        let result = self.advance_inner(observe, clock, emit);
+        let result = self.advance_inner(observe, clock, |key, edge, _| emit(key, edge));
         if result.is_err() {
             self.failed = true;
         }
@@ -729,7 +790,23 @@ impl Driver {
         &mut self,
         observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
         clock: impl Fn() -> u64,
-        emit: impl FnMut(PhysicalKey, Edge) -> Result<(), crate::acapella::operation::OperationError>,
+        mut emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
+        self.advance_clocked_delivery_cancellable(observe, clock, |key, edge, _| emit(key, edge))
+    }
+
+    pub(super) fn advance_clocked_delivery_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(
+            PhysicalKey,
+            Edge,
+            DeliveryKind,
+        ) -> Result<(), crate::acapella::operation::OperationError>,
     ) -> Result<(), crate::acapella::operation::OperationError> {
         let result = self.advance_inner(observe, clock, emit);
         if result.is_err() {
@@ -804,6 +881,64 @@ mod tests {
         let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
         stop.store(true, Ordering::Release);
         assert!(unplaced.place_vocal(4410, 0, 0, &stop).is_err());
+    }
+
+    #[test]
+    fn typed_placement_keeps_timeline_fault_before_a_later_stop() {
+        let stop = AtomicBool::new(false);
+        let edges = dense_seek_fixture(1);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        let result = unplaced.place(
+            |_| {
+                stop.store(true, Ordering::Release);
+                Err("timeline fault")
+            },
+            &stop,
+        );
+        assert_eq!(result.unwrap_err(), PrepareError::Fault("timeline fault"));
+        assert_eq!(
+            crate::acapella::operation::OperationError::from(PrepareError::Fault("timeline fault")),
+            crate::acapella::operation::OperationError::Fault("timeline fault".into())
+        );
+    }
+
+    #[test]
+    fn typed_placement_cancels_after_a_successful_timeline_without_returning_a_plan() {
+        let stop = AtomicBool::new(false);
+        let edges = dense_seek_fixture(1);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        let result = unplaced.place(
+            |frames| {
+                stop.store(true, Ordering::Release);
+                Timeline::midi_only(frames)
+            },
+            &stop,
+        );
+        assert_eq!(result.unwrap_err(), PrepareError::Cancelled);
+        assert_eq!(
+            crate::acapella::operation::OperationError::from(PrepareError::Cancelled),
+            crate::acapella::operation::OperationError::Cancelled
+        );
+        stop.store(false, Ordering::Release);
+        let unplaced = KeyPlan::unplaced(&edges, 4410, timing(), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            unplaced.place_vocal(4410, 0, 0, &stop).unwrap_err(),
+            PrepareError::Cancelled.message()
+        );
+    }
+
+    #[test]
+    fn typed_placement_preserves_invalid_offset_before_stop_admission() {
+        let stop = AtomicBool::new(false);
+        let unplaced = KeyPlan::unplaced(&dense_seek_fixture(1), 4410, timing(), &stop).unwrap();
+        stop.store(true, Ordering::Release);
+        assert_eq!(
+            unplaced
+                .place_vocal_typed(4410, i64::MIN, 1, &stop)
+                .unwrap_err(),
+            PrepareError::Fault(INVALID)
+        );
     }
 
     #[test]

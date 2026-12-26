@@ -5,9 +5,11 @@
 use super::{
     Timeline, VocalRead,
     fault::{Fault, FaultLog, Faults},
-    render_vocal_at,
+    render_vocal_at_typed,
 };
-use pianino_output::{DeviceClock, Engine, SeekSource, Sink, Source, StartGate, State, Status};
+use pianino_output::{
+    DeviceClock, Engine, OperationError, SeekSource, Sink, Source, StartGate, State, Status,
+};
 use std::{
     cell::Cell,
     panic::{AssertUnwindSafe, catch_unwind},
@@ -27,6 +29,14 @@ const MAX_MONITOR_SKEW: usize = 882;
 // the primary hardware clock continues. Bound that wait independently.
 const DRAIN_TIMEOUT: Duration = Duration::from_millis(250);
 const CANCELLED: &str = "Сессия вокала отменена.";
+
+fn legacy_play(result: Result<bool, OperationError>) -> Result<bool, String> {
+    match result {
+        Ok(started) => Ok(started),
+        Err(OperationError::Cancelled) => Ok(false),
+        Err(OperationError::Fault(error)) => Err(error),
+    }
+}
 
 #[derive(Default)]
 struct DrainWatch {
@@ -406,31 +416,48 @@ struct WarmVocal<R> {
 }
 
 impl<R: VocalRead> WarmVocal<R> {
-    fn prepare(mut reader: R, stop: &AtomicBool, faults: FaultLog) -> Result<Self, String> {
+    fn prepare(mut reader: R, stop: &AtomicBool, faults: FaultLog) -> Result<Self, OperationError> {
         let mut prefill = [0; PREFILL];
-        let prefill_len = reader.frames().min(PREFILL as u64) as usize;
-        if stop.load(Ordering::Acquire) {
-            return Err("Пустая или отменённая дорожка.".into());
-        }
-        if prefill_len == 0 {
-            faults.record(Fault::SourceInvariant);
-            return Err("Пустая или отменённая дорожка.".into());
-        }
-        let read = reader.read_at(0, &mut prefill[..prefill_len], stop);
-        let observed = reader.faults();
-        faults.extend(observed);
-        let read = read.inspect_err(|_| {
-            if !stop.load(Ordering::Acquire) && observed.is_empty() {
-                faults.record(Fault::Decoder);
+        let prepared = (|| {
+            let prefill_len = reader.frames().min(PREFILL as u64) as usize;
+            OperationError::check_stop(stop)?;
+            if prefill_len == 0 {
+                faults.record(Fault::SourceInvariant);
+                return Err("Пустая или отменённая дорожка.".into());
             }
-        })?;
-        if stop.load(Ordering::Acquire) {
-            return Err("Не удалось подготовить начало вокальной дорожки.".into());
-        }
-        if read != prefill_len {
-            faults.record(Fault::SourceInvariant);
-            return Err("Не удалось подготовить начало вокальной дорожки.".into());
-        }
+            let read = reader.read_at_typed(0, &mut prefill[..prefill_len], stop);
+            let observed = reader.faults();
+            faults.extend(observed);
+            let read = read.inspect_err(|error| {
+                if matches!(error, OperationError::Fault(_)) && observed.is_empty() {
+                    faults.record(Fault::Decoder);
+                }
+            })?;
+            if read != prefill_len {
+                faults.record(Fault::SourceInvariant);
+                return Err("Не удалось подготовить начало вокальной дорожки.".into());
+            }
+            OperationError::check_stop(stop)?;
+            Ok(prefill_len)
+        })();
+        let prefill_len = match prepared {
+            Ok(count) => count,
+            Err(error) => {
+                reader.cancel_pending();
+                let finished = cleanup_result(
+                    || reader.finish_pending(),
+                    "Авария при завершении декодера.",
+                );
+                faults.extend(reader.faults());
+                if error == OperationError::Cancelled
+                    && let Err(error) = finished
+                {
+                    faults.record(Fault::Decoder);
+                    return Err(OperationError::Fault(error));
+                }
+                return Err(error);
+            }
+        };
         Ok(Self {
             reader,
             prefill,
@@ -439,11 +466,11 @@ impl<R: VocalRead> WarmVocal<R> {
         })
     }
 
-    fn observe<T>(&self, result: Result<T, String>, stop: &AtomicBool) -> Result<T, String> {
+    fn observe<T>(&self, result: Result<T, OperationError>) -> Result<T, OperationError> {
         let observed = self.reader.faults();
         self.faults.extend(observed);
-        result.inspect_err(|_| {
-            if !stop.load(Ordering::Acquire) && observed.is_empty() {
+        result.inspect_err(|error| {
+            if matches!(error, OperationError::Fault(_)) && observed.is_empty() {
                 self.faults.record(Fault::Decoder);
             }
         })
@@ -455,8 +482,17 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
         self.reader.cancel_pending();
     }
 
+    fn finish_pending(&mut self) -> Result<(), String> {
+        let result = self.reader.finish_pending().map_err(OperationError::Fault);
+        self.observe(result).map_err(Into::into)
+    }
+
     fn check_health(&self) -> Result<(), String> {
-        self.reader.check_health()
+        self.check_health_typed().map_err(Into::into)
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.observe(self.reader.check_health_typed())
     }
 
     fn faults(&self) -> Faults {
@@ -468,8 +504,12 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
     }
 
     fn begin_seek(&mut self, start: u64, stop: &AtomicBool) -> Result<(), String> {
-        let result = self.reader.begin_seek(start, stop);
-        self.observe(result, stop)?;
+        self.begin_seek_typed(start, stop).map_err(Into::into)
+    }
+
+    fn begin_seek_typed(&mut self, start: u64, stop: &AtomicBool) -> Result<(), OperationError> {
+        let result = self.reader.begin_seek_typed(start, stop);
+        self.observe(result)?;
         // The initial cache consumed the reader's first frames. After a
         // rebase the reader owns the entire new range, including frame 0.
         self.prefill_len = 0;
@@ -477,15 +517,26 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
     }
 
     fn seek_ready(&mut self, stop: &AtomicBool) -> Result<bool, String> {
-        let result = self.reader.seek_ready(stop);
-        self.observe(result, stop)
+        self.seek_ready_typed(stop).map_err(Into::into)
+    }
+
+    fn seek_ready_typed(&mut self, stop: &AtomicBool) -> Result<bool, OperationError> {
+        let result = self.reader.seek_ready_typed(stop);
+        self.observe(result)
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(Into::into)
+    }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
-        if stop.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
-        }
+        OperationError::check_stop(stop)?;
         if start > self.frames() || dst.len() > super::BLOCK {
             self.faults.record(Fault::SourceInvariant);
             return Err(CANCELLED.into());
@@ -499,16 +550,14 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
             dst[..cached].copy_from_slice(&self.prefill[at..at + cached]);
         }
         if cached < count {
-            let read = self
-                .reader
-                .read_at(start + cached as u64, &mut dst[cached..count], stop);
-            match self.observe(read, stop) {
+            let read =
+                self.reader
+                    .read_at_typed(start + cached as u64, &mut dst[cached..count], stop);
+            match self.observe(read) {
                 Ok(n) if n == count - cached => {}
                 Ok(_) => {
                     dst.fill(0);
-                    if !stop.load(Ordering::Acquire) {
-                        self.faults.record(Fault::SourceInvariant);
-                    }
+                    self.faults.record(Fault::SourceInvariant);
                     return Err("Вокальная дорожка закончилась раньше расчётной позиции.".into());
                 }
                 Err(error) => {
@@ -519,7 +568,7 @@ impl<R: VocalRead> VocalRead for WarmVocal<R> {
         }
         if stop.load(Ordering::Acquire) {
             dst.fill(0);
-            return Err(CANCELLED.into());
+            return Err(OperationError::Cancelled);
         }
         Ok(count)
     }
@@ -539,7 +588,7 @@ impl<R: VocalRead> VocalSource<R> {
         timeline: Timeline,
         cancel: Arc<AtomicBool>,
         faults: FaultLog,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, OperationError> {
         if timeline.vocal_frames != reader.frames() {
             faults.record(Fault::SourceInvariant);
             return Err("Дорожка не соответствует подготовленной шкале.".into());
@@ -554,8 +603,8 @@ impl<R: VocalRead> VocalSource<R> {
         })
     }
 
-    fn render(&mut self, dst: &mut [i16]) -> Result<usize, String> {
-        let result = render_vocal_at(
+    fn render(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
+        let result = render_vocal_at_typed(
             &mut self.reader,
             self.timeline,
             self.position,
@@ -563,8 +612,8 @@ impl<R: VocalRead> VocalSource<R> {
             &self.cancel,
         );
         self.faults.extend(self.reader.faults());
-        let n = result.inspect_err(|_| {
-            if !self.cancel.load(Ordering::Acquire) && self.faults.snapshot().is_empty() {
+        let n = result.inspect_err(|error| {
+            if matches!(error, OperationError::Fault(_)) && self.faults.snapshot().is_empty() {
                 self.faults.record(Fault::SourceInvariant);
             }
         })?;
@@ -578,9 +627,16 @@ impl<R: VocalRead> Source for VocalSource<R> {
         self.reader.cancel_pending();
     }
 
+    fn finish_pending(&mut self) -> Result<(), String> {
+        self.reader.finish_pending()
+    }
+
     fn check_health(&self) -> Result<(), String> {
-        self.reader
-            .observe(self.reader.check_health(), &self.cancel)
+        self.check_health_typed().map_err(Into::into)
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.reader.check_health_typed()
     }
 
     fn duration(&self) -> u64 {
@@ -598,12 +654,35 @@ impl<R: VocalRead> Source for VocalSource<R> {
     }
 
     fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
+        self.try_fill_typed(dst).map_err(Into::into)
+    }
+
+    fn try_fill_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
         self.render(dst)
+    }
+
+    fn try_fill_stereo_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
+        if !dst.len().is_multiple_of(2) {
+            return Err("stereo output requires complete frames".into());
+        }
+        let frames = dst.len() / 2;
+        let count = self.render(&mut dst[..frames])?;
+        for i in (0..count).rev() {
+            let sample = dst[i];
+            dst[i * 2] = sample;
+            dst[i * 2 + 1] = sample;
+        }
+        dst[count * 2..].fill(0);
+        Ok(count)
     }
 }
 
 impl<R: VocalRead> SeekSource for VocalSource<R> {
     fn begin_seek(&mut self, position: u64) -> Result<(), String> {
+        self.begin_seek_typed(position).map_err(Into::into)
+    }
+
+    fn begin_seek_typed(&mut self, position: u64) -> Result<(), OperationError> {
         if position > self.timeline.duration() {
             self.faults.record(Fault::SeekPosition);
             return Err("Позиция вне общей шкалы выступления.".into());
@@ -611,13 +690,17 @@ impl<R: VocalRead> SeekSource for VocalSource<R> {
         let vocal = position
             .saturating_sub(self.timeline.vocal_start())
             .min(self.timeline.vocal_frames());
-        self.reader.begin_seek(vocal, &self.cancel)?;
+        self.reader.begin_seek_typed(vocal, &self.cancel)?;
         self.position = position;
         Ok(())
     }
 
     fn seek_ready(&mut self) -> Result<bool, String> {
-        self.reader.seek_ready(&self.cancel)
+        self.seek_ready_typed().map_err(Into::into)
+    }
+
+    fn seek_ready_typed(&mut self) -> Result<bool, OperationError> {
+        self.reader.seek_ready_typed(&self.cancel)
     }
 }
 
@@ -668,16 +751,46 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         cancel: Arc<AtomicBool>,
         faults: FaultLog,
     ) -> Result<Self, String> {
+        Self::prepare_with_faults_typed(
+            reader, timeline, vocal, monitor, gate, session, cancel, faults,
+        )
+        .map_err(Into::into)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn prepare_with_faults_typed(
+        mut reader: R,
+        timeline: Timeline,
+        vocal: S,
+        monitor: Option<S>,
+        gate: Arc<StartGate>,
+        session: u64,
+        cancel: Arc<AtomicBool>,
+        faults: FaultLog,
+    ) -> Result<Self, OperationError> {
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
+            reader.cancel_pending();
+            faults.observe(
+                cleanup_result(
+                    || reader.finish_pending(),
+                    "Авария при завершении декодера.",
+                ),
+                Fault::Decoder,
+            )?;
+            return Err(OperationError::Cancelled);
         }
         let source = VocalSource::prepare(reader, timeline, Arc::clone(&cancel), faults.clone())?;
         let mut sink = RoutedSink::new(vocal, monitor);
         sink.faults = faults.clone();
         let peak = Rc::clone(&sink.peak);
-        let engine = faults.fallback(Engine::new(source, sink))?;
+        let mut engine = faults.fallback(Engine::new(source, sink))?;
         if !gate.is_current(session) || cancel.load(Ordering::Acquire) {
-            return Err(CANCELLED.into());
+            faults.fallback(engine.stop())?;
+            faults.observe(
+                cleanup_result(|| engine.finish_source(), "Авария при завершении декодера."),
+                Fault::Decoder,
+            )?;
+            return Err(OperationError::Cancelled);
         }
         Ok(Self {
             engine,
@@ -695,11 +808,36 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
     }
 
     fn observe<T>(&self, result: Result<T, String>) -> Result<T, String> {
-        if self.live() {
-            self.faults.fallback(result)
-        } else {
-            result
+        self.faults.fallback(result)
+    }
+
+    fn observe_typed<T>(&self, result: Result<T, OperationError>) -> Result<T, OperationError> {
+        result.inspect_err(|error| {
+            if matches!(error, OperationError::Fault(_)) && self.faults.snapshot().is_empty() {
+                self.faults.record(Fault::TransportInvariant);
+            }
+        })
+    }
+
+    fn finish_typed<T>(&mut self, result: Result<T, OperationError>) -> Result<T, OperationError> {
+        let result = self.observe_typed(result).and_then(|value| {
+            self.check_current_typed()?;
+            Ok(value)
+        });
+        if matches!(result, Err(OperationError::Cancelled)) {
+            self.stop()?;
         }
+        result
+    }
+
+    pub fn check_current_typed(&self) -> Result<(), OperationError> {
+        if self.status().state == State::Failed {
+            return Err("Необходимо заново открыть отказавший вокальный выход.".into());
+        }
+        if !self.live() {
+            return Err(OperationError::Cancelled);
+        }
+        Ok(())
     }
 
     pub fn status(&self) -> Status {
@@ -724,12 +862,21 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         self.observe(self.engine.primary_position())
     }
 
+    pub fn primary_position_typed(&self) -> Result<u64, OperationError> {
+        self.check_current_typed()?;
+        let position = self.observe(self.engine.primary_position())?;
+        self.check_current_typed()?;
+        Ok(position)
+    }
+
     pub fn set_fence(&mut self, frame: u64) -> Result<(), String> {
-        if !self.live() {
-            return Err(CANCELLED.into());
-        }
-        let result = self.engine.set_fence(frame);
-        self.observe(result)
+        self.set_fence_typed(frame).map_err(Into::into)
+    }
+
+    pub fn set_fence_typed(&mut self, frame: u64) -> Result<(), OperationError> {
+        self.finish_typed(self.check_current_typed())?;
+        let result = self.engine.set_fence(frame).map_err(Into::into);
+        self.finish_typed(result)
     }
 
     pub fn at_fence(&self) -> bool {
@@ -745,11 +892,13 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
     }
 
     pub fn check_quiet_health(&mut self) -> Result<(), String> {
-        if !self.live() {
-            return Err(CANCELLED.into());
-        }
-        let result = self.engine.check_quiet_health();
-        self.observe(result)
+        self.check_quiet_health_typed().map_err(Into::into)
+    }
+
+    pub fn check_quiet_health_typed(&mut self) -> Result<(), OperationError> {
+        self.finish_typed(self.check_current_typed())?;
+        let result = self.engine.check_quiet_health_typed();
+        self.finish_typed(result)
     }
 
     pub fn set_volume(&mut self, percent: u8) -> Result<(), String> {
@@ -761,98 +910,101 @@ impl<R: VocalRead, S: Sink> VocalOutput<R, S> {
         self.gate.is_current(self.session) && !self.cancel.load(Ordering::Acquire)
     }
 
-    fn play(&mut self, expected: State) -> Result<bool, String> {
-        if !self.live() {
-            self.stop()?;
-            return Ok(false);
-        }
+    fn play_typed(&mut self, expected: State) -> Result<bool, OperationError> {
+        self.finish_typed(self.check_current_typed())?;
         if self.status().state != expected {
             return Err("Команда не соответствует состоянию вокала.".into());
         }
         let result = self
             .engine
-            .play_cancellable(&self.gate, self.session, &self.cancel);
-        if !self.live() {
-            self.stop()?;
-            return Ok(false);
-        }
-        self.observe(result)
+            .play_typed(&self.gate, self.session, &self.cancel);
+        self.finish_typed(result)
     }
 
     /// Preparation decodes into a private bounded buffer, never submits PCM.
     /// Only the coordinator's explicit StartTransport calls this method.
     pub fn start(&mut self) -> Result<bool, String> {
-        self.play(State::Ready)
+        legacy_play(self.start_typed())
+    }
+
+    pub fn start_typed(&mut self) -> Result<bool, OperationError> {
+        self.play_typed(State::Ready)
     }
 
     pub fn pause(&mut self) -> Result<(), String> {
-        if !self.live() {
-            return self.stop();
+        match self.pause_typed() {
+            Ok(()) | Err(OperationError::Cancelled) => Ok(()),
+            Err(OperationError::Fault(error)) => Err(error),
         }
-        let result = self.engine.pause();
-        self.observe(result)?;
-        if !self.live() {
-            self.stop()?;
-        }
-        Ok(())
+    }
+
+    pub fn pause_typed(&mut self) -> Result<(), OperationError> {
+        self.finish_typed(self.check_current_typed())?;
+        let result = self.engine.pause().map_err(Into::into);
+        self.finish_typed(result)
     }
 
     pub fn resume(&mut self) -> Result<bool, String> {
+        legacy_play(self.resume_typed())
+    }
+
+    pub fn resume_typed(&mut self) -> Result<bool, OperationError> {
         if self.at_fence() {
             return Err("Сначала завершите ожидаемый аккорд.".into());
         }
-        self.play(State::Paused)
+        self.play_typed(State::Paused)
     }
 
     /// Reposition only after an ordinary pause. Both endpoint queues are
     /// reset together; source preparation continues on its decoder worker.
     pub fn begin_seek(&mut self, frame: u64, fence: u64) -> Result<(), String> {
-        if !self.live() {
-            self.stop()?;
-            return Err(CANCELLED.into());
-        }
-        let result = self.engine.seek_paused(frame, fence);
-        self.observe(result)?;
-        if !self.live() {
-            self.stop()?;
-            return Err(CANCELLED.into());
-        }
-        Ok(())
+        self.begin_seek_typed(frame, fence).map_err(Into::into)
+    }
+
+    pub fn begin_seek_typed(&mut self, frame: u64, fence: u64) -> Result<(), OperationError> {
+        self.finish_typed(self.check_current_typed())?;
+        let result = self.engine.seek_paused_typed(frame, fence);
+        self.finish_typed(result)
     }
 
     pub fn poll_seek(&mut self) -> Result<bool, String> {
-        if !self.live() {
-            self.stop()?;
-            return Err(CANCELLED.into());
-        }
-        let result = self.engine.poll_seek();
-        let ready = self.observe(result)?;
-        if !self.live() {
-            self.stop()?;
-            return Err(CANCELLED.into());
-        }
-        Ok(ready)
+        self.poll_seek_typed().map_err(Into::into)
+    }
+
+    pub fn poll_seek_typed(&mut self) -> Result<bool, OperationError> {
+        self.finish_typed(self.check_current_typed())?;
+        let result = self.engine.poll_seek_typed();
+        self.finish_typed(result)
     }
 
     /// Completion is reported once, after all queued audio is drained.
     pub fn pump(&mut self) -> Result<bool, String> {
-        if !self.live() {
-            self.stop()?;
-            return Ok(false);
-        }
+        legacy_play(self.pump_typed())
+    }
+
+    pub fn pump_typed(&mut self) -> Result<bool, OperationError> {
+        self.finish_typed(self.check_current_typed())?;
         let result = self
             .engine
-            .pump_cancellable(&self.gate, self.session, &self.cancel);
-        if !self.live() {
-            self.stop()?;
-            return Ok(false);
-        }
-        self.observe(result)
+            .pump_typed(&self.gate, self.session, &self.cancel);
+        self.finish_typed(result)
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
         self.cancel.store(true, Ordering::Release);
         self.faults.fallback(self.engine.stop())
+    }
+
+    /// May join the decoder. A Performance calls this only after all its
+    /// owned keys are released; an Armed session has never held any keys.
+    pub fn finish_source(&mut self) -> Result<(), String> {
+        self.faults.observe(
+            cleanup_result(
+                || self.engine.finish_source(),
+                "Авария при завершении декодера.",
+            ),
+            Fault::Decoder,
+        )
     }
 }
 
@@ -1066,6 +1218,103 @@ mod tests {
         )
         .unwrap();
         (output, gate, flag)
+    }
+
+    #[test]
+    fn gate_only_cancellation_stops_both_nonempty_routes_before_returning_cancelled() {
+        let primary = TestSink::new();
+        let monitor = TestSink::new();
+        let (mut output, gate, cancel) = prepare(&primary, Some(&monitor), None, None);
+        output.start_typed().unwrap();
+        assert!(primary.0.borrow().queue > 0);
+        assert!(monitor.0.borrow().running);
+        gate.cancel();
+        assert!(!cancel.load(Ordering::Acquire));
+        assert_eq!(output.pump_typed(), Err(OperationError::Cancelled));
+        assert_eq!(output.status().state, State::Stopped);
+        for sink in [&primary, &monitor] {
+            assert_eq!(sink.0.borrow().queue, 0);
+            assert!(!sink.0.borrow().running);
+            assert_eq!(sink.0.borrow().starts, 1);
+            assert_eq!(sink.0.borrow().resets, 1);
+        }
+        assert!(output.faults().is_empty());
+    }
+
+    #[test]
+    fn decoder_fault_then_stop_is_not_reclassified_as_a_cancelled_render() {
+        for fail in [false, true] {
+            let primary = TestSink::new();
+            let monitor = TestSink::new();
+            let (mut output, _, cancel) = prepare(
+                &primary,
+                Some(&monitor),
+                Some(PREFILL as u64),
+                fail.then_some(PREFILL as u64),
+            );
+            output.start_typed().unwrap();
+            let mut terminal = None;
+            for _ in 0..=PREFILL / primary.capacity() {
+                primary.drain();
+                monitor.drain();
+                if let Err(error) = output.pump_typed() {
+                    terminal = Some(error);
+                    break;
+                }
+                assert!(primary.0.borrow().accepted.len() <= PREFILL);
+            }
+            let error = terminal.expect("the first read after prefill must end this fixture");
+            assert!(cancel.load(Ordering::Acquire));
+            assert_eq!(
+                error,
+                if fail {
+                    OperationError::Fault("fixture decoder error".into())
+                } else {
+                    OperationError::Cancelled
+                }
+            );
+            assert_eq!(
+                output.status().state,
+                if fail { State::Failed } else { State::Stopped }
+            );
+            assert_eq!(output.faults().contains(Fault::Decoder), fail);
+            assert_eq!(primary.0.borrow().accepted.len(), PREFILL);
+            assert_eq!(monitor.0.borrow().accepted.len(), PREFILL);
+            assert_eq!(primary.0.borrow().queue, 0);
+            assert_eq!(monitor.0.borrow().queue, 0);
+        }
+    }
+
+    #[test]
+    fn failed_prefill_read_keeps_its_fault_after_the_reader_requests_stop() {
+        let sink = TestSink::new();
+        let gate = Arc::new(StartGate::new());
+        let session = gate.request();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let faults = FaultLog::default();
+        let result = VocalOutput::prepare_with_faults_typed(
+            Reader {
+                frames: 3000,
+                cancel_at: Some(0),
+                fail_at: Some(0),
+                flag: Arc::clone(&cancel),
+            },
+            Timeline::new(3000, 3000, 0).unwrap(),
+            sink.clone(),
+            None,
+            gate,
+            session,
+            Arc::clone(&cancel),
+            faults.clone(),
+        );
+        assert_eq!(
+            result.err(),
+            Some(OperationError::Fault("fixture decoder error".into()))
+        );
+        assert!(cancel.load(Ordering::Acquire));
+        assert!(faults.snapshot().contains(Fault::Decoder));
+        assert_eq!(sink.0.borrow().starts, 0);
+        assert!(sink.0.borrow().accepted.is_empty());
     }
 
     #[test]
@@ -1609,7 +1858,7 @@ mod tests {
         output.stop().unwrap();
         assert_eq!(primary.0.borrow().queue, 0);
         assert_eq!(monitor.0.borrow().queue, 0);
-        assert!(!output.start().unwrap());
+        assert!(output.start().is_err());
     }
 
     #[test]
@@ -1638,7 +1887,7 @@ mod tests {
             clean.0.borrow_mut().fail_reset = true;
             output.stop().unwrap();
             output.stop().unwrap();
-            assert!(!output.resume().unwrap());
+            assert!(output.resume().is_err());
             drop(output);
             assert_eq!(failed.0.borrow().resets, 2);
             assert_eq!(clean.0.borrow().resets, 1);
@@ -1964,7 +2213,8 @@ mod tests {
         assert_eq!(monitor.0.borrow().queue, 0);
         assert!(!monitor.0.borrow().running);
         primary.0.borrow_mut().fail_reset = false;
-        assert!(!output.start().unwrap());
+        assert!(output.start().is_err());
+        output.stop().unwrap();
         assert_eq!(primary.0.borrow().queue, 0);
         assert!(!primary.0.borrow().running);
     }

@@ -65,6 +65,8 @@ impl QueueWindow {
             slot.replace(Some(queue::Panel {
                 hwnd,
                 owner: 0,
+                serial: 0,
+                closing: false,
                 ci: true,
                 exe: PathBuf::new(),
                 root: Some(root.clone()),

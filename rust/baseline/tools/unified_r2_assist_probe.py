@@ -248,7 +248,8 @@ def run(directory, binary, commit):
     need(type(code) is int and code == 0, "Actual Windows Assist probe failed; original evidence retained")
 
 
-def verify(directory, commit):
+def verify_invocation(directory, commit):
+    """Read the shared owned-probe process identity without running its PE."""
     identity(commit)
     invocation = parse(bounded(directory / "invocation.json", 16 << 10))
     binary = bounded(directory / "assist_native_probe.exe", 64 << 20)
@@ -259,10 +260,15 @@ def verify(directory, commit):
     exit_row = parse(bounded(directory / "exit.json", 16 << 10))
     need(exit_row.get("code") == 0 and type(exit_row["code"]) is int
          and integer(exit_row.get("elapsed_ms"), 1, LIMIT_MS), "Assist native probe failed or timed out")
+    return sha256(binary).hexdigest()
+
+
+def verify(directory, commit):
+    probe_sha256 = verify_invocation(directory, commit)
     raw = bounded(directory / "native/assist-native.json", 1 << 20)
     result = read_native(raw, directory / "native")
     return dict(schema="pianino.unified-r2.assist-native-readback.v1", passed=True, commit=commit,
-                probe_sha256=sha256(binary).hexdigest(), receipt_sha256=sha256(raw).hexdigest(), **result,
+                probe_sha256=probe_sha256, receipt_sha256=sha256(raw).hexdigest(), **result,
                 physical_input=False, physical_game=False, production_acceptance=False)
 
 

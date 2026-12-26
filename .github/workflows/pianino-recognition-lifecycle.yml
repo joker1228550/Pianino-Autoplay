@@ -1,0 +1,100 @@
+name: Pianino native window lifetime
+
+on:
+  push:
+    branches: [implementation/unified-r2-20261226]
+    paths:
+      - .github/workflows/pianino-recognition-lifecycle.yml
+      - .github/scripts/recognition_lifecycle.py
+      - .github/scripts/test_recognition_lifecycle.py
+      - .github/scripts/retained_c4.py
+      - rust/rust-toolchain.toml
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/crates/neon/src/win.rs
+      - rust/crates/neon/src/win/data/process.rs
+      - rust/crates/neon/src/win/recognition.rs
+      - rust/crates/neon/src/win/recognition/**
+      - rust/crates/neon/src/win/midi_import_settings.rs
+      - rust/crates/neon/src/win/midi_import_settings/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pianino-recognition-lifecycle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify isolated-result refusal controls
+        run: |
+          python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Lifecycle readback refusal controls failed' }
+      - name: Build exact native tests and their own companion
+        run: |
+          python -B .github/scripts/recognition_lifecycle.py build --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/recognition-lifecycle"
+          if ($LASTEXITCODE -ne 0) { throw 'Lifecycle native build failed' }
+      - name: Exercise each forced window transition in its own process
+        run: |
+          python -B .github/scripts/recognition_lifecycle.py run --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/recognition-lifecycle"
+          if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle scenarios failed; preserve all original outputs' }
+      - name: Verify exact source and executable evidence
+        run: |
+          python -B .github/scripts/recognition_lifecycle.py verify --commit $env:GITHUB_SHA --output "$env:RUNNER_TEMP/recognition-lifecycle" --report "$env:RUNNER_TEMP/recognition-lifecycle/result-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle readback refused the evidence' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-recognition-lifecycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/recognition-lifecycle/**
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-recognition-lifecycle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Read Windows evidence without executing its binaries
+        run: |
+          python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py' -v
+          python -B .github/scripts/recognition_lifecycle.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
+          cmp proof/result-native.json result-linux.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-recognition-lifecycle-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: result-linux.json
+          if-no-files-found: error
+          retention-days: 14

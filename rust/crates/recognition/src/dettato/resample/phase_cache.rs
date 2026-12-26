@@ -2,7 +2,8 @@
 //! The floating Dettato retuning clock and its kernel remain unchanged.
 //! Preserve f64 interpolation, multiply/add order, implicit zero padding
 //! and every final f32 bit. Large coprime periods use the original path.
-use super::{INVALID, Kernel, PHASES, check};
+use super::{INVALID, Kernel, PHASES};
+use crate::operation::OperationError;
 use std::sync::atomic::AtomicBool;
 
 const MAX_PHASES: usize = 512;
@@ -30,8 +31,8 @@ impl PhaseCache {
         output: u32,
         frames: usize,
         stop: &AtomicBool,
-    ) -> Result<Option<Self>, String> {
-        check(stop)?;
+    ) -> Result<Option<Self>, OperationError> {
+        OperationError::check_stop(stop)?;
         let common = gcd(input, output);
         let period = (output / common) as usize;
         let advance = (input / common) as usize;
@@ -54,7 +55,7 @@ impl PhaseCache {
             return Ok(None);
         }
         for i in 0..period {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let n = i as u64 * u64::from(input);
             let base = n / u64::from(output);
             let fraction = (n % u64::from(output)) as f64 / f64::from(output);
@@ -70,7 +71,7 @@ impl PhaseCache {
                 weights.push(c + frac * (f64::from(d) - c));
             }
         }
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         Ok(Some(Self {
             period,
             advance,

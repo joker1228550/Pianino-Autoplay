@@ -1,0 +1,44 @@
+{
+  "head": "c188cf8",
+  "scope": "frozen c188cf8 Neon/output crates with saved exact WIP prefetch/output/performance and output/lib; exact live Control and terminal tail; other typed preparation code not exercised",
+  "sources": [
+    {
+      "path": "rust/crates/neon/src/acapella/live.rs",
+      "sha256": "4a95a0e773810d3f62dacfb505d81f7b7f03207ee20062e51275886b2f485006"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/prefetch.rs",
+      "sha256": "b5a4de45dae0e41a3b6541d895f43474392d9a96f238f27d2e253796d02b0a0c"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/audio/output.rs",
+      "sha256": "3345d5cb5f32caa6ab40104a728644fa70a3f284f7e5cfe9f8bde9a0c8e28e06"
+    },
+    {
+      "path": "rust/crates/neon/src/acapella/performance.rs",
+      "sha256": "cf32dc06d1b48e656386c851dc48e0688129d82124b00336b0057e6d61284458"
+    },
+    {
+      "path": "rust/crates/output/src/lib.rs",
+      "sha256": "e09382360e15bb5c06ae492b4d81733fd7cf3a46e73c5ab9b153dafad04a1ba5"
+    }
+  ],
+  "libraries": [
+    {
+      "name": "pianino_assist",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/red-libs/libpianino_assist-7c022fa257f1beeb.rlib",
+      "sha256": "54796df194717b49df3df41a99ec47cc7ea28ec0dd205415edb5a234632e10f4"
+    },
+    {
+      "name": "pianino_output",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/red-libs/libpianino_output-89c8d4b598f9f765.rlib",
+      "sha256": "05850495ea9dc8ed7b952230f1a206ee4d185d0316f4702a1a55c96754b39b1e"
+    },
+    {
+      "name": "pianino_neon",
+      "path": "/workspace/scratch/01742ca393fd/p09-producer-terminal-review/red-libs/libpianino_neon.rlib",
+      "sha256": "3c9478039405dc166bc24dcee23873f23e6a4852eb88e8d57fcd6437323e8a46"
+    }
+  ],
+  "harness_sha256": "3ffb756781dbd113b1911ce1e5ee0124061f946e44cbf1919ca5f1178e0c7f7c"
+}

@@ -1,0 +1,7 @@
+
+running 2 tests
+test preparation_fault_is_not_replaced_by_a_later_cancelled_reader_drop ... ok
+test prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

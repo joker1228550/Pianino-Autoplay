@@ -68,6 +68,21 @@ pub trait InputBackend {
     fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
         self.already_down(key).map_err(Into::into)
     }
+    /// Scoped physical observation may discard a sample when the retained
+    /// foreground target is absent. An owner-aware backend must still
+    /// distinguish its explicit Stop from helper/protocol failures.
+    fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+        Ok(self.target_current())
+    }
+    /// None discards an otherwise successful sample after a focus change.
+    /// A read's own error always wins over a subsequent Stop/focus check.
+    fn read_physical_cancellable(&self, key: PhysicalKey) -> Result<Option<bool>, OperationError> {
+        if !self.check_physical_cancellable()? {
+            return Ok(None);
+        }
+        let held = self.already_down_cancellable(key)?;
+        Ok(self.check_physical_cancellable()?.then_some(held))
+    }
     /// An accepted Down must return Ok so the ledger can retain ownership
     /// before its next admission check. Up must remain available after Stop;
     /// cancellation alone cannot acknowledge or discard an owned release.
@@ -162,6 +177,27 @@ impl<B: InputBackend> Ledger<B> {
         layout: &Layout,
         shortcuts: &[PhysicalKey],
     ) -> Result<Self, String> {
+        Self::new_cancellable(
+            backend,
+            session,
+            voice,
+            interaction,
+            auto_interaction,
+            layout,
+            shortcuts,
+        )
+        .map_err(Into::into)
+    }
+
+    pub fn new_cancellable(
+        backend: B,
+        session: u64,
+        voice: VoiceKey,
+        interaction: PhysicalKey,
+        auto_interaction: bool,
+        layout: &Layout,
+        shortcuts: &[PhysicalKey],
+    ) -> Result<Self, OperationError> {
         if session == 0
             || !interaction_allowed(interaction)
             || shortcuts.contains(&interaction)
@@ -179,9 +215,7 @@ impl<B: InputBackend> Ledger<B> {
         {
             return Err("Голосовая клавиша конфликтует с раскладкой или командами.".into());
         }
-        if !backend.target_current() {
-            return Err(UNSAFE.into());
-        }
+        backend.check_target()?;
         Ok(Self {
             backend,
             session,
@@ -405,19 +439,27 @@ impl<B: InputBackend> Ledger<B> {
 
     /// Only Launch::HoldVoice should call this.
     pub fn hold_voice(&mut self, session: u64) -> Result<(), String> {
+        self.hold_voice_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn hold_voice_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Preparing {
             return Err(PHASE.into());
         }
         let voice = self.voice.ok_or(PHASE)?;
         self.press(voice.physical(), Owner::Voice)
-            .map_err(Into::into)
     }
 
     /// The caller must execute the 1000 ms Launch delay first. The two
     /// interaction edges are separate so the coordinator can hold E for
     /// its validated interaction interval without blocking the UI thread.
     pub fn interaction_down(&mut self, session: u64) -> Result<(), String> {
+        self.interaction_down_cancellable(session)
+            .map_err(Into::into)
+    }
+
+    pub fn interaction_down_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Preparing
             || !self.auto_interaction
@@ -427,16 +469,18 @@ impl<B: InputBackend> Ledger<B> {
             return Err(PHASE.into());
         }
         self.press(self.interaction.ok_or(PHASE)?, Owner::Interaction)
-            .map_err(Into::into)
     }
 
     pub fn interaction_up(&mut self, session: u64) -> Result<(), String> {
+        self.interaction_up_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn interaction_up_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Preparing {
             return Err(PHASE.into());
         }
-        self.release(self.interaction.ok_or(PHASE)?, Owner::Interaction)
-            .map_err(String::from)?;
+        self.release(self.interaction.ok_or(PHASE)?, Owner::Interaction)?;
         self.interaction_done = true;
         Ok(())
     }
@@ -916,6 +960,8 @@ mod tests {
         after_read: bool,
         after_edge: Option<Edge>,
         read_fault: bool,
+        lose_focus_after_read: bool,
+        reads: usize,
     }
 
     #[derive(Clone)]
@@ -937,6 +983,19 @@ mod tests {
                 Ledger::new_music_only_cancellable(self.clone(), 1, &layout(), &[F8]).unwrap();
             ledger.enter_playing_cancellable(1).unwrap();
             ledger
+        }
+
+        fn vocal(&self) -> Ledger<Self> {
+            Ledger::new_cancellable(
+                self.clone(),
+                1,
+                VoiceKey::validate(F8, E, &[]).unwrap(),
+                E,
+                true,
+                &layout(),
+                &[],
+            )
+            .unwrap()
         }
     }
 
@@ -963,12 +1022,24 @@ mod tests {
             Ok(())
         }
 
+        fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+            if !self.device.target_current() {
+                return Ok(false);
+            }
+            self.check_target()?;
+            Ok(true)
+        }
+
         fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
             self.check_target()?;
             let result = self.device.already_down(key).map_err(Into::into);
             let mut stop = self.stop.borrow_mut();
+            stop.reads += 1;
             if stop.after_read {
                 stop.stopped = true;
+            }
+            if stop.lose_focus_after_read {
+                self.device.0.borrow_mut().focus = false;
             }
             if stop.read_fault {
                 return Err("observed hold-read failure".into());
@@ -987,6 +1058,135 @@ mod tests {
             }
             result
         }
+    }
+
+    #[test]
+    fn cancelled_voice_construction_keeps_invalid_configuration_as_fault() {
+        let backend = StoppingBackend::new();
+        backend.stop.borrow_mut().stopped = true;
+        let voice = VoiceKey::validate(F8, E, &[]).unwrap();
+        assert!(matches!(
+            Ledger::new_cancellable(backend.clone(), 1, voice, E, true, &layout(), &[]),
+            Err(OperationError::Cancelled)
+        ));
+        assert!(matches!(
+            Ledger::new_cancellable(backend.clone(), 0, voice, E, true, &layout(), &[]),
+            Err(OperationError::Fault(_))
+        ));
+        assert!(matches!(
+            Ledger::new_cancellable(backend.clone(), 1, voice, E, true, &layout(), &[F8]),
+            Err(OperationError::Fault(_))
+        ));
+        assert!(backend.device.0.borrow().edges.is_empty());
+    }
+
+    #[test]
+    fn voice_cancellation_before_and_after_ack_does_not_lose_ownership() {
+        for after_ack in [false, true] {
+            let backend = StoppingBackend::new();
+            let mut ledger = backend.vocal();
+            if after_ack {
+                backend.stop.borrow_mut().after_edge = Some(Edge::Down);
+            } else {
+                backend.stop.borrow_mut().stopped = true;
+            }
+            assert_eq!(
+                ledger.hold_voice_cancellable(1),
+                Err(OperationError::Cancelled)
+            );
+            assert_eq!(ledger.phase(), Phase::Preparing);
+            assert_eq!(ledger.voice_held(), after_ack);
+            ledger.stop_cancellable(1).unwrap();
+            assert_eq!(ledger.held_count(), 0);
+            assert_eq!(ledger.phase(), Phase::Stopped);
+            let expected = if after_ack {
+                vec![(F8, Edge::Down), (F8, Edge::Up)]
+            } else {
+                Vec::new()
+            };
+            assert_eq!(backend.device.0.borrow().edges, expected);
+        }
+    }
+
+    #[test]
+    fn cancelled_interaction_ack_still_requires_its_up_and_voice_cleanup() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.vocal();
+        ledger.hold_voice_cancellable(1).unwrap();
+        backend.stop.borrow_mut().after_edge = Some(Edge::Down);
+        assert_eq!(
+            ledger.interaction_down_cancellable(1),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(ledger.phase(), Phase::Preparing);
+        assert_eq!(ledger.held_count(), 2);
+        ledger.interaction_up_cancellable(1).unwrap();
+        assert!(ledger.voice_held());
+        assert_eq!(ledger.held_count(), 1);
+        ledger.stop_cancellable(1).unwrap();
+        assert_eq!(ledger.held_count(), 0);
+        assert_eq!(
+            backend.device.0.borrow().edges,
+            [
+                (F8, Edge::Down),
+                (E, Edge::Down),
+                (E, Edge::Up),
+                (F8, Edge::Up)
+            ]
+        );
+    }
+
+    #[test]
+    fn physical_read_discards_only_absent_or_successfully_lost_foreground() {
+        let backend = StoppingBackend::new();
+        backend.device.0.borrow_mut().focus = false;
+        backend.stop.borrow_mut().read_fault = true;
+        assert_eq!(backend.read_physical_cancellable(A), Ok(None));
+        assert_eq!(backend.stop.borrow().reads, 0);
+
+        let backend = StoppingBackend::new();
+        backend.stop.borrow_mut().lose_focus_after_read = true;
+        assert_eq!(backend.read_physical_cancellable(A), Ok(None));
+        assert_eq!(backend.stop.borrow().reads, 1);
+        assert!(backend.device.0.borrow().edges.is_empty());
+    }
+
+    #[test]
+    fn physical_read_preserves_its_fault_before_post_read_stop_or_focus_change() {
+        for lose_focus_after_read in [false, true] {
+            let backend = StoppingBackend::new();
+            *backend.stop.borrow_mut() = StopFixture {
+                after_read: true,
+                read_fault: true,
+                lose_focus_after_read,
+                ..StopFixture::default()
+            };
+            assert_eq!(
+                backend.read_physical_cancellable(A),
+                Err(OperationError::Fault("observed hold-read failure".into()))
+            );
+            assert!(backend.stop.borrow().stopped);
+            assert_eq!(backend.stop.borrow().reads, 1);
+        }
+    }
+
+    #[test]
+    fn physical_read_retains_typed_stop_without_publishing_a_partial_sample() {
+        let backend = StoppingBackend::new();
+        backend.stop.borrow_mut().stopped = true;
+        assert_eq!(
+            backend.read_physical_cancellable(A),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(backend.stop.borrow().reads, 0);
+        backend.stop.borrow_mut().stopped = false;
+        backend.stop.borrow_mut().after_read = true;
+        assert_eq!(
+            backend.read_physical_cancellable(A),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(backend.stop.borrow().reads, 1);
+        assert!(backend.device.target_current());
     }
 
     #[test]

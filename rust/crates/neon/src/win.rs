@@ -2333,6 +2333,8 @@ pub fn launch() -> Result<(), String> {
             diagnostic_export::drain();
             audio_diagnostics::drain();
             model_manager::drain();
+            recognition::drain();
+            midi_import_settings::drain();
             accessibility::flush();
             match GetMessageW(&mut m, 0, 0, 0) {
                 0 => break,

@@ -1,6 +1,7 @@
 //! Step play uses exact musical onsets, independently of the audio device's
 //! running frame count. No scoring clock, idle timeouts or automatic misses.
 use crate::keys::{Held, Mapping};
+use pianino_assist::majestic::PrepareError;
 use pianino_midi::Song;
 use pianino_preview::RATE;
 
@@ -30,18 +31,18 @@ fn bit(pitch: u8) -> u64 {
 }
 
 impl Guide {
-    fn visit_steps(
+    fn visit_steps<E: From<&'static str>>(
         song: &Song,
         mapping: Mapping,
         mut visit: impl FnMut(Step),
-        mut check: impl FnMut() -> Result<(), &'static str>,
-    ) -> Result<(), &'static str> {
+        mut check: impl FnMut() -> Result<(), E>,
+    ) -> Result<(), E> {
         check()?;
         if song.notes.is_empty() {
-            return Err("В партии нет нот для ручной игры");
+            return Err("В партии нет нот для ручной игры".into());
         }
         if song.notes.len() > pianino_midi::MAX_NOTES {
-            return Err("Некорректная последовательность нот для ручной игры");
+            return Err("Некорректная последовательность нот для ручной игры".into());
         }
         let mut first = 0;
         let mut previous = None;
@@ -57,11 +58,11 @@ impl Guide {
                     check()?;
                 }
                 if previous.is_some_and(|(us, tick)| n.start_us < us || n.start_tick < tick) {
-                    return Err("Некорректная последовательность нот для ручной игры");
+                    return Err("Некорректная последовательность нот для ручной игры".into());
                 }
                 previous = Some((n.start_us, n.start_tick));
                 if mapping.label(n.pitch).is_none() {
-                    return Err("Для ноты нет клавиши. Проверьте раскладку");
+                    return Err("Для ноты нет клавиши. Проверьте раскладку".into());
                 }
                 chord |= bit(n.pitch);
                 end += 1;
@@ -90,6 +91,14 @@ impl Guide {
         Self::visit_steps(song, mapping, |_| {}, check)
     }
 
+    pub(crate) fn validate_typed(
+        song: &Song,
+        mapping: Mapping,
+        check: impl FnMut() -> Result<(), PrepareError>,
+    ) -> Result<(), PrepareError> {
+        Self::visit_steps(song, mapping, |_| {}, check)
+    }
+
     pub fn new(song: &Song, mapping: Mapping) -> Result<Self, &'static str> {
         Self::new_cancellable(song, mapping, || Ok(()))
     }
@@ -99,6 +108,22 @@ impl Guide {
         mapping: Mapping,
         check: impl FnMut() -> Result<(), &'static str>,
     ) -> Result<Self, &'static str> {
+        Self::new_checked(song, mapping, check)
+    }
+
+    pub(crate) fn new_typed(
+        song: &Song,
+        mapping: Mapping,
+        check: impl FnMut() -> Result<(), PrepareError>,
+    ) -> Result<Self, PrepareError> {
+        Self::new_checked(song, mapping, check)
+    }
+
+    fn new_checked<E: From<&'static str>>(
+        song: &Song,
+        mapping: Mapping,
+        check: impl FnMut() -> Result<(), E>,
+    ) -> Result<Self, E> {
         let mut steps = Vec::new();
         let mut total = 0;
         Self::visit_steps(
@@ -267,6 +292,66 @@ mod tests {
         );
         assert_eq!(visits.get(), 4);
         assert!(Guide::new(&song, Mapping::Virtual).is_ok());
+    }
+
+    #[test]
+    fn typed_guide_cancel_during_a_wide_chord_never_returns_partial_steps() {
+        use std::cell::Cell;
+        let mut song = plan();
+        song.notes = vec![song.notes[0].clone(); 8192];
+        for build in [false, true] {
+            let visits = Cell::new(0);
+            let check = || {
+                visits.set(visits.get() + 1);
+                if visits.get() == 5 {
+                    Err(PrepareError::Cancelled)
+                } else {
+                    Ok(())
+                }
+            };
+            let result = if build {
+                Guide::new_typed(&song, Mapping::Virtual, check).map(|_| ())
+            } else {
+                Guide::validate_typed(&song, Mapping::Virtual, check)
+            };
+            assert_eq!(result, Err(PrepareError::Cancelled));
+            assert_eq!(visits.get(), 5);
+        }
+    }
+
+    #[test]
+    fn typed_guide_mapping_fault_survives_stop_after_its_last_admission() {
+        use std::{
+            cell::Cell,
+            sync::atomic::{AtomicBool, Ordering},
+        };
+        let mut song = plan();
+        song.notes[0].pitch = 1;
+        for build in [false, true] {
+            let stop = AtomicBool::new(false);
+            let visits = Cell::new(0);
+            let check = || {
+                PrepareError::check_stop(&stop)?;
+                visits.set(visits.get() + 1);
+                if visits.get() == 3 {
+                    stop.store(true, Ordering::Release);
+                }
+                Ok(())
+            };
+            let result = if build {
+                Guide::new_typed(&song, Mapping::Virtual, check).map(|_| ())
+            } else {
+                Guide::validate_typed(&song, Mapping::Virtual, check)
+            };
+            assert!(stop.load(Ordering::Acquire));
+            assert_eq!(
+                result,
+                Err(PrepareError::Fault(
+                    "Для ноты нет клавиши. Проверьте раскладку"
+                ))
+            );
+            assert_eq!(visits.get(), 3);
+        }
     }
 
     #[test]

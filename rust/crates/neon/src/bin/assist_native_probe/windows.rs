@@ -1,3 +1,6 @@
+#[path = "midi.rs"]
+mod midi;
+
 use pianino_assist::{
     fixed::Skill,
     game::{PianoKey, Projection},
@@ -1096,7 +1099,7 @@ pub fn main() -> Result<(), String> {
             "Native Assist receipt: {}",
             root.join("assist-native.json").display()
         );
-        Ok(())
+        midi::run(&root, &target, &alternate)
     } else {
         Err(failures.join("\n"))
     }

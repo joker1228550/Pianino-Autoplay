@@ -1,0 +1,44 @@
+   Compiling pianino-output v3.18.7 (/workspace/scratch/01742ca393fd/game-geometry/rust/crates/output)
+    Finished `test` profile [unoptimized] target(s) in 0.55s
+     Running unittests src/lib.rs (/workspace/scratch/01742ca393fd/target-reviews/debug/deps/pianino_output-542771bf6f8d07c1)
+
+running 36 tests
+test cancellation_tests::cancellation_cannot_acknowledge_a_failed_endpoint_reset ... ok
+test cancellation_tests::a_failed_engine_cannot_be_reclassified_by_a_later_cancelled_gate ... ok
+test cancellation_tests::completed_source_fault_survives_later_stop_at_prime_and_pump ... ok
+test cancellation_tests::real_endpoint_failure_survives_stop_raised_by_that_operation ... ok
+test cancellation_tests::typed_source_cancellation_during_prime_resets_without_failed_state ... ok
+test cancellation_tests::typed_source_cancellation_during_pump_never_completes_or_submits_suffix ... ok
+test latency::tests::small_shared_buffer_adjusts_only_low_latency_worker_wait ... ok
+test clock_tests::clock_tracks_device_units_wrap_jump_and_exact_stall_boundary ... ok
+test latency::tests::stable_requests_and_keys_remain_exact_while_low_latency_is_explicit ... ok
+test loopback::control::tests::cancellation_cannot_be_revoked_by_a_late_stop ... ok
+test loopback::control::tests::terminal_capture_reason_never_confuses_elapsed_time_with_received_frames ... ok
+test loopback::qpc::tests::conversion_uses_frequency_and_a_wide_intermediate ... ok
+test loopback::tests::bad_qpc_does_not_hide_a_valid_device_gap_and_endpoint_name_is_json_escaped ... ok
+test loopback::tests::rejected_packet_cannot_change_accepted_pcm_or_timestamp_accounting ... ok
+test loopback::tests::silence_bad_times_and_missing_data_remain_distinct ... ok
+test loopback::tests::capture_repairs_forward_gaps_trims_overlap_and_binds_stereo_bytes ... ok
+test midi_output::plan::tests::all_notes_off_preserves_sustain_until_pedal_release_and_modes_are_refused_before_output ... ok
+test loopback::tests::capped_tail_does_not_allocate_past_the_requested_duration ... ok
+test midi_output::plan::tests::measure_dense_release_pairs ... ignored, paired component measurement; not a physical MIDI latency test
+test midi_output::plan::tests::channel_and_port_reservation_is_an_explicit_filter_without_remapping ... ok
+test midi_output::plan::tests::resume_replays_parameter_sequence_and_only_keys_or_pedal_held_voices ... ok
+test midi_output::plan::tests::same_tick_repeated_notes_zero_note_and_all_channel_messages_keep_actual_file_order ... ok
+test midi_output::tests::complete_channel_messages_preserve_program_pressure_and_bend_but_refuse_system_data ... ok
+test midi_output::tests::controller_only_routes_clean_only_their_reserved_used_channel ... ok
+test midi_output::tests::failed_attack_remains_possibly_owned_and_cleanup_releases_it_without_new_notes ... ok
+test midi_output::tests::failed_release_retries_the_same_obligation_and_other_channels_still_stop ... ok
+test midi_output::tests::pause_releases_only_owned_state_and_only_explicit_resume_can_send_again ... ok
+test midi_output::tests::repeated_notes_have_separate_owned_releases_and_never_emit_a_foreign_noteoff ... ok
+test midi_output::plan::tests::cancellable_seed_keeps_exact_prefix_and_never_returns_partial_messages ... ok
+test loopback::trace::tests::only_explicit_capture_retains_bounded_accepted_notes ... ok
+test stereo_tests::mono_sources_duplicate_once_and_stereo_capacity_is_always_in_frames ... ok
+test midi_output::tests::capacity_refuses_before_delivery_and_owned_all_notes_off_retires_counts ... ok
+test stereo_tests::volume_ramp_advances_once_per_stereo_frame_and_pause_preserves_queued_pairs ... ok
+test stereo_tests::actual_preview_stereo_survives_cue_pause_and_recue_without_mono_fold_or_time_shift ... ok
+test midi_output::plan::tests::cancellable_preflight_never_publishes_partial_schedule_or_loses_controller_routes ... ok
+test midi_output::plan::tests::indexed_note_release_matches_full_sweep_with_pedals_and_channel_modes ... ok
+
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

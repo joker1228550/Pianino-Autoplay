@@ -11,6 +11,45 @@ pub struct Key {
 
 pub type Layout = [Option<Key>; 128];
 
+/// Cancellation is reported at the preparation check that observed Stop.
+/// A later Stop cannot change an already returned validation or build fault.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PrepareError {
+    Cancelled,
+    Fault(&'static str),
+}
+
+impl PrepareError {
+    pub const fn message(self) -> &'static str {
+        match self {
+            Self::Cancelled => "Подготовка музыкальной партии отменена.",
+            Self::Fault(message) => message,
+        }
+    }
+
+    pub fn check_stop(stop: &std::sync::atomic::AtomicBool) -> Result<(), Self> {
+        if stop.load(std::sync::atomic::Ordering::Acquire) {
+            Err(Self::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl From<&'static str> for PrepareError {
+    fn from(message: &'static str) -> Self {
+        Self::Fault(message)
+    }
+}
+
+impl std::fmt::Display for PrepareError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.message())
+    }
+}
+
+impl std::error::Error for PrepareError {}
+
 mod file;
 mod measured;
 mod timing;
@@ -102,11 +141,20 @@ impl Review {
         layout: &Layout,
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.key_deadlines_typed(layout, stop)
+            .map_err(PrepareError::message)
+    }
+
+    pub fn key_deadlines_typed(
+        &self,
+        layout: &Layout,
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<Vec<KeyDeadline>, PrepareError> {
         self.midi()?;
         if self.report.speed != 100 {
-            return Err("Акапелла требует исходного темпа. Автозамедление отключено.");
+            return Err("Акапелла требует исходного темпа. Автозамедление отключено.".into());
         }
-        timing::key_deadlines(&self.song.notes, layout, self.report.after, stop)
+        timing::key_deadlines_typed(&self.song.notes, layout, self.report.after, stop)
     }
 
     /// Explicit MIDI-only route retains the reviewed encoded tempo. P09
@@ -120,8 +168,17 @@ impl Review {
         layout: &Layout,
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<Vec<KeyDeadline>, &'static str> {
+        self.midi_only_deadlines_typed(layout, stop)
+            .map_err(PrepareError::message)
+    }
+
+    pub fn midi_only_deadlines_typed(
+        &self,
+        layout: &Layout,
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<Vec<KeyDeadline>, PrepareError> {
         self.midi()?;
-        timing::key_deadlines(&self.song.notes, layout, self.report.after, stop)
+        timing::key_deadlines_typed(&self.song.notes, layout, self.report.after, stop)
     }
 
     pub fn save(&self, path: &std::path::Path) -> Result<(), &'static str> {

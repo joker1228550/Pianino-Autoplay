@@ -4,6 +4,7 @@
 //! ABI: Windows SDK mfreadwrite.h, mfobjects.h, mfapi.h, mmreg.h.
 
 use super::{Apartment, Com, Hr, Object, SOURCE, Unknown, Wave};
+use crate::OperationError;
 
 pub mod native;
 use std::{
@@ -350,7 +351,11 @@ pub struct MediaReader {
 
 impl MediaReader {
     pub fn open(path: &Path, stop: &AtomicBool) -> Result<Self, String> {
-        cancelled(stop)?;
+        Self::open_typed(path, stop).map_err(legacy_error)
+    }
+
+    pub fn open_typed(path: &Path, stop: &AtomicBool) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
         if !matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_)))
             || !path.is_absolute()
             || !path
@@ -402,7 +407,7 @@ impl MediaReader {
             "SetCurrentMediaType",
         )?;
         runtime.verify_type(&reader)?;
-        cancelled(stop)?;
+        OperationError::check_stop(stop)?;
         Ok(Self {
             reader,
             runtime,
@@ -418,12 +423,12 @@ impl MediaReader {
         self.frames
     }
 
-    fn next_packet(&mut self, stop: &AtomicBool) -> Result<(), String> {
+    fn next_packet(&mut self, stop: &AtomicBool) -> Result<(), OperationError> {
         self.pending.clear();
         self.cursor = 0;
         // Source Reader may report metadata-only events. Bound retries.
         for _ in 0..64 {
-            cancelled(stop)?;
+            OperationError::check_stop(stop)?;
             let mut flags = 0;
             let mut index = 0;
             let mut timestamp = 0;
@@ -442,11 +447,10 @@ impl MediaReader {
             };
             let sample = NonNull::new(raw).map(|raw| Com::<Sample>(raw, std::marker::PhantomData));
             check(hr, "ReadSample")?;
-            cancelled(stop)?;
             if flags & BAD_FLAGS != 0 || flags & !(EOS | TYPE_CHANGED) != 0 {
-                return Err(format!(
-                    "Media Foundation · разрыв или смена потока (0x{flags:08X})"
-                ));
+                return Err(
+                    format!("Media Foundation · разрыв или смена потока (0x{flags:08X})").into(),
+                );
             }
             if flags & TYPE_CHANGED != 0 {
                 self.runtime.verify_type(&self.reader)?;
@@ -454,19 +458,21 @@ impl MediaReader {
             self.eos = flags & EOS != 0;
             if let Some(sample) = sample {
                 copy_packet(&sample, &mut self.pending)?;
+                OperationError::check_stop(stop)?;
                 return Ok(());
             }
             if self.eos {
+                OperationError::check_stop(stop)?;
                 return Ok(());
             }
         }
         Err("Media Foundation · нет PCM-данных после 64 событий".into())
     }
 
-    fn fill(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+    fn fill(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, OperationError> {
         let mut written = 0;
         while written < dst.len() {
-            cancelled(stop)?;
+            OperationError::check_stop(stop)?;
             if self.cursor == self.pending.len() {
                 if self.eos {
                     break;
@@ -481,7 +487,7 @@ impl MediaReader {
             self.cursor += n;
             written += n;
         }
-        cancelled(stop)?;
+        OperationError::check_stop(stop)?;
         self.frames = self
             .frames
             .checked_add(written as u64)
@@ -493,6 +499,14 @@ impl MediaReader {
     /// An error clears the destination and poisons this decoder. Reopen
     /// explicitly, never return a partially valid block to the caller.
     pub fn read_frames(&mut self, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_frames_typed(dst, stop).map_err(legacy_error)
+    }
+
+    pub fn read_frames_typed(
+        &mut self,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
         if self.failed || dst.is_empty() || dst.len() > MAX_BLOCK {
             return Err("Недопустимый запрос PCM или закрытый декодер.".into());
@@ -504,6 +518,13 @@ impl MediaReader {
             dst.fill(0);
         }
         result
+    }
+}
+
+fn legacy_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
     }
 }
 
@@ -574,9 +595,16 @@ mod tests {
         let mut reader = MediaReader::open(path, &stop).unwrap();
         stop.store(true, Ordering::Release);
         block.fill(123);
-        assert!(reader.read_frames(&mut block, &stop).is_err());
+        assert_eq!(
+            reader.read_frames_typed(&mut block, &stop),
+            Err(OperationError::Cancelled)
+        );
         assert_eq!(block, [0; 137]);
         assert_eq!(reader.position(), 0);
+        assert!(matches!(
+            MediaReader::open_typed(path, &stop),
+            Err(OperationError::Cancelled)
+        ));
         eprintln!("P09_MEDIA_PROBE=DECODED frames={frames}");
     }
 }

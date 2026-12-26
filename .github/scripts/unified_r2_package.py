@@ -30,7 +30,9 @@ PROOF_FILES = (
     "rust/baseline/tools/unified_r2_window.py", "rust/baseline/tools/unified_r2_receipt.py",
     "rust/baseline/tools/test_unified_r2_receipt.py",
     "rust/baseline/tools/unified_r2_assist_probe.py", "rust/baseline/tools/test_unified_r2_assist_probe.py",
+    "rust/baseline/tools/unified_r2_midi_probe.py", "rust/baseline/tools/test_unified_r2_midi_probe.py",
     "rust/crates/neon/src/bin/assist_native_probe.rs", "rust/crates/neon/src/bin/assist_native_probe/windows.rs",
+    "rust/crates/neon/src/bin/assist_native_probe/midi.rs",
     "rust/baseline/tools/unified_r2_display.py", "rust/baseline/tools/test_unified_r2_display.py", "rust/fixtures/assist-next-level.hex",
     "rust/baseline/fixtures/unified-r2-skill.json", "rust/baseline/tools/library_dialog.ps1",
     "rust/baseline/tools/accessibility_client.ps1", "rust/baseline/tools/accessibility_client.cs",
@@ -216,9 +218,11 @@ def verify(output, commit):
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     from unified_r2_receipt import verify as native_verify
     from unified_r2_assist_probe import verify as assist_verify
+    from unified_r2_midi_probe import verify as midi_verify
     from unified_r2_compact_receipt import verify as compact_verify
     native = native_verify(output / "native", portable, commit)
     assist = assist_verify(output / "assist-probe", commit)
+    midi = midi_verify(output / "assist-probe", commit)
     compact_exit = parse((output / "compact-exit.json").read_bytes())
     need(type(compact_exit.get("code")) is int and compact_exit["code"] == 0
          and type(compact_exit.get("elapsed_ms")) is int and 0 < compact_exit["elapsed_ms"] <= 200000,
@@ -226,7 +230,7 @@ def verify(output, commit):
     compact = compact_verify(output / "compact-library", portable, commit)
     return dict(schema="pianino.unified-r2.readback.v1", passed=True, **portable.binding(),
                 design_revision="unified-r2", design_approval_commit=APPROVAL, native=native, native_assist=assist,
-                compact_library=compact,
+                compact_library=compact, native_midi=midi,
                 full_m0_verified=False, physical_input=False, physical_sound=False, physical_game=False,
                 full_tz_accepted=False, production_acceptance=False)
 

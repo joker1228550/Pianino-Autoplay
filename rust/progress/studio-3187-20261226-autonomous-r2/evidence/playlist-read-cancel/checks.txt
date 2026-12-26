@@ -1,0 +1,8 @@
+Baseline: dbe94a13a99de4162fad1e1acd59579d75f44702
+RED: source wrapper inlined with the original AtomicBool(false), real Sources/File/Lane; 2 failed.
+GREEN: true lane token, playlist13passed; notes::loading26passed.
+Deterministic read checkpoint: first64KiB; no wall-clock assertion.
+Full fixture bytes8388650, original isolated note and metadata, no external content or devices.
+Read observers are compiled only under cfg(test), never in production.
+Linux/MSVC cross strict Clippy: pianino-neon --all-targets --no-deps -- -D warnings; both exit0.
+Native Windows execution is not claimed by cross-Clippy.

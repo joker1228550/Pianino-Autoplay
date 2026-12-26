@@ -12,7 +12,8 @@ use super::{
     input::{InputBackend, Ledger, Phase},
     launch::{Config, Effect, Event, Launch, Stage},
     manual_sync::{ChordKeys, ManualPlan},
-    scheduler::{Driver, TimingStats},
+    operation::OperationError,
+    scheduler::{DeliveryKind, Driver, TimingStats},
     voice_key::PhysicalKey,
 };
 use pianino_output::{Sink, State, Status};
@@ -68,6 +69,51 @@ pub trait VocalPort {
     fn poll_seek(&mut self) -> Result<bool, String>;
     fn pump(&mut self) -> Result<bool, String>;
     fn stop(&mut self) -> Result<(), String>;
+    fn finish_source(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn check_current_cancellable(&self) -> Result<(), OperationError> {
+        if self.current() {
+            Ok(())
+        } else {
+            Err(UNSAFE.into())
+        }
+    }
+    fn clock_frame_cancellable(&self) -> Result<u64, OperationError> {
+        self.clock_frame().map_err(Into::into)
+    }
+    fn set_fence_cancellable(&mut self, frame: u64) -> Result<(), OperationError> {
+        self.set_fence(frame).map_err(Into::into)
+    }
+    fn quiet_health_cancellable(&mut self) -> Result<(), OperationError> {
+        self.quiet_health().map_err(Into::into)
+    }
+    fn start_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.start().map_err(Into::into)
+    }
+    fn pause_cancellable(&mut self) -> Result<(), OperationError> {
+        self.pause().map_err(Into::into)
+    }
+    fn resume_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.resume().map_err(Into::into)
+    }
+    fn begin_seek_cancellable(&mut self, frame: u64, fence: u64) -> Result<(), OperationError> {
+        self.begin_seek(frame, fence).map_err(Into::into)
+    }
+    fn poll_seek_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.poll_seek().map_err(Into::into)
+    }
+    fn pump_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.pump().map_err(Into::into)
+    }
+}
+
+fn audio_operation(error: pianino_output::OperationError) -> OperationError {
+    match error {
+        pianino_output::OperationError::Cancelled => OperationError::Cancelled,
+        pianino_output::OperationError::Fault(error) => OperationError::Fault(error),
+    }
 }
 
 impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
@@ -138,10 +184,44 @@ impl<R: VocalRead, S: Sink> VocalPort for VocalOutput<R, S> {
     fn stop(&mut self) -> Result<(), String> {
         VocalOutput::stop(self)
     }
+
+    fn finish_source(&mut self) -> Result<(), String> {
+        VocalOutput::finish_source(self)
+    }
+
+    fn check_current_cancellable(&self) -> Result<(), OperationError> {
+        self.check_current_typed().map_err(audio_operation)
+    }
+    fn clock_frame_cancellable(&self) -> Result<u64, OperationError> {
+        self.primary_position_typed().map_err(audio_operation)
+    }
+    fn set_fence_cancellable(&mut self, frame: u64) -> Result<(), OperationError> {
+        self.set_fence_typed(frame).map_err(audio_operation)
+    }
+    fn quiet_health_cancellable(&mut self) -> Result<(), OperationError> {
+        self.check_quiet_health_typed().map_err(audio_operation)
+    }
+    fn start_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.start_typed().map_err(audio_operation)
+    }
+    fn pause_cancellable(&mut self) -> Result<(), OperationError> {
+        self.pause_typed().map_err(audio_operation)
+    }
+    fn resume_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.resume_typed().map_err(audio_operation)
+    }
+    fn begin_seek_cancellable(&mut self, frame: u64, fence: u64) -> Result<(), OperationError> {
+        self.begin_seek_typed(frame, fence).map_err(audio_operation)
+    }
+    fn poll_seek_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.poll_seek_typed().map_err(audio_operation)
+    }
+    fn pump_cancellable(&mut self) -> Result<bool, OperationError> {
+        self.pump_typed().map_err(audio_operation)
+    }
 }
 
 const UNSAFE: &str = "Сессия, голосовая клавиша или игровая цель недоступны.";
-const CANCELLED: &str = "Запуск или продолжение вокала отменены.";
 const STALE: &str = "Команда относится к другой сессии.";
 
 /// Bounded, session-local diagnostic timestamps on the owner's monotonic
@@ -179,6 +259,7 @@ pub struct Performance<B: InputBackend, A: VocalPort, C: Clock> {
     e_up_at: Option<u64>,
     midi_done: bool,
     driver: Option<Driver>,
+    terminal_acks: [usize; 2],
     manual_end: Option<u64>,
     manual_step: Option<ManualPlan>,
     manual_resume_baseline: bool,
@@ -204,6 +285,16 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         Ok(Self::from_prepared(keys, audio, clock, config))
     }
 
+    pub fn new_cancellable(
+        keys: Ledger<B>,
+        audio: A,
+        clock: C,
+        config: Config,
+    ) -> Result<Self, OperationError> {
+        Self::validate_prepared_cancellable(&keys, &audio, config)?;
+        Ok(Self::from_prepared(keys, audio, clock, config))
+    }
+
     // The armed owner can validate before transferring resources. A
     // failed preflight must leave the output available for explicit Reset.
     pub(super) fn validate_prepared(
@@ -211,6 +302,14 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         audio: &A,
         config: Config,
     ) -> Result<(), String> {
+        Self::validate_prepared_cancellable(keys, audio, config).map_err(Into::into)
+    }
+
+    pub(super) fn validate_prepared_cancellable(
+        keys: &Ledger<B>,
+        audio: &A,
+        config: Config,
+    ) -> Result<(), OperationError> {
         let session = keys.session();
         if session == 0
             || session != audio.session()
@@ -219,10 +318,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             || keys.held_count() != 0
             || audio.status().state != State::Ready
             || audio.status().duration != audio.timeline().duration()
-            || !audio.current()
         {
             return Err("Несогласованные подготовленные ресурсы выступления.".into());
         }
+        keys.check_target()?;
+        audio.check_current_cancellable()?;
         Ok(())
     }
 
@@ -240,6 +340,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             e_up_at: None,
             midi_done: false,
             driver: None,
+            terminal_acks: [0; 2],
             manual_end: None,
             manual_step: None,
             manual_resume_baseline: false,
@@ -289,6 +390,14 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
 
     /// Install the initial chord boundary before any PCM is submitted.
     pub fn install_manual_synchronized(&mut self, plan: ManualPlan) -> Result<(), String> {
+        self.install_manual_synchronized_cancellable(plan)
+            .map_err(Into::into)
+    }
+
+    pub fn install_manual_synchronized_cancellable(
+        &mut self,
+        plan: ManualPlan,
+    ) -> Result<(), OperationError> {
         if self.closed
             || self.launch.stage() != Stage::Idle
             || self.driver.is_some()
@@ -298,7 +407,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         {
             return Err("Ручная партия не соответствует подготовленному выступлению.".into());
         }
-        self.audio.set_fence(plan.fence())?;
+        self.audio.set_fence_cancellable(plan.fence())?;
         self.manual_step = Some(plan);
         Ok(())
     }
@@ -312,7 +421,12 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     }
 
     pub fn timing_stats(&self) -> Option<TimingStats> {
-        self.driver.as_ref().map(Driver::stats)
+        self.driver.as_ref().map(|driver| {
+            let mut stats = driver.stats();
+            stats.delivered += self.terminal_acks[0];
+            stats.restored += self.terminal_acks[1];
+            stats
+        })
     }
 
     pub fn manual_progress(&self) -> Option<(usize, usize)> {
@@ -328,11 +442,16 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     }
 
     pub fn stage(&self) -> Stage {
+        if self.closed && self.cleanup_ok && self.error.is_some() {
+            return Stage::Error;
+        }
         if self.closed && self.launch.stage() == Stage::Idle {
-            if self.cleanup_ok {
-                Stage::Stopped
-            } else {
+            if !self.cleanup_ok {
                 Stage::CleanupFailed
+            } else if self.error.is_some() {
+                Stage::Error
+            } else {
+                Stage::Stopped
             }
         } else {
             self.launch.stage()
@@ -379,8 +498,35 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.cleanup_ok && self.keys.held_count() == 0
     }
 
-    fn safe(&self) -> bool {
-        self.keys.target_current() && self.audio.current()
+    /// Finish a background source only after both local resource owners
+    /// have acknowledged cleanup. This may join a decoder; it must never
+    /// delay release of a parent-owned voice or musical key.
+    pub fn finish_source(&mut self, session: u64) -> Result<(), String> {
+        self.check_session(session)?;
+        if !self.cleanup_confirmed() {
+            return Err("Сначала подтвердите остановку звука и освобождение клавиш.".into());
+        }
+        let result = catch_unwind(AssertUnwindSafe(|| self.audio.finish_source()))
+            .unwrap_or_else(|_| Err("Авария при завершении декодера.".into()));
+        if let Err(error) = &result {
+            self.error.get_or_insert_with(|| error.clone());
+            if self.audio_faults().is_empty() {
+                self.faults.insert(Fault::Decoder);
+            }
+        }
+        result
+    }
+
+    fn admit(&self) -> Result<(), OperationError> {
+        self.keys.check_target()?;
+        self.audio.check_current_cancellable()
+    }
+
+    fn admit_owned(&mut self) -> Result<(), OperationError> {
+        match self.admit() {
+            Ok(()) => Ok(()),
+            Err(error) => self.fail(error),
+        }
     }
 
     fn active(&self) -> bool {
@@ -397,7 +543,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         )
     }
 
-    fn observe_frame(&mut self) -> Result<u64, String> {
+    fn observe_frame(&mut self) -> Result<u64, OperationError> {
         Self::observe_primary_frame(
             &self.audio,
             &self.clock,
@@ -413,8 +559,8 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         last_frame: &mut u64,
         vocal_observed_ms: &mut Option<u64>,
         faults: &mut Faults,
-    ) -> Result<u64, String> {
-        let frame = audio.clock_frame()?;
+    ) -> Result<u64, OperationError> {
+        let frame = audio.clock_frame_cancellable()?;
         let timeline = audio.timeline();
         if frame < *last_frame || frame > timeline.duration() {
             faults.insert(Fault::ClockDiscontinuity);
@@ -429,10 +575,13 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         Ok(frame)
     }
 
-    fn acknowledge(&mut self, event: Event) -> Option<Effect> {
+    fn acknowledge(&mut self, event: Event) -> Result<Option<Effect>, OperationError> {
         // Sample the clock AFTER the external effect succeeds. This makes
         // the full voice lead and seating delay relative to accepted edges.
         let now = self.clock.now_ms();
+        if !matches!(event, Event::Stop | Event::Failed) {
+            self.admit_owned()?;
+        }
         match event {
             Event::VoiceHeld => self.start_timing.voice_ms = Some(now),
             Event::InteractionDone => self.start_timing.interaction_up_ms = Some(now),
@@ -440,7 +589,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             Event::TransportStarted => self.start_timing.transport_ms = Some(now),
             _ => {}
         }
-        self.launch.event(self.session, now, self.safe(), event)
+        Ok(self.launch.event(self.session, now, true, event))
     }
 
     fn cleanup(&mut self) -> Result<(), String> {
@@ -480,41 +629,51 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         self.launch
             .event(self.session, now, false, Event::Cleaned(self.cleanup_ok));
         if let Err(error) = &result {
-            self.error = Some(error.clone());
+            self.error.get_or_insert_with(|| error.clone());
         }
         result
     }
 
-    fn fail(&mut self, reason: String) -> Result<(), String> {
+    fn fail(&mut self, error: OperationError) -> Result<(), OperationError> {
+        let reason = match error {
+            OperationError::Cancelled if self.error.is_none() => {
+                self.launch
+                    .event(self.session, self.clock.now_ms(), false, Event::Stop);
+                self.cleanup()?;
+                return Err(OperationError::Cancelled);
+            }
+            OperationError::Cancelled => self.error.clone().expect("checked prior fault"),
+            OperationError::Fault(reason) => self.error.clone().unwrap_or(reason),
+        };
         self.error = Some(reason.clone());
         if self.active() {
             self.launch
                 .event(self.session, self.clock.now_ms(), false, Event::Failed);
+        }
+        if !self.closed || !self.cleanup_confirmed() {
             if let Err(cleanup) = self.cleanup() {
                 let combined = format!("{reason}; очистка: {cleanup}");
                 self.error = Some(combined.clone());
-                return Err(combined);
+                return Err(combined.into());
             }
         }
-        Err(reason)
+        Err(reason.into())
     }
 
-    fn effect(&mut self, effect: Effect) -> Result<Option<Effect>, String> {
+    fn effect(&mut self, effect: Effect) -> Result<Option<Effect>, OperationError> {
         if effect == Effect::StopAndRelease {
             self.cleanup()?;
             return Ok(None);
         }
-        if !self.safe() {
-            return Err(UNSAFE.into());
-        }
+        self.admit()?;
         match effect {
             Effect::HoldVoice(_) => {
-                self.keys.hold_voice(self.session)?;
-                Ok(self.acknowledge(Event::VoiceHeld))
+                self.keys.hold_voice_cancellable(self.session)?;
+                self.acknowledge(Event::VoiceHeld)
             }
             Effect::Interact(_) => {
-                self.audio.quiet_health()?;
-                self.keys.interaction_down(self.session)?;
+                self.audio.quiet_health_cancellable()?;
+                self.keys.interaction_down_cancellable(self.session)?;
                 let now = self.clock.now_ms();
                 self.start_timing.interaction_down_ms = Some(now);
                 self.e_up_at = Some(
@@ -524,16 +683,16 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 Ok(None)
             }
             Effect::StartTransport => {
-                self.audio.quiet_health()?;
-                self.keys.enter_playing(self.session)?;
-                if !self.audio.start()? {
-                    return Err(CANCELLED.into());
+                self.audio.quiet_health_cancellable()?;
+                self.keys.enter_playing_cancellable(self.session)?;
+                if !self.audio.start_cancellable()? {
+                    return Err(OperationError::Cancelled);
                 }
-                Ok(self.acknowledge(Event::TransportStarted))
+                self.acknowledge(Event::TransportStarted)
             }
             Effect::PauseTransport => {
-                self.audio.pause()?;
-                self.keys.pause(self.session)?;
+                self.audio.pause_cancellable()?;
+                self.keys.pause_cancellable(self.session)?;
                 self.observe_frame()?;
                 if let Some(driver) = &mut self.driver {
                     driver.pause(self.clock.now_ms());
@@ -541,16 +700,16 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 Ok(None)
             }
             Effect::ResumeTransport => {
-                self.audio.quiet_health()?;
-                if self.audio.clock_frame()? != self.last_frame {
+                self.audio.quiet_health_cancellable()?;
+                if self.audio.clock_frame_cancellable()? != self.last_frame {
                     return Err("Звуковая шкала изменилась во время паузы.".into());
                 }
-                self.keys.resume(self.session)?;
+                self.keys.resume_cancellable(self.session)?;
                 if self.audio.status().state != State::Finished
                     && !self.audio.at_fence()
-                    && !self.audio.resume()?
+                    && !self.audio.resume_cancellable()?
                 {
-                    return Err(CANCELLED.into());
+                    return Err(OperationError::Cancelled);
                 }
                 if let Some(driver) = &mut self.driver {
                     driver.resume();
@@ -565,7 +724,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         }
     }
 
-    fn dispatch(&mut self, mut effect: Option<Effect>) -> Result<(), String> {
+    fn dispatch(&mut self, mut effect: Option<Effect>) -> Result<(), OperationError> {
         while let Some(next) = effect {
             match self.effect(next) {
                 Ok(followup) => effect = followup,
@@ -576,13 +735,65 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         Ok(())
     }
 
+    pub fn start(&mut self, authorized: bool) -> Result<(), String> {
+        self.start_cancellable(authorized).map_err(Into::into)
+    }
+
+    pub fn poll(&mut self) -> Result<(), String> {
+        self.poll_cancellable().map_err(Into::into)
+    }
+
+    pub fn manual_ready(&mut self, session: u64) -> Result<(), String> {
+        self.manual_ready_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn manual_note(
+        &mut self,
+        session: u64,
+        pitch: u8,
+        down: bool,
+        repeated: bool,
+    ) -> Result<(), String> {
+        self.manual_note_cancellable(session, pitch, down, repeated)
+            .map_err(Into::into)
+    }
+
+    pub fn manual_sample(&mut self, session: u64, edges: &[(u8, bool)]) -> Result<(), String> {
+        self.manual_sample_cancellable(session, edges)
+            .map_err(Into::into)
+    }
+
+    pub fn toggle_pause(&mut self, session: u64) -> Result<(), String> {
+        self.toggle_pause_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn seek(&mut self, session: u64, frame: u64) -> Result<(), String> {
+        self.seek_cancellable(session, frame).map_err(Into::into)
+    }
+
+    pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.music_down_cancellable(session, key)
+            .map_err(Into::into)
+    }
+
+    pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.music_up_cancellable(session, key).map_err(Into::into)
+    }
+
+    pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
+        self.midi_finished_cancellable(session).map_err(Into::into)
+    }
+
     /// A caller may authorize only an explicitly selected target under
     /// confirmed allowed server input rules; never auto-start at UI load.
-    pub fn start(&mut self, authorized: bool) -> Result<(), String> {
-        if !authorized || self.closed || self.launch.stage() != Stage::Idle || !self.safe() {
+    pub fn start_cancellable(&mut self, authorized: bool) -> Result<(), OperationError> {
+        if !authorized || self.closed || self.launch.stage() != Stage::Idle {
             return Err("Нет явного допуска или готового нового выступления.".into());
         }
-        self.audio.quiet_health()?;
+        self.admit_owned()?;
+        if let Err(error) = self.audio.quiet_health_cancellable() {
+            return self.fail(error);
+        }
         let effect = self
             .launch
             .begin(self.session, self.config, self.clock.now_ms(), true)
@@ -593,11 +804,12 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// A serialized worker polls this method; no sleeps or accumulated
     /// timing delays are used here. During preparation and pause the
     /// output is checked without submitting PCM.
-    pub fn poll(&mut self) -> Result<(), String> {
+    pub fn poll_cancellable(&mut self) -> Result<(), OperationError> {
         if !self.active() {
             return Ok(());
         }
-        if !self.safe() || self.launch.stage() != Stage::VoicePending && !self.keys.voice_held() {
+        self.admit_owned()?;
+        if self.launch.stage() != Stage::VoicePending && !self.keys.voice_held() {
             return self.fail(UNSAFE.into());
         }
         if let Some(seek) = self.seek {
@@ -613,13 +825,13 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 self.faults.insert(Fault::SeekTimeout);
                 return self.fail("Не удалось подготовить перемотку за 120 секунд.".into());
             }
-            match self.audio.poll_seek() {
+            match self.audio.poll_seek_cancellable() {
                 Ok(false) => return Ok(()),
                 Err(error) => return self.fail(error),
                 Ok(true) => {}
             }
-            if !self.safe()
-                || !self.keys.voice_held()
+            self.admit_owned()?;
+            if !self.keys.voice_held()
                 || self.keys.phase() != Phase::Paused
                 || self.keys.held_count() != 1
                 || self.audio.status().state != State::Paused
@@ -627,7 +839,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             {
                 return self.fail("Не подтверждена безопасная пауза после перемотки.".into());
             }
-            match self.audio.clock_frame() {
+            match self.audio.clock_frame_cancellable() {
                 Ok(frame) if frame == seek.frame => {}
                 Ok(_) => {
                     self.faults.insert(Fault::SeekPosition);
@@ -648,12 +860,10 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             return Ok(());
         }
         if self.launch.stage() == Stage::Playing {
-            if let Err(error) = self.audio.pump() {
+            if let Err(error) = self.audio.pump_cancellable() {
                 return self.fail(error);
             }
-            if !self.safe() {
-                return self.fail(UNSAFE.into());
-            }
+            self.admit_owned()?;
             let frame = match self.observe_frame() {
                 Ok(frame) => frame,
                 Err(error) => return self.fail(error),
@@ -667,7 +877,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 self.midi_done = true;
             }
             if self.audio.at_fence()
-                && let Err(error) = self.audio.quiet_health()
+                && let Err(error) = self.audio.quiet_health_cancellable()
             {
                 return self.fail(error);
             }
@@ -680,7 +890,8 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 let vocal_observed_ms = &mut self.start_timing.vocal_observed_ms;
                 let last_frame = &mut self.last_frame;
                 let faults = &mut self.faults;
-                let result = driver.advance_clocked(
+                let terminal_acks = &mut self.terminal_acks;
+                let result = driver.advance_clocked_delivery_cancellable(
                     || {
                         Self::observe_primary_frame(
                             audio,
@@ -691,20 +902,28 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                         )
                     },
                     || clock.now_ms(),
-                    |key, edge| {
-                        if !audio.current() || !keys.target_current() {
-                            return Err(UNSAFE.into());
-                        }
+                    |key, edge, kind| {
+                        keys.check_target()?;
+                        audio.check_current_cancellable()?;
                         match edge {
                             super::input::Edge::Down if audio.status().state == State::Playing => {
-                                keys.music_down(session, key)?;
-                                if first_midi.is_none() && !matches!(key.0, 0x2a | 0x36) {
+                                let owned_before = keys.owned_music(key);
+                                let result = keys.music_down_cancellable(session, key);
+                                let accepted = !owned_before && keys.owned_music(key);
+                                // A post-ACK admission failure prevents the
+                                // Driver cursor commit, but the acknowledged
+                                // Down remains owned until explicit cleanup.
+                                if result.is_err() && accepted {
+                                    terminal_acks[usize::from(kind == DeliveryKind::Restore)] += 1;
+                                }
+                                if accepted && first_midi.is_none() && !matches!(key.0, 0x2a | 0x36)
+                                {
                                     *first_midi = Some(clock.now_ms());
                                 }
-                                Ok(())
+                                result
                             }
                             super::input::Edge::Down => Err("Атака после конца шкалы.".into()),
-                            super::input::Edge::Up => keys.music_up(session, key),
+                            super::input::Edge::Up => keys.music_up_cancellable(session, key),
                         }
                     },
                 );
@@ -719,43 +938,43 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
                 }
             }
             if self.midi_done && self.audio.status().state == State::Finished {
-                let effect = self.acknowledge(Event::Finished);
+                let effect = self.acknowledge(Event::Finished)?;
                 return self.dispatch(effect);
             }
-        } else if let Err(error) = self.audio.quiet_health() {
+        } else if let Err(error) = self.audio.quiet_health_cancellable() {
             return self.fail(error);
         }
         if self.launch.stage() == Stage::Interacting
             && self.e_up_at.is_some_and(|at| self.clock.now_ms() >= at)
         {
             self.e_up_at = None;
-            if let Err(error) = self.keys.interaction_up(self.session) {
+            if let Err(error) = self.keys.interaction_up_cancellable(self.session) {
                 return self.fail(error);
             }
-            let effect = self.acknowledge(Event::InteractionDone);
+            let effect = self.acknowledge(Event::InteractionDone)?;
             return self.dispatch(effect);
         }
-        let effect = self.acknowledge(Event::Poll);
+        let effect = self.acknowledge(Event::Poll)?;
         self.dispatch(effect)
     }
 
-    pub fn manual_ready(&mut self, session: u64) -> Result<(), String> {
+    pub fn manual_ready_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.launch.stage() != Stage::ManualReady {
             return Err("Сначала дождитесь активации голоса.".into());
         }
-        let effect = self.acknowledge(Event::ManualReady);
+        let effect = self.acknowledge(Event::ManualReady)?;
         self.dispatch(effect)
     }
 
     /// Observed user input only. Never generates keyboard events.
-    pub fn manual_note(
+    pub fn manual_note_cancellable(
         &mut self,
         session: u64,
         pitch: u8,
         down: bool,
         repeated: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), OperationError> {
         self.observe_manual(session, |plan, waiting| {
             plan.observe(waiting, pitch, down, repeated)
         })
@@ -765,7 +984,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// chord, including when distinct musical onsets share one PCM frame.
     /// The first sample after an explicit Resume establishes the current
     /// holds without credit; preserve original pitch/Up pairing in Notes.
-    pub fn manual_sample(&mut self, session: u64, edges: &[(u8, bool)]) -> Result<(), String> {
+    pub fn manual_sample_cancellable(
+        &mut self,
+        session: u64,
+        edges: &[(u8, bool)],
+    ) -> Result<(), OperationError> {
         let baseline = self.manual_resume_baseline;
         self.observe_manual(session, |plan, waiting| {
             plan.observe_sample(waiting && !baseline, edges)
@@ -778,14 +1001,15 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         &mut self,
         session: u64,
         observe: impl FnOnce(&mut ManualPlan, bool) -> bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.manual_step.is_none()
             || !matches!(self.launch.stage(), Stage::Playing | Stage::Paused)
         {
             return Err("Нет активного ручного выступления.".into());
         }
-        if !self.safe() || !self.keys.voice_held() {
+        self.admit_owned()?;
+        if !self.keys.voice_held() {
             return self.fail(UNSAFE.into());
         }
         if self.seeking() {
@@ -803,19 +1027,19 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             if next == previous {
                 return Ok(());
             }
-            if let Err(error) = self.audio.set_fence(next) {
+            if let Err(error) = self.audio.set_fence_cancellable(next) {
                 return self.fail(error);
             }
-            match self.audio.resume() {
+            match self.audio.resume_cancellable() {
                 Ok(true) => {}
-                Ok(false) => return self.fail(CANCELLED.into()),
+                Ok(false) => return self.fail(OperationError::Cancelled),
                 Err(error) => return self.fail(error),
             }
         }
         Ok(())
     }
 
-    pub fn toggle_pause(&mut self, session: u64) -> Result<(), String> {
+    pub fn toggle_pause_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.seeking() {
             return Err("Дождитесь завершения перемотки или нажмите Стоп.".into());
@@ -823,7 +1047,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if !matches!(self.launch.stage(), Stage::Playing | Stage::Paused) {
             return Err("Пауза недоступна в этой фазе.".into());
         }
-        let effect = self.acknowledge(Event::TogglePause);
+        let effect = self.acknowledge(Event::TogglePause)?;
         self.dispatch(effect)
     }
 
@@ -831,7 +1055,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     /// Musical holds have already been released, voice remains owned,
     /// and no interaction or playback is restarted. The owner keeps
     /// polling health/Stop while the existing decoder prepares the range.
-    pub fn seek(&mut self, session: u64, frame: u64) -> Result<(), String> {
+    pub fn seek_cancellable(&mut self, session: u64, frame: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.closed || self.launch.stage() != Stage::Paused || self.seeking() {
             return Err("Перемотка доступна только после завершённой паузы.".into());
@@ -841,14 +1065,14 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         {
             return Err("Нет подготовленной позиции MIDI и вокала для перемотки.".into());
         }
-        if !self.safe()
-            || !self.keys.voice_held()
+        self.admit_owned()?;
+        if !self.keys.voice_held()
             || self.keys.phase() != Phase::Paused
             || self.keys.held_count() != 1
         {
             return self.fail(UNSAFE.into());
         }
-        if let Err(error) = self.audio.quiet_health() {
+        if let Err(error) = self.audio.quiet_health_cancellable() {
             return self.fail(error);
         }
         if let Some(driver) = &mut self.driver
@@ -869,7 +1093,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
             frame,
             started_ms: self.clock.now_ms(),
         });
-        if let Err(error) = self.audio.begin_seek(frame, fence) {
+        if let Err(error) = self.audio.begin_seek_cancellable(frame, fence) {
             return self.fail(error);
         }
         Ok(())
@@ -884,7 +1108,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
     }
 
     /// Called only by the planned MIDI scheduler, never from local preview.
-    pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+    pub fn music_down_cancellable(
+        &mut self,
+        session: u64,
+        key: PhysicalKey,
+    ) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.launch.stage() != Stage::Playing
             || self.midi_done
@@ -894,13 +1122,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
-        if !self.safe() {
-            return self.fail(UNSAFE.into());
-        }
+        self.admit_owned()?;
         if self.audio.status().state != State::Playing {
             return self.fail("Музыкальная атака после окончания общей шкалы.".into());
         }
-        if let Err(error) = self.keys.music_down(session, key) {
+        if let Err(error) = self.keys.music_down_cancellable(session, key) {
             return self.fail(error);
         }
         if self.start_timing.first_midi_ms.is_none() && !matches!(key.0, 0x2a | 0x36) {
@@ -909,7 +1135,11 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         Ok(())
     }
 
-    pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+    pub fn music_up_cancellable(
+        &mut self,
+        session: u64,
+        key: PhysicalKey,
+    ) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.launch.stage() != Stage::Playing
             || self.midi_done
@@ -919,16 +1149,14 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         {
             return Err("Музыкальный ввод сейчас недоступен.".into());
         }
-        if !self.safe() {
-            return self.fail(UNSAFE.into());
-        }
-        if let Err(error) = self.keys.music_up(session, key) {
+        self.admit_owned()?;
+        if let Err(error) = self.keys.music_up_cancellable(session, key) {
             return self.fail(error);
         }
         Ok(())
     }
 
-    pub fn midi_finished(&mut self, session: u64) -> Result<(), String> {
+    pub fn midi_finished_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.launch.stage() != Stage::Playing
             || self.driver.is_some()
@@ -942,7 +1170,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         }
         self.midi_done = true;
         // Do not release the voice if the longer vocal still plays.
-        self.poll()
+        self.poll_cancellable()
     }
 
     pub fn stop(&mut self, session: u64) -> Result<(), String> {
@@ -953,8 +1181,8 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         if self.launch.stage() == Stage::Idle {
             return self.cleanup();
         }
-        let effect = self.acknowledge(Event::Stop);
-        self.dispatch(effect)
+        let effect = self.acknowledge(Event::Stop).map_err(String::from)?;
+        self.dispatch(effect).map_err(Into::into)
     }
 }
 
@@ -1011,6 +1239,8 @@ mod tests {
         requested_frame: Rc<Cell<u64>>,
         pause_frame: Rc<Cell<Option<u64>>>,
         fail_audio_stop: Rc<Cell<bool>>,
+        reset_failure: Rc<Cell<Option<&'static str>>>,
+        finish_failure: Rc<Cell<bool>>,
         panic_audio_stop: Rc<Cell<bool>>,
         fail_voice_up: Rc<Cell<bool>>,
         fail_health: Rc<Cell<bool>>,
@@ -1020,6 +1250,10 @@ mod tests {
         after_music_ack: Rc<Cell<Option<DelayedPrimaryObservation>>>,
         revoke_after_music_ack: Rc<Cell<Option<Revocation>>>,
         audio_revoked: Rc<Cell<bool>>,
+        stopped: Rc<Cell<bool>>,
+        cancel_after_down: Rc<Cell<Option<PhysicalKey>>>,
+        reject_music_down: Rc<Cell<bool>>,
+        cancel_on_health: Rc<Cell<bool>>,
     }
 
     impl Fixture {
@@ -1036,7 +1270,17 @@ mod tests {
 
     impl InputBackend for Fixture {
         fn target_current(&self) -> bool {
-            self.focus.get()
+            self.focus.get() && !self.stopped.get()
+        }
+
+        fn check_target(&self) -> Result<(), OperationError> {
+            if !self.focus.get() {
+                Err("fixture focus fault".into())
+            } else if self.stopped.get() {
+                Err(OperationError::Cancelled)
+            } else {
+                Ok(())
+            }
         }
 
         fn already_down(&self, _: PhysicalKey) -> Result<bool, String> {
@@ -1044,6 +1288,12 @@ mod tests {
         }
 
         fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+            if edge == Edge::Down && self.cancel_after_down.get() == Some(key) {
+                self.stopped.set(true);
+            }
+            if edge == Edge::Down && key == A && self.reject_music_down.get() {
+                return Err("fixture missing Down ACK".into());
+            }
             self.push(&format!("{:02x}:{edge:?}", key.0));
             if key == A && edge == Edge::Down {
                 match self.revoke_after_music_ack.take() {
@@ -1124,6 +1374,9 @@ mod tests {
         }
 
         fn quiet_health(&mut self) -> Result<(), String> {
+            if self.fixture.cancel_on_health.get() {
+                self.fixture.stopped.set(true);
+            }
             if self.fixture.fail_health.get() {
                 Err("audio disconnected".into())
             } else {
@@ -1205,9 +1458,22 @@ mod tests {
             if self.fixture.fail_audio_stop.get() {
                 return Err("fixture reset failed".into());
             }
+            if let Some(error) = self.fixture.reset_failure.get() {
+                return Err(error.into());
+            }
             self.state = State::Stopped;
             self.frame = 0;
             Ok(())
+        }
+
+        fn finish_source(&mut self) -> Result<(), String> {
+            assert_eq!(self.state, State::Stopped);
+            self.fixture.push("source:join");
+            if self.fixture.finish_failure.get() {
+                Err("fixture late decoder fault".into())
+            } else {
+                Ok(())
+            }
         }
     }
 
@@ -1261,6 +1527,121 @@ mod tests {
         p.poll().unwrap();
         assert_eq!(p.stage(), Stage::Playing);
         p
+    }
+
+    #[test]
+    fn accepted_voice_down_then_stop_is_cancelled_and_releases_the_owned_voice() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        f.cancel_after_down.set(Some(F8));
+        assert_eq!(p.start_cancellable(true), Err(OperationError::Cancelled));
+        assert_eq!(p.stage(), Stage::Stopped);
+        assert!(p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        assert!(p.last_error().is_none());
+        assert!(p.audio_faults().is_empty());
+        assert_eq!(&*f.events.borrow(), &["42:Down", "audio:stop", "42:Up"]);
+    }
+
+    #[test]
+    fn stop_between_owner_poll_and_performance_poll_keeps_normal_cleanup() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        f.stopped.set(true);
+        assert_eq!(p.poll_cancellable(), Err(OperationError::Cancelled));
+        assert_eq!(p.stage(), Stage::Stopped);
+        assert!(p.cleanup_confirmed());
+        assert!(p.last_error().is_none());
+        assert!(p.audio_faults().is_empty());
+    }
+
+    #[test]
+    fn audio_fault_returned_with_stop_is_retained_before_cleanup() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        p.start(true).unwrap();
+        f.cancel_on_health.set(true);
+        f.fail_health.set(true);
+        assert_eq!(
+            p.poll_cancellable(),
+            Err(OperationError::Fault("audio disconnected".into()))
+        );
+        assert_eq!(p.stage(), Stage::Error);
+        assert_eq!(p.last_error(), Some("audio disconnected"));
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn cancelled_voice_start_cannot_hide_failed_audio_reset() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        f.cancel_after_down.set(Some(F8));
+        f.fail_audio_stop.set(true);
+        assert_eq!(
+            p.start_cancellable(true),
+            Err(OperationError::Fault("fixture reset failed".into()))
+        );
+        assert_eq!(p.stage(), Stage::CleanupFailed);
+        assert!(!p.cleanup_confirmed());
+        assert!(!p.voice_held());
+        f.fail_audio_stop.set(false);
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        assert_eq!(p.stage(), Stage::Error);
+        assert_eq!(p.last_error(), Some("fixture reset failed"));
+    }
+
+    #[test]
+    fn scheduled_post_ack_stop_counts_only_the_accepted_down_before_cleanup() {
+        for reject in [false, true] {
+            let f = Fixture::new();
+            let mut p = chord_performance(&f);
+            f.cancel_after_down.set(Some(A));
+            f.reject_music_down.set(reject);
+            let expected = if reject {
+                OperationError::Fault("fixture missing Down ACK".into())
+            } else {
+                OperationError::Cancelled
+            };
+            assert_eq!(p.poll_cancellable(), Err(expected));
+            assert_eq!(p.timing_stats().unwrap().delivered, usize::from(!reject));
+            assert_eq!(p.timing_stats().unwrap().restored, 0);
+            assert_eq!(
+                p.stage(),
+                if reject { Stage::Error } else { Stage::Stopped }
+            );
+            assert!(p.cleanup_confirmed());
+            assert!(!f.events.borrow().iter().any(|event| event == "1f:Down"));
+            assert_eq!(
+                f.events
+                    .borrow()
+                    .iter()
+                    .filter(|event| event.as_str() == "1e:Up")
+                    .count(),
+                usize::from(!reject)
+            );
+            p.stop(1).unwrap();
+            assert_eq!(p.timing_stats().unwrap().delivered, usize::from(!reject));
+        }
+    }
+
+    #[test]
+    fn restored_post_ack_stop_does_not_count_a_new_planned_attack_or_cleanup_up() {
+        let f = Fixture::new();
+        let mut p = chord_performance(&f);
+        p.poll().unwrap();
+        assert_eq!(p.timing_stats().unwrap().delivered, 2);
+        p.toggle_pause(1).unwrap();
+        p.seek(1, 1).unwrap();
+        p.poll().unwrap();
+        p.toggle_pause(1).unwrap();
+        f.clock.set(f.clock.now_ms() + 100);
+        f.cancel_after_down.set(Some(A));
+        assert_eq!(p.poll_cancellable(), Err(OperationError::Cancelled));
+        assert_eq!(p.timing_stats().unwrap().delivered, 2);
+        assert_eq!(p.timing_stats().unwrap().restored, 1);
+        assert_eq!(p.stage(), Stage::Stopped);
+        assert!(p.cleanup_confirmed());
     }
 
     #[test]
@@ -1394,6 +1775,84 @@ mod tests {
         assert!(p.start(true).is_err());
         f.fail_audio_stop.set(false);
         p.stop(1).unwrap();
+        assert_eq!(p.stage(), Stage::Error);
+        assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn source_finalization_waits_for_audio_and_every_owned_key() {
+        let f = Fixture::new();
+        let mut p = playing(&f);
+        p.music_down(1, A).unwrap();
+        let before = f.events.borrow().clone();
+        assert!(p.finish_source(1).is_err());
+        assert_eq!(*f.events.borrow(), before);
+        f.fail_voice_up.set(true);
+        assert!(p.stop(1).is_err());
+        assert!(!p.cleanup_confirmed());
+        assert!(p.voice_held());
+        assert!(p.finish_source(1).is_err());
+        assert!(!f.events.borrow().iter().any(|event| event == "source:join"));
+        f.fail_voice_up.set(false);
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        p.finish_source(1).unwrap();
+        assert_eq!(
+            &f.events.borrow()[before.len()..],
+            ["audio:stop", "1e:Up", "42:Up", "42:Up", "source:join"]
+        );
+    }
+
+    #[test]
+    fn late_source_fault_prevents_success_but_keeps_confirmed_cleanup() {
+        for completed in [false, true] {
+            let f = Fixture::new();
+            let mut p = playing(&f);
+            if completed {
+                p.midi_finished(1).unwrap();
+                f.finish_audio.set(true);
+                p.poll().unwrap();
+                assert_eq!(p.stage(), Stage::Completed);
+            } else {
+                p.stop(1).unwrap();
+                assert_eq!(p.stage(), Stage::Stopped);
+            }
+            assert!(p.cleanup_confirmed());
+            f.finish_failure.set(true);
+            assert_eq!(p.finish_source(1), Err("fixture late decoder fault".into()));
+            assert_eq!(p.stage(), Stage::Error);
+            assert!(p.cleanup_confirmed());
+            assert!(!p.voice_held());
+            assert_eq!(p.last_error(), Some("fixture late decoder fault"));
+            assert!(p.audio_faults().contains(Fault::Decoder));
+            assert_eq!(
+                &f.events.borrow()[4..],
+                ["audio:stop", "42:Up", "source:join"]
+            );
+        }
+    }
+
+    #[test]
+    fn first_fault_survives_distinct_cleanup_retries_and_late_decoder_fault() {
+        let f = Fixture::new();
+        let mut p = make(&f, true);
+        p.start(true).unwrap();
+        f.fail_health.set(true);
+        f.reset_failure.set(Some("first Reset failure"));
+        let initial = p.poll().unwrap_err();
+        assert!(initial.starts_with("audio disconnected"));
+        assert!(initial.contains("first Reset failure"));
+        assert_eq!(p.last_error(), Some(initial.as_str()));
+        assert!(!p.cleanup_confirmed());
+        f.reset_failure.set(Some("second Reset failure"));
+        assert_eq!(p.stop(1), Err("second Reset failure".into()));
+        assert_eq!(p.last_error(), Some(initial.as_str()));
+        f.reset_failure.set(None);
+        p.stop(1).unwrap();
+        assert!(p.cleanup_confirmed());
+        f.finish_failure.set(true);
+        assert_eq!(p.finish_source(1), Err("fixture late decoder fault".into()));
+        assert_eq!(p.last_error(), Some(initial.as_str()));
         assert_eq!(p.stage(), Stage::Error);
         assert!(p.cleanup_confirmed());
     }
@@ -1676,12 +2135,9 @@ mod tests {
                 &f.events.borrow()[4..],
                 ["1e:Down", "audio:stop", "1e:Up", "42:Up"]
             );
-            // The ledger rejects a changed focus immediately after the
-            // accepted backend ACK, before the driver commits that edge.
-            assert_eq!(
-                p.timing_stats().unwrap().delivered,
-                usize::from(matches!(revocation, Revocation::Audio))
-            );
+            // Count the actual accepted edge even when the post-ACK
+            // admission fails before the driver commits its cursor.
+            assert_eq!(p.timing_stats().unwrap().delivered, 1);
             assert!(!p.timing_stats().unwrap().deadline_failed);
             let count = f.events.borrow().len();
             p.poll().unwrap();

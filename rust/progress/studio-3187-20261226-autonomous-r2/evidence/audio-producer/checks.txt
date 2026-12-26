@@ -1,0 +1,25 @@
+Date: 2026-12-26
+Scope: local typed audio producer, not physical/native execution acceptance
+Shared API: cb232b7 (local 035d9bd), recognition 7fc53e0 (local dafd6bd), Engine follow-up 1dd1634 (local 8f39e8a)
+
+RED: cargo test -p pianino-neon --lib typed_producer -- --nocapture
+Result: 3 failed, 2 passed; raw red.txt. Actual producer checkpoints returned Fault instead of Cancelled.
+
+GREEN: cargo test -p pianino-neon -p pianino-output --lib
+Result: Neon 625 passed, 0 failed, 8 existing ignored; output 35 passed, 0 failed, 1 existing ignored.
+New portable typed_producer cases in final Neon log: 16 passed.
+New Windows-only pinned Preparation test: compiled, execution pending Windows CI.
+
+Linux Clippy: cargo clippy -p pianino-neon -p pianino-output --all-targets --no-deps -- -D warnings
+Result: PASS.
+Windows Clippy: cargo clippy -p pianino-neon -p pianino-output --all-targets --target x86_64-pc-windows-msvc --no-deps -- -D warnings
+Result: PASS.
+Formatting: cargo fmt --all --check PASS.
+Whitespace: git diff --check PASS.
+
+CARGO_INCREMENTAL=0
+CARGO_PROFILE_DEV_DEBUG=0
+CARGO_PROFILE_TEST_DEBUG=0
+Independent host/MSVC target directories used.
+No cryptographic algorithm changes; existing sha256_reader retained.
+No external audio download or physical audio/MIDI endpoint was used.

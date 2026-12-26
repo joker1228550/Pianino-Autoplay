@@ -1,0 +1,18 @@
+{
+  "commands": 22,
+  "commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "frames": 4,
+  "independent_dependency_failures": 3,
+  "musical_acceptance": false,
+  "native": true,
+  "negative_controls": 25,
+  "objects": 3,
+  "pages": 2,
+  "passed": true,
+  "plan_sha256": "d13aef9c57544e434e36988b65dd560e41247c53fad48bc68a598856d7831cd2",
+  "schema": "pianino.migration-diagnostics.readback.v1",
+  "source_files": 891,
+  "source_preserved": true,
+  "staging_blocked": true,
+  "valid": 1
+}

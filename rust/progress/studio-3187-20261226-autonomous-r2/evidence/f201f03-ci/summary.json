@@ -1,0 +1,50 @@
+{
+  "schema": "pianino.autonomous-r2.ci-checkpoint.v1",
+  "source_commit": "f201f0397e0e9632b2dfbb94002826dd84cdbe34",
+  "tree": "ce6f14b8a25924ed7e6d423fb60df44cd4724c2a",
+  "r2": {
+    "run_id": 51924334099,
+    "result": "success",
+    "jobs": 2,
+    "native_unit_tests": 95,
+    "native_assist_cases": 5,
+    "ordinary_pngs": 34,
+    "compact_uia_commands": 45,
+    "compact_pngs": 2,
+    "source_files": 33,
+    "native_linux_root_reports_byte_equal": true,
+    "readback_sha256": "68644c12c12d3b4a0d54e338d2753dc4ba0f5d9c90c69c7e63b5d55208954581"
+  },
+  "migration": {
+    "run_id": 51924334107,
+    "result": "success",
+    "jobs": 2,
+    "root_readback_matches": true
+  },
+  "rust": {
+    "run_id": 51924334094,
+    "result": "success",
+    "jobs": 6,
+    "windows_job_id": 160538727141,
+    "windows_debug": "success",
+    "windows_release": "success",
+    "linux": "success",
+    "jobs_api": "rust-jobs-api.json",
+    "raw_windows_log": "rust-windows-job.log.gz",
+    "raw_log_bytes": 1235144,
+    "raw_log_sha256": "2036d94f590edfd9857738bca6b45f4a86b6b35c4d29b702ae600ba031b2fa0f",
+    "gzip_sha256": "4558d692228ed07631fa26fedf8350f0d889e68b6e01902f7449f386f696a595",
+    "logged_suite_executions": 120,
+    "logged_pass_executions": 6793,
+    "logged_failure_executions": 0,
+    "logged_ignored_executions": 216,
+    "count_scope": "All logged debug/release and focused Rust test executions; not unique test cases."
+  },
+  "portable": {
+    "bytes": 30546756,
+    "sha256": "57ba5bcbad39d3954490234055a4fa4d120b3f3990cfaedea3b4227c145ca077"
+  },
+  "full_tz_accepted": false,
+  "physical_acceptance": false,
+  "production_acceptance": false
+}

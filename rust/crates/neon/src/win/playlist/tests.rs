@@ -97,7 +97,7 @@ impl Drop for Fixture {
     }
 }
 
-fn bank() -> Bank {
+pub(super) fn bank() -> Bank {
     let mut bytes = b"PNPIANO1".to_vec();
     bytes.extend(44_100_i32.to_le_bytes());
     bytes.extend(66_i32.to_le_bytes());

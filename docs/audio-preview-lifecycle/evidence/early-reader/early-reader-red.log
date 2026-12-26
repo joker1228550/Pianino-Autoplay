@@ -1,0 +1,21 @@
+
+running 2 tests
+test preparation_fault_is_not_replaced_by_a_later_cancelled_reader_drop ... ok
+test prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure ... FAILED
+
+failures:
+
+---- prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure stdout ----
+
+thread 'prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure' panicked at /tmp/pianino-93d0-audio-evidence/early-reader-red.rs:87:13:
+assertion `left == right` failed
+  left: Ok(())
+ right: Err("late prepared decoder fault")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    prepared_stop_joins_the_owned_reader_and_keeps_its_late_failure
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

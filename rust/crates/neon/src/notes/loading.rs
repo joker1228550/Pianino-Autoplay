@@ -1,5 +1,8 @@
 //! A bounded local-file read and a pollable, cancelable preparation job.
 //! Workers own their captured bytes and never access the studio or its stores.
+#[cfg(test)]
+#[path = "loading/observation.rs"]
+pub(crate) mod observation;
 #[path = "loading/selection.rs"]
 pub(crate) mod selection;
 
@@ -104,13 +107,19 @@ pub(crate) fn read(path: &Path, library: bool, cancel: &AtomicBool) -> Result<Lo
             break;
         }
         bytes.extend_from_slice(&chunk[..count]);
+        #[cfg(test)]
+        observation::record(path, observation::Stage::Read(count));
         if bytes.len() > MAX_BYTES {
             return Err("Файл изменён во время чтения".into());
         }
     }
     check(cancel)?;
+    #[cfg(test)]
+    observation::record(path, observation::Stage::Decoding);
     let input = Input::read(path, &bytes)?;
     check(cancel)?;
+    #[cfg(test)]
+    observation::record(path, observation::Stage::Hashing);
     let digest = sha256(&bytes);
     check(cancel)?;
     Ok(Loaded { input, digest })

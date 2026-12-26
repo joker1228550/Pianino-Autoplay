@@ -58,6 +58,7 @@ const DUPLICATE: &str = "Эта версия уже есть в библиоте
 const INVALID_PATH: &str = "Выберите локальный файл музыки с полным путём.";
 const BUNDLED: &str = "Путь записи из ZIP связан со сведениями, обложкой и оригиналом MIDI. Чтобы не потерять их, сохраните отдельную копию проекта.";
 const OLD_SOURCE: &str = "Исходный файл изменился или недоступен. Восстановите связь с прежней версией или откройте изменённый файл заново.";
+const MERGE_CANCELLED: &str = "Проверка библиотеки отменена.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Song {
@@ -292,6 +293,34 @@ fn source_cancel(cancel: Option<&AtomicBool>) -> io::Result<()> {
     } else {
         Ok(())
     }
+}
+
+/// Keep large immutable snapshot writes responsive to the restoration owner.
+/// The caller owns closing and removing a partial exclusive file on failure.
+#[derive(Debug)]
+enum SnapshotWriteError {
+    Cancelled,
+    Failed,
+}
+
+fn snapshot_cancel(cancel: Option<&AtomicBool>) -> Result<(), SnapshotWriteError> {
+    source_cancel(cancel).map_err(|_| SnapshotWriteError::Cancelled)
+}
+
+fn write_snapshot(
+    mut output: impl Write,
+    bytes: &[u8],
+    cancel: Option<&AtomicBool>,
+) -> Result<(), SnapshotWriteError> {
+    snapshot_cancel(cancel)?;
+    for chunk in bytes.chunks(SOURCE_BLOCK) {
+        snapshot_cancel(cancel)?;
+        output
+            .write_all(chunk)
+            .map_err(|_| SnapshotWriteError::Failed)?;
+        snapshot_cancel(cancel)?;
+    }
+    Ok(())
 }
 
 fn hash_source(
@@ -564,8 +593,14 @@ impl Library {
             }
         }
         if let Err(error) = self.commit(next) {
-            // Do not unlink a replacement supplied by a different writer.
-            if write && source_matches(&song) && fs::remove_file(&song.path).is_err() {
+            // Another window can have adopted the newly written path while
+            // this writer was preparing its index. Check its committed owner
+            // before unlinking anything, and retain changed replacements too.
+            if write
+                && !self.rollback_unclaimed(std::iter::once(song.path.as_path()), || {
+                    source_matches(&song) && fs::remove_file(&song.path).is_ok()
+                })
+            {
                 return Err(format!(
                     "{error} Не удалось удалить созданную копию проекта."
                 ));
@@ -583,8 +618,43 @@ impl Library {
             .collect()
     }
 
+    /// Destructive rollback is allowed only while no cooperating writer can
+    /// publish a new owner for these paths. The latest active AND removed rows
+    /// are authoritative, even when this attempt's in-memory revision is old.
+    /// If any member was adopted, retain the complete group and its sidecars.
+    /// A busy lease or unreadable index also preserves every prepared file.
+    pub(crate) fn rollback_unclaimed<'a>(
+        &self,
+        paths: impl IntoIterator<Item = &'a Path>,
+        cleanup: impl FnOnce() -> bool,
+    ) -> bool {
+        let Ok(paths) = paths
+            .into_iter()
+            .map(path_key)
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            return false;
+        };
+        if paths.is_empty() {
+            return cleanup();
+        }
+        let Ok(_lease) = Scope::Library(MAX_BYTES).acquire(self.directory()) else {
+            return false;
+        };
+        let Ok(current) = Self::open(self.directory().to_owned()) else {
+            return false;
+        };
+        let Ok(retained) = current.snapshot_paths() else {
+            return false;
+        };
+        if paths.iter().any(|path| retained.contains(path)) {
+            return false;
+        }
+        cleanup()
+    }
+
     fn store_snapshot(&self, id: Id, bytes: &[u8]) -> Result<PathBuf, String> {
-        self.store_snapshot_with_paths(id, bytes, &self.snapshot_paths()?)
+        self.store_snapshot_with_paths(id, bytes, &self.snapshot_paths()?, None)
     }
 
     fn store_snapshot_with_paths(
@@ -592,6 +662,7 @@ impl Library {
         id: Id,
         bytes: &[u8],
         reserved: &HashSet<String>,
+        cancel: Option<&AtomicBool>,
     ) -> Result<PathBuf, String> {
         use std::time::{SystemTime, UNIX_EPOCH};
         let stamp = SystemTime::now()
@@ -606,6 +677,7 @@ impl Library {
             opts.mode(0o600);
         }
         for n in 0..64 {
+            source_cancel(cancel).map_err(|_| "Восстановление отменено.")?;
             let path = self
                 .directory()
                 .join(format!("pn-song-{id}-{stamp:x}-{n}.pianino"));
@@ -618,11 +690,27 @@ impl Library {
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
                 Err(_) => return Err(ACCESS.into()),
             };
-            let written = file.write_all(bytes).and_then(|_| file.sync_all());
+            let written = write_snapshot(&mut file, bytes, cancel)
+                .and_then(|_| file.sync_all().map_err(|_| SnapshotWriteError::Failed))
+                .and_then(|_| snapshot_cancel(cancel));
             drop(file);
-            if written.is_err() {
-                let _ = fs::remove_file(path);
-                return Err(ACCESS.into());
+            if let Err(error) = written {
+                let reason = match error {
+                    SnapshotWriteError::Cancelled => "Восстановление отменено.",
+                    SnapshotWriteError::Failed => {
+                        // Preserve the write/sync failure even when Stop was
+                        // requested while that operation returned its error.
+                        ACCESS
+                    }
+                };
+                if !self.rollback_unclaimed(std::iter::once(path.as_path()), || {
+                    fs::remove_file(&path).is_ok()
+                }) {
+                    return Err(format!(
+                        "{reason} Не удалось удалить незавершённую копию проекта; индекс не изменён."
+                    ));
+                }
+                return Err(reason.into());
             }
             return Ok(path);
         }
@@ -663,7 +751,22 @@ impl Library {
     }
 
     /// May run on a worker's clone. No directories or files are created here.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn plan_merge(&self, entries: &[Incoming], groups: &[Membership]) -> Result<Merge, String> {
+        self.plan_merge_cancellable(entries, groups, &AtomicBool::new(false))
+    }
+
+    /// The archive preview owns its cancellation token through source checks,
+    /// not only while reading or inflating the archive. A cancelled source is
+    /// never treated as a missing file which authorizes a replacement.
+    pub fn plan_merge_cancellable(
+        &self,
+        entries: &[Incoming],
+        groups: &[Membership],
+        cancel: &AtomicBool,
+    ) -> Result<Merge, String> {
+        let check = || source_cancel(Some(cancel)).map_err(|_| MERGE_CANCELLED);
+        check()?;
         if entries.len() > LIMIT {
             return Err(FULL.into());
         }
@@ -674,6 +777,7 @@ impl Library {
         let mut live = HashMap::new();
         let mut paths = HashMap::new();
         for (i, song) in self.songs().iter().enumerate() {
+            check()?;
             live.insert(song.digest, i);
             paths.insert(path_key(&song.path)?, song.digest);
         }
@@ -685,6 +789,7 @@ impl Library {
         let mut conflicts = 0;
         let mut budget = MAX_BYTES;
         for (row, entry) in entries.iter().enumerate() {
+            check()?;
             entry.validate()?;
             let key = path_key(&entry.path)?;
             if let Some(&id) = seen.get(&entry.digest) {
@@ -727,7 +832,14 @@ impl Library {
                     digest: entry.digest,
                 }
             };
-            if !known.is_some_and(source_matches) {
+            let available = if let Some(old) = known {
+                let available = check_source(old, Some(cancel));
+                check()?;
+                available.unwrap_or(false)
+            } else {
+                false
+            };
+            if !available {
                 budget = budget
                     .checked_sub(entry.path.as_os_str().len())
                     .ok_or(SIZE)?;
@@ -753,11 +865,14 @@ impl Library {
                 next.songs.push(song);
             }
         }
+        check()?;
         next.removed.retain(|s| !seen.contains_key(&s.digest));
         next.songs.sort_unstable_by_key(|s| s.id);
         next.merge_sets(groups, &ids)?;
+        check()?;
         next.reconcile_orders();
         let encoded = next.encode(self.directory())?;
+        check()?;
         let added = next.songs.len() - self.songs().len();
         Ok(Merge {
             added,

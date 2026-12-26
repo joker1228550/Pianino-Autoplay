@@ -3,6 +3,7 @@
 //! interpolated polyphase coefficients and explicit zero padding. This
 //! is an independent implementation, not libsoxr HQ byte parity.
 use super::{INVALID, check, parallel, spectral::validate_pcm_limit, tuning};
+use crate::operation::OperationError;
 use std::{f64::consts::PI, sync::atomic::AtomicBool};
 
 const PHASES: usize = 1024;
@@ -43,6 +44,10 @@ struct Kernel {
 
 impl Kernel {
     fn new(step: f64, stop: &AtomicBool) -> Result<Self, String> {
+        Self::new_typed(step, stop).map_err(Into::into)
+    }
+
+    fn new_typed(step: f64, stop: &AtomicBool) -> Result<Self, OperationError> {
         // Keep a 5% transition band before the lower Nyquist limit.
         let cutoff = 0.95 / step.max(1.);
         let radius = (48. / cutoff).ceil() as usize;
@@ -55,7 +60,7 @@ impl Kernel {
             .map_err(|_| "Недостаточно памяти для преобразования звука")?;
         let base = i0(BETA);
         for p in 0..=PHASES {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let f = p as f64 / PHASES as f64;
             let start = rows.len();
             let mut sum = 0.;
@@ -135,7 +140,16 @@ impl RangeRate {
         source_frames: usize,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
-        check(stop)?;
+        Self::new_typed(input, output, source_frames, stop).map_err(Into::into)
+    }
+
+    pub fn new_typed(
+        input: u32,
+        output: u32,
+        source_frames: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
         if !(8000..=192_000).contains(&input)
             || !(8000..=192_000).contains(&output)
             || input == output
@@ -150,9 +164,9 @@ impl RangeRate {
         let remainder = n % d;
         let rounded = q + u128::from(remainder * 2 > d || (remainder * 2 == d && q % 2 == 1));
         let frames = usize::try_from(rounded.max(1)).map_err(|_| INVALID)?;
-        let kernel = Kernel::new(f64::from(input) / f64::from(output), stop)?;
+        let kernel = Kernel::new_typed(f64::from(input) / f64::from(output), stop)?;
         let phases = phase_cache::PhaseCache::new(&kernel, input, output, frames, stop)?;
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         Ok(Self {
             input,
             output,
@@ -228,6 +242,16 @@ impl RangeRate {
         self.render_mode(start, pcm, dst, self.phases.as_ref(), stop)
     }
 
+    pub fn render_typed(
+        &self,
+        start: usize,
+        pcm: &[f32],
+        dst: &mut [f32],
+        stop: &AtomicBool,
+    ) -> Result<(), OperationError> {
+        self.render_mode_typed(start, pcm, dst, self.phases.as_ref(), stop)
+    }
+
     fn render_mode(
         &self,
         start: usize,
@@ -236,16 +260,28 @@ impl RangeRate {
         phases: Option<&phase_cache::PhaseCache>,
         stop: &AtomicBool,
     ) -> Result<(), String> {
+        self.render_mode_typed(start, pcm, dst, phases, stop)
+            .map_err(Into::into)
+    }
+
+    fn render_mode_typed(
+        &self,
+        start: usize,
+        pcm: &[f32],
+        dst: &mut [f32],
+        phases: Option<&phase_cache::PhaseCache>,
+        stop: &AtomicBool,
+    ) -> Result<(), OperationError> {
         dst.fill(0.);
         let result = (|| {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let window = self.source_window(start, dst.len())?;
             if pcm.len() != window.len() || pcm.iter().any(|s| !s.is_finite()) {
                 return Err(INVALID.into());
             }
             for (i, value) in dst.iter_mut().enumerate() {
                 if i % 128 == 0 {
-                    check(stop)?;
+                    OperationError::check_stop(stop)?;
                 }
                 let index = start + i;
                 *value = if let Some(phases) = phases {
@@ -260,7 +296,7 @@ impl RangeRate {
                     return Err(INVALID.into());
                 }
             }
-            check(stop)
+            OperationError::check_stop(stop)
         })();
         if result.is_err() {
             dst.fill(0.);

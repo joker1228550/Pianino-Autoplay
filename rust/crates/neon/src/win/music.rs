@@ -557,10 +557,6 @@ pub(super) fn save_for_performance(hwnd: Handle, app: &mut App) -> Result<(), St
 fn supported_file(path: &Path) -> bool {
     crate::notes::loading::supported(path)
 }
-pub(super) fn read(path: &Path) -> Result<(Input, [u8; 32]), String> {
-    let loaded = crate::notes::loading::read(path, true, &AtomicBool::new(false))?;
-    Ok((loaded.input, loaded.digest))
-}
 fn prepare(
     paths: Vec<PathBuf>,
     cancelled: &AtomicBool,

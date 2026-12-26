@@ -15,6 +15,47 @@ const CHUNK: usize = 512;
 const MAX_WRITE: usize = CHUNK * 4;
 const RAMP: usize = RATE as usize / 200;
 
+/// An explicit source/session cancellation is distinct from a completed
+/// decoder or endpoint failure. Only the boundary which observes the
+/// cancellation may produce this variant; a later token cannot reclassify
+/// an already returned fault.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OperationError {
+    Cancelled,
+    Fault(String),
+}
+
+impl OperationError {
+    pub fn check_stop(stop: &AtomicBool) -> Result<(), Self> {
+        if stop.load(Ordering::Acquire) {
+            Err(Self::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl From<String> for OperationError {
+    fn from(error: String) -> Self {
+        Self::Fault(error)
+    }
+}
+
+impl From<&str> for OperationError {
+    fn from(error: &str) -> Self {
+        Self::Fault(error.into())
+    }
+}
+
+impl From<OperationError> for String {
+    fn from(error: OperationError) -> Self {
+        match error {
+            OperationError::Cancelled => "Операция звукового выхода отменена.".into(),
+            OperationError::Fault(error) => error,
+        }
+    }
+}
+
 /// Each count is in source frames. Successful submit accepts the entire
 /// slice. Pause retains queued PCM; reset stops and flushes all pending PCM.
 pub trait Sink {
@@ -209,10 +250,22 @@ pub trait Source {
     /// queued work here without joining a thread or waiting for codec I/O.
     fn cancel_pending(&mut self) {}
 
+    /// Observe the terminal producer outcome after endpoint cleanup. This
+    /// may join a decoder thread; a live input owner must release its keys
+    /// before calling Engine::finish_source. Cancellation itself is normal
+    /// here, but a completed producer fault must still be returned.
+    fn finish_pending(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
     /// A background decoder may fail even when no PCM is being requested.
     /// In-memory sources have no independent health state.
     fn check_health(&self) -> Result<(), String> {
         Ok(())
+    }
+
+    fn check_health_typed(&self) -> Result<(), OperationError> {
+        self.check_health().map_err(Into::into)
     }
 
     fn duration(&self) -> u64;
@@ -224,6 +277,10 @@ pub trait Source {
     /// without losing its cause. Existing in-memory previews are unchanged.
     fn try_fill(&mut self, dst: &mut [i16]) -> Result<usize, String> {
         Ok(self.fill(dst))
+    }
+
+    fn try_fill_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
+        self.try_fill(dst).map_err(Into::into)
     }
 
     /// Optional two-channel source path. Existing mono sources are duplicated
@@ -246,6 +303,12 @@ pub trait Source {
         dst[count * 2..].fill(0);
         Ok(count)
     }
+
+    fn try_fill_stereo_typed(&mut self, dst: &mut [i16]) -> Result<usize, OperationError> {
+        // Preserve custom stereo renderers. A cancellable source overrides
+        // this alongside its mono path if it supports stereo output.
+        self.try_fill_stereo(dst).map_err(Into::into)
+    }
 }
 
 /// Optional, nonterminal repositioning for sources with an absolute frame
@@ -254,6 +317,14 @@ pub trait Source {
 pub trait SeekSource: Source {
     fn begin_seek(&mut self, position: u64) -> Result<(), String>;
     fn seek_ready(&mut self) -> Result<bool, String>;
+
+    fn begin_seek_typed(&mut self, position: u64) -> Result<(), OperationError> {
+        self.begin_seek(position).map_err(Into::into)
+    }
+
+    fn seek_ready_typed(&mut self) -> Result<bool, OperationError> {
+        self.seek_ready().map_err(Into::into)
+    }
 }
 
 impl Source for Preview<'_> {
@@ -340,6 +411,18 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     pub fn status(&self) -> Status {
         self.status
+    }
+
+    pub fn finish_source(&mut self) -> Result<(), String> {
+        if !matches!(
+            self.status.state,
+            State::Stopped | State::Finished | State::Failed
+        ) || self.status.queued != 0
+            || self.reset_pending
+        {
+            return Err("source finalization requires confirmed output cleanup".into());
+        }
+        self.source.finish_pending()
     }
 
     pub fn seeking(&self) -> bool {
@@ -439,6 +522,19 @@ impl<R: Source, S: Sink> Engine<R, S> {
         let _ = self.reset_sink();
     }
 
+    fn reject_operation(&mut self, error: OperationError) -> OperationError {
+        match error {
+            OperationError::Cancelled => match self.stop() {
+                Ok(()) => OperationError::Cancelled,
+                Err(error) => OperationError::Fault(error),
+            },
+            error @ OperationError::Fault(_) => {
+                self.clean_failure();
+                error
+            }
+        }
+    }
+
     fn padding(&self) -> Result<usize, String> {
         if self.sink.capacity() != self.capacity {
             return Err("output capacity changed during playback".into());
@@ -472,15 +568,19 @@ impl<R: Source, S: Sink> Engine<R, S> {
     /// Observe a prepared or paused route without submitting audio.
     /// A disappearing device must be noticed even during a long count-in.
     pub fn check_quiet_health(&mut self) -> Result<(), String> {
+        self.check_quiet_health_typed().map_err(Into::into)
+    }
+
+    pub fn check_quiet_health_typed(&mut self) -> Result<(), OperationError> {
         if matches!(self.status.state, State::Ready | State::Paused) {
-            if let Err(error) = self
-                .source
-                .check_health()
-                .and_then(|()| self.check_frozen())
-                .and_then(|()| self.check_clock(true))
-            {
-                self.clean_failure();
-                return Err(error);
+            let result = (|| {
+                self.source.check_health_typed()?;
+                self.check_frozen()?;
+                self.check_clock(true)?;
+                Ok(())
+            })();
+            if let Err(error) = result {
+                return Err(self.reject_operation(error));
             }
         } else if self.status.state == State::Failed {
             return Err("reopen the failed output".into());
@@ -498,16 +598,16 @@ impl<R: Source, S: Sink> Engine<R, S> {
 
     /// Bound the live queue to the smaller of the endpoint and 2048 frames.
     /// Successful rendering and pumping use only the preallocated scratch array.
-    fn feed(&mut self, allowed: &impl Fn() -> bool) -> Result<(), String> {
+    fn feed(&mut self, allowed: &impl Fn() -> bool) -> Result<(), OperationError> {
         let mut room = self.capacity.min(MAX_WRITE) - self.status.queued;
         while room != 0 && self.submitted < self.fence && allowed() {
             let remaining = self.fence - self.submitted;
             let count = (room.min(CHUNK) as u64).min(remaining) as usize;
             let samples = &mut self.samples[..count * self.channels];
             let produced = if self.channels == 2 {
-                self.source.try_fill_stereo(samples)?
+                self.source.try_fill_stereo_typed(samples)?
             } else {
-                self.source.try_fill(samples)?
+                self.source.try_fill_typed(samples)?
             };
             if produced != count {
                 return Err("source stopped before the declared end".into());
@@ -521,7 +621,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
             // A background decoder can fail while this cached/rendered
             // block is being produced. Its earlier health poll cannot
             // authorize new device writes after that terminal publication.
-            self.source.check_health()?;
+            self.source.check_health_typed()?;
             // The fresh pass observation plus every acknowledged write
             // bounds actual queued frames from above. A sink may opt in
             // without an additional padding query for every 512-frame packet.
@@ -555,6 +655,25 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.start_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
     }
 
+    pub fn play_typed(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+    ) -> Result<bool, OperationError> {
+        if self.status.state == State::Failed {
+            return Err("reopen the failed output".into());
+        }
+        if self.start_when_typed(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            || true,
+        )? {
+            Ok(true)
+        } else {
+            Err(OperationError::Cancelled)
+        }
+    }
+
     /// A cancellable start can be superseded during source rendering.
     /// The caller reconstructs a stopped source before a subsequent start.
     pub fn play_cancellable_while(
@@ -564,7 +683,21 @@ impl<R: Source, S: Sink> Engine<R, S> {
         cancel: &AtomicBool,
         ready: impl Fn() -> bool,
     ) -> Result<bool, String> {
-        self.start_when(
+        self.play_cancellable_while_typed(gate, id, cancel, ready)
+            .map_err(Into::into)
+    }
+
+    pub fn play_cancellable_while_typed(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, OperationError> {
+        if self.status.state == State::Failed {
+            return Err("reopen the failed output".into());
+        }
+        self.start_when_typed(
             || gate.is_current(id) && !cancel.load(Ordering::Acquire),
             ready,
         )
@@ -579,6 +712,14 @@ impl<R: Source, S: Sink> Engine<R, S> {
         allowed: impl Fn() -> bool,
         ready: impl Fn() -> bool,
     ) -> Result<bool, String> {
+        self.start_when_typed(allowed, ready).map_err(Into::into)
+    }
+
+    fn start_when_typed(
+        &mut self,
+        allowed: impl Fn() -> bool,
+        ready: impl Fn() -> bool,
+    ) -> Result<bool, OperationError> {
         if !allowed() || !ready() {
             return Ok(false);
         }
@@ -599,16 +740,16 @@ impl<R: Source, S: Sink> Engine<R, S> {
                 self.ramp = 0;
             }
         }
-        if let Err(e) = self
-            .source
-            .check_health()
-            .and_then(|()| self.check_frozen())
-            .and_then(|()| self.feed(&|| allowed() && ready()))
-            .and_then(|()| self.check_frozen())
-            .and_then(|()| self.check_clock(true))
-        {
-            self.clean_failure();
-            return Err(e);
+        let result = (|| {
+            self.source.check_health_typed()?;
+            self.check_frozen()?;
+            self.feed(&|| allowed() && ready())?;
+            self.check_frozen()?;
+            self.check_clock(true)?;
+            Ok(())
+        })();
+        if let Err(error) = result {
+            return Err(self.reject_operation(error));
         }
         if !allowed() || !ready() {
             self.stop()?;
@@ -617,9 +758,8 @@ impl<R: Source, S: Sink> Engine<R, S> {
         // Priming and endpoint observations may take time independently of
         // the decoder. Revalidate at the Start/Resume boundary, even when
         // a retained paused queue needed no newly rendered samples.
-        if let Err(error) = self.source.check_health() {
-            self.clean_failure();
-            return Err(error);
+        if let Err(error) = self.source.check_health_typed() {
+            return Err(self.reject_operation(error));
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -634,7 +774,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if self.status.queued != 0 {
             if let Err(e) = self.sink.start() {
                 self.clean_failure();
-                return Err(e);
+                return Err(e.into());
             }
         }
         self.status.state = State::Playing;
@@ -702,6 +842,25 @@ impl<R: Source, S: Sink> Engine<R, S> {
         self.pump_if(|| gate.is_current(id) && !cancel.load(Ordering::Acquire))
     }
 
+    pub fn pump_typed(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+    ) -> Result<bool, OperationError> {
+        if self.status.state == State::Failed {
+            return Err("reopen the failed output".into());
+        }
+        let tick = self.pump_when_typed(
+            || gate.is_current(id) && !cancel.load(Ordering::Acquire),
+            || true,
+        )?;
+        if !gate.is_current(id) || cancel.load(Ordering::Acquire) {
+            return Err(OperationError::Cancelled);
+        }
+        Ok(tick == PumpTick::Finished)
+    }
+
     fn pump_if(&mut self, allowed: impl Fn() -> bool) -> Result<bool, String> {
         Ok(self.pump_when(allowed, || true)? == PumpTick::Finished)
     }
@@ -716,7 +875,21 @@ impl<R: Source, S: Sink> Engine<R, S> {
         cancel: &AtomicBool,
         ready: impl Fn() -> bool,
     ) -> Result<PumpTick, String> {
-        self.pump_when(
+        self.pump_cancellable_while_typed(gate, id, cancel, ready)
+            .map_err(Into::into)
+    }
+
+    pub fn pump_cancellable_while_typed(
+        &mut self,
+        gate: &StartGate,
+        id: u64,
+        cancel: &AtomicBool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, OperationError> {
+        if self.status.state == State::Failed {
+            return Err("reopen the failed output".into());
+        }
+        self.pump_when_typed(
             || gate.is_current(id) && !cancel.load(Ordering::Acquire),
             ready,
         )
@@ -737,33 +910,40 @@ impl<R: Source, S: Sink> Engine<R, S> {
         allowed: impl Fn() -> bool,
         ready: impl Fn() -> bool,
     ) -> Result<PumpTick, String> {
+        self.pump_when_typed(allowed, ready).map_err(Into::into)
+    }
+
+    fn pump_when_typed(
+        &mut self,
+        allowed: impl Fn() -> bool,
+        ready: impl Fn() -> bool,
+    ) -> Result<PumpTick, OperationError> {
         if self.status.state != State::Playing || !allowed() {
             return Ok(PumpTick::Idle);
         }
         if !ready() {
-            return self.supersede_pump();
+            return self.supersede_pump().map_err(Into::into);
         }
-        if let Err(e) = self
-            .source
-            .check_health()
-            .and_then(|()| self.refresh())
-            .and_then(|()| self.feed(&|| allowed() && ready()))
-        {
-            self.clean_failure();
-            return Err(e);
+        let result = (|| {
+            self.source.check_health_typed()?;
+            self.refresh()?;
+            self.feed(&|| allowed() && ready())?;
+            Ok(())
+        })();
+        if let Err(error) = result {
+            return Err(self.reject_operation(error));
         }
         if !allowed() {
             return Ok(PumpTick::Idle);
         }
         if !ready() {
-            return self.supersede_pump();
+            return self.supersede_pump().map_err(Into::into);
         }
         // The last padding/clock observation can overlap a background
         // source failure when there is no remaining block to fill. Such a
         // failed source must not become a successful natural completion.
-        if let Err(error) = self.source.check_health() {
-            self.clean_failure();
-            return Err(error);
+        if let Err(error) = self.source.check_health_typed() {
+            return Err(self.reject_operation(error));
         }
         if self.fence < self.status.duration
             && self.submitted == self.fence
@@ -772,12 +952,12 @@ impl<R: Source, S: Sink> Engine<R, S> {
             // Both queues have drained to the boundary. Stop the clocks.
             if let Err(error) = self.sink.pause().and_then(|()| self.check_frozen()) {
                 self.clean_failure();
-                return Err(error);
+                return Err(error.into());
             }
             self.clock = ClockGuard::default();
             if let Err(error) = self.check_clock(true) {
                 self.clean_failure();
-                return Err(error);
+                return Err(error.into());
             }
             self.status.state = State::Paused;
             return Ok(PumpTick::Idle);
@@ -785,7 +965,7 @@ impl<R: Source, S: Sink> Engine<R, S> {
         if self.submitted == self.status.duration && self.status.queued == 0 {
             if let Err(e) = self.reset_sink() {
                 self.status.state = State::Failed;
-                return Err(e);
+                return Err(e.into());
             }
             // The endpoint has already reset. Do not query the old device
             // clock after this boundary or report a superseded natural end.
@@ -807,6 +987,10 @@ impl<R: SeekSource, S: Sink> Engine<R, S> {
     /// position. No source cancellation, device reopen or Start occurs.
     /// The new position remains paused, including the exact end frame.
     pub fn seek_paused(&mut self, position: u64, fence: u64) -> Result<(), String> {
+        self.seek_paused_typed(position, fence).map_err(Into::into)
+    }
+
+    pub fn seek_paused_typed(&mut self, position: u64, fence: u64) -> Result<(), OperationError> {
         if self.seeking
             || !matches!(self.status.state, State::Paused | State::Finished)
             || position > fence
@@ -815,13 +999,13 @@ impl<R: SeekSource, S: Sink> Engine<R, S> {
             return Err("seek requires a paused output and a valid frame range".into());
         }
         let result = (|| {
-            self.source.check_health()?;
+            self.source.check_health_typed()?;
             self.check_frozen()?;
             self.reset_sink()?;
             if self.sink.capacity() != self.capacity || self.sink.padding()? != 0 {
                 return Err("output did not confirm an empty queue after seek reset".into());
             }
-            self.source.begin_seek(position)?;
+            self.source.begin_seek_typed(position)?;
             self.clock = ClockGuard::default();
             self.submitted = position;
             self.status.position = position;
@@ -835,15 +1019,16 @@ impl<R: SeekSource, S: Sink> Engine<R, S> {
             self.seeking = true;
             Ok(())
         })();
-        if result.is_err() {
-            self.clean_failure();
-        }
-        result
+        result.map_err(|error| self.reject_operation(error))
     }
 
     /// A successful result acknowledges source readiness and the still
     /// empty, stopped route. Playback needs a separate explicit resume.
     pub fn poll_seek(&mut self) -> Result<bool, String> {
+        self.poll_seek_typed().map_err(Into::into)
+    }
+
+    pub fn poll_seek_typed(&mut self) -> Result<bool, OperationError> {
         if !self.seeking {
             return if self.status.state == State::Failed {
                 Err("reopen the failed output".into())
@@ -851,18 +1036,15 @@ impl<R: SeekSource, S: Sink> Engine<R, S> {
                 Ok(true)
             };
         }
-        self.check_quiet_health()?;
-        match self.source.seek_ready() {
+        self.check_quiet_health_typed()?;
+        match self.source.seek_ready_typed() {
             Ok(ready) => {
                 if ready {
                     self.seeking = false;
                 }
                 Ok(ready)
             }
-            Err(error) => {
-                self.clean_failure();
-                Err(error)
-            }
+            Err(error) => Err(self.reject_operation(error)),
         }
     }
 }
@@ -992,6 +1174,9 @@ impl<R: Source, S: Sink> Drop for Engine<R, S> {
 
 #[cfg(test)]
 mod stereo_tests;
+
+#[cfg(test)]
+mod cancellation_tests;
 
 #[cfg(test)]
 mod clock_tests {

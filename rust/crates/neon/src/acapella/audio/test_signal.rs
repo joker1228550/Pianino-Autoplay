@@ -1,7 +1,7 @@
 //! Explicit, finite test of the selected primary render endpoint.
 //! No microphone capture, game target, key input or monitor fallback.
 use super::{BLOCK, Route, Timeline, VocalRead, output::VocalOutput};
-use pianino_output::{Sink, StartGate};
+use pianino_output::{OperationError, Sink, StartGate};
 use pianino_preview::RATE;
 use std::sync::{
     Arc,
@@ -20,9 +20,19 @@ impl VocalRead for TestSignal {
     }
 
     fn read_at(&mut self, start: u64, dst: &mut [i16], stop: &AtomicBool) -> Result<usize, String> {
+        self.read_at_typed(start, dst, stop).map_err(Into::into)
+    }
+
+    fn read_at_typed(
+        &mut self,
+        start: u64,
+        dst: &mut [i16],
+        stop: &AtomicBool,
+    ) -> Result<usize, OperationError> {
         dst.fill(0);
-        if start > TEST_FRAMES || dst.len() > BLOCK || stop.load(Ordering::Acquire) {
-            return Err("Тестовый сигнал отменён или диапазон неверен.".into());
+        OperationError::check_stop(stop)?;
+        if start > TEST_FRAMES || dst.len() > BLOCK {
+            return Err("Диапазон тестового сигнала неверен.".into());
         }
         let count = (TEST_FRAMES - start).min(dst.len() as u64) as usize;
         for (i, sample) in dst[..count].iter_mut().enumerate() {
@@ -33,7 +43,7 @@ impl VocalRead for TestSignal {
         }
         if stop.load(Ordering::Acquire) {
             dst.fill(0);
-            return Err("Тестовый сигнал отменён.".into());
+            return Err(OperationError::Cancelled);
         }
         Ok(count)
     }
@@ -46,19 +56,84 @@ pub fn prepare<S: Sink>(
     cancel: Arc<AtomicBool>,
     open: impl FnOnce(&str) -> Result<S, String>,
 ) -> Result<VocalOutput<TestSignal, S>, String> {
-    if cancel.load(Ordering::Acquire) {
-        return Err("Тестовый сигнал отменён.".into());
-    }
+    prepare_typed(route, cancel, open).map_err(Into::into)
+}
+
+pub fn prepare_typed<S: Sink>(
+    route: &Route,
+    cancel: Arc<AtomicBool>,
+    open: impl FnOnce(&str) -> Result<S, String>,
+) -> Result<VocalOutput<TestSignal, S>, OperationError> {
+    OperationError::check_stop(&cancel)?;
     let gate = Arc::new(StartGate::new());
     let session = gate.request();
     let sink = open(route.vocal())?;
     let timeline = Timeline::new(TEST_FRAMES, TEST_FRAMES, 0)?;
-    VocalOutput::prepare(TestSignal, timeline, sink, None, gate, session, cancel)
+    VocalOutput::prepare_with_faults_typed(
+        TestSignal,
+        timeline,
+        sink,
+        None,
+        gate,
+        session,
+        cancel,
+        super::fault::FaultLog::default(),
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Unopened;
+    impl Sink for Unopened {
+        fn capacity(&self) -> usize {
+            unreachable!()
+        }
+        fn padding(&self) -> Result<usize, String> {
+            unreachable!()
+        }
+        fn submit(&mut self, _: &[i16]) -> Result<(), String> {
+            unreachable!()
+        }
+        fn start(&mut self) -> Result<(), String> {
+            unreachable!()
+        }
+        fn pause(&mut self) -> Result<(), String> {
+            unreachable!()
+        }
+        fn reset(&mut self) -> Result<(), String> {
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn test_output_cancel_and_actual_open_fault_keep_different_outcomes() {
+        let route = Route::new("explicit cable".into(), None).unwrap();
+        let stop = Arc::new(AtomicBool::new(true));
+        assert_eq!(
+            prepare_typed::<Unopened>(&route, stop.clone(), |_| panic!("cancelled open")).err(),
+            Some(OperationError::Cancelled)
+        );
+        stop.store(false, Ordering::Release);
+        let result = prepare_typed::<Unopened>(&route, stop.clone(), |id| {
+            assert_eq!(id, "explicit cable");
+            stop.store(true, Ordering::Release);
+            Err("selected endpoint disconnected".into())
+        });
+        assert_eq!(
+            result.err(),
+            Some(OperationError::Fault(
+                "selected endpoint disconnected".into()
+            ))
+        );
+        let mut dst = [99; 8];
+        assert_eq!(
+            TestSignal.read_at_typed(0, &mut dst, &stop),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(dst, [0; 8]);
+    }
 
     #[test]
     fn test_tone_is_bounded_faded_and_cancellable() {

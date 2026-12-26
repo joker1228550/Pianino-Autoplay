@@ -1,11 +1,9 @@
 //! Read-only onset guidance for Continuous. The caller supplies the one
 //! confirmed transport frame; this index has no clock, advancing cursor,
 //! physical key state, accepted attacks or music-input authority.
-use super::{
-    audio::Timeline,
-    manual_sync::{ManualPlan, check_preparation},
-};
+use super::{audio::Timeline, manual_sync::ManualPlan};
 use crate::keys::Mapping;
+use pianino_assist::majestic::PrepareError;
 use pianino_midi::Song;
 use pianino_preview::RATE;
 use std::sync::atomic::AtomicBool;
@@ -65,6 +63,25 @@ impl ContinuousCuePlan {
     ) -> Result<Self, &'static str> {
         let group_limit =
             ManualPlan::validate_continuous_cancellable(song, mapping, timeline, stop)?;
+        Self::build_typed(song, timeline, group_limit, stop).map_err(PrepareError::message)
+    }
+
+    pub fn prepare_typed(
+        song: &Song,
+        mapping: Mapping,
+        timeline: Timeline,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
+        let group_limit = ManualPlan::validate_continuous_typed(song, mapping, timeline, stop)?;
+        Self::build_typed(song, timeline, group_limit, stop)
+    }
+
+    fn build_typed(
+        song: &Song,
+        timeline: Timeline,
+        group_limit: usize,
+        stop: &AtomicBool,
+    ) -> Result<Self, PrepareError> {
         // Reuse the validated group count, without another whole-note
         // scan. A large chord still needs only one group allocation.
         let mut groups: Vec<Group> = Vec::new();
@@ -73,14 +90,14 @@ impl ContinuousCuePlan {
             .map_err(|_| "Недостаточно памяти для подсказок MIDI.")?;
         let mut first = 0;
         while first < song.notes.len() {
-            check_preparation(stop)?;
+            PrepareError::check_stop(stop)?;
             let head = &song.notes[first];
             let onset = song
                 .tempo_map
                 .tick_to_frame(head.start_tick, RATE)
                 .ok_or(INVALID)?;
             if onset >= timeline.midi_frames() {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             // Even a zero-duration attack has a one-frame cue. It never
             // extends past the validated MIDI endpoint.
@@ -93,7 +110,7 @@ impl ContinuousCuePlan {
                 .filter(|note| note.start_us == head.start_us)
             {
                 if (next - first) % 256 == 0 {
-                    check_preparation(stop)?;
+                    PrepareError::check_stop(stop)?;
                 }
                 end = end.max(
                     song.tempo_map
@@ -106,7 +123,7 @@ impl ContinuousCuePlan {
             first = next;
             if let Some(previous) = groups.last_mut() {
                 if previous.onset > onset {
-                    return Err(INVALID);
+                    return Err(INVALID.into());
                 }
                 if previous.onset == onset {
                     // Guide's equal-microsecond onsets are the starting
@@ -123,7 +140,7 @@ impl ContinuousCuePlan {
                 pitches,
             });
         }
-        check_preparation(stop)?;
+        PrepareError::check_stop(stop)?;
         Ok(Self { timeline, groups })
     }
 
@@ -192,6 +209,35 @@ mod tests {
 
     fn frame(song: &Song, tick: u64) -> u64 {
         song.tempo_map.tick_to_frame(tick, RATE).unwrap()
+    }
+
+    #[test]
+    fn typed_continuous_preparation_preserves_cancel_fault_and_exact_cues() {
+        use std::sync::atomic::Ordering;
+        let mut song = song();
+        let timeline = Timeline::from_midi(&song, 20 * u64::from(RATE), -1000).unwrap();
+        let stop = AtomicBool::new(true);
+        assert_eq!(
+            ContinuousCuePlan::prepare_typed(&song, Mapping::Virtual, timeline, &stop).map(|_| ()),
+            Err(PrepareError::Cancelled)
+        );
+        assert_eq!(
+            ContinuousCuePlan::prepare_cancellable(&song, Mapping::Virtual, timeline, &stop)
+                .map(|_| ()),
+            Err(PrepareError::Cancelled.message())
+        );
+        stop.store(false, Ordering::Release);
+        let typed =
+            ContinuousCuePlan::prepare_typed(&song, Mapping::Virtual, timeline, &stop).unwrap();
+        let legacy = ContinuousCuePlan::prepare(&song, Mapping::Virtual, timeline).unwrap();
+        for position in (0..=timeline.duration()).step_by(257) {
+            assert_eq!(typed.at(position), legacy.at(position));
+        }
+        song.notes[0].end_tick = song.duration_ticks + 1;
+        assert_eq!(
+            ContinuousCuePlan::prepare_typed(&song, Mapping::Virtual, timeline, &stop).map(|_| ()),
+            Err(PrepareError::Fault("Некорректная последовательность нот."))
+        );
     }
 
     #[test]

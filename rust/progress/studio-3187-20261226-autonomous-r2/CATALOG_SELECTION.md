@@ -1,5 +1,9 @@
 # Каталог: сохранение выбранного задания при обновлении очереди
 
+## Новая фактическая Windows проверка
+
+В точном объединённом `f201f0397e0e9632b2dfbb94002826dd84cdbe34` все **8/8** Windows adapter-регрессий `win::catalog::downloads::tests` прошли в [R2 51924334099](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51924334099). [Полные имена и исходный лог](evidence/f201f03-ci/native-validation-summary.json) сохранены. Это actual Windows unit execution; отдельная ручная приёмка каталога не подменяется этим результатом.
+
 26 декабря 2026, Europe/Moscow. Исходная точка —
 `241ce7a0298156dbc96428e69f8df3b418fa1207`. Основание — §12.1–12.2 полного
 [ТЗ](../../../RUST_MIGRATION_3.18.7_RU.md): личность записи не определяется

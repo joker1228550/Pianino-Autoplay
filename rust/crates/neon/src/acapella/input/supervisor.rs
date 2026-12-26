@@ -35,6 +35,9 @@ use protocol::{
 
 pub(super) const FLAG: &str = "--p09-input-owner-v1";
 const START_TIMEOUT: Duration = Duration::from_secs(5);
+/// A coordinator may wait for accepted-key cleanup for the same bounded
+/// handshake budget. Expiry does not release the independent helper lease.
+pub(crate) const COORDINATOR_CLEANUP_TIMEOUT: Duration = START_TIMEOUT;
 const ACK_TIMEOUT: Duration = Duration::from_millis(250);
 pub(super) const CLEAN_EXIT: i32 = 0;
 pub(super) const INTERRUPTED_CLEAN_EXIT: i32 = 72;
@@ -388,6 +391,17 @@ impl BrokerInput {
 }
 
 impl InputBackend for BrokerInput {
+    fn check_physical_cancellable(&self) -> Result<bool, OperationError> {
+        // An armed reader may ignore absent foreground, but must not use
+        // helper eligibility as that foreground fact. Only the retained
+        // WindowInput answers it; owner faults and explicit Stop stay typed.
+        if !self.target.target_current() {
+            return Ok(false);
+        }
+        self.check_owner()?;
+        Ok(true)
+    }
+
     fn check_target(&self) -> Result<(), OperationError> {
         // Foreground/identity and actual helper faults are independent of
         // the coordinator token. Shared cancellation alone is never normal

@@ -86,10 +86,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'P09 terminal watchdog and receipt supervision regressions failed' }
           cargo test --frozen --release -p pianino-neon --lib acapella::midi_only_live::tests:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'MIDI-only terminal watchdog and first-fault regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib typed_producer_ -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Typed source cancellation, pinned PCM and first decoder fault regressions failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon quick_library::tests:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Compact library navigation, cancellation and byte preservation regressions failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::catalog::downloads::tests:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Catalog queue identity and pending gesture regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::playlist::reader::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Playlist source cancellation, real file reads and source identity regressions failed' }
       - name: Assemble strict fifteen-file R2 Portable and extract it
         id: package
         run: |
@@ -97,7 +101,7 @@ jobs:
             --work "$env:RUNNER_TEMP/unified-r2-assets" --binary-dir rust/target/release `
             --output "$env:RUNNER_TEMP/unified-r2-proof"
           if ($LASTEXITCODE -ne 0) { throw 'R2 Portable contract refused current binaries or C4 assets' }
-      - name: Exercise real game Assist on owned native target windows
+      - name: Exercise Assist and MIDI lifecycle on owned native target windows
         id: assist
         timeout-minutes: 3
         run: |
@@ -105,7 +109,7 @@ jobs:
             --binary-dir rust/target/release --output "$env:RUNNER_TEMP/unified-r2-proof"
           $assistExit = $LASTEXITCODE
           Get-Content "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stderr.log" -ErrorAction SilentlyContinue
-          if ($assistExit -ne 0) { throw 'Owned Windows Assist probe failed; preserve actual evidence' }
+          if ($assistExit -ne 0) { throw 'Owned Windows Assist or MIDI probe failed; preserve actual evidence' }
       - name: Exercise actual extracted R2 Home, modes, learning and saved review
         id: capture
         if: always() && steps.package.outcome == 'success'

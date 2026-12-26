@@ -4,6 +4,7 @@
 
 use super::{audio::analysis::ScanProgress, metadata_writer};
 use pianino_midi::project_file::{sha256, sha256_reader};
+use pianino_output::OperationError;
 use std::{
     collections::{HashMap, HashSet},
     fs::{self, File},
@@ -29,6 +30,9 @@ const RELINK: &str = "Параметры вокала перенесены. На
 #[path = "binding/portable.rs"]
 mod portable;
 pub use portable::Portable;
+#[cfg(test)]
+#[path = "binding/cancellation_tests.rs"]
+mod cancellation_tests;
 #[cfg(test)]
 #[path = "binding/portable_tests.rs"]
 mod portable_tests;
@@ -180,6 +184,32 @@ fn fingerprint_open(
     stop: &AtomicBool,
     progress: Option<&ScanProgress>,
 ) -> Result<Fingerprint, String> {
+    fingerprint_open_typed(path, input, stop, progress).map_err(legacy_read_error)
+}
+
+fn legacy_read_error(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => "Проверка вокального файла отменена.".into(),
+        OperationError::Fault(error) => error,
+    }
+}
+
+fn source_digest(input: impl Read, stop: &AtomicBool) -> Result<[u8; 32], OperationError> {
+    // sha256_reader retries every Interrupted returned by the input. Its
+    // own Interrupted outcome therefore comes only from a cancellation
+    // checkpoint, never from a completed read failure or a later token.
+    sha256_reader(input, stop).map_err(|error| match error.kind() {
+        io::ErrorKind::Interrupted => OperationError::Cancelled,
+        _ => OperationError::Fault("Не удалось прочитать вокальный файл.".into()),
+    })
+}
+
+fn fingerprint_open_typed(
+    path: &Path,
+    input: &mut File,
+    stop: &AtomicBool,
+    progress: Option<&ScanProgress>,
+) -> Result<Fingerprint, OperationError> {
     let before = input.metadata().map_err(|_| IO)?;
     if !before.is_file() || before.len() == 0 {
         return Err("Выберите непустой обычный аудиофайл.".into());
@@ -188,7 +218,7 @@ fn fingerprint_open(
     let digest = if let Some(progress) = progress {
         let total = before.len();
         progress.publish_hash(0);
-        sha256_reader(
+        source_digest(
             HashRead {
                 input: &mut *input,
                 progress,
@@ -199,15 +229,8 @@ fn fingerprint_open(
             stop,
         )
     } else {
-        sha256_reader(&mut *input, stop)
-    }
-    .map_err(|e| {
-        if e.kind() == io::ErrorKind::Interrupted {
-            "Проверка вокального файла отменена."
-        } else {
-            "Не удалось прочитать вокальный файл."
-        }
-    })?;
+        source_digest(&mut *input, stop)
+    }?;
     let after = input.metadata().map_err(|_| IO)?;
     #[cfg(windows)]
     let current_file =
@@ -259,10 +282,13 @@ impl PinnedSource {
 
     /// Revalidate the path at each decoder open, without rereading the
     /// complete source. The verified file remains read-locked throughout.
+    #[cfg(test)]
     pub(crate) fn check_path(&self, stop: &AtomicBool) -> Result<(), String> {
-        if stop.load(Ordering::Acquire) {
-            return Err("Проверка вокального файла отменена.".into());
-        }
+        self.check_path_typed(stop).map_err(legacy_read_error)
+    }
+
+    pub(crate) fn check_path_typed(&self, stop: &AtomicBool) -> Result<(), OperationError> {
+        OperationError::check_stop(stop)?;
         if fs::canonicalize(&self.path).map_err(|_| CHANGED)? != self.canonical {
             return Err(CHANGED.into());
         }
@@ -291,6 +317,14 @@ impl PinnedSource {
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
     ) -> Result<(Self, Fingerprint), String> {
+        Self::open_typed(path, stop, progress).map_err(legacy_read_error)
+    }
+
+    fn open_typed(
+        path: &Path,
+        stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
+    ) -> Result<(Self, Fingerprint), OperationError> {
         use std::{
             os::windows::fs::OpenOptionsExt,
             path::{Component, Prefix},
@@ -301,16 +335,14 @@ impl PinnedSource {
         {
             return Err("Выберите локальный вокальный файл на диске.".into());
         }
-        if stop.load(Ordering::Acquire) {
-            return Err("Проверка вокального файла отменена.".into());
-        }
+        OperationError::check_stop(stop)?;
         let canonical = fs::canonicalize(path).map_err(|_| CHANGED)?;
         let mut file = File::options()
             .read(true)
             .share_mode(1) // FILE_SHARE_READ; deny write and delete.
             .open(path)
             .map_err(|_| "Вокальный файл недоступен или открыт для изменения.")?;
-        let fingerprint = fingerprint_open(path, &mut file, stop, progress)?;
+        let fingerprint = fingerprint_open_typed(path, &mut file, stop, progress)?;
         let pin = Self {
             modified: file.metadata().and_then(|m| m.modified()).map_err(|_| IO)?,
             file,
@@ -318,7 +350,7 @@ impl PinnedSource {
             canonical,
             bytes: fingerprint.bytes,
         };
-        pin.check_path(stop)?;
+        pin.check_path_typed(stop)?;
         Ok((pin, fingerprint))
     }
 }
@@ -336,8 +368,18 @@ impl Binding {
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
     ) -> Result<PinnedSource, String> {
+        self.pin_tracked_typed(stop, progress)
+            .map_err(legacy_read_error)
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn pin_tracked_typed(
+        &self,
+        stop: &AtomicBool,
+        progress: Option<&ScanProgress>,
+    ) -> Result<PinnedSource, OperationError> {
         self.require_local()?;
-        let (pin, fingerprint) = PinnedSource::open(&self.path, stop, progress)?;
+        let (pin, fingerprint) = PinnedSource::open_typed(&self.path, stop, progress)?;
         if fingerprint != self.fingerprint {
             return Err(CHANGED.into());
         }

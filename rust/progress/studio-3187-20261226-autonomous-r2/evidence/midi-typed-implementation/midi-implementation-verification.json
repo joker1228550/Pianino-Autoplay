@@ -1,0 +1,174 @@
+{
+  "schema": "pianino.midi-typed-cancellation.v1",
+  "source_commit": "343279c31a3abf0a411ef977a36ccb16722d2be2",
+  "base_commit": "dbe94a13a99de4162fad1e1acd59579d75f44702",
+  "cherry_pick_order": [
+    "4476b33c902457ae7402749fc46486941f984662",
+    "d9a92fc5b60f15d0ef823b818e370db818a663f5",
+    "343279c31a3abf0a411ef977a36ccb16722d2be2"
+  ],
+  "product_tree_clean": true,
+  "unchanged_red_harness_verified": true,
+  "baseline_source_commit": "b95568cbe0bd57772e35e42e0f5ef620b151536b",
+  "midi_production_red": {
+    "failed": 3,
+    "passed_negative": 2,
+    "all_tests": [
+      "tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault",
+      "tests::midi_stop_inside_clock_callback_is_not_a_focus_fault",
+      "tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop",
+      "tests::midi_missing_up_ack_after_accepted_down_cannot_confirm_cleanup",
+      "tests::midi_real_focus_read_and_down_ack_faults_survive_a_concurrent_stop"
+    ]
+  },
+  "midi_production_green": {
+    "passed": 5,
+    "failed": 0,
+    "all_tests": [
+      "tests::midi_positive_down_ack_then_stop_retains_and_releases_owned_key_without_fault",
+      "tests::midi_stop_inside_clock_callback_is_not_a_focus_fault",
+      "tests::transport_command_read_fault_cannot_be_erased_by_its_post_read_stop",
+      "tests::midi_missing_up_ack_after_accepted_down_cannot_confirm_cleanup",
+      "tests::midi_real_focus_read_and_down_ack_faults_survive_a_concurrent_stop"
+    ],
+    "accepted_down_then_stop": {
+      "state": "Closed",
+      "delivered": 1,
+      "accepted_down": 1,
+      "acknowledged_up": 1,
+      "local_cleanup_confirmed": true
+    }
+  },
+  "acapella_portable": {
+    "passed": 393,
+    "failed": 0,
+    "ignored": 5,
+    "midi_core_and_bindings_passed": 23,
+    "midi_core_and_bindings_test_names": [
+      "acapella::midi_only::bindings::tests::command_read_fault_survives_a_later_stop_or_focus_change_and_resets_baseline",
+      "acapella::midi_only::bindings::tests::ctrl_chords_need_a_fresh_base_edge_and_alt_windows_never_trigger",
+      "acapella::midi_only::bindings::tests::lost_focus_during_key_or_modifier_read_discards_the_whole_sample",
+      "acapella::midi_only::bindings::tests::ordinary_defaults_and_every_optional_combination_are_independent_of_voice",
+      "acapella::midi_only::bindings::tests::stop_during_successful_command_read_is_typed_cancellation_not_focus_discard",
+      "acapella::midi_only::bindings::tests::supported_physical_keys_and_conflicts_have_no_implicit_fallback",
+      "acapella::midi_only::tests::acknowledged_down_real_focus_fault_is_not_changed_by_concurrent_stop",
+      "acapella::midi_only::tests::acknowledged_down_then_stop_is_counted_once_and_still_released",
+      "acapella::midi_only::tests::delayed_ack_cannot_send_the_rest_of_a_late_midi_chord",
+      "acapella::midi_only::tests::duplicate_owned_down_never_increments_terminal_ack_count",
+      "acapella::midi_only::tests::explicit_stop_inside_clock_callback_is_cancellation_without_a_focus_fault",
+      "acapella::midi_only::tests::failed_read_or_missing_down_ack_is_not_counted_or_erased_by_stop",
+      "acapella::midi_only::tests::missing_release_ack_after_cancel_remains_a_fault_and_keeps_ownership",
+      "acapella::midi_only::tests::notes_only_explicit_start_pause_and_focus_loss_never_hold_voice",
+      "acapella::midi_only::tests::observed_clock_regression_remains_a_fault_with_a_concurrent_stop",
+      "acapella::midi_only::tests::pause_freezes_current_frame_without_sending_due_attacks",
+      "acapella::midi_only::tests::pause_release_ack_preserves_real_gap_after_immediate_seek_resume",
+      "acapella::midi_only::tests::paused_seek_is_silent_and_restores_only_a_sustain_on_explicit_resume",
+      "acapella::midi_only::tests::paused_seek_never_reopens_a_lost_target_or_a_closed_session",
+      "acapella::midi_only::tests::repeated_short_pauses_preserve_fractional_active_time",
+      "acapella::midi_only::tests::restored_down_ack_then_stop_stays_in_restore_counter_and_cleanup_is_not_delivery",
+      "acapella::midi_only::tests::stop_after_pause_up_does_not_create_a_failed_or_resumable_transport",
+      "acapella::midi_only::tests::typed_stop_during_start_pause_seek_and_resume_is_clean_and_silent"
+    ]
+  },
+  "coordinator_source_harness": {
+    "passed": 12,
+    "failed": 0,
+    "test_names": [
+      "acapella::midi_only_live::tests::cancelled_midi_preparation_preserves_independent_ui_failure",
+      "acapella::midi_only_live::tests::explicit_stop_cannot_reclassify_a_preparation_or_runtime_fault",
+      "acapella::midi_only_live::tests::midi_clean_stop_and_completion_without_watchdog_are_unchanged",
+      "acapella::midi_only_live::tests::midi_first_run_error_survives_ui_stalled_and_failed_final",
+      "acapella::midi_only_live::tests::midi_join_cannot_inherit_false_completion_after_worker_panic",
+      "acapella::midi_only_live::tests::midi_late_ui_failure_survives_stalled_and_failed_final",
+      "acapella::midi_only_live::tests::midi_missing_final_never_confirms_cleanup_or_completion",
+      "acapella::midi_only_live::tests::midi_popup_ticket_never_accepts_manual_voice_confirmation_or_stale_resume",
+      "acapella::midi_only_live::tests::midi_reported_ui_failure_is_retained_before_cleanup",
+      "acapella::midi_only_live::tests::midi_stop_and_completed_cannot_hide_stalled_after_clean_final",
+      "acapella::midi_only_live::tests::typed_stop_clears_completion_but_never_acknowledges_cleanup",
+      "acapella::midi_only_live::tests::typed_stop_does_not_hide_a_missing_release_ack_or_an_earlier_fault"
+    ],
+    "source": "rust/crates/neon/src/acapella/midi_only_live.rs",
+    "native_owner_selection_input": "panic-only stubs, never invoked by these tests",
+    "production_commands_and_transport": "path dependency on the same worktree"
+  },
+  "strict_clippy": {
+    "target": "Linux host",
+    "packages": [
+      "pianino-neon",
+      "pianino-assist"
+    ],
+    "all_targets": true,
+    "deny_warnings": true,
+    "result": "PASS"
+  },
+  "scope": {
+    "portable_production_execution": true,
+    "exact_coordinator_source_boundary_tests": true,
+    "new_win32_input_execution": false,
+    "native_helper_final_handshake_executed_here": false,
+    "physical_acceptance": false,
+    "windows_actions_for_this_slice": "pending parent integration"
+  },
+  "source_sha256": {
+    "rust/crates/assist/src/majestic.rs": "c4976a397e70e52c98f72590fbaf82b6dd1eac64f0c5686d5d6bdfc2402c792a",
+    "rust/crates/assist/src/majestic/timing.rs": "cb3c640775182671af0a2fb35b7fdbd0c22af7374df8385b79e642242e51c5b1",
+    "rust/crates/neon/src/acapella/input.rs": "e552d9aa985d1a158fc43664cca273b40a3743580528c133b9c3ce948f96deb8",
+    "rust/crates/neon/src/acapella/input/supervisor.rs": "94001679594bb18639ed951dd6f068384c1bc0ae604d8f3156ced2fb48a1a805",
+    "rust/crates/neon/src/acapella/operation.rs": "166187ed3cf095fae35e97d1713d60fed1391ea17999ba302c67ff94518c1b4f",
+    "rust/crates/neon/src/acapella/scheduler.rs": "7c2df584872ea8c5fedff43844abe918f1f93dffff43f6632385a4ca71ee9c9b",
+    "rust/crates/neon/src/acapella/midi_only.rs": "5dfb7f66f8613f4e758cdb54da3beaab8b96048085ef68eca009c6c12233dcb5",
+    "rust/crates/neon/src/acapella/midi_only/bindings.rs": "941b78f7ae795efad394198102cd4145b6a14d9c1184fc7d47cca7794f983a22",
+    "rust/crates/neon/src/acapella/midi_only_live.rs": "0f54c2e4688c79903a2cfb86949fc0274818ffe818cd1b7a7d97d6495f5b3e31",
+    "docs/midi-typed-cancellation.md": "0b9980e9d89cedcfb8cd271d021396cf8d282836aa6eb9f24c0c3fe970941a4e"
+  },
+  "files": {
+    "production-red.log": {
+      "bytes": 20424,
+      "sha256": "8d2b2c0b69faeb521918c3a67c2d2e23ce9e5579b0da6fd520a1fc7c430517d7"
+    },
+    "midi-production-green.log": {
+      "bytes": 34116,
+      "sha256": "aabfc8793b7de700c3fe5eebf7a1b556ad0ad40203bb1d70530db55f0629fedb"
+    },
+    "shared-input-tests.log": {
+      "bytes": 15455,
+      "sha256": "3c228a56721891bccaead10180faa98920f8bd5e829a153ccb621719a721aa75"
+    },
+    "shared-preparation-assist-tests.log": {
+      "bytes": 2841,
+      "sha256": "d3a695c901f8913ab17c1c4f56ce526d31abac67e6c7a0a5ca979170a36e2efe"
+    },
+    "shared-preparation-scheduler-tests.log": {
+      "bytes": 16420,
+      "sha256": "fd7b66217c27733027c391b2f24a89c4ec79c8ac684c04cb7ca45fc068ccf97a"
+    },
+    "shared-preparation-clippy.log": {
+      "bytes": 13528,
+      "sha256": "1a46fc2d1def22e051600c515571db27140885cc2a2e8bf9eef227ca49aa0dff"
+    },
+    "midi-typed-acapella-tests.log": {
+      "bytes": 55674,
+      "sha256": "6e1ffdc8b8db426819022e711b13ebe0a149937c68ad31047986ad9df68abe74"
+    },
+    "midi-typed-clippy.log": {
+      "bytes": 12985,
+      "sha256": "c8b3f628e2b325d1761b1057ba665c86dd829f0a1e4154c41ca733523c7f4347"
+    },
+    "midi-live-boundary-tests.log": {
+      "bytes": 17936,
+      "sha256": "13dd912e58f333bbae68063173bb27032f047ddb85d6f6b9d5e3bf14e1d02828"
+    },
+    "midi-live-boundary/src/main.rs": {
+      "bytes": 3544,
+      "sha256": "d7ca60bc45ff984e5b444fe58beb85c96fe460bceb9819b9d17b8714961f035e"
+    },
+    "midi-live-boundary/Cargo.toml": {
+      "bytes": 335,
+      "sha256": "50e74acf4ba9d7a1762e58848d0d223d8d5db22294df3357b62f7d765b56001e"
+    },
+    "midi-live-boundary/Cargo.lock": {
+      "bytes": 1171,
+      "sha256": "a15c9c771d5f1786baa842422c1ab394a965f5ad9f66f0a73a433dcba3a02221"
+    }
+  }
+}

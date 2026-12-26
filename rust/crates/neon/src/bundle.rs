@@ -321,8 +321,31 @@ fn cover_key(t: &Track) -> String {
 fn original_key(hash: &[u8; 32]) -> String {
     format!("originals/{}.mid", hex(hash))
 }
-fn validate_track(path: &Path, data: &[u8], t: &mut Track) -> Result<(), String> {
-    if sha256(data) != t.digest {
+fn memory_digest(bytes: &[u8], stop: &AtomicBool) -> Result<[u8; 32], String> {
+    bounded_archive_hash(bytes, bytes.len(), stop, |_| Ok(()))
+}
+
+fn validate_track(
+    path: &Path,
+    data: &[u8],
+    t: &mut Track,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let actual = memory_digest(data, stop)?;
+    validate_track_digest(path, data, actual, t, stop)
+}
+
+// Export already hashes the exact bytes while reading them. Reuse that
+// receipt instead of hashing a large file a second time on the same worker.
+fn validate_track_digest(
+    path: &Path,
+    data: &[u8],
+    actual: [u8; 32],
+    t: &mut Track,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    if actual != t.digest {
         return Err(CHANGED.into());
     }
     match Input::read(path, data)? {
@@ -360,10 +383,22 @@ fn validate_track(path: &Path, data: &[u8], t: &mut Track) -> Result<(), String>
             t.duration_ms = project.song().duration_us as f64 / 1000.;
         }
     }
-    Ok(())
+    check(stop)
 }
-fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool) -> Result<(), String> {
-    if sha256(bytes) != digest {
+fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool, stop: &AtomicBool) -> Result<(), String> {
+    let actual = memory_digest(bytes, stop)?;
+    check_blob_digest(bytes, actual, digest, midi, stop)
+}
+
+fn check_blob_digest(
+    bytes: &[u8],
+    actual: [u8; 32],
+    digest: [u8; 32],
+    midi: bool,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    check(stop)?;
+    if actual != digest {
         return Err("Контрольная сумма вложения не совпала.".into());
     }
     if midi {
@@ -379,7 +414,7 @@ fn check_blob(bytes: &[u8], digest: [u8; 32], midi: bool) -> Result<(), String> 
     } else if bytes.len() > 2 * MIB || !image::valid(bytes) {
         return Err("Повреждена обложка или превышен допустимый размер изображения.".into());
     }
-    Ok(())
+    check(stop)
 }
 #[path = "bundle/image.rs"]
 pub(crate) mod image;
@@ -388,6 +423,15 @@ pub(crate) mod image;
 pub(crate) mod covers;
 
 fn attached_track(root: &Path, song: &crate::library::Song) -> Result<Track, String> {
+    attached_track_cancellable(root, song, &AtomicBool::new(false))
+}
+
+fn attached_track_cancellable(
+    root: &Path,
+    song: &crate::library::Song,
+    stop: &AtomicBool,
+) -> Result<Track, String> {
+    check(stop)?;
     let Some(dir) = song.path.parent().filter(|d| {
         d.parent() == Some(root)
             && d.file_name()
@@ -401,8 +445,9 @@ fn attached_track(root: &Path, song: &crate::library::Song) -> Result<Track, Str
         return Ok(Track::default());
     }
     covers::require_dir(dir)?;
-    let data = read(&dir.join(format!("{base}.info")), 16 * MIB)?;
+    let (data, _) = read_with_digest(&dir.join(format!("{base}.info")), 16 * MIB, stop)?;
     let mut single = manifest::parse(&data)?;
+    check(stop)?;
     if single.tracks.len() != 1 || !single.groups.is_empty() {
         return Err(BAD.into());
     }
@@ -418,8 +463,18 @@ fn attached_cover(
     hash: [u8; 32],
     limit: usize,
 ) -> Result<Vec<u8>, String> {
-    let bytes = read(&song.path.with_extension("image"), limit.min(2 * MIB))?;
-    check_blob(&bytes, hash, false)?;
+    attached_cover_cancellable(song, hash, limit, &AtomicBool::new(false))
+}
+
+fn attached_cover_cancellable(
+    song: &crate::library::Song,
+    hash: [u8; 32],
+    limit: usize,
+    stop: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    let (bytes, actual) =
+        read_with_digest(&song.path.with_extension("image"), limit.min(2 * MIB), stop)?;
+    check_blob_digest(&bytes, actual, hash, false, stop)?;
     Ok(bytes)
 }
 
@@ -428,8 +483,9 @@ fn sidecar(
     song: &crate::library::Song,
     files: &mut Files,
     remaining: &mut usize,
+    stop: &AtomicBool,
 ) -> Result<Track, String> {
-    let mut track = attached_track(lib.directory(), song)?;
+    let mut track = attached_track_cancellable(lib.directory(), song, stop)?;
     // Local P09 records are authoritative, including explicit removal. Never
     // resurrect an old attachment from the imported .info file. Reading a
     // binding is metadata-only and does not open a possibly missing audio file.
@@ -444,11 +500,16 @@ fn sidecar(
     // Always authenticate the original attachment, even while hidden.
     let mut image = track
         .cover
-        .map(|hash| attached_cover(song, hash, *remaining))
+        .map(|hash| attached_cover_cancellable(song, hash, *remaining, stop))
         .transpose()?;
     if let Some(local) = covers::override_for(lib.directory(), song)? {
         image = local.bytes;
-        track.set_cover_override(image.as_deref().map(sha256));
+        track.set_cover_override(
+            image
+                .as_deref()
+                .map(|bytes| memory_digest(bytes, stop))
+                .transpose()?,
+        );
     }
     if let Some(bytes) = image {
         *remaining = remaining.checked_sub(bytes.len()).ok_or(SIZE)?;
@@ -458,14 +519,16 @@ fn sidecar(
         && !files.contains_key(&original_key(&hash))
     {
         let dir = song.path.parent().ok_or(BAD)?;
-        let bytes = read(
+        let (bytes, actual) = read_with_digest(
             &dir.join(format!("original-{}.mid", hex(&hash))),
             (*remaining).min(128 * MIB),
+            stop,
         )?;
         *remaining -= bytes.len();
-        check_blob(&bytes, hash, true)?;
+        check_blob_digest(&bytes, actual, hash, true, stop)?;
         files.insert(original_key(&hash), bytes);
     }
+    check(stop)?;
     Ok(track)
 }
 
@@ -506,10 +569,10 @@ pub fn export(
     let mut remaining = 1024 * MIB;
     for s in ordered {
         check(stop)?;
-        let data =
-            read(&s.path, remaining.min(32 * MIB)).map_err(|why| format!("{} — {why}", s.title))?;
+        let (data, actual) = read_with_digest(&s.path, remaining.min(32 * MIB), stop)
+            .map_err(|why| format!("{} — {why}", s.title))?;
         remaining -= data.len();
-        let mut t = sidecar(lib, s, &mut files, &mut remaining)?;
+        let mut t = sidecar(lib, s, &mut files, &mut remaining, stop)?;
         t.set_library_title(&s.title);
         t.ext = s
             .path
@@ -521,7 +584,8 @@ pub fn export(
         t.favorite = s.favorite;
         t.checked = lib.checked(s.id);
         t.tags = lib.tags(s.id).to_vec();
-        validate_track(&s.path, &data, &mut t).map_err(|e| format!("{} — {e}", s.title))?;
+        validate_track_digest(&s.path, &data, actual, &mut t, stop)
+            .map_err(|e| format!("{} — {e}", s.title))?;
         if files.insert(song_key(&t), data).is_some() || lookup.insert(s.id, t.id.clone()).is_some()
         {
             return Err(BAD.into());
@@ -619,10 +683,11 @@ pub(crate) fn import_verified(
         let data = archive.remove(&song_key(t)).ok_or(BAD)?;
         let base = hex(&t.digest);
         let name = format!("{base}.{}", t.ext);
-        validate_track(Path::new(&name), &data, t).map_err(|e| format!("{} — {e}", t.title))?;
+        validate_track(Path::new(&name), &data, t, stop)
+            .map_err(|e| format!("{} — {e}", t.title))?;
         let cover = if let Some(d) = t.cover {
             let bytes = archive.remove(&cover_key(t)).ok_or(BAD)?;
-            check_blob(&bytes, d, false)?;
+            check_blob(&bytes, d, false, stop)?;
             Some(bytes)
         } else {
             None
@@ -631,7 +696,7 @@ pub(crate) fn import_verified(
             && let std::collections::hash_map::Entry::Vacant(slot) = originals.entry(d)
         {
             let bytes = archive.remove(&original_key(&d)).ok_or(BAD)?;
-            check_blob(&bytes, d, true)?;
+            check_blob(&bytes, d, true, stop)?;
             slot.insert(bytes);
         }
         let file = format!("{base}.{}", t.ext);
@@ -666,7 +731,7 @@ pub(crate) fn import_verified(
         })
         .collect::<Result<_, _>>()?;
     check(stop)?;
-    let merge = lib.plan_merge(&incoming, &groups)?;
+    let merge = lib.plan_merge_cancellable(&incoming, &groups, stop)?;
     let mut files = Files::new();
     let mut parts = BTreeMap::new();
     let mut rows = vec![];
@@ -821,14 +886,16 @@ fn verify_imported(
     stop: &AtomicBool,
     derived: bool,
 ) -> Result<(), String> {
-    let mut source = zip::read(data)?;
+    check(stop)?;
+    let mut source = zip::read_cancellable(data, stop)?;
     let mut doc = manifest::parse(&source.remove("library.json").ok_or(BAD)?)?;
     let mut remapped = Files::new();
     let mut ids = HashMap::new();
     for track in &mut doc.tracks {
+        check(stop)?;
         let song = source.remove(&song_key(track)).ok_or(BAD)?;
         if derived {
-            validate_track(Path::new(&song_key(track)), &song, track)?;
+            validate_track(Path::new(&song_key(track)), &song, track, stop)?;
         }
         let cover = if track.cover.is_some() {
             Some(source.remove(&cover_key(track)).ok_or(BAD)?)
@@ -845,6 +912,7 @@ fn verify_imported(
         }
     }
     for group in &mut doc.groups {
+        check(stop)?;
         group.id = hex(&sha256(group.name.as_bytes())[..16]);
         for id in &mut group.members {
             *id = ids.get(id).ok_or(BAD)?.clone();
