@@ -7,7 +7,10 @@
 //! terminal continuity error. This is not a hardware/device attestation.
 //! https://learn.microsoft.com/windows/win32/winmsg/lowlevelkeyboardproc
 //! https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-kbdllhookstruct
-use super::{CommandCursor, Fault, Stream, TerminalFault, commands, continuous, decode};
+use super::{
+    CommandCursor, Fault, GapObservation, Stream, TerminalFault, commands, continuous, decode,
+    packet_fresh,
+};
 use crate::acapella::{
     assist::{PhysicalEvent, PhysicalObserver, PhysicalSnapshot},
     input::{InputBackend, TargetIdentity, windows::WindowInput},
@@ -180,9 +183,9 @@ extern "system" fn keyboard(code: i32, wp: usize, lp: isize) -> isize {
             // Message age bounds queueing before our QPC receipt timestamp.
             // GetTickCount's low DWORD uses the same wrapping millisecond
             // scale as this documented message timestamp.
-            let age_ms = (unsafe { GetTickCount64() } as u32).wrapping_sub(packet.time);
-            if age_ms > 50 {
-                local.fail(Fault::Gap);
+            let sampled_tick_ms = unsafe { GetTickCount64() } as u32;
+            if let Err(fault) = packet_fresh(sampled_tick_ms, packet.time) {
+                local.fail(fault);
                 return;
             }
             let event = decode(wp, packet.scan, packet.flags);
@@ -286,6 +289,9 @@ struct Shared {
     changed: Condvar,
     stopped: AtomicBool,
     terminal: Mutex<TerminalFault>,
+    // First failure actually returned by a read, kept apart from worker
+    // termination. A Gap can be followed by a completely clean hook join.
+    observed: Mutex<TerminalFault>,
 }
 impl Shared {
     fn reason(&self, fallback: Fault) -> Fault {
@@ -387,6 +393,7 @@ impl WindowsObserver {
             changed: Condvar::new(),
             stopped: AtomicBool::new(false),
             terminal: Mutex::new(TerminalFault::default()),
+            observed: Mutex::new(TerminalFault::default()),
         });
         let window = target.window_id();
         let thread_shared = Arc::clone(&shared);
@@ -454,6 +461,17 @@ impl WindowsObserver {
         self.0.close().map_err(|fault| fault.message().into())
     }
 
+    /// Read only the first failure returned to this observer's owner. Never
+    /// poll Windows, retry a read, or reclassify its independent cleanup.
+    pub fn gap_observation(&self) -> Option<GapObservation> {
+        self.0
+            .shared
+            .observed
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .gap()
+    }
+
     /// Drop only the pre-admission transport prefix. Musical capture is
     /// unaffected. A new cursor has no synthetic first-sample key edges.
     pub fn begin_commands(&self) -> Result<CommandCursor, String> {
@@ -478,7 +496,14 @@ impl WindowsObserver {
         answer: impl FnOnce(&Mail, PhysicalSnapshot) -> T,
     ) -> Result<T, String> {
         let shared = &self.0.shared;
-        let fail = |fault: Fault| -> String { fault.message().into() };
+        let fail = |fault: Fault| -> String {
+            shared
+                .observed
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .record(fault);
+            fault.message().into()
+        };
         if shared.stopped.load(Ordering::Acquire) {
             return Err(fail(shared.reason(Fault::Closed)));
         }

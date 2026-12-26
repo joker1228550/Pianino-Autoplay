@@ -5,7 +5,7 @@
 use super::{
     assist::{
         Cleanup, Outcome, Owner, PhysicalKeys, PhysicalObserver, State,
-        observer::{CommandCursor, WindowsObserver},
+        observer::{CommandCursor, GapObservation, WindowsObserver},
     },
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
@@ -87,6 +87,7 @@ pub struct Snapshot {
     pub helper_final_ack: bool,
     pub observer_started: bool,
     pub observer_stopped: bool,
+    pub observer_gap: Option<GapObservation>,
     pub error: Option<String>,
 }
 
@@ -519,6 +520,7 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     }
     if let Some(observer) = &observer {
         let shutdown = observer.shutdown();
+        snapshot.observer_gap = observer.gap_observation();
         snapshot.observer_stopped = shutdown.is_ok();
         clean &= shutdown.is_ok();
         if result.is_ok() {
@@ -840,6 +842,38 @@ mod tests {
             snapshot: Mutex::new(Snapshot::default()),
             completed_attempt: Mutex::new(None),
         })
+    }
+
+    #[test]
+    fn assist_gap_receipt_keeps_actual_clean_join_and_original_failure() {
+        let gap = GapObservation::LoopInterval {
+            previous_ns: 100,
+            current_ns: 50_000_101,
+        };
+        let first = "Наблюдение клавиатуры задержалось; непрерывность Assist потеряна.";
+        let candidate = Snapshot {
+            phase: Phase::Closed,
+            frame: 14507,
+            origin_frame: 13230,
+            observer_gap: Some(gap),
+            observer_started: true,
+            observer_stopped: true,
+            helper_keys_clean: true,
+            helper_final_ack: true,
+            cleanup_confirmed: true,
+            error: Some(first.into()),
+            ..Snapshot::default()
+        };
+        let (snapshot, result) = final_join(candidate, Ok(Err(first.into())));
+        assert_eq!(result, Err(first.into()));
+        assert_eq!(snapshot.error.as_deref(), Some(first));
+        assert_eq!(snapshot.observer_gap, Some(gap));
+        assert_eq!(snapshot.frame, 14507);
+        assert_eq!(snapshot.scheduled_edges, 0);
+        assert!(
+            snapshot.cleanup_confirmed && snapshot.observer_stopped && snapshot.helper_final_ack
+        );
+        assert!(!snapshot.completed);
     }
 
     #[test]

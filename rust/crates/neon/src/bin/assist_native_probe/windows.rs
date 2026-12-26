@@ -4,7 +4,10 @@ mod midi;
 use super::fixture::attempt;
 use pianino_neon::{
     acapella::{
-        assist::{Origin, PhysicalObserver, observer::WindowsObserver},
+        assist::{
+            Origin, PhysicalObserver,
+            observer::{GapObservation, WindowsObserver},
+        },
         assist_live::{Job, Phase, Request, Snapshot},
         commands::UiCommand,
         input::{
@@ -670,10 +673,36 @@ fn edges_json(edges: &[TargetEdge]) -> String {
     )
 }
 
+fn gap_json(observation: Option<GapObservation>) -> String {
+    match observation {
+        None => "null".into(),
+        Some(
+            gap @ GapObservation::LoopInterval {
+                previous_ns,
+                current_ns,
+            },
+        ) => format!(
+            "{{\"source\":\"loop_interval\",\"previous_ns\":{previous_ns},\"current_ns\":{current_ns},\"interval_ns\":{},\"limit_ns\":{}}}",
+            current_ns - previous_ns,
+            gap.limit()
+        ),
+        Some(
+            gap @ GapObservation::PacketAge {
+                sampled_tick_ms,
+                packet_tick_ms,
+            },
+        ) => format!(
+            "{{\"source\":\"packet_age\",\"sampled_tick_ms\":{sampled_tick_ms},\"packet_tick_ms\":{packet_tick_ms},\"age_ms\":{},\"limit_ms\":{}}}",
+            sampled_tick_ms.wrapping_sub(packet_tick_ms),
+            gap.limit()
+        ),
+    }
+}
+
 fn snapshot_json(snapshot: &Snapshot) -> String {
     let score = snapshot.score.unwrap_or_default();
     format!(
-        "{{\"phase\":{},\"frame\":{},\"duration\":{},\"origin_frame\":{},\"assigned_total\":{},\"committed_phrases\":{},\"scheduled_edges\":{},\"hits\":{},\"misses\":{},\"wrong\":{},\"points\":{},\"completed\":{},\"cleanup_confirmed\":{},\"helper_keys_clean\":{},\"helper_final_ack\":{},\"observer_started\":{},\"observer_stopped\":{},\"error\":{}}}",
+        "{{\"phase\":{},\"frame\":{},\"duration\":{},\"origin_frame\":{},\"assigned_total\":{},\"committed_phrases\":{},\"scheduled_edges\":{},\"hits\":{},\"misses\":{},\"wrong\":{},\"points\":{},\"completed\":{},\"cleanup_confirmed\":{},\"helper_keys_clean\":{},\"helper_final_ack\":{},\"observer_started\":{},\"observer_stopped\":{},\"observer_gap\":{},\"error\":{}}}",
         quote(&format!("{:?}", snapshot.phase)),
         snapshot.frame,
         snapshot.duration,
@@ -691,6 +720,7 @@ fn snapshot_json(snapshot: &Snapshot) -> String {
         snapshot.helper_final_ack,
         snapshot.observer_started,
         snapshot.observer_stopped,
+        gap_json(snapshot.observer_gap),
         snapshot.error.as_deref().map_or("null".into(), quote)
     )
 }
@@ -763,11 +793,78 @@ fn observer_case(target: &Target, alternate: &Target) -> Result<String, String> 
     Ok(json)
 }
 
+struct CaseTrace {
+    since: Instant,
+    stage: &'static str,
+    transitions: Vec<String>,
+    joined: Option<(Snapshot, Result<(), String>)>,
+}
+impl CaseTrace {
+    fn new() -> Self {
+        Self {
+            since: Instant::now(),
+            stage: "setup",
+            transitions: Vec::new(),
+            joined: None,
+        }
+    }
+    fn joined(&mut self, snapshot: &Snapshot, result: &Result<(), String>) {
+        let final_json = snapshot_json(snapshot);
+        if self.transitions.last() != Some(&final_json) {
+            self.transitions.push(final_json);
+        }
+        self.joined = Some((snapshot.clone(), result.clone()));
+    }
+    fn failure_json(&self, name: &str, error: &str) -> String {
+        let (joined, final_json, result_ok, result_error) = self.joined.as_ref().map_or_else(
+            || ("null", "null".into(), "null".into(), "null".into()),
+            |(snapshot, result)| {
+                (
+                    "true",
+                    snapshot_json(snapshot),
+                    result.is_ok().to_string(),
+                    result
+                        .as_ref()
+                        .err()
+                        .map_or("null".into(), |error| quote(error)),
+                )
+            },
+        );
+        format!(
+            "{{\"name\":{},\"stage\":{},\"elapsed_ms\":{},\"error\":{},\"worker_joined\":{joined},\"result_ok\":{result_ok},\"result_error\":{result_error},\"transitions\":[{}],\"final\":{final_json}}}",
+            quote(name),
+            quote(self.stage),
+            self.since.elapsed().as_millis(),
+            quote(error),
+            self.transitions.join(",")
+        )
+    }
+}
+
 fn run_case(
     root: &Path,
     name: &str,
     target: &Target,
     alternate: &Target,
+    failed_case: &mut Option<String>,
+) -> Result<String, String> {
+    let mut trace = CaseTrace::new();
+    let result = run_case_inner(root, name, target, alternate, &mut trace);
+    if let Err(error) = &result {
+        // Error propagation has already run the Job's ordinary destructor.
+        // Only an explicitly observed join gets a final snapshot here; an
+        // earlier `?` remains null rather than claiming an unseen cleanup.
+        *failed_case = Some(trace.failure_json(name, error));
+    }
+    result
+}
+
+fn run_case_inner(
+    root: &Path,
+    name: &str,
+    target: &Target,
+    alternate: &Target,
+    trace: &mut CaseTrace,
 ) -> Result<String, String> {
     target.focus(alternate)?;
     let since = Instant::now();
@@ -783,7 +880,8 @@ fn run_case(
     std::fs::create_dir_all(&request.diagnostic_root).map_err(|e| e.to_string())?;
     let job = Job::start(request)?;
     let handle = job.ui_handle();
-    let mut transitions = vec![snapshot_json(&job.snapshot())];
+    trace.transitions.push(snapshot_json(&job.snapshot()));
+    trace.stage = "await_start";
     wait(
         || {
             (job.snapshot().phase == Phase::AwaitingStart
@@ -795,15 +893,18 @@ fn run_case(
     )?;
     if job.finished() {
         let (snapshot, result) = job.finish_with_snapshot();
+        trace.joined(&snapshot, &result);
         return Err(format!(
             "early Assist completion: {} {result:?}",
             snapshot_json(&snapshot)
         ));
     }
-    transitions.push(snapshot_json(&job.snapshot()));
+    trace.transitions.push(snapshot_json(&job.snapshot()));
+    trace.stage = "start_command";
     handle
         .request(handle.state().ticket, UiCommand::Start)
         .map_err(str::to_owned)?;
+    trace.stage = "await_playing";
     wait(
         || job.snapshot().phase == Phase::Playing || job.finished(),
         Duration::from_secs(8),
@@ -811,17 +912,19 @@ fn run_case(
     )?;
     if job.finished() {
         let (snapshot, result) = job.finish_with_snapshot();
+        trace.joined(&snapshot, &result);
         return Err(format!(
             "Assist never played: {} {result:?}",
             snapshot_json(&snapshot)
         ));
     }
-    transitions.push(snapshot_json(&job.snapshot()));
+    trace.transitions.push(snapshot_json(&job.snapshot()));
     let mut pause_frame = None;
     let mut paused_frame_after = None;
     let mut pause_target_held_before = None;
     let mut pause_target_held_after = None;
     if name == "adaptive-pause-complete" {
+        trace.stage = "pause";
         wait_result(
             || Ok(target.held()? > 0 || job.finished()),
             Duration::from_secs(5),
@@ -836,7 +939,7 @@ fn run_case(
             Duration::from_secs(2),
             "Assist paused",
         )?;
-        transitions.push(snapshot_json(&job.snapshot()));
+        trace.transitions.push(snapshot_json(&job.snapshot()));
         pause_frame = Some(job.snapshot().frame);
         wait_result(
             || Ok(target.held()? == 0),
@@ -846,6 +949,7 @@ fn run_case(
         pause_target_held_after = Some(target.held()?);
         thread::sleep(Duration::from_millis(120));
         paused_frame_after = Some(job.snapshot().frame);
+        trace.stage = "resume";
         handle
             .request(handle.state().ticket, UiCommand::Resume)
             .map_err(str::to_owned)?;
@@ -854,28 +958,32 @@ fn run_case(
             Duration::from_secs(2),
             "Assist resumed",
         )?;
-        transitions.push(snapshot_json(&job.snapshot()));
+        trace.transitions.push(snapshot_json(&job.snapshot()));
     }
     if matches!(name, "stop-owned-key" | "focus-loss" | "drop-owned-key") {
+        trace.stage = "await_owned_key";
         wait_result(
             || Ok(target.held()? > 0 || job.finished()),
             Duration::from_secs(5),
             "actual owned accompaniment key",
         )?;
-        transitions.push(snapshot_json(&job.snapshot()));
+        trace.transitions.push(snapshot_json(&job.snapshot()));
         if job.finished() {
             let (snapshot, result) = job.finish_with_snapshot();
+            trace.joined(&snapshot, &result);
             return Err(format!(
                 "no held automatic key: {} {result:?}",
                 snapshot_json(&snapshot)
             ));
         }
+        trace.stage = "interrupt";
         match name {
             "stop-owned-key" => job.stop(),
             "focus-loss" => alternate.focus(target)?,
             _ => {}
         }
     }
+    trace.stage = "join";
     let (snapshot, result, joined) = if name == "drop-owned-key" {
         drop(job);
         let final_state = handle.snapshot();
@@ -887,7 +995,7 @@ fn run_case(
             || {
                 let state = job.snapshot();
                 if state.phase != last_phase {
-                    transitions.push(snapshot_json(&state));
+                    trace.transitions.push(snapshot_json(&state));
                     last_phase = state.phase;
                 }
                 job.finished()
@@ -898,10 +1006,8 @@ fn run_case(
         let (snapshot, result) = job.finish_with_snapshot();
         (snapshot, result, true)
     };
-    let final_json = snapshot_json(&snapshot);
-    if transitions.last() != Some(&final_json) {
-        transitions.push(final_json);
-    }
+    trace.joined(&snapshot, &result);
+    trace.stage = "target_cleanup";
     target.focus(alternate)?;
     wait_result(
         || Ok(target.held()? == 0),
@@ -921,6 +1027,7 @@ fn run_case(
         final_global_keys_up &= !final_target.already_down(key)?;
     }
     let raw = target.edges(from)?;
+    trace.stage = "case_validation";
     let expected_completion = matches!(name, "adaptive-pause-complete" | "fixed-complete");
     let expected_error = name == "focus-loss";
     let success = snapshot.phase == Phase::Closed
@@ -957,7 +1064,7 @@ fn run_case(
         pause_target_held_after.map_or("null".into(), |n| n.to_string()),
         final_target_held,
         final_global_keys_up,
-        transitions.join(","),
+        trace.transitions.join(","),
         snapshot_json(&snapshot),
         edges_json(&raw)
     );
@@ -996,6 +1103,7 @@ pub fn main() -> Result<(), String> {
         }
     };
     let mut cases = Vec::new();
+    let mut failed_case = None;
     if failures.is_empty() {
         for name in [
             "adaptive-pause-complete",
@@ -1004,7 +1112,7 @@ pub fn main() -> Result<(), String> {
             "focus-loss",
             "drop-owned-key",
         ] {
-            match run_case(&root, name, &target, &alternate) {
+            match run_case(&root, name, &target, &alternate, &mut failed_case) {
                 Ok(json) => cases.push(json),
                 Err(error) => {
                     failures.push(error);
@@ -1014,11 +1122,12 @@ pub fn main() -> Result<(), String> {
         }
     }
     let output = format!(
-        "{{\"schema\":\"pianino-assist-native-probe-v1\",\"scope\":\"owned Windows child targets and original synthetic notes\",\"physical_input_acceptance\":false,\"real_game_acceptance\":false,\"target_pid\":{},\"target_title\":{},\"observer\":{},\"cases\":[{}],\"failures\":[{}]}}\n",
+        "{{\"schema\":\"pianino-assist-native-probe-v2\",\"scope\":\"owned Windows child targets and original synthetic notes\",\"physical_input_acceptance\":false,\"real_game_acceptance\":false,\"target_pid\":{},\"target_title\":{},\"observer\":{},\"cases\":[{}],\"failed_case\":{},\"failures\":[{}]}}\n",
         target.child.id(),
         quote(&target.title),
         observation,
         cases.join(","),
+        failed_case.as_deref().unwrap_or("null"),
         failures
             .iter()
             .map(|e| quote(e))

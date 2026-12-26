@@ -270,12 +270,14 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         desired = self.model.returns()
         commands = []
         previous = self.return_breakpoints
-        used = {row[0] for pc, row in previous.items() if pc in desired}
+        # Keep even inactive PC/ID pairs until qd.  Clearing a stopped
+        # breakpoint and recycling its ID is not part of the measured window.
+        pcs = set(previous) | set(desired)
+        require(len(pcs) <= BOUNDS["return_pcs"], "distinct return PC session bound")
+        used = {row[0] for row in previous.values()}
         current = {}
-        for pc, (ident, pairs) in previous.items():
-            if pc not in desired or desired[pc] != pairs:
-                commands.append(f"bc {ident}")
-        for pc, pairs in sorted(desired.items()):
+        for pc in sorted(pcs):
+            pairs = desired.get(pc, set())
             if pc in previous:
                 ident = previous[pc][0]
             else:
@@ -283,7 +285,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                 require(ident is not None, "return breakpoint ID bound")
                 used.add(ident)
             if pc not in previous or previous[pc][1] != pairs:
-                commands.append(return_command(self.nonce, ident, pc, pairs))
+                commands.append(return_command(self.nonce, ident, pc, pairs, update=pc in previous))
             current[pc] = ident, pairs
         self.return_breakpoints = current
         return commands
@@ -314,7 +316,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         self.checkpoints.append(record)
         if request["kind"] == "finish":
             self.model.finish()
-            self._send(["bc *", ".pcmd -c", f".echo {token(self.nonce)} DETACH", "qd"])
+            self._send(["bc *", ".bpsync 0", ".pcmd -c", f".echo {token(self.nonce)} DETACH", "qd"])
             require(self.process.wait(timeout=10) == 0, "normal CDB qd failed")
             self.reader.join(timeout=2)
             require(not self.reader.is_alive() and self.reader_error is None, "CDB output did not drain")

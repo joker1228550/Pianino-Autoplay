@@ -20,7 +20,7 @@ pub(crate) mod codec;
 pub(crate) mod covers;
 pub(crate) mod legacy;
 pub(crate) mod quick;
-mod resume;
+pub(crate) mod resume;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
 mod sets;
@@ -370,10 +370,13 @@ pub(super) fn accessibility_set_name(app: &mut App, value: &str) -> bool {
     true
 }
 
-pub(super) fn accessibility_resume(hwnd: Handle, app: &mut App, action: ResumeAction) {
-    resume::accessible_action(hwnd, app, action);
+pub(super) fn accessibility_resume(hwnd: Handle, app: &mut App, request: resume::Access) -> bool {
+    resume::accessibility_action(hwnd, app, request)
 }
 pub(super) fn metric(app: &App, k: usize) -> isize {
+    if (281..=285).contains(&k) {
+        return resume::metric(app, k);
+    }
     if (600..=639).contains(&k) {
         return legacy::metric(app.music.as_ref(), k);
     }
@@ -388,19 +391,6 @@ pub(super) fn metric(app: &App, k: usize) -> isize {
         292 => isize::from(p.message.starts_with("Импорт отменён")),
         293 => isize::from(p.focus == Folder),
         294 => isize::from(p.focus == Add),
-        281 => p.resume.is_some() as isize,
-        282 => p
-            .resume
-            .as_ref()
-            .and_then(|r| r.song)
-            .map_or(0, |s| s.id as isize),
-        283 => p
-            .resume
-            .as_ref()
-            .and_then(|r| r.song)
-            .map_or(0, |s| s.frame as isize),
-        284 => p.resume.as_ref().is_some_and(|r| r.pin.is_some()) as isize,
-        285 => p.error as isize,
         277 => p.saving() as isize,
         278 => app.music_link.map_or(0, |s| s.0 as isize),
         279 => p

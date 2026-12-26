@@ -23,6 +23,9 @@ TAG = 0x5049414E
 ORIGIN = 13230
 DURATION = 127890
 LIMIT_MS = 120000
+GAP_MESSAGE = "Наблюдение клавиатуры задержалось; непрерывность Assist потеряна."
+FAILURE_STAGES = ("setup", "await_start", "start_command", "await_playing", "pause", "resume",
+                  "await_owned_key", "interrupt", "join", "target_cleanup", "case_validation")
 
 
 def need(ok, message):
@@ -119,6 +122,27 @@ def observer(row):
     need(len(rows) == 2 and all(edge["scan"] == 0x14 for edge in rows), "Observer fixture reached another key")
 
 
+def gap_observation(row):
+    need(type(row) is dict, "Observer gap observation is not structured")
+    if row.get("source") == "loop_interval":
+        need(set(row) == {"source", "previous_ns", "current_ns", "interval_ns", "limit_ns"}
+             and all(integer(row.get(key), 0, (1 << 64) - 1)
+                     for key in ("previous_ns", "current_ns", "interval_ns", "limit_ns"))
+             and row["current_ns"] >= row["previous_ns"]
+             and row["interval_ns"] == row["current_ns"] - row["previous_ns"]
+             and row["limit_ns"] == 50000000 and row["interval_ns"] > row["limit_ns"],
+             "Observer loop gap lacks its exact interval or original 50 ms limit")
+    elif row.get("source") == "packet_age":
+        need(set(row) == {"source", "sampled_tick_ms", "packet_tick_ms", "age_ms", "limit_ms"}
+             and all(integer(row.get(key), 0, (1 << 32) - 1)
+                     for key in ("sampled_tick_ms", "packet_tick_ms", "age_ms", "limit_ms"))
+             and row["age_ms"] == (row["sampled_tick_ms"] - row["packet_tick_ms"]) % (1 << 32)
+             and row["limit_ms"] == 50 and row["age_ms"] > row["limit_ms"],
+             "Observer packet gap lacks its exact wrapping age or original 50 ms limit")
+    else:
+        need(False, "Unknown observer gap source; no owner attribution is available")
+
+
 def snapshot(row):
     need(type(row) is dict and row.get("phase") in
          ("Preparing", "AwaitingStart", "Playing", "Paused", "Cleaning", "Closed"),
@@ -135,6 +159,12 @@ def snapshot(row):
     need(all(type(row.get(key)) is bool for key in ("completed", "cleanup_confirmed", "helper_keys_clean",
               "helper_final_ack", "observer_started", "observer_stopped")), "Assist lifecycle flag has no boolean value")
     need(row.get("error") is None or type(row["error"]) is str and row["error"], "Malformed Assist error")
+    need("observer_gap" in row, "Assist snapshot omitted the nullable observer gap observation")
+    if row["observer_gap"] is not None:
+        gap_observation(row["observer_gap"])
+        need(row["observer_started"] is True and row["phase"] == "Closed"
+             and type(row["error"]) is str and row["error"],
+             "Observer gap was published as successful or before final observation")
     if row["phase"] != "Closed":
         need(row["completed"] is False and row["cleanup_confirmed"] is False
              and row["helper_final_ack"] is False, "Completion was published before final worker cleanup")
@@ -164,6 +194,8 @@ def case(row, name, root):
          and phases == expected, "Assist lifecycle order differs")
     final = row.get("final")
     need(final == rows[-1], "Assist final snapshot differs from the joined transition")
+    need(all(item["observer_gap"] is None for item in rows),
+         "An observer continuity failure cannot become a successful native case")
     need([item["frame"] for item in rows] == sorted(item["frame"] for item in rows)
          and all(final.get(key) is True for key in ("cleanup_confirmed", "helper_keys_clean",
                                                    "helper_final_ack", "observer_started", "observer_stopped"))
@@ -202,14 +234,20 @@ def case(row, name, root):
          "Independent helper did not write the final clean recovery marker")
 
 
-def read_native(raw, root):
-    value = parse(raw)
-    need(type(value) is dict and value.get("schema") == "pianino-assist-native-probe-v1"
+def native_envelope(value):
+    need(type(value) is dict and value.get("schema") == "pianino-assist-native-probe-v2"
          and value.get("physical_input_acceptance") is False and value.get("real_game_acceptance") is False
-         and value.get("failures") == [] and integer(value.get("target_pid"), 1, (1 << 32) - 1)
+         and integer(value.get("target_pid"), 1, (1 << 32) - 1)
          and type(value.get("target_title")) is str
          and value["target_title"].startswith("GTA V Pianino owned Assist "),
          "Native Assist fixture failed or promoted its acceptance")
+
+
+def read_native(raw, root):
+    value = parse(raw)
+    native_envelope(value)
+    need(value.get("failures") == [] and "failed_case" in value and value["failed_case"] is None,
+         "Native Assist fixture retained a failed case")
     observer(value.get("observer"))
     rows = value.get("cases")
     need(type(rows) is list and len(rows) == len(CASES), "Native Assist cases are missing or duplicated")
@@ -217,6 +255,52 @@ def read_native(raw, root):
         case(row, name, root)
     return dict(case_names=list(CASES), native_observer_checked=True, owned_helper_lifecycle_checked=True,
                 injected_no_hits_checked=True, pause_resume_checked=True, fixed_adaptive_checked=True)
+
+
+def read_failure(raw, root):
+    """Describe an incomplete run without granting native acceptance."""
+    value = parse(raw)
+    native_envelope(value)
+    observer(value.get("observer"))
+    rows, failed, failures = value.get("cases"), value.get("failed_case"), value.get("failures")
+    need(type(rows) is list and len(rows) < len(CASES), "Failed Assist run has no uncompleted case")
+    for row, name in zip(rows, CASES):
+        case(row, name, root)
+    need(type(failed) is dict
+         and set(failed) == {"name", "stage", "elapsed_ms", "error", "worker_joined", "result_ok",
+                            "result_error", "transitions", "final"}
+         and failed.get("name") == CASES[len(rows)] and failed.get("stage") in FAILURE_STAGES
+         and integer(failed.get("elapsed_ms"), 0, LIMIT_MS)
+         and type(failed.get("error")) is str and 0 < len(failed["error"]) <= 16384
+         and failures == [failed["error"]], "Failed Assist case lost its exact name, stage or first error")
+    transitions = failed["transitions"]
+    need(type(transitions) is list and len(transitions) <= 8, "Failed Assist transitions are not bounded")
+    for row in transitions:
+        snapshot(row)
+    need([row["frame"] for row in transitions] == sorted(row["frame"] for row in transitions),
+         "Failed Assist snapshots went backwards")
+    final = failed["final"]
+    if final is None:
+        need(failed["worker_joined"] is None and failed["result_ok"] is None
+             and failed["result_error"] is None,
+             "Unobserved early Assist cleanup was invented")
+    else:
+        snapshot(final)
+        need(transitions and final == transitions[-1] and final["phase"] == "Closed"
+             and failed["worker_joined"] is True and type(failed["result_ok"]) is bool
+             and ((failed["result_ok"] is True and failed["result_error"] is None)
+                  or (failed["result_ok"] is False and type(failed["result_error"]) is str
+                      and failed["result_error"])), "Failed Assist join has no matching final snapshot")
+        if final["helper_final_ack"]:
+            need(bounded(root / failed["name"] / "active-session.p09", 9) == b"PNP09S01C",
+                 "Failed Assist case claimed an unbound clean helper marker")
+        if final["observer_gap"] is not None:
+            need(failed["result_ok"] is False,
+                 "Observer gap failure was erased by a successful joined result")
+    return dict(completed_cases=[row["name"] for row in rows], failed_case=failed,
+                target_pid=value["target_pid"], target_title=value["target_title"],
+                observer_gap=final["observer_gap"] if final is not None else None,
+                attribution="measured continuity check only; scheduling or delivery owner not established")
 
 
 def run(directory, binary, commit):
@@ -245,11 +329,24 @@ def run(directory, binary, commit):
                 code = "timeout"
     finally:
         write(directory / "exit.json", dict(code=code, elapsed_ms=round((time.monotonic() - start) * 1000)))
+    if type(code) is not int or code != 0:
+        try:
+            diagnostic = diagnose(directory, commit)
+        except Exception as error:
+            diagnostic = dict(schema="pianino.unified-r2.assist-failure-diagnostic-error.v1",
+                              passed=False, commit=commit, actual_exit=code,
+                              diagnostic_error=str(error)[:1024], production_acceptance=False)
+        try:
+            write(directory / "failure-diagnostic.json", diagnostic)
+        except OSError as error:
+            # Preserve the actual nonzero probe result if retaining additional
+            # diagnostic evidence itself fails. Never rerun the executable.
+            print(f"Assist failure diagnostic could not be retained: {str(error)[:512]}", file=sys.stderr)
     need(type(code) is int and code == 0, "Actual Windows Assist probe failed; original evidence retained")
 
 
-def verify_invocation(directory, commit):
-    """Read the shared owned-probe process identity without running its PE."""
+def invocation(directory, commit):
+    """Read the byte-bound process receipt without changing its exit result."""
     identity(commit)
     invocation = parse(bounded(directory / "invocation.json", 16 << 10))
     binary = bounded(directory / "assist_native_probe.exe", 64 << 20)
@@ -258,23 +355,42 @@ def verify_invocation(directory, commit):
                             physical_input=False, physical_game=False) and binary[:2] == b"MZ",
          "Assist native executable/source binding differs")
     exit_row = parse(bounded(directory / "exit.json", 16 << 10))
+    need(type(exit_row) is dict, "Assist native exit receipt is not structured")
+    return sha256(binary).hexdigest(), exit_row
+
+
+def verify_invocation(directory, commit):
+    """Require the shared owned probe's successful original exit."""
+    probe_sha256, exit_row = invocation(directory, commit)
     need(exit_row.get("code") == 0 and type(exit_row["code"]) is int
          and integer(exit_row.get("elapsed_ms"), 1, LIMIT_MS), "Assist native probe failed or timed out")
-    return sha256(binary).hexdigest()
+    return probe_sha256
 
 
 def verify(directory, commit):
     probe_sha256 = verify_invocation(directory, commit)
     raw = bounded(directory / "native/assist-native.json", 1 << 20)
     result = read_native(raw, directory / "native")
-    return dict(schema="pianino.unified-r2.assist-native-readback.v1", passed=True, commit=commit,
+    return dict(schema="pianino.unified-r2.assist-native-readback.v2", passed=True, commit=commit,
                 probe_sha256=probe_sha256, receipt_sha256=sha256(raw).hexdigest(), **result,
                 physical_input=False, physical_game=False, production_acceptance=False)
 
 
+def diagnose(directory, commit):
+    probe_sha256, exit_row = invocation(directory, commit)
+    need(type(exit_row.get("code")) is int and exit_row["code"] != 0
+         and integer(exit_row.get("elapsed_ms"), 1, LIMIT_MS),
+         "Failed Assist diagnosis requires its actual nonzero bounded exit")
+    raw = bounded(directory / "native/assist-native.json", 1 << 20)
+    result = read_failure(raw, directory / "native")
+    return dict(schema="pianino.unified-r2.assist-failure-diagnostic.v1", passed=False, commit=commit,
+                probe_sha256=probe_sha256, receipt_sha256=sha256(raw).hexdigest(), actual_exit=exit_row,
+                **result, physical_input=False, physical_game=False, production_acceptance=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("run", "verify"))
+    parser.add_argument("action", choices=("run", "verify", "diagnose"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--binary", type=Path)
@@ -282,8 +398,10 @@ def main():
     if args.action == "run":
         need(args.binary is not None, "Assist probe binary path required")
         run(args.output.absolute(), args.binary.absolute(), args.commit)
-    else:
+    elif args.action == "verify":
         print(json.dumps(verify(args.output.absolute(), args.commit), ensure_ascii=False))
+    else:
+        print(json.dumps(diagnose(args.output.absolute(), args.commit), ensure_ascii=False))
 
 
 if __name__ == "__main__":

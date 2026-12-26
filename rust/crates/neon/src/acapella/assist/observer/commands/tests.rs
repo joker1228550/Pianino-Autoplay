@@ -278,7 +278,7 @@ fn focus_clock_and_gap_failure_never_yield_the_pending_stop_prefix() {
     for fault in [
         Fault::Focus,
         Fault::Clock,
-        Fault::Gap,
+        super::super::continuous(0, 50_000_001).unwrap_err(),
         Fault::Closed,
         Fault::Cleanup,
     ] {

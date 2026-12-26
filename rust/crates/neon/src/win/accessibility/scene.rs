@@ -67,7 +67,7 @@ pub(super) enum Command {
     MusicScroll,
     Playlist(playlist::Access),
     PlaylistScroll(u64),
-    Resume(music::ResumeAction),
+    Resume(music::resume::Access),
     Source(usize),
     SourceScroll,
     Text,
@@ -957,58 +957,77 @@ impl Builder<'_> {
             }
         }
     }
+    fn resume(&mut self, pane: &music::Pane) {
+        for (key, bounds, name) in self.layout.accessible_resume(pane) {
+            let id = match key {
+                music::ResumeAction::Continue => "continue",
+                music::ResumeAction::Draft => "draft",
+                music::ResumeAction::Leave => "back",
+                music::ResumeAction::Refresh => "refresh",
+            };
+            let request = pane.access(key);
+            let mut node = Node::button(format!("session.{id}"), name, bounds);
+            node.focused = pane.focus == key;
+            node.identity = format!("{request:?}");
+            node.enabled = pane.enabled(key);
+            node.help = if let Some(blocked) = &pane.blocked {
+                blocked.clone()
+            } else if key == music::ResumeAction::Continue {
+                pane.song.map_or_else(String::new, |choice| {
+                    format!(
+                        "{}. Сохранённая позиция {:.3} с. Открытие без воспроизведения.",
+                        pane.title.as_deref().unwrap_or("Запись недоступна"),
+                        choice.frame as f64 / f64::from(pianino_preview::RATE),
+                    )
+                })
+            } else if key == music::ResumeAction::Leave {
+                match pane.origin {
+                    music::resume::Origin::Library => "Вернуться к списку музыки без смены композиции.",
+                    music::resume::Origin::Versions => "Вернуться к тому же списку версий, выбору и прокрутке без смены композиции.",
+                }.into()
+            } else {
+                String::new()
+            };
+            if key == music::ResumeAction::Draft
+                && let Some(preview) = &pane.preview
+            {
+                node.help
+                    .push_str(&format!(" {}. {}", preview.summary(), preview.text));
+            }
+            self.add(node, Some(Command::Resume(request)));
+        }
+        if let (Some(preview), Some((x, y, width, height))) =
+            (&pane.preview, self.layout.resume_preview_rect())
+        {
+            let mut node = Node::new(
+                "session.draft-preview",
+                format!(
+                    "{}: {}",
+                    if preview.pending.is_some() {
+                        "Правки"
+                    } else {
+                        "Текст"
+                    },
+                    preview.text
+                ),
+                Role::Text,
+                self.layout.accessible_rect(x, y, width, height),
+            );
+            node.identity = format!("{:?}", pane.access(music::ResumeAction::Draft));
+            node.help = preview.summary();
+            self.add(node, None);
+        }
+        self.status(if pane.message.is_empty() {
+            pane.title.as_deref().unwrap_or("Позиция ещё не сохранена")
+        } else {
+            &pane.message
+        });
+    }
     fn music(&mut self) {
         use music::Action::*;
         let p = self.app.music.as_ref().unwrap();
-        if let Some(r) = &p.resume {
-            for (key, bounds, name) in self.layout.accessible_resume() {
-                let id = match key {
-                    music::ResumeAction::Continue => "continue",
-                    music::ResumeAction::Draft => "draft",
-                    music::ResumeAction::Leave => "back",
-                    music::ResumeAction::Refresh => "refresh",
-                };
-                let mut n = Node::button(format!("session.{id}"), name, bounds);
-                n.focused = r.focus == key;
-                n.identity = format!("{:?}:{:?}", r.song, r.pin);
-                n.enabled = match key {
-                    music::ResumeAction::Continue => r.song.is_some() && r.title.is_some(),
-                    music::ResumeAction::Draft => r.pin.is_some() && r.entry.is_some(),
-                    _ => true,
-                };
-                if key == music::ResumeAction::Draft
-                    && let Some(preview) = &r.preview
-                {
-                    n.help = format!("{}. {}", preview.summary(), preview.text);
-                }
-                self.add(n, Some(Command::Resume(key)));
-            }
-            if let (Some(preview), Some((x, y, width, height))) =
-                (&r.preview, self.layout.resume_preview_rect())
-            {
-                let mut node = Node::new(
-                    "session.draft-preview",
-                    format!(
-                        "{}: {}",
-                        if preview.pending.is_some() {
-                            "Правки"
-                        } else {
-                            "Текст"
-                        },
-                        preview.text
-                    ),
-                    Role::Text,
-                    self.layout.accessible_rect(x, y, width, height),
-                );
-                node.identity = format!("{:?}", r.pin);
-                node.help = preview.summary();
-                self.add(node, None);
-            }
-            self.status(if p.message.is_empty() {
-                r.title.as_deref().unwrap_or("Позиция ещё не сохранена")
-            } else {
-                &p.message
-            });
+        if let Some(resume) = &p.resume {
+            self.resume(resume);
             return;
         }
         if let Some(picker) = &p.picker {
@@ -1421,6 +1440,10 @@ impl Builder<'_> {
         );
     }
     fn versions(&mut self) {
+        if let Some(resume) = self.app.history.resume.as_deref() {
+            self.resume(resume);
+            return;
+        }
         let p = self.app.history.panel.as_ref().unwrap();
         let can_name = versions::can_name(self.app);
         if let Some(name) = &p.name {
@@ -1476,6 +1499,7 @@ impl Builder<'_> {
                 versions::Action::Name => "name",
                 versions::Action::Refresh => "refresh",
                 versions::Action::Restore => "restore",
+                versions::Action::Resume => "resume",
                 _ => continue,
             };
             let mut node = Node::button(format!("versions.action.{id}"), name, bounds);
@@ -1484,6 +1508,8 @@ impl Builder<'_> {
             if action == versions::Action::Restore {
                 node.identity = format!("{:?}", p.rows.get(p.selected));
                 node.help = "Открывает выбранную версию в новом файле. Текущая партия сначала сохраняется в истории.".into();
+            } else if action == versions::Action::Resume {
+                node.help = "Сохранённая позиция и защитная копия. Назад вернёт этот же список версий; открытие панели не запускает воспроизведение.".into();
             }
             self.add(node, Some(Command::Version(action)));
         }
@@ -1741,6 +1767,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             ":{}:{}",
             training.reviews.owner, training.reviews.revision
         ));
+    }
+    if let Some(pane) = music::resume::current(app) {
+        identity.push_str(&format!(":{:?}", pane.access(music::ResumeAction::Refresh)));
     }
     let frame = Frame {
         scene: Scene {

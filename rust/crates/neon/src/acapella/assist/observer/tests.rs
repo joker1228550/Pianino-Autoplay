@@ -7,6 +7,10 @@ fn stream() -> Stream {
     Stream::new(11, target()).unwrap()
 }
 const A: PhysicalKey = PhysicalKey(0x1e);
+const LOOP_GAP: Fault = Fault::Gap(GapObservation::LoopInterval {
+    previous_ns: 100,
+    current_ns: 50_000_101,
+});
 
 #[test]
 fn transport_keeps_a_complete_short_f4_pulse_between_polls() {
@@ -149,7 +153,7 @@ fn a_brief_focus_leave_remains_terminal_after_focus_returns() {
     s.record(1, A, Edge::Down, Origin::Physical);
     s.fail(Fault::Focus);
     s.record(2, A, Edge::Up, Origin::Physical);
-    s.fail(Fault::Gap);
+    s.fail(LOOP_GAP);
     assert_eq!(s.snapshot(3), Err(Fault::Focus));
     assert_eq!(s.sequence, 1);
     assert_eq!(s.count, 1);
@@ -229,7 +233,8 @@ fn all_native_failure_paths_have_a_stable_user_message() {
         Fault::Closed,
         Fault::Focus,
         Fault::Clock,
-        Fault::Gap,
+        LOOP_GAP,
+        packet_fresh(51, 0).unwrap_err(),
         Fault::Overflow,
         Fault::Unsupported,
         Fault::Baseline,
@@ -246,7 +251,7 @@ fn all_native_failure_paths_have_a_stable_user_message() {
 fn message_pump_delay_and_backwards_time_are_terminal_at_the_actual_boundary() {
     assert_eq!(continuous(100, 100), Ok(()));
     assert_eq!(continuous(100, 50_000_100), Ok(()));
-    assert_eq!(continuous(100, 50_000_101), Err(Fault::Gap));
+    assert_eq!(continuous(100, 50_000_101), Err(LOOP_GAP));
     assert_eq!(continuous(100, 99), Err(Fault::Clock));
     assert_eq!(continuous(u64::MAX - 100, u64::MAX), Ok(()));
 }
@@ -256,12 +261,75 @@ fn worker_first_fault_survives_closed_reads_and_later_cleanup_failure() {
     let mut terminal = TerminalFault::default();
     assert_eq!(terminal.reason(Fault::Closed), Fault::Closed);
     assert_eq!(terminal.cleanup(Ok(())), Ok(()));
-    terminal.record(Fault::Gap);
+    terminal.record(LOOP_GAP);
     terminal.record(Fault::Cleanup);
-    assert_eq!(terminal.reason(Fault::Closed), Fault::Gap);
-    assert_eq!(terminal.reason(Fault::Timeout), Fault::Gap);
-    assert_eq!(terminal.cleanup(Err(Fault::Cleanup)), Err(Fault::Gap));
-    assert_eq!(terminal.cleanup(Ok(())), Err(Fault::Gap));
+    assert_eq!(terminal.reason(Fault::Closed), LOOP_GAP);
+    assert_eq!(terminal.reason(Fault::Timeout), LOOP_GAP);
+    assert_eq!(terminal.cleanup(Err(Fault::Cleanup)), Err(LOOP_GAP));
+    assert_eq!(terminal.cleanup(Ok(())), Err(LOOP_GAP));
+}
+
+#[test]
+fn packet_gap_retains_actual_wrapping_ticks_without_moving_the_fifty_ms_boundary() {
+    assert_eq!(packet_fresh(100, 100), Ok(()));
+    assert_eq!(packet_fresh(150, 100), Ok(()));
+    assert_eq!(
+        packet_fresh(151, 100),
+        Err(Fault::Gap(GapObservation::PacketAge {
+            sampled_tick_ms: 151,
+            packet_tick_ms: 100,
+        }))
+    );
+    assert_eq!(packet_fresh(24, u32::MAX - 25), Ok(()));
+    assert_eq!(
+        packet_fresh(25, u32::MAX - 25),
+        Err(Fault::Gap(GapObservation::PacketAge {
+            sampled_tick_ms: 25,
+            packet_tick_ms: u32::MAX - 25,
+        }))
+    );
+    // The hook continues to reject a timestamp ahead of its sampled low
+    // DWORD; diagnostic classification cannot make that packet admissible.
+    assert!(packet_fresh(100, 101).is_err());
+}
+
+#[test]
+fn first_observed_gap_and_clean_worker_join_remain_independent() {
+    let packet = packet_fresh(75, 20).unwrap_err();
+    let mut stream = stream();
+    stream.fail(LOOP_GAP);
+    stream.fail(packet);
+    let mut observed = TerminalFault::default();
+    observed.record(stream.snapshot(51_000_000).unwrap_err());
+    observed.record(Fault::Closed);
+    assert_eq!(
+        observed.gap(),
+        Some(GapObservation::LoopInterval {
+            previous_ns: 100,
+            current_ns: 50_000_101,
+        })
+    );
+    // Reading a terminal stream does not change whether hooks really closed.
+    let worker = TerminalFault::default();
+    assert_eq!(worker.cleanup(Ok(())), Ok(()));
+    for first in [Fault::Focus, Fault::Timeout, Fault::Reentrant] {
+        let mut earlier = TerminalFault::default();
+        earlier.record(first);
+        earlier.record(packet);
+        assert_eq!(earlier.gap(), None);
+        assert_eq!(earlier.reason(Fault::Closed), first);
+    }
+    let mut packet_first = TerminalFault::default();
+    packet_first.record(packet);
+    packet_first.record(LOOP_GAP);
+    assert_eq!(
+        packet_first.gap(),
+        Some(GapObservation::PacketAge {
+            sampled_tick_ms: 75,
+            packet_tick_ms: 20,
+        })
+    );
+    assert_eq!(LOOP_GAP.message(), packet.message());
 }
 
 #[test]

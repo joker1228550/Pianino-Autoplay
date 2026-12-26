@@ -567,7 +567,11 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             music::accessibility_action(hwnd, app, *key)
         }
-        (Command::Resume(key), Operation::Invoke) => music::accessibility_resume(hwnd, app, *key),
+        (Command::Resume(request), Operation::Invoke) => {
+            if !music::accessibility_resume(hwnd, app, *request) {
+                return ffi::UNAVAILABLE;
+            }
+        }
         (Command::Version(action), Operation::Invoke) => {
             versions::accessibility_action(hwnd, app, *action);
         }
@@ -600,6 +604,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
         }
         (Command::VersionScroll, Operation::ScrollAmount(..) | Operation::ScrollPercent(..)) => {
+            if app.history.resume.is_some() {
+                return ffi::UNAVAILABLE;
+            }
             let count = app_layout(hwnd, app).version_count();
             let Some(panel) = app
                 .history
@@ -618,6 +625,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             panel.scroll_to(first, count);
         }
         (Command::VersionItem(entry), Operation::ScrollIntoView) => {
+            if app.history.resume.is_some() {
+                return ffi::UNAVAILABLE;
+            }
             let count = app_layout(hwnd, app).version_count();
             let Some(panel) = app
                 .history
@@ -1054,13 +1064,15 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 p.focus = music::Action::Search;
             }
         }
-        Command::Resume(key) => {
-            let Some(p) = app.music.as_mut().and_then(|p| p.resume.as_mut()) else {
+        Command::Resume(request) => {
+            if !music::resume::accessibility_focus(app, *request) {
                 return ffi::UNAVAILABLE;
-            };
-            p.focus = *key;
+            }
         }
         Command::Version(action) => {
+            if app.history.resume.is_some() {
+                return ffi::UNAVAILABLE;
+            }
             let Some(panel) = app.history.panel.as_mut() else {
                 return ffi::UNAVAILABLE;
             };

@@ -1,6 +1,6 @@
 use super::*;
 use crate::win::music::{
-    Pane, Panel,
+    Pane,
     ResumeAction::{self, *},
 };
 const TOP: i32 = 194;
@@ -33,7 +33,7 @@ impl Layout {
     }
 }
 impl Canvas<'_> {
-    pub(super) fn resume(&mut self, p: &Panel, r: &Pane) {
+    pub(super) fn resume(&mut self, r: &Pane) {
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((298, 32, w - 334), "Возврат к работе", 18, 700, WHITE, 0);
         self.label(
@@ -127,25 +127,22 @@ impl Canvas<'_> {
                 0,
             );
         }
-        let message = if p.message.is_empty() {
+        let message = if r.message.is_empty() {
             "Черновик откроется в отдельном файле. Текущая партия останется в истории."
         } else {
-            &p.message
+            &r.message
         };
         self.label(
             (36, h - 91, w - 72),
             message,
             14,
             600,
-            if p.error { 0xff92a5 } else { MUTED },
+            if r.error { 0xff92a5 } else { MUTED },
             0,
         );
         for (cmd, x, y, width, label) in self.layout.resume_buttons() {
-            let enabled = match cmd {
-                Continue => r.title.is_some(),
-                Draft => r.entry.is_some(),
-                _ => true,
-            };
+            let enabled = r.enabled(cmd);
+            let label = if cmd == Leave { r.back_label() } else { label };
             let main = enabled && cmd == Continue;
             if r.focus == cmd {
                 self.round(x - 2, y - 20, width + 4, 40, 12, PURPLE);

@@ -74,6 +74,33 @@ There is no one-shot `/1` breakpoint and no shared scratch pseudo-register.
 Different TIDs can share the same return PC safely. Nested frames remain
 separate even when recursion reuses the same return PC.
 
+When a return PC already exists and its live `(TID, RSP)` set changes, the
+controller uses the documented `bs ID` command to update its condition in
+place. It keeps the same physical breakpoint and ID instead of clearing and
+recreating it at a PC where a thread may currently be stopped. After the last
+live frame returns, `bs ID` sets the condition to the literal `0`; an inactive
+hit only continues with `gc` and emits no return record. A later call at that
+same PC reactivates the same ID with its exact live pairs. No individual
+breakpoint is deleted and no ID is reused during the measured window. `bc *`
+removes all breakpoints only at the stopped, fully resolved detach boundary.
+
+The unchanged limit of 32 now caps **distinct return PCs over the entire
+session**, including inactive sites, rather than only simultaneous live PCs.
+A thirty-third distinct site refuses the trace and aborts; there is no
+automatic increase. The independent reader reconstructs the full persistent
+PC-to-ID map, including every exact `bs` false condition and reactivation,
+and requires the entire actual command stream to match. The LIFO correlator
+also rejects a purported return when that PC has no live frame.
+
+The debugger is configured with `.bpsync 1` before any tracer resume. Microsoft
+documents that its default mode can miss another thread crossing a software
+breakpoint while the debugger temporarily removes it to step one instruction.
+Breakpoint synchronization freezes the other owned threads for that step. The
+diagnostic restores `.bpsync 0` before normal detach. This affects scheduling
+and can introduce a debugger deadlock; the unchanged 45-second trace budget and
+bounded abort still apply, without claiming that the original workload ran
+under identical scheduling.
+
 Exact export aliases are grouped only when they have identical numeric
 contracts. Distinct APIs reached by a tail call can have the same entry RSP
 and return PC; these are explicitly linked by `shared_tail_parent` and consume
@@ -133,6 +160,50 @@ retained run remains incomplete: zero measured API events, no helper run phase,
 and no Studio launch. Its cleanup retained `aborted=true`, `normal_detach=false`
 and no secondary errors. A fresh actual helper and Studio trace are still needed.
 
+The third native diagnostic (driver `2ee4eca3`, run `52005231868`) passed the
+bootstrap and began the helper's measured run. It retained six entries on two
+threads at a shared return PC and the first thread's CreatePopupMenu return.
+The second thread then reached DestroyMenu without an observed CreatePopupMenu
+return. The unchanged LIFO guard refused it with
+`entry stack unwound past an unfinished call`. The exact 13122-byte raw output
+(SHA `62f1c959a8226e6056e6a535eff4f8cdf0ccda9ea339a4f0aeed38c6b876d9a9`)
+is retained as a strict refusal control. The documented default breakpoint
+synchronization mechanism is consistent with this observation; the new setting
+still needs actual helper verification. No missing return is synthesized and
+this failed run is not used for Studio resource attribution.
+
+The fourth native diagnostic (driver `cfe8d48e`, run `52005884259`) completed
+30 paired events on two workers, restored synchronization, detached normally,
+and exited the helper with code zero. Its independent helper oracle still
+refused it: the helper reported both menus successfully destroyed, while the
+trace contained only the destroy of handle 262407 on TID 1828. The destroy of
+handle 197065 on TID 5180 was absent as a whole call. The raw output (23501
+bytes, SHA `7d1a57b247d0e6ec48d2f9ace1d0c698326d9a2752afa87f43dbdbc747096509`),
+command stream and numeric handshake are retained in refusal controls.
+Balanced frames alone therefore do not establish a complete helper trace.
+The following in-place `bs` experiment was based on the observed clear/reinstall
+at a stopped shared PC; it did not establish an explanation for that missing
+call. All original failures, the helper oracle and numeric guards remain
+intact, and Studio was not launched in this run.
+
+The fifth native diagnostic (driver `5142b63a`, run `52006844834`) observed both
+CreatePopupMenu returns after in-place updates, for handles 131521 on TID 3564
+and 131529 on TID 1268. It then observed TID 1268 entering DestroyMenu with
+return PC `diagnostic_user_helper+0x1088`, but the next recorded return was its
+inner caller at `+0x10d3`, result 102. The unchanged LIFO guard refused this
+missing return after nine accepted events. The exact 13296-byte raw output
+(SHA `dce57f03eeeca81276d2308ef0ed686b929ac55188553d44a7391c35ed125e7b`)
+is retained as a refusal control. The partial session retained the primary
+error, `aborted=true`, `normal_detach=false`, and no secondary cleanup errors;
+the helper exited with code 1 and Studio was not launched.
+
+That command stream still deleted the stopped ID 66 after the second create
+return, then reused it for the destroy's new return PC. Retaining each physical
+PC/ID until detach is a bounded next experiment to remove that remaining
+transition. The observation does not prove that deletion or ID reuse caused
+the missing return. A fresh complete native helper and independent readback
+are required before attaching this tracer to Studio.
+
 ## Reader and retained evidence
 
 The reader replays actual nonce-marked debugger output, checks every prompt's
@@ -167,7 +238,9 @@ assume that a later VM has the same debugger.
 - [Microsoft: User objects](https://learn.microsoft.com/en-us/windows/win32/sysinfo/user-objects)
 - [Microsoft: x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention)
 - [Microsoft: software breakpoints and command strings](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/bp--bu--bm--set-breakpoint-)
+- [Microsoft: update an existing breakpoint command](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/bs--update-breakpoint-command-)
 - [Microsoft: conditional breakpoint continuation](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/gc--go-from-conditional-breakpoint-)
+- [Microsoft: breakpoint thread synchronization](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-bpsync--synchronize-threads-at-breakpoint-)
 - [Microsoft: debugger MASM expressions and operators](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/masm-numbers-and-operators)
 - [Microsoft: prompt commands](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/-pcmd--set-prompt-command-)
 - [Microsoft: CreateCaret replacement semantics](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createcaret)

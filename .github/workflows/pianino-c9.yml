@@ -76,6 +76,8 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_search_rehearsal*.py'
     - name: Notification revision, isolated scope and retained-byte controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_notifications_receipt.py'
+    - name: Versions Resume origin, stale visit and exact source controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_versions_resume_receipt.py'
     - name: Unified R2 readers and retained source controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'
     - name: Compact deferred-source and posted UIA transition controls
@@ -223,6 +225,17 @@ jobs:
         & rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$root/proof/notifications-input.mid" -OutputDir "$root/proof/notifications" -NotificationsOnly
         python -B rust/baseline/tools/notifications_receipt.py "$root/proof/notifications" $env:GITHUB_SHA --output "$root/proof/notifications-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent N01 notification retained-byte readback failed' }
+    - name: Exercise Versions Resume, retained selection and silent exact-position Continue
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/versions_resume_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/versions-resume" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native E06 Versions Resume failed; inspect retained observations' }
+        python -B rust/baseline/tools/versions_resume_receipt.py "$root/proof/versions-resume" $env:GITHUB_SHA --output "$root/proof/versions-resume-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent E06 Versions Resume retained-byte readback failed' }
     - name: Retain owned window screenshots, raw UIA and exact inputs
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -253,6 +266,8 @@ jobs:
           reader: search_rehearsal_receipt.py
         - scenario: notifications
           reader: notifications_receipt.py
+        - scenario: versions-resume
+          reader: versions_resume_receipt.py
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

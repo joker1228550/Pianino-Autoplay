@@ -1367,6 +1367,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     }
     if msg == 0x8152 && app.ci {
         match wp {
+            1190..=1192 => return Some(music::resume::metric(app, wp)),
             760..=779 => return Some(legacy_timing::editor_metric(app, wp, lp)),
             740..=759 => return Some(playback::metric(app, wp, lp)),
             730..=737 => return Some(accessibility::ci_callback_metric(wp)),

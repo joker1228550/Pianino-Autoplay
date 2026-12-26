@@ -63,6 +63,9 @@ impl Layout {
     pub(super) fn version_name(&self) -> (i32, i32, i32, i32) {
         (58, 192, self.w - 116, 52)
     }
+    pub(super) fn version_resume_rect(&self) -> (i32, i32, i32, i32) {
+        (self.w - 505, 78, 234, 36)
+    }
     pub(super) fn version_buttons(&self, naming: bool) -> Vec<(Action, i32, i32, &'static str)> {
         if naming {
             vec![
@@ -80,6 +83,11 @@ impl Layout {
     }
     pub fn version_hit(&self, p: &Panel, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
+        let (left, top, width, height) = self.version_resume_rect();
+        if p.name.is_none() && (left..left + width).contains(&x) && (top..top + height).contains(&y)
+        {
+            return Some(Action::Resume);
+        }
         if (self.h - 69..self.h - 27).contains(&y) {
             return self
                 .version_buttons(p.name.is_some())
@@ -194,7 +202,20 @@ impl Canvas<'_> {
                 0,
             );
         } else {
-            self.label((36, 96, w - 310), "История версий", 23, 700, WHITE, 0);
+            self.label((36, 96, w - 577), "История версий", 23, 700, WHITE, 0);
+            let (x, y, width, height) = self.layout.version_resume_rect();
+            if p.focus == Action::Resume {
+                self.round(x - 2, y - 2, width + 4, height + 4, 12, PURPLE);
+            }
+            self.cta(x, y, width, height, false);
+            self.label(
+                (x + 4, y + height / 2, width - 8),
+                "Возврат к работе",
+                14,
+                700,
+                WHITE,
+                1,
+            );
             let n = self.layout.version_count();
             let first = p.first(n);
             let total = p.rows.len();

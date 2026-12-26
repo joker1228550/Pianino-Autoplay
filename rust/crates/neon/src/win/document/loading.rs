@@ -92,6 +92,7 @@ enum Destination {
     Session {
         directory: PathBuf,
         choice: Choice,
+        owner: music::resume::Access,
     },
 }
 impl Destination {
@@ -281,7 +282,11 @@ pub(in crate::win) fn session(
     app: &mut App,
     directory: PathBuf,
     choice: Choice,
+    owner: music::resume::Access,
 ) -> Result<(), String> {
+    if !music::resume::matches_session(app, owner, &directory, choice) {
+        return Err("Показанный сеанс изменился. Откройте его ещё раз.".into());
+    }
     start(
         hwnd,
         app,
@@ -289,7 +294,11 @@ pub(in crate::win) fn session(
             directory: directory.clone(),
             choice,
         },
-        Destination::Session { directory, choice },
+        Destination::Session {
+            directory,
+            choice,
+            owner,
+        },
         None,
     )
 }
@@ -426,7 +435,9 @@ fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, err
     let text = text.into();
     if kind == 6 && app.import.is_some() {
         import::recovery_notice(app, text, error);
-    } else if kind == 2 || (kind == 5 && app.music.is_some()) {
+    } else if kind == 5 && music::resume::current(app).is_some() {
+        music::resume::notice(app, text, error);
+    } else if kind == 2 {
         music::load_notice(app, text, error);
     } else if kind == 4 && app.catalog.is_some() {
         app.catalog.as_mut().unwrap().material.message(text, error);
@@ -556,11 +567,12 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
             catalog::close(hwnd, app);
             Ok(())
         }
-        Destination::Session { directory, choice } => {
-            let panel = app.music.as_ref().ok_or("Панель библиотеки закрыта.")?;
-            if panel.lib.directory() != directory
-                || panel.resume.as_ref().and_then(|pane| pane.song) != Some(choice)
-            {
+        Destination::Session {
+            directory,
+            choice,
+            owner,
+        } => {
+            if !music::resume::matches_session(app, owner, &directory, choice) {
                 return Err("Показанный сеанс изменился. Откройте его ещё раз.".into());
             }
             let song = snapshot.song.ok_or(CHANGED)?;
@@ -578,7 +590,7 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
             versions::protect(app, crate::recovery::Reason::Restore)?;
             install_with_title(hwnd, app, song.path, *book, take, Some(&song.title));
             app.music_link = Some((song.id, song.digest));
-            music::close(hwnd, app);
+            music::resume::complete(hwnd, app, owner.origin);
             Ok(())
         }
     }

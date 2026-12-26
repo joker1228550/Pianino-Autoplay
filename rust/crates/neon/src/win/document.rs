@@ -760,7 +760,7 @@ enum Request {
     Browse,
     Drop(Handle),
 }
-fn ready_to_change(app: &App) -> Result<(), String> {
+pub(super) fn ready_to_change(app: &App) -> Result<(), String> {
     if app.preferences.is_some()
         || !source::available(app)
         || app.book.open

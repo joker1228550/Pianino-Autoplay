@@ -114,17 +114,28 @@ impl Layout {
             self.music_count() as i32 * 40,
         )
     }
-    pub fn accessible_resume(&self) -> Vec<Area<win::music::ResumeAction>> {
+    pub fn accessible_resume(
+        &self,
+        pane: &win::music::Pane,
+    ) -> Vec<Area<win::music::ResumeAction>> {
         self.resume_buttons()
             .into_iter()
-            .map(|(key, x, y, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
+            .map(|(key, x, y, w, name)| {
+                let name = if key == win::music::ResumeAction::Leave {
+                    pane.back_label()
+                } else {
+                    name
+                };
+                (key, self.accessible_rect(x, y - 18, w, 36), name.into())
+            })
             .collect()
     }
     pub fn accessible_versions(
         &self,
         p: &win::versions::Panel,
     ) -> Vec<Area<win::versions::Action>> {
-        self.version_buttons(p.name.is_some())
+        let mut controls: Vec<_> = self
+            .version_buttons(p.name.is_some())
             .into_iter()
             .map(|(action, x, width, label)| {
                 (
@@ -133,7 +144,16 @@ impl Layout {
                     label.into(),
                 )
             })
-            .collect()
+            .collect();
+        if p.name.is_none() {
+            let (x, y, width, height) = self.version_resume_rect();
+            controls.push((
+                win::versions::Action::Resume,
+                self.accessible_rect(x, y, width, height),
+                "Возврат к работе".into(),
+            ));
+        }
+        controls
     }
     pub fn accessible_version_list(&self) -> Bounds {
         self.accessible_rect(36, 149, self.w - 72, self.version_count() as i32 * 45)
@@ -339,6 +359,91 @@ mod tests {
     use super::*;
     use crate::notes::Book;
     use std::path::Path;
+
+    #[test]
+    fn version_resume_header_and_nested_controls_remain_disjoint_at_desktop_scales() {
+        use crate::recovery::view::{Action, Panel};
+        fn disjoint(a: Bounds, b: Bounds) -> bool {
+            a.x + a.width <= b.x
+                || b.x + b.width <= a.x
+                || a.y + a.height <= b.y
+                || b.y + b.height <= a.y
+        }
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (960, 600),
+            (1366, 768),
+            (1920, 1080),
+        ] {
+            for dpi in [96, 120, 144, 192, 240] {
+                let layout = Layout::new(width, height, dpi);
+                let mut panel = Panel::new(Vec::new(), None);
+                let controls = layout.accessible_versions(&panel);
+                let resume = controls
+                    .iter()
+                    .find(|(action, _, _)| *action == Action::Resume)
+                    .unwrap()
+                    .1;
+                let header = layout.accessible_rect(36, 78, layout.w - 577, 36);
+                let count = layout.accessible_rect(layout.w - 261, 78, 225, 36);
+                assert!(disjoint(resume, header) && disjoint(resume, count));
+                assert!(disjoint(resume, layout.accessible_version_list()));
+                for (action, bounds, _) in &controls {
+                    assert!(bounds.x >= 0. && bounds.y >= 0.);
+                    assert!(
+                        bounds.x + bounds.width <= width as f64
+                            && bounds.y + bounds.height <= height as f64
+                    );
+                    if *action != Action::Resume {
+                        assert!(disjoint(resume, *bounds));
+                    }
+                }
+                assert_eq!(
+                    layout.version_hit(
+                        &panel,
+                        (resume.x + resume.width / 2.) as i32,
+                        (resume.y + resume.height / 2.) as i32
+                    ),
+                    Some(Action::Resume)
+                );
+                panel.begin_name();
+                assert!(
+                    layout
+                        .accessible_versions(&panel)
+                        .iter()
+                        .all(|(action, _, _)| *action != Action::Resume)
+                );
+                assert_eq!(
+                    layout.version_hit(
+                        &panel,
+                        (resume.x + resume.width / 2.) as i32,
+                        (resume.y + resume.height / 2.) as i32
+                    ),
+                    None
+                );
+
+                let mut nested = Vec::new();
+                for (action, x, y, w, _) in layout.resume_buttons() {
+                    let bounds = layout.accessible_rect(x, y - 18, w, 36);
+                    assert!(bounds.x >= 0. && bounds.y >= 0.);
+                    assert!(
+                        bounds.x + bounds.width <= width as f64
+                            && bounds.y + bounds.height <= height as f64
+                    );
+                    assert!(nested.iter().all(|other| disjoint(bounds, *other)));
+                    assert_eq!(
+                        layout.resume_hit(
+                            (bounds.x + bounds.width / 2.) as i32,
+                            (bounds.y + bounds.height / 2.) as i32
+                        ),
+                        Some(action)
+                    );
+                    nested.push(bounds);
+                }
+            }
+        }
+    }
 
     #[test]
     fn version_viewport_name_and_roving_controls_share_painted_hit_geometry() {

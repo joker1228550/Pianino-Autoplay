@@ -10,6 +10,7 @@ pub enum Action {
     NameField,
     Refresh,
     Restore,
+    Resume,
     Row(usize),
 }
 
@@ -188,7 +189,7 @@ impl Panel {
                 .name
                 .as_ref()
                 .map_or(can_name, |name| !name.trim().is_empty()),
-            Action::Refresh => self.name.is_none(),
+            Action::Refresh | Action::Resume => self.name.is_none(),
             Action::Restore => self.name.is_none() && self.selected < self.rows.len(),
             Action::Row(index) => self.name.is_none() && index < self.rows.len(),
         }
@@ -203,6 +204,7 @@ impl Panel {
                 Action::Restore,
                 Action::Name,
                 Action::Refresh,
+                Action::Resume,
                 Action::Back,
             ]
         };
@@ -440,7 +442,10 @@ mod tests {
     #[test]
     fn keyboard_tab_and_reverse_tab_share_enabled_controls_and_a_distinct_name_field() {
         let mut panel = Panel::new(Vec::new(), None);
-        assert_eq!(panel.tab_order(false), [Action::Refresh, Action::Back]);
+        assert_eq!(
+            panel.tab_order(false),
+            [Action::Refresh, Action::Resume, Action::Back]
+        );
         panel.key(9, 7, true, false);
         assert_eq!(panel.focus, Action::Back);
         panel.key(9, 7, false, false);

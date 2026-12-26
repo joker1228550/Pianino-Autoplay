@@ -19,11 +19,50 @@ mod windows;
 pub use windows::WindowsObserver;
 
 const LOOP_GAP_NS: u64 = 50_000_000;
+const PACKET_GAP_MS: u32 = 50;
+
+/// Exact values from the continuity check that actually failed. This bounded
+/// evidence is diagnostic only; it neither changes admission nor identifies
+/// why Windows delivered or scheduled work late.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GapObservation {
+    LoopInterval {
+        previous_ns: u64,
+        current_ns: u64,
+    },
+    PacketAge {
+        sampled_tick_ms: u32,
+        packet_tick_ms: u32,
+    },
+}
+impl GapObservation {
+    /// The existing admission bound, in the unit carried by this variant.
+    pub fn limit(self) -> u64 {
+        match self {
+            Self::LoopInterval { .. } => LOOP_GAP_NS,
+            Self::PacketAge { .. } => u64::from(PACKET_GAP_MS),
+        }
+    }
+}
 
 fn continuous(previous: u64, next: u64) -> Result<(), Fault> {
     let elapsed = next.checked_sub(previous).ok_or(Fault::Clock)?;
     if elapsed > LOOP_GAP_NS {
-        Err(Fault::Gap)
+        Err(Fault::Gap(GapObservation::LoopInterval {
+            previous_ns: previous,
+            current_ns: next,
+        }))
+    } else {
+        Ok(())
+    }
+}
+
+fn packet_fresh(sampled_tick_ms: u32, packet_tick_ms: u32) -> Result<(), Fault> {
+    if sampled_tick_ms.wrapping_sub(packet_tick_ms) > PACKET_GAP_MS {
+        Err(Fault::Gap(GapObservation::PacketAge {
+            sampled_tick_ms,
+            packet_tick_ms,
+        }))
     } else {
         Ok(())
     }
@@ -34,7 +73,7 @@ enum Fault {
     Closed,
     Focus,
     Clock,
-    Gap,
+    Gap(GapObservation),
     Overflow,
     Unsupported,
     Baseline,
@@ -49,7 +88,7 @@ impl Fault {
             Self::Closed => "Физический наблюдатель Assist завершён.",
             Self::Focus => "Выбранное игровое окно потеряло фокус или изменилось.",
             Self::Clock => "Монотонные часы физического наблюдателя недоступны.",
-            Self::Gap => "Наблюдение клавиатуры задержалось; непрерывность Assist потеряна.",
+            Self::Gap(_) => "Наблюдение клавиатуры задержалось; непрерывность Assist потеряна.",
             Self::Overflow => "Очередь физических событий переполнена; Assist остановлен.",
             Self::Unsupported => "Получено неподдерживаемое событие физической клавиатуры.",
             Self::Baseline => "Отпустите музыкальные клавиши и модификаторы перед Assist.",
@@ -72,6 +111,12 @@ impl TerminalFault {
     }
     fn reason(&self, fallback: Fault) -> Fault {
         self.0.unwrap_or(fallback)
+    }
+    fn gap(&self) -> Option<GapObservation> {
+        match self.0 {
+            Some(Fault::Gap(observation)) => Some(observation),
+            _ => None,
+        }
     }
     fn cleanup(&self, result: Result<(), Fault>) -> Result<(), Fault> {
         self.0.map_or(result, Err)

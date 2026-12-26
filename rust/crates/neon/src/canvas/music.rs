@@ -361,7 +361,7 @@ impl Canvas<'_> {
         }
         let (w, h) = (self.layout.w, self.layout.h);
         if let Some(r) = &p.resume {
-            self.resume(p, r);
+            self.resume(r);
             return;
         }
         if let Some(a) = &p.audit {

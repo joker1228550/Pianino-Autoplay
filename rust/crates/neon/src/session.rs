@@ -19,6 +19,8 @@ use std::{
 pub(crate) mod attempt_review;
 #[path = "session/attempts.rs"]
 pub(crate) mod attempts;
+#[path = "session/view.rs"]
+pub(crate) mod view;
 
 #[cfg(test)]
 #[path = "session/tests.rs"]

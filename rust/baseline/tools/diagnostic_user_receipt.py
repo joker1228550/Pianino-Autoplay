@@ -76,15 +76,15 @@ def source_pins(commit):
 def return_updates(model, previous, nonce):
     """Rebuild the command transitions from events, without trusting the broker."""
     desired, commands, current = model.returns(), [], {}
-    used = {item[0] for pc, item in previous.items() if pc in desired}
-    for pc, (ident, pairs) in previous.items():
-        if pc not in desired or desired[pc] != pairs:
-            commands.append(f"bc {ident}")
-    for pc, pairs in sorted(desired.items()):
+    pcs = set(previous) | set(desired)
+    require(len(pcs) <= BOUNDS["return_pcs"], "distinct return PC session bound")
+    used = {item[0] for item in previous.values()}
+    for pc in sorted(pcs):
+        pairs = desired.get(pc, set())
         ident = previous[pc][0] if pc in previous else next(i for i in range(64, 96) if i not in used)
         used.add(ident)
         if pc not in previous or previous[pc][1] != pairs:
-            commands.append(return_command(nonce, ident, pc, pairs))
+            commands.append(return_command(nonce, ident, pc, pairs, update=pc in previous))
         current[pc] = ident, pairs
     return current, commands
 
@@ -151,7 +151,7 @@ def replay_output(raw, nonce, initial, checkpoints):
             require(stopped and not pending and not model.pending() and not pending_commands,
                     "detach without a fully resolved stopped state")
             require(checkpoint_index == len(checkpoints)-1, "detach before required checkpoints")
-            command_lines += ["bc *", ".pcmd -c", f".echo {mark} DETACH", "qd"]
+            command_lines += ["bc *", ".bpsync 0", ".pcmd -c", f".echo {mark} DETACH", "qd"]
             detached = True
         else:
             raise ValueError("unexpected actual USER marker")

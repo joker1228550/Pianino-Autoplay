@@ -57,6 +57,9 @@ pub struct History {
     store: Option<Store>,
     pub(super) session: Option<Result<crate::session::Store, String>>,
     pub panel: Option<Panel>,
+    // A nested recovery visit keeps the exact version-browser owner intact.
+    // The optional payload stays off App's already bounded Windows stack.
+    pub resume: Option<Box<music::resume::Pane>>,
     pub warning: Option<String>,
     worker: Option<Write>,
     idle: Option<(Instant, Instant)>,
@@ -81,6 +84,7 @@ impl History {
                 .map(crate::session::Store::open),
             store: path.map(Store::new),
             panel: None,
+            resume: None,
             warning: None,
             worker: None,
             idle: None,
@@ -91,8 +95,31 @@ impl History {
         }
     }
     pub(super) fn reset(&mut self) {
+        self.resume = None;
         self.guard.reset();
         self.settled();
+    }
+    pub(super) fn enter_resume(&mut self, pane: music::resume::Pane) -> Result<(), String> {
+        if pane.origin != music::resume::Origin::Versions
+            || self.panel.as_ref().is_none_or(|panel| panel.name.is_some())
+        {
+            return Err("Завершите ввод названия версии перед возвратом к работе.".into());
+        }
+        self.resume = Some(Box::new(pane));
+        Ok(())
+    }
+    pub(super) fn return_resume(&mut self, request: music::resume::Access) -> bool {
+        if request.action != music::ResumeAction::Leave
+            || self.panel.as_ref().is_none_or(|panel| panel.name.is_some())
+            || self
+                .resume
+                .as_ref()
+                .is_none_or(|pane| !pane.accepts(request))
+        {
+            return false;
+        }
+        self.resume = None;
+        true
     }
     fn settled(&mut self) {
         self.idle = None;
@@ -180,6 +207,10 @@ impl History {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "versions/tests.rs"]
+mod tests;
 
 pub(super) fn ci_control(app: &mut App, command: usize, parameter: isize) -> isize {
     if !app.ci || parameter != 0 {
@@ -482,6 +513,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 fn dismiss(hwnd: Handle, app: &mut App) {
+    app.history.resume = None;
     app.history.panel = None;
     app.hover = None;
     app.shifts = 0;
@@ -577,6 +609,7 @@ fn act(hwnd: Handle, app: &mut App, action: Action) -> Result<(), String> {
             let panel = app.history.panel.as_mut().unwrap();
             panel.replace_rows(rows, None);
         }
+        Action::Resume => music::resume::show_versions(app)?,
         Action::Restore => {
             let entry = panel
                 .rows
@@ -593,11 +626,12 @@ pub(crate) fn can_name(app: &App) -> bool {
 }
 
 pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) {
-    let allowed = app
-        .history
-        .panel
-        .as_ref()
-        .is_some_and(|panel| panel.enabled(action, can_name(app)));
+    let allowed = app.history.resume.is_none()
+        && app
+            .history
+            .panel
+            .as_ref()
+            .is_some_and(|panel| panel.enabled(action, can_name(app)));
     if !allowed {
         return;
     }
@@ -612,6 +646,9 @@ pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) 
 }
 
 pub(super) fn accessibility_select(app: &mut App, entry: &Entry) -> bool {
+    if app.history.resume.is_some() {
+        return false;
+    }
     let Some(panel) = app
         .history
         .panel
@@ -629,6 +666,9 @@ pub(super) fn accessibility_select(app: &mut App, entry: &Entry) -> bool {
 }
 
 pub(super) fn accessibility_focus(app: &mut App, entry: &Entry) -> bool {
+    if app.history.resume.is_some() {
+        return false;
+    }
     let Some(panel) = app.history.panel.as_mut() else {
         return false;
     };
@@ -639,6 +679,9 @@ pub(super) fn accessibility_focus(app: &mut App, entry: &Entry) -> bool {
 }
 
 pub(super) fn accessibility_name(app: &mut App, value: &str) -> bool {
+    if app.history.resume.is_some() {
+        return false;
+    }
     let changed = app
         .history
         .panel
@@ -663,6 +706,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if app.history.resume.is_some() {
+        return music::resume::route(hwnd, app, l, msg, wp, lp);
+    }
     let can_name = can_name(app);
     let p = app.history.panel.as_mut().unwrap();
     let action = match msg {
