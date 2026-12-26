@@ -697,6 +697,14 @@ $result | ConvertTo-Json -Compress
         self.invoke("open-library", "home.music")
         self.observe("library", check=lambda n: "library.song.43" in n)
         self.invoke("open-song", "library.song.43")
+        # Invoke posts the ordinary asynchronous source transition. Ready also
+        # describes the empty/library owner, so wait for this exact committed
+        # document before traversing its new UIA tree. These 0x8152 reads are
+        # transient; they do not force publication or repeat the Open action.
+        self.wait(lambda: self.metric(286) == 43 and self.metric(70) == 9
+                  and self.metric(315) == 0 and self.metric(316) > 0
+                  and self.metric(690) == 0 and self.metric(691) == 0,
+                  "original library source committed before Studio snapshot", 20)
         self.observe("studio", phase="Ready", check=self.checked(main_screen))
         self.shot("r2-studio-1280.png")
         self.visit_header()

@@ -42,6 +42,9 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
     app.preferences = Some(p);
     app.hover = None;
     app.focus = None;
+    app.workspace.focus = None;
+    app.workspace.hover = None;
+    accessibility::product_focus();
     sync_layer(hwnd, app);
     invalidate(hwnd)
 }
@@ -133,6 +136,12 @@ fn close(hwnd: Handle, app: &mut App) {
     invalidate(hwnd);
 }
 pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
+    if c == C::OpenRehearsal {
+        // Preserve Find, its exact query/cursor and the entire draft while
+        // the existing MIDI page owns input. Failed admission keeps it here.
+        rehearsal::open_from_search(hwnd, app);
+        return;
+    }
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
@@ -279,6 +288,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::OpenRehearsal => unreachable!("handled before shortcut-editor mutations"),
     }
     invalidate(hwnd);
 }
@@ -381,7 +391,9 @@ fn panel_key(
         match wp {
             27 => p.select(p.group),
             13 => {
-                if let Some(item) = p.selected_setting() {
+                if p.rehearsal_match().is_some() {
+                    select(hwnd, app, C::OpenRehearsal);
+                } else if let Some(item) = p.selected_setting() {
                     let target = item.control;
                     select(hwnd, app, target);
                 } else {

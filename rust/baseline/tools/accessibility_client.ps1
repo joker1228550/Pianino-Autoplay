@@ -65,6 +65,15 @@ try {
             if ($cause.Data.Contains('pianino_uia_selection')) {
                 $response.native_selection = $cause.Data['pianino_uia_selection']
             }
+            if ($cause.Data.Contains('pianino_uia_read')) {
+                $response.native_read = $cause.Data['pianino_uia_read']
+            }
+            # Keep the actual managed origin of unexpected failures. This is
+            # diagnostic metadata only: exception type/HRESULT remain intact.
+            $stack = [string]$cause.StackTrace
+            if ($stack.Length -gt 0) {
+                $response.managed_stack = $stack.Substring(0, [Math]::Min($stack.Length, 4096))
+            }
         }
         [Console]::Out.WriteLine(($response | ConvertTo-Json -Compress -Depth 16))
         if ($null -ne $request -and $request.op -eq 'quit') { break }

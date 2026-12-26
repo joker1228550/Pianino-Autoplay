@@ -34,7 +34,7 @@ public static class PianinoUiaClient
 
     static bool Ours(string id)
     {
-        string[] prefixes = { "home.", "studio.", "navigation.", "learning.", "settings.", "manual.", "workspace.", "calibration.", "library.", "playlist.", "source.", "selection.", "tracks.", "sound.", "appearance.", "roll.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions.", "review.", "lesson.", "game.", "p09." };
+        string[] prefixes = { "home.", "studio.", "navigation.", "learning.", "settings.", "manual.", "workspace.", "calibration.", "library.", "playlist.", "source.", "selection.", "tracks.", "sound.", "appearance.", "roll.", "catalog.", "import.", "hud.", "controls.", "session.", "screen.", "versions.", "review.", "lesson.", "game.", "p09.", "rehearsal." };
         if (id == "pianino.studio") return true;
         foreach (string prefix in prefixes)
             if (id.StartsWith(prefix, StringComparison.Ordinal)) return true;
@@ -241,13 +241,37 @@ public static class PianinoUiaClient
 
     static Dictionary<string, object> Read(AutomationElement element)
     {
+        // Preserve the original exception and HRESULT. A failed enumeration
+        // never becomes a successful row or a new retry category. Context is
+        // bounded to this owned client's numeric PID, ID and read operation;
+        // names, values, document text and foreign windows are not included.
+        Dictionary<string, object> context = Map();
+        context["process_id"] = process;
+        context["automation_id"] = "";
+        context["stage"] = "current-info";
+        try { return ReadCore(element, context); }
+        catch (Exception error)
+        {
+            error.Data["pianino_uia_read"] = context;
+            throw;
+        }
+    }
+
+    static Dictionary<string, object> ReadCore(AutomationElement element, Dictionary<string, object> context)
+    {
         AutomationElement.AutomationElementInformation info = element.Current;
+        context["stage"] = "bounds";
         Rect rect = info.BoundingRectangle;
         bool offscreen = info.IsOffscreen;
         Dictionary<string, object> row = Map();
+        context["stage"] = "identity";
         row["automation_id"] = info.AutomationId;
+        string readId = row["automation_id"] as string;
+        context["automation_id"] = readId == null ? "" : readId.Substring(0, Math.Min(readId.Length, 256));
         row["name"] = info.Name;
+        context["stage"] = "control-type";
         row["control_type"] = info.ControlType.Id;
+        context["stage"] = "properties";
         row["enabled"] = info.IsEnabled;
         row["focusable"] = info.IsKeyboardFocusable;
         row["focused"] = info.HasKeyboardFocus;
@@ -265,20 +289,25 @@ public static class PianinoUiaClient
         row["native_window_handle"] = (long)unchecked((uint)info.NativeWindowHandle);
         row["class_name"] = info.ClassName;
         row["help"] = info.HelpText;
+        context["stage"] = "parent";
         AutomationElement parent = TreeWalker.RawViewWalker.GetParent(element);
         row["parent"] = parent != null && parent.Current.ProcessId == process
             ? parent.Current.AutomationId : "";
+        context["stage"] = "supported-patterns";
         AutomationPattern[] patterns = element.GetSupportedPatterns();
         row["patterns"] = Array.ConvertAll(patterns, p => p.Id);
         object value;
+        context["stage"] = "toggle-pattern";
         if (element.TryGetCurrentPattern(TogglePattern.Pattern, out value))
             row["toggle"] = (int)((TogglePattern)value).Current.ToggleState;
+        context["stage"] = "value-pattern";
         if (element.TryGetCurrentPattern(ValuePattern.Pattern, out value))
         {
             ValuePattern.ValuePatternInformation p = ((ValuePattern)value).Current;
             row["value"] = p.Value;
             row["value_readonly"] = p.IsReadOnly;
         }
+        context["stage"] = "text-pattern";
         if (nativeSettings && element.TryGetCurrentPattern(TextPattern.Pattern, out value))
         {
             // A multiline Win32 EDIT exposes Document/TextPattern, not
@@ -294,18 +323,25 @@ public static class PianinoUiaClient
             row["document_readonly"] = readOnly is bool ? (object)(bool)readOnly : null;
             row["document_complete"] = true;
         }
+        context["stage"] = "range-pattern";
         if (element.TryGetCurrentPattern(RangeValuePattern.Pattern, out value))
         {
             RangeValuePattern.RangeValuePatternInformation p = ((RangeValuePattern)value).Current;
             row["range"] = new double[] { p.Value, p.Minimum, p.Maximum, p.SmallChange, p.LargeChange };
             row["range_readonly"] = p.IsReadOnly;
         }
+        context["stage"] = "selection-item-pattern";
         if (element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out value))
         {
             SelectionItemPattern.SelectionItemPatternInformation p = ((SelectionItemPattern)value).Current;
             row["selected"] = p.IsSelected;
-            row["selection_container"] = p.SelectionContainer == null ? "" : p.SelectionContainer.Current.AutomationId;
+            // This is a live cross-process getter. Repeating it after a null
+            // check can observe a retired tree and dereference a new null.
+            context["stage"] = "selection-container";
+            AutomationElement container = p.SelectionContainer;
+            row["selection_container"] = container == null ? "" : container.Current.AutomationId;
         }
+        context["stage"] = "selection-pattern";
         if (element.TryGetCurrentPattern(SelectionPattern.Pattern, out value))
         {
             SelectionPattern.SelectionPatternInformation p = ((SelectionPattern)value).Current;
@@ -318,6 +354,7 @@ public static class PianinoUiaClient
             row["multiple_selection"] = p.CanSelectMultiple;
             row["selection_required"] = p.IsSelectionRequired;
         }
+        context["stage"] = "scroll-pattern";
         if (element.TryGetCurrentPattern(ScrollPattern.Pattern, out value))
         {
             ScrollPattern.ScrollPatternInformation p = ((ScrollPattern)value).Current;

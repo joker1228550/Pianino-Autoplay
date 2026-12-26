@@ -80,6 +80,9 @@ pub(super) enum Command {
     Velocity,
     Shortcut(sc::Control),
     ShortcutValue,
+    RehearsalBack {
+        owner: u64,
+    },
     Appearance {
         action: crate::appearance_settings::Action,
         revision: u64,
@@ -1530,6 +1533,7 @@ impl Builder<'_> {
                         C::OpenDiagnostics => ("open-diagnostics", "Диагностика и отчёт"),
                         C::OpenHelp => ("open-help", "Помощь"),
                         C::OpenAudioDiagnostics => ("open-audio-diagnostics", "Проверка звучания"),
+                        C::OpenRehearsal => ("open-rehearsal", sc::REHEARSAL_TITLE),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };
                     (format!("controls.{id}"), name.into())
@@ -1539,6 +1543,15 @@ impl Builder<'_> {
             n.focused = p.focus == key;
             if key == C::Undo {
                 n.enabled = p.can_undo();
+            }
+            if key == C::OpenRehearsal {
+                let requirement = rehearsal::search_requirement(self.app);
+                n.enabled = requirement.is_none();
+                n.help = format!(
+                    "{}. {}",
+                    sc::REHEARSAL_PATH,
+                    requirement.unwrap_or("Вход и запись включаются отдельно в репетиции."),
+                );
             }
             if key == C::Find && p.focus == C::Find {
                 n.role = Role::Edit;
@@ -1706,6 +1719,13 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     if context == "sound" {
         identity.push_str(&format!(":{}", app.sound.accessibility_revision()));
     }
+    if context == "rehearsal" {
+        identity.push_str(&format!(
+            ":{}:{}",
+            app.midi.accessibility_owner(),
+            app.midi.step
+        ));
+    }
     if context == "piano-edit"
         && let Some(panel) = &app.piano_edit
     {
@@ -1791,6 +1811,28 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "sound" => b.sound(),
         "lesson" => b.lesson(),
         "controls" => b.controls(),
+        "rehearsal" => {
+            if let Some((bounds, label)) = b.layout.accessible_rehearsal_back(&app.midi) {
+                let mut node = Node::button("rehearsal.back", label, bounds);
+                node.help = if app.midi.returns_to_search() {
+                    "Вернуться к тому же запросу и выбранному результату поиска."
+                } else {
+                    "Вернуться в Студию."
+                }
+                .into();
+                b.add(
+                    node,
+                    Some(Command::RehearsalBack {
+                        owner: app.midi.accessibility_owner(),
+                    }),
+                );
+                let (bounds, text) = b.layout.accessible_rehearsal_status(&app.midi);
+                b.add(
+                    Node::new("rehearsal.status", text, Role::Text, bounds),
+                    None,
+                );
+            }
+        }
         "appearance" => b.appearance(),
         "piano-edit" => b.piano_edit(),
         "versions" | "versions-name" => b.versions(),

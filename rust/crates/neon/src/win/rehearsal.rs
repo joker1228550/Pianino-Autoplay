@@ -38,6 +38,10 @@ pub struct Panel {
     sha: [u8; 32],
     test: bool,
     discard: bool,
+    // Search is a reversible visit, not a new shortcut editor. Keep this
+    // optional owner off App's native stack, including its undo history.
+    return_search: Option<Box<sc::Editor>>,
+    visit: u64,
 }
 fn frames(d: Duration) -> u64 {
     ((d.as_micros() * u128::from(RATE) + 500_000) / 1_000_000).min(u128::from(u64::MAX)) as u64
@@ -93,6 +97,41 @@ fn matched(song: &Song, take: &Take) -> usize {
 impl Panel {
     pub(super) fn input_active(&self) -> bool {
         self.input.is_some()
+    }
+
+    pub(crate) fn returns_to_search(&self) -> bool {
+        self.return_search.is_some()
+    }
+
+    pub(super) fn accessibility_owner(&self) -> u64 {
+        self.visit
+    }
+
+    pub(super) fn back_available(&self, owner: u64) -> bool {
+        self.step == 1 && self.visit == owner
+    }
+
+    fn retain_search(&mut self, editor: &mut Option<sc::Editor>) -> bool {
+        if self.step != 1 || self.return_search.is_some() || editor.is_none() {
+            return false;
+        }
+        self.return_search = editor.take().map(Box::new);
+        true
+    }
+
+    fn returned_search(&mut self) -> Option<sc::Editor> {
+        if self.step != 0 {
+            return None;
+        }
+        self.return_search.take().map(|editor| *editor)
+    }
+
+    fn open_page(&mut self, project: &pianino_midi::Project) {
+        self.visit = self.visit.wrapping_add(1);
+        self.setup();
+        self.scan();
+        self.sha = project_file::sha256(project.bytes());
+        self.expected = project.original().notes.len();
     }
 
     fn scan(&mut self) {
@@ -425,14 +464,74 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     {
         return;
     }
-    let m = &mut app.midi;
-    m.setup();
-    m.scan();
-    m.sha = project_file::sha256(app.book.project.bytes());
-    m.expected = app.book.project.original().notes.len();
+    app.midi.open_page(&app.book.project);
     app.hover = None;
     app.shifts = 0;
     app.layer.hide();
+    invalidate(hwnd);
+}
+
+/// The search result shares this admission check with paint, UIA and Enter.
+/// Merely visiting the input page never stops, cues or starts the main player.
+pub(crate) fn search_requirement(app: &App) -> Option<&'static str> {
+    let Some(editor) = app.preferences.as_ref() else {
+        return Some("Выберите команду MIDI-репетиции в поиске");
+    };
+    if let Err(reason) = editor.rehearsal_request(&app.keys) {
+        return Some(reason);
+    }
+    if app.loading.active() || app.pending.is_some() {
+        return Some("Дождитесь завершения подготовки композиции");
+    }
+    if app.book.is_home() {
+        return Some("Сначала откройте композицию в Студии");
+    }
+    if app.state.busy()
+        || app.player.read().0.busy()
+        || app
+            .audition
+            .as_ref()
+            .is_some_and(|(_, player)| player.read().0.busy())
+    {
+        return Some("Сначала остановите текущее исполнение");
+    }
+    if !source::available(app)
+        || app.book.open
+        || app.calibration.active()
+        || app.pressed.is_some()
+        || app.midi.step != 0
+        || app.midi.return_search.is_some()
+        || app.game.open
+        || app.sound.open
+        || app.music.is_some()
+        || app.data.is_some()
+        || app.catalog.is_some()
+        || app.import.is_some()
+        || app.history.panel.is_some()
+        || app.appearance.panel.is_some()
+        || app.piano_edit.is_some()
+    {
+        return Some("Закройте текущую панель и вернитесь в Студию");
+    }
+    None
+}
+
+pub(super) fn open_from_search(hwnd: Handle, app: &mut App) {
+    if let Some(reason) = search_requirement(app) {
+        if let Some(editor) = app.preferences.as_mut() {
+            editor.notice = reason.into();
+        }
+        invalidate(hwnd);
+        return;
+    }
+    // open() may refuse. Do not take the editor until the ordinary route has
+    // actually reached its input page, and never invoke its monitor command.
+    open(hwnd, app);
+    if !app.midi.retain_search(&mut app.preferences)
+        && let Some(editor) = app.preferences.as_mut()
+    {
+        editor.notice = "Не удалось открыть MIDI-репетицию. Поиск сохранён.".into();
+    }
     invalidate(hwnd);
 }
 
@@ -509,6 +608,14 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
     schedule(hwnd, p, song);
     invalidate(hwnd);
     if p.step == 0 {
+        if let Some(editor) = p.returned_search()
+            && app.preferences.is_none()
+        {
+            app.preferences = Some(editor);
+            app.workspace.focus = None;
+            app.workspace.hover = None;
+            accessibility::product_focus();
+        }
         sync_layer(hwnd, app);
     }
 }
@@ -585,6 +692,98 @@ impl Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn bank() -> std::sync::Arc<Bank> {
+        let mut bytes = b"PNPIANO1".to_vec();
+        bytes.extend(44_100_i32.to_le_bytes());
+        bytes.extend(66_i32.to_le_bytes());
+        bytes.extend(0.6_f64.to_le_bytes());
+        for (low, high) in [(1, 80), (81, 127)] {
+            for region in 0..33_i32 {
+                let first = 21 + region * 88 / 33;
+                let last = 20 + (region + 1) * 88 / 33;
+                for value in [first, last, first, low, high, -1, -1, 2] {
+                    bytes.extend(value.to_le_bytes());
+                }
+                bytes.extend(0_f64.to_le_bytes());
+                bytes.extend(1_f64.to_le_bytes());
+                bytes.extend(100_i16.to_le_bytes());
+                bytes.extend((-100_i16).to_le_bytes());
+            }
+        }
+        std::sync::Arc::new(Bank::decode(&bytes).unwrap())
+    }
+
+    #[test]
+    fn search_visit_returns_the_same_editor_and_never_arms_the_input_or_take() {
+        let project =
+            pianino_midi::Project::new(include_bytes!("../../../../fixtures/neon-etude.mid"))
+                .unwrap();
+        let source = project.bytes().to_vec();
+        let active = sc::Bindings::default();
+        let mut editor = sc::Editor::new(active);
+        editor.replace(sc::Bindings::empty());
+        editor.replace(active);
+        editor.find();
+        assert!(editor.replace_query("дубль"));
+        editor.cycle(false);
+        let matches = editor.matches.clone();
+        let query_allocation = editor.query.as_ptr();
+        let mut preferences = Some(editor);
+        let mut panel = Panel::new(PathBuf::from("search-source.mid"), true);
+        assert!(!panel.retain_search(&mut preferences));
+        assert!(preferences.is_some(), "a refused open retains the editor");
+
+        panel.open_page(&project);
+        let owner = panel.accessibility_owner();
+        assert!(panel.retain_search(&mut preferences));
+        assert!(preferences.is_none());
+        assert!(panel.returns_to_search());
+        assert!(panel.back_available(owner));
+        assert!(panel.returned_search().is_none());
+        assert_eq!(panel.step, 1);
+        assert!(!panel.verified);
+        assert_eq!((panel.count, panel.listening), (0, 0));
+        assert!(panel.input.is_none() && panel.origin.is_none() && panel.player.is_none());
+        assert!(panel.take.is_none());
+        assert_eq!(project.bytes(), source);
+
+        command_inner(&mut panel, 27, project.original(), &bank(), 65).unwrap();
+        assert!(!panel.back_available(owner));
+        let mut returned = panel.returned_search().unwrap();
+        assert_eq!(returned.query.as_ptr(), query_allocation);
+        assert_eq!(returned.query, "дубль");
+        assert_eq!(returned.cursor, 1);
+        assert_eq!(returned.matches, matches);
+        assert_eq!(returned.focus, sc::Control::Find);
+        assert_eq!(returned.draft, active);
+        assert!(returned.can_undo());
+        assert!(returned.listening.is_none());
+        returned.undo();
+        assert_eq!(returned.draft, sc::Bindings::empty());
+        assert_eq!(project.bytes(), source);
+        assert!(
+            panel.returned_search().is_none(),
+            "return ownership is consumed once"
+        );
+
+        panel.open_page(&project);
+        assert!(
+            !panel.returns_to_search(),
+            "ordinary visits keep their Studio return"
+        );
+        assert!(
+            !panel.back_available(owner),
+            "an old Back cannot close a new visit"
+        );
+        let current = panel.accessibility_owner();
+        assert!(panel.back_available(current));
+        panel.step = 2;
+        assert!(
+            !panel.back_available(current),
+            "stage1 Back never closes input verification"
+        );
+    }
+
     #[test]
     fn input_clock_excludes_count_in_and_preserves_chord() {
         let start = Instant::now();

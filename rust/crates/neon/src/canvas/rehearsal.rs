@@ -50,7 +50,9 @@ fn buttons(a: Area, m: &Panel) -> Vec<Button> {
     let (w, foot) = (a.w, a.footer);
     let mut out = Vec::with_capacity(10);
     if m.step != 3 {
-        let back = if m.step == 1 {
+        let back = if m.step == 1 && m.returns_to_search() {
+            "К поиску  Esc"
+        } else if m.step == 1 {
             "В студию  Esc"
         } else {
             "Назад  Esc"
@@ -203,6 +205,52 @@ fn channel(value: u8) -> String {
     }
 }
 
+fn notice(m: &Panel) -> &str {
+    if !m.notice.is_empty() {
+        return &m.notice;
+    }
+    match m.step {
+        1 if m.ports.is_empty() => "Подключите MIDI-клавиатуру и обновите список входов.",
+        1 => "Выберите порт и канал. Если названия совпадают, проверьте вход одной нотой.",
+        2 if m.count > 0 => "Дождитесь окончания отсчёта. Проверочная нота в дубль не попадёт.",
+        2 if m.verified => "Если вы сыграли эту ноту, начните запись. До старта будет три секунды.",
+        2 => "Сыграйте одну ноту на выбранной клавиатуре. Запись ещё не идёт.",
+        3 => "Запись идёт в отдельную дорожку. Оригинал останется без изменений.",
+        4 if m.take.as_ref().is_none_or(|t| t.attacks() == 0) => {
+            "В дубле нет нот. Вернитесь к выбору входа и повторите запись."
+        }
+        4 if !m.saved && !m.restored => "Дубль ещё не сохранён. Сохраните его перед выходом.",
+        _ => "Сравните оригинал и дубль. Для совпадения важны высота ноты и время нажатия.",
+    }
+}
+
+impl Layout {
+    pub fn accessible_rehearsal_back(
+        &self,
+        panel: &Panel,
+    ) -> Option<(crate::accessibility::Bounds, &'static str)> {
+        if panel.step != 1 {
+            return None;
+        }
+        buttons(Area::new(self.w, self.h), panel)
+            .into_iter()
+            .find_map(|Button(key, x, y, width, label, _)| {
+                (key == 27).then(|| (self.accessible_rect(x, y - 21, width, 42), label))
+            })
+    }
+
+    pub fn accessible_rehearsal_status<'a>(
+        &self,
+        panel: &'a Panel,
+    ) -> (crate::accessibility::Bounds, &'a str) {
+        let area = Area::new(self.w, self.h);
+        (
+            self.accessible_rect(36, area.footer - 59, self.w - 72, 24),
+            notice(panel),
+        )
+    }
+}
+
 impl Canvas<'_> {
     pub(super) fn rehearsal(&mut self, app: &App) {
         let a = Area::new(self.layout.w, self.layout.h);
@@ -310,25 +358,9 @@ impl Canvas<'_> {
                 0,
             );
         }
-        let hint = match m.step {
-            1 if m.ports.is_empty() => "Подключите MIDI-клавиатуру и обновите список входов.",
-            1 => "Выберите порт и канал. Если названия совпадают, проверьте вход одной нотой.",
-            2 if m.count > 0 => "Дождитесь окончания отсчёта. Проверочная нота в дубль не попадёт.",
-            2 if m.verified => {
-                "Если вы сыграли эту ноту, начните запись. До старта будет три секунды."
-            }
-            2 => "Сыграйте одну ноту на выбранной клавиатуре. Запись ещё не идёт.",
-            3 => "Запись идёт в отдельную дорожку. Оригинал останется без изменений.",
-            4 if m.take.as_ref().is_none_or(|t| t.attacks() == 0) => {
-                "В дубле нет нот. Вернитесь к выбору входа и повторите запись."
-            }
-            4 if !m.saved && !m.restored => "Дубль ещё не сохранён. Сохраните его перед выходом.",
-            _ => "Сравните оригинал и дубль. Для совпадения важны высота ноты и время нажатия.",
-        };
-        let notice = if m.notice.is_empty() { hint } else { &m.notice };
         self.label(
             (36, a.footer - 47, w - 72),
-            notice,
+            notice(m),
             15,
             600,
             if m.notice.is_empty() { MUTED } else { WHITE },
@@ -551,5 +583,51 @@ impl Canvas<'_> {
             if m.listening == 0 { WHITE } else { CYAN },
             0,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accessible_input_back_and_status_use_the_visible_panel_geometry() {
+        let mut panel = Panel::default();
+        panel.step = 1;
+        for (w, h, dpi) in [
+            (880, 520, 96),
+            (880, 520, 120),
+            (1366, 768, 96),
+            (1920, 1080, 144),
+        ] {
+            let mut layout = Layout::new(w, h, dpi);
+            layout.offset = if layout.w >= 1160 && layout.h >= 680 {
+                184
+            } else {
+                0
+            };
+            layout.w -= layout.offset;
+            let (bounds, label) = layout.accessible_rehearsal_back(&panel).unwrap();
+            assert_eq!(label, "В студию  Esc");
+            let a = Area::new(layout.w, layout.h);
+            let Button(_, x, y, width, actual, _) =
+                buttons(a, &panel).into_iter().find(|b| b.0 == 27).unwrap();
+            assert_eq!(label, actual);
+            assert_eq!(bounds, layout.accessible_rect(x, y - 21, width, 42));
+            let (status, text) = layout.accessible_rehearsal_status(&panel);
+            assert_eq!(text, notice(&panel));
+            assert!(text.contains("Подключите MIDI-клавиатуру"));
+            assert!(status.y + status.height <= bounds.y);
+            assert!(bounds.y + bounds.height <= f64::from(h));
+            assert!(bounds.x >= 0. && bounds.x + bounds.width <= f64::from(w));
+        }
+        for step in [0, 2, 3, 4] {
+            panel.step = step;
+            assert!(
+                Layout::new(880, 520, 96)
+                    .accessible_rehearsal_back(&panel)
+                    .is_none()
+            );
+        }
     }
 }

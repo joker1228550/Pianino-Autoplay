@@ -1,0 +1,185 @@
+name: Pianino bounded owned USER API diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'verification/t34-user-trace-*'
+    paths:
+      - .github/workflows/pianino-t34-user-trace.yml
+      - rust/baseline/tools/diagnostic_user_*
+      - rust/baseline/tools/test_diagnostic_user_trace.py
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact numeric correlation and refusal controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_user_trace.py -v
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 12
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3c561e2fd6fc40672778194826e55873c55a9edc
+          path: product
+          persist-credentials: false
+      - name: Pin the existing exact Portable artifact authority
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const owner = context.repo.owner, repo = context.repo.repo;
+            const {data: run} = await github.rest.actions.getWorkflowRun({owner, repo, run_id: 51999963938});
+            const {data: artifact} = await github.rest.actions.getArtifact({owner, repo, artifact_id: 17931734393});
+            if (run.head_sha !== '3c561e2fd6fc40672778194826e55873c55a9edc' ||
+                run.path !== '.github/workflows/pianino-t34-authority-strict.yml' || run.run_attempt !== 1 ||
+                artifact.workflow_run.id !== run.id || artifact.workflow_run.head_sha !== run.head_sha ||
+                artifact.name !== 'authority-strict-short-51999963938-1' || artifact.expired ||
+                artifact.size_in_bytes !== 93736883 ||
+                artifact.digest !== 'sha256:f07b1a54916303f0fc3c107dd52f37e7b226c578a360a10cda625304bf03b83c') {
+              throw new Error('Exact retained product artifact authority differs');
+            }
+            const record = {
+              schema: 'pianino.user-trace-product-origin.v1',
+              run: Object.fromEntries(['id','head_sha','path','run_attempt','html_url','status','conclusion'].map(k => [k, run[k]])),
+              artifact: Object.fromEntries(['id','name','size_in_bytes','digest','expired'].map(k => [k, artifact[k]]))
+            };
+            fs.writeFileSync(path.join(process.env.RUNNER_TEMP, 'user-origin.json'), JSON.stringify(record, null, 2) + '\n');
+      - name: Reuse the retained Portable without product compilation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: authority-strict-short-51999963938-1
+          run-id: 51999963938
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/user-retained/proof
+      - name: Bind original bytes and keep its actual failed startup evidence
+        shell: pwsh
+        run: |
+          $retained = Join-Path $env:RUNNER_TEMP 'user-retained'
+          $root = Join-Path $env:RUNNER_TEMP 'user-api-trace'
+          python -B product/.github/scripts/c9_retained_inputs.py verify `
+            --commit 3c561e2fd6fc40672778194826e55873c55a9edc --portable "$retained/proof/portable" `
+            --output $retained --report "$env:RUNNER_TEMP/user-original-inputs.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Retained product/input binding refused' }
+          python -B product/.github/scripts/c9_retained_inputs.py prepare `
+            --commit 3c561e2fd6fc40672778194826e55873c55a9edc --portable "$retained/proof/portable" `
+            --output $root --report "$root/proof/inputs-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated product/input binding refused' }
+          Move-Item -LiteralPath "$retained/proof/portable" -Destination "$root/proof/portable"
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/user-origin.json" -Destination "$root/origin.json"
+          Copy-Item -LiteralPath "$env:RUNNER_TEMP/user-original-inputs.json" -Destination "$root/original-inputs-native.json"
+          Copy-Item -LiteralPath "$retained/proof/window/diagnostic-export/cycles.json" -Destination "$root/original-short-cycles.json"
+      - name: Compile only the isolated native correlation helper with installed MSVC
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'user-api-trace/helper-build'
+          New-Item -ItemType Directory -Path $build | Out-Null
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $visual = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $visual) { throw 'Installed MSVC unavailable; no installation attempted' }
+          $vcvars = Join-Path $visual 'VC/Auxiliary/Build/vcvars64.bat'
+          $source = (Resolve-Path 'driver/rust/baseline/tools/diagnostic_user_helper.c').Path
+          $batch = @"
+          @echo off
+          call "$vcvars"
+          if errorlevel 1 exit /b 1
+          set CL=
+          set _CL_=
+          cl.exe /nologo /std:c17 /W4 /WX /Od /Ob0 /MD /Fe:diagnostic_user_helper.exe "$source" /link user32.lib gdi32.lib /INCREMENTAL:NO
+          exit /b %errorlevel%
+          "@
+          $script = Join-Path $build 'compile.cmd'
+          [System.IO.File]::WriteAllText($script, $batch, [System.Text.Encoding]::ASCII)
+          Push-Location $build
+          try {
+            & cmd.exe /d /c $script 2>&1 | Tee-Object -FilePath compiler.log
+            if ($LASTEXITCODE -ne 0) { throw 'Native USER helper build failed' }
+          } finally { Pop-Location }
+      - name: Prove helper correlation then observe owned USER around cycles twenty to thirty
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'user-api-trace'
+          python -B driver/rust/baseline/tools/diagnostic_user_trace.py $root `
+            --product-source product --diagnostic-commit $env:GITHUB_SHA `
+            --helper "$root/helper-build/diagnostic_user_helper.exe" --observe-owned-user-api
+          if ($LASTEXITCODE -ne 0) { throw 'Original gate or diagnostic failed; exact separate outcomes retained' }
+      - name: Independently replay actual numeric trace and preserve the original resource outcome
+        if: always()
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'user-api-trace'
+          python -B driver/rust/baseline/tools/diagnostic_user_receipt.py $root `
+            --product-source product --diagnostic-commit $env:GITHUB_SHA --report "$root/user-readback-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'USER diagnostic readback refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-user-api-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/user-api-trace/**
+          retention-days: 14
+          if-no-files-found: error
+
+  readback:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 3c561e2fd6fc40672778194826e55873c55a9edc
+          path: product
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: owned-user-api-${{ github.run_id }}-${{ github.run_attempt }}
+          path: retained
+      - name: Detached source, product, helper, raw-command and USER-interval replay
+        run: |
+          python -B product/.github/scripts/c9_retained_inputs.py verify \
+            --commit 3c561e2fd6fc40672778194826e55873c55a9edc --portable retained/proof/portable \
+            --output retained --report inputs-linux.json
+          cmp retained/proof/inputs-native.json inputs-linux.json
+          python -B driver/rust/baseline/tools/diagnostic_user_receipt.py retained \
+            --product-source product --diagnostic-commit "$GITHUB_SHA" --report user-readback-linux.json
+          cmp retained/user-readback-native.json user-readback-linux.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-user-api-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            inputs-linux.json
+            user-readback-linux.json
+          retention-days: 14
+          if-no-files-found: warn

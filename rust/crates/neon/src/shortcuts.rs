@@ -88,7 +88,12 @@ pub enum Control {
     OpenDiagnostics,
     OpenAudioDiagnostics,
     OpenHelp,
+    OpenRehearsal,
 }
+
+pub const REHEARSAL_TITLE: &str = "Открыть MIDI-репетицию";
+pub const REHEARSAL_PATH: &str = "Обучение → MIDI-репетиция";
+pub const REHEARSAL_DIRTY: &str = "Сначала сохраните или отмените изменения клавиш";
 
 /// Explicit destinations already exposed by the Data section. A search match
 /// does not apply settings, assign a key or start a background operation.
@@ -344,6 +349,23 @@ impl Editor {
             .and_then(|i| self.setting_matches.get(i))
             .map(|&i| &SETTING_DESTINATIONS[i])
     }
+    /// These matches navigate to the existing input page. They never execute
+    /// the matched pedal, take, device or recording command themselves.
+    pub fn rehearsal_match(&self) -> Option<usize> {
+        (self.focus == Control::Find)
+            .then(|| self.matches.get(self.cursor).copied())
+            .flatten()
+            .filter(|&i| ACTIONS[i].scope == MIDI)
+    }
+    pub fn rehearsal_request(&self, active: &Bindings) -> Result<usize, &'static str> {
+        let row = self
+            .rehearsal_match()
+            .ok_or("Выберите команду MIDI-репетиции в поиске")?;
+        if self.draft != *active {
+            return Err(REHEARSAL_DIRTY);
+        }
+        Ok(row)
+    }
     fn reveal(&mut self) {
         if let Some(&i) = self.matches.get(self.cursor) {
             self.group = ACTIONS[i].group;
@@ -438,6 +460,72 @@ mod tests {
         for c in query.chars() {
             editor.input(c);
         }
+    }
+    #[test]
+    fn rehearsal_search_finds_pedal_and_both_take_rows_without_executing_or_binding() {
+        let active = Bindings::default();
+        let mut editor = Editor::new(active);
+        settings_query(&mut editor, "педаль");
+        assert_eq!(editor.match_count(), 1);
+        let row = editor.rehearsal_request(&active).unwrap();
+        assert_eq!((ACTIONS[row].scope, ACTIONS[row].command), (MIDI, 0x50));
+        assert_eq!(editor.focus, Control::Find);
+        assert!(editor.listening.is_none());
+        assert_eq!(editor.draft.bytes(), active.bytes());
+
+        settings_query(&mut editor, "дубль");
+        assert_eq!(editor.match_count(), 2);
+        for (cursor, command) in [(0, 0x52), (1, 0x53)] {
+            assert_eq!(editor.cursor, cursor);
+            assert_eq!(
+                ACTIONS[editor.rehearsal_request(&active).unwrap()].command,
+                command
+            );
+            assert_eq!(editor.focus, Control::Find);
+            assert!(editor.listening.is_none());
+            assert_eq!(editor.draft, active);
+            assert!(!editor.can_undo());
+            editor.cycle(false);
+        }
+        editor.accept_match();
+        assert!(matches!(editor.focus, Control::Bind(_)));
+        assert!(
+            editor.rehearsal_match().is_none(),
+            "hidden result cannot navigate"
+        );
+        settings_query(&mut editor, "акапелла отстаю");
+        assert_eq!(editor.match_count(), 1);
+        assert!(
+            editor.rehearsal_match().is_none(),
+            "P09 is a different input owner"
+        );
+    }
+
+    #[test]
+    fn rehearsal_search_refusal_preserves_dirty_draft_cursor_and_undo_history() {
+        let active = Bindings::default();
+        let mut editor = Editor::new(active);
+        editor.replace(Bindings::empty());
+        settings_query(&mut editor, "дубль");
+        editor.cycle(false);
+        let row = editor.rehearsal_match().unwrap();
+        let matches = editor.matches.clone();
+        for _ in 0..3 {
+            assert_eq!(editor.rehearsal_request(&active), Err(REHEARSAL_DIRTY));
+            assert_eq!(editor.query, "дубль");
+            assert_eq!(editor.cursor, 1);
+            assert_eq!(editor.matches, matches);
+            assert_eq!(editor.draft, Bindings::empty());
+            assert_eq!(editor.focus, Control::Find);
+            assert!(editor.can_undo());
+            assert!(editor.listening.is_none());
+        }
+        editor.undo();
+        assert_eq!(editor.rehearsal_request(&active), Ok(row));
+        assert_eq!(editor.cursor, 1);
+        assert_eq!(editor.query, "дубль");
+        assert_eq!(editor.draft, active);
+        assert!(!editor.can_undo());
     }
     #[test]
     fn named_settings_search_is_multilingual_order_independent_and_side_effect_free() {

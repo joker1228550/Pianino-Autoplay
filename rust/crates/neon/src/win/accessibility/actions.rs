@@ -203,7 +203,10 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             | Operation::TextScroll(..)
     ) && !matches!(
         command,
-        Command::CompactEdit { .. } | Command::Assessment(_)
+        Command::CompactEdit { .. }
+            | Command::Assessment(_)
+            | Command::Shortcut(sc::Control::OpenRehearsal)
+            | Command::RehearsalBack { .. }
     ) && app.history.panel.is_none()
         && app.music.is_none()
         && app.catalog.is_none()
@@ -784,7 +787,19 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 app.book.adjust(key);
             }
         }
+        (Command::Shortcut(sc::Control::OpenRehearsal), Operation::Invoke) => {
+            if rehearsal::search_requirement(app).is_some() {
+                return ffi::NOT_ENABLED;
+            }
+            shortcuts::select(hwnd, app, sc::Control::OpenRehearsal);
+        }
         (Command::Shortcut(key), Operation::Invoke) => shortcuts::select(hwnd, app, *key),
+        (Command::RehearsalBack { owner }, Operation::Invoke) => {
+            if !app.midi.back_available(*owner) {
+                return ffi::UNAVAILABLE;
+            }
+            rehearsal::command(hwnd, app, 27);
+        }
         (Command::ShortcutValue, Operation::Value(value)) => {
             if value.chars().count() > 64 || value.chars().any(char::is_control) {
                 return ffi::INVALID_ARGUMENT;
@@ -1102,6 +1117,11 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             panel.focus = *action;
         }
         Command::ShortcutValue => {}
+        Command::RehearsalBack { owner } => {
+            if !app.midi.back_available(*owner) {
+                return ffi::UNAVAILABLE;
+            }
+        }
         Command::MusicScroll
         | Command::SourceScroll
         | Command::VersionScroll

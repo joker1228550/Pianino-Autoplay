@@ -31,7 +31,13 @@ impl Layout {
         }
         if p.focus == C::Find {
             v.retain(|a| matches!(a.0, C::Group(_) | C::Bind(_)));
-            if let Some(item) = p.selected_setting() {
+            if let Some(row) = p.rehearsal_match() {
+                // A discovered command has one explicit navigation action.
+                // Keep assigning its shortcut separate from opening its page.
+                v.retain(|a| matches!(a.0, C::Group(_)));
+                v.push(Area(C::OpenRehearsal, 275, 174, (w - 319).min(440), 40));
+                v.push(Area(C::Bind(row), w - 337, 326, 172, 40));
+            } else if let Some(item) = p.selected_setting() {
                 v.retain(|a| matches!(a.0, C::Group(_)));
                 v.push(Area(item.control, 275, 174, (w - 319).min(440), 40));
             } else if p.matches.is_empty() {
@@ -245,6 +251,19 @@ impl Canvas<'_> {
                 0,
             );
         }
+        if let Some(row) = p.rehearsal_match() {
+            self.label((275, 140, w - 319), ACTIONS[row].name, 16, 700, CYAN, 0);
+            for (y, text) in [
+                (239, sc::REHEARSAL_PATH),
+                (
+                    266,
+                    crate::win::rehearsal::search_requirement(app)
+                        .unwrap_or("Вход и запись включаются отдельно в репетиции."),
+                ),
+            ] {
+                self.label((275, y, w - 319), text, 13, 400, MUTED, 0);
+            }
+        }
         let step = ((h - 211) / 7).clamp(40, 66);
         let mut counts = [(0, 0); GROUPS.len()];
         for (action, key) in ACTIONS.iter().zip(p.draft.0) {
@@ -275,7 +294,11 @@ impl Canvas<'_> {
                     let key = sc::name(p.draft.0[i]);
                     self.label(
                         (275, y + bh / 2, w - 622),
-                        ACTIONS[i].name,
+                        if p.rehearsal_match() == Some(i) {
+                            "Назначение клавиши"
+                        } else {
+                            ACTIONS[i].name
+                        },
                         if w < 960 { 14 } else { 16 },
                         600,
                         if active || found { CYAN } else { WHITE },
@@ -374,6 +397,15 @@ impl Canvas<'_> {
                     fill = 0x15303d;
                     "Проверка звучания…".into()
                 }
+                C::OpenRehearsal => {
+                    if crate::win::rehearsal::search_requirement(app).is_none() {
+                        ink = CYAN;
+                        fill = 0x15303d;
+                    } else {
+                        ink = MUTED;
+                    }
+                    sc::REHEARSAL_TITLE.into()
+                }
                 C::Reset => "По умолчанию".into(),
                 C::Extended => "Расширенные".into(),
                 C::Empty => {
@@ -396,6 +428,7 @@ impl Canvas<'_> {
             if let C::Bind(i) = c
                 && i > 0
                 && ACTIONS[i - 1].group == p.group
+                && p.rehearsal_match().is_none()
             {
                 self.bar(275, y - 4, w - 626, 1, 0x191c32);
             }
@@ -477,10 +510,10 @@ impl Canvas<'_> {
         }
         let info = if p.group == sc::CATALOG_GROUP && p.listening.is_none() && p.notice.is_empty() {
             "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
-        } else if searching {
-            "↑ ↓ — результаты     ·     Enter — открыть выбранное     ·     Esc — выйти из поиска"
         } else if !p.notice.is_empty() {
             p.notice.as_str()
+        } else if searching {
+            "↑ ↓ — результаты     ·     Enter — открыть выбранное     ·     Esc — выйти из поиска"
         } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
             "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
         } else if p.listening.is_some() {
@@ -532,6 +565,78 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rehearsal_search_keeps_open_binding_and_explanation_disjoint_at_every_size() {
+        for (w, h, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (880, 520, 120),
+            (1366, 768, 96),
+            (1366, 768, 120),
+            (1920, 1080, 144),
+            (2560, 1440, 192),
+        ] {
+            let mut layout = Layout::new(w, h, dpi);
+            layout.workspace = true;
+            layout.offset = if layout.w >= 1160 && layout.h >= 680 {
+                184
+            } else {
+                0
+            };
+            layout.w -= layout.offset;
+            let mut editor = Editor::new(sc::Bindings::default());
+            editor.find();
+            for query in ["педаль", "дубль"] {
+                assert!(editor.replace_query(query));
+                for _ in 0..editor.match_count() {
+                    let row = editor.rehearsal_match().unwrap();
+                    let areas = layout.shortcut_controls(&editor);
+                    assert_eq!(areas.iter().filter(|a| a.0 == C::OpenRehearsal).count(), 1);
+                    assert_eq!(
+                        areas.iter().filter(|a| matches!(a.0, C::Bind(_))).count(),
+                        1
+                    );
+                    assert!(areas.iter().any(|a| a.0 == C::Bind(row)));
+                    for (i, &Area(control, x, y, width, height)) in areas.iter().enumerate() {
+                        assert!(x >= 0 && y >= 64 && width > 0 && height >= 24);
+                        assert!(x + width <= layout.w && y + height <= layout.h);
+                        assert_eq!(
+                            layout.shortcut_hit(
+                                &editor,
+                                layout.xpx(x + width / 2),
+                                layout.px(y + height / 2)
+                            ),
+                            Some(control),
+                        );
+                        for &Area(_, left, top, other_width, other_height) in &areas[i + 1..] {
+                            assert!(
+                                x + width <= left
+                                    || left + other_width <= x
+                                    || y + height <= top
+                                    || top + other_height <= y,
+                                "overlapping rehearsal search controls: {w}x{h}/{dpi}",
+                            );
+                        }
+                        // The result title, route and current requirement are
+                        // painted at these same centers above the binding row.
+                        for (top, bottom) in [(128, 152), (229, 249), (256, 276)] {
+                            assert!(x + width <= 275 || y + height <= top || y >= bottom);
+                        }
+                    }
+                    editor.cycle(false);
+                }
+                editor.input('ж');
+                assert!(editor.rehearsal_match().is_none());
+                assert!(
+                    !layout
+                        .shortcut_controls(&editor)
+                        .iter()
+                        .any(|a| a.0 == C::OpenRehearsal)
+                );
+            }
+        }
+    }
 
     #[test]
     fn r2_help_is_visible_below_the_common_header_with_a_real_hit_target() {

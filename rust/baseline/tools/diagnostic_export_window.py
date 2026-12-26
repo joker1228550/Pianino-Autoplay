@@ -191,6 +191,7 @@ class Proof:
         self.call("home_controls", "invoke", id="home.controls")
         self.wait(lambda: self.host.metric(120) == 1, "ordinary settings")
         self.call("search", "invoke", id="controls.find")
+        self.wait(lambda: self.host.metric(133) == 1, "ordinary search focused")
         self.call("query", "set-value", id="controls.find", text="диагностика отчёт")
         self.wait(lambda: self.host.metric(135) == 1 and self.host.metric(137) == 8, "unique diagnostics search result")
         self.call("search_snapshot", "snapshot")
