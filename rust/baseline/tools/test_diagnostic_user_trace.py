@@ -14,7 +14,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from diagnostic_user_protocol import (APIS, BOUNDS, HELPER_APIS, Correlator, digest, entry_command,
-    initial_commands, parse_event, parse_initial, return_command, token)
+    initial_commands, output_line, parse_event, parse_initial, return_command, token)
 from diagnostic_user_controller import Controller, debugger_environment
 from diagnostic_user_receipt import replay_output
 
@@ -52,6 +52,47 @@ NATIVE_BOOTSTRAP_ZLIB = (
     "3lq5KwmUr0SlqhMp6e8iuW0prS2BDq+ydwS5cuLFSqgox7dIaEhFhbKGF4kzSyGmLFCBApWqTaUZFSgyS/WlLFCBAJ3egknZ"
     "mO5L1CdtK71hVzmm72qS/wBMUQT1"
 )
+
+
+# Exact second native refusal: run52004678623, artifact17933802112,
+# helper/debugger/cdb.stdout.raw.  The numeric bootstrap passed, but thirteen
+# un-echoed command prompts preceded the real initial ACK on one physical line.
+# This remains a failed run with no measured helper operations or Studio trace.
+NATIVE_PROMPTS_ZLIB = (
+    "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"
+    "PSNqrkfxP29Jw3o="
+)
+
+
+def native_prompts():
+    return zlib.decompress(base64.b64decode(NATIVE_PROMPTS_ZLIB))
 
 
 def native_bootstrap():
@@ -201,6 +242,41 @@ class Pairing(unittest.TestCase):
 
 
 class NumericProtocol(unittest.TestCase):
+    def test_exact_native_prompt_prefix_delivers_ack_without_extending_deadline(self):
+        raw = native_prompts()
+        nonce = "2bce0bcf12aa471c812e84fa3ce3ec97"
+        self.assertEqual(len(raw), 9649)
+        self.assertEqual(digest(raw), "74e9433ea2f47fd0616ae0938da6ae80b0006e914e1eb85fd9308131cf0038de")
+        bootstrap = parse_initial(raw[:9359], nonce, 4580, True)
+        self.assertEqual(len(bootstrap["groups"]), 12)
+        ack = token(nonce) + " A 0 11e4"
+        line = next(line for line in raw.splitlines() if b" A 0 " in line)
+        self.assertEqual(line, b"0:004> " * 13 + ack.encode())
+        self.assertEqual(output_line(line), ack)
+        broker = Controller.__new__(Controller)
+        broker.buffer, broker.cursor = bytearray(raw), 9359
+        broker.reader_error, broker.eof = None, True
+        broker.condition = threading.Condition()
+        broker.process = type("Process", (), {"poll": lambda self: None})()
+        result = broker._until(ack, .1)
+        self.assertTrue(result.endswith(line + b"\n"))
+        # Finding an existing ACK cannot turn the retained abort into a pass.
+        with self.assertRaisesRegex(ValueError, "incomplete debugger output"):
+            replay_output(raw, nonce, bootstrap, [])
+
+    def test_prompt_prefix_never_unquotes_echoes_or_skips_other_output(self):
+        mark = token(NONCE)
+        payload = mark + " E 64 a 1100 10008 3000 0 0"
+        for prefix in ("0:000> 0:001> ", " \t0:000> \t0:001> "):
+            self.assertEqual(parse_event((prefix + payload + "\r\n").encode(), NONCE), enter())
+            for value in ('.echo "' + payload + '"', '.printf "' + payload + '"',
+                          "other output 0:000> " + payload):
+                with self.subTest(value=value):
+                    self.assertEqual(output_line((prefix + value + "\n").encode()), value)
+                    self.assertIsNone(parse_event((prefix + value + "\n").encode(), NONCE))
+        with self.assertRaisesRegex(ValueError, "invalid debugger numeric field"):
+            parse_event(("0:000> 0:001> " + mark + " E 64 a 1100 10008 3000 0 text\n").encode(), NONCE)
+
     def test_original_native_lazy_warning_stays_an_incomplete_bootstrap(self):
         raw = native_bootstrap()
         self.assertEqual(len(raw), 8126)

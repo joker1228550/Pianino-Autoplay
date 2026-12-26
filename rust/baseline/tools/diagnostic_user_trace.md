@@ -121,6 +121,18 @@ failure. An aborted session never claims normal detach or completeness. These
 fixes still require a new actual Windows helper and trace; the first native
 run's failure is not reclassified.
 
+The second native diagnostic (driver `cb23b3e8`, run `52004678623`) passed the
+numeric bootstrap and retained its first error and clean abort record. CDB
+emitted thirteen prompts on one line before the actual initial ACK; removing
+only one prompt caused the unchanged five-second ACK deadline to expire.
+The exact 9649-byte raw output is retained in the controls (SHA
+`74e9433ea2f47fd0616ae0938da6ae80b0006e914e1eb85fd9308131cf0038de`). The parser
+now removes only consecutive leading CDB prompts. It does not unquote echoed
+commands, skip other output, or alter numeric records or deadlines. The
+retained run remains incomplete: zero measured API events, no helper run phase,
+and no Studio launch. Its cleanup retained `aborted=true`, `normal_detach=false`
+and no secondary errors. A fresh actual helper and Studio trace are still needed.
+
 ## Reader and retained evidence
 
 The reader replays actual nonce-marked debugger output, checks every prompt's

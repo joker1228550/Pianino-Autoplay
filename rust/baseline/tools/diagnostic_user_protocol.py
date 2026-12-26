@@ -42,7 +42,7 @@ HELPER_APIS = (
     (102, "diagnostic_user_helper!pn_user_inner", "probe-inner", "@rcx"),
 )
 HEX = r"[0-9a-fA-F`]{1,17}"
-PROMPT = re.compile(r"^\s*[0-9a-fA-F]+:[0-9a-fA-F]+>\s*")
+PROMPT = re.compile(r"^(?:[ \t]*[0-9a-fA-F]+:[0-9a-fA-F]+>[ \t]*)+")
 MODULE = re.compile(r"^\s*(%s)\s+(%s)\s+([A-Za-z0-9_.$-]{1,96})\s+.*$" % (HEX, HEX))
 ERROR = re.compile(r"syntax error|could(?:n.t| not) resolve|unable to resolve|"
                    r"memory access error|invalid register|breakpoint.*failed|"
@@ -75,7 +75,12 @@ def number(raw):
 
 
 def output_line(raw):
-    """Remove a prompt only; a displayed .printf/.echo command is not output."""
+    """Remove leading prompts; displayed .printf/.echo commands are not output.
+
+    Non-echoed stdin commands can leave several CDB prompts on one line before
+    the next real output record.  Strip only this consecutive prefix, never
+    prompt-shaped text after a command, marker or any other output.
+    """
     return PROMPT.sub("", raw.decode("ascii", errors="replace").rstrip("\r\n"))
 
 
