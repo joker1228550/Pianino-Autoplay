@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
-from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, canonical_preferences, checked_binary, completed_library_history, digest, invalid_selection,
+from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, assist_entry, assist_entry_action, capture_binding, canonical_preferences, checked_binary, completed_library_history, digest, invalid_selection,
     learning_assist, learning_cancel_preserved, learning_prepared, learning_prepared_start, library_list, library_refusal, measured_adaptive_constraint, native_tree, preferences,
     playing_studio, prepared_start, preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
@@ -107,6 +107,45 @@ def learning_prepare_fixture():
 
 
 class Refusals(unittest.TestCase):
+    def test_assist_entry_edits_selected_semi_through_its_explicit_profile_action(self):
+        mode = dict(control_type=50000, selected=True, enabled=True, offscreen=False, patterns=[10000, 10010])
+        nodes = {"studio.mode.semi": mode,
+                 "studio.skill.setup": dict(control_type=50000, enabled=True, offscreen=False, patterns=[10000])}
+        self.assertEqual(assist_entry(nodes), "studio.skill.setup")
+        mode["selected"] = False
+        self.assertEqual(assist_entry(nodes), "studio.mode.semi")
+        for selected in (False, True):
+            mode["selected"] = selected
+            identity = "studio.skill.setup" if selected else "studio.mode.semi"
+            for field, value in (("enabled", False), ("offscreen", True), ("patterns", []), ("control_type", 50020)):
+                wrong = deepcopy(nodes)
+                wrong[identity][field] = value
+                with self.subTest(selected=selected, field=field), self.assertRaises(ValueError):
+                    assist_entry(wrong)
+        for selected in (None, 0, 1, "true"):
+            wrong = deepcopy(nodes)
+            wrong["studio.mode.semi"]["selected"] = selected
+            with self.subTest(selected=selected), self.assertRaises(ValueError):
+                assist_entry(wrong)
+
+    def test_assist_reentry_refuses_idempotent_mode_click_and_unbound_choice(self):
+        nodes = {"studio.mode.semi": dict(selected=True),
+                 "studio.skill.setup": dict(control_type=50000, enabled=True, offscreen=False, patterns=[10000])}
+        observations = {"stale-assist-entry": dict(kind="studio", phase="Stopped", command=104,
+                                                   game_open=0, values={"43": 0})}
+        commands = [dict(label="stale-open-assist", ordinal=105,
+                         request=dict(op="invoke", id="studio.skill.setup", text="", number=0))]
+        snapshots = {104: (nodes,)}
+        assist_entry_action(commands, observations, snapshots, "stale")
+        for field, value in (("id", "studio.mode.semi"), ("number", True), ("text", "unowned")):
+            wrong = deepcopy(commands)
+            wrong[0]["request"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                assist_entry_action(wrong, observations, snapshots, "stale")
+        for wrong in (commands * 2, [dict(commands[0], ordinal=107)]):
+            with self.assertRaises(ValueError):
+                assist_entry_action(wrong, observations, snapshots, "stale")
+
     def test_learning_prepare_requires_idle_exercise_and_visible_back_without_studio_transport(self):
         _, _, snapshots, _ = learning_prepare_fixture()
         good = snapshots[81][0]

@@ -1,8 +1,11 @@
 //! R2 learning owns navigation and an exercise visit. The source player is
 //! moved, never restarted or reconstructed when the user returns to Studio.
 use super::*;
-use crate::desk::{Desk, Page};
+use crate::desk::{Desk, FragmentSelection, Page};
 use crate::training::reviews;
+
+const CHOOSE_FRAGMENT: &str =
+    "Выберите участок стрелками или «Вся композиция», затем нажмите «Начать упражнение».";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
@@ -131,7 +134,44 @@ fn update_preview(app: &mut App) {
     });
 }
 
+fn selected_fragment(app: &App) -> Option<std::ops::Range<u64>> {
+    let training = app.practice.as_ref()?;
+    let source = training
+        .desk
+        .as_ref()
+        .and_then(|desk| desk.backup.as_ref())
+        .unwrap_or(&training.session);
+    app.workspace
+        .learning_fragment
+        .as_ref()?
+        .range(&app.book.project, source)
+}
+
+fn remember_fragment(app: &mut App) {
+    if let Some(training) = &mut app.practice
+        && let Some(desk) = &training.desk
+    {
+        app.workspace.learning_fragment = Some(FragmentSelection::capture(
+            &app.book.project,
+            &training.session,
+            desk,
+        ));
+        if training.notice == Some(CHOOSE_FRAGMENT) {
+            training.notice = None;
+        }
+    }
+}
+
 pub(super) fn retire_replaced(app: &mut App) {
+    if !app.workspace.learning
+        && let Some(training) = &mut app.practice
+        && training.notice == Some(CHOOSE_FRAGMENT)
+    {
+        training.notice = None;
+    }
+    if app.workspace.learning_fragment.is_some() && selected_fragment(app).is_none() {
+        app.workspace.learning_fragment = None;
+    }
     if app
         .workspace
         .learning_return
@@ -217,7 +257,9 @@ pub(super) fn prepare_selection(app: &mut App) {
     if app.state.busy() || app.player.read().0.busy() {
         return;
     }
+    let selected = selected_fragment(app);
     let Some(t) = &mut app.practice else { return };
+    let created = t.desk.is_none();
     if t.desk.is_none() {
         t.desk = Some(Desk::new(
             &t.song,
@@ -232,7 +274,44 @@ pub(super) fn prepare_selection(app: &mut App) {
     {
         d.edit_selection(&t.session);
     }
+    if created
+        && let (Some(desk), Some(range)) = (&mut t.desk, selected)
+        && let Err(reason) = desk.select_fragment(range)
+    {
+        t.notice = Some(reason);
+    }
     update_preview(app);
+}
+
+/// The main Studio shortcut opens the actual range editor. A previously
+/// chosen interval is handed off only to its exact source take; without one,
+/// the visible controls invite a choice and no transport action is issued.
+pub(super) fn fragment(hwnd: Handle, app: &mut App) {
+    if app.state.busy() || app.player.read().0.busy() || !restore(hwnd, app) {
+        return;
+    }
+    let selected = selected_fragment(app);
+    app.workspace.learning = true;
+    app.workspace.learning_tab = Tab::Exercises;
+    app.learning_page = false;
+    app.workspace.drawer = false;
+    app.workspace.focus = Some(Action::Learning(Control::Choose));
+    app.focus = None;
+    prepare_selection(app);
+    if let Some(training) = &mut app.practice {
+        if let (Some(desk), Some(range)) = (&mut training.desk, selected.clone()) {
+            if let Err(reason) = desk.select_fragment(range) {
+                training.notice = Some(reason);
+            } else if training.notice == Some(CHOOSE_FRAGMENT) {
+                training.notice = None;
+            }
+        } else if selected.is_none() {
+            training.notice = Some(CHOOSE_FRAGMENT);
+        }
+    }
+    update_preview(app);
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
 }
 
 /// Ordinary entry owners reject a legacy modal lesson. The R2 inline editor
@@ -262,6 +341,7 @@ pub(crate) fn start(hwnd: Handle, app: &mut App) {
     if !enabled(app, Control::Start) {
         return;
     }
+    remember_fragment(app);
     recognition::stop_audition(hwnd);
     calibrate::snapshot(app);
     if app.workspace.learning_return.is_some() {
@@ -409,6 +489,7 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
             }
             app.workspace.learning_tab = Tab::Exercises;
             prepare_selection(app);
+            remember_fragment(app);
         }
         Control::Start | Control::Repeat => start(hwnd, app),
         Control::Pause => super::super::action(hwnd, app, 1),
@@ -417,6 +498,9 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
             if restore(hwnd, app) {
                 if let Some(t) = &mut app.practice {
                     t.desk = None;
+                    if t.notice == Some(CHOOSE_FRAGMENT) {
+                        t.notice = None;
+                    }
                 }
                 app.workspace.learning = false;
                 app.workspace.focus = None;
@@ -471,6 +555,16 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
                     d.cursor = 0;
                 }
                 _ => {}
+            }
+            if matches!(
+                control,
+                Control::Earlier
+                    | Control::Later
+                    | Control::Shorter
+                    | Control::Longer
+                    | Control::Whole
+            ) {
+                remember_fragment(app);
             }
             update_preview(app);
         }

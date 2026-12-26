@@ -6,6 +6,7 @@ import copy
 from hashlib import sha256
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 
@@ -59,6 +60,39 @@ def navigation_fixture():
             for identity, label in reader.NAVIGATION.items()}
 
 
+def g01_range_transcript_fixture(folder, *, owner="r2-g01", result=True, request=None, label="g01-cue-source"):
+    process = dict(label=owner, pid=4242, hwnd=1000)
+    rows = [dict(ready=True, apartment="MTA", api="System.Windows.Automation")]
+    commands = []
+
+    def add(name, payload, response):
+        raw = (json.dumps(response, ensure_ascii=False) + "\n").encode()
+        rows.append(response)
+        commands.append(dict(label=name, ordinal=len(commands)+1, request=payload,
+                             response_bytes=len(raw), response_sha256=sha256(raw).hexdigest()))
+
+    add(owner + "-bind", dict(op="bind", pid=4242, hwnd=1000),
+        dict(ok=True, result=dict(process_id=4242, native_window_handle=1000, automation_id="pianino.studio")))
+    add(label, request if request is not None else dict(op="range", id="studio.seek", text="", number=1.25),
+        dict(ok=True, result=result))
+    nodes = []
+    for index, identity in enumerate(("pianino.studio", "studio.seek")):
+        node = dict(automation_id=identity, process_id=4242, runtime_id=[42, index], name=identity,
+                    control_type=50015 if index else 50033, enabled=True, focusable=True, focused=bool(index),
+                    offscreen=False, control=True, content=True, bounds_empty=False, bounds=[10, 10, 500, 40],
+                    patterns=[10003] if index else [], parent="pianino.studio" if index else "")
+        if index:
+            node.update(range=[1.25, 0, 4.8, 5, 5], range_readonly=False)
+        nodes.append(node)
+    add("g01-cued-snapshot", dict(op="snapshot"),
+        dict(ok=True, result=dict(process_id=4242, focused="studio.seek", nodes=nodes)))
+    add("client_quit", dict(op="quit"), dict(ok=True, result=True))
+    raw = b"".join((json.dumps(row, ensure_ascii=False) + "\n").encode() for row in rows)
+    (folder / "transcript.jsonl").write_bytes(raw)
+    return dict(commands=commands, processes=[process], client=rows[0], client_exit=0,
+                transcript=dict(file="transcript.jsonl", bytes=len(raw), sha256=sha256(raw).hexdigest()))
+
+
 def learning_fixture():
     nodes = navigation_fixture()
     for identity in (*reader.LEARNING, *reader.LEARNING_TABS,
@@ -67,6 +101,25 @@ def learning_fixture():
                      "learning.exercise.target", "learning.exercise.count"):
         nodes[identity] = dict(offscreen=False, bounds_empty=False, selected=identity == "learning.tab.exercises")
     return nodes
+
+
+def fragment_fixture():
+    before = dict(process="fragment", pid=42, hwnd=420, phase="Ready",
+                  values={key: 0 for key in reader.FRAGMENT_PRESERVED_KEYS})
+    before["values"].update({"8": 4, "57": -(1 << 63), "981": 1})
+    stages, states = {}, {}
+    for name in (*reader.FRAGMENT_RANGES, *reader.FRAGMENT_RETURNS):
+        stage = copy.deepcopy(before)
+        stage["step"] = name
+        nodes = learning_fixture()
+        if name in reader.FRAGMENT_RANGES:
+            first, last = reader.FRAGMENT_RANGES[name]
+            stage["values"].update({"14": first, "15": last})
+            for identity in ("learning.exercise.later", "learning.exercise.whole", "learning.back"):
+                nodes[identity] = dict(offscreen=False, bounds_empty=False)
+        nodes["learning.status"] = dict(name="Выберите участок стрелками, затем начните упражнение.")
+        stages[name], states[name] = stage, nodes
+    return before, stages, states
 
 
 def short_take_fixture():
@@ -103,7 +156,7 @@ def game_panel_fixture(mode=5, ceiling=3):
         nodes[key].update(control_type=50003, selection_names=[label])
     nodes["1102"].update(enabled=mode == 5, offscreen=mode != 5)
     nodes["204"]["offscreen"] = mode != 5
-    human = 2 if (ceiling if mode == 5 else mode) < 3 else 4
+    human = 1
     automatic = 9-human
     nodes["1105"]["name"] = f"На старте: ваша партия {human}/9 атак ({human*100/9:.1f}%); сопровождение {automatic} ({automatic*100/9:.1f}%)."
     nodes["1106"]["name"] = "Предварительная проверка готова. В автоматической проверке игровой ввод отключён."
@@ -122,7 +175,436 @@ def game_panel_fixture(mode=5, ceiling=3):
     return nodes
 
 
+def positive_game_fixture():
+    # Synthetic negative controls for the detached reader, never native proof.
+    skill = reader.skill_fixture()
+    hard = b"PNASST1\0" + bytes((3, 0, 100, 1)) + len(skill).to_bytes(4, "little") + skill
+    expert = hard[:8] + bytes((4,)) + hard[9:]
+    files = {"positive-original.mid": reader.short_game_fixture(), "positive-source-after.mid": reader.short_game_fixture(),
+             "positive-assist-seed.v1": hard, "assist-after-restart.v1": hard,
+             "positive-assist-before.v1": hard, "positive-assist-after.v1": hard,
+             "after-positive-original-assist.v1": expert, "offer-assist-prepared.v1": expert,
+             "after-positive-original.mid": reader.fixture_bytes()}
+    identity = lambda raw: dict(bytes=len(raw), sha256=sha256(raw).hexdigest())
+    stored = dict(settings=dict.fromkeys(reader.GAME_PROFILE_FILES), assist=identity(hard), p09_files={},
+                  source=identity(reader.short_game_fixture()), library=identity(b"separate short source library"),
+                  practice_files={"Records/" + name: identity(reader.ranking_bytes())
+                      for name in ("neon-performance-results3187.json", "neon-performance-results3187.json.bak")})
+    route = [(label, "invoke", control, step, 0) for label, control, step in reader.POSITIVE_SETUP_ACTIONS]
+    route += [("positive-game-menu-open", "invoke", "workspace.more", "positive-game-menu", 0),
+              ("positive-game-open", "invoke", "studio.performance", "positive-game-review", 0),
+              ("positive-game-apply", "invoke", "game.apply", "positive-game-ready", 0)]
+    route += [(f"positive-game-choose-{i}", "select-index", "1101", f"positive-game-fixed-{i}", i) for i in range(5)]
+    route += [("positive-game-choose-adaptive", "select-index", "1101", "positive-game-adaptive", 5),
+              ("positive-game-choose-ceiling", "select-index", "1102", "positive-game-ceiling", 0),
+              ("positive-game-cancel", "invoke", "1109", "positive-game-cancelled", 0),
+              ("positive-game-reopen-menu", "invoke", "workspace.more", "positive-game-reopen-menu", 0),
+              ("positive-game-reopen", "invoke", "studio.performance", "positive-game-reopened", 0),
+              ("positive-game-return", "invoke", "1109", "positive-game-returned", 0)]
+    commands = [dict(label="positive-home-snapshot", ordinal=1, request=dict(op="snapshot"))]
+    stages, states = {}, {}
+
+    def button(name, index=0):
+        return dict(name=name, enabled=True, control_type=50000, patterns=[10000],
+                    offscreen=False, bounds_empty=False, bounds=[60 + 250*index, 129, 180, 34])
+
+    for index, step in enumerate(reader.POSITIVE_STEPS):
+        if index:
+            label, op, control, destination, number = route[index-1]
+            if destination != step:
+                raise AssertionError("synthetic positive route fixture lost its destination")
+            commands.append(dict(label=label, ordinal=len(commands)+1,
+                                 request=dict(op=op, id=control, text="", number=number)))
+            commands.append(dict(label=step + "-snapshot", ordinal=len(commands)+1, request=dict(op="snapshot")))
+        training = int(step == "positive-local-ready" or (step in reader.POSITIVE_GAME_STAGES and step != "positive-game-review"))
+        stage = dict(step=step, command=len(commands), process="r2-game-positive", pid=4242, hwnd=420,
+                     phase="Ready", kind="studio", project_sha256=reader.SHORT_GAME_SHA256,
+                     keyboard_virtual=int(index >= reader.POSITIVE_STEPS.index("positive-virtual")),
+                     values={"0": 0, "3": 0, "5": 100, "8": 1, "9": 3, "43": 0, "70": 9, "286": 45, "981": training},
+                     review={"18": 0, "19": 0}, skill={"400": 0, "401": 0, "402": 0, "403": 0, "404": 20125, "405": 0})
+        nodes = navigation_fixture()
+        for control in (*reader.MODES, "studio.play", "studio.pause", "studio.stop", "studio.learn.fragment",
+                        "studio.skill.assess", "studio.skill.setup", "studio.skill.review", "home.music", "library.song.45"):
+            nodes[control] = button(control)
+            nodes[control]["selected"] = control == reader.MODES[1 if training else 0]
+        if step in ("positive-learning", "positive-virtual"):
+            nodes = learning_fixture()
+        if training:
+            for control, text in (("studio.assistance.current", "Сейчас: по моему уровню · предел «Сложный» · 100%"),
+                                  ("studio.assistance.next-profile", "Следующий профиль: измерен · 1.0 нот/с · аккорд 3")):
+                nodes[control] = dict(name=text, control_type=50020, patterns=[], offscreen=False, bounds_empty=False)
+            nodes["studio.performance"] = button("Игровой Assist")
+        if step == "positive-local-choices":
+            nodes = assist_panel(mode=5, ceiling=3, speed=3)
+            nodes["1006"]["name"] = "Подготовить"
+            nodes["1004"]["name"] = "На старте: ваша партия 1 из 9 нот (11.1%); сопровождение 8 (88.9%)."
+            stage["kind"] = "panel"
+        elif step == "positive-game-review":
+            labels = {"game.acapella": "Настроить игру и акапеллу", "game.inspect": "Что изменилось",
+                      "game.back": "Назад в Студию", "game.apply": "Применить адаптацию"}
+            nodes = {key: button(label, i) for i, (key, label) in enumerate(labels.items())}
+            nodes["pianino.studio"] = dict(offscreen=False, bounds_empty=False, bounds=[28, 51, 1280, 720])
+            stage["game_runtime"] = dict.fromkeys((str(key) for key in reader.GAME_METRICS), 0)
+            stage["game_runtime"].update({"100": 1, "101": 1, "129": -1})
+        elif step in reader.POSITIVE_GAME_CHOICES:
+            mode, ceiling = reader.POSITIVE_GAME_CHOICES[step]
+            nodes = game_panel_fixture(mode, ceiling)
+            stage.update(kind="panel", panel_size=[720, 510],
+                         panel_geometry=dict(client=[720, 510], dpi=96, window_outer=[0, 0, 730, 520],
+                                             client_screen=[10, 10, 730, 520], work_area=[0, 0, 1920, 1080]),
+                         game_assist_runtime=dict(zip(map(str, range(1, 12)), (1, mode, ceiling, 100, 1, 8, 0, 96, 0, 0, 0))))
+        stages[step], states[step] = stage, nodes
+    return commands, stages, states, files, dict(before=stored, after=copy.deepcopy(stored))
+
+
+def g01_fixture():
+    # Synthetic refusal-control data only. The native producer reads real
+    # HWND state, source bytes and the actual P09 profile at every stage.
+    def profile(mode):
+        body = b"PNACAP01" + struct.pack("<5HBQBqH", 0x38, 0x12, 0x3f, 0x3d, 0x40, 1, 100, mode, 0, 20) + bytes(8)
+        return body + sha256(body).digest()
+
+    files = {"g01-original.mid": reader.fixture_bytes(), "g01-source-after.mid": reader.fixture_bytes(),
+             "g01-manual-profile.v1": profile(1), "g01-automatic-profile.v1": profile(0),
+             "offer-assist-prepared.v1": b"previous confirmed Assist fixture"}
+    identity = lambda raw: dict(bytes=len(raw), sha256=sha256(raw).hexdigest())
+    stored = dict(settings=dict.fromkeys(reader.GAME_PROFILE_FILES),
+                  assist=identity(files["offer-assist-prepared.v1"]), p09_files={},
+                  source=identity(reader.fixture_bytes()), library=dict(bytes=20, sha256="5" * 64))
+    common = dict(process="r2-g01", pid=42, hwnd=420, phase="Ready", kind="studio",
+                  project_sha256=sha256(reader.fixture_bytes()).hexdigest(), keyboard_virtual=1,
+                  skill={"400": 0, "401": 0, "404": 20125},
+                  header_runtime=dict(sound_open=0, sound_phase=0, volume=65, remembered_output=0),
+                  review={"18": 0, "19": 0}, values=dict.fromkeys(reader.HEADER_PRESERVED_KEYS, 0))
+    common["values"].update({"0": reader.G01_FRAME, "70": 9, "286": 43})
+
+    def button(name, index=0):
+        return dict(name=name, enabled=True, control_type=50000, patterns=[10000],
+                    offscreen=False, bounds_empty=False, bounds=[60 + index * 250, 129, 180, 34])
+
+    stages, states = {}, {}
+    commands = [dict(ordinal=1, label="g01-home-snapshot", request=dict(op="snapshot"))]
+    for index, step in enumerate(reader.G01_STEPS):
+        if index:
+            label, operation, control, _ = reader.G01_ACTIONS[index - 1]
+            number = reader.G01_SEEK_SECONDS if operation == "range" else 0
+            commands.append(dict(ordinal=len(commands)+1, label=label,
+                                 request=dict(op=operation, id=control, text="", number=number)))
+            commands.append(dict(ordinal=len(commands)+1, label=step + "-snapshot", request=dict(op="snapshot")))
+        stage = copy.deepcopy(common)
+        stage.update(step=step, command=len(commands), g01_storage=copy.deepcopy(stored),
+                     g01_review_details=dict.fromkeys((str(key) for key in reader.G01_REVIEW_METRICS), 0))
+        pane = reader.g01_pane(step)
+        nested = step in ("g01-nested-manual", "g01-nested-cancelled")
+        runtime = dict.fromkeys((str(key) for key in reader.GAME_METRICS), 0)
+        runtime.update({"100": int(pane in ("settings", "review")),
+                        "101": int(pane in ("settings", "review") or nested), "111": 9, "125": -1, "127": 1})
+        runtime["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft"))
+        runtime.update({str(key): -1 for key in reader.GAME_METRICS if key >= 129})
+        stage["game_runtime"] = runtime
+        name, saved_mode = reader.g01_saved_profile(step)
+        if name:
+            stage["g01_storage"]["p09_files"] = {"acapella.v1": identity(files[name])}
+        if pane == "settings":
+            stage["values"]["0"] = 0
+            runtime.update({str(key): 0 for key in reader.GAME_METRICS if key >= 129})
+            runtime.update({"132": -1, "135": 100, "136": 20, "137": 63, "143": 18, "146": -1, "152": 56,
+                            "139": int(saved_mode is None or saved_mode != reader.G01_P09_MODES[step])})
+        manual = dict.fromkeys((str(key) for key in reader.G01_MANUAL_METRICS), -1)
+        if step in reader.G01_MANUAL_STEPS:
+            frame = 0 if nested else reader.G01_FRAME
+            stage["values"]["0"] = frame
+            manual = {"140": 0 if nested else 3, "141": 9, "142": 0, "143": 9, "144": 0, "146": frame, "147": 1}
+            if nested:
+                manual.update({"141": 11, "143": 12})
+                runtime["111"] = 12
+        stage["manual_runtime"] = manual
+        nodes = navigation_fixture()
+        nodes["pianino.studio"] = dict(offscreen=False, bounds_empty=False, bounds=[28, 51, 1280, 720])
+        if pane == "home":
+            nodes["home.music"] = button("Моя музыка")
+        elif pane == "library":
+            nodes["library.song.43"] = button("Original nine-note exercise")
+        elif pane == "learning":
+            nodes.update(learning_fixture())
+        elif pane in ("settings", "review"):
+            labels = ({"p09.calibration": "Калибровка", "p09.live": "Запуск в игре", "p09.back": "Назад или отмена"}
+                      if pane == "settings" else {"game.acapella": "Настроить игру и акапеллу",
+                          "game.inspect": "Что изменилось", "game.back": "Назад в Студию"})
+            nodes.update({key: button(value, i) for i, (key, value) in enumerate(labels.items())})
+            if pane == "settings":
+                for i, (key, label) in enumerate((("p09.mode", "Авто"), ("p09.mode-manual", "Вручную"), ("p09.mode-chords", "Аккорды"))):
+                    nodes[key] = button(("✓ " if i == reader.G01_P09_MODES[step] else "") + label, i)
+                nodes["p09.save-profile"] = button("Сохранить профиль")
+            else:
+                nodes["game.steps"] = button("Репетиция по шагам")
+        else:
+            selected = reader.MODES[2] if step in reader.G01_MANUAL_STEPS else reader.MODES[0]
+            for key in (*reader.MODES, "studio.learn.fragment", "studio.play", "studio.pause", "studio.stop"):
+                nodes[key] = button(key)
+                nodes[key]["selected"] = key == selected
+            nodes["studio.seek"] = dict(offscreen=False, bounds_empty=False, enabled=True, control_type=50015,
+                                        patterns=[10003], range_readonly=False, range=[reader.G01_SEEK_SECONDS, 0, 4.8, 5, 5])
+            nodes["studio.performance"] = button("Подготовка к игре")
+            nodes["manual.back"] = button("Назад")
+        stages[step], states[step] = stage, nodes
+    return commands, stages, states, files
+
+
 class ReadbackRefusals(unittest.TestCase):
+    def test_g01_range_full_current_transcript_is_explicitly_opted_in_and_owned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            report = g01_range_transcript_fixture(folder)
+            snapshots, actions = reader.current_transcript(folder, report)
+            self.assertEqual(actions, [("g01-cue-source", "range", "studio.seek")])
+            self.assertEqual(snapshots[3][0]["studio.seek"]["range"][0], 1.25)
+            self.assertEqual(snapshots[3][1], report["processes"][0])
+            self.assertEqual(snapshots[3][2:], ("studio", 1000))
+            with self.assertRaises(ValueError):
+                transcript(folder, report)
+            for kwargs in (dict(owner="r2"), dict(result=False), dict(result=1),
+                           dict(result=dict(process_id=4242, range=[1.25])), dict(label="other-cue")):
+                wrong = g01_range_transcript_fixture(folder, **kwargs)
+                with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                    reader.current_transcript(folder, wrong)
+            for key, value in (("id", "studio.volume"), ("text", "injected"), ("number", True),
+                                ("number", 1), ("number", 1.0), ("extra", 0)):
+                request = dict(op="range", id="studio.seek", text="", number=1.25)
+                request[key] = value
+                wrong = g01_range_transcript_fixture(folder, request=request)
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    reader.current_transcript(folder, wrong)
+
+    def test_g01_range_success_still_requires_real_current_slider_and_source_frame(self):
+        commands, stages, states, files = g01_fixture()
+        reader.g01_route(commands, stages, states, files)
+        for key, value in (("range", [0, 0, 4.8, 5, 5]), ("range", [1.25, 0, 4.8]),
+                            ("control_type", 50020), ("patterns", []), ("range_readonly", True), ("enabled", False)):
+            wrong = copy.deepcopy(states)
+            wrong["g01-cued"]["studio.seek"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                reader.g01_route(commands, stages, wrong, files)
+        wrong = copy.deepcopy(stages)
+        wrong["g01-cued"]["values"]["0"] = 0
+        with self.assertRaises(ValueError):
+            reader.g01_route(commands, wrong, states, files)
+
+    def test_positive_game_separate_source_requires_all_choices_same_owner_and_no_transport(self):
+        commands, stages, states, files, storage = positive_game_fixture()
+        reader.positive_game_route(commands, stages, states, files, storage)
+        for step, group, field, value in (
+                ("positive-home", None, "process", "r2-g01"),
+                ("positive-studio", None, "pid", 4243),
+                ("positive-game-ready", None, "hwnd", 421),
+                ("positive-game-ready", None, "phase", "Playing"),
+                ("positive-local-choices", None, "project_sha256", sha256(reader.fixture_bytes()).hexdigest()),
+                ("positive-virtual", None, "keyboard_virtual", True),
+                ("positive-local-ready", "values", "8", 4),
+                ("positive-local-ready", "skill", "404", -1),
+                ("positive-game-review", "values", "286", 43),
+                ("positive-game-review", "values", "981", 1),
+                ("positive-game-ready", "values", "0", 1),
+                ("positive-game-ready", "values", "43", 1),
+                ("positive-game-ready", "game_assist_runtime", "1", 0),
+                ("positive-game-ready", "game_assist_runtime", "5", 4),
+                ("positive-game-ready", "game_assist_runtime", "7", 1),
+                ("positive-game-ready", "game_assist_runtime", "9", 1),
+                ("positive-game-fixed-0", "game_assist_runtime", "2", 5),
+                ("positive-game-cancelled", "review", "18", 1),
+                ("positive-game-returned", "values", "981", 0)):
+            wrong = copy.deepcopy(stages)
+            (wrong[step] if group is None else wrong[step][group])[field] = value
+            with self.subTest(step=step, field=field), self.assertRaises(ValueError):
+                reader.positive_game_route(commands, wrong, states, files, storage)
+        missing = copy.deepcopy(stages)
+        del missing["positive-game-fixed-4"]
+        with self.assertRaises(ValueError):
+            reader.positive_game_route(commands, missing, states, files, storage)
+
+    def test_positive_game_route_refuses_start_target_reordered_setup_and_extra_payloads(self):
+        commands, stages, _, _, _ = positive_game_fixture()
+        reader.positive_game_order(commands, stages)
+        for field, value in (("id", "studio.play"), ("id", "1107"), ("id", "1103"),
+                              ("op", "toggle"), ("text", "hidden"), ("number", True), ("number", 1), ("extra", 0)):
+            wrong = copy.deepcopy(commands)
+            wrong[1]["request"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                reader.positive_game_order(wrong, stages)
+        for label in ("positive-local-prepare", "positive-game-apply", "positive-game-choose-4"):
+            wrong = [command for command in commands if command["label"] != label]
+            with self.subTest(missing=label), self.assertRaises(ValueError):
+                reader.positive_game_order(wrong, stages)
+        wrong = copy.deepcopy(stages)
+        wrong["positive-local-ready"]["command"] = stages["positive-local-choices"]["command"]
+        with self.assertRaises(ValueError):
+            reader.positive_game_order(commands, wrong)
+        trailing = dict(label="late-start", ordinal=commands[-1]["ordinal"]+1,
+                        request=dict(op="invoke", id="studio.play", text="", number=0))
+        with self.assertRaises(ValueError):
+            reader.positive_game_order([*commands, trailing], stages)
+
+    def test_positive_game_profile_is_an_exact_confirmed_copy_without_overwriting_parent(self):
+        _, _, _, files, storage = positive_game_fixture()
+        reader.positive_game_files(files, storage)
+        for name in files:
+            wrong = dict(files)
+            wrong[name] += b"changed"
+            with self.subTest(file=name), self.assertRaises(ValueError):
+                reader.positive_game_files(wrong, storage)
+        for key in storage["after"]:
+            wrong = copy.deepcopy(storage)
+            wrong["after"][key] = {"different": 1}
+            with self.subTest(storage=key), self.assertRaises(ValueError):
+                reader.positive_game_files(files, wrong)
+        wrong = copy.deepcopy(files)
+        wrong["positive-original.mid"] = wrong["positive-source-after.mid"] = reader.fixture_bytes()
+        with self.assertRaises(ValueError):
+            reader.positive_game_files(wrong, storage)
+
+    def test_positive_game_requires_fresh_absolute_case_distinct_profile_and_source_roots(self):
+        def owner(label):
+            root = "C:\\proof\\" + label
+            return dict(label=label, profile_environment=dict(LOCALAPPDATA=root + "\\Local", APPDATA=root + "\\Roaming",
+                PIANINO_PRACTICE_DIR=root + "\\Practice", PIANINO_LIBRARY_DIR=root + "\\Music",
+                PIANINO_ASSIST_PROFILE=root + "\\Profile\\assist-settings.v1"))
+        earlier = [owner(label) for label in ("r2", "r2-restart", "r2-offer", "r2-g01")]
+        positive = owner("r2-game-positive")
+        reader.positive_environment(positive, earlier)
+        for key in positive["profile_environment"]:
+            for value in (earlier[0]["profile_environment"][key], earlier[2]["profile_environment"][key].upper(),
+                          "relative", "C:\\proof"):
+                wrong = copy.deepcopy(positive)
+                wrong["profile_environment"][key] = value
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    reader.positive_environment(wrong, earlier)
+
+    def test_short_local_preview_is_distinct_from_original_measured_four_note_contract(self):
+        _, _, states, _, _ = positive_game_fixture()
+        nodes = states["positive-local-choices"]
+        self.assertEqual(reader.positive_local_preview(nodes), dict(human=1, total=9, accompaniment=8))
+        with self.assertRaises(ValueError):
+            reader.prepared_preview(nodes, 5, 3, 3, measured=True)
+        for key, field, value in (("1004", "name", "На старте: ваша партия 4 из 9 нот (44.4%); сопровождение 5 (55.6%)."),
+                                  ("1006", "name", "Начать"), ("1006", "enabled", False),
+                                  ("1001", "selection_names", [reader.ASSIST_MODES[4]]),
+                                  ("1002", "selection_names", [reader.ASSIST_LEVELS[4]])):
+            wrong = copy.deepcopy(nodes)
+            wrong[key][field] = value
+            with self.subTest(control=key, field=field), self.assertRaises(ValueError):
+                reader.positive_local_preview(wrong)
+
+    def test_g01_mode_handoff_preserves_source_cursor_cancel_and_explicit_profile_saves(self):
+        commands, stages, states, files = g01_fixture()
+        reader.g01_route(commands, stages, states, files)
+        for stage, group, field, value in (
+                ("g01-manual", None, "phase", "Playing"),
+                ("g01-manual", None, "process", "r2"),
+                ("g01-manual", None, "pid", 43),
+                ("g01-manual", None, "hwnd", 421),
+                ("g01-manual", None, "project_sha256", "4" * 64),
+                ("g01-manual", None, "keyboard_virtual", True),
+                ("g01-automatic", "values", "0", 0),
+                ("g01-manual", "values", "70", 8),
+                ("g01-manual", "values", "286", 44),
+                ("g01-manual", "values", "981", 1),
+                ("g01-manual", "values", "43", 1),
+                ("g01-manual", "manual_runtime", "140", 4),
+                ("g01-manual", "manual_runtime", "142", 1),
+                ("g01-manual", "manual_runtime", "146", 0),
+                ("g01-manual-cancelled", "manual_runtime", "147", 2),
+                ("g01-manual", "header_runtime", "sound_open", 1),
+                ("g01-manual-saved", "game_runtime", "139", 1),
+                ("g01-manual-saved", "game_runtime", "130", 1),
+                ("g01-manual-saved", "game_runtime", "141", 1),
+                ("g01-manual-saved", "game_runtime", "153", 1),
+                ("g01-nested-cancelled", "manual_runtime", "141", 10),
+                ("g01-nested-cancelled", "game_runtime", "106", 1),
+                ("g01-nested-returned", "g01_review_details", "103", 1),
+                ("g01-nested-returned", "g01_review_details", "104", False)):
+            changed = copy.deepcopy(stages)
+            (changed[stage] if group is None else changed[stage][group])[field] = value
+            with self.subTest(stage=stage, group=group, field=field), self.assertRaises(ValueError):
+                reader.g01_route(commands, changed, states, files)
+
+    def test_g01_requires_visible_current_mode_buttons_and_direct_manual_game_entry(self):
+        _, _, states, _ = g01_fixture()
+        for step, identity in (("g01-manual", "studio.performance"),
+                               ("g01-manual", "manual.back"),
+                               ("g01-manual-settings", "p09.mode-manual"),
+                               ("g01-manual-saved", "p09.save-profile"),
+                               ("g01-nested-review", "game.steps")):
+            reader.g01_screen(states[step], step)
+            for field, value in (("enabled", False), ("offscreen", True), ("bounds_empty", True),
+                                 ("name", "Another mode"), ("control_type", 50020), ("patterns", [])):
+                changed = copy.deepcopy(states[step])
+                changed[identity][field] = value
+                with self.subTest(step=step, field=field), self.assertRaises(ValueError):
+                    reader.g01_screen(changed, step)
+        for mode in (reader.MODES[0], reader.MODES[1]):
+            changed = copy.deepcopy(states["g01-manual"])
+            changed[reader.MODES[2]]["selected"] = False
+            changed[mode]["selected"] = True
+            with self.subTest(selected=mode), self.assertRaises(ValueError):
+                reader.g01_screen(changed, "g01-manual")
+        changed = copy.deepcopy(states["g01-automatic"])
+        changed["studio.seek"]["range"][0] = 0
+        with self.assertRaises(ValueError):
+            reader.g01_screen(changed, "g01-automatic")
+
+    def test_g01_requires_exact_seek_draft_save_and_return_order_without_live_actions(self):
+        commands, stages, _, _ = g01_fixture()
+        reader.g01_order(commands, stages)
+        saved = next(i for i, row in enumerate(commands) if row["label"] == "g01-save-manual")
+        for identity in ("p09.arm", "p09.arm-midi", "p09.arm-manual", "p09.target", "p09.voice", "studio.play", "game.apply"):
+            changed = copy.deepcopy(commands)
+            changed[saved]["request"]["id"] = identity
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                reader.g01_order(changed, stages)
+        for field, value in (("text", "payload"), ("number", False), ("number", 1), ("extra", 0)):
+            changed = copy.deepcopy(commands)
+            changed[saved]["request"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                reader.g01_order(changed, stages)
+        for changed in (commands[:saved] + commands[saved+1:], commands[:saved] + [commands[saved]] + commands[saved:]):
+            with self.assertRaises(ValueError):
+                reader.g01_order(changed, stages)
+        changed = copy.deepcopy(stages)
+        changed["g01-manual-saved"]["command"] = stages["g01-manual"]["command"]
+        with self.assertRaises(ValueError):
+            reader.g01_order(commands, changed)
+        changed = copy.deepcopy(commands)
+        next(row for row in changed if row["label"] == "g01-cue-source")["request"]["number"] = 0
+        with self.assertRaises(ValueError):
+            reader.g01_order(changed, stages)
+
+    def test_g01_preserves_every_unsaved_profile_and_retains_only_explicit_mode_changes(self):
+        _, stages, _, files = g01_fixture()
+        reader.g01_storage(stages, files)
+        for step, source in (("g01-auto-draft", "g01-manual-saved"),
+                             ("g01-manual-draft", "g01-auto-saved"),
+                             ("g01-automatic", "g01-manual-saved")):
+            changed = copy.deepcopy(stages)
+            changed[step]["g01_storage"]["p09_files"] = copy.deepcopy(stages[source]["g01_storage"]["p09_files"])
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                reader.g01_storage(changed, files)
+        for field in ("source", "library", "assist"):
+            changed = copy.deepcopy(stages)
+            changed["g01-manual-cancelled"]["g01_storage"][field]["sha256"] = "6" * 64
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                reader.g01_storage(changed, files)
+        changed = copy.deepcopy(stages)
+        changed["g01-auto-saved"]["g01_storage"]["p09_files"]["acapella.v1.stage"] = dict(bytes=1, sha256="7" * 64)
+        with self.assertRaises(ValueError):
+            reader.g01_storage(changed, files)
+        for offset, value in ((27, 2), (38, 1), (8, 0)):
+            changed = dict(files)
+            body = bytearray(changed["g01-manual-profile.v1"][:-32])
+            body[offset] = value
+            changed["g01-manual-profile.v1"] = bytes(body) + sha256(body).digest()
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                reader.g01_storage(stages, changed)
+
     def test_current_local_panel_reads_every_observed_profile_control_and_keeps_historical_bound(self):
         snapshot = observed_current_local_panel()
         self.assertEqual(len(snapshot["nodes"]), 13)
@@ -274,12 +756,44 @@ class ReadbackRefusals(unittest.TestCase):
         fixed.pop("1102")
         reader.game_assist_preview(fixed, mode=0, ceiling=3)
 
+    def test_long_bass_native_refusal_is_not_a_success_or_armed_plan(self):
+        nodes = game_panel_fixture()
+        nodes["1105"]["name"] = "Подготовка остановлена. Исходная партия сохранена."
+        nodes["1106"]["name"] = "Человек и сопровождение не могут безопасно разделить физическую клавишу."
+        nodes["1107"].update(name="Подготовить заново", enabled=True)
+        reader.game_assist_refused(nodes, mode=5, ceiling=3)
+        with self.assertRaises(ValueError):
+            reader.game_assist_preview(nodes, mode=5, ceiling=3)
+        for control, field, value in (("1105", "name", "Проверяем назначение нот, клавиш и вариантов фраз…"),
+                ("1106", "name", "Готово"), ("1107", "name", "Разрешить сеанс"),
+                ("1108", "enabled", True), ("1109", "enabled", False),
+                ("1103", "selection_names", ["Some game window"]), ("1110", "enabled", True)):
+            wrong = copy.deepcopy(nodes)
+            wrong[control][field] = value
+            with self.subTest(control=control, field=field), self.assertRaises(ValueError):
+                reader.game_assist_refused(wrong, mode=5, ceiling=3)
+
+    def test_rejected_game_plan_has_no_prepared_counts_or_output(self):
+        before = dict(phase="Ready", keyboard_virtual=1, values={"0": 0, "3": 0, "5": 100, "9": 3},
+                      review={"0": 0, "18": 0, "19": 0}, skill={"404": 20125})
+        stage = copy.deepcopy(before)
+        stage.update(kind="panel", panel_size=[720, 510], game_assist_runtime=
+                     dict(zip(map(str, range(1, 12)), (0, 5, 3, 100, -1, -1, 0, 96, 0, 0, 0))))
+        reader.game_assist_state(before, stage, choice=(5, 3), accepted=False)
+        for key, value in (("1", 1), ("5", 4), ("6", 5), ("7", 1), ("9", 1), ("10", 1), ("11", 1)):
+            wrong = copy.deepcopy(stage)
+            wrong["game_assist_runtime"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                reader.game_assist_state(before, wrong, choice=(5, 3), accepted=False)
+        self.assertNotEqual(reader.short_game_fixture(), reader.fixture_bytes())
+        self.assertEqual(sha256(reader.short_game_fixture()).hexdigest(), reader.SHORT_GAME_SHA256)
+
     def test_game_assist_state_preserves_local_current_attempt_and_rejects_session_or_cleanup(self):
         before = dict(phase="Ready", keyboard_virtual=1, values={"0": 0, "3": 0, "5": 100, "9": 3},
                       review={"0": 0, "18": 0, "19": 0}, skill={"404": 20125})
         stage = copy.deepcopy(before)
         stage.update(kind="panel", panel_size=[720, 510], game_assist_runtime=
-                     dict(zip(map(str, range(1, 12)), (1, 5, 3, 100, 4, 5, 0, 96, 0, 0, 0))))
+                     dict(zip(map(str, range(1, 12)), (1, 5, 3, 100, 1, 8, 0, 96, 0, 0, 0))))
         reader.game_assist_state(before, stage, choice=(5, 3))
         for group, key, value in ((None, "phase", "Playing"), (None, "keyboard_virtual", 0),
                                   ("values", "0", 100), ("values", "3", 20), ("values", "9", 4),
@@ -817,6 +1331,20 @@ class ReadbackRefusals(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reader.actual_size("learning-small", size)
 
+    def test_assessment_requires_an_enabled_native_action_after_virtual_keyboard_selection(self):
+        nodes = learning_fixture()
+        nodes["learning.assess"].update(name="Оценить уровень", control_type=50000,
+                                         enabled=True, patterns=[10000])
+        reader.assessment_entry(nodes)
+        # Original C10 command85 was Ready/Virtual with a real inline Desk,
+        # but this button was disabled. Its next actual Invoke failed.
+        for field, value in (("enabled", False), ("patterns", []), ("control_type", 50020),
+                             ("name", "Настроить помощь"), ("offscreen", True), ("bounds_empty", True)):
+            wrong = copy.deepcopy(nodes)
+            wrong["learning.assess"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                reader.assessment_entry(wrong)
+
     def test_learning_tabs_need_selected_state_and_actual_exercise_controls(self):
         nodes = learning_fixture()
         reader.learning_screen(nodes)
@@ -828,6 +1356,39 @@ class ReadbackRefusals(unittest.TestCase):
         nodes["learning.tab.profile"]["selected"] = True
         with self.assertRaises(ValueError):
             reader.learning_screen(nodes)
+
+    def test_fragment_selection_keeps_later_and_whole_ranges_after_studio_return(self):
+        before, stages, states = fragment_fixture()
+        reader.fragment_selection(before, stages, states)
+        for name in reader.FRAGMENT_RANGES:
+            for key in ("14", "15"):
+                wrong = copy.deepcopy(stages)
+                wrong[name]["values"][key] += 1
+                with self.subTest(stage=name, boundary=key), self.assertRaises(ValueError):
+                    reader.fragment_selection(before, wrong, states)
+
+    def test_fragment_entry_refuses_a_hidden_editor_autostart_or_changed_source_take(self):
+        before, stages, states = fragment_fixture()
+        for name in (*reader.FRAGMENT_RANGES, *reader.FRAGMENT_RETURNS):
+            for key in reader.FRAGMENT_PRESERVED_KEYS:
+                wrong = copy.deepcopy(stages)
+                wrong[name]["values"][key] += 1
+                with self.subTest(stage=name, changed=key), self.assertRaises(ValueError):
+                    reader.fragment_selection(before, wrong, states)
+        for key in ("phase", "pid", "hwnd"):
+            wrong = copy.deepcopy(stages)
+            wrong["fragment-reopened"][key] = "Playing" if key == "phase" else 777
+            with self.subTest(owner=key), self.assertRaises(ValueError):
+                reader.fragment_selection(before, wrong, states)
+        for missing in ("learning.exercise.later", "learning.exercise.whole", "learning.back", "learning.status"):
+            wrong = copy.deepcopy(states)
+            del wrong["inline-learning"][missing]
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                reader.fragment_selection(before, stages, wrong)
+        wrong = copy.deepcopy(states)
+        wrong["fragment-reopened"]["lesson.command.13"] = {}
+        with self.assertRaises(ValueError):
+            reader.fragment_selection(before, stages, wrong)
 
     def test_selected_profile_label_does_not_hide_an_unchanged_generic_plan(self):
         detail, strikes, owner = short_take_fixture()

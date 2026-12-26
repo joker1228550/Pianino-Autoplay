@@ -961,14 +961,7 @@ fn refresh_view(hwnd: Handle, app: &mut App, input_changed: bool) {
         if !matches!(state, Phase::Playing) {
             v.guide.release();
         }
-        frame = if matches!(
-            state,
-            Phase::CountIn | Phase::CountPaused | Phase::Ready | Phase::Opening
-        ) {
-            0
-        } else {
-            v.guide.frame(app.duration)
-        };
+        frame = v.frame(state, app.duration);
     }
     calibrate::validate(app, state);
     if state == Phase::Ready && app.practice.as_ref().is_some_and(|t| t.restored) {
@@ -1097,7 +1090,7 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
     }
     if let Some(v) = &mut app.manual {
         match k {
-            0 if !app.state.busy() || app.state == Phase::Stopping => v.guide.restart(),
+            0 if !app.state.busy() || app.state == Phase::Stopping => v.restart(),
             1 | 2 => v.guide.release(),
             _ => return,
         }

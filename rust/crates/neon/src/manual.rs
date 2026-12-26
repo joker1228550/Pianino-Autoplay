@@ -157,6 +157,23 @@ impl Guide {
     pub fn restart(&mut self) {
         self.play = Attempt::default();
     }
+    /// Prepare a fresh manual visit at the Studio source cursor. This only
+    /// selects the next chord; it neither awards notes nor produces input.
+    pub fn restart_at(&mut self, frame: u64) {
+        self.seek_frame(frame);
+    }
+    /// An explicit Start repeats from the beginning when the retained cursor
+    /// has no remaining chord, including a last note's release tail. Merely
+    /// preparing or cancelling a visit keeps that cursor and earns no credit.
+    pub fn start_at(&mut self, frame: u64) -> u64 {
+        self.restart_at(frame);
+        if self.done() {
+            self.restart();
+            0
+        } else {
+            frame
+        }
+    }
     /// A paused transport seeks to the first onset at or after this
     /// frame. Old chord credit and physical holds belong to the previous
     /// position; the input owner must seed a fresh observed baseline.
@@ -498,6 +515,32 @@ mod tests {
         guide.seek_frame(0);
         assert_eq!(guide.progress(), (0, 3));
         assert_eq!(guide.counts(), (0, 6, 0));
+    }
+
+    #[test]
+    fn handoff_keeps_cursor_and_zero_credit_until_explicit_start_with_a_playable_chord() {
+        let mut guide = Guide::new(&plan(), Mapping::Virtual).unwrap();
+        for frame in [1, 22_050] {
+            guide.restart_at(frame);
+            assert_eq!(guide.progress(), (1, 3));
+            assert_eq!(guide.counts(), (0, 6, 0));
+            assert_eq!(guide.start_at(frame), frame);
+            assert_eq!(guide.progress(), (1, 3));
+            assert_eq!(
+                guide.chord().collect::<Vec<_>>(),
+                [(60, false), (64, false)]
+            );
+        }
+        for frame in [44_101, 100_000] {
+            guide.restart_at(frame);
+            assert!(guide.done());
+            assert_eq!(guide.counts(), (0, 6, 0));
+            assert_eq!(guide.start_at(frame), 0);
+            assert!(!guide.done());
+            assert_eq!(guide.progress(), (0, 3));
+            assert_eq!(guide.chord_bits().1, 0);
+            assert_eq!(guide.chord().count(), 3);
+        }
     }
 
     #[test]

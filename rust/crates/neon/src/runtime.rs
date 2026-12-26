@@ -628,6 +628,22 @@ impl Player {
         Ok(())
     }
 
+    /// Restore an explicit mode handoff without scheduling output. A terminal
+    /// cursor remains Finished until a later, separate Start or seek action.
+    pub(crate) fn restore_cursor(&mut self, frame: u64) -> Result<(), &'static str> {
+        if frame < self.duration {
+            return self.cue(frame);
+        }
+        if frame != self.duration || self.duration == 0 {
+            return Err("Позиция за пределами композиции");
+        }
+        // Apply the same fresh local-player restrictions as ordinary cue.
+        self.cue(0)?;
+        self.studio_cue = frame;
+        self.idle = Phase::Finished;
+        Ok(())
+    }
+
     pub(crate) fn can_seek(&self) -> bool {
         self.duration != 0
             && self.assigned.is_none()
@@ -925,6 +941,9 @@ impl Player {
         let (phase, _) = self.read();
         match key {
             0 if !phase.busy() || phase == Phase::Stopping => {
+                if phase == Phase::Finished {
+                    self.studio_cue = 0;
+                }
                 if self.rehearse {
                     self.count = Some(CountIn::start(now));
                     return;
@@ -937,8 +956,14 @@ impl Player {
                     run.toggles.fetch_add(1, AcqRel);
                 }
             }
-            2 if phase == Phase::Ready && self.studio_cue != 0 => {
+            2 if matches!(phase, Phase::Ready | Phase::Finished)
+                && self.run.is_none()
+                && self.studio_cue != 0 =>
+            {
                 self.studio_cue = 0;
+                if phase == Phase::Finished {
+                    self.idle = Phase::Stopped;
+                }
                 return;
             }
             2 => {
@@ -1412,6 +1437,70 @@ mod tests {
         let mut p = fixture();
         p.set_sound(Tone::Classic, 1., 10, p.duration);
         assert!(p.cue(at).is_err());
+    }
+
+    #[test]
+    fn mode_handoff_restores_nonzero_and_terminal_cursors_without_output_or_live_input() {
+        for terminal in [false, true] {
+            for rehearse in [false, true] {
+                let mut p = fixture();
+                let frame = if terminal { p.duration } else { 55_125 };
+                p.restore_cursor(frame).unwrap();
+                let expected = if terminal {
+                    Phase::Finished
+                } else {
+                    Phase::Ready
+                };
+                assert_eq!(p.read(), (expected, frame));
+                p.action(1);
+                p.pause_for_focus();
+                assert_eq!(p.read(), (expected, frame));
+                assert!(p.run.is_none() && p.mailbox.take().is_none() && !p.accepts_input());
+                p.rehearse = rehearse;
+                let now = Instant::now();
+                p.command(0, now);
+                let start = if terminal { 0 } else { frame };
+                if rehearse {
+                    assert_eq!(p.read(), (Phase::CountIn, start));
+                    assert!(p.mailbox.take().is_none());
+                    assert_eq!(p.tick(now + Duration::from_secs(4)), 0);
+                }
+                let job = p.mailbox.take().unwrap();
+                assert_eq!(job.sound.anchor, start);
+                assert_eq!(p.read(), (Phase::Opening, start));
+                assert!(job.monitor.is_none() && job.range.is_none() && !job.queue);
+                assert!(job.run.manual_end.is_none());
+            }
+        }
+        let mut p = fixture();
+        let end = p.duration;
+        p.restore_cursor(end).unwrap();
+        p.action(2);
+        assert_eq!(p.read(), (Phase::Stopped, 0));
+        assert!(p.mailbox.take().is_none());
+    }
+
+    #[test]
+    fn mode_handoff_cursor_rejects_other_input_owners_and_out_of_range_without_changes() {
+        let mut p = fixture();
+        p.cue(55_125).unwrap();
+        assert!(p.restore_cursor(p.duration + 1).is_err());
+        assert_eq!(p.read(), (Phase::Ready, 55_125));
+        for owner in 0..5 {
+            let mut p = fixture();
+            match owner {
+                0 => p.manual().unwrap(),
+                1 => p.queue_start(100, 0).unwrap(),
+                2 => p.audition(0..500).unwrap(),
+                3 => p.assigned = Some(vec![true]),
+                _ => p.set_sound(Tone::Classic, 1., 10, p.duration),
+            }
+            let before = p.read();
+            assert!(p.restore_cursor(55_125).is_err());
+            assert!(p.restore_cursor(p.duration).is_err());
+            assert_eq!(p.read(), before);
+            assert!(p.mailbox.take().is_none());
+        }
     }
 
     #[test]

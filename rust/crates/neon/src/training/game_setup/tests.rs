@@ -535,6 +535,100 @@ fn playable_review_with_contiguous_program_holds_is_refused_without_repair() {
 }
 
 #[test]
+fn actual_native_short_bass_fixture_prepares_all_six_measured_game_choices() {
+    let text = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/game-assist-short-bass.hex"
+    ));
+    let bytes: Vec<u8> = text
+        .trim()
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect();
+    assert_eq!(bytes.len(), 126);
+    let project = Project::new(&bytes).unwrap();
+    assert_eq!(project.song().notes.len(), 9);
+    assert_eq!(project.song().notes[0].end_us, 250_000);
+    let review = Arc::new(
+        majestic::prepare_measured_with_timing(
+            &project,
+            &keys::Mapping::Virtual.preparation(),
+            majestic::Tempo::Keep,
+            majestic::Profile::Preparation,
+            None,
+            majestic::TimingChoice::Automatic,
+        )
+        .unwrap(),
+    );
+    assert!(review.report.playable());
+    assert_eq!(review.song.notes.len(), 9);
+    let fixture = Fixture { project, review };
+    let profile_bytes = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../baseline/fixtures/unified-r2-skill.json"
+    ))
+    .to_vec();
+    // Ordinary local preparation uses the same exact source and measured
+    // file before any game Review is accepted. The first C2 attack is
+    // reachable; its white-key ordinal 0 cannot jump to C4 ordinal 14 under
+    // this fixture's MaxTravel 8, even after automatic attacks or rests.
+    let local = Options {
+        level: "hard".into(),
+        speed: 100,
+        hints: true,
+        fixed: false,
+        keyboard: keys::Mapping::Virtual,
+        skill: Some(Skill::decode(&profile_bytes).unwrap()),
+    }
+    .prepare(
+        fixture.project.song(),
+        &Chart::new(fixture.project.song()),
+        fixture.project.song().duration_us * u64::from(pianino_preview::RATE) / 1_000_000,
+        &fixture.project,
+    )
+    .unwrap();
+    assert_eq!(local.session.total(), 1);
+    assert_eq!(
+        local.session.assigned(),
+        &[true, false, false, false, false, false, false, false, false]
+    );
+    assert!(!local.active);
+    assert_eq!(local.session.score(), Default::default());
+    let profile = Profile::Retained {
+        skill: Skill::decode(&profile_bytes).unwrap(),
+        bytes: profile_bytes,
+    };
+    let cancel = AtomicBool::new(false);
+    for fixed in [true, false] {
+        for level in Level::ALL {
+            let input = Input::capture_current(
+                fixture.current(None),
+                profile.clone(),
+                Parameters {
+                    choice: Choice {
+                        level,
+                        fixed,
+                        speed: 100,
+                    },
+                    lookahead_ms: 5000,
+                },
+            )
+            .unwrap();
+            let prepared = input.prepare(&cancel).unwrap();
+            let plan = prepared.plan();
+            assert_eq!(
+                (plan.initial_counts().human, plan.initial_counts().piano),
+                (1, 8)
+            );
+            assert_eq!(plan.settings().offset_us, 20_125);
+            assert_eq!(plan.notes().len(), 9);
+            assert_eq!(fixture.project.bytes(), bytes);
+        }
+    }
+}
+
+#[test]
 fn retained_profile_binds_exact_bytes_without_substituting_an_equal_measurement() {
     let fixture = Fixture::new();
     let file = ProfileFile::new();

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual extracted R2 Portable through ordinary owned UIA paths.
 
-Both indexed exercises are original synthetic nine-note fixtures. The first
+All indexed exercises are original synthetic nine-note fixtures. The first
 take has three owned T presses; two clean earned-level repeats add eight.
 These are software input, and --ci uses the established output clock.
 No physical keyboard, audio device, game, private library or model is accessed.
@@ -20,7 +20,7 @@ import time
 from accessibility_receipt import parse_json, require, tree
 from assist_owner_receipt import METRICS, geometry
 from assist_owner_window import Proof as AssistProof, AssistPanel, is_enabled, window_owner
-from attempt_review_receipt import saved_action_ready
+from attempt_review_receipt import saved_action_ready, ranking_bytes
 from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import client_to_screen, get_rect
@@ -29,9 +29,12 @@ from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT
     OFFER_HIT_TIMES, HEADER_STAGES, ASSISTANCE_STAGES, GAME_STAGES, GAME_ACTIONS, GAME_METRICS,
     GAME_PROFILE_FILES, workspace_header, header_pane, studio_assistance, game_navigation_screen,
     game_navigation_state, game_navigation_storage,
-    GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, local_assist_tree, game_assist_tree, game_assist_preview, game_assist_state,
+    G01_ACTIONS, G01_STEPS, G01_MANUAL_METRICS, G01_REVIEW_METRICS, G01_SEEK_SECONDS,
+    g01_pane, g01_screen, g01_state,
+    POSITIVE_STEPS, POSITIVE_GAME_CHOICES, short_game_fixture, positive_local_preview,
+    GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, local_assist_tree, game_assist_tree, game_assist_preview, game_assist_refused, game_assist_state,
     game_assist_geometry, game_assist_review,
-    navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
+    navigation, main_screen, mode_screen, manual_unmapped, learning_screen, assessment_entry,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
 
 
@@ -136,6 +139,8 @@ class Proof(AssistProof):
             # Only observe the settled destination of the single UIA action.
             # Preparing the nine-note adaptation is a real ordinary worker.
             self.wait(lambda: self.game_page_ready(pane), step + " ordinary game page", 20)
+        if step in G01_STEPS and g01_pane(step) in ("settings", "review"):
+            self.wait(lambda: self.game_page_ready(g01_pane(step)), step + " settled mode page", 20)
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()
             response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
@@ -177,18 +182,32 @@ class Proof(AssistProof):
                         parent_enabled=bool(is_enabled(self.hwnd)), panel_size=panel_geometry["client"])
             if isinstance(self.panel, GameAssistPanel):
                 item["panel_geometry"] = panel_geometry
-        if step == "studio" or step.startswith("header-") or step in GAME_STAGES:
+        if step == "studio" or step.startswith("header-") or step in GAME_STAGES or step in G01_STEPS:
             item["header_runtime"] = dict(sound_open=self.sound(80), sound_phase=self.sound(85),
                                            volume=self.metric(717), remembered_output=self.metric(718))
-        if step in GAME_STAGES or step == "game-assist-review":
+        if step in GAME_STAGES or step in ("game-assist-review", "positive-game-review") or step in G01_STEPS:
             item["game_runtime"] = self.game_metrics()
-        if step in GAME_ASSIST_CHOICES:
+        if step in POSITIVE_STEPS:
+            item["project_sha256"] = b"".join((self.ui.message(self.hwnd, 0x8165, key) & 0xffffffff).to_bytes(4, "little")
+                                               for key in range(48, 56)).hex()
+        if step in G01_STEPS:
+            item.update(
+                project_sha256=b"".join((self.ui.message(self.hwnd, 0x8165, key) & 0xffffffff).to_bytes(4, "little")
+                    for key in range(48, 56)).hex(),
+                manual_runtime={str(key): self.metric(key) for key in G01_MANUAL_METRICS},
+                g01_review_details={str(key): int(self.ui.message(self.hwnd, 0x8153, key))
+                                    for key in G01_REVIEW_METRICS},
+                g01_storage=self.game_storage())
+        if step in GAME_ASSIST_CHOICES or step in POSITIVE_GAME_CHOICES:
             item["game_assist_runtime"] = {str(key): int(self.ui.message(self.panel.hwnd, 0x81e5, key))
                                             for key in range(1, 12)}
         self.evidence["observations"].append(item)
         if step in GAME_STAGES:
             baseline = next(row for row in self.evidence["observations"] if row["step"] == "studio")
             game_navigation_state(baseline, item, pane=GAME_STAGES[step])
+        if step in G01_STEPS[G01_STEPS.index("g01-cued"):]:
+            baseline = next(row for row in self.evidence["observations"] if row["step"] == "g01-cued")
+            g01_state(baseline, item)
         return nodes
 
     def shot(self, name):
@@ -347,8 +366,8 @@ class Proof(AssistProof):
 
         def preview(step):
             mode, ceiling = GAME_ASSIST_CHOICES[step]
-            self.observe(step, phase="Ready", check=self.checked(game_assist_preview, mode=mode, ceiling=ceiling))
-            game_assist_state(baseline, self.evidence["observations"][-1], choice=(mode, ceiling))
+            self.observe(step, phase="Ready", check=self.checked(game_assist_refused, mode=mode, ceiling=ceiling))
+            game_assist_state(baseline, self.evidence["observations"][-1], choice=(mode, ceiling), accepted=False)
 
         preview("game-assist-ready")
         self.shot("r2-game-assist-preparation.png")
@@ -414,6 +433,124 @@ class Proof(AssistProof):
                 self.shot("r2-" + step + "-1280.png")
         storage["after"] = self.game_storage()
         game_navigation_storage(storage)
+
+    def visit_g01(self):
+        # This fourth ordinary process has separate source/history/P09 roots.
+        # The earlier no-save routes and earned Assist profile stay intact.
+        self.launch("r2-g01")
+        self.resize(1280, 720)
+        self.observe("g01-home", phase="Ready", check=self.checked(g01_screen, step="g01-home"))
+        self.retain(self.midi, "g01-original.mid")
+        for label, operation, identity, step in G01_ACTIONS:
+            if operation == "range":
+                self.call(label, operation, id=identity, number=G01_SEEK_SECONDS)
+            else:
+                self.invoke(label, identity)
+            self.observe(step, phase="Ready", check=self.checked(g01_screen, step=step))
+            if step in ("g01-manual-saved", "g01-auto-saved"):
+                name = "g01-manual-profile.v1" if step == "g01-manual-saved" else "g01-automatic-profile.v1"
+                self.retain(self.work / "Music" / "P09" / "acapella.v1", name)
+            if step in ("g01-manual", "g01-automatic", "g01-nested-returned"):
+                name = "review-returned" if step == "g01-nested-returned" else step.removeprefix("g01-")
+                self.shot("r2-g01-" + name + "-1280.png")
+        self.retain(self.midi, "g01-source-after.mid")
+        self.close()
+
+    def visit_positive_game(self, original_midi):
+        original_profile = self.assist_path
+        self.work = self.output / "work" / "r2-game-positive"
+        self.practice = self.work / "Practice"
+        music, records = self.work / "Music", self.practice / "Records"
+        music.mkdir(parents=True)
+        records.mkdir(parents=True)
+        self.midi = music / "Original short-bass game exercise.mid"
+        raw = short_game_fixture()
+        self.midi.write_bytes(raw)
+        index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 46, 1, 0))
+        index.extend(struct.pack("<QB", 45, 0) + sha256(raw).digest())
+        for value in ("Original short-bass game exercise", str(self.midi)):
+            data = value.encode("utf-8")
+            index.extend(struct.pack("<I", len(data)) + data)
+        (music / "music.pnlib").write_bytes(index + sha256(index).digest())
+        for name in ("neon-performance-results3187.json", "neon-performance-results3187.json.bak"):
+            (records / name).write_bytes(ranking_bytes())
+        # Seed a separate profile from the earlier byte-exact, explicitly
+        # confirmed measured Hard choice. Ordinary Semi Prepare still owns
+        # activation on this new source; no pending/runtime state is copied.
+        self.assist_path = self.output / "positive-profile" / "assist-settings.v1"
+        self.assist_path.parent.mkdir()
+        self.assist_path.write_bytes((self.output / "assist-after-restart.v1").read_bytes())
+        self.extra_environment["PIANINO_ASSIST_PROFILE"] = str(self.assist_path)
+        self.retain(self.assist_path, "positive-assist-seed.v1")
+        self.retain(self.midi, "positive-original.mid")
+        self.relaunch("r2-game-positive")
+        self.observe("positive-home", phase="Ready", check=self.checked(navigation))
+        self.invoke("positive-open-library", "home.music")
+        self.observe("positive-library", phase="Ready", check=lambda nodes: "library.song.45" in nodes)
+        self.invoke("positive-open-song", "library.song.45")
+        self.observe("positive-studio", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("positive-open-learning", "navigation.learning")
+        self.observe("positive-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("positive-choose-virtual", "learning.keyboard")
+        self.observe("positive-virtual", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("positive-return-studio", "navigation.studio")
+        self.observe("positive-studio-return", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("positive-choose-semi", MODES[1])
+        self.bind_panel("positive-local-bind")
+        self.observe("positive-local-choices", phase="Ready", check=self.checked(positive_local_preview))
+        self.panel_close("positive-local-prepare", 1006)
+        self.observe("positive-local-ready", phase="Ready", check=self.mode(MODES[1]))
+        self.shot("r2-game-positive-source-1280.png")
+        baseline = self.evidence["observations"][-1]
+        storage = dict(before=self.game_assist_storage())
+        self.evidence["positive_game_assist_storage"] = storage
+        self.retain(self.assist_path, "positive-assist-before.v1")
+        self.invoke("positive-game-menu-open", "workspace.more")
+        self.observe("positive-game-menu", phase="Ready", check=lambda nodes:
+                     nodes.get("studio.performance", {}).get("name") == "Игровой Assist"
+                     and nodes["studio.performance"].get("enabled") is True)
+        self.invoke("positive-game-open", "studio.performance")
+        self.wait(lambda: self.game_page_ready("review"), "positive actual game review", 20)
+        nodes = self.observe("positive-game-review", phase="Ready",
+                             check=lambda nodes: nodes.get("game.apply", {}).get("enabled") is True)
+        game_assist_review(nodes, self.evidence["observations"][-1])
+        self.shot("r2-game-positive-review-1280.png")
+        self.invoke("positive-game-apply", "game.apply")
+        self.bind_game_assist("positive-game-panel-bind")
+
+        def preview(step):
+            mode, ceiling = POSITIVE_GAME_CHOICES[step]
+            self.observe(step, phase="Ready", check=self.checked(game_assist_preview, mode=mode, ceiling=ceiling))
+            game_assist_state(baseline, self.evidence["observations"][-1], choice=(mode, ceiling), accepted=True)
+
+        preview("positive-game-ready")
+        self.shot("r2-game-positive-preparation.png")
+        for level in range(5):
+            self.choose(f"positive-game-choose-{level}", 1101, level)
+            preview(f"positive-game-fixed-{level}")
+        self.choose("positive-game-choose-adaptive", 1101, 5)
+        preview("positive-game-adaptive")
+        self.choose("positive-game-choose-ceiling", 1102, 0)
+        preview("positive-game-ceiling")
+        self.shot("r2-game-positive-adaptive.png")
+        self.close_game_assist("positive-game-cancel")
+        self.observe("positive-game-cancelled", phase="Ready", check=self.mode(MODES[1]))
+        self.invoke("positive-game-reopen-menu", "workspace.more")
+        self.observe("positive-game-reopen-menu", phase="Ready", check=lambda nodes:
+                     nodes.get("studio.performance", {}).get("name") == "Игровой Assist"
+                     and nodes["studio.performance"].get("enabled") is True)
+        self.invoke("positive-game-reopen", "studio.performance")
+        self.bind_game_assist("positive-game-panel-rebind")
+        preview("positive-game-reopened")
+        self.close_game_assist("positive-game-return")
+        self.observe("positive-game-returned", phase="Ready", check=self.mode(MODES[1]))
+        storage["after"] = self.game_assist_storage()
+        require(storage["before"] == storage["after"], "Positive game preview changed its isolated source/history/profile")
+        self.retain(self.assist_path, "positive-assist-after.v1")
+        self.retain(self.midi, "positive-source-after.mid")
+        self.retain(original_profile, "after-positive-original-assist.v1")
+        self.retain(original_midi, "after-positive-original.mid")
+        self.close()
 
     def wide_learning(self):
         self.display_scope = DisplayScope(self.ui, self.hwnd)
@@ -630,7 +767,7 @@ $result | ConvertTo-Json -Compress
             if tab != "exercises":
                 self.shot("r2-learning-" + tab + "-1280.png")
         self.invoke("choose-virtual-keyboard", "learning.keyboard")
-        self.observe("virtual-keyboard", phase="Ready", check=self.checked(learning_screen))
+        self.observe("virtual-keyboard", phase="Ready", check=self.checked(assessment_entry))
         self.invoke("open-assessment", "learning.assess")
         self.observe("assessment", phase="Ready", check=lambda n: "learning.assessment.cancel" in n and self.metric(400) == 1)
         self.shot("r2-assessment-1280.png")
@@ -689,11 +826,28 @@ $result | ConvertTo-Json -Compress
         self.observe("retake-choices", check=self.checked(prepared_preview, mode=5, ceiling=3, speed=3, measured=True))
         self.panel_close("retake-prepare", 1006)
         self.observe("retake-prepared", phase="Ready", check=self.mode(MODES[1]))
-        self.invoke("inline-learning", "navigation.learning")
-        self.observe("inline-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("inline-learning", "studio.learn.fragment")
+        self.observe("inline-learning", phase="Ready", check=lambda n:
+                     self.checked(learning_screen)(n) and "Выберите участок" in n.get("learning.status", {}).get("name", ""))
         self.invoke("inline-choose", "learning.exercise.choose")
         self.observe("inline-ready", phase="Ready", check=lambda n:
                      n.get("learning.exercise.start", {}).get("enabled") is True)
+        self.invoke("fragment-later", "learning.exercise.later")
+        self.observe("fragment-later", phase="Ready", check=lambda n:
+                     self.checked(learning_screen)(n) and self.metric(14) == 176400 and self.metric(15) == 211680)
+        self.invoke("fragment-selected-back", "learning.back")
+        self.observe("fragment-selected-returned", phase="Ready", check=self.mode(MODES[1]))
+        self.invoke("fragment-reopen", "studio.learn.fragment")
+        self.observe("fragment-reopened", phase="Ready", check=lambda n:
+                     self.checked(learning_screen)(n) and self.metric(14) == 176400 and self.metric(15) == 211680)
+        self.invoke("fragment-whole", "learning.exercise.whole")
+        self.observe("fragment-whole", phase="Ready", check=lambda n:
+                     self.checked(learning_screen)(n) and self.metric(14) == 0 and self.metric(15) == 211680)
+        self.invoke("fragment-whole-back", "learning.back")
+        self.observe("fragment-whole-returned", phase="Ready", check=self.mode(MODES[1]))
+        self.invoke("fragment-whole-reopen", "studio.learn.fragment")
+        self.observe("fragment-whole-reopened", phase="Ready", check=lambda n:
+                     self.checked(learning_screen)(n) and self.metric(14) == 0 and self.metric(15) == 211680)
         self.invoke("inline-start", "learning.exercise.start")
         self.observe("inline-playing", phase="Playing", check=lambda n:
                      n.get("learning.exercise.stop", {}).get("enabled") is True)
@@ -731,6 +885,8 @@ $result | ConvertTo-Json -Compress
         original_detail, original_midi = self.detail_path(), self.midi
         self.close()
         self.earned_offer(original_detail, original_midi)
+        self.visit_g01()
+        self.visit_positive_game(original_midi)
         self.client.finish()
         self.client = None
         self.evidence["execution_completed"] = True

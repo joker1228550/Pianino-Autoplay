@@ -1,7 +1,25 @@
 name: Pianino T34 strict current authority fifty and thousand cycles
 on:
   push:
-    branches: ['verification/t34-authority-strict-*']
+    branches:
+      - 'verification/t34-authority-strict-*'
+      - 'implementation/autonomous-cycle-20261226-c10'
+    paths:
+      - .github/workflows/pianino-t34-authority-strict.yml
+      - .github/scripts/retained_c4.py
+      - .github/scripts/unified_r2_*
+      - .github/scripts/c9_retained_inputs.py
+      - rust/crates/**
+      - rust/baseline/tools/**
+      - rust/baseline/unified-r2-assets.json
+      - rust/fixtures/**
+      - rust/vendor/**
+      - rust/Cargo.toml
+      - rust/Cargo.lock
+      - rust/rust-toolchain.toml
+      - rust/.cargo/config.toml
+      - Release3187Package/rust_contract.py
+      - Release3180/Overlay/files/Tower Unite Instrument Autoplayer/GUI/Assets/Fonts3180/**
   workflow_dispatch:
 
 permissions:

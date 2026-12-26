@@ -22,7 +22,7 @@ from attempt_review_receipt import fixture_bytes
 from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import is_enabled
-from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
+from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, assist_entry, digest,
     canonical_preferences, completed_library_history, geometry, invalid_selection, learning_assist, learning_cancel_preserved, learning_prepared, native_tree, playing_studio, preferences, preview, skill_bytes,
     source_binding, source_tree)
 from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
@@ -224,7 +224,8 @@ class Proof(AssistProof):
             "studio.mode.semi" in n and self.metric(286) == 43 and self.metric(70) == 9 and not self.metric(981))
 
     def open_assist(self, label):
-        self.invoke(label + "-open-assist", "studio.mode.semi")
+        nodes = self.observe(label + "-assist-entry")
+        self.invoke(label + "-open-assist", assist_entry(nodes))
         self.bind_panel(label + "-panel-bind")
 
     def learning(self, step, *, enabled=True, phase=None):

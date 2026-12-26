@@ -235,6 +235,13 @@ impl Layout {
                     m.label().into(),
                 ));
             }
+            if app.manual.is_some() {
+                out.push((
+                    Action::Game,
+                    self.manual_game_rect(),
+                    "Подготовка к игре".into(),
+                ));
+            }
             if app.manual.is_none() {
                 let top = self.workspace_score_top(app);
                 let toolbar = if compact {

@@ -1,9 +1,9 @@
 //! Short-lived review and loop editor. All boundaries and identities belong
 //! to the original song. Neither an edit nor a retry touches the source take.
-use pianino_midi::Song;
+use pianino_midi::{Project, ProjectSnapshot, Song};
 use pianino_preview::{
     RATE,
-    practice::{Grade, Problem, ReviewEvent, ReviewPlan, Session},
+    practice::{Grade, Problem, ReviewEvent, ReviewPlan, Session, TakeIdentity},
     scaled_frame,
 };
 use std::{
@@ -168,6 +168,28 @@ pub struct Desk {
     pub error: Option<&'static str>,
 }
 
+/// A choice made in Learning may be reopened from Studio. It belongs to the
+/// same document and original attempt, including while an exercise parks it.
+/// Equal bytes in another document or a restarted attempt are not its owner.
+pub struct FragmentSelection {
+    project: ProjectSnapshot,
+    take: TakeIdentity,
+    range: Range<u64>,
+}
+impl FragmentSelection {
+    pub fn capture(project: &Project, session: &Session, desk: &Desk) -> Self {
+        Self {
+            project: project.snapshot(),
+            take: desk.backup.as_ref().unwrap_or(session).take_identity(),
+            range: desk.range(),
+        }
+    }
+    pub fn range(&self, project: &Project, session: &Session) -> Option<Range<u64>> {
+        (self.project.matches(project) && self.take == session.take_identity())
+            .then(|| self.range.clone())
+    }
+}
+
 impl Desk {
     pub fn new(song: &Song, session: &Session, finished: bool, count: bool) -> Self {
         let problems = if finished {
@@ -276,6 +298,34 @@ impl Desk {
     }
     pub fn range(&self) -> Range<u64> {
         self.grid[self.first]..self.grid[self.first + self.span]
+    }
+    /// Restore original-frame boundaries without expanding a selection to a
+    /// whole measure. Keep the full source grid so Whole and range adjustment
+    /// can still reach material outside the remembered fragment.
+    pub fn select_fragment(&mut self, range: Range<u64>) -> Result<(), &'static str> {
+        if self.backup.is_some() || self.page == Page::Playing {
+            return Err("Вернитесь к исходной партии перед выбором фрагмента");
+        }
+        if self.grid.len() < 2
+            || range.start >= range.end
+            || range.start < self.grid[0]
+            || range.end > *self.grid.last().unwrap()
+        {
+            return Err("Выбранный фрагмент не относится к текущей партии");
+        }
+        for boundary in [range.start, range.end] {
+            if let Err(index) = self.grid.binary_search(&boundary) {
+                self.grid.insert(index, boundary);
+                self.bars = false;
+            }
+        }
+        self.first = self.grid.binary_search(&range.start).unwrap();
+        self.span = self.grid.binary_search(&range.end).unwrap() - self.first;
+        self.page = Page::Setup;
+        self.cursor = 0;
+        self.error = None;
+        self.ladder = Default::default();
+        Ok(())
     }
     pub fn caption(&self) -> String {
         if !self.bars {
@@ -475,5 +525,96 @@ mod tests {
             assert_eq!(t.speed(), 85);
         }
         assert!(d.ladder.message.contains("медленнее"));
+    }
+
+    #[test]
+    fn fragment_restores_exact_inside_measure_bounds_and_keeps_the_full_source_grid() {
+        let (song, source, original) = take();
+        let mut desk = Desk::new(&song, &source, false, false);
+        let full = desk.grid[0]..*desk.grid.last().unwrap();
+        let original_grid = desk.grid.clone();
+        let identity = source.take_identity();
+        let range = original[2].0..original[5].1;
+        assert!(range.start > 0 && range.end < full.end);
+        desk.select_fragment(range.clone()).unwrap();
+        assert_eq!(desk.range(), range);
+        assert!(!desk.bars);
+        assert!(original_grid.iter().all(|at| desk.grid.contains(at)));
+        assert_eq!(desk.indices(&original), 2..6);
+        let exercise = desk.build(&song, &source, &original, desk.speed).unwrap();
+        assert_ne!(exercise.take_identity(), identity);
+        for (index, &assigned) in exercise.assigned().iter().enumerate() {
+            assert_eq!(
+                assigned,
+                (2..6).contains(&index) && source.assigned()[index]
+            );
+        }
+        assert_eq!(source.take_identity(), identity);
+        assert_eq!(source.score(), Default::default());
+        desk.first = 0;
+        desk.span = desk.grid.len() - 1;
+        assert_eq!(desk.range(), full);
+    }
+
+    #[test]
+    fn fragment_invalid_or_running_selection_keeps_the_existing_range_and_grid() {
+        let (song, source, original) = take();
+        let mut desk = Desk::new(&song, &source, false, true);
+        let range = desk.range();
+        let grid = desk.grid.clone();
+        let end = *grid.last().unwrap();
+        for (first, last) in [(10, 10), (20, 10), (end, end + 1), (0, end + 1)] {
+            assert!(desk.select_fragment(first..last).is_err());
+            assert_eq!(desk.range(), range);
+            assert_eq!(desk.grid, grid);
+        }
+        desk.backup = Some(source);
+        assert!(desk.select_fragment(original[2].0..original[5].1).is_err());
+        assert_eq!(desk.range(), range);
+        assert_eq!(desk.grid, grid);
+        assert!(desk.count && desk.old_count);
+    }
+
+    #[test]
+    fn fragment_choice_belongs_to_the_exact_document_and_original_take() {
+        let bytes = include_bytes!("../../../fixtures/neon-etude.mid");
+        let project = Project::new(bytes).unwrap();
+        let source = Session::new(project.song(), "easy", 100).unwrap();
+        let mut desk = Desk::new(project.song(), &source, false, false);
+        desk.adjust(1, false);
+        let selected = FragmentSelection::capture(&project, &source, &desk);
+        let range = desk.range();
+        assert_eq!(
+            selected.range(&project.clone(), &source),
+            Some(range.clone())
+        );
+        let reopened = Project::new(bytes).unwrap();
+        assert_eq!(selected.range(&reopened, &source), None);
+        let original = project
+            .song()
+            .notes
+            .iter()
+            .map(|note| {
+                let clock = &project.song().tempo_map;
+                (
+                    clock.tick_to_frame(note.start_tick, RATE).unwrap(),
+                    clock.tick_to_frame(note.end_tick, RATE).unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        let exercise = desk
+            .build(project.song(), &source, &original, desk.speed)
+            .unwrap();
+        desk.backup = Some(source);
+        let during = FragmentSelection::capture(&project, &exercise, &desk);
+        assert_eq!(during.range(&project, &exercise), None);
+        assert_eq!(
+            during.range(&project, desk.backup.as_ref().unwrap()),
+            Some(range)
+        );
+        let mut returned = desk.backup.take().unwrap();
+        returned.restart(100).unwrap();
+        assert_eq!(selected.range(&project, &returned), None);
+        assert_eq!(during.range(&project, &returned), None);
     }
 }

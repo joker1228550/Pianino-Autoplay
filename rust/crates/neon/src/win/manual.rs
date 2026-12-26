@@ -2,17 +2,116 @@
 //! edits, prepared version and A/B anchor intact until the user returns.
 use super::*;
 use crate::manual::Guide;
+use pianino_assist::majestic::Review;
 use pianino_neon::manual::VisitIdentity;
+use std::sync::Arc;
 pub(crate) const ENTRY: usize = 0x808;
 
 pub struct Visit {
     pub guide: Guide,
     identity: VisitIdentity,
+    start_frame: u64,
+    source_review: Option<Arc<Review>>,
+    source_original: bool,
     player: Player,
     chart: Chart,
     duration: u64,
     return_to_game: bool,
     training: Option<Training>,
+}
+
+impl Visit {
+    pub(super) fn restart(&mut self) {
+        self.start_frame = self.guide.start_at(self.start_frame);
+    }
+
+    pub(super) fn frame(&self, state: Phase, duration: u64) -> u64 {
+        if matches!(
+            state,
+            Phase::CountIn | Phase::CountPaused | Phase::Ready | Phase::Opening
+        ) {
+            self.start_frame.min(duration)
+        } else {
+            self.guide.frame(duration)
+        }
+    }
+
+    pub(super) fn parked_training(&self) -> bool {
+        self.training.is_some()
+    }
+
+    pub(super) fn source_review(&self) -> Option<&Arc<Review>> {
+        self.source_review.as_ref()
+    }
+    pub(super) fn source_original(&self) -> bool {
+        self.source_original
+    }
+}
+
+/// Fully built before a game-profile write. Publishing this value cannot
+/// fail halfway through replacing the old stopped Studio take.
+pub(super) struct Prepared {
+    guide: Guide,
+    player: Player,
+    chart: Chart,
+    duration: u64,
+    start_frame: u64,
+    source_review: Option<Arc<Review>>,
+    source_original: bool,
+}
+
+impl Prepared {
+    pub(super) fn source(
+        app: &App,
+        source_review: Option<Arc<Review>>,
+        source_original: bool,
+        frame: u64,
+    ) -> Result<Self, &'static str> {
+        let song = source_review.as_ref().map_or_else(
+            || {
+                if source_original {
+                    app.book.project.original()
+                } else {
+                    app.book.project.song()
+                }
+            },
+            |review| &review.song,
+        );
+        let mut guide = Guide::new(song, app.keyboard)?;
+        let (mut player, duration) = game::make(app, song, 0)?;
+        if frame > duration {
+            return Err("Выберите позицию внутри композиции перед сменой режима.");
+        }
+        player.rehearse = app.player.rehearse;
+        player.manual()?;
+        guide.restart_at(frame);
+        Ok(Self {
+            guide,
+            player,
+            chart: Chart::new(song),
+            duration,
+            start_frame: frame,
+            source_review,
+            source_original,
+        })
+    }
+
+    pub(super) fn activate(self, hwnd: Handle, app: &mut App) {
+        debug_assert!(app.manual.is_none());
+        app.manual = Some(Visit {
+            guide: self.guide,
+            identity: VisitIdentity::default(),
+            start_frame: self.start_frame,
+            source_review: self.source_review,
+            source_original: self.source_original,
+            return_to_game: false,
+            training: app.practice.take(),
+            player: std::mem::replace(&mut app.player, self.player),
+            chart: std::mem::replace(&mut app.chart, self.chart),
+            duration: std::mem::replace(&mut app.duration, self.duration),
+        });
+        reset_view(hwnd, app);
+    }
 }
 
 pub(super) fn returns_to_semi(app: &App) -> bool {
@@ -39,6 +138,9 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
     app.manual = Some(Visit {
         guide,
         identity: VisitIdentity::default(),
+        start_frame: 0,
+        source_review: Some(draft.clone()),
+        source_original: false,
         return_to_game: true,
         training: app.practice.take(),
         player: std::mem::replace(&mut app.player, player),
@@ -72,6 +174,9 @@ pub(super) fn enter_local(hwnd: Handle, app: &mut App) -> Result<(), &'static st
     app.manual = Some(Visit {
         guide,
         identity: VisitIdentity::default(),
+        start_frame: 0,
+        source_review: None,
+        source_original: false,
         return_to_game: false,
         training: app.practice.take(),
         player: std::mem::replace(&mut app.player, player),
@@ -97,7 +202,11 @@ pub(super) fn leave(hwnd: Handle, app: &mut App) {
         app.chart = v.chart;
         app.duration = v.duration;
         app.practice = v.training;
-        app.game.open = v.return_to_game;
+        if v.return_to_game {
+            game::resume_review(hwnd, app);
+        } else {
+            app.game.open = false;
+        }
         // A mode button's focus belongs to the visit that just ended. Do not
         // leave Enter targeting Manual after its original take is restored.
         app.workspace.focus = None;

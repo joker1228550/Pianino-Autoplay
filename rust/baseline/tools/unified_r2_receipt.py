@@ -26,6 +26,8 @@ HIT_TIMES = (496, 1696, 2896)
 HUMAN_IDS = (1, 3, 5, 7)
 OFFER_FILE = "rust/fixtures/assist-next-level.hex"
 OFFER_SHA256 = "37b4ec9ff223e18410e75f4b526302ba3f5be7bc23826e830b410d3bad1bfe9a"
+SHORT_GAME_FILE = "rust/fixtures/game-assist-short-bass.hex"
+SHORT_GAME_SHA256 = "47ad597153aaa90c4a9f212af1504b414ee70e356100f97c4f52f2abcdb6b8fa"
 OFFER_HIT_TIMES = (496, 2616, 4736, 6856)
 NAVIGATION = {
     "navigation.studio": "Студия", "navigation.learning": "Обучение",
@@ -42,7 +44,9 @@ HEADER_CONTROLS = {
 HEADER_STAGES = dict.fromkeys((
     "home", "studio", "studio-small", "learning", "learning-wide", "learning-small",
     "learning-profile", "learning-review", "learning-history", "learning-exercises",
-    "inline-ready", "restart-home", "restart-studio", "offer-home", "offer-studio",
+    "inline-ready", "fragment-later", "fragment-selected-returned", "fragment-reopened",
+    "fragment-whole", "fragment-whole-returned", "fragment-whole-reopened",
+    "restart-home", "restart-studio", "offer-home", "offer-studio",
     "header-sound-returned", "header-controls-returned", "header-notifications", "header-notifications-returned",
 ), True)
 HEADER_STAGES.update(dict.fromkeys(("playing", "inline-playing", "offer-1-playing", "offer-2-playing"), False))
@@ -65,6 +69,56 @@ GAME_METRICS = (100, 101, 105, 106, 107, 108, 109, 110, 111, 119, 125, 126, 127,
                 143, 144, 145, 146, 152, 153, 154)
 GAME_PROFILE_KEYS = ("134", "135", "136", "137", "143", "152")
 GAME_PROFILE_FILES = ("desktop-settings.v1", "shortcuts.v1", "preparation-settings.v1", "keyboard-timing-settings.v1")
+G01_SEEK_SECONDS = 1.25
+G01_FRAME = 55125
+G01_MANUAL_METRICS = (140, 141, 142, 143, 144, 146, 147)
+G01_REVIEW_METRICS = (*range(102, 105), *range(112, 119), *range(120, 125), 128)
+G01_ACTIONS = (
+    ("g01-open-library", "invoke", "home.music", "g01-library"),
+    ("g01-open-song", "invoke", "library.song.43", "g01-studio"),
+    ("g01-open-learning", "invoke", "navigation.learning", "g01-learning"),
+    ("g01-choose-virtual", "invoke", "learning.keyboard", "g01-virtual"),
+    ("g01-return-studio", "invoke", "navigation.studio", "g01-ready"),
+    ("g01-cue-source", "range", "studio.seek", "g01-cued"),
+    ("g01-auto-menu-open", "invoke", "workspace.more", "g01-auto-menu"),
+    ("g01-auto-open", "invoke", "studio.performance", "g01-auto-settings"),
+    ("g01-auto-draft-manual", "invoke", "p09.mode-manual", "g01-auto-draft"),
+    ("g01-auto-cancel", "invoke", "p09.back", "g01-auto-review"),
+    ("g01-auto-return", "invoke", "game.back", "g01-auto-cancelled"),
+    ("g01-apply-menu-open", "invoke", "workspace.more", "g01-apply-menu"),
+    ("g01-apply-open", "invoke", "studio.performance", "g01-apply-settings"),
+    ("g01-apply-draft-manual", "invoke", "p09.mode-manual", "g01-apply-draft"),
+    ("g01-save-manual", "invoke", "p09.save-profile", "g01-manual-saved"),
+    ("g01-publish-manual", "invoke", "p09.back", "g01-manual"),
+    ("g01-manual-open", "invoke", "studio.performance", "g01-manual-settings"),
+    ("g01-manual-draft-auto", "invoke", "p09.mode", "g01-manual-draft"),
+    ("g01-manual-cancel", "invoke", "p09.back", "g01-manual-cancelled"),
+    ("g01-auto-apply-open", "invoke", "studio.performance", "g01-auto-apply-settings"),
+    ("g01-auto-apply-draft", "invoke", "p09.mode", "g01-auto-apply-draft"),
+    ("g01-save-auto", "invoke", "p09.save-profile", "g01-auto-saved"),
+    ("g01-publish-auto", "invoke", "p09.back", "g01-automatic"),
+    ("g01-nested-menu-open", "invoke", "workspace.more", "g01-nested-menu"),
+    ("g01-nested-open", "invoke", "studio.performance", "g01-nested-settings"),
+    ("g01-nested-review-open", "invoke", "p09.back", "g01-nested-review"),
+    ("g01-nested-enter-manual", "invoke", "game.steps", "g01-nested-manual"),
+    ("g01-nested-manual-open", "invoke", "studio.performance", "g01-nested-manual-settings"),
+    ("g01-nested-draft-manual", "invoke", "p09.mode-manual", "g01-nested-manual-draft"),
+    ("g01-nested-cancel", "invoke", "p09.back", "g01-nested-cancelled"),
+    ("g01-nested-manual-back", "invoke", "manual.back", "g01-nested-returned"),
+    ("g01-nested-studio-back", "invoke", "game.back", "g01-studio-returned"),
+)
+G01_STEPS = ("g01-home", *(row[3] for row in G01_ACTIONS))
+G01_P09_MODES = {
+    "g01-auto-settings": 0, "g01-auto-draft": 1,
+    "g01-apply-settings": 0, "g01-apply-draft": 1, "g01-manual-saved": 1,
+    "g01-manual-settings": 1, "g01-manual-draft": 0,
+    "g01-auto-apply-settings": 1, "g01-auto-apply-draft": 0, "g01-auto-saved": 0,
+    "g01-nested-settings": 0, "g01-nested-manual-settings": 2, "g01-nested-manual-draft": 1,
+}
+G01_MANUAL_STEPS = ("g01-manual", "g01-manual-cancelled", "g01-nested-manual", "g01-nested-cancelled")
+G01_REVIEW_STEPS = ("g01-auto-review", "g01-nested-review", "g01-nested-returned")
+G01_MENU_STEPS = ("g01-auto-menu", "g01-apply-menu", "g01-nested-menu")
+G01_FILES = ("g01-original.mid", "g01-source-after.mid", "g01-manual-profile.v1", "g01-automatic-profile.v1")
 GAME_ASSIST_CLASS = "Pianino.Neon.Assist.Game"
 GAME_ASSIST_CHOICES = {
     "game-assist-ready": (5, 3),
@@ -77,6 +131,22 @@ GAME_ASSIST_STAGES = (
     "game-assist-adaptive", "game-assist-ceiling", "game-assist-cancelled",
     "game-assist-reopen-menu", "game-assist-reopened", "game-assist-returned",
 )
+POSITIVE_SETUP_ACTIONS = (
+    ("positive-open-library", "home.music", "positive-library"),
+    ("positive-open-song", "library.song.45", "positive-studio"),
+    ("positive-open-learning", "navigation.learning", "positive-learning"),
+    ("positive-choose-virtual", "learning.keyboard", "positive-virtual"),
+    ("positive-return-studio", "navigation.studio", "positive-studio-return"),
+    ("positive-choose-semi", MODES[1], "positive-local-choices"),
+    ("positive-local-prepare", "1006", "positive-local-ready"),
+)
+POSITIVE_GAME_CHOICES = {name.replace("game-assist", "positive-game", 1): choice
+                         for name, choice in GAME_ASSIST_CHOICES.items()}
+POSITIVE_GAME_STAGES = tuple(name.replace("game-assist", "positive-game", 1) for name in GAME_ASSIST_STAGES)
+POSITIVE_STEPS = ("positive-home", *(row[2] for row in POSITIVE_SETUP_ACTIONS), *POSITIVE_GAME_STAGES)
+POSITIVE_FILES = ("positive-original.mid", "positive-source-after.mid", "positive-assist-seed.v1",
+                  "positive-assist-before.v1", "positive-assist-after.v1",
+                  "after-positive-original-assist.v1", "after-positive-original.mid")
 ASSISTANCE_STAGES = dict.fromkeys((
     "home", "studio", "studio-small", "manual-selected", "automatic-selected", "automatic-restored",
     "learning", "learning-small", "learning-wide", "retake-automatic", "offer-home", "offer-studio",
@@ -84,7 +154,8 @@ ASSISTANCE_STAGES = dict.fromkeys((
 ASSISTANCE_STAGES.update(dict.fromkeys(("semi-selected", "settings-cancelled"), (3, False)))
 ASSISTANCE_STAGES.update(dict.fromkeys((
     "semi-restored", "playing", "finished", "studio-returned", "retake-restored", "retake-prepared",
-    "inline-returned", "restart-prepared", "offer-ready", "offer-1-playing", "offer-1-finished",
+    "inline-returned", "fragment-selected-returned", "fragment-whole-returned",
+    "restart-prepared", "offer-ready", "offer-1-playing", "offer-1-finished",
     "offer-1-returned", "offer-2-playing", "offer-2-finished", "offer-2-returned", "earned-offer-cancelled",
 ), (3, True)))
 ASSISTANCE_STAGES["earned-offer-prepared"] = (4, True)
@@ -102,6 +173,13 @@ LEARNING_REASONS = {
     "learning.reason.line.1": "После исполнения появятся ошибки.",
     "learning.reason.line.2": "Два успешных повтора повышают темп.",
 }
+FRAGMENT_RANGES = {
+    "inline-learning": (0, 176400), "inline-ready": (0, 176400),
+    "fragment-later": (176400, 211680), "fragment-reopened": (176400, 211680),
+    "fragment-whole": (0, 211680), "fragment-whole-reopened": (0, 211680),
+}
+FRAGMENT_RETURNS = ("fragment-selected-returned", "fragment-whole-returned")
+FRAGMENT_PRESERVED_KEYS = ("0", "1", "2", "3", "5", "7", "8", "20", "29", "43", "57", "70", "286", "981")
 CAPTURES = (
     "r2-home-1280.png", "r2-studio-1280.png", "r2-header-sound-1280.png", "r2-header-controls-1280.png",
     "r2-game-review-1280.png", "r2-game-settings-1280.png",
@@ -116,6 +194,9 @@ CAPTURES = (
     "r2-inline-playing-1280.png", "r2-inline-stopped-1280.png",
     "r2-restart-assist-options.png", "r2-restart-prepared-1280.png",
     "r2-earned-offer-1280.png", "r2-earned-offer-preview.png", "r2-earned-offer-prepared-1280.png",
+    "r2-g01-manual-1280.png", "r2-g01-automatic-1280.png", "r2-g01-review-returned-1280.png",
+    "r2-game-positive-source-1280.png", "r2-game-positive-review-1280.png",
+    "r2-game-positive-preparation.png", "r2-game-positive-adaptive.png",
 )
 FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_accepted",
                "production_acceptance", "forced_completion")
@@ -131,7 +212,9 @@ STEPS = (
     "playing", "finished", "analysis", "analysis-saved", "saved-list", "saved-detail",
     "exercise-ready", "exercise-finished", "exercise-returned", "studio-returned",
     "retake-automatic", "retake-restored", "retake-choices", "retake-prepared",
-    "inline-learning", "inline-ready", "inline-playing", "inline-stopped", "inline-returned",
+    "inline-learning", "inline-ready", "fragment-later", "fragment-selected-returned", "fragment-reopened",
+    "fragment-whole", "fragment-whole-returned", "fragment-whole-reopened",
+    "inline-playing", "inline-stopped", "inline-returned",
     "restart-home", "restart-library", "restart-studio", "restart-learning", "restart-virtual-keyboard",
     "restart-studio-return", "restart-choices", "restart-prepared",
     "offer-home", "offer-library", "offer-studio", "offer-learning", "offer-virtual-keyboard",
@@ -139,6 +222,8 @@ STEPS = (
     "offer-1-playing", "offer-1-finished", "offer-1-analysis", "offer-1-saved", "offer-1-returned",
     "offer-2-playing", "offer-2-finished", "offer-2-analysis", "offer-2-saved", "offer-2-returned",
     "earned-offer-preview", "earned-offer-cancelled", "earned-offer-reopened", "earned-offer-prepared",
+    *G01_STEPS,
+    *POSITIVE_STEPS,
 )
 
 
@@ -231,10 +316,24 @@ def local_assist_tree(snapshot, pid):
 
 
 def current_transcript(root, report):
+    ranges = [command for command in report.get("commands", []) if command.get("request", {}).get("op") == "range"]
+    require(len(ranges) <= 1 and all(command.get("label") == "g01-cue-source" for command in ranges),
+            "R2 range operation is not the single named G01 source cue")
     return owned_transcript(root, report, native_panels={
         PANEL_CLASS: (local_assist_tree, choice_contract),
         GAME_ASSIST_CLASS: (game_assist_tree, game_assist_choice),
-    })
+    }, range_reader=g01_range)
+
+
+def g01_range(request, result, owner):
+    # The existing C# RangeValuePattern.SetValue response is bool True. The
+    # current bound owner is checked here; the next owned g01-cued snapshot
+    # independently checks the real slider and its source frame in g01_route.
+    require(request == dict(op="range", id="studio.seek", text="", number=G01_SEEK_SECONDS)
+            and type(request.get("number")) is float and result is True
+            and owner.get("label") == "r2-g01"
+            and all(type(owner.get(key)) is int and owner[key] > 0 for key in ("pid", "hwnd")),
+            "R2 source cue is not the exact owned G01 RangeValue action")
 
 
 def game_assist_tree(snapshot, pid):
@@ -283,7 +382,7 @@ def game_assist_choice(result, control, index):
             "R2 game choice is not an actual bounded native selection")
 
 
-def game_assist_preview(nodes, *, mode, ceiling):
+def game_assist_controls(nodes, *, mode, ceiling):
     require(mode in range(6) and ceiling in range(5), "Unknown R2 game Assist choice")
     required = ("201", "205", "206", "207", "1101", "1103", "1104", "1105", "1106", "1107", "1108", "1109", "1110", "1111")
     visible(nodes, required)
@@ -301,10 +400,17 @@ def game_assist_preview(nodes, *, mode, ceiling):
     elif "1102" in nodes:
         require(nodes["1102"].get("offscreen") is True and nodes["1102"].get("enabled") is False,
                 "R2 game fixed difficulty exposed an adaptive ceiling")
-    # The original eight repeated upper attacks are 600ms apart. The 1000ms
-    # measured repeat limit retains four at Hard/Expert; the slower nested
-    # limits of Beginner/Easy/Medium retain two. The bass stays accompaniment.
-    human = 2 if (ceiling if mode == 5 else mode) < 3 else 4
+
+
+def game_assist_preview(nodes, *, mode, ceiling):
+    game_assist_controls(nodes, mode=mode, ceiling=ceiling)
+    # Exact standalone short-bass fixture, independently pinned and exercised
+    # by the production Rust preflight: one human attack and eight backing
+    # attacks at every level of this measured skill. C2 is the first human
+    # key; the following C4 is 14 white keys away, beyond measured MaxTravel
+    # 8, and accompaniment does not move the last human key. The original
+    # long-bass source is checked separately as a refusal.
+    human = 1
     automatic = 9 - human
     preview = f"На старте: ваша партия {human}/9 атак ({human*100/9:.1f}%); сопровождение {automatic} ({automatic*100/9:.1f}%)."
     require(nodes["1103"].get("selection_names") == ["Выберите конкретное окно"]
@@ -320,6 +426,29 @@ def game_assist_preview(nodes, *, mode, ceiling):
             "R2 game proof lacks real safe preview, retains a target or allows output")
     require(not any(control in nodes for control in ("1001", "1002", "1003", "1006")),
             "R2 game preview mixed local speed/preparation controls")
+    geometry(nodes)
+
+
+def game_assist_refused(nodes, *, mode, ceiling):
+    """The original long bass creates contiguous adapted program holds.
+
+    Its actual C10 native refusal is retained, not relabelled as a successful
+    shared-key plan. The separate short-bass input checks successful plans.
+    """
+    game_assist_controls(nodes, mode=mode, ceiling=ceiling)
+    require(nodes["1103"].get("selection_names") == ["Выберите конкретное окно"]
+            and nodes["1103"].get("enabled") is True
+            and nodes["1104"].get("name") == "Обновить" and nodes["1104"].get("enabled") is True
+            and nodes["1105"].get("name") == "Подготовка остановлена. Исходная партия сохранена."
+            and nodes["1106"].get("name") == "Человек и сопровождение не могут безопасно разделить физическую клавишу."
+            and nodes["1107"].get("name") == "Подготовить заново" and nodes["1107"].get("enabled") is True
+            and nodes["1108"].get("name") == "Стоп" and nodes["1108"].get("enabled") is False
+            and nodes["1109"].get("name") == "Вернуться в студию" and nodes["1109"].get("enabled") is True
+            and nodes["1110"].get("name") == "Сохранить игровой разбор" and nodes["1110"].get("enabled") is False
+            and nodes["1111"].get("name") == "Повышение пока не предложено" and nodes["1111"].get("enabled") is False,
+            "R2 unsafe shared-key source did not retain its exact refusal and safe return")
+    require(not any(control in nodes for control in ("1001", "1002", "1003", "1006")),
+            "R2 refused game plan exposed local preparation controls")
     geometry(nodes)
 
 
@@ -342,7 +471,7 @@ def game_assist_review(nodes, stage):
             "R2 game Assist review started output or skipped its suspended local owner")
 
 
-def game_assist_state(before, stage, *, choice=None):
+def game_assist_state(before, stage, *, choice=None, accepted=True):
     require(stage.get("phase") == before.get("phase") == "Ready"
             and stage.get("keyboard_virtual") == before.get("keyboard_virtual") == 1
             and isinstance(before.get("values"), dict) and stage.get("values") == before["values"]
@@ -353,15 +482,19 @@ def game_assist_state(before, stage, *, choice=None):
             "R2 game preparation changed the retained local take, score, next profile or source")
     if choice is not None:
         mode, ceiling = choice
-        human = 2 if ceiling < 3 else 4
-        expected = dict(zip(map(str, range(1, 12)), (1, mode, ceiling, 100, human, 9-human, 0, 96, 0, 0, 0)))
+        human = 1
+        expected = dict(zip(map(str, range(1, 12)),
+            (int(accepted), mode, ceiling, 100, human if accepted else -1,
+             9-human if accepted else -1, 0, 96, 0, 0, 0)))
         runtime = stage.get("game_assist_runtime")
         require(stage.get("kind") == "panel" and stage.get("panel_size") == [720, 510]
                 and runtime == expected and all(type(value) is int for value in runtime.values()),
                 "R2 game preview is not fresh, uses another mode/tempo, armed input or pending cleanup")
 
 
-def game_assist_storage(visit, profile):
+def game_assist_storage(visit, profile, *, source=None):
+    source = fixture_bytes() if source is None else source
+    require(source in (fixture_bytes(), short_game_fixture()), "Unknown pinned R2 game source fixture")
     require(isinstance(visit, dict) and set(visit) == {"before", "after"}
             and isinstance(visit["before"], dict) and visit["before"] == visit["after"],
             "R2 game preparation changed persistent source, profile, score or reviews")
@@ -372,7 +505,7 @@ def game_assist_storage(visit, profile):
             and len(stored["practice_files"]) <= 64,
             "R2 game preparation storage inventory differs")
     identity = lambda data: dict(bytes=len(data), sha256=sha256(data).hexdigest())
-    require(stored["assist"] == identity(profile) and stored["source"] == identity(fixture_bytes())
+    require(stored["assist"] == identity(profile) and stored["source"] == identity(source)
             and isinstance(stored["library"], dict)
             and all(stored["practice_files"].get("Records/" + name) == identity(ranking_bytes())
                     for name in ("neon-performance-results3187.json", "neon-performance-results3187.json.bak")),
@@ -384,7 +517,9 @@ def game_assist_storage(visit, profile):
                 "R2 game preview stored file identity missing")
 
 
-def game_assist_order(commands, stages):
+def game_assist_order(commands, stages, *, prefix="game-assist", baseline="semi-restored"):
+    require((prefix, baseline) in (("game-assist", "semi-restored"), ("positive-game", "positive-local-ready")),
+            "Unknown R2 owned game preparation route")
     expected = [("game-assist-menu-open", "invoke", "workspace.more", "game-assist-menu"),
                 ("game-assist-open", "invoke", "studio.performance", "game-assist-review"),
                 ("game-assist-apply", "invoke", "game.apply", "game-assist-ready")]
@@ -396,7 +531,9 @@ def game_assist_order(commands, stages):
                  ("game-assist-reopen-menu", "invoke", "workspace.more", "game-assist-reopen-menu"),
                  ("game-assist-reopen", "invoke", "studio.performance", "game-assist-reopened"),
                  ("game-assist-return", "invoke", "1109", "game-assist-returned")]
-    first, last = stages["semi-restored"]["command"], stages["game-assist-returned"]["command"]
+    expected = [(label.replace("game-assist", prefix, 1), op, control, step.replace("game-assist", prefix, 1))
+                for label, op, control, step in expected]
+    first, last = stages[baseline]["command"], stages[prefix + "-returned"]["command"]
     route = [command for command in commands if first < command["ordinal"] < last
              and command["request"].get("op") not in ("snapshot", "bind", "bind-native-settings")]
     require([(c.get("label"), c["request"].get("op"), c["request"].get("id")) for c in route]
@@ -408,7 +545,7 @@ def game_assist_order(commands, stages):
         require(previous < command["ordinal"] < observed,
                 "R2 game preparation action was not followed by its real visible state")
         if command["request"].get("op") == "select-index":
-            choice = GAME_ASSIST_CHOICES[step]
+            choice = GAME_ASSIST_CHOICES[step.replace(prefix, "game-assist", 1)]
             selected = choice[0] if command["request"].get("id") == "1101" else choice[1]
             require(type(command["request"].get("number")) is int
                     and command["request"]["number"] == selected,
@@ -503,6 +640,340 @@ def game_navigation_order(commands, stages):
         ordinal, observed = command["ordinal"], stages[step]["command"]
         require(previous < ordinal < observed, "R2 game action was not followed by its actual owned destination")
         previous = observed
+
+
+def g01_pane(step):
+    require(step in G01_STEPS, "Unknown G01 mode handoff stage")
+    if step == "g01-home":
+        return "home"
+    if step == "g01-library":
+        return "library"
+    if step in ("g01-learning", "g01-virtual"):
+        return "learning"
+    if step in G01_P09_MODES:
+        return "settings"
+    if step in G01_REVIEW_STEPS:
+        return "review"
+    return "menu" if step in G01_MENU_STEPS else "studio"
+
+
+def g01_screen(nodes, step):
+    pane = g01_pane(step)
+    if pane == "home":
+        navigation(nodes)
+        visible(nodes, ("home.music",))
+        return
+    if pane == "library":
+        visible(nodes, ("library.song.43",))
+        return
+    if pane == "learning":
+        learning_screen(nodes)
+        return
+    if pane in ("settings", "review"):
+        game_navigation_screen(nodes, pane=pane)
+    else:
+        mode_screen(nodes, MODES[2] if step in G01_MANUAL_STEPS else MODES[0])
+        require(not any(key.startswith(("game.", "p09.")) for key in nodes),
+                "G01 return exposed a covered game or settings page")
+    buttons = {}
+    if pane == "settings":
+        selected = G01_P09_MODES[step]
+        buttons = {identity: ("✓ " if index == selected else "") + label
+                   for index, (identity, label) in enumerate((("p09.mode", "Авто"),
+                       ("p09.mode-manual", "Вручную"), ("p09.mode-chords", "Аккорды")))}
+        buttons["p09.save-profile"] = "Сохранить профиль"
+    elif pane == "menu" or step in G01_MANUAL_STEPS:
+        buttons["studio.performance"] = "Подготовка к игре"
+    if step in ("g01-nested-review", "g01-nested-returned"):
+        buttons["game.steps"] = "Репетиция по шагам"
+    if step in G01_MANUAL_STEPS:
+        buttons["manual.back"] = "Назад"
+    visible(nodes, buttons)
+    for identity, label in buttons.items():
+        node = nodes[identity]
+        require(node.get("name") == label and node.get("enabled") is True
+                and node.get("control_type") == 50000 and 10000 in node.get("patterns", []),
+                "G01 mode, Save or return action is missing or differs: " + identity)
+    if step == "g01-cued" or step in ("g01-auto-cancelled", "g01-automatic", "g01-studio-returned"):
+        visible(nodes, ("studio.seek",))
+        slider = nodes["studio.seek"]
+        position = slider.get("range", [])
+        require(slider.get("control_type") == 50015 and 10003 in slider.get("patterns", [])
+                and slider.get("enabled") is True and slider.get("range_readonly") is False
+                and len(position) == 5 and all(type(value) in (int, float) and math.isfinite(value) for value in position)
+                and position[0] == G01_SEEK_SECONDS and position[1] == 0
+                and position[2] >= position[0] and position[3] > 0 and position[4] > 0,
+                "G01 return lost its actual nonzero source slider position")
+
+
+def g01_saved_profile(step):
+    position = G01_STEPS.index(step)
+    if position >= G01_STEPS.index("g01-auto-saved"):
+        return "g01-automatic-profile.v1", 0
+    if position >= G01_STEPS.index("g01-manual-saved"):
+        return "g01-manual-profile.v1", 1
+    return None, None
+
+
+def g01_state(before, stage):
+    step, pane = stage.get("step"), g01_pane(stage.get("step"))
+    values, runtime = stage.get("values", {}), stage.get("game_runtime", {})
+    require(before.get("step") == "g01-cued" and stage.get("kind") == "studio"
+            and stage.get("phase") == before.get("phase") == "Ready"
+            and stage.get("process") == before.get("process") == "r2-g01"
+            and all(stage.get(key) == before.get(key) for key in ("pid", "hwnd", "skill", "header_runtime"))
+            and stage.get("project_sha256") == before.get("project_sha256") == sha256(fixture_bytes()).hexdigest()
+            and type(stage.get("keyboard_virtual")) is int
+            and stage["keyboard_virtual"] == before.get("keyboard_virtual") == 1
+            and all(type(values.get(key)) is int and values[key] == before.get("values", {}).get(key)
+                    for key in HEADER_PRESERVED_KEYS if key != "0")
+            and values.get("70") == 9 and values.get("286") == 43 and values.get("981") == 0
+            and values.get("43") == 0
+            and all(stage.get("review", {}).get(key) == before.get("review", {}).get(key) == 0 for key in ("18", "19"))
+            and stage.get("header_runtime", {}).get("sound_open") == 0
+            and stage["header_runtime"].get("sound_phase") == 0,
+            "G01 handoff changed owner/source, created Assist, or started local input/audio")
+    require(set(stage["header_runtime"]) == {"sound_open", "sound_phase", "volume", "remembered_output"}
+            and all(type(value) is int for value in stage["header_runtime"].values()),
+            "G01 source sound observation is incomplete")
+    nested_manual = step in ("g01-nested-manual", "g01-nested-cancelled")
+    expected_frame = 0 if pane == "settings" or nested_manual else G01_FRAME
+    require(type(values.get("0")) is int and values["0"] == expected_frame,
+            "G01 handoff lost the exact parked or returned source cursor")
+    require(isinstance(runtime, dict) and set(runtime) == {str(key) for key in GAME_METRICS}
+            and all(type(value) is int for value in runtime.values()), "G01 game observation is incomplete")
+    details = stage.get("g01_review_details", {})
+    require(isinstance(details, dict) and set(details) == {str(key) for key in G01_REVIEW_METRICS}
+            and all(type(value) is int for value in details.values()), "G01 review observation is incomplete")
+    expected = dict.fromkeys(("105", "106", "107", "108", "109", "110", "119", "126"), 0)
+    expected.update({"100": int(pane in ("settings", "review")),
+                     "101": int(pane in ("settings", "review") or nested_manual),
+                     "111": stage.get("manual_runtime", {}).get("143") if nested_manual else 9,
+                     "125": -1, "127": 1})
+    # Only this temporary nested setup carries the already reviewed party
+    # from Manual as its source. Cancel must restore the original active=0
+    # review; neither this ownership marker nor a mode Save starts playback.
+    expected["106"] = int(step in ("g01-nested-manual-settings", "g01-nested-manual-draft"))
+    if pane == "settings":
+        _, saved_mode = g01_saved_profile(step)
+        expected.update(dict.fromkeys(("129", "130", "131", "138", "140", "141", "142", "144", "145", "153", "154"), 0))
+        expected.update({"132": -1, "146": -1,
+                         "139": int(saved_mode is None or saved_mode != G01_P09_MODES[step])})
+        require(all(runtime[key] >= 0 for key in GAME_PROFILE_KEYS), "G01 saved control profile is unavailable")
+    else:
+        expected.update(dict.fromkeys((str(key) for key in GAME_METRICS if key >= 129), -1))
+    require(all(runtime[key] == value for key, value in expected.items()),
+            "G01 mode visit applied adaptation, attached vocals, selected a target or armed output")
+    manual = stage.get("manual_runtime", {})
+    require(isinstance(manual, dict) and set(manual) == {str(key) for key in G01_MANUAL_METRICS}
+            and all(type(value) is int for value in manual.values()), "G01 manual guide observation is incomplete")
+    if step in G01_MANUAL_STEPS:
+        require(manual["146"] == expected_frame and manual["141"] > 0 and manual["143"] > 0
+                and 0 <= manual["140"] < manual["141"] and manual["142"] == manual["144"] == 0
+                and manual["147"] > 0, "G01 Manual was started, credited or lost its selected chord")
+        if nested_manual:
+            # The reviewed long bass may contain generated subdivisions.
+            # Its actual chart and guide must agree and survive the visit.
+            require(manual["140"] == 0 and manual["143"] >= 9,
+                    "G01 nested review Manual lost its actual reviewed party")
+        else:
+            require(manual == {"140": 3, "141": 9, "142": 0, "143": 9, "144": 0,
+                               "146": G01_FRAME, "147": 1},
+                    "G01 local Manual did not prepare the next original chord at the source cursor")
+    else:
+        require(all(value == -1 for value in manual.values()), "G01 covered Manual guide leaked into another owner")
+
+
+def g01_order(commands, stages):
+    first, last = stages["g01-home"]["command"], stages["g01-studio-returned"]["command"]
+    route = [row for row in commands if first < row["ordinal"] < last
+             and row["request"].get("op") != "snapshot"]
+    require(len(route) == len(G01_ACTIONS), "G01 route has a missing, duplicate or additional product action")
+    previous = first
+    for row, (label, operation, identity, step) in zip(route, G01_ACTIONS):
+        number = G01_SEEK_SECONDS if operation == "range" else 0
+        request = row.get("request", {})
+        require(row.get("label") == label and request == dict(op=operation, id=identity, text="", number=number)
+                and type(request.get("number")) is type(number),
+                "G01 route used an unexpected payload, Start, target, voice or mode action")
+        observed = stages[step]["command"]
+        require(previous < row["ordinal"] < observed <= last,
+                "G01 Prepare, draft, explicit Save and return were not observed in order")
+        previous = observed
+
+
+def g01_profile(raw, expected_mode):
+    require(type(raw) is bytes and len(raw) == 78 and raw[:8] == b"PNACAP01"
+            and sha256(raw[:-32]).digest() == raw[-32:] and raw[27] == expected_mode
+            and raw[38:46] == bytes(8),
+            "G01 retained profile mode/checksum differs or contains an audio output")
+    return raw[:27] + raw[28:-32]
+
+
+def g01_storage(stages, files):
+    manual, automatic = files["g01-manual-profile.v1"], files["g01-automatic-profile.v1"]
+    require(g01_profile(manual, 1) == g01_profile(automatic, 0),
+            "G01 mode Save changed an unrelated profile setting")
+    require(files["g01-original.mid"] == files["g01-source-after.mid"] == fixture_bytes(),
+            "G01 mode handoff changed the original source file")
+    original = stages["g01-cued"].get("g01_storage", {})
+    require(set(original) == {"settings", "assist", "p09_files", "source", "library"}
+            and set(original.get("settings", {})) == set(GAME_PROFILE_FILES)
+            and original.get("p09_files") == {}
+            and original.get("source") == dict(bytes=len(fixture_bytes()), sha256=sha256(fixture_bytes()).hexdigest()),
+            "G01 isolated source/profile inventory is missing or already modified")
+    for value in (*original["settings"].values(), original["assist"], original["source"], original["library"]):
+        require(value is None or (isinstance(value, dict) and set(value) == {"bytes", "sha256"}
+                and type(value["bytes"]) is int and 0 < value["bytes"] <= 1024 * 1024
+                and type(value["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) is not None),
+                "G01 storage lacks an original bounded byte identity")
+    require(isinstance(original["library"], dict) and original["assist"] ==
+            dict(bytes=len(files["offer-assist-prepared.v1"]), sha256=sha256(files["offer-assist-prepared.v1"]).hexdigest()),
+            "G01 did not retain the earlier confirmed Assist preferences separately")
+    for step in G01_STEPS[G01_STEPS.index("g01-cued"):]:
+        actual = stages[step].get("g01_storage", {})
+        expected = dict(original)
+        name, _ = g01_saved_profile(step)
+        if name is not None:
+            expected["p09_files"] = {"acapella.v1": dict(bytes=len(files[name]), sha256=sha256(files[name]).hexdigest())}
+        require(actual == expected,
+                "G01 wrote before explicit Save, lost its saved mode, or changed source/Assist/settings: " + step)
+
+
+def g01_route(commands, stages, states, files):
+    require(all(step in stages and step in states for step in G01_STEPS), "G01 route observations are incomplete")
+    g01_order(commands, stages)
+    for step in G01_STEPS:
+        g01_screen(states[step], step)
+    before = stages["g01-cued"]
+    for step in G01_STEPS[G01_STEPS.index("g01-cued"):]:
+        g01_state(before, stages[step])
+    for first, returned in (("g01-manual", "g01-manual-cancelled"),
+                            ("g01-nested-manual", "g01-nested-cancelled")):
+        require(stages[first]["manual_runtime"] == stages[returned]["manual_runtime"],
+                "G01 Cancel replaced the retained Manual guide or cursor")
+    original, returned = stages["g01-nested-review"], stages["g01-nested-returned"]
+    require(all(original.get(key) == returned.get(key) for key in
+                ("values", "review", "game_runtime", "g01_review_details", "project_sha256", "skill")),
+            "G01 nested Manual Back did not restore the exact original review and anchor")
+    require(set(original.get("g01_review_details", {})) == {str(key) for key in G01_REVIEW_METRICS}
+            and all(type(value) is int for value in original["g01_review_details"].values()),
+            "G01 nested review details were not observed")
+    first_profile = stages["g01-auto-settings"]["game_runtime"]
+    require(all(stages[step]["game_runtime"][key] == first_profile[key]
+                for step in G01_P09_MODES for key in GAME_PROFILE_KEYS),
+            "G01 mode navigation changed unrelated profile controls")
+    g01_storage(stages, files)
+
+
+def positive_environment(process, earlier):
+    environment = process.get("profile_environment")
+    expected = {"LOCALAPPDATA", "APPDATA", "PIANINO_ASSIST_PROFILE", "PIANINO_PRACTICE_DIR", "PIANINO_LIBRARY_DIR"}
+    require(process.get("label") == "r2-game-positive" and isinstance(environment, dict)
+            and set(environment) == expected
+            and all(type(value) is str and PureWindowsPath(value).is_absolute() for value in environment.values())
+            and PureWindowsPath(environment["PIANINO_ASSIST_PROFILE"]).name == "assist-settings.v1"
+            and len(earlier) == 4,
+            "Positive game proof lacks its separate explicit profile/source roots")
+    prior = [PureWindowsPath(value) for owner in earlier
+             for value in owner["profile_environment"].values()]
+    for value in map(PureWindowsPath, environment.values()):
+        require(all(value != old and value not in old.parents and old not in value.parents for old in prior),
+                "Positive game proof reused or nested an earlier source/profile/history root")
+
+
+def positive_game_order(commands, stages):
+    first, prepared = stages["positive-home"]["command"], stages["positive-local-ready"]["command"]
+    route = [command for command in commands if first < command["ordinal"] < prepared
+             and command["request"].get("op") not in ("snapshot", "bind", "bind-native-settings")]
+    require([(command.get("label"), command["request"].get("op"), command["request"].get("id")) for command in route]
+            == [(label, "invoke", control) for label, control, _ in POSITIVE_SETUP_ACTIONS],
+            "Positive game source was not explicitly opened, mapped and locally prepared")
+    previous = first
+    for command, (_, _, step) in zip(route, POSITIVE_SETUP_ACTIONS):
+        require(previous < command["ordinal"] < stages[step]["command"],
+                "Positive game setup skipped its actual observed destination")
+        previous = stages[step]["command"]
+    game_assist_order(commands, stages, prefix="positive-game", baseline="positive-local-ready")
+    # This is the final ordinary process. Any action after its final returned
+    # snapshot is also forbidden; the remaining UIA operation is client Quit.
+    for command in commands:
+        request = command["request"]
+        if command["ordinal"] <= first or request.get("op") in ("snapshot", "bind", "bind-native-settings", "quit"):
+            continue
+        require(command["ordinal"] < stages["positive-game-returned"]["command"]
+                and set(request) == {"op", "id", "text", "number"}
+                and request["text"] == "" and type(request["number"]) is int
+                and (request["op"] == "select-index" or request["number"] == 0),
+                "Positive game route contained extra, hidden or noncanonical action payloads")
+
+
+def positive_game_files(files, storage):
+    require(files["positive-original.mid"] == files["positive-source-after.mid"] == short_game_fixture()
+            and files["positive-assist-seed.v1"] == files["assist-after-restart.v1"]
+            == files["positive-assist-before.v1"] == files["positive-assist-after.v1"]
+            and files["after-positive-original-assist.v1"] == files["offer-assist-prepared.v1"]
+            and files["after-positive-original.mid"] == fixture_bytes(),
+            "Positive game proof changed its pinned short source, confirmed seed or earlier source/profile")
+    persisted_preferences(files["positive-assist-before.v1"])
+    persisted_preferences(files["after-positive-original-assist.v1"], level=4)
+    game_assist_storage(storage, files["positive-assist-before.v1"], source=short_game_fixture())
+
+
+def positive_game_route(commands, stages, states, files, storage):
+    require(all(step in stages and step in states for step in POSITIVE_STEPS),
+            "Positive game route observations are incomplete")
+    positive_game_order(commands, stages)
+    home = stages["positive-home"]
+    for step in POSITIVE_STEPS:
+        stage = stages[step]
+        require(stage.get("process") == "r2-game-positive" and stage.get("pid") == home.get("pid")
+                and stage.get("hwnd") == home.get("hwnd") and stage.get("phase") == "Ready",
+                "Positive game observation left its ordinary owned Ready process")
+    navigation(states["positive-home"])
+    visible(states["positive-home"], ("home.music",))
+    visible(states["positive-library"], ("library.song.45",))
+    for step in ("positive-studio", "positive-studio-return"):
+        mode_screen(states[step], MODES[0])
+    for step in ("positive-learning", "positive-virtual"):
+        learning_screen(states[step])
+    positive_local_preview(states["positive-local-choices"])
+    mode_screen(states["positive-local-ready"], MODES[1])
+    baseline = stages["positive-local-ready"]
+    require(baseline.get("values", {}).get("5") == 100 and baseline["values"].get("9") == 3
+            and type(baseline["values"].get("8")) is int and baseline["values"]["8"] == 1
+            and baseline.get("skill", {}).get("404") == 20125,
+            "Positive game baseline did not use the explicitly prepared confirmed Hard profile")
+    for step in POSITIVE_STEPS[POSITIVE_STEPS.index("positive-studio"):]:
+        stage, values, review = stages[step], stages[step].get("values", {}), stages[step].get("review", {})
+        expected_training = int(step == "positive-local-ready" or (step in POSITIVE_GAME_STAGES and step != "positive-game-review"))
+        expected_keyboard = int(POSITIVE_STEPS.index(step) >= POSITIVE_STEPS.index("positive-virtual"))
+        require(stage.get("project_sha256") == SHORT_GAME_SHA256
+                and all(type(values.get(key)) is int for key in ("0", "43", "70", "286", "981"))
+                and values["0"] == values["43"] == 0 and values["70"] == 9 and values["286"] == 45
+                and values["981"] == expected_training
+                and type(stage.get("keyboard_virtual")) is int and stage["keyboard_virtual"] == expected_keyboard
+                and all(type(review.get(key)) is int and review[key] == 0 for key in ("18", "19")),
+                "Positive game changed source, source owner, input map, transport or prepared ownership: " + step)
+    for step in POSITIVE_GAME_STAGES:
+        if step == "positive-game-review":
+            game_assist_review(states[step], stages[step])
+            continue
+        choice = POSITIVE_GAME_CHOICES.get(step)
+        game_assist_state(baseline, stages[step], choice=choice, accepted=True)
+        if choice is not None:
+            game_assist_preview(states[step], mode=choice[0], ceiling=choice[1])
+            game_assist_geometry(stages[step].get("panel_geometry"), states[step])
+        else:
+            mode_screen(states[step], MODES[1])
+            studio_assistance(states[step], level=3, measured=True)
+            if step.endswith("menu"):
+                visible(states[step], ("studio.performance",))
+                action = states[step]["studio.performance"]
+                require(action.get("name") == "Игровой Assist" and action.get("enabled") is True
+                        and action.get("control_type") == 50000 and 10000 in action.get("patterns", []),
+                        "Positive game has no actual ordinary Assist entry")
+    positive_game_files(files, storage)
 
 
 def studio_assistance(nodes, *, level, measured):
@@ -619,6 +1090,15 @@ def no_unearned_level_offer(nodes, stage):
             "R2 weak short attempt incorrectly offered a higher difficulty")
 
 
+def assessment_entry(nodes):
+    """The actual idle Learning page must expose an enabled assessment action."""
+    learning_screen(nodes)
+    action = nodes.get("learning.assess", {})
+    require(action.get("enabled") is True and action.get("control_type") == 50000
+            and action.get("name") == "Оценить уровень" and 10000 in action.get("patterns", []),
+            "R2 Virtual Piano assessment is disabled behind its inline selection")
+
+
 def learning_screen(nodes, tab="exercises", *, compact=False):
     if compact:
         visible(nodes, ("navigation.menu",))
@@ -636,6 +1116,28 @@ def learning_screen(nodes, tab="exercises", *, compact=False):
                         "learning.exercise.target", "learning.exercise.count"))
     elif tab == "history":
         visible(nodes, ("learning.history.open",))
+
+
+def fragment_selection(before, stages, states):
+    expected = before.get("values", {})
+    require(all(key in expected for key in FRAGMENT_PRESERVED_KEYS),
+            "R2 fragment source lacks original take counters")
+    for name in (*FRAGMENT_RANGES, *FRAGMENT_RETURNS):
+        stage = stages.get(name, {})
+        values = stage.get("values", {})
+        require(stage.get("phase") == before.get("phase") == "Ready"
+                and all(stage.get(key) == before.get(key) for key in ("process", "pid", "hwnd"))
+                and all(key in values and values[key] == expected[key] for key in FRAGMENT_PRESERVED_KEYS),
+                "R2 fragment selection changed or started the original take: " + name)
+        if name in FRAGMENT_RANGES:
+            nodes = states.get(name, {})
+            learning_screen(nodes)
+            visible(nodes, ("learning.exercise.later", "learning.exercise.whole", "learning.back"))
+            require((values.get("14"), values.get("15")) == FRAGMENT_RANGES[name]
+                    and not any(key.startswith("lesson.command.") for key in nodes),
+                    "R2 fragment range was rounded, reset, or opened in the legacy editor: " + name)
+    require("Выберите участок" in states["inline-learning"].get("learning.status", {}).get("name", ""),
+            "R2 fragment without a selection did not offer the actual range controls")
 
 
 def learning_reasons(nodes, *, present):
@@ -748,6 +1250,17 @@ def review_ready(training, current_page, busy, requested_page=None):
 
 
 def prepared_preview(nodes, mode, ceiling, speed, *, measured=False):
+    expected_human = len(HUMAN_IDS) if measured else (4 if (ceiling if mode == 5 else mode) == 0 else 8)
+    return _prepared_preview(nodes, mode, ceiling, speed, expected_human)
+
+
+def positive_local_preview(nodes):
+    # Independently exercised production Options::prepare on the exact short
+    # source and confirmed Skill: Adaptive Hard at 100%, only C2 is human.
+    return _prepared_preview(nodes, 5, 3, 3, 1)
+
+
+def _prepared_preview(nodes, mode, ceiling, speed, expected_human):
     require(all(str(i) in nodes for i in (1001, 1003, 1004, 1005, 1006, 1007)), "R2 native controls missing")
     require(nodes["1001"].get("selection_names") == [ASSIST_MODES[mode]]
             and nodes["1003"].get("selection_names") == [SPEEDS[speed]],
@@ -764,7 +1277,6 @@ def prepared_preview(nodes, mode, ceiling, speed, *, measured=False):
                          nodes["1004"]["name"])
     require(match is not None, "R2 initial ownership preview missing")
     human, total, automatic = (int(match[index]) for index in (1, 2, 4))
-    expected_human = len(HUMAN_IDS) if measured else (4 if (ceiling if adaptive else mode) == 0 else 8)
     require(total == 9 and human == expected_human and automatic == total-human
             and match[3] == f"{human*100/total:.1f}" and match[5] == f"{automatic*100/total:.1f}",
             "R2 preview counts or source-note percentages differ")
@@ -805,6 +1317,13 @@ def offer_fixture():
     raw = bytes.fromhex((ROOT / OFFER_FILE).read_text(encoding="ascii"))
     require(len(raw) == 136 and sha256(raw).hexdigest() == OFFER_SHA256,
             "R2 original measured next-level fixture changed")
+    return raw
+
+
+def short_game_fixture():
+    raw = bytes.fromhex((ROOT / SHORT_GAME_FILE).read_text(encoding="ascii"))
+    require(len(raw) == 126 and sha256(raw).hexdigest() == SHORT_GAME_SHA256,
+            "R2 separate short-bass game fixture changed")
     return raw
 
 
@@ -903,12 +1422,12 @@ def verify(root, portable, commit):
             and report.get("exe_sha256") == sha256(portable.files["Pianino_Studio.exe"]).hexdigest()
             and report.get("bank_sha256") == sha256(portable.files["bank.bin"]).hexdigest(),
             "R2 observed executable/source differs from delivered Portable")
-    require(report.get("cleanup_errors") == [] and report.get("clean_exits") == 3
+    require(report.get("cleanup_errors") == [] and report.get("clean_exits") == 5
             and type(report.get("duration_ms")) is int and 0 < report["duration_ms"] <= 300000,
             "R2 process cleanup or execution bound failed")
     processes = report.get("processes", [])
-    require([p.get("label") for p in processes] == ["r2", "r2-restart", "r2-offer"],
-            "R2 needs the original, restarted and separate earned-offer ordinary processes")
+    require([p.get("label") for p in processes] == ["r2", "r2-restart", "r2-offer", "r2-g01", "r2-game-positive"],
+            "R2 needs the original, restarted, earned-offer, G01 and separate positive game processes")
     for process in processes:
         launch_contract(process, "Pianino_Studio.exe", "bank.bin")
     environment = processes[0].get("profile_environment")
@@ -924,6 +1443,14 @@ def verify(root, portable, commit):
             and offer_environment["PIANINO_ASSIST_PROFILE"] == environment["PIANINO_ASSIST_PROFILE"]
             and all(offer_environment[key] != environment[key] for key in ("LOCALAPPDATA", "APPDATA", "PIANINO_PRACTICE_DIR", "PIANINO_LIBRARY_DIR")),
             "R2 earned offer did not use the confirmed profile and separate ordinary source/history roots")
+    g01_environment = processes[3].get("profile_environment")
+    require(isinstance(g01_environment, dict) and set(g01_environment) == set(environment)
+            and all(type(value) is str and PureWindowsPath(value).is_absolute() for value in g01_environment.values())
+            and g01_environment["PIANINO_ASSIST_PROFILE"] == environment["PIANINO_ASSIST_PROFILE"]
+            and all(g01_environment[key] not in (environment[key], offer_environment[key])
+                    for key in ("LOCALAPPDATA", "APPDATA", "PIANINO_PRACTICE_DIR", "PIANINO_LIBRARY_DIR")),
+            "R2 G01 mode saves did not use separate source/history/P09 roots")
+    positive_environment(processes[4], processes[:4])
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 normal process exit missing")
     wide = wide_scope(report, processes[0])
@@ -988,9 +1515,9 @@ def verify(root, portable, commit):
             game_assist_review(states[name], stages[name])
             continue
         choice = GAME_ASSIST_CHOICES.get(name)
-        game_assist_state(stages["semi-restored"], stages[name], choice=choice)
+        game_assist_state(stages["semi-restored"], stages[name], choice=choice, accepted=False)
         if choice is not None:
-            game_assist_preview(states[name], mode=choice[0], ceiling=choice[1])
+            game_assist_refused(states[name], mode=choice[0], ceiling=choice[1])
             game_assist_geometry(stages[name].get("panel_geometry"), states[name])
         else:
             mode_screen(states[name], MODES[1])
@@ -1040,6 +1567,7 @@ def verify(root, portable, commit):
                 "R2 wide UIA client differs from the window retained inside its monitor")
     for tab in ("profile", "review", "history"):
         learning_screen(states["learning-" + tab], tab)
+    assessment_entry(states["virtual-keyboard"])
     visible(states["assessment"], ("learning.assessment.cancel", "learning.assessment.open-profile"))
     require(stages["assessment"].get("skill", {}).get("400") == 1,
             "R2 assessment entry did not open the real skill-test Ready state")
@@ -1078,12 +1606,17 @@ def verify(root, portable, commit):
             and all(stages["retake-restored"]["values"].get(key) == stages["finished"]["values"].get(key)
                     for key in ("0", "1", "2", "3", "7", "8", "20", "57")),
             "R2 mode return replaced the original immutable attempt before explicit new preparation")
+    fragment_selection(stages["retake-prepared"], stages, states)
+    for name in FRAGMENT_RETURNS:
+        mode_screen(states[name], MODES[1])
     for name in ("inline-learning", "inline-ready", "inline-playing", "inline-stopped"):
         learning_screen(states[name])
     require(stages["inline-ready"]["phase"] == "Ready"
             and stages["inline-ready"]["values"].get("0") == 0
             and stages["inline-playing"]["phase"] == "Playing"
             and stages["inline-stopped"]["phase"] == "Stopped"
+            and all((stages[name]["values"].get("14"), stages[name]["values"].get("15")) == (0, 211680)
+                    for name in ("inline-playing", "inline-stopped"))
             and states["inline-ready"]["learning.exercise.start"].get("enabled") is True
             and states["inline-playing"]["learning.exercise.stop"].get("enabled") is True
             and states["inline-stopped"].get("learning.back", {}).get("enabled") is True,
@@ -1192,7 +1725,10 @@ def verify(root, portable, commit):
         ("return-exercise", "review.return"), ("return-studio", "navigation.studio"),
         ("retake-automatic", MODES[0]), ("retake-semi", MODES[1]),
         ("retake-settings", "studio.skill.setup"), ("retake-prepare", "1006"),
-        ("inline-learning", "navigation.learning"), ("inline-choose", "learning.exercise.choose"),
+        ("inline-learning", "studio.learn.fragment"), ("inline-choose", "learning.exercise.choose"),
+        ("fragment-later", "learning.exercise.later"), ("fragment-selected-back", "learning.back"),
+        ("fragment-reopen", "studio.learn.fragment"), ("fragment-whole", "learning.exercise.whole"),
+        ("fragment-whole-back", "learning.back"), ("fragment-whole-reopen", "studio.learn.fragment"),
         ("inline-start", "learning.exercise.start"), ("inline-stop", "learning.exercise.stop"),
         ("inline-return", "learning.back"),
         ("restart-library", "home.music"), ("restart-song", "library.song.43"),
@@ -1258,8 +1794,10 @@ def verify(root, portable, commit):
                               "assist-before-restart.v1", "assist-after-restart.v1", "restart-detail.pnreview",
                               "offer-original.mid", "offer-source-after.mid", "offer-1.pnreview", "offer-2.pnreview", "offer-2-after.pnreview",
                               "offer-assist-before.v1", "offer-assist-cancelled.v1", "offer-assist-prepared.v1",
-                              "after-offer-original-detail.pnreview", "after-offer-original.mid"},
+                              "after-offer-original-detail.pnreview", "after-offer-original.mid", *G01_FILES, *POSITIVE_FILES},
             "R2 retained source/review inventory differs")
+    g01_route(report["commands"], stages, states, files)
+    positive_game_route(report["commands"], stages, states, files, report.get("positive_game_assist_storage"))
     require(files["game-assist-before.v1"] == files["game-assist-after.v1"],
             "R2 game preparation changed saved next choices or measured profile")
     persisted_preferences(files["game-assist-before.v1"])
@@ -1311,7 +1849,7 @@ def verify(root, portable, commit):
                 "R2 frame is not bound to observed native state")
         expected = stage["panel_size"] if stage["kind"] == "panel" else stage["size"]
         require([width, height] == expected, "R2 actual frame size differs")
-        if row.get("step") in GAME_ASSIST_CHOICES:
+        if row.get("step") in GAME_ASSIST_CHOICES or row.get("step") in POSITIVE_GAME_CHOICES:
             require(row.get("panel_geometry") == stage.get("panel_geometry"),
                     "R2 game capture geometry differs from its actual observed panel")
             game_assist_geometry(row.get("panel_geometry"), states[row["step"]])
@@ -1320,9 +1858,15 @@ def verify(root, portable, commit):
                 common_header_controls_checked=True,
                 current_assistance_caption_checked=True,
                 game_preparation_navigation_checked=True,
+                game_mode_cancel_preserves_source=True, game_mode_explicit_save_return=True,
+                game_mode_nonzero_cursor=G01_FRAME, game_mode_nested_manual_return=True,
                 game_assist_preparation_checked=True,
                 game_assist_review_explicitly_accepted=True,
                 game_assist_difficulties=6, game_assist_gameplay_input=False,
+                game_assist_long_bass_key_conflict_checked=True,
+                game_assist_short_source_sha256=SHORT_GAME_SHA256,
+                game_assist_positive_difficulties=6, game_assist_positive_human=1,
+                game_assist_positive_accompaniment=8, game_assist_positive_profile_isolated=True,
                 manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
                 wide_learning_caption_checked=wide, wide_learning_scope=report["wide_learning"]["reason"],
@@ -1335,4 +1879,4 @@ def verify(root, portable, commit):
                 earned_level_before_human_note_ids=list(HUMAN_IDS), earned_level_after_human_note_ids=list(range(1, 9)),
                 persisted_choices_and_skill=True, restart_without_playback=True,
                 inline_learning_start_stop_return=True,
-                native_captures=len(captures), actual_processes=3, **dict.fromkeys(FALSE_FLAGS, False))
+                native_captures=len(captures), actual_processes=5, **dict.fromkeys(FALSE_FLAGS, False))

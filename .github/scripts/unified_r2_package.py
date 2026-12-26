@@ -39,6 +39,7 @@ PROOF_FILES = (
     "rust/crates/neon/src/bin/assist_native_probe/fixture.rs",
     "rust/crates/neon/src/bin/assist_native_probe/midi.rs",
     "rust/baseline/tools/unified_r2_display.py", "rust/baseline/tools/test_unified_r2_display.py", "rust/fixtures/assist-next-level.hex",
+    "rust/fixtures/game-assist-short-bass.hex",
     "rust/baseline/fixtures/unified-r2-skill.json", "rust/baseline/tools/library_dialog.ps1",
     "rust/baseline/tools/accessibility_client.ps1", "rust/baseline/tools/accessibility_client.cs",
     "rust/baseline/tools/accessibility_window.py", "rust/baseline/tools/assist_owner_window.py",

@@ -4,12 +4,36 @@ use super::*;
 use crate::manual::Guide;
 
 impl Layout {
+    pub(super) fn manual_game_rect(&self) -> reflow::Rect {
+        reflow::Rect::new(48, self.manual_options_top(), (self.w - 390).min(230), 36)
+    }
+    fn manual_caption_rect(&self, top: i32) -> reflow::Rect {
+        if self.workspace {
+            let left = self.manual_game_rect().right() + 16;
+            reflow::Rect::new(
+                left,
+                self.manual_options_top(),
+                (self.w - 334 - left).min(260),
+                36,
+            )
+        } else {
+            reflow::Rect::new(53, top + 1, 260, 36)
+        }
+    }
     fn manual_options_top(&self) -> i32 {
         if self.workspace {
             self.workspace_mode_y() + 54
         } else {
             14
         }
+    }
+    fn manual_panel_bottom(&self) -> i32 {
+        self.h
+            - if self.compact_workspace() && self.h < 680 {
+                125
+            } else {
+                153
+            }
     }
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
@@ -79,7 +103,8 @@ impl Canvas<'_> {
             Phase::CountPaused | Phase::Paused => "Пауза".into(),
             Phase::Error => "Проверьте звук".into(),
             Phase::Stopped | Phase::Stopping => "Остановлено".into(),
-            _ if g.done() => "Партия сыграна".into(),
+            _ if g.done() && hits == 0 => "Нет следующих нот".into(),
+            _ if g.done() => "Достигнут конец партии".into(),
             _ => format!("Шаг {step} из {count}"),
         };
         let y = if small { 91 } else { 102 };
@@ -109,11 +134,11 @@ impl Canvas<'_> {
                 CYAN,
             ),
             Phase::Stopped | Phase::Stopping => (
-                "Следующий запуск начнёт партию с первого шага.".into(),
+                "Следующий запуск начнёт партию с выбранной позиции.".into(),
                 MUTED,
             ),
             _ if g.done() => (
-                "Все шаги пройдены. Можно повторить партию или вернуться к подготовке.".into(),
+                "В этой позиции больше нет нот. «Начать» повторит партию с начала.".into(),
                 CYAN,
             ),
             _ if app.hud_error.is_some() => (app.hud_error.clone().unwrap(), 0xffabbd),
@@ -148,9 +173,9 @@ impl Canvas<'_> {
         } else {
             172
         };
-        self.workspace_studio_controls(app);
-        let bottom = h - 153;
+        let bottom = self.layout.manual_panel_bottom();
         self.panel(32, top, w - 64, bottom - top, PURPLE);
+        self.workspace_studio_controls(app);
         for (i, (x, width)) in self.layout.manual_options().into_iter().enumerate() {
             if app.focus == Some(i + 4) || app.hover == Some(i + 4) {
                 self.round(
@@ -198,7 +223,7 @@ impl Canvas<'_> {
         if g.done() {
             self.label(
                 (48, (top + ky) / 2, w - 96),
-                &format!("Пройдено шагов   {count}   ·   Сыграно нот   {hits}"),
+                &format!("Конец партии   ·   Сыграно нот   {hits} / {total}"),
                 19,
                 700,
                 CYAN,
@@ -211,7 +236,15 @@ impl Canvas<'_> {
             } else {
                 format!("Аккорд    {passed} / {keys_count}")
             };
-            self.label((53, top + 19, 260), &msg, 14, 700, WHITE, 0);
+            let caption = self.layout.manual_caption_rect(top);
+            self.label(
+                (caption.x, caption.center_y(), caption.width),
+                &msg,
+                14,
+                700,
+                WHITE,
+                0,
+            );
             if !self.layout.workspace {
                 self.label(
                     (w - 520, top + 19, 466),
@@ -255,7 +288,16 @@ impl Canvas<'_> {
         self.legends(kb, ky, bottom - 14, app.keyboard, &lit);
         if self.layout.workspace {
             self.label(
-                (38, bottom + 15, w - 76),
+                (
+                    38,
+                    bottom
+                        + if self.layout.compact_workspace() && h < 680 {
+                            5
+                        } else {
+                            15
+                        },
+                    w - 76,
+                ),
                 "Светлые — сыграть     ·     Бирюзовые — готово",
                 12,
                 600,
@@ -272,13 +314,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn r2_manual_game_caption_and_existing_commands_remain_disjoint_at_desktop_dpi() {
+        for (width, height) in [
+            (880, 520),
+            (1024, 768),
+            (1280, 720),
+            (1584, 821),
+            (1920, 1080),
+        ] {
+            for dpi in [96, 120, 144, 192] {
+                let mut l = Layout::new(width, height, dpi);
+                l.workspace = true;
+                l.offset = if l.w < 1160 || l.h < 680 { 0 } else { 184 };
+                l.w -= l.offset;
+                let game = l.manual_game_rect();
+                let caption = l.manual_caption_rect(l.workspace_mode_y() + 50);
+                assert!(game.width >= 200 && caption.width >= 200);
+                assert!(game.x >= 32 && game.y > l.workspace_mode_y() + 38);
+                assert!(game.right() + 16 <= caption.x);
+                assert!(caption.right() + 16 <= l.manual_options()[0].0);
+                assert_eq!(game.y, caption.y);
+                assert_eq!(
+                    l.manual_hit(l.xpx(game.x + game.width / 2), l.px(game.center_y())),
+                    None
+                );
+                for (i, (x, w)) in l.manual_options().into_iter().enumerate() {
+                    assert!(l.xpx(x + w) <= width && l.px(game.bottom()) <= height);
+                    assert_eq!(
+                        l.manual_hit(l.xpx(x + w / 2), l.px(game.center_y())),
+                        Some(i + 4)
+                    );
+                }
+                let keyboard =
+                    l.manual_panel_bottom() - if l.h < 620 { 85 } else { (l.h / 5).min(155) };
+                for count in [1, 10, 24, 25, 48, 61] {
+                    let (_, tile, first) =
+                        l.manual_chord_layout(l.workspace_mode_y() + 50, keyboard, count);
+                    assert!(first >= game.bottom() && first >= caption.bottom());
+                    assert!(tile >= 12);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn r2_manual_commands_keep_real_hit_targets_below_the_common_header() {
         for (w, h) in [(880, 520), (1096, 720), (1400, 821)] {
             let mut l = Layout::new(w, h, 96);
             l.workspace = true;
             let top = l.manual_options_top();
             assert_eq!(top, l.workspace_mode_y() + 54);
-            assert!(top > 64 && top + 36 < h - 153 - if h < 620 { 85 } else { (h / 5).min(155) });
+            assert!(
+                top > 64
+                    && top + 36
+                        < l.manual_panel_bottom() - if h < 620 { 85 } else { (h / 5).min(155) }
+            );
             for (i, (x, width)) in l.manual_options().into_iter().enumerate() {
                 assert_eq!(
                     l.manual_hit(l.xpx(x + width / 2), l.px(top + 18)),
@@ -286,7 +376,7 @@ mod tests {
                 );
                 assert_eq!(l.manual_hit(l.xpx(x + width / 2), l.px(32)), None);
             }
-            let keyboard = h - 153 - if h < 620 { 85 } else { (h / 5).min(155) };
+            let keyboard = l.manual_panel_bottom() - if h < 620 { 85 } else { (h / 5).min(155) };
             for count in [1, 10, 24, 25, 48, 61] {
                 let (_, tile, first) =
                     l.manual_chord_layout(l.workspace_mode_y() + 50, keyboard, count);

@@ -46,6 +46,7 @@ pub struct Panel {
     pub(crate) review_focus: Option<usize>,
     ui_owner: u64,
     pub acapella: Option<acapella::Panel>,
+    pub(super) performance: Option<workspace::performance::Visit>,
     next_acapella: bool,
     tails: Option<bool>,
     pub inspecting: bool,
@@ -59,6 +60,7 @@ pub struct Panel {
     pub(super) base: PathBuf,
     job: Option<Work>,
     obsolete: bool,
+    restart_after_obsolete: bool,
     player: Option<Player>,
     saved: usize,
 }
@@ -80,6 +82,7 @@ impl Panel {
             review_focus: None,
             ui_owner: 0,
             acapella: None,
+            performance: None,
             next_acapella: false,
             tails: None,
             inspecting: false,
@@ -93,9 +96,46 @@ impl Panel {
             base,
             job: None,
             obsolete: false,
+            restart_after_obsolete: false,
             player: None,
             saved: 0,
         }
+    }
+    /// A temporary settings visit shares preparation choices, not the
+    /// retained review's controls, player, worker or selected change.
+    pub(in crate::win) fn fresh_setup(&mut self) -> Self {
+        let job = self.job.take();
+        Self {
+            active: self.active.clone(),
+            slower: self.slower,
+            reliable: self.reliable,
+            measured: self.measured,
+            timing: self.timing,
+            tails: self.tails,
+            obsolete: job.is_some(),
+            job,
+            ..Self::new(self.base.clone())
+        }
+    }
+    pub(in crate::win) fn restore_setup(&mut self, mut retained: Box<Self>) {
+        debug_assert!(retained.job.is_none());
+        retained.job = self.job.take();
+        retained.obsolete = retained.job.is_some();
+        // A cancelled temporary analysis may retire after Manual Back. Its
+        // result is discarded without rebuilding the intact old review.
+        retained.restart_after_obsolete = false;
+        *self = *retained;
+    }
+    fn retire_obsolete(&mut self) -> bool {
+        if !self.obsolete
+            || self.restart_after_obsolete
+            || !self.job.as_ref().is_some_and(JoinHandle::is_finished)
+        {
+            return false;
+        }
+        let _ = self.job.take().expect("finished obsolete worker").join();
+        self.obsolete = false;
+        true
     }
     fn stop(&mut self) {
         if let Some(mut p) = self.player.take() {
@@ -252,6 +292,7 @@ fn build(app: &mut App) -> Result<(), &'static str> {
     // workers by opening and closing the panel on a very large song.
     if p.job.is_some() {
         p.obsolete = true;
+        p.restart_after_obsolete = true;
         return Ok(());
     }
     p.job = Some(
@@ -281,6 +322,25 @@ pub(crate) fn entry_available(app: &App) -> bool {
         && app.pressed.is_none()
         && !app.calibration.active()
         && !app.game.open
+}
+
+/// Manual keeps its own reversible take while the ordinary game settings
+/// are visited. Adaptation and measured personal Assist keep their guards.
+pub(crate) fn setup_available(app: &App) -> bool {
+    entry_available(app)
+        || app.manual.is_some()
+            && !app.loading.active()
+            && !app.state.busy()
+            && !app.player.read().0.busy()
+            && !app.book.is_home()
+            && !app.book.open
+            && !app.book.dirty()
+            && !app.placement.editing()
+            && app.pending.is_none()
+            && app.pressed.is_none()
+            && app.audition.is_none()
+            && !app.calibration.active()
+            && !app.game.open
 }
 
 pub(crate) fn assist_available(app: &App) -> bool {
@@ -359,7 +419,7 @@ pub(super) fn toggle_assist(hwnd: Handle, app: &mut App) {
 /// attachment. Ask before creating a managed snapshot; MIDI-only remains
 /// available without a write. No selection or game input is sent here.
 pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
-    if !entry_available(app) || app.book.is_home() {
+    if !setup_available(app) || app.book.is_home() {
         return;
     }
     if app.book.dirty() {
@@ -367,7 +427,7 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
-    if app.music_link.is_none() && !app.ci {
+    if app.music_link.is_none() && !app.ci && app.manual.is_none() {
         let text = wide(
             "Для сохранения акапеллы вместе с композицией нужна запись в плейлисте.\n\nДа — добавить текущую партию и открыть настройки.\nНет — открыть настройки только для MIDI.\nОтмена — вернуться в студию.\n\nИсходный MIDI не изменяется.",
         );
@@ -385,10 +445,22 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
             _ => return,
         }
     }
+    // A loose Manual composition can use MIDI-only setup immediately. Vocal
+    // attachment still requires an explicit library identity; do not abandon
+    // the parked visit to create a library item as a navigation side effect.
+    if app.manual.is_some()
+        && let Err(error) = workspace::performance::begin(app)
+    {
+        app.hud_error = Some(error.into());
+        invalidate(hwnd);
+        return;
+    }
     open(hwnd, app);
     if app.game.open && !app.game.error && app.game.loading() {
         app.game.next_acapella = true;
         app.game.status = "Открываем настройки режима, окна игры и MP3…".into();
+    } else if app.game.performance.is_some() {
+        close(hwnd, app);
     }
     invalidate(hwnd);
 }
@@ -396,7 +468,7 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
 /// Explicit navigation only. The reviewed party is prepared in the same
 /// worker as F9; no output, input supervisor or game target is armed here.
 pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
-    if !entry_available(app) {
+    if !setup_available(app) {
         return Err("Остановите воспроизведение и вернитесь в Студию.");
     }
     if app.music_link.is_none() {
@@ -405,8 +477,14 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
     if app.book.dirty() {
         return Err("Сначала сохраните текущую редакцию композиции.");
     }
+    if app.manual.is_some() {
+        workspace::performance::begin(app)?;
+    }
     open(hwnd, app);
     if !app.game.open || app.game.error || !app.game.loading() {
+        if app.game.performance.is_some() {
+            close(hwnd, app);
+        }
         return Err("Не удалось начать подготовку партии.");
     }
     app.game.next_acapella = true;
@@ -485,7 +563,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     }
     invalidate(hwnd)
 }
-fn close(hwnd: Handle, app: &mut App) {
+pub(in crate::win) fn discard_setup(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
     p.stop();
     p.open = false;
@@ -499,16 +577,36 @@ fn close(hwnd: Handle, app: &mut App) {
     p.inspecting = false;
     p.inspect_focus = false;
     p.obsolete = p.job.is_some();
-    // SAFETY: kill only the F9 timer for this window.
-    unsafe {
-        KillTimer(hwnd, TIMER);
+    p.restart_after_obsolete = false;
+    if p.job.is_none() {
+        // SAFETY: kill only the F9 timer for this window. A pending obsolete
+        // worker retains this timer until its nonblocking retirement.
+        unsafe {
+            KillTimer(hwnd, TIMER);
+        }
     }
+}
+fn close(hwnd: Handle, app: &mut App) {
+    if !workspace::performance::finish(hwnd, app) {
+        discard_setup(hwnd, app);
+    }
+    app.game.open = false;
     refresh(hwnd, app);
     sync_layer(hwnd, app);
 }
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
     let p = &mut app.game;
+    if p.retire_obsolete() {
+        invalidate(hwnd);
+    }
     if !p.open {
+        if p.job.is_none() {
+            // SAFETY: a closed panel has neither a player nor remaining
+            // owned work to poll. Manual Back explicitly resumes the timer.
+            unsafe {
+                KillTimer(hwnd, TIMER);
+            }
+        }
         return;
     }
     if let Some(panel) = &mut p.acapella {
@@ -521,8 +619,10 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         let job = p.job.take().unwrap();
         if std::mem::take(&mut p.obsolete) {
             let _ = job.join();
-            if let Err(e) = build(app) {
-                app.game.error(e)
+            if std::mem::take(&mut p.restart_after_obsolete)
+                && let Err(e) = build(app)
+            {
+                app.game.error(e);
             }
             invalidate(hwnd);
             return;
@@ -550,6 +650,14 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             }
             invalidate(hwnd)
         }
+    }
+}
+pub(super) fn resume_review(hwnd: Handle, app: &mut App) {
+    app.game.open = true;
+    // SAFETY: restore the same owned review's timer after an idle Manual
+    // visit; no analysis or playback is started by this navigation action.
+    if unsafe { SetTimer(hwnd, TIMER, 35, 0) } == 0 {
+        app.game.error("Не удалось запустить таймер окна");
     }
 }
 pub(super) fn interrupt(app: &mut App) {
@@ -722,17 +830,32 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         if app.book.dirty() {
             return Err("Сохраните текущую редакцию композиции перед настройкой исполнения.");
         }
-        let mut panel = acapella::Panel::open(
+        let review = p.draft.as_ref().expect("checked review").clone();
+        workspace::performance::begin(app)?;
+        let requested = workspace::performance::selected(app).expect("owned setup visit");
+        let opened = acapella::Panel::open(
             app.music_link,
             app.title.clone(),
             app.ci,
-            p.draft.as_ref().expect("checked review").clone(),
+            review,
             app.keyboard,
             [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
-        )?;
+            requested,
+        );
+        let mut panel = match opened {
+            Ok(panel) => panel,
+            Err(error) => {
+                if workspace::performance::finish(hwnd, app) {
+                    app.hud_error = Some(error.into());
+                    return Ok(());
+                }
+                return Err(error);
+            }
+        };
         if acapella::Page::from_command(k).is_some() {
             panel.command(hwnd, app.ci, k);
         }
+        let p = &mut app.game;
         p.stop();
         p.acapella_focus = false;
         p.steps_focus = false;
@@ -968,9 +1091,38 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
-    if let Some(panel) = &mut app.game.acapella {
-        if panel.command(hwnd, app.ci, k) {
+    if app.game.acapella.is_some() {
+        let requested = app
+            .game
+            .acapella
+            .as_ref()
+            .and_then(|panel| panel.saving_mode(k));
+        let prepared = match requested
+            .map(|mode| workspace::performance::prepare(app, mode))
+            .transpose()
+        {
+            Ok(prepared) => prepared,
+            Err(error) => {
+                app.game
+                    .acapella
+                    .as_mut()
+                    .expect("current panel")
+                    .preparation_error(error);
+                invalidate(hwnd);
+                return;
+            }
+        };
+        let panel = app.game.acapella.as_mut().expect("current panel");
+        let back = panel.command(hwnd, app.ci, k);
+        let saved = panel.take_applied_mode();
+        if saved.is_some()
+            && let Some(prepared) = prepared
+        {
+            workspace::performance::commit(app, prepared);
+        }
+        if back {
             app.game.acapella = None;
+            workspace::performance::finish(hwnd, app);
         }
         invalidate(hwnd);
         return;
@@ -979,4 +1131,82 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
         app.game.error(e)
     }
     invalidate(hwnd)
+}
+
+#[cfg(test)]
+mod handoff_tests {
+    use super::*;
+
+    #[test]
+    fn nested_setup_retains_exact_review_and_one_worker_until_closed_retirement() {
+        for pending_before_entry in [false, true] {
+            let project =
+                pianino_midi::Project::open(include_bytes!("../../../../fixtures/t10-chords.mid"))
+                    .unwrap();
+            let review = Arc::new(
+                majestic::prepare(&project, &keys::Mapping::Virtual.preparation(), Tempo::Keep)
+                    .unwrap(),
+            );
+            let mut retained = Panel::new(PathBuf::from("retained-source.mid"));
+            retained.ui_owner = next_review_owner();
+            let owner = retained.ui_owner;
+            retained.draft = Some(review.clone());
+            retained.changes = Some(Changes::new(project.song(), &review).unwrap());
+            retained.changes.as_mut().unwrap().choose(3);
+            retained.anchor = 480;
+            retained.status = "Сохранённый разбор".into();
+            retained.reliable = true;
+            let (release, wait) = std::sync::mpsc::channel();
+            let worker = thread::spawn(move || {
+                let _ = wait.recv();
+                Err("cancelled setup fixture")
+            });
+            let worker_id = worker.thread().id();
+            let mut worker = Some(worker);
+            if pending_before_entry {
+                retained.job = worker.take();
+                retained.obsolete = true;
+            }
+            let mut temporary = retained.fresh_setup();
+            assert!(retained.job.is_none());
+            if !pending_before_entry {
+                temporary.job = worker.take();
+            }
+            temporary.ui_owner = next_review_owner();
+            temporary.anchor = 0;
+            temporary.status = "Временная подготовка".into();
+            temporary.obsolete = true;
+            temporary.restart_after_obsolete = true;
+            assert_eq!(temporary.job.as_ref().unwrap().thread().id(), worker_id);
+            temporary.restore_setup(Box::new(retained));
+            assert!(!temporary.open && temporary.loading());
+            assert_eq!(temporary.ui_owner, owner);
+            assert!(Arc::ptr_eq(temporary.draft.as_ref().unwrap(), &review));
+            assert_eq!(temporary.changes.as_ref().unwrap().source(), 3);
+            assert_eq!(temporary.anchor, 480);
+            assert_eq!(temporary.status, "Сохранённый разбор");
+            assert!(temporary.reliable && temporary.obsolete && !temporary.restart_after_obsolete);
+            assert_eq!(temporary.job.as_ref().unwrap().thread().id(), worker_id);
+            assert!(!temporary.retire_obsolete());
+            release.send(()).unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while !temporary.job.as_ref().unwrap().is_finished() {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "fixture worker did not finish"
+                );
+                thread::yield_now();
+            }
+            // This is the same retirement used while the panel is closed.
+            // It must clear the updater's loading gate without reopening,
+            // rebuilding or losing the original review selection.
+            assert!(temporary.retire_obsolete());
+            assert!(!temporary.loading() && !temporary.open && !temporary.obsolete);
+            assert!(Arc::ptr_eq(temporary.draft.as_ref().unwrap(), &review));
+            assert_eq!(temporary.changes.as_ref().unwrap().source(), 3);
+            assert_eq!(temporary.ui_owner, owner);
+            assert_eq!(temporary.anchor, 480);
+            assert!(!temporary.retire_obsolete());
+        }
+    }
 }

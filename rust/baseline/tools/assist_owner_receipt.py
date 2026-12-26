@@ -202,7 +202,7 @@ def transcript(root, report, *, native_panels=None):
     return owned_transcript(root, report, native_panels=panels)
 
 
-def owned_transcript(root, report, *, native_panels):
+def owned_transcript(root, report, *, native_panels, range_reader=None):
     """Read actual owned UIA bytes against the caller's complete panel contracts.
 
     The historical wrapper above retains its original exact Settings inventory.
@@ -215,6 +215,8 @@ def owned_transcript(root, report, *, native_panels):
                     and all(callable(reader) for reader in readers)
                     for name, readers in native_panels.items()),
             "Assist native transcript needs explicit structural and choice readers")
+    require(range_reader is None or callable(range_reader),
+            "Assist range extension requires an explicit current-reader contract")
     panels = native_panels
     panel_reader, panel_choice = None, None
     commands = report.get("commands", [])
@@ -235,7 +237,8 @@ def owned_transcript(root, report, *, native_panels):
         labels.add(label)
         request = command.get("request", {})
         op = request.get("op")
-        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "select-index", "keep", "retained-invoke", "quit"),
+        require(op in ("bind", "bind-native-settings", "snapshot", "invoke", "select-index", "keep", "retained-invoke", "quit")
+                or op == "range" and range_reader is not None,
                 "Unexpected Assist UIA operation")
         if op == "bind":
             bound = next((p for p in identities.values() if p["label"] + "-bind" == label), None)
@@ -291,6 +294,14 @@ def owned_transcript(root, report, *, native_panels):
             require(kind == "panel" and response.get("ok") is True, "Assist native selection failed")
             panel_choice(response["result"], request.get("id"), request.get("number"))
             require(response["result"].get("process_id") == bound["pid"], "Assist selection PID")
+            actions.append((label, op, request.get("id")))
+        elif op == "range":
+            require(bound is not None and kind == "studio" and response.get("ok") is True,
+                    "Assist range change needs an owned current Studio")
+            # The real UIA client returns a Boolean for SetValue. The opted-in
+            # current contract also binds a later owned RangeValue snapshot;
+            # historical proofs cannot opt in through the wrapper above.
+            range_reader(request, response.get("result"), bound)
             actions.append((label, op, request.get("id")))
         else:
             require(response.get("ok") is True, "Assist UIA action failed: " + label)

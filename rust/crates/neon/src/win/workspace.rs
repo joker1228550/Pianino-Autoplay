@@ -2,7 +2,9 @@
 //! opening a page or selecting a mode never starts playback.
 use super::*;
 pub(crate) mod learning;
+pub(crate) mod performance;
 pub use learning::{Control as LearningControl, Tab as LearningTab};
+pub use pianino_neon::performance_mode::Mode;
 
 #[link(name = "user32")]
 unsafe extern "system" {
@@ -53,29 +55,6 @@ impl Destination {
             Self::Recognition => "recognition",
             Self::Settings => "settings",
             Self::Help => "help",
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Automatic,
-    Semi,
-    Manual,
-}
-impl Mode {
-    pub const ALL: [Self; 3] = [Self::Automatic, Self::Semi, Self::Manual];
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Automatic => "Автоматически",
-            Self::Semi => "Полуавтоматически",
-            Self::Manual => "Вручную",
-        }
-    }
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Automatic => "automatic",
-            Self::Semi => "semi",
-            Self::Manual => "manual",
         }
     }
 }
@@ -164,6 +143,7 @@ pub struct State {
     accepted_game_assist: Option<std::sync::Arc<pianino_assist::majestic::Review>>,
     retained: Option<Retained>,
     learning_return: Option<learning::ReturnView>,
+    learning_fragment: Option<crate::desk::FragmentSelection>,
     pub learning_preview: Option<learning::Preview>,
 }
 
@@ -197,7 +177,9 @@ pub(super) fn accepted_game_assist(
 }
 
 pub fn mode(app: &App) -> Mode {
-    if app.manual.is_some() {
+    if let Some(mode) = performance::selected(app) {
+        mode
+    } else if app.manual.is_some() {
         Mode::Manual
     } else if app.practice.is_some() {
         Mode::Semi
@@ -238,6 +220,7 @@ pub fn learning_visible(app: &App) -> bool {
         && app.manual.is_none()
         && app.practice.as_ref().is_none_or(|t| !t.reviews.opened())
 }
+
 /// A Skill page may cover an idle R2 fragment selection without consuming
 /// its Desk. Keep this exception separate from ordinary source readiness.
 pub(super) fn assessment_inline_selection(app: &App) -> bool {
@@ -352,7 +335,7 @@ pub fn enabled(app: &App, a: Action) -> bool {
         }
         Action::Game => {
             game::assist::available(app)
-                || game::entry_available(app)
+                || game::setup_available(app)
                 || app.practice.is_some() && assist_settings::available(app)
         }
         Action::Adapt => game::entry_available(app),
@@ -644,23 +627,15 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
                 error(hwnd, app, reason);
             }
         }
-        Action::Review | Action::Learn => {
-            if a == Action::Review && learning_visible(app) {
+        Action::Learn => learning::fragment(hwnd, app),
+        Action::Review => {
+            if learning_visible(app) {
                 app.workspace.learning_tab = LearningTab::Review;
                 invalidate(hwnd);
                 return;
             }
             app.workspace.learning = false;
             lesson::handle(hwnd, app, 0x42);
-            if a == Action::Learn
-                && app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.desk.as_ref())
-                    .is_some_and(|d| d.page == crate::desk::Page::Review)
-            {
-                lesson::handle(hwnd, app, 13);
-            }
         }
         Action::Input => {
             if !learning::restore(hwnd, app) {

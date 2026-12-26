@@ -30,6 +30,73 @@ fn local_clip(virtual_keys: bool) -> (Training, Chart, Player, u64) {
     (training, chart, player, duration)
 }
 
+#[test]
+fn fragment_selection_and_return_preserve_the_scored_source_take() {
+    for finished in [false, true] {
+        let mut training = tests::fixture();
+        training.session.stage_timing(-12_345, 7).unwrap();
+        let index = training
+            .session
+            .assigned()
+            .iter()
+            .position(|&human| human)
+            .unwrap();
+        let at = training.original[index].0;
+        training.session.advance(at, at + 2048).unwrap();
+        training
+            .session
+            .press(training.song.notes[index].pitch, at)
+            .unwrap();
+        if finished {
+            // A full take finishes after the preview's release tail, once
+            // the last attack's calibrated scoring deadline has expired.
+            let terminal = training.length + pianino_preview::RELEASE;
+            training.session.advance(terminal, terminal).unwrap();
+            training.session.finish().unwrap();
+        }
+        let identity = training.session.take_identity();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let assigned = training.session.assigned().to_vec();
+        let timing = training.session.applied_timing();
+        assert_eq!(timing, Some((-12.345, 7)));
+        assert!(score.results.hits() > 0 && !events.is_empty());
+        let owner = training.reviews.owner;
+        let context = training.review_context();
+        let source_notes = training.original.clone();
+        let range = source_notes[2].0..source_notes[5].1;
+        let mut player = crate::runtime::training_player_fixture(training.length, assigned.clone());
+        let mut chart = Chart::new(&training.song);
+        let phase = player.read().0;
+        let mut desk = Desk::new(&training.song, &training.session, finished, true);
+        desk.select_fragment(range.clone()).unwrap();
+        training.desk = Some(desk);
+
+        assert_eq!(training.session.take_identity(), identity);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(player.read().0, phase);
+        assert!(training.desk.as_ref().unwrap().backup.is_none());
+
+        training.start_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(training.desk.as_ref().unwrap().range(), range);
+        assert_ne!(training.session.take_identity(), identity);
+        assert_eq!(player.read().0, phase);
+        training.leave_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(training.session.take_identity(), identity);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.assigned(), assigned);
+        assert_eq!(training.session.applied_timing(), timing);
+        assert_eq!(training.reviews.owner, owner);
+        assert_eq!(training.review_context(), context);
+        assert_eq!(training.original, source_notes);
+        assert_eq!(training.desk.as_ref().unwrap().range(), range);
+        assert_eq!(training.restored, finished);
+        assert_eq!(player.read().0, phase);
+    }
+}
+
 fn refusal_preserves_take(virtual_keys: bool) {
     let (mut training, mut chart, mut player, _) = local_clip(virtual_keys);
     training

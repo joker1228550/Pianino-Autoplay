@@ -361,6 +361,7 @@ pub struct Panel {
     profiles: Profiles,
     bindings: Bindings,
     saved_profile: Option<Profile>,
+    applied_mode: Option<Mode>,
     saved_binding: Option<Binding>,
     outputs: Option<Vec<(String, String)>>,
     pub(crate) picker: Option<picker::Picker>,
@@ -398,6 +399,7 @@ impl Panel {
         review: Arc<pianino_assist::majestic::Review>,
         mapping: keys::Mapping,
         ordinary_shortcuts: [u16; 3],
+        requested: workspace::Mode,
     ) -> Result<Self, &'static str> {
         let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let root = music::directory(ci)
@@ -412,10 +414,12 @@ impl Panel {
         let needs_relink = saved_binding.as_ref().is_some_and(Binding::needs_relink);
         let recovery_state = recovery::status(&root);
         let saved_receipt = receipt::load_summary(&root).is_ok();
+        let mut profile = saved_profile.clone().unwrap_or_default();
+        profile.mode = requested.p09(profile.mode)?;
         Ok(Self {
             ui_owner: PANEL_OWNER.fetch_add(1, Ordering::Relaxed),
             title,
-            profile: saved_profile.clone().unwrap_or_default(),
+            profile,
             binding: saved_binding.clone(),
             report: None,
             status: recovery_state
@@ -440,6 +444,7 @@ impl Panel {
             profiles,
             bindings,
             saved_profile,
+            applied_mode: None,
             saved_binding,
             outputs: None,
             picker: None,
@@ -568,6 +573,29 @@ impl Panel {
         } else {
             self.controls().enabled(key)
         }
+    }
+
+    /// Identify the same visible Save action used by pointer, keyboard and
+    /// UIA before any profile write, so its local replacement can be built.
+    pub(super) fn saving_mode(&self, command: usize) -> Option<Mode> {
+        let command = if command == 13 {
+            self.focused()?
+        } else {
+            command
+        };
+        (command == SAVE_PROFILE
+            && self.picker.is_none()
+            && !self.busy()
+            && self.button_enabled(command))
+        .then_some(self.profile.mode)
+    }
+
+    pub(super) fn take_applied_mode(&mut self) -> Option<Mode> {
+        self.applied_mode.take()
+    }
+
+    pub(super) fn preparation_error(&mut self, error: &str) {
+        self.notice(error, true);
     }
 
     pub fn focused(&self) -> Option<usize> {
@@ -2134,8 +2162,9 @@ impl Panel {
                 self.profiles
                     .save(&self.profile, self.saved_profile.as_ref())?;
                 self.saved_profile = Some(self.profile.clone());
+                self.applied_mode = Some(self.profile.mode);
                 self.notice(
-                    "Профиль сохранён. Назначения обычного режима не изменены.",
+                    "Профиль сохранён. Режим применится при возврате в Студию; запуск остаётся отдельным действием.",
                     false,
                 );
             }

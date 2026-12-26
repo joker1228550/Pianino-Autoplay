@@ -222,6 +222,10 @@ impl Take {
         self.player.cue(frame)
     }
 
+    pub(super) fn restore_cursor(&mut self, frame: u64) -> Result<(), &'static str> {
+        self.player.restore_cursor(frame)
+    }
+
     pub(super) fn retone(&mut self, tone: pianino_preview::Tone, frames: u64) {
         self.player.set_sound(tone, 1., 0, frames);
         if let Some(t) = &mut self.practice {
@@ -276,6 +280,20 @@ impl Take {
         } else {
             PreparedDocument::new(project, Arc::clone(&app.bank), app.sound.applied)?.finish(app)
         }
+    }
+    /// Explicit mode handoff from an already reviewed party keeps that exact
+    /// source version. This is a stopped local player, without game arming.
+    pub(super) fn for_game(app: &App, song: &pianino_midi::Song) -> Result<Self, &'static str> {
+        let (player, duration) = game::make(app, song, 0)?;
+        Ok(Self {
+            player,
+            practice: None,
+            chart: Chart::new(&game::piano(song)),
+            duration,
+        })
+    }
+    pub(super) fn for_original(app: &App) -> Result<Self, &'static str> {
+        Self::from_song(app, app.book.project.original(), &app.book.project)
     }
     pub(super) fn leave_assist(app: &App) -> Result<Self, &'static str> {
         let project = &app.book.project;

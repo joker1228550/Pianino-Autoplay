@@ -22,6 +22,7 @@ pub mod model_package;
 #[allow(dead_code)]
 mod model_zip;
 pub mod notifications;
+pub mod performance_mode;
 pub mod queue_work;
 #[cfg(test)]
 #[path = "win/recognition/command/outcome.rs"]

@@ -662,7 +662,13 @@ impl Panel {
             self.hwnd,
             PREVIEW,
             &self.summary.as_ref().map_or_else(
-                || "Проверяем назначение нот, клавиш и вариантов фраз…".into(),
+                || {
+                    if self.error.is_some() && self.prepare.is_none() && !self.needs_prepare {
+                        "Подготовка остановлена. Исходная партия сохранена.".into()
+                    } else {
+                        "Проверяем назначение нот, клавиш и вариантов фраз…".into()
+                    }
+                },
                 Summary::counts_label,
             ),
         );

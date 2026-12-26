@@ -162,6 +162,30 @@ def explicit_invoke(request, identity):
             and request["text"] == "" and type(request["number"]) is int and request["number"] == 0)
 
 
+def assist_entry(nodes):
+    """An already selected mode is idempotent; its Profile action edits it."""
+    mode = nodes.get("studio.mode.semi", {})
+    require(type(mode.get("selected")) is bool, "Assist entry has no current mode selection")
+    identity = "studio.skill.setup" if mode["selected"] else "studio.mode.semi"
+    target = nodes.get(identity, {})
+    require(target.get("control_type") == 50000 and target.get("enabled") is True
+            and target.get("offscreen") is False and 10000 in target.get("patterns", []),
+            "Assist entry action is not available: " + identity)
+    return identity
+
+
+def assist_entry_action(commands, observations, snapshots, prefix):
+    row = observations[prefix + "-assist-entry"]
+    require(row["kind"] == "studio" and row["phase"] in ("Ready", "Stopped")
+            and row["game_open"] == row["values"]["43"] == 0,
+            "Assist entry does not own an idle Studio")
+    identity = assist_entry(snapshots[row["command"]][0])
+    actions = [command for command in commands if command["label"] == prefix + "-open-assist"]
+    require(len(actions) == 1 and actions[0]["ordinal"] == row["command"] + 1
+            and explicit_invoke(actions[0]["request"], identity),
+            "Assist entry did not invoke the action from its current selected mode")
+
+
 def prepared_start(commands, observations, snapshots, prefix, *, prepared="assist-prepared", playing="assist-playing"):
     """Separate accepted setup from the later, explicit transport command."""
     row, started = observations[prepared], observations[playing]
@@ -798,6 +822,8 @@ def verify(root, commit):
     learning_cancel_preserved(observations["fixed-stopped"], retained_before)
     require("studio.play" in snapshots[observations["learning-retained-studio"]["command"]][0],
             "Learning Assist Cancel could not return to the retained Studio take")
+    for prefix in ("cancel", "stale", "retained", "replacement", "restart"):
+        assist_entry_action(commands, observations, snapshots, prefix)
     for step in ("learning-ready", "navigation-returned", "manual-ready", "manual-returned"):
         row = observations[step]
         require(row["values"]["0"] == 0 and row["values"]["981"] == 0
