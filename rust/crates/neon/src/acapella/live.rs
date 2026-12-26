@@ -934,9 +934,7 @@ fn run(
                 // First sample seeds held keys; a note from preparation or
                 // a previously held E cannot advance the first chord.
                 notes.sample_into(&target, &mut edges)?;
-                for &(pitch, down) in &edges {
-                    performance.manual_note(session, pitch, down, false)?;
-                }
+                performance.manual_sample(session, &edges)?;
             }
             let seeking = performance.seeking();
             if let Err(error) = performance.poll() {

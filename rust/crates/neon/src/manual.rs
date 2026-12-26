@@ -173,6 +173,43 @@ impl Guide {
     // A key held across a step boundary must be released and struck again.
     // A fresh re-strike within a partial chord sounds but earns no credit.
     pub fn down(&mut self, pitch: u8, repeated: bool) -> bool {
+        let changed = self.score_down(pitch, repeated);
+        self.complete_step();
+        changed
+    }
+
+    /// A polled keyboard sample has no ordering between its fresh attacks.
+    /// Score every edge against the chord that was visible at sampling time;
+    /// a later chord must wait for a later sample and fresh physical attacks.
+    /// Keep all holds, including extra notes, so they cannot earn credit when
+    /// the next chord becomes visible. Explicit pauses only update holds.
+    pub(crate) fn observe_sample(&mut self, waiting: bool, edges: &[(u8, bool)]) -> bool {
+        let before = self.progress();
+        for &(pitch, down) in edges {
+            if waiting && down {
+                self.score_down(pitch, false);
+            } else {
+                self.track(pitch, down, false);
+            }
+        }
+        if waiting {
+            self.complete_step();
+        }
+        self.progress() != before
+    }
+
+    fn complete_step(&mut self) {
+        if self
+            .steps
+            .get(self.play.at)
+            .is_some_and(|step| self.play.accepted == step.chord)
+        {
+            self.play.at += 1;
+            self.play.accepted = 0;
+        }
+    }
+
+    fn score_down(&mut self, pitch: u8, repeated: bool) -> bool {
         let Some(step) = self.steps.get(self.play.at) else {
             return false;
         };
@@ -188,10 +225,6 @@ impl Guide {
             a.last_extra = None;
             a.hits += 1;
             a.accepted |= key;
-            if a.accepted == step.chord {
-                a.at += 1;
-                a.accepted = 0;
-            }
         }
         true
     }
@@ -299,6 +332,27 @@ mod tests {
         assert_eq!(g.counts(), (0, 6, 0));
         assert_eq!(g.chord().count(), 3);
     }
+
+    #[test]
+    fn sampled_chord_credit_and_extras_do_not_depend_on_scan_order() {
+        for pitches in [[60, 61, 64, 67], [67, 64, 61, 60], [61, 67, 60, 64]] {
+            let mut guide = Guide::new(&plan(), Mapping::Virtual).unwrap();
+            let edges = pitches.map(|pitch| (pitch, true));
+            assert!(guide.observe_sample(true, &edges));
+            assert_eq!(guide.progress(), (1, 3));
+            assert_eq!(guide.counts(), (3, 6, 1));
+            assert!(pitches.iter().all(|&pitch| guide.held().contains(pitch)));
+            assert!(!guide.observe_sample(true, &edges));
+            assert_eq!(guide.counts(), (3, 6, 1));
+            guide.observe_sample(false, &pitches.map(|pitch| (pitch, false)));
+            assert_eq!(guide.progress(), (1, 3));
+            assert!(pitches.iter().all(|&pitch| !guide.held().contains(pitch)));
+            let current: Vec<_> = guide.chord().map(|(pitch, _)| (pitch, true)).collect();
+            assert!(guide.observe_sample(true, &current));
+            assert_eq!(guide.progress(), (2, 3));
+        }
+    }
+
     #[test]
     fn all_61_pitches_fit_one_chord_including_unisons_and_both_shift_states() {
         let mut song = plan();

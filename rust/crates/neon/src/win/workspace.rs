@@ -1,6 +1,8 @@
 //! Approved R2 navigation. Every entry delegates to an existing product owner;
 //! opening a page or selecting a mode never starts playback.
 use super::*;
+pub(crate) mod learning;
+pub use learning::{Control as LearningControl, Tab as LearningTab};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Destination {
@@ -92,10 +94,18 @@ pub enum Action {
     More,
     New,
     Menu,
+    Sound,
+    Controls,
+    Notifications,
+    Learning(LearningControl),
 }
 impl Action {
     pub fn id(self, learning: bool) -> String {
         match self {
+            Self::Learning(control) => control.id().into(),
+            Self::Sound => "workspace.sound".into(),
+            Self::Controls => "workspace.controls".into(),
+            Self::Notifications => "workspace.notifications".into(),
             Self::Navigate(d) => format!("navigation.{}", d.id()),
             Self::Mode(m) => format!("studio.mode.{}", m.id()),
             Self::Assess => if learning {
@@ -135,6 +145,7 @@ impl Action {
 #[derive(Default)]
 pub struct State {
     pub learning: bool,
+    pub learning_tab: LearningTab,
     pub focus: Option<Action>,
     pub hover: Option<Action>,
     assess_after_setup: bool,
@@ -143,6 +154,8 @@ pub struct State {
     pub drawer: bool,
     navigation_return: bool,
     retained: Option<Retained>,
+    learning_return: Option<learning::ReturnView>,
+    pub learning_preview: Option<learning::Preview>,
 }
 
 struct Retained {
@@ -172,6 +185,9 @@ pub fn mode(app: &App) -> Mode {
     }
 }
 pub fn primary(app: &App) -> bool {
+    primary_without_lesson(app) && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
+}
+fn primary_without_lesson(app: &App) -> bool {
     !app.loading.active()
         && app.catalog.is_none()
         && app.music.is_none()
@@ -186,13 +202,15 @@ pub fn primary(app: &App) -> bool {
         && !app.calibration.active()
         && !app.book.open
         && app.import.is_none()
-        && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
         && !app.quick_music.more
         && app.quick_music.edit_kind().is_none()
         && !app.placement.editing()
 }
 pub fn learning_visible(app: &App) -> bool {
-    app.workspace.learning && primary(app) && app.manual.is_none()
+    app.workspace.learning
+        && primary_without_lesson(app)
+        && app.manual.is_none()
+        && app.practice.as_ref().is_none_or(|t| !t.reviews.opened())
 }
 pub fn selected(app: &App) -> Destination {
     if app.catalog.is_some() {
@@ -224,6 +242,13 @@ pub fn enabled(app: &App, a: Action) -> bool {
         return false;
     }
     match a {
+        Action::Learning(control) => learning::enabled(app, control),
+        Action::Notifications => true,
+        Action::Sound | Action::Controls => {
+            !app.state.busy()
+                && !app.player.read().0.busy()
+                && (primary(app) || learning_visible(app))
+        }
         Action::Navigate(Destination::Studio) => !app.placement.editing(),
         Action::Navigate(_) => {
             !app.state.busy() && !app.player.read().0.busy() && !app.placement.editing()
@@ -234,17 +259,17 @@ pub fn enabled(app: &App, a: Action) -> bool {
             source::available(app) && primary(app) && app.practice.is_none() && app.manual.is_none()
         }
         Action::Song => !app.state.busy(),
-        Action::Input => !app.state.busy() && primary(app),
-        Action::Keyboard => !app.state.busy() && primary(app),
+        Action::Input => !app.state.busy() && (primary(app) || learning_visible(app)),
+        Action::Keyboard => !app.state.busy() && (primary(app) || learning_visible(app)),
         Action::Assess => {
             !app.state.busy()
                 && !app.book.is_home()
-                && primary(app)
+                && (primary(app) || learning_visible(app))
                 && app.keyboard == keys::Mapping::Virtual
         }
         Action::Setup => assist_settings::available(app),
         Action::Review | Action::Learn => {
-            !app.state.busy() && app.practice.is_some() && primary(app)
+            !app.state.busy() && app.practice.is_some() && (primary(app) || learning_visible(app))
         }
         Action::Mode(m) => {
             !app.book.is_home()
@@ -299,6 +324,8 @@ pub fn prepared(hwnd: Handle, app: &mut App) {
         app.workspace.assess_after_setup = false;
         app.workspace.learning = false;
         calibrate::exercise::open(hwnd, app);
+    } else if app.workspace.learning {
+        learning::prepare_selection(app);
     }
 }
 fn select_mode(hwnd: Handle, app: &mut App, next: Mode) {
@@ -413,11 +440,37 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         app.workspace.more = false;
     }
     match a {
+        Action::Learning(control) => learning::activate(hwnd, app, control),
+        Action::Notifications => notice_bridge::open(hwnd, app, false),
+        Action::Sound | Action::Controls => {
+            if !learning::restore(hwnd, app) {
+                return;
+            }
+            learning::uncovered(app, |app| {
+                if a == Action::Sound {
+                    sound::open(hwnd, app);
+                } else {
+                    shortcuts::editor(hwnd, app);
+                }
+            });
+        }
         Action::Menu => app.workspace.drawer = !app.workspace.drawer,
         Action::More => app.workspace.more = !app.workspace.more,
         Action::New => document::create(hwnd, app),
         Action::Navigate(d) => {
             app.workspace.drawer = false;
+            if d == Destination::Learning && !learning::enter(hwnd, app) {
+                return;
+            }
+            if d != Destination::Learning && !learning::restore(hwnd, app) {
+                return;
+            }
+            if d != Destination::Learning
+                && learning_visible(app)
+                && let Some(t) = &mut app.practice
+            {
+                t.desk = None;
+            }
             if !matches!(
                 d,
                 Destination::Studio | Destination::Recognition | Destination::Help
@@ -425,7 +478,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             {
                 manual::leave(hwnd, app);
             }
-            if !clear_overlay(hwnd, app) {
+            if !learning_visible(app) && !clear_overlay(hwnd, app) {
                 return;
             }
             if matches!(d, Destination::Studio | Destination::Learning) {
@@ -438,6 +491,9 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
                 return;
             }
             app.workspace.learning = d == Destination::Learning;
+            if d == Destination::Learning {
+                learning::prepare_selection(app);
+            }
             match d {
                 Destination::Studio | Destination::Learning => {}
                 Destination::MidiCatalog | Destination::NoteCatalog => {
@@ -474,19 +530,28 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             select_mode(hwnd, app, m)
         }
         Action::Assess => {
+            if !learning::restore(hwnd, app) {
+                return;
+            }
             if app.practice.is_none() {
                 app.workspace.assess_after_setup = true;
                 configure(hwnd, app);
             } else {
-                app.workspace.learning = false;
                 calibrate::exercise::open(hwnd, app);
             }
         }
         Action::Setup => {
-            app.workspace.learning = false;
+            if !learning::restore(hwnd, app) {
+                return;
+            }
             configure(hwnd, app)
         }
         Action::Review | Action::Learn => {
+            if a == Action::Review && learning_visible(app) {
+                app.workspace.learning_tab = LearningTab::Review;
+                invalidate(hwnd);
+                return;
+            }
             app.workspace.learning = false;
             lesson::handle(hwnd, app, 0x42);
             if a == Action::Learn
@@ -500,14 +565,23 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
         }
         Action::Input => {
-            app.workspace.learning = false;
-            rehearsal::open(hwnd, app)
+            if !learning::restore(hwnd, app) {
+                return;
+            }
+            learning::uncovered(app, |app| rehearsal::open(hwnd, app))
         }
         Action::Song => {
-            app.workspace.learning = false;
-            document::request(hwnd, app, None)
+            if !learning::restore(hwnd, app) {
+                return;
+            }
+            learning::uncovered(app, |app| document::request(hwnd, app, None))
         }
-        Action::Keyboard => switch_keyboard(hwnd, app),
+        Action::Keyboard => {
+            if !learning::restore(hwnd, app) {
+                return;
+            }
+            learning::uncovered(app, |app| switch_keyboard(hwnd, app))
+        }
         Action::Game => game::open_setup(hwnd, app),
         Action::Adapt => game::open(hwnd, app),
         Action::Notes => source::handle(hwnd, app, 0x45),
@@ -522,7 +596,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
         }
     }
-    if !primary(app) {
+    if !primary(app) && !learning_visible(app) {
         app.workspace.focus = None;
     }
     invalidate(hwnd);
@@ -535,6 +609,10 @@ pub fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    learning::retire_replaced(app);
+    if learning_visible(app) && app.workspace.learning_preview.is_none() {
+        learning::prepare_selection(app);
+    }
     if app.workspace.navigation_return && primary(app) {
         return_from_navigation(hwnd, app);
     }
@@ -542,7 +620,13 @@ pub fn route(
         app.workspace.assess_after_setup = false;
         app.workspace.prepare_only = false;
     }
-    if matches!(msg, 0x200 | 0x201 | 0x202) {
+    if learning_visible(app) && learning::transport_key(hwnd, app, msg, wp, lp) {
+        return true;
+    }
+    if learning_visible(app) && matches!(msg, 0x20a | 0x20e) {
+        return true;
+    }
+    if matches!(msg, 0x200..=0x202) {
         let hit = l.workspace_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32);
         if hit.is_some() || app.workspace.hover.is_some() {
             app.workspace.hover = hit;
@@ -563,6 +647,11 @@ pub fn route(
             }
             app.workspace.more = false;
             app.workspace.focus = None;
+        }
+        if learning_visible(app) {
+            // The visible learning surface owns its entire content rectangle.
+            // Never activate a hidden Studio or legacy lesson pointer target.
+            return true;
         }
     }
     if msg == 0x100
@@ -599,6 +688,13 @@ pub fn route(
             if app.workspace.drawer {
                 app.workspace.drawer = false;
             } else {
+                if app.state.busy() || app.player.read().0.busy() {
+                    super::action(hwnd, app, 2);
+                    return true;
+                }
+                if !learning::restore(hwnd, app) {
+                    return true;
+                }
                 app.workspace.learning = false;
             }
             app.workspace.more = false;
@@ -639,8 +735,8 @@ pub fn route(
         if matches!(wp, 13 | 32) {
             if let Some(a) = app.workspace.focus {
                 activate(hwnd, app, a);
+                return true;
             }
-            return true;
         }
     }
     false

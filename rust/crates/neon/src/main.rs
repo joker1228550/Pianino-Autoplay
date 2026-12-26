@@ -7,6 +7,9 @@ mod accessibility;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod appearance_settings;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod assist_preferences;
+#[cfg(any(windows, test))]
 mod audit;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

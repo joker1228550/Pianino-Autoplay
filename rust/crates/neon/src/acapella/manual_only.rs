@@ -181,11 +181,10 @@ impl Session {
             return self.fail(error);
         }
         self.current(target)?;
-        for &(pitch, down) in &self.edges {
-            // The whole batch was validated before advancing the Guide.
-            // Original pitch pairing comes from Notes, even after Shift up.
-            self.plan.observe(true, pitch, down, false);
-        }
+        // The whole sample was validated before advancing the Guide. Its
+        // simultaneous attacks belong to one visible chord, never to later
+        // chords in the scan-code order used by the keyboard observer.
+        self.plan.observe_sample(true, &self.edges);
         if self.plan.progress().0 == self.plan.progress().1 {
             self.clear_holds();
             self.state = State::Completed;

@@ -41,18 +41,20 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
         if next.devices != keyboards() {
             return Err("Состав клавиатур изменился. Выберите профиль снова.");
         }
-        let (skill, bytes) = load_skill(&next.path).map_err(|_| "Профиль больше недоступен.")?;
+        let (_, bytes) = load_skill(&next.path).map_err(|_| "Профиль больше недоступен.")?;
         if bytes != next.bytes {
             return Err("Файл изменился. Откройте его заново и проверьте значения.");
         }
-        Some(skill)
+        Some(crate::assist_preferences::Profile::read(bytes)?)
     } else {
         None
     };
+    app.assist_preferences.retry_read()?;
+    app.assist_preferences.select_profile(profile)?;
     let t = app.practice.as_mut().ok_or("Нет партии.")?;
-    t.skill = profile;
+    t.skill = app.assist_preferences.settings().skill();
     t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей партии Virtual Piano; нажмите Старт Virtual Piano."
+        "Профиль сохранён для следующего полуавтоматического исполнения Virtual Piano; нажмите Старт."
     } else {
         "Возвращены базовые настройки. Файлы профилей сохранены."
     });
@@ -165,11 +167,16 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     .ok_or("Папка Practice недоступна.")?;
     let now = crate::session::attempts::clock();
     let utc = crate::session::attempts::skill_date(now)?;
+    let selected = crate::assist_preferences::Profile::read(card.encode(&utc).into_bytes())?;
+    card.save(&dir, now, &utc)?;
+    app.assist_preferences.retry_read()?;
+    app.assist_preferences.select_profile(Some(selected)).map_err(|_| {
+        "Профиль сохранён в Practice/Skills, но выбрать его не удалось. Прежний выбор сохранён; проверьте папку настроек."
+    })?;
     let t = app.practice.as_mut().ok_or("Нет партии.")?;
-    let skill = card.save(&dir, now, &utc)?;
-    t.skill = Some(skill);
+    t.skill = app.assist_preferences.settings().skill();
     t.notice = Some(
-        "Профиль сохранён в Practice/Skills. Применится при следующем старте партии Virtual Piano.",
+        "Профиль сохранён в Practice/Skills и выбран для следующих исполнений Virtual Piano. Текущий результат не изменён.",
     );
     Ok(())
 }

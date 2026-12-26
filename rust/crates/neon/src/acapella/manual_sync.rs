@@ -219,6 +219,12 @@ impl ManualPlan {
         }
         self.guide.progress() != before
     }
+
+    /// One physical poll can complete only the chord displayed before that
+    /// poll. All held notes remain observed across the resulting boundary.
+    pub fn observe_sample(&mut self, waiting: bool, edges: &[(u8, bool)]) -> bool {
+        self.guide.observe_sample(waiting, edges)
+    }
 }
 
 #[cfg(test)]

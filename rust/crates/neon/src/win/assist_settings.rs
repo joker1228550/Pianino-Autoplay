@@ -85,9 +85,10 @@ struct Input {
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
     keyboard: keys::Mapping,
-    skill: Option<pianino_assist::fixed::Skill>,
     hints: bool,
     training_owner: Option<u64>,
+    preferences: crate::assist_preferences::Settings,
+    preferences_generation: u64,
 }
 
 fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
@@ -97,6 +98,9 @@ fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
 
 impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
+        let mut preferences = app.assist_preferences.settings().clone();
+        let hints = app.practice.as_ref().map_or(preferences.hints, |t| t.hints);
+        preferences.hints = hints;
         Ok(Self {
             project: app.book.project.clone(),
             prepare_only: app.workspace.prepare_only,
@@ -104,9 +108,10 @@ impl Input {
             bank: app.bank.clone(),
             tone: app.sound.applied,
             keyboard: app.keyboard,
-            skill: app.practice.as_ref().and_then(|t| t.skill.clone()),
-            hints: app.practice.as_ref().is_none_or(|t| t.hints),
+            hints,
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
+            preferences,
+            preferences_generation: app.assist_preferences.generation(),
         })
     }
 
@@ -116,26 +121,17 @@ impl Input {
             && self.keyboard == app.keyboard
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
-            && self.skill.as_ref().map(|skill| skill.identity_bytes())
-                == app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes()))
+            && self.preferences_generation == app.assist_preferences.generation()
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
+        let mut preferences = self.preferences.clone();
+        preferences.choice = choice;
         source::PreparedDocument::with_training(
             &self.project,
             self.bank.clone(),
             self.tone,
-            Some(source::StartupTraining {
-                level: choice.name().into(),
-                speed: choice.speed,
-                hints: self.hints,
-                fixed: choice.fixed,
-                keyboard: self.keyboard,
-                skill: self.skill.clone(),
-            }),
+            Some(preferences.options(self.keyboard)),
         )
     }
 }
@@ -164,6 +160,7 @@ struct Pending {
     owner: Handle,
     input: Input,
     prepared: source::PreparedDocument,
+    choice: Choice,
 }
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
@@ -472,6 +469,7 @@ pub(super) fn reap(hwnd: Handle) {
                         owner: panel.owner,
                         input,
                         prepared,
+                        choice: panel.choice,
                     }))
                 });
             }
@@ -545,7 +543,7 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     }
 }
 
-pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
+pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
     let existing = WINDOW.get();
     if existing != 0 {
         unsafe { SetForegroundWindow(existing) };
@@ -554,11 +552,12 @@ pub(super) fn open(owner: Handle, app: &App) -> Result<(), String> {
     if !available(app) || unsafe { IsWindowEnabled(owner) == 0 } {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
+    app.assist_preferences.retry_read()?;
     let input = Input::capture(app).map_err(str::to_owned)?;
     let choice = app
         .practice
         .as_ref()
-        .map_or_else(Choice::default, Choice::current);
+        .map_or(app.assist_preferences.settings().choice, Choice::current);
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -765,7 +764,16 @@ pub(super) fn drain() {
             return;
         };
         let result = if available(app) && pending.input.matches(app) {
-            pending.prepared.finish_assist(app, &app.title)
+            pending
+                .prepared
+                .finish_assist(app, &app.title)
+                .and_then(|take| {
+                    let mut next = pending.input.preferences.clone();
+                    next.choice = pending.choice;
+                    next.hints = pending.input.hints;
+                    app.assist_preferences.save(next)?;
+                    Ok(take)
+                })
         } else {
             Err("Партия или настройки изменились. Выберите сложность ещё раз.")
         };

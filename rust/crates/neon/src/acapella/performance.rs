@@ -750,6 +750,22 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         down: bool,
         repeated: bool,
     ) -> Result<(), String> {
+        self.observe_manual(session, |plan, waiting| {
+            plan.observe(waiting, pitch, down, repeated)
+        })
+    }
+
+    /// A complete foreground keyboard sample belongs to one displayed
+    /// chord, including when distinct musical onsets share one PCM frame.
+    pub fn manual_sample(&mut self, session: u64, edges: &[(u8, bool)]) -> Result<(), String> {
+        self.observe_manual(session, |plan, waiting| plan.observe_sample(waiting, edges))
+    }
+
+    fn observe_manual(
+        &mut self,
+        session: u64,
+        observe: impl FnOnce(&mut ManualPlan, bool) -> bool,
+    ) -> Result<(), String> {
         self.check_session(session)?;
         if self.manual_step.is_none()
             || !matches!(self.launch.stage(), Stage::Playing | Stage::Paused)
@@ -767,7 +783,7 @@ impl<B: InputBackend, A: VocalPort, C: Clock> Performance<B, A, C> {
         let waiting = self.waiting_for_chord();
         let plan = self.manual_step.as_mut().expect("checked manual mode");
         let previous = plan.fence();
-        if plan.observe(waiting, pitch, down, repeated) {
+        if observe(plan, waiting) {
             let next = plan.fence();
             // Several distinct musical onsets can round to the same PCM
             // frame. Stay silent until every such chord is completed.
@@ -1815,6 +1831,77 @@ mod tests {
         assert!(f.events.borrow().iter().all(|e| !e.starts_with("1e:")));
         p.stop(1).unwrap();
         assert!(p.cleanup_confirmed());
+    }
+
+    #[test]
+    fn one_manual_sample_cannot_skip_chords_that_share_a_pcm_frame() {
+        use crate::keys::Mapping;
+        // Three isolated synthetic attacks, one microsecond apart. They
+        // are separate musical onsets but all round to PCM frame zero.
+        let track = [
+            0, 0xff, 0x51, 3, 0, 3, 0xe8, 0, 0x90, 60, 100, 1, 0x80, 60, 0, 0, 0x90, 62, 100, 1,
+            0x80, 62, 0, 0, 0x90, 64, 100, 1, 0x80, 64, 0, 100, 0xff, 0x2f, 0,
+        ];
+        let mut midi = b"MThd\0\0\0\x06\0\0\0\x01\x03\xe8MTrk".to_vec();
+        midi.extend_from_slice(&(track.len() as u32).to_be_bytes());
+        midi.extend_from_slice(&track);
+        let project = pianino_midi::Project::open(&midi).unwrap();
+        let song = project.song();
+        assert_eq!(
+            song.notes
+                .iter()
+                .map(|note| note.start_us)
+                .collect::<Vec<_>>(),
+            [0, 1, 2]
+        );
+        let timeline = Timeline::from_midi(song, 100, 0).unwrap();
+        let fixture = Fixture::new();
+        let mut performance = make_with_timeline(&fixture, true, timeline);
+        performance
+            .install_manual_synchronized(
+                ManualPlan::prepare(song, Mapping::Virtual, timeline).unwrap(),
+            )
+            .unwrap();
+        start_planned(&mut performance, &fixture);
+        let sample = [(60, true), (62, true), (64, true)];
+        assert!(performance.manual_sample(2, &sample).is_err());
+        assert_eq!(performance.manual_progress(), Some((0, 3)));
+        performance.manual_sample(1, &sample).unwrap();
+        assert_eq!(performance.manual_progress(), Some((1, 3)));
+        assert_eq!(
+            performance.manual_step.as_ref().unwrap().counts(),
+            (1, 3, 2)
+        );
+        assert!(performance.waiting_for_chord());
+        assert!(performance.voice_held());
+        performance.manual_sample(1, &sample).unwrap();
+        assert_eq!(performance.manual_progress(), Some((1, 3)));
+        for (index, pitch) in [62, 64].into_iter().enumerate() {
+            performance.manual_sample(1, &[(pitch, false)]).unwrap();
+            performance.manual_sample(1, &[(pitch, true)]).unwrap();
+            assert_eq!(performance.manual_progress(), Some((index + 2, 3)));
+        }
+        assert!(!performance.waiting_for_chord());
+        assert_eq!(
+            fixture
+                .events
+                .borrow()
+                .iter()
+                .filter(|event| *event == "audio:resume")
+                .count(),
+            1
+        );
+        assert!(
+            fixture
+                .events
+                .borrow()
+                .iter()
+                .all(|event| event.starts_with("audio:")
+                    || event.starts_with("42:")
+                    || event.starts_with("12:"))
+        );
+        performance.stop(1).unwrap();
+        assert!(performance.cleanup_confirmed());
     }
 
     #[test]

@@ -16,9 +16,10 @@ from accessibility_receipt import parse_json, require, tree
 from assist_owner_receipt import METRICS, geometry, native_tree
 from assist_owner_window import Proof as AssistProof, is_enabled, window_owner
 from attempt_review_receipt import saved_action_ready
+from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
-from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, LEARNING, CAPTURES, HIT_TIMES,
-    navigation, main_screen, mode_screen, prepared_preview, review_ready, skill_fixture, visible)
+from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
+    navigation, main_screen, mode_screen, learning_screen, prepared_preview, review_ready, skill_fixture)
 
 
 class Proof(AssistProof):
@@ -26,10 +27,47 @@ class Proof(AssistProof):
         super().__init__(exe, bank, output, commit)
         self.evidence["schema"] = SCHEMA
         self.evidence["skill_fixture"] = SKILL_ORIGIN
-        self.extra_environment = {"PIANINO_SKILL_NATIVE": "1"}
+        self.assist_path = self.output / "profile" / "assist-settings.v1"
+        self.assist_path.parent.mkdir()
+        self.extra_environment = {"PIANINO_SKILL_NATIVE": "1", "PIANINO_ASSIST_PROFILE": str(self.assist_path)}
         self.skill_path = self.output / "skill-input" / "neon-performance3187.json"
         self.skill_path.parent.mkdir()
         self.skill_path.write_bytes(skill_fixture())
+
+    def profile_environment(self):
+        return dict(LOCALAPPDATA=str(self.work / "Local"), APPDATA=str(self.work / "Roaming"),
+                    PIANINO_PRACTICE_DIR=str(self.practice), PIANINO_LIBRARY_DIR=str(self.work / "Music"),
+                    PIANINO_ASSIST_PROFILE=str(self.assist_path))
+
+    def launch(self, label):
+        super().launch(label)
+        self.evidence["processes"][-1]["profile_environment"] = self.profile_environment()
+
+    def relaunch(self):
+        # Reuse the actual first process's isolated roots. Never reinstall the
+        # MIDI index, profile, rankings or reviews across this ordinary restart.
+        require(self.process is None and self.hwnd is None and self.assist_path.is_file(),
+                "R2 restart requires the closed first process and its saved profile")
+        self.label = "r2-restart"
+        env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
+        env.update(self.profile_environment(), PIANINO_RECOVERY_DIR=str(self.work / "Versions"),
+                   PIANINO_OFFLINE_METADATA="1", PIANINO_DIRECT_CLIENT_FRAME=str(self.work / "direct.bgra"),
+                   PIANINO_CLIENT_FRAME=str(self.work / "submitted.bgra"))
+        env.update(self.extra_environment)
+        args = [str(self.exe), "--ci", "--extended-keys", "--layout", "studio", str(self.bank)]
+        self.process = subprocess.Popen(args, cwd=self.exe.parent, env=env,
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.wait(lambda: bool(self.ui.find(self.process, MAIN_CLASS)), "R2 restarted ordinary window", 25)
+        windows = self.ui.find(self.process, MAIN_CLASS)
+        require(len(windows) == 1, "R2 restarted window is ambiguous")
+        self.hwnd = windows[0]
+        self.wait(lambda: self.metric(315) == 1 and self.metric(981) == 0, "R2 restarted empty Home", 25)
+        self.resize(1280, 720)
+        self.ui.foreground(self.hwnd)
+        self.evidence["processes"].append(dict(label=self.label, pid=self.process.pid, hwnd=int(self.hwnd),
+                                               args=args, profile_environment=self.profile_environment()))
+        self.call(self.label + "-bind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.kind, self.panel = "studio", None
 
     def observe(self, step, *, page=None, check=None, phase=None):
         # R2 creates Training only after explicit preparation. Preserve the
@@ -90,9 +128,9 @@ class Proof(AssistProof):
                 return False
         return ready
 
-    def choices(self, step, mode, ceiling, speed):
+    def choices(self, step, mode, ceiling, speed, *, measured=False):
         return self.observe(step, phase="Ready",
-            check=self.checked(prepared_preview, mode=mode, ceiling=ceiling, speed=speed))
+            check=self.checked(prepared_preview, mode=mode, ceiling=ceiling, speed=speed, measured=measured))
 
     def select_skill(self):
         self.ui.message(self.hwnd, 7)
@@ -188,10 +226,19 @@ $result | ConvertTo-Json -Compress
         self.observe("settings-cancelled", phase="Ready", check=self.mode(MODES[1]))
 
         self.invoke("open-learning", "navigation.learning")
-        self.observe("learning", phase="Ready", check=self.checked(visible, identities=LEARNING))
+        self.observe("learning", phase="Ready", check=self.checked(learning_screen))
         self.shot("r2-learning-1280.png")
+        self.resize(880, 520)
+        self.observe("learning-small", phase="Ready", check=self.checked(learning_screen, compact=True))
+        self.shot("r2-learning-880.png")
+        self.resize(1280, 720)
+        for tab in ("profile", "review", "history", "exercises"):
+            self.invoke("learning-" + tab, "learning.tab." + tab)
+            self.observe("learning-" + tab, phase="Ready", check=self.checked(learning_screen, tab=tab))
+            if tab != "exercises":
+                self.shot("r2-learning-" + tab + "-1280.png")
         self.invoke("choose-virtual-keyboard", "learning.keyboard")
-        self.observe("virtual-keyboard", phase="Ready", check=self.checked(visible, identities=LEARNING))
+        self.observe("virtual-keyboard", phase="Ready", check=self.checked(learning_screen))
         self.invoke("open-assessment", "learning.assess")
         self.observe("assessment", phase="Ready", check=lambda n: "calibration.back" in n and self.metric(400) == 1)
         self.shot("r2-assessment-1280.png")
@@ -202,7 +249,7 @@ $result | ConvertTo-Json -Compress
         self.invoke("confirm-profile", "calibration.profile.confirm")
         self.observe("profile-confirmed", phase="Ready", check=lambda n: self.metric(400) == 0 and self.metric(404) == 20125)
         self.invoke("assessment-to-learning", "navigation.learning")
-        self.observe("learning-return", phase="Ready", check=self.checked(visible, identities=LEARNING))
+        self.observe("learning-return", phase="Ready", check=self.checked(learning_screen))
         self.invoke("learning-to-studio", "navigation.studio")
         self.observe("semi-restored", phase="Ready", check=self.mode(MODES[1]))
         self.shot("r2-profile-applied-1280.png")
@@ -239,6 +286,55 @@ $result | ConvertTo-Json -Compress
         self.observe("studio-returned", check=self.checked(main_screen))
         self.retain(self.midi, "source-after.mid")
         self.retain(self.skill_path, "skill-profile-after.json")
+        self.invoke("retake-automatic", MODES[0])
+        self.observe("retake-automatic", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("retake-semi", MODES[1])
+        self.observe("retake-restored", phase="Finished", check=self.mode(MODES[1]))
+        self.invoke("retake-settings", "studio.skill.setup")
+        self.bind_panel("retake-panel-bind")
+        # An existing Finished attempt remains parked until preparation commits.
+        self.observe("retake-choices", check=self.checked(prepared_preview, mode=5, ceiling=3, speed=3, measured=True))
+        self.panel_close("retake-prepare", 1006)
+        self.observe("retake-prepared", phase="Ready", check=self.mode(MODES[1]))
+        self.invoke("inline-learning", "navigation.learning")
+        self.observe("inline-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("inline-choose", "learning.exercise.choose")
+        self.observe("inline-ready", phase="Ready", check=lambda n:
+                     n.get("learning.exercise.start", {}).get("enabled") is True)
+        self.invoke("inline-start", "learning.exercise.start")
+        self.observe("inline-playing", phase="Playing", check=lambda n:
+                     n.get("learning.exercise.stop", {}).get("enabled") is True)
+        self.shot("r2-inline-playing-1280.png")
+        self.invoke("inline-stop", "learning.exercise.stop")
+        self.observe("inline-stopped", phase="Stopped", check=lambda n:
+                     n.get("learning.back", {}).get("enabled") is True)
+        self.shot("r2-inline-stopped-1280.png")
+        self.invoke("inline-return", "learning.back")
+        self.observe("inline-returned", phase="Ready", check=self.mode(MODES[1]))
+        self.retain(self.assist_path, "assist-before-restart.v1")
+        self.close()
+
+        self.relaunch()
+        self.observe("restart-home", phase="Ready", check=self.checked(navigation))
+        self.invoke("restart-library", "home.music")
+        self.observe("restart-library", phase="Ready", check=lambda n: "library.song.43" in n)
+        self.invoke("restart-song", "library.song.43")
+        self.observe("restart-studio", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("restart-learning", "navigation.learning")
+        self.observe("restart-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("restart-virtual-keyboard", "learning.keyboard")
+        self.observe("restart-virtual-keyboard", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("restart-studio", "navigation.studio")
+        self.observe("restart-studio-return", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("restart-semi", MODES[1])
+        self.bind_panel("restart-panel-bind")
+        self.choices("restart-choices", 5, 3, 3, measured=True)
+        self.shot("r2-restart-assist-options.png")
+        self.panel_close("restart-prepare", 1006)
+        self.observe("restart-prepared", phase="Ready", check=self.mode(MODES[1]))
+        self.shot("r2-restart-prepared-1280.png")
+        self.retain(self.assist_path, "assist-after-restart.v1")
+        self.retain(self.detail_path(), "restart-detail.pnreview")
         self.close()
         self.client.finish()
         self.client = None
@@ -256,6 +352,19 @@ def main():
     except BaseException as error:
         proof.evidence["failure"] = f"{type(error).__name__}: {error}"
         proof.evidence["failure_state"] = proof.failure_state()
+        if proof.process is not None and proof.process.poll() is None and proof.hwnd:
+            try:
+                proof.evidence["failure_state"]["training_present"] = proof.metric(981)
+                if proof.client is not None:
+                    proof.call("failure-diagnostic-snapshot", "snapshot", allow_error=True)
+                    proof.evidence["failure_snapshot_command"] = len(proof.evidence["commands"])
+                if proof.kind == "panel":
+                    proof.evidence["failure_capture"] = proof.panel.capture(proof.output / "r2-failure.png")
+                else:
+                    proof.capture("r2-failure.png")
+                    proof.evidence["failure_capture"] = proof.evidence["captures"].pop()
+            except Exception as diagnostic_error:
+                proof.evidence["failure_diagnostic_error"] = f"{type(diagnostic_error).__name__}: {diagnostic_error}"
         raise
     finally:
         if proof.client is not None:
@@ -271,7 +380,8 @@ def main():
                 proof.evidence["cleanup_errors"].append(f"process: {type(error).__name__}: {error}")
         proof.evidence["duration_ms"] = round((time.monotonic() - proof.started) * 1000)
         (proof.output / "check.json").write_text(json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(dict(execution_completed=True, actual_processes=1, captures=len(proof.evidence["captures"]))))
+    print(json.dumps(dict(execution_completed=True, actual_processes=len(proof.evidence["processes"]),
+                          captures=len(proof.evidence["captures"]))))
 
 
 if __name__ == "__main__":

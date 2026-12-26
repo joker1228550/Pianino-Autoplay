@@ -156,6 +156,9 @@ impl Builder<'_> {
             let selected = match action {
                 workspace::Action::Navigate(d) => Some(workspace::selected(self.app) == d),
                 workspace::Action::Mode(m) => Some(workspace::mode(self.app) == m),
+                workspace::Action::Learning(workspace::LearningControl::Tab(tab)) => {
+                    Some(self.app.workspace.learning_tab == tab)
+                }
                 _ => None,
             };
             let name = if selected == Some(true) {
@@ -1573,7 +1576,10 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     {
         identity.push_str(&format!(":{}", panel.revision));
     }
-    if matches!(context, "studio" | "lesson")
+    if context == "learning" {
+        identity.push_str(&format!(":{:?}", app.workspace.learning_tab));
+    }
+    if matches!(context, "studio" | "lesson" | "learning")
         && let Some(training) = &app.practice
     {
         identity.push_str(&format!(
@@ -1600,7 +1606,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     b.workspace();
     match context {
         "home" => b.home(),
-        "learning" => b.status(crate::canvas::workspace::profile_label(app)),
+        "learning" => {
+            for (id, bounds, text) in b.layout.learning_text(app) {
+                b.add(Node::new(id, text, Role::Text, bounds), None);
+            }
+        }
         "calibration" => {
             for (key, id, name, bounds) in b.layout.accessible_calibration(app) {
                 b.add(

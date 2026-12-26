@@ -210,6 +210,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub(crate) assist_preferences: crate::assist_preferences::State,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -329,6 +330,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     if ci {
         args.next();
     }
+    let mut assist_preferences = crate::assist_preferences::State::new(ci);
     // Read the saved choice without scheduling any work. The ordinary channel
     // has no trusted source or setup owner; the page reloads this same profile.
     let updates_warning = updates::defaults(ci).err();
@@ -385,7 +387,9 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             );
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
-        Some(calibrate::exercise::load_skill(Path::new(&path))?.0)
+        let (skill, raw) = calibrate::exercise::load_skill(Path::new(&path))?;
+        assist_preferences.stage_profile(crate::assist_preferences::Profile::read(raw)?);
+        Some(skill)
     } else {
         None
     };
@@ -522,6 +526,11 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             audition: None,
             player,
             practice,
+            hud_error: desktop
+                .warning
+                .clone()
+                .or_else(|| assist_preferences.warning.clone()),
+            assist_preferences,
             saved_review_visit: None,
             manual: None,
             workspace: workspace::State::default(),
@@ -529,7 +538,6 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             layer: layer::Layer::default(),
             placement: Placement::from_stored(desktop.initial.hud),
             overlay: canvas::overlay::Storage::default(),
-            hud_error: desktop.warning.clone(),
             hud_layer_error: crate::hud::LayerError::default(),
             import: None,
             catalog: None,

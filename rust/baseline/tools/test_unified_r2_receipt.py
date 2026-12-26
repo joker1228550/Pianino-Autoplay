@@ -7,6 +7,7 @@ from hashlib import sha256
 import unittest
 
 import unified_r2_receipt as reader
+from test_assist_owner_receipt import panel as assist_panel
 
 
 def navigation_fixture():
@@ -37,6 +38,32 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_measured_preview_cannot_revert_to_generic_eight_note_assignment(self):
+        nodes = assist_panel(mode=5, ceiling=3, speed=3)
+        nodes["1006"]["name"] = "Подготовить"
+        reader.prepared_preview(nodes, 5, 3, 3)
+        with self.assertRaises(ValueError):
+            reader.prepared_preview(nodes, 5, 3, 3, measured=True)
+        nodes["1004"]["name"] = "На старте: ваша партия 4 из 9 нот (44.4%); сопровождение 5 (55.6%)."
+        self.assertEqual(reader.prepared_preview(nodes, 5, 3, 3, measured=True)["human"], 4)
+        for key, value in (("1006", "Начать"), ("1004", "На старте: ваша партия 4 из 9 нот (44.5%); сопровождение 5 (55.5%).")):
+            bad = copy.deepcopy(nodes)
+            bad[key]["name"] = value
+            with self.assertRaises(ValueError):
+                reader.prepared_preview(bad, 5, 3, 3, measured=True)
+
+    def test_persistent_preferences_require_exact_choice_and_confirmed_skill_bytes(self):
+        profile = reader.skill_fixture()
+        raw = b"PNASST1\0" + bytes((3, 0, 100, 1)) + len(profile).to_bytes(4, "little") + profile
+        reader.persisted_preferences(raw)
+        for index in (0, 8, 9, 10, 11, 12, len(raw)-1):
+            bad = bytearray(raw)
+            bad[index] ^= 1
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                reader.persisted_preferences(bad)
+        with self.assertRaises(ValueError):
+            reader.persisted_preferences(raw + b" ")
+
     def test_empty_home_is_ready_only_with_the_actual_absent_training_sentinels(self):
         self.assertTrue(reader.review_ready(0, -1, -1))
         for page, busy in ((0, 0), (-1, 0), (0, -1), (-1, 1)):
@@ -108,10 +135,31 @@ class ReadbackRefusals(unittest.TestCase):
 
     def test_raised_window_minimum_cannot_be_reported_as_compact_pass(self):
         reader.actual_size("studio-small", [880, 520])
+        reader.actual_size("learning-small", [880, 520])
         reader.actual_size("studio", [1280, 720])
         for size in ([1034, 680], [1280, 720], [880, 680]):
             with self.assertRaises(ValueError):
                 reader.actual_size("studio-small", size)
+            with self.assertRaises(ValueError):
+                reader.actual_size("learning-small", size)
+
+    def test_learning_tabs_need_selected_state_and_actual_exercise_controls(self):
+        nodes = navigation_fixture()
+        for identity in (*reader.LEARNING, *reader.LEARNING_TABS,
+                         "learning.exercise.choose", "learning.exercise.start", "learning.exercise.pause",
+                         "learning.exercise.stop", "learning.exercise.hand", "learning.exercise.speed",
+                         "learning.exercise.target", "learning.exercise.count"):
+            nodes[identity] = dict(offscreen=False, bounds_empty=False,
+                                  selected=identity == "learning.tab.exercises")
+        reader.learning_screen(nodes)
+        for identity in ("learning.tab.exercises", "learning.exercise.choose", "learning.exercise.start"):
+            incomplete = copy.deepcopy(nodes)
+            del incomplete[identity]
+            with self.assertRaises(ValueError):
+                reader.learning_screen(incomplete)
+        nodes["learning.tab.profile"]["selected"] = True
+        with self.assertRaises(ValueError):
+            reader.learning_screen(nodes)
 
     def test_selected_profile_label_does_not_hide_an_unchanged_generic_plan(self):
         detail, strikes, owner = short_take_fixture()

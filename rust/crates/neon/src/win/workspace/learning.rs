@@ -1,0 +1,507 @@
+//! R2 learning owns navigation and an exercise visit. The source player is
+//! moved, never restarted or reconstructed when the user returns to Studio.
+use super::*;
+use crate::desk::{Desk, Page};
+use crate::training::reviews;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tab {
+    Profile,
+    #[default]
+    Exercises,
+    Review,
+    History,
+}
+impl Tab {
+    pub const ALL: [Self; 4] = [Self::Profile, Self::Exercises, Self::Review, Self::History];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Profile => "Мой профиль",
+            Self::Exercises => "Упражнения",
+            Self::Review => "Разбор",
+            Self::History => "История и рекорды",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Control {
+    Tab(Tab),
+    Choose,
+    Start,
+    Pause,
+    Stop,
+    Hand,
+    Speed,
+    Target,
+    Count,
+    Earlier,
+    Later,
+    Shorter,
+    Longer,
+    Whole,
+    Repeat,
+    Saved,
+    Save,
+    Export,
+    Quieter,
+    Louder,
+    Back,
+}
+impl Control {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Tab(Tab::Profile) => "learning.tab.profile",
+            Self::Tab(Tab::Exercises) => "learning.tab.exercises",
+            Self::Tab(Tab::Review) => "learning.tab.review",
+            Self::Tab(Tab::History) => "learning.tab.history",
+            Self::Choose => "learning.exercise.choose",
+            Self::Start => "learning.exercise.start",
+            Self::Pause => "learning.exercise.pause",
+            Self::Stop => "learning.exercise.stop",
+            Self::Hand => "learning.exercise.hand",
+            Self::Speed => "learning.exercise.speed",
+            Self::Target => "learning.exercise.target",
+            Self::Count => "learning.exercise.count",
+            Self::Earlier => "learning.exercise.earlier",
+            Self::Later => "learning.exercise.later",
+            Self::Shorter => "learning.exercise.shorter",
+            Self::Longer => "learning.exercise.longer",
+            Self::Whole => "learning.exercise.whole",
+            Self::Repeat => "learning.exercise.repeat",
+            Self::Saved => "learning.history.open",
+            Self::Save => "learning.review.save",
+            Self::Export => "learning.history.export",
+            Self::Quieter => "learning.volume.minus",
+            Self::Louder => "learning.volume.plus",
+            Self::Back => "learning.back",
+        }
+    }
+}
+
+pub(super) struct ReturnView {
+    owner: u64,
+    project: pianino_midi::Project,
+    player: Player,
+    chart: Chart,
+    overlay: canvas::overlay::Storage,
+    duration: u64,
+    frame: u64,
+    state: Phase,
+    countdown: u8,
+}
+impl ReturnView {
+    fn matches(&self, app: &App) -> bool {
+        app.practice
+            .as_ref()
+            .is_some_and(|t| t.reviews.owner == self.owner)
+            && std::ptr::eq(self.project.bytes(), app.book.project.bytes())
+            && self.project.revision() == app.book.project.revision()
+    }
+}
+
+/// Built on explicit selection changes, never by paint or UIA polling. The
+/// source chart's prefix maxima preserve sustained notes at a moving edge.
+pub struct Preview {
+    owner: u64,
+    pub chart: Chart,
+    pub summary: String,
+}
+
+fn update_preview(app: &mut App) {
+    app.workspace.learning_preview = app.practice.as_ref().and_then(|t| {
+        let d = t.desk.as_ref()?;
+        let range = d.range();
+        let selected = d.indices(&t.original);
+        let human = selected.clone().filter(|&i| d.human(&t.session, i)).count();
+        let mut chart = Chart::new(&t.song);
+        for (i, n) in chart.notes.iter_mut().enumerate() {
+            n.voice = u8::from(!d.human(&t.session, i));
+        }
+        Some(Preview {
+            owner: t.reviews.owner,
+            chart,
+            summary: format!(
+                "{} · {}–{} · вы {human} / помощь {}",
+                d.caption(),
+                crate::desk::time(range.start),
+                crate::desk::time(range.end),
+                selected.len() - human
+            ),
+        })
+    });
+}
+
+pub(super) fn retire_replaced(app: &mut App) {
+    if app
+        .workspace
+        .learning_return
+        .as_ref()
+        .is_some_and(|s| !s.matches(app))
+    {
+        app.workspace.learning_return = None;
+    }
+    if app.workspace.learning_preview.as_ref().is_some_and(|p| {
+        app.practice
+            .as_ref()
+            .is_none_or(|t| t.reviews.owner != p.owner || t.desk.is_none())
+    }) {
+        app.workspace.learning_preview = None;
+    }
+}
+
+fn external_visit(app: &App) -> bool {
+    app.workspace.learning_return.is_none()
+        && app.practice.as_ref().is_some_and(|t| {
+            t.is_saved_clip_active() || t.desk.as_ref().is_some_and(|d| d.backup.is_some())
+        })
+}
+
+/// A legacy/saved exercise already has an owner. Resolve its existing Return
+/// before R2 may capture a new visit; never nest a new owner around a clip.
+pub(super) fn enter(hwnd: Handle, app: &mut App) -> bool {
+    !external_visit(app) || restore(hwnd, app)
+}
+
+pub fn enabled(app: &App, control: Control) -> bool {
+    if !learning_visible(app) {
+        return false;
+    }
+    let busy = app.state.busy() || app.player.read().0.busy();
+    let prepared = app.practice.as_ref().is_some_and(|t| t.desk.is_some());
+    match control {
+        Control::Tab(tab) => !busy || tab == app.workspace.learning_tab,
+        Control::Quieter | Control::Louder => true,
+        Control::Pause => matches!(
+            app.state,
+            Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+        ),
+        Control::Stop => busy && app.state != Phase::Stopping,
+        Control::Back => !busy,
+        Control::Choose => !busy && app.practice.is_some(),
+        Control::Start => !busy && prepared && app.state != Phase::Error && !external_visit(app),
+        Control::Repeat => {
+            !busy
+                && prepared
+                && app
+                    .practice
+                    .as_ref()
+                    .is_some_and(|t| !t.session.events().is_empty())
+        }
+        Control::Saved => {
+            !busy
+                && app
+                    .practice
+                    .as_ref()
+                    .is_some_and(|t| t.review_enabled(reviews::SAVED))
+        }
+        Control::Save => {
+            !busy
+                && app
+                    .practice
+                    .as_ref()
+                    .is_some_and(|t| t.review_enabled(reviews::SAVE))
+        }
+        Control::Export => !busy && app.practice.is_some(),
+        _ => {
+            !busy
+                && prepared
+                && app.workspace.learning_return.is_none()
+                && app.practice.as_ref().is_some_and(|t| {
+                    !t.is_saved_clip_active() && t.desk.as_ref().is_some_and(|d| d.backup.is_none())
+                })
+        }
+    }
+}
+
+pub(super) fn prepare_selection(app: &mut App) {
+    if app.state.busy() || app.player.read().0.busy() {
+        return;
+    }
+    let Some(t) = &mut app.practice else { return };
+    if t.desk.is_none() {
+        t.desk = Some(Desk::new(
+            &t.song,
+            &t.session,
+            app.state == Phase::Finished,
+            app.player.rehearse,
+        ));
+    }
+    if app.workspace.learning_tab == Tab::Exercises
+        && let Some(d) = &mut t.desk
+        && d.page == Page::Review
+    {
+        d.edit_selection(&t.session);
+    }
+    update_preview(app);
+}
+
+/// Ordinary entry owners reject a legacy modal lesson. The R2 inline editor
+/// is only a selection view: temporarily remove it, then restore to the exact
+/// same training owner after the normal picker/keyboard/device action.
+pub(super) fn uncovered(app: &mut App, action: impl FnOnce(&mut App)) {
+    let selected = if learning_visible(app) {
+        app.practice
+            .as_mut()
+            .and_then(|t| t.desk.take().map(|d| (t.reviews.owner, d)))
+    } else {
+        None
+    };
+    action(app);
+    if let Some((owner, desk)) = selected
+        && let Some(t) = &mut app.practice
+        && t.reviews.owner == owner
+        && t.desk.is_none()
+    {
+        t.desk = Some(desk);
+    }
+}
+
+/// Start is explicit. A fresh player keeps the source run's cursor, phase,
+/// sound and count-in intact; a failed preparation does not consume it.
+pub(crate) fn start(hwnd: Handle, app: &mut App) {
+    if !enabled(app, Control::Start) {
+        return;
+    }
+    recognition::stop_audition(hwnd);
+    calibrate::snapshot(app);
+    if app.workspace.learning_return.is_some() {
+        if !lesson::start(app) {
+            invalidate(hwnd);
+            return;
+        }
+    } else {
+        let t = app.practice.as_ref().expect("prepared learning take");
+        if t.is_saved_clip_active() || app.saved_review_visit.is_some() {
+            error(
+                hwnd,
+                app,
+                "Вернитесь к сохранённому разбору перед новым упражнением.",
+            );
+            return;
+        }
+        let mut player = match Player::new(
+            t.song.clone(),
+            app.bank.clone(),
+            app.ci,
+            t.length,
+            Some(t.session.assigned().to_vec()),
+        ) {
+            Ok(player) => player,
+            Err(_) => {
+                error(hwnd, app, "Не удалось подготовить упражнение.");
+                return;
+            }
+        };
+        player.set_sound(app.sound.applied, 1., 0, t.length);
+        player.set_volume(app.player.volume());
+        player.rehearse = app.player.rehearse;
+        let mut chart = Chart::new(&t.song);
+        let t = app.practice.as_mut().expect("prepared learning take");
+        let duration = match t.start_clip(&mut chart, &mut player) {
+            Ok(duration) => duration,
+            Err(reason) => {
+                t.notice = Some(reason);
+                error(hwnd, app, reason);
+                return;
+            }
+        };
+        app.workspace.learning_return = Some(ReturnView {
+            owner: t.reviews.owner,
+            project: app.book.project.clone(),
+            player: std::mem::replace(&mut app.player, player),
+            chart: std::mem::replace(&mut app.chart, chart),
+            overlay: std::mem::take(&mut app.overlay),
+            duration: app.duration,
+            frame: app.frame,
+            state: app.state,
+            countdown: app.countdown,
+        });
+        app.duration = duration;
+        app.frame = 0;
+        app.countdown = 0;
+        app.state = Phase::Ready;
+        app.cache = canvas::Cache::default();
+        app.player.action(0);
+    }
+    app.workspace.learning_tab = Tab::Exercises;
+    update_preview(app);
+    app.workspace.focus = None;
+    app.focus = None;
+    refresh(hwnd, app);
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+
+pub(super) fn restore(hwnd: Handle, app: &mut App) -> bool {
+    let Some(saved) = &app.workspace.learning_return else {
+        if external_visit(app) {
+            if app.state.busy() || app.player.read().0.busy() {
+                error(hwnd, app, "Остановите упражнение перед возвратом.");
+                return false;
+            }
+            if app
+                .practice
+                .as_ref()
+                .is_some_and(|t| t.is_saved_clip_active())
+            {
+                // This owner restores the live Player, original Desk and
+                // historical detail together. Do not clear any of them here.
+                lesson::handle(hwnd, app, reviews::RETURN_REVIEW);
+                app.workspace.learning = false;
+                if let Some(t) = &mut app.practice {
+                    t.reviews.status = if t.is_saved_clip_active() {
+                        "Вернитесь к сохранённому разбору перед сменой упражнения."
+                    } else {
+                        "Вы вернулись к сохранённому разбору. Для нового упражнения выберите «К текущему упражнению»."
+                    }.into();
+                }
+                return false;
+            }
+            lesson::handle(hwnd, app, 0x42);
+            return !external_visit(app);
+        }
+        return true;
+    };
+    if !saved.matches(app) {
+        app.workspace.learning_return = None;
+        return true;
+    }
+    if app.state.busy() || app.player.read().0.busy() {
+        error(hwnd, app, "Остановите упражнение перед возвратом.");
+        return false;
+    }
+    let t = app.practice.as_mut().expect("owned learning take");
+    if let Err(reason) = t.leave_clip(&mut app.chart, &mut app.player) {
+        error(hwnd, app, reason);
+        return false;
+    }
+    let saved = app
+        .workspace
+        .learning_return
+        .take()
+        .expect("owned learning visit");
+    saved.player.set_volume(app.player.volume());
+    app.player = saved.player;
+    app.chart = saved.chart;
+    app.overlay = saved.overlay;
+    app.duration = saved.duration;
+    app.frame = saved.frame;
+    app.state = saved.state;
+    app.countdown = saved.countdown;
+    app.cache = canvas::Cache::default();
+    update_preview(app);
+    caption(hwnd, app);
+    sync_layer(hwnd, app);
+    true
+}
+
+pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
+    match control {
+        Control::Tab(tab) => {
+            app.workspace.learning_tab = tab;
+            if tab == Tab::Exercises {
+                prepare_selection(app);
+            }
+        }
+        Control::Choose => {
+            if !restore(hwnd, app) {
+                return;
+            }
+            app.workspace.learning_tab = Tab::Exercises;
+            prepare_selection(app);
+        }
+        Control::Start | Control::Repeat => start(hwnd, app),
+        Control::Pause => super::super::action(hwnd, app, 1),
+        Control::Stop => super::super::action(hwnd, app, 2),
+        Control::Back => {
+            if restore(hwnd, app) {
+                if let Some(t) = &mut app.practice {
+                    t.desk = None;
+                }
+                app.workspace.learning = false;
+                app.workspace.focus = None;
+            }
+        }
+        Control::Saved => {
+            if !restore(hwnd, app) {
+                return;
+            }
+            prepare_selection(app);
+            app.workspace.learning = false;
+            lesson::handle(hwnd, app, reviews::SAVED);
+        }
+        Control::Save => {
+            if let Some(t) = &mut app.practice {
+                t.save_review();
+            }
+        }
+        Control::Export => {
+            if let Some(t) = &mut app.practice {
+                t.export_history();
+            }
+        }
+        Control::Quieter => app.player.set_volume(app.player.volume().saturating_sub(5)),
+        Control::Louder => app
+            .player
+            .set_volume(app.player.volume().saturating_add(5).min(100)),
+        _ => {
+            let Some(d) = app.practice.as_mut().and_then(|t| t.desk.as_mut()) else {
+                return;
+            };
+            d.error = None;
+            d.ladder = Default::default();
+            match control {
+                Control::Hand => d.cycle_hand(),
+                Control::Speed => {
+                    if d.speed == 100 {
+                        d.speed = 50;
+                    } else {
+                        d.change_speed(true);
+                    }
+                }
+                Control::Target => d.cycle_target(),
+                Control::Count => d.count = !d.count,
+                Control::Earlier => d.adjust(-1, false),
+                Control::Later => d.adjust(1, false),
+                Control::Shorter => d.adjust(-1, true),
+                Control::Longer => d.adjust(1, true),
+                Control::Whole => {
+                    d.first = 0;
+                    d.span = d.grid.len() - 1;
+                    d.cursor = 0;
+                }
+                _ => {}
+            }
+            update_preview(app);
+        }
+    }
+    invalidate(hwnd);
+}
+
+pub(super) fn transport_key(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
+    if msg != 0x100 || wp > 255 {
+        return false;
+    }
+    let down = |key| unsafe { GetKeyState(key) < 0 };
+    if down(16) || down(18) || down(91) || down(92) {
+        return false;
+    }
+    let key = wp as u16 | if down(17) { crate::shortcuts::CTRL } else { 0 };
+    let Some(index) = app
+        .keys
+        .0
+        .iter()
+        .position(|&bound| bound != 0 && bound == key)
+    else {
+        return false;
+    };
+    if lp & (1 << 30) == 0 {
+        match index {
+            0 => start(hwnd, app),
+            1 | 2 => super::super::action(hwnd, app, index),
+            _ => {}
+        }
+    }
+    true
+}
