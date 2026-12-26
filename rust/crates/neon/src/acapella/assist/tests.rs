@@ -5,7 +5,7 @@ use pianino_assist::{
 };
 use pianino_midi::{Note, Song};
 use pianino_preview::practice::Session;
-use std::cell::RefCell;
+use std::{cell::RefCell, sync::Arc};
 
 const SESSION: u64 = 71;
 fn target() -> TargetIdentity {
@@ -28,6 +28,11 @@ struct Data {
     observer_failed: bool,
     snapshot_lag: u64,
     current_lag: u64,
+    stop: Arc<AtomicBool>,
+    stop_after_observation: bool,
+    stop_on_observer_failure: bool,
+    stop_after_send: Option<Edge>,
+    lose_focus_after_send: bool,
 }
 #[derive(Clone)]
 struct Rig(Rc<RefCell<Data>>);
@@ -49,6 +54,11 @@ impl Rig {
             observer_failed: false,
             snapshot_lag: 0,
             current_lag: 0,
+            stop: Arc::new(AtomicBool::new(false)),
+            stop_after_observation: false,
+            stop_on_observer_failure: false,
+            stop_after_send: None,
+            lose_focus_after_send: false,
         })))
     }
     fn now(&self) -> u64 {
@@ -97,9 +107,16 @@ impl Rig {
         );
     }
     fn snapshot(&self) -> Result<PhysicalSnapshot, String> {
-        let state = self.0.borrow();
+        let mut state = self.0.borrow_mut();
         if state.observer_failed {
+            if state.stop_on_observer_failure {
+                state.stop.store(true, Ordering::Release);
+            }
             return Err("physical stream lost".into());
+        }
+        if state.stop_after_observation {
+            state.stop_after_observation = false;
+            state.stop.store(true, Ordering::Release);
         }
         Ok(PhysicalSnapshot {
             session: SESSION,
@@ -125,6 +142,31 @@ impl Rig {
     }
 }
 impl InputBackend for Rig {
+    fn check_target(&self) -> Result<(), OperationError> {
+        let state = self.0.borrow();
+        if !state.focused {
+            return Err("target lost".into());
+        }
+        OperationError::check_stop(&state.stop)
+    }
+    fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+        self.check_target()?;
+        self.already_down(key).map_err(OperationError::from)
+    }
+    fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+        if edge == Edge::Down {
+            self.check_target()?;
+        }
+        let result = self.send(key, edge);
+        let mut state = self.0.borrow_mut();
+        if edge == Edge::Down && state.lose_focus_after_send {
+            state.focused = false;
+        }
+        if state.stop_after_send == Some(edge) {
+            state.stop.store(true, Ordering::Release);
+        }
+        result.map_err(OperationError::from)
+    }
     fn confirmed_keys_clean(&self) -> bool {
         self.0.borrow().helper_clean
     }
@@ -1014,4 +1056,216 @@ fn fixed_owner_dispatches_only_the_admitted_tier_and_requires_final_ack() {
     rig.helper_cleanup();
     owner.confirm_finalization(SESSION, Ok(())).unwrap();
     assert_eq!(owner.outcome(), Some(Outcome::Completed));
+}
+
+#[test]
+fn explicit_cancel_during_start_observation_stops_without_claiming_focus_loss() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    rig.0.borrow_mut().stop_after_observation = true;
+    assert_eq!(
+        owner.start_cancellable(|| rig.now(), true),
+        Err(OperationError::Cancelled)
+    );
+    assert_eq!(owner.outcome(), Some(Outcome::Stopped));
+    assert!(owner.error().is_none());
+    assert!(rig.0.borrow().sent.is_empty());
+    assert_eq!(owner.cleanup(), Cleanup::AwaitingSupervisor);
+    assert!(owner.confirm_finalization(SESSION, Ok(())).is_err());
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert_eq!(owner.state(), State::Closed);
+}
+
+#[test]
+fn explicit_cancel_after_accepted_down_keeps_ownership_until_actual_up() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    human_start(&mut owner, &rig);
+    advance(&mut owner, &rig, 4995);
+    rig.0.borrow_mut().stop_after_send = Some(Edge::Down);
+    rig.time(5_000_000_000);
+    assert_eq!(
+        owner.tick_cancellable(|| rig.now()),
+        Err(OperationError::Cancelled)
+    );
+    assert_eq!(owner.outcome(), Some(Outcome::Stopped));
+    assert!(owner.error().is_none());
+    let edges: Vec<_> = rig
+        .0
+        .borrow()
+        .sent
+        .iter()
+        .map(|&(_, key, edge)| (key, edge))
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            (PhysicalKey(0x15), Edge::Down),
+            (PhysicalKey(0x15), Edge::Up)
+        ]
+    );
+    assert_eq!(owner.accepted_scheduled_edges(), 1);
+    assert_eq!(owner.owned_count(), 0);
+    assert_eq!(owner.cleanup(), Cleanup::AwaitingSupervisor);
+    assert!(owner.confirm_finalization(SESSION, Ok(())).is_err());
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert_eq!(owner.accepted_scheduled_edges(), 1);
+    assert!(owner.into_completed_attempt().is_none());
+}
+
+#[test]
+fn explicit_cancel_during_pause_or_resume_keeps_normal_stopped_outcome() {
+    for resume in [false, true] {
+        let rig = Rig::new();
+        let mut owner = simple(&rig);
+        owner.start(|| rig.now(), true).unwrap();
+        human_start(&mut owner, &rig);
+        advance(&mut owner, &rig, 5020);
+        if resume {
+            owner.pause(|| rig.now()).unwrap();
+        }
+        rig.0.borrow_mut().stop_after_observation = true;
+        let result = if resume {
+            owner.resume_cancellable(|| rig.now())
+        } else {
+            owner.pause_cancellable(|| rig.now())
+        };
+        assert_eq!(result, Err(OperationError::Cancelled));
+        assert_eq!(owner.outcome(), Some(Outcome::Stopped));
+        assert!(owner.error().is_none());
+        assert_eq!(owner.owned_count(), 0);
+        rig.helper_cleanup();
+        owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    }
+}
+
+#[test]
+fn observer_failure_returned_with_later_stop_remains_the_original_fault() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    rig.0.borrow_mut().observer_failed = true;
+    rig.0.borrow_mut().stop_on_observer_failure = true;
+    assert_eq!(
+        owner.tick_cancellable(|| rig.now()),
+        Err(OperationError::Fault("physical stream lost".into()))
+    );
+    assert!(rig.0.borrow().stop.load(Ordering::Acquire));
+    assert_eq!(owner.outcome(), Some(Outcome::Failed));
+    assert_eq!(owner.error(), Some("physical stream lost"));
+}
+
+#[test]
+fn lost_down_ack_with_later_stop_is_never_reclassified_as_cancelled() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    human_start(&mut owner, &rig);
+    advance(&mut owner, &rig, 4995);
+    rig.0.borrow_mut().stop_after_send = Some(Edge::Down);
+    rig.0.borrow_mut().lose_next_ack = true;
+    rig.time(5_000_000_000);
+    assert_eq!(
+        owner.tick_cancellable(|| rig.now()),
+        Err(OperationError::Fault("down ACK lost".into()))
+    );
+    assert_eq!(owner.accepted_scheduled_edges(), 0);
+    assert_eq!(owner.outcome(), Some(Outcome::Failed));
+    assert_eq!(owner.error(), Some("down ACK lost"));
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert_eq!(owner.outcome(), Some(Outcome::Failed));
+    assert!(owner.into_completed_attempt().is_none());
+}
+
+#[test]
+fn cancelled_game_preparation_is_distinct_from_invalid_preparation() {
+    let rig = Rig::new();
+    let stop = AtomicBool::new(true);
+    let result = Owner::prepare_cancellable(
+        rig.clone(),
+        rig.clone(),
+        SESSION,
+        game(&[(0, 60, 100), (2000, 62, 500)], 8000),
+        &crate::keys::Mapping::Virtual.preparation(),
+        &[],
+        &stop,
+    );
+    assert!(matches!(result, Err(OperationError::Cancelled)));
+    let result = Owner::prepare_cancellable(
+        rig.clone(),
+        rig.clone(),
+        0,
+        game(&[(0, 60, 100), (2000, 62, 500)], 8000),
+        &crate::keys::Mapping::Virtual.preparation(),
+        &[],
+        &stop,
+    );
+    assert!(matches!(result, Err(OperationError::Fault(_))));
+    assert!(rig.0.borrow().sent.is_empty());
+}
+
+#[test]
+fn post_ack_focus_fault_retains_the_actual_scheduled_down_count() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    human_start(&mut owner, &rig);
+    advance(&mut owner, &rig, 4995);
+    rig.0.borrow_mut().lose_focus_after_send = true;
+    rig.time(5_000_000_000);
+    assert!(matches!(
+        owner.tick_cancellable(|| rig.now()),
+        Err(OperationError::Fault(_))
+    ));
+    assert_eq!(owner.accepted_scheduled_edges(), 1);
+    assert_eq!(owner.outcome(), Some(Outcome::Failed));
+    assert_eq!(owner.owned_count(), 0);
+    let edges: Vec<_> = rig
+        .0
+        .borrow()
+        .sent
+        .iter()
+        .map(|&(_, key, edge)| (key, edge))
+        .collect();
+    assert_eq!(
+        edges,
+        [
+            (PhysicalKey(0x15), Edge::Down),
+            (PhysicalKey(0x15), Edge::Up)
+        ]
+    );
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert_eq!(owner.accepted_scheduled_edges(), 1);
+    assert_eq!(owner.outcome(), Some(Outcome::Failed));
+}
+
+#[test]
+fn preexisting_owned_conflict_does_not_credit_a_second_scheduled_down() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    human_start(&mut owner, &rig);
+    advance(&mut owner, &rig, 5020);
+    let before = owner.accepted_scheduled_edges();
+    assert_eq!(before, 1);
+    assert!(matches!(
+        Owner::<Rig, Rig>::scheduled_edge(
+            &mut owner.ledger,
+            SESSION,
+            PhysicalKey(0x15),
+            Edge::Down,
+            &mut owner.completed_acks
+        ),
+        Err(OperationError::Fault(_))
+    ));
+    assert_eq!(owner.completed_acks, 0);
+    assert_eq!(owner.accepted_scheduled_edges(), before);
+    assert_eq!(rig.0.borrow().sent.len(), 1);
+    owner.stop().unwrap();
+    assert_eq!(owner.accepted_scheduled_edges(), before);
 }

@@ -7,6 +7,7 @@ mod ingress;
 pub mod observer;
 use super::{
     input::{Edge, InputBackend, Ledger, TargetIdentity, slot},
+    operation::OperationError,
     scheduler::{DispatchHistory, Driver, KeyPlan},
     voice_key::PhysicalKey,
 };
@@ -138,6 +139,19 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         shortcuts: &[PhysicalKey],
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        Self::prepare_cancellable(backend, observer, session, game, layout, shortcuts, stop)
+            .map_err(String::from)
+    }
+
+    pub fn prepare_cancellable(
+        backend: B,
+        observer: O,
+        session: u64,
+        game: GameAttempt,
+        layout: &Layout,
+        shortcuts: &[PhysicalKey],
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
         if session == 0 || !game.is_fresh() {
             return Err(PHASE.into());
         }
@@ -158,7 +172,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         }
         for (index, note) in game.prepared().notes().iter().enumerate() {
             if index % 1024 == 0 && stop.load(Ordering::Acquire) {
-                return Err("Подготовка Assist отменена.".into());
+                return Err(OperationError::Cancelled);
             }
             let input = note.input.ok_or(TARGET)?;
             let physical = game.prepared().projection().key(input.key).ok_or(TARGET)?;
@@ -183,7 +197,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
                 if game.prepared().variant(phrase, tier).is_none() {
                     continue;
                 }
-                choices[tier as usize] = KeyPlan::prepare_game_phrase(
+                choices[tier as usize] = KeyPlan::prepare_game_phrase_cancellable(
                     game.prepared(),
                     phrase,
                     tier,
@@ -204,7 +218,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             target,
             clock: Rc::clone(&observed),
         };
-        let ledger = Ledger::new_music_only(guarded, session, layout, shortcuts)?;
+        let ledger = Ledger::new_music_only_cancellable(guarded, session, layout, shortcuts)?;
         let duration = game.duration_frame();
         Ok(Self {
             ledger,
@@ -299,7 +313,11 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             })
     }
 
-    fn snapshot_valid(&self, snapshot: PhysicalSnapshot, now_ns: u64) -> Result<(), String> {
+    fn snapshot_valid(
+        &self,
+        snapshot: PhysicalSnapshot,
+        now_ns: u64,
+    ) -> Result<(), OperationError> {
         if snapshot.session != self.session
             || snapshot.target != self.target
             || snapshot.at_ns > now_ns
@@ -309,7 +327,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         }
         Ok(())
     }
-    fn baseline(&mut self, now: &impl Fn() -> u64) -> Result<u64, String> {
+    fn baseline(&mut self, now: &impl Fn() -> u64) -> Result<u64, OperationError> {
         let requested = now();
         self.events.clear();
         let snapshot = self.observer.capture(&mut self.events)?;
@@ -335,7 +353,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         }
         Ok(captured)
     }
-    fn advance_game(&mut self, frame: u64, shown: u64) -> Result<(), String> {
+    fn advance_game(&mut self, frame: u64, shown: u64) -> Result<(), OperationError> {
         let newly = self
             .game
             .advance(frame, shown.min(self.clock.duration))
@@ -351,11 +369,20 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     }
 
     pub fn start(&mut self, now: impl Fn() -> u64, explicit_ready: bool) -> Result<(), String> {
+        self.start_cancellable(now, explicit_ready)
+            .map_err(String::from)
+    }
+
+    pub fn start_cancellable(
+        &mut self,
+        now: impl Fn() -> u64,
+        explicit_ready: bool,
+    ) -> Result<(), OperationError> {
         if self.state != State::Armed || !explicit_ready {
             return Err(PHASE.into());
         }
         let at = self.baseline(&now)?;
-        if let Err(error) = self.ledger.enter_playing(self.session) {
+        if let Err(error) = self.ledger.enter_playing_cancellable(self.session) {
             return self.fail(error);
         }
         self.clock.start(at);
@@ -381,10 +408,12 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             })
     }
 
-    fn capture(&mut self, now: &impl Fn() -> u64, pause_at: Option<u64>) -> Result<(), String> {
-        if !self.ledger.target_current() {
-            return Err(TARGET.into());
-        }
+    fn capture(
+        &mut self,
+        now: &impl Fn() -> u64,
+        pause_at: Option<u64>,
+    ) -> Result<(), OperationError> {
+        self.ledger.check_target()?;
         self.clock.read(now())?;
         self.events.clear();
         let snapshot = self.observer.capture(&mut self.events)?;
@@ -465,7 +494,29 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         Ok(())
     }
 
-    fn dispatch(&mut self, now: &impl Fn() -> u64) -> Result<(), String> {
+    fn scheduled_edge(
+        ledger: &mut Ledger<Guarded<B, O>>,
+        session: u64,
+        key: PhysicalKey,
+        edge: Edge,
+        prior_acks: &mut usize,
+    ) -> Result<(), OperationError> {
+        let owned_before = ledger.owned_music(key);
+        let result = match edge {
+            Edge::Down => ledger.music_down_cancellable(session, key),
+            Edge::Up => ledger.music_up_cancellable(session, key),
+        };
+        // A positive Down ACK transfers ownership before the following
+        // target/admission check. If that check terminates dispatch, Driver
+        // cannot credit the failed callback, but the actual ACK still exists.
+        // Never credit an already-owned conflict, uncertain ACK, or cleanup Up.
+        if result.is_err() && edge == Edge::Down && !owned_before && ledger.owned_music(key) {
+            *prior_acks += 1;
+        }
+        result
+    }
+
+    fn dispatch(&mut self, now: &impl Fn() -> u64) -> Result<(), OperationError> {
         loop {
             if self.driver.is_none() {
                 let Some(mut driver) = self.queue.pop_front() else {
@@ -482,8 +533,9 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             let observer = &self.observer;
             let target = self.target;
             let session = self.session;
-            driver.advance_clocked(
-                || clock.read(now()),
+            let prior_acks = &mut self.completed_acks;
+            driver.advance_clocked_cancellable(
+                || clock.read(now()).map_err(OperationError::from),
                 || now() / 1_000_000,
                 |key, edge| {
                     let physical = observer.current()?;
@@ -493,10 +545,7 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
                     {
                         return Err(COLLISION.into());
                     }
-                    match edge {
-                        Edge::Down => ledger.music_down(session, key),
-                        Edge::Up => ledger.music_up(session, key),
-                    }
+                    Self::scheduled_edge(ledger, session, key, edge, prior_acks)
                 },
             )?;
             // Even the final Up can block on an ACK. Sample again before a
@@ -514,6 +563,10 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     }
 
     pub fn tick(&mut self, now: impl Fn() -> u64) -> Result<(), String> {
+        self.tick_cancellable(now).map_err(String::from)
+    }
+
+    pub fn tick_cancellable(&mut self, now: impl Fn() -> u64) -> Result<(), OperationError> {
         if !matches!(self.state, State::Playing | State::Paused) {
             return Ok(());
         }
@@ -531,17 +584,21 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             && self.queue.is_empty()
         {
             if let Err(error) = self.game.finish() {
-                return self.fail(format!("Игровое завершение: {error:?}"));
+                return self.fail(format!("Игровое завершение: {error:?}").into());
             }
             self.outcome = Some(Outcome::Completed);
             self.state = State::Cleaning;
             self.clock.running = false;
-            self.retry_cleanup()?;
+            self.retry_cleanup_cancellable()?;
         }
         Ok(())
     }
 
     pub fn pause(&mut self, now: impl Fn() -> u64) -> Result<(), String> {
+        self.pause_cancellable(now).map_err(String::from)
+    }
+
+    pub fn pause_cancellable(&mut self, now: impl Fn() -> u64) -> Result<(), OperationError> {
         if self.state != State::Playing {
             return Err(PHASE.into());
         }
@@ -550,17 +607,17 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
             return self.fail(error);
         }
         if let Err(error) = self.clock.freeze(requested) {
-            return self.fail(error);
+            return self.fail(error.into());
         }
         self.game
             .set_paused(true)
             .map_err(|e| format!("Игровая пауза: {e:?}"))?;
-        if let Err(error) = self.ledger.pause(self.session) {
+        if let Err(error) = self.ledger.pause_cancellable(self.session) {
             return self.fail(error);
         }
         let acknowledged = now();
         if let Err(error) = self.clock.read(acknowledged) {
-            return self.fail(error);
+            return self.fail(error.into());
         }
         if let Some(driver) = &mut self.driver {
             driver.pause(acknowledged / 1_000_000);
@@ -570,18 +627,22 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     }
 
     pub fn resume(&mut self, now: impl Fn() -> u64) -> Result<(), String> {
+        self.resume_cancellable(now).map_err(String::from)
+    }
+
+    pub fn resume_cancellable(&mut self, now: impl Fn() -> u64) -> Result<(), OperationError> {
         if self.state != State::Paused {
             return Err(PHASE.into());
         }
         let at = match self.baseline(&now) {
             Ok(at) => at,
-            Err(error) if error == RELEASE => return Err(error),
+            Err(OperationError::Fault(error)) if error == RELEASE => return Err(error.into()),
             Err(error) => return self.fail(error),
         };
         if at < self.clock.last_ns {
             return self.fail(CLOCK.into());
         }
-        if let Err(error) = self.ledger.resume(self.session) {
+        if let Err(error) = self.ledger.resume_cancellable(self.session) {
             return self.fail(error);
         }
         // Pause already retained the exact ACK cursor. Seeking to this frame
@@ -600,6 +661,10 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     /// Explicit transport Stop wins over an unfinalized natural terminal.
     /// Cleanup still uses stop(), which preserves a completed musical take.
     pub fn stop_requested(&mut self) -> Result<(), String> {
+        self.stop_requested_cancellable().map_err(String::from)
+    }
+
+    pub fn stop_requested_cancellable(&mut self) -> Result<(), OperationError> {
         if self.state == State::Closed {
             return Ok(());
         }
@@ -607,10 +672,14 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         if self.outcome != Some(Outcome::Failed) {
             self.outcome = Some(Outcome::Stopped);
         }
-        self.stop()
+        self.stop_cancellable()
     }
 
     pub fn stop(&mut self) -> Result<(), String> {
+        self.stop_cancellable().map_err(String::from)
+    }
+
+    pub fn stop_cancellable(&mut self) -> Result<(), OperationError> {
         if self.state == State::Closed {
             return Ok(());
         }
@@ -626,26 +695,37 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         self.clock.running = false;
         self.state = State::Cleaning;
         self.outcome.get_or_insert(Outcome::Stopped);
-        self.retry_cleanup()
+        self.retry_cleanup_cancellable()
     }
-    fn fail<T>(&mut self, error: String) -> Result<T, String> {
-        self.error.get_or_insert(error.clone());
-        self.outcome = Some(Outcome::Failed);
-        let _ = self.stop();
+    fn fail<T>(&mut self, error: OperationError) -> Result<T, OperationError> {
+        match &error {
+            OperationError::Cancelled => self.stop_requested_cancellable()?,
+            OperationError::Fault(message) => {
+                self.error.get_or_insert(message.clone());
+                self.outcome = Some(Outcome::Failed);
+                let _ = self.stop_cancellable();
+            }
+        }
         Err(error)
     }
     pub fn retry_cleanup(&mut self) -> Result<(), String> {
+        self.retry_cleanup_cancellable().map_err(String::from)
+    }
+
+    pub fn retry_cleanup_cancellable(&mut self) -> Result<(), OperationError> {
         if self.state != State::Cleaning {
             return Err(PHASE.into());
         }
-        match self.ledger.stop(self.session) {
+        match self.ledger.stop_cancellable(self.session) {
             Ok(()) => {
                 self.cleanup = Cleanup::AwaitingSupervisor;
                 Ok(())
             }
             Err(error) => {
                 self.cleanup = Cleanup::PendingOwnedKeys;
-                self.error.get_or_insert(error.clone());
+                if let OperationError::Fault(message) = &error {
+                    self.error.get_or_insert(message.clone());
+                }
                 Err(error)
             }
         }

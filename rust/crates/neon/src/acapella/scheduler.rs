@@ -508,12 +508,12 @@ impl Driver {
 
     /// After a successful backend edge, sample time again. This accounts
     /// for real dispatch cost and never shortens the next key hold.
-    fn deliver(
+    fn deliver<E: From<String> + From<&'static str>>(
         &mut self,
         e: TimedEdge,
         clock: &impl Fn() -> u64,
-        emit: &mut impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
-    ) -> Result<(), String> {
+        emit: &mut impl FnMut(PhysicalKey, Edge) -> Result<(), E>,
+    ) -> Result<(), E> {
         let i = e.code as usize;
         emit(
             PhysicalKey(u16::from(e.code)),
@@ -541,7 +541,10 @@ impl Driver {
     // A consumed frame clock cannot advance past its final frame.
     // Waiting for another real-time hold or gap there would leave the
     // session indefinitely alive with unfinished musical input.
-    fn wait_for_restore(&mut self, frame: u64) -> Result<(), String> {
+    fn wait_for_restore<E: From<String> + From<&'static str>>(
+        &mut self,
+        frame: u64,
+    ) -> Result<(), E> {
         if frame == self.duration() {
             self.deadline_failed = true;
             Err(LATE.into())
@@ -550,10 +553,10 @@ impl Driver {
         }
     }
 
-    fn observe_frame(
+    fn observe_frame<E: From<String> + From<&'static str>>(
         &mut self,
-        observe: &mut impl FnMut() -> Result<u64, String>,
-    ) -> Result<u64, String> {
+        observe: &mut impl FnMut() -> Result<u64, E>,
+    ) -> Result<u64, E> {
         if self.failed {
             return Err(INVALID.into());
         }
@@ -568,7 +571,11 @@ impl Driver {
         Ok(frame)
     }
 
-    fn check_due(&mut self, event: TimedEdge, frame: u64) -> Result<(), String> {
+    fn check_due<E: From<String> + From<&'static str>>(
+        &mut self,
+        event: TimedEdge,
+        frame: u64,
+    ) -> Result<(), E> {
         let lag = frame.saturating_sub(event.frame);
         self.max_due_lag_frames = self.max_due_lag_frames.max(lag);
         // A final consumed frame never authorizes a new attack, even if
@@ -581,13 +588,13 @@ impl Driver {
         }
     }
 
-    fn advance_inner(
+    fn advance_inner<E: From<String> + From<&'static str>>(
         &mut self,
-        mut observe: impl FnMut() -> Result<u64, String>,
+        mut observe: impl FnMut() -> Result<u64, E>,
         clock: impl Fn() -> u64,
-        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let mut frame = self.observe_frame(&mut observe)?;
+        mut emit: impl FnMut(PhysicalKey, Edge) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let mut frame = self.observe_frame::<E>(&mut observe)?;
         if self.paused {
             return Ok(());
         }
@@ -599,38 +606,38 @@ impl Driver {
                     code: SHIFT,
                     down: true,
                 };
-                self.check_due(shift, frame)?;
+                self.check_due::<E>(shift, frame)?;
                 if !self.ready(shift, clock()) {
-                    return self.wait_for_restore(frame);
+                    return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver(shift, &clock, &mut emit)?;
+                self.deliver::<E>(shift, &clock, &mut emit)?;
                 self.restored += 1;
                 count += 1;
             }
             while self.restore_notes != 0 {
-                frame = self.observe_frame(&mut observe)?;
+                frame = self.observe_frame::<E>(&mut observe)?;
                 let code = self.restore_notes.trailing_zeros() as u8;
                 let edge = TimedEdge {
                     frame: self.restore_frame,
                     code,
                     down: true,
                 };
-                self.check_due(edge, frame)?;
+                self.check_due::<E>(edge, frame)?;
                 if !self.ready(edge, clock()) {
-                    return self.wait_for_restore(frame);
+                    return self.wait_for_restore::<E>(frame);
                 }
-                self.deliver(edge, &clock, &mut emit)?;
+                self.deliver::<E>(edge, &clock, &mut emit)?;
                 self.restore_notes &= !(1u64 << code);
                 self.restored += 1;
                 count += 1;
             }
         }
         while let Some(&e) = self.plan.events.get(self.next) {
-            frame = self.observe_frame(&mut observe)?;
+            frame = self.observe_frame::<E>(&mut observe)?;
             if e.frame > frame {
                 break;
             }
-            self.check_due(e, frame)?;
+            self.check_due::<E>(e, frame)?;
             if count >= MAX_DUE_EDGES {
                 self.deadline_failed = true;
                 return Err(LATE.into());
@@ -655,7 +662,7 @@ impl Driver {
                 if !self.ready(restore, clock()) {
                     break;
                 }
-                self.deliver(restore, &clock, &mut emit)?;
+                self.deliver::<E>(restore, &clock, &mut emit)?;
                 self.restored += 1;
                 count += 1;
                 // A restored Shift consumes the same physical dispatch
@@ -666,8 +673,8 @@ impl Driver {
                 }
                 // The modifier's positive ACK may arrive after the audio
                 // has advanced. Never use its pre-send frame for the note.
-                frame = self.observe_frame(&mut observe)?;
-                self.check_due(e, frame)?;
+                frame = self.observe_frame::<E>(&mut observe)?;
+                self.check_due::<E>(e, frame)?;
             }
             if !self.ready(e, clock()) {
                 break;
@@ -675,7 +682,7 @@ impl Driver {
             if e.code == SHIFT {
                 self.logical_shift = e.down;
             }
-            self.deliver(e, &clock, &mut emit)?;
+            self.deliver::<E>(e, &clock, &mut emit)?;
             self.delivered += 1;
             self.next += 1;
             count += 1;
@@ -709,6 +716,21 @@ impl Driver {
         clock: impl Fn() -> u64,
         emit: impl FnMut(PhysicalKey, Edge) -> Result<(), String>,
     ) -> Result<(), String> {
+        let result = self.advance_inner(observe, clock, emit);
+        if result.is_err() {
+            self.failed = true;
+        }
+        result
+    }
+
+    /// Preserve an explicit cancellation from an admitted game owner without
+    /// converting a backend/clock fault into a normal transport Stop.
+    pub fn advance_clocked_cancellable(
+        &mut self,
+        observe: impl FnMut() -> Result<u64, crate::acapella::operation::OperationError>,
+        clock: impl Fn() -> u64,
+        emit: impl FnMut(PhysicalKey, Edge) -> Result<(), crate::acapella::operation::OperationError>,
+    ) -> Result<(), crate::acapella::operation::OperationError> {
         let result = self.advance_inner(observe, clock, emit);
         if result.is_err() {
             self.failed = true;

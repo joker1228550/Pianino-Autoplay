@@ -1,0 +1,74 @@
+{
+  "source_commit": "2f480a95709a9d1f9f8efd24a66db80912836675",
+  "source_tree": "1d5f9fcd110cc23128e052cc22c8e48cdbdfc89a",
+  "verified_local_commit": "9e61647cb04f165f7fc1873e1b80edd3f5eef924",
+  "run_id": 51917573754,
+  "job_id": 160516962897,
+  "r2_package_accepted": false,
+  "ordinary_ui_independent_readback": true,
+  "p09_native_unit_tests": {
+    "passed": 10,
+    "failed": 0,
+    "ignored": 0
+  },
+  "game_probe": {
+    "passed_cases": [
+      "adaptive-pause-complete",
+      "fixed-complete",
+      "stop-owned-key",
+      "focus-loss"
+    ],
+    "rejected_cases": [
+      {
+        "name": "drop-owned-key",
+        "error": "Выбранное игровое окно потеряло фокус во время команды Assist.",
+        "cleanup_confirmed": true,
+        "helper_final_ack": true,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      }
+    ]
+  },
+  "artifacts": {
+    "assist-native.json": {
+      "sha256": "1fb3232debe96f6b51bc868bd561639ac5117083da051ede59a30b9224081172",
+      "bytes": 15072
+    },
+    "ordinary-ui-readback.json": {
+      "sha256": "424a34980d2da7b614d4ccc2c6c3bf0e571e7c823e709bc7cac366c5dc8be3e7",
+      "bytes": 2309
+    },
+    "p09-ack-native.json": {
+      "sha256": "d47abedc11f25ffc6026bfe84428b1dc05b828e8044745e5c371ca22d91fd39d",
+      "bytes": 1954
+    },
+    "visual-review.json": {
+      "sha256": "00ce389cbe889f04e3de290a545bdecd8012266f30f58b1494a0f6b2b4a72c73",
+      "bytes": 16067
+    },
+    "windows-native-tests.json": {
+      "sha256": "e18eacef74ed29f36d4bd2e6541db42f6e9b652522decd32ee5a3e3a24dc2d82",
+      "bytes": 3313
+    }
+  },
+  "full_tz_accepted": false,
+  "physical_input_acceptance": false,
+  "real_game_acceptance": false,
+  "rust_workflow": {
+    "run_id": 51917573665,
+    "conclusion": "success",
+    "jobs_passed": 6,
+    "jobs_total": 6,
+    "windows_job": 160516963146,
+    "dib_successful_profiles": [
+      "debug",
+      "release"
+    ]
+  },
+  "visual_review": {
+    "source_png_hashes_checked": true,
+    "dialog_inside_work_area": true,
+    "saved_review_painted_bounds_match_accessible_bounds": true,
+    "source_images_modified": false
+  }
+}

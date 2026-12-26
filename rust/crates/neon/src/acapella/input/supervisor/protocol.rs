@@ -9,6 +9,9 @@ pub(super) const ACK: u8 = 129;
 pub(super) const KEYS_CLEAN: u8 = 130;
 pub(super) const FINAL: u8 = 131;
 pub(super) const STALLED: u8 = 132;
+/// A valid, unsent Down refused specifically by the helper's cancel event.
+/// This is not a successful edge and never carries a delivery timestamp.
+pub(super) const ACK_CANCELLED: u8 = 2;
 pub(super) const FRAME: usize = 40;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,10 +40,10 @@ impl Frame {
     }
 
     pub fn decode(bytes: [u8; FRAME]) -> Option<Self> {
-        if &bytes[..4] != b"P9I2" || bytes[5] > 1 {
+        if &bytes[..4] != b"P9I2" {
             return None;
         }
-        Some(Self {
+        let frame = Self {
             kind: bytes[4],
             status: bytes[5],
             key: u16::from_le_bytes(bytes[6..8].try_into().ok()?),
@@ -48,7 +51,18 @@ impl Frame {
             sequence: u64::from_le_bytes(bytes[16..24].try_into().ok()?),
             value: u64::from_le_bytes(bytes[24..32].try_into().ok()?),
             qpc: u64::from_le_bytes(bytes[32..].try_into().ok()?),
-        })
+        };
+        if frame.status <= 1
+            || frame.status == ACK_CANCELLED
+                && frame.kind == ACK
+                && slot(PhysicalKey(frame.key)).is_some()
+                && frame.value == 0
+                && frame.qpc == 0
+        {
+            Some(frame)
+        } else {
+            None
+        }
     }
 
     pub fn response(self, kind: u8, ok: bool, value: u64) -> Self {
@@ -81,6 +95,8 @@ pub(super) struct Accepted<B: InputBackend> {
     held: [bool; 256],
     voice: Option<PhysicalKey>,
     stopped: bool,
+    cancelled_only: bool,
+    held_at_cancel: [bool; 256],
     session: u64,
     sequence: u64,
     delivered_qpc: Option<u64>,
@@ -122,6 +138,8 @@ impl<B: InputBackend> Accepted<B> {
             held: [false; 256],
             voice: Some(voice),
             stopped: false,
+            cancelled_only: false,
+            held_at_cancel: [false; 256],
             session,
             sequence: 0,
             delivered_qpc: None,
@@ -153,6 +171,8 @@ impl<B: InputBackend> Accepted<B> {
             held: [false; 256],
             voice: None,
             stopped: false,
+            cancelled_only: false,
+            held_at_cancel: [false; 256],
             session,
             sequence: 0,
             delivered_qpc: None,
@@ -174,6 +194,26 @@ impl<B: InputBackend> Accepted<B> {
         self.backend.target_current()
     }
 
+    /// Retain the first terminal reason. A later cancel event cannot turn
+    /// an observed focus, protocol, watchdog or send fault into cancellation.
+    pub fn cancel(&mut self) -> bool {
+        if !self.stopped {
+            self.cancelled_only = true;
+            self.held_at_cancel = self.held;
+        }
+        self.stop()
+    }
+
+    pub fn stop_faulted(&mut self) -> bool {
+        self.cancelled_only = false;
+        self.stop()
+    }
+
+    fn fault(&mut self) {
+        self.cancelled_only = false;
+        self.stopped = true;
+    }
+
     pub fn stop(&mut self) -> bool {
         self.stopped = true;
         // Notes/interactions, modifiers, then voice. A failed Up remains
@@ -188,8 +228,14 @@ impl<B: InputBackend> Accepted<B> {
                 } else {
                     0
                 };
-                if self.held[i] && order == phase && self.backend.send(key, Edge::Up).is_ok() {
-                    self.held[i] = false;
+                if self.held[i] && order == phase {
+                    if self.backend.send(key, Edge::Up).is_ok() {
+                        self.held[i] = false;
+                    } else {
+                        // A later successful retry settles ownership, but
+                        // cannot erase this already observed release fault.
+                        self.cancelled_only = false;
+                    }
                 }
             }
         }
@@ -204,7 +250,7 @@ impl<B: InputBackend> Accepted<B> {
             || self.sequence.checked_add(1) != Some(frame.sequence)
             || !matches!(frame.kind, DOWN | UP | FINISH)
         {
-            self.stopped = true;
+            self.fault();
             return false;
         }
         self.sequence = frame.sequence;
@@ -215,11 +261,11 @@ impl<B: InputBackend> Accepted<B> {
         self.delivered_qpc = None;
         let key = PhysicalKey(frame.key);
         let Some(index) = slot(key) else {
-            self.stopped = true;
+            self.fault();
             return false;
         };
         if !self.allowed[index] || frame.value != 0 {
-            self.stopped = true;
+            self.fault();
             return false;
         }
         match frame.kind {
@@ -229,20 +275,20 @@ impl<B: InputBackend> Accepted<B> {
                     || !self.backend.target_current()
                     || self.backend.already_down(key) != Ok(false)
                 {
-                    self.stopped = true;
+                    self.fault();
                     return false;
                 }
                 let sent = self.backend.send(key, Edge::Down);
                 self.delivered_qpc = self.backend.diagnostic_qpc();
                 if sent.is_err() {
-                    self.stopped = true;
+                    self.fault();
                     return false;
                 }
                 // No pipe operation, ACK or parent check before ownership
                 // is recorded. Parent death cannot lose this accepted Down.
                 self.held[index] = true;
                 if !self.backend.target_current() {
-                    self.stopped = true;
+                    self.fault();
                     return false;
                 }
                 true
@@ -254,7 +300,7 @@ impl<B: InputBackend> Accepted<B> {
                     self.held[index] = false;
                     true
                 } else {
-                    self.stopped = true;
+                    self.fault();
                     false
                 }
             }
@@ -262,10 +308,37 @@ impl<B: InputBackend> Accepted<B> {
             // independent Stop already released the same accepted key.
             UP if self.stopped => true,
             _ => {
-                self.stopped = true;
+                self.fault();
                 false
             }
         }
+    }
+
+    /// Called only after exact sequence admission. The distinct refusal is
+    /// available solely for an otherwise valid, never delivered Down after
+    /// an observed cancel event. It cannot certify an invalid/duplicate key,
+    /// a prior fault, a failed release, or a new real focus/physical conflict.
+    pub fn edge_status(&mut self, frame: Frame) -> u8 {
+        if frame.kind == DOWN && self.cancelled_only {
+            self.delivered_qpc = None;
+            let index = slot(PhysicalKey(frame.key));
+            let valid = frame.session == self.session
+                && frame.sequence != 0
+                && frame.sequence == self.sequence
+                && frame.status == 0
+                && frame.value == 0
+                && frame.qpc == 0
+                && self.count() == 0
+                && index.is_some_and(|i| self.allowed[i] && !self.held_at_cancel[i])
+                && self.backend.target_current()
+                && self.backend.already_down(PhysicalKey(frame.key)) == Ok(false);
+            if valid {
+                return ACK_CANCELLED;
+            }
+            self.fault();
+            return 1;
+        }
+        u8::from(!self.edge(frame))
     }
 }
 
@@ -453,6 +526,165 @@ mod tests {
         assert!(
             state.borrow().edges.is_empty(),
             "never release a pre-existing user key"
+        );
+    }
+
+    #[test]
+    fn cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock() {
+        let reply = Frame {
+            kind: ACK,
+            status: ACK_CANCELLED,
+            ..down(0x1e, 1)
+        };
+        assert_eq!(Frame::decode(reply.encode()), Some(reply));
+        for invalid in [
+            Frame {
+                kind: DOWN,
+                ..reply
+            },
+            Frame {
+                kind: FINAL,
+                ..reply
+            },
+            Frame { key: 0, ..reply },
+            Frame { status: 3, ..reply },
+            Frame { value: 1, ..reply },
+            Frame { qpc: 1000, ..reply },
+        ] {
+            assert_eq!(Frame::decode(invalid.encode()), None, "{invalid:?}");
+        }
+    }
+
+    #[test]
+    fn queued_valid_down_after_cancel_is_distinct_and_never_sent() {
+        let (mut owner, state) = fixture();
+        let request = down(0x1e, 1);
+        assert!(owner.accept_sequence(request));
+        assert!(owner.cancel());
+        assert_eq!(owner.edge_status(request), ACK_CANCELLED);
+        assert_eq!(owner.delivered_qpc(), 0);
+        assert_eq!(owner.count(), 0);
+        assert!(state.borrow().edges.is_empty());
+        assert!(!owner.accept_sequence(request)); // cancelled ACK consumes this request
+        assert_eq!(owner.edge_status(request), 1);
+    }
+
+    #[test]
+    fn clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down() {
+        let (mut owner, state) = fixture();
+        let voice = down(0x38, 1);
+        assert!(owner.accept_sequence(voice));
+        assert_eq!(owner.edge_status(voice), 0);
+        assert!(owner.cancel());
+        let queued = down(0x1e, 2);
+        assert!(owner.accept_sequence(queued));
+        assert_eq!(owner.edge_status(queued), ACK_CANCELLED);
+        assert_eq!(owner.count(), 0);
+        assert_eq!(owner.delivered_qpc(), 0);
+        assert_eq!(
+            state.borrow().edges,
+            [
+                (PhysicalKey(0x38), Edge::Down),
+                (PhysicalKey(0x38), Edge::Up)
+            ]
+        );
+    }
+
+    #[test]
+    fn cancelled_down_cannot_hide_malformed_or_mismatched_requests() {
+        for changed in [
+            Frame {
+                value: 1,
+                ..down(0x1e, 1)
+            },
+            Frame {
+                qpc: 1,
+                ..down(0x1e, 1)
+            },
+            Frame {
+                status: 1,
+                ..down(0x1e, 1)
+            },
+            Frame {
+                session: 2,
+                ..down(0x1e, 1)
+            },
+            down(0, 1),
+            down(0x3b, 1),
+            down(0x1e, 2),
+        ] {
+            let (mut owner, state) = fixture();
+            assert!(owner.accept_sequence(down(0x1e, 1)));
+            assert!(owner.cancel());
+            assert_eq!(owner.edge_status(changed), 1, "{changed:?}");
+            assert!(state.borrow().edges.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down() {
+        let (mut owner, state) = fixture();
+        let request = down(0x1e, 1);
+        assert!(owner.accept_sequence(request));
+        assert_eq!(owner.edge_status(request), 0);
+        assert!(owner.cancel());
+        let duplicate_key = down(0x1e, 2);
+        assert!(owner.accept_sequence(duplicate_key));
+        assert_eq!(owner.edge_status(duplicate_key), 1);
+        assert_eq!(
+            state.borrow().edges,
+            [
+                (PhysicalKey(0x1e), Edge::Down),
+                (PhysicalKey(0x1e), Edge::Up)
+            ]
+        );
+    }
+
+    #[test]
+    fn observed_protocol_focus_and_physical_faults_survive_later_cancel() {
+        for kind in 0..4 {
+            let (mut owner, state) = fixture();
+            if kind == 0 {
+                assert!(owner.accept_sequence(down(0x3b, 1)));
+                assert_eq!(owner.edge_status(down(0x3b, 1)), 1);
+            } else if kind == 1 {
+                owner.stop_faulted(); // watchdog/parent failure has already been observed
+            }
+            assert!(owner.cancel());
+            if kind == 2 {
+                state.borrow_mut().lost_focus = true;
+            } else if kind == 3 {
+                state.borrow_mut().physically_held = true;
+            }
+            let request = down(0x1e, if kind == 0 { 2 } else { 1 });
+            assert!(owner.accept_sequence(request));
+            assert_eq!(owner.edge_status(request), 1, "fault kind {kind}");
+            assert!(state.borrow().edges.is_empty());
+        }
+    }
+
+    #[test]
+    fn successful_release_retry_does_not_erase_the_prior_release_fault() {
+        let (mut owner, state) = fixture();
+        let voice = down(0x38, 1);
+        assert!(owner.accept_sequence(voice));
+        assert_eq!(owner.edge_status(voice), 0);
+        state.borrow_mut().fail = Some(PhysicalKey(0x38));
+        assert!(!owner.cancel());
+        assert_eq!(owner.count(), 1);
+        state.borrow_mut().fail = None;
+        assert!(owner.stop());
+        assert!(owner.cancel()); // a later event cannot relabel the earlier fault
+        let request = down(0x1e, 2);
+        assert!(owner.accept_sequence(request));
+        assert_eq!(owner.edge_status(request), 1);
+        assert_eq!(owner.count(), 0);
+        assert_eq!(
+            state.borrow().edges,
+            [
+                (PhysicalKey(0x38), Edge::Down),
+                (PhysicalKey(0x38), Edge::Up)
+            ]
         );
     }
 }

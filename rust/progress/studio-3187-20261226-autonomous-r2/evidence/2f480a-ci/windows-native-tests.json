@@ -1,0 +1,68 @@
+{
+  "schema": "pianino.native-test-log-excerpt.v1",
+  "source_commit": "2f480a95709a9d1f9f8efd24a66db80912836675",
+  "source_tree": "1d5f9fcd110cc23128e052cc22c8e48cdbdfc89a",
+  "run_id": 51917573665,
+  "job_id": 160516963146,
+  "job_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51917573665/job/160516963146",
+  "observed_job_conclusion": "success",
+  "workflow_jobs": [
+    {
+      "id": 160516962772,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160516963067,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160516963076,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160516963142,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160516963146,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160522178576,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "raw_log_lines": 10611,
+  "excerpt_only": true,
+  "dib_test_successful_executions": 2,
+  "source_log_lines": [
+    "2026-12-26T07:50:54.3664578Z      Running unittests src\\lib.rs (target\\debug\\deps\\pianino_neon-6717bfbf99638952.exe)",
+    "2026-12-26T07:50:55.7123497Z test acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final ... ok",
+    "2026-12-26T07:50:55.7750599Z test acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish ... ok",
+    "2026-12-26T07:50:55.9160027Z test acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange ... ok",
+    "2026-12-26T07:50:55.9636909Z test acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean ... ok",
+    "2026-12-26T07:51:05.5972592Z      Running unittests src\\main.rs (target\\debug\\deps\\pianino_neon-e4afef5c3ed91c54.exe)",
+    "2026-12-26T07:51:11.5589314Z test canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi ... ok",
+    "2026-12-26T08:00:43.3181444Z      Running unittests src\\lib.rs (target\\release\\deps\\pianino_neon-ff1dde80d4f2fcfb.exe)",
+    "2026-12-26T08:00:43.7006277Z test acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final ... ok",
+    "2026-12-26T08:00:43.7318634Z test acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish ... ok",
+    "2026-12-26T08:00:43.9037387Z test acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange ... ok",
+    "2026-12-26T08:00:43.9510797Z test acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean ... ok",
+    "2026-12-26T08:00:53.5022944Z      Running unittests src\\main.rs (target\\release\\deps\\pianino_neon-2109bcbd2abe3345.exe)",
+    "2026-12-26T08:00:58.8966340Z test canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi ... ok"
+  ],
+  "physical_device_acceptance": false,
+  "full_tz_accepted": false
+}

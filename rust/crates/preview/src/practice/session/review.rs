@@ -1,8 +1,11 @@
 //! P03. The journal is local to one take. Retain only resolved musical
 //! events, never keyboard scan codes, OS messages or automatic playback.
+use super::archive::{check_read, check_read_at};
 use super::{Attack, Grade, Match, RATE, Session, Song, Source, scaled_frame};
 use pianino_assist::Results;
 use std::collections::BTreeMap;
+
+mod sorting;
 
 /// Frame positions are relative to this take at its actual playback speed.
 /// Wrong lacks an expected note and Miss lacks a physical input.
@@ -198,8 +201,20 @@ pub(super) fn ranked(
     boundaries: &[u64],
     metered: bool,
 ) -> Vec<Problem> {
+    ranked_cancellable(events, speed, boundaries, metered, &|| false)
+        .expect("uncancellable review ranking")
+}
+
+pub(super) fn ranked_cancellable(
+    events: &[ReviewEvent],
+    speed: u8,
+    boundaries: &[u64],
+    metered: bool,
+    cancelled: &impl Fn() -> bool,
+) -> Result<Vec<Problem>, &'static str> {
+    check_read(cancelled)?;
     if boundaries.len() < 2 {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let bucket = |event: &ReviewEvent| {
         // Attribute extras in the natural release tail to the closing bar.
@@ -212,7 +227,8 @@ pub(super) fn ranked(
     // Omit silent spans. Retain detailed event copies only for the final
     // three windows, including their correct hits for musical context.
     let mut summaries = BTreeMap::<usize, Results>::new();
-    for event in events {
+    for (index, event) in events.iter().enumerate() {
+        check_read_at(index, cancelled)?;
         let r = summaries.entry(bucket(event)).or_default();
         match event.grade {
             Grade::Perfect => r.perfect += 1,
@@ -225,16 +241,25 @@ pub(super) fn ranked(
     let errors = |r: &Results| u128::from(r.miss) + u128::from(r.wrong);
     let total = |r: &Results| u128::from(r.expected()) + u128::from(r.wrong);
     let timing = |r: &Results| u64::from(r.great) + u64::from(r.good);
-    let mut spans: Vec<_> = summaries
-        .into_iter()
-        .filter(|(_, r)| total(r) > 0 && (errors(r) > 0 || timing(r) > 0))
-        .collect();
-    spans.sort_unstable_by(|(i, a), (j, b)| {
+    let compare = |(i, a): &(usize, Results), (j, b): &(usize, Results)| {
         (errors(b) * total(a))
             .cmp(&(errors(a) * total(b)))
             .then_with(|| timing(b).cmp(&timing(a)))
             .then_with(|| i.cmp(j))
-    });
+    };
+    // Only three windows can be shown. Select them with a bounded four-item
+    // sort, instead of an uninterrupted sort of every populated window.
+    let mut spans = Vec::with_capacity(4);
+    for (index, entry) in summaries.into_iter().enumerate() {
+        check_read_at(index, cancelled)?;
+        let r = &entry.1;
+        if total(r) > 0 && (errors(r) > 0 || timing(r) > 0) {
+            spans.push(entry);
+            spans.sort_unstable_by(compare);
+            spans.truncate(3);
+        }
+    }
+    check_read(cancelled)?;
     let mut out: Vec<_> = spans
         .into_iter()
         .take(3)
@@ -247,16 +272,18 @@ pub(super) fn ranked(
         })
         .collect();
     if out.is_empty() {
-        return out;
+        return Ok(out);
     }
-    for event in events {
+    for (index, event) in events.iter().enumerate() {
+        check_read_at(index, cancelled)?;
         let start = boundaries[bucket(event)];
         if let Some(part) = out.iter_mut().find(|p| p.start == start) {
             part.events.push(*event);
         }
     }
     for part in &mut out {
-        part.events.sort_unstable_by_key(|e| (e.position(), e.id));
+        sorting::events(&mut part.events, cancelled)?;
     }
-    out
+    check_read(cancelled)?;
+    Ok(out)
 }

@@ -18,7 +18,33 @@ impl KeyPlan {
         duration_frame: u64,
         stop: &AtomicBool,
     ) -> Result<Option<Self>, &'static str> {
-        check(stop)?;
+        Self::prepare_game_phrase_inner(source, phrase, tier, origin_frame, duration_frame, || {
+            check(stop)
+        })
+    }
+
+    pub fn prepare_game_phrase_cancellable(
+        source: &Prepared,
+        phrase: usize,
+        tier: Level,
+        origin_frame: u64,
+        duration_frame: u64,
+        stop: &AtomicBool,
+    ) -> Result<Option<Self>, crate::acapella::operation::OperationError> {
+        Self::prepare_game_phrase_inner(source, phrase, tier, origin_frame, duration_frame, || {
+            crate::acapella::operation::OperationError::check_stop(stop)
+        })
+    }
+
+    fn prepare_game_phrase_inner<E: From<&'static str>>(
+        source: &Prepared,
+        phrase: usize,
+        tier: Level,
+        origin_frame: u64,
+        duration_frame: u64,
+        check: impl Fn() -> Result<(), E>,
+    ) -> Result<Option<Self>, E> {
+        check()?;
         let variant = source.variant(phrase, tier).ok_or(INVALID)?;
         let timeline = Timeline::midi_only(duration_frame)?;
         if variant.edges().is_empty() {
@@ -37,7 +63,7 @@ impl KeyPlan {
         let mut previous = 0;
         for (index, edge) in variant.edges().iter().enumerate() {
             if index % 256 == 0 {
-                check(stop)?;
+                check()?;
             }
             let frame = GameAttempt::place_edge(origin_frame, edge.at_us()).map_err(|_| INVALID)?;
             let code = edge.key().scan_code().code();
@@ -48,7 +74,7 @@ impl KeyPlan {
                 || (held & bit != 0) == down
                 || code == SHIFT && held & !(1u64 << SHIFT) != 0
             {
-                return Err(INVALID);
+                return Err(INVALID.into());
             }
             if down {
                 held |= bit;
@@ -62,9 +88,9 @@ impl KeyPlan {
             previous = frame;
         }
         if held != 0 {
-            return Err(INVALID);
+            return Err(INVALID.into());
         }
-        check(stop)?;
+        check()?;
         Ok(Some(Self {
             timeline,
             timing: Timing {

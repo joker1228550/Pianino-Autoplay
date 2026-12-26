@@ -1,0 +1,100 @@
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "before", "paired_iteration": 0}
+{"case": "uncancelled_load", "elapsed_ms": 192.044, "version": "before", "paired_iteration": 0}
+{"case": "uncancelled_list", "elapsed_ms": 190.342, "version": "before", "paired_iteration": 0}
+{"case": "uncancelled_problems", "elapsed_ms": 110.547, "problems": 1, "version": "before", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 35.311, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 37.269, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 31.704, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 84.253, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 76.494, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 87.093, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 0}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "after", "paired_iteration": 0}
+{"case": "uncancelled_load", "elapsed_ms": 190.258, "version": "after", "paired_iteration": 0}
+{"case": "uncancelled_list", "elapsed_ms": 186.132, "version": "after", "paired_iteration": 0}
+{"case": "uncancelled_problems", "elapsed_ms": 108.857, "problems": 1, "version": "after", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.187, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.197, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.092, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.156, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.222, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.248, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 0}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "before", "paired_iteration": 1}
+{"case": "uncancelled_load", "elapsed_ms": 190.946, "version": "before", "paired_iteration": 1}
+{"case": "uncancelled_list", "elapsed_ms": 209.393, "version": "before", "paired_iteration": 1}
+{"case": "uncancelled_problems", "elapsed_ms": 158.073, "problems": 1, "version": "before", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 40.547, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 34.647, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 36.201, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 134.223, "cancelled": true, "within_100ms": false, "version": "before", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 111.264, "cancelled": true, "within_100ms": false, "version": "before", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 85.183, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 1}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "after", "paired_iteration": 1}
+{"case": "uncancelled_load", "elapsed_ms": 201.4, "version": "after", "paired_iteration": 1}
+{"case": "uncancelled_list", "elapsed_ms": 186.642, "version": "after", "paired_iteration": 1}
+{"case": "uncancelled_problems", "elapsed_ms": 111.954, "problems": 1, "version": "after", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.199, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.065, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.175, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.425, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.342, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.29, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 1}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "before", "paired_iteration": 2}
+{"case": "uncancelled_load", "elapsed_ms": 201.784, "version": "before", "paired_iteration": 2}
+{"case": "uncancelled_list", "elapsed_ms": 190.688, "version": "before", "paired_iteration": 2}
+{"case": "uncancelled_problems", "elapsed_ms": 114.569, "problems": 1, "version": "before", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 43.456, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 35.677, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 33.501, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 83.187, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 80.025, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 96.582, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 2}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "after", "paired_iteration": 2}
+{"case": "uncancelled_load", "elapsed_ms": 190.405, "version": "after", "paired_iteration": 2}
+{"case": "uncancelled_list", "elapsed_ms": 183.814, "version": "after", "paired_iteration": 2}
+{"case": "uncancelled_problems", "elapsed_ms": 108.069, "problems": 1, "version": "after", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.222, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.217, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.101, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.108, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.245, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.06, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 2}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "before", "paired_iteration": 3}
+{"case": "uncancelled_load", "elapsed_ms": 197.984, "version": "before", "paired_iteration": 3}
+{"case": "uncancelled_list", "elapsed_ms": 182.083, "version": "before", "paired_iteration": 3}
+{"case": "uncancelled_problems", "elapsed_ms": 107.875, "problems": 1, "version": "before", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 61.205, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 41.218, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 33.141, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 77.883, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 79.663, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 80.106, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 3}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "after", "paired_iteration": 3}
+{"case": "uncancelled_load", "elapsed_ms": 188.575, "version": "after", "paired_iteration": 3}
+{"case": "uncancelled_list", "elapsed_ms": 185.77, "version": "after", "paired_iteration": 3}
+{"case": "uncancelled_problems", "elapsed_ms": 111.943, "problems": 1, "version": "after", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.16, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.187, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.156, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.095, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.253, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.182, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 3}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "before", "paired_iteration": 4}
+{"case": "uncancelled_load", "elapsed_ms": 193.001, "version": "before", "paired_iteration": 4}
+{"case": "uncancelled_list", "elapsed_ms": 185.145, "version": "before", "paired_iteration": 4}
+{"case": "uncancelled_problems", "elapsed_ms": 108.023, "problems": 1, "version": "before", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 36.665, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 33.912, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 34.697, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 78.444, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 81.564, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 76.334, "cancelled": true, "within_100ms": true, "version": "before", "paired_iteration": 4}
+{"notes": 250000, "events": 500000, "bytes": 23375343, "profile": "release", "version": "after", "paired_iteration": 4}
+{"case": "uncancelled_load", "elapsed_ms": 277.152, "version": "after", "paired_iteration": 4}
+{"case": "uncancelled_list", "elapsed_ms": 184.289, "version": "after", "paired_iteration": 4}
+{"case": "uncancelled_problems", "elapsed_ms": 107.437, "problems": 1, "version": "after", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.171, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.335, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}
+{"case": "cancel_load", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.095, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 0, "cancel_after_ms": 40, "join_ms": 0.087, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 1, "cancel_after_ms": 40, "join_ms": 0.188, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}
+{"case": "cancel_list", "iteration": 2, "cancel_after_ms": 40, "join_ms": 0.165, "cancelled": true, "within_100ms": true, "version": "after", "paired_iteration": 4}

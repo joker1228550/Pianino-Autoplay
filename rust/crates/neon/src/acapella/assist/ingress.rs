@@ -3,6 +3,7 @@
 //! scoped stream and distinguish injected edges before this can go live.
 use crate::acapella::{
     input::{Edge, InputBackend, TargetIdentity, slot},
+    operation::OperationError,
     voice_key::PhysicalKey,
 };
 use std::{cell::Cell, rc::Rc};
@@ -112,14 +113,26 @@ impl<B: InputBackend, O: PhysicalObserver> InputBackend for Guarded<B, O> {
     fn target_current(&self) -> bool {
         self.backend.target_identity() == Some(self.target) && self.backend.target_current()
     }
+    fn check_target(&self) -> Result<(), OperationError> {
+        if self.backend.target_identity() != Some(self.target) {
+            return Err("Физическое наблюдение относится к другой игровой сессии.".into());
+        }
+        self.backend.check_target()
+    }
     fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
-        Ok(self.physical()?.contains(key) || self.backend.already_down(key)?)
+        self.already_down_cancellable(key).map_err(String::from)
+    }
+    fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+        Ok(self.physical()?.contains(key) || self.backend.already_down_cancellable(key)?)
     }
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+        self.send_cancellable(key, edge).map_err(String::from)
+    }
+    fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
         // Broker UP is an acknowledged no-op after its independent owner
         // confirmed empty keys, even after that helper/observer has closed.
         if edge == Edge::Up && self.backend.confirmed_keys_clean() {
-            return self.backend.send(key, edge);
+            return self.backend.send_cancellable(key, edge);
         }
         let physical = self.physical()?;
         if physical.contains(key)
@@ -130,7 +143,7 @@ impl<B: InputBackend, O: PhysicalObserver> InputBackend for Guarded<B, O> {
         {
             return Err("Физическое нажатие конфликтует с автоматическим владением.".into());
         }
-        self.backend.send(key, edge)
+        self.backend.send_cancellable(key, edge)
     }
     fn diagnostic_observed(&self) -> bool {
         self.backend.diagnostic_observed()

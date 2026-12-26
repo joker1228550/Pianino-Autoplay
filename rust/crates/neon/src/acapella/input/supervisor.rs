@@ -5,7 +5,7 @@ use super::{
     Edge, InputBackend, PhysicalKey, slot,
     windows::{Selection, WindowInput},
 };
-use crate::acapella::launch::Config;
+use crate::acapella::{launch::Config, operation::OperationError};
 use pianino_assist::majestic::Layout;
 use std::{
     io::{Read, Write},
@@ -29,7 +29,9 @@ mod protocol;
 mod worker;
 use hello::Hello;
 use progress::PulseBudget;
-use protocol::{ACK, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED, UP};
+use protocol::{
+    ACK, ACK_CANCELLED, DOWN, FINAL, FINISH, FRAME, Frame, KEYS_CLEAN, READY, STALLED, UP,
+};
 
 pub(super) const FLAG: &str = "--p09-input-owner-v1";
 const START_TIMEOUT: Duration = Duration::from_secs(5);
@@ -127,6 +129,15 @@ impl Shared {
                         reply.sequence == request.sequence
                             && reply.key == request.key
                             && reply.kind == if request.kind == FINISH { FINAL } else { ACK }
+                            && if reply.status == ACK_CANCELLED {
+                                request.kind == DOWN
+                                    && reply.kind == ACK
+                                    && reply.value == 0
+                                    && reply.qpc == 0
+                                    && slot(PhysicalKey(reply.key)).is_some()
+                            } else {
+                                reply.status <= 1
+                            }
                             && if reply.kind == FINAL {
                                 reply.value == 0 && reply.qpc == 0
                             } else {
@@ -181,14 +192,40 @@ impl Client {
         value: u64,
         stamp: &mut Option<u64>,
     ) -> Result<(), String> {
+        self.observed_request_cancellable(kind, key, value, stamp, None)
+            .map_err(String::from)
+    }
+
+    fn observed_request_cancellable(
+        &self,
+        kind: u8,
+        key: u16,
+        value: u64,
+        stamp: &mut Option<u64>,
+        explicit_stop: Option<&AtomicBool>,
+    ) -> Result<(), OperationError> {
         *stamp = None;
         if kind == UP && self.shared.keys_clean() {
             return Ok(());
         }
-        if kind == DOWN && self.shared.cancel.cancelled.load(Ordering::Acquire) {
+        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
+        if state.failed || state.exit.is_some() {
             return Err(FAILED.into());
         }
-        let mut sequence = self.sequence.lock().unwrap_or_else(|e| e.into_inner());
+        if kind == DOWN {
+            // Classify only this new request's admission. A later Stop must
+            // not rename a missing or rejected acknowledgement below.
+            if state.supervision_failure.is_some() {
+                return Err(FAILED.into());
+            }
+            if let Some(stop) = explicit_stop {
+                OperationError::check_stop(stop)?;
+            }
+            if self.shared.cancel.cancelled.load(Ordering::Acquire) {
+                return Err(FAILED.into());
+            }
+        }
         *sequence = sequence.checked_add(1).ok_or(FAILED)?;
         let request = Frame {
             kind,
@@ -199,10 +236,6 @@ impl Client {
             value,
             qpc: 0,
         };
-        let mut state = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
-        if state.failed || state.exit.is_some() {
-            return Err(FAILED.into());
-        }
         state.reply = None;
         state.pending = Some(request);
         if self.outgoing.try_send(request).is_err() {
@@ -215,6 +248,28 @@ impl Client {
             if let Some(reply) = state.reply
                 && reply.sequence == request.sequence
             {
+                if reply.status == ACK_CANCELLED {
+                    // This exact response proves only that this DOWN was
+                    // refused before delivery because of the cancel event.
+                    // It cannot acknowledge an Up, erase a real fault, or
+                    // substitute for the later FINISH/FINAL transaction.
+                    if kind != DOWN
+                        || reply.kind != ACK
+                        || reply.key != request.key
+                        || reply.value != 0
+                        || reply.qpc != 0
+                        || state.failed
+                        || state.exit.is_some()
+                        || state.supervision_failure.is_some()
+                        || !explicit_stop.is_some_and(|stop| stop.load(Ordering::Acquire))
+                    {
+                        drop(state);
+                        self.shared.fail();
+                        return Err(FAILED.into());
+                    }
+                    state.pending = None;
+                    return Err(OperationError::Cancelled);
+                }
                 *stamp = (reply.qpc != 0).then_some(reply.qpc);
                 if reply.key != request.key
                     || reply.kind != if kind == FINISH { FINAL } else { ACK }
@@ -255,9 +310,38 @@ pub struct BrokerInput {
     client: Arc<Client>,
     progress: Rc<ProgressPulse>,
     delivered_qpc: Option<u64>,
+    explicit_stop: Option<Arc<AtomicBool>>,
 }
 
 impl BrokerInput {
+    pub fn check_owner(&self) -> Result<(), OperationError> {
+        let state = self
+            .client
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !state.ready
+            || state.failed
+            || state.exit.is_some()
+            || state.supervision_failure.is_some()
+        {
+            return Err(FAILED.into());
+        }
+        if let Some(stop) = &self.explicit_stop {
+            OperationError::check_stop(stop)?;
+        }
+        if self.client.shared.cancel.cancelled.load(Ordering::Acquire) {
+            return Err(FAILED.into());
+        }
+        Ok(())
+    }
+
+    pub fn with_stop_token(mut self, stop: Arc<AtomicBool>) -> Self {
+        self.explicit_stop = Some(stop);
+        self
+    }
+
     /// Called by the actual live control loop, including ordinary pause
     /// and manual/chord waiting. Never call from a background timer.
     /// Reuse the loop's monotonic timestamp; native signaling is limited
@@ -304,6 +388,31 @@ impl BrokerInput {
 }
 
 impl InputBackend for BrokerInput {
+    fn check_target(&self) -> Result<(), OperationError> {
+        // Foreground/identity and actual helper faults are independent of
+        // the coordinator token. Shared cancellation alone is never normal
+        // Stop: it also represents protocol and supervision failures.
+        if !self.target.target_current() {
+            return Err("Игровое окно больше не является активной целью.".into());
+        }
+        self.check_owner()
+    }
+
+    fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+        self.check_target()?;
+        self.target.already_down(key).map_err(OperationError::from)
+    }
+
+    fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+        self.client.observed_request_cancellable(
+            if edge == Edge::Down { DOWN } else { UP },
+            key.0,
+            0,
+            &mut self.delivered_qpc,
+            self.explicit_stop.as_deref(),
+        )
+    }
+
     fn confirmed_keys_clean(&self) -> bool {
         self.client.shared.keys_clean()
     }
@@ -559,6 +668,7 @@ impl Supervisor {
                 client,
                 progress,
                 delivered_qpc: None,
+                explicit_stop: None,
             },
         };
         let shared = &supervisor.backend.client.shared;
@@ -953,5 +1063,191 @@ mod tests {
         assert!(pulse.emit(start + progress::PULSE_INTERVAL * 2));
         assert_eq!(pulse.event.wait(0), 0);
         assert_eq!(pulse.event.wait(0), os::TIMEOUT); // No queued pulses.
+    }
+
+    fn exchange_fixture() -> (Arc<Shared>, Arc<Client>, mpsc::Receiver<Frame>) {
+        let shared = shared();
+        assert!(shared.response(Frame::signal(5, READY)));
+        let (outgoing, requests) = mpsc::sync_channel(1);
+        let client = Arc::new(Client {
+            shared: Arc::clone(&shared),
+            outgoing,
+            sequence: Mutex::new(0),
+        });
+        (shared, client, requests)
+    }
+
+    fn cancelled_ack(request: Frame) -> Frame {
+        Frame {
+            kind: ACK,
+            status: ACK_CANCELLED,
+            value: 0,
+            qpc: 0,
+            ..request
+        }
+    }
+
+    #[test]
+    fn explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence() {
+        let (shared, client, requests) = exchange_fixture();
+        shared.cancel.cancel();
+        let stop = AtomicBool::new(true);
+        let mut stamp = Some(42);
+        assert_eq!(
+            client.observed_request_cancellable(DOWN, 0x1e, 0, &mut stamp, Some(&stop)),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(stamp, None);
+        assert_eq!(*client.sequence.lock().unwrap(), 0);
+        assert!(requests.try_recv().is_err());
+        assert!(!shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn helper_failure_or_unowned_cancellation_is_not_a_normal_stop() {
+        for explicit in [false, true] {
+            let (shared, client, requests) = exchange_fixture();
+            shared.cancel.cancel();
+            if explicit {
+                shared.state.lock().unwrap().failed = true;
+            }
+            let stop = AtomicBool::new(explicit);
+            assert!(matches!(
+                client.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&stop)),
+                Err(OperationError::Fault(_))
+            ));
+            assert!(requests.try_recv().is_err());
+            assert_eq!(*client.sequence.lock().unwrap(), 0);
+        }
+    }
+
+    #[test]
+    fn exact_cancelled_down_ack_is_drained_before_the_required_finish() {
+        let (shared, client, requests) = exchange_fixture();
+        let stop = Arc::new(AtomicBool::new(false));
+        let child = Arc::clone(&client);
+        let child_stop = Arc::clone(&stop);
+        let worker = thread::spawn(move || {
+            let down =
+                child.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&child_stop));
+            let finish = child.request(FINISH, 0, 1);
+            (down, finish)
+        });
+        let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert_eq!(request.kind, DOWN);
+        stop.store(true, Ordering::Release);
+        assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+        assert!(requests.recv_timeout(Duration::from_millis(50)).is_err());
+        assert!(!worker.is_finished());
+        assert!(shared.response(cancelled_ack(request)));
+        let finish = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert_eq!(
+            (finish.kind, finish.sequence),
+            (FINISH, request.sequence + 1)
+        );
+        assert!(!worker.is_finished());
+        assert!(shared.response(finish.response(FINAL, true, 0)));
+        assert_eq!(
+            worker.join().unwrap(),
+            (Err(OperationError::Cancelled), Ok(()))
+        );
+        let state = shared.state.lock().unwrap();
+        assert!(state.pending.is_none() && !state.failed);
+    }
+
+    #[test]
+    fn ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop() {
+        for rejected_ack in [false, true] {
+            let (shared, client, requests) = exchange_fixture();
+            let stop = Arc::new(AtomicBool::new(false));
+            let child = Arc::clone(&client);
+            let child_stop = Arc::clone(&stop);
+            let worker = thread::spawn(move || {
+                child.observed_request_cancellable(DOWN, 0x1e, 0, &mut None, Some(&child_stop))
+            });
+            let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+            stop.store(true, Ordering::Release);
+            assert!(shared.response(Frame::signal(5, KEYS_CLEAN)));
+            if rejected_ack {
+                assert!(shared.response(request.response(ACK, false, 0)));
+            }
+            assert!(matches!(
+                worker.join().unwrap(),
+                Err(OperationError::Fault(_))
+            ));
+            assert!(shared.state.lock().unwrap().failed);
+            assert!(client.request(FINISH, 0, 1).is_err());
+        }
+    }
+
+    #[test]
+    fn cancelled_down_ack_without_explicit_control_stop_remains_a_fault() {
+        let (shared, client, requests) = exchange_fixture();
+        let child = Arc::clone(&client);
+        let worker = thread::spawn(move || {
+            child.observed_request_cancellable(
+                DOWN,
+                0x1e,
+                0,
+                &mut None,
+                Some(&AtomicBool::new(false)),
+            )
+        });
+        let request = requests.recv_timeout(START_TIMEOUT).unwrap();
+        assert!(shared.response(cancelled_ack(request)));
+        assert!(matches!(
+            worker.join().unwrap(),
+            Err(OperationError::Fault(_))
+        ));
+        assert!(shared.state.lock().unwrap().failed);
+    }
+
+    #[test]
+    fn cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery() {
+        let (shared, _, _) = exchange_fixture();
+        let request = Frame {
+            kind: DOWN,
+            status: 0,
+            key: 0x1e,
+            session: 5,
+            sequence: 1,
+            value: 0,
+            qpc: 0,
+        };
+        for pending in [
+            Frame {
+                kind: UP,
+                ..request
+            },
+            Frame {
+                kind: FINISH,
+                ..request
+            },
+        ] {
+            shared.state.lock().unwrap().pending = Some(pending);
+            assert!(!shared.response(cancelled_ack(pending)));
+        }
+        shared.state.lock().unwrap().pending = Some(request);
+        let reply = cancelled_ack(request);
+        for invalid in [
+            Frame {
+                sequence: 2,
+                ..reply
+            },
+            Frame {
+                session: 6,
+                ..reply
+            },
+            Frame { key: 0x20, ..reply },
+            Frame { qpc: 1, ..reply },
+            Frame { value: 1, ..reply },
+            Frame {
+                kind: FINAL,
+                ..reply
+            },
+        ] {
+            assert!(!shared.response(invalid));
+        }
+        assert!(shared.state.lock().unwrap().reply.is_none());
     }
 }

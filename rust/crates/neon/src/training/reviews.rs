@@ -276,7 +276,9 @@ impl Panel {
                         if stop.load(Ordering::Acquire) {
                             return Err("Чтение подробностей отменено.");
                         }
-                        let problems = detail.snapshot.problems()?;
+                        let problems = detail
+                            .snapshot
+                            .problems_cancellable(&|| stop.load(Ordering::Acquire))?;
                         Ok(Update::Loaded(receipt, Box::new(detail), problems))
                     },
                 );

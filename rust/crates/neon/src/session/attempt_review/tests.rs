@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "cancellation.rs"]
+mod cancellation;
+
 fn frame(ms: u64) -> u64 {
     ms * u64::from(RATE) / 1000
 }

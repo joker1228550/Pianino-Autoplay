@@ -1,0 +1,21 @@
+{
+  "source_commit": "2f480a95709a9d1f9f8efd24a66db80912836675",
+  "run_id": 51917573754,
+  "job_id": 160516962897,
+  "platform": "Windows 2022 native x86_64-pc-windows-msvc release",
+  "scope": "P09 supervisor unit tests executed by dedicated R2 step",
+  "log_sha256": "2dd2c1573c27cdd88c1b158567330eb30221385b8584815dbb8baf9e150c19c1",
+  "matched_lines": [
+    "2026-12-26T07:52:08.1153216Z test acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final ... ok",
+    "2026-12-26T07:52:08.3807792Z test acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange ... ok",
+    "2026-12-26T07:52:08.3811569Z test acapella::input::supervisor::tests::exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean ... ok",
+    "2026-12-26T07:52:08.3812708Z test acapella::input::supervisor::tests::failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard ... ok",
+    "2026-12-26T07:52:08.4434258Z test acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish ... ok",
+    "2026-12-26T07:52:08.6971844Z test acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean ... ok",
+    "2026-12-26T07:52:08.6974104Z test acapella::input::supervisor::tests::progress_event_coalesces_and_clones_share_one_emission_budget ... ok",
+    "2026-12-26T07:52:08.6977152Z test acapella::input::supervisor::tests::stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport ... ok",
+    "2026-12-26T07:52:08.6979449Z test acapella::input::supervisor::tests::startup_failure_distinguishes_pre_hello_from_unconfirmed_owner ... ok",
+    "2026-12-26T07:52:08.9629502Z test acapella::input::supervisor::tests::uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up ... ok",
+    "2026-12-26T07:52:08.9630749Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 646 filtered out; finished in 0.91s"
+  ]
+}

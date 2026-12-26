@@ -2,13 +2,27 @@
 //! is never a keyboard hook and the ledger never releases an unowned key.
 //! Only the explicit performance coordinator may instantiate a live backend.
 
-use super::voice_key::{PhysicalKey, VoiceKey, interaction_allowed};
+use super::{
+    operation::OperationError,
+    voice_key::{PhysicalKey, VoiceKey, interaction_allowed},
+};
 use pianino_assist::majestic::Layout;
 
 #[cfg(windows)]
 pub mod supervisor;
 #[cfg(windows)]
 pub mod windows;
+
+// The wire format and accepted-key ledger are portable. Exercise their
+// exact production code on non-Windows CI too; the native worker keeps its
+// separate real-process Windows tests.
+#[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+mod portable_supervisor_protocol {
+    mod protocol {
+        include!("input/supervisor/protocol.rs");
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Edge {
@@ -41,6 +55,25 @@ pub trait InputBackend {
     fn target_current(&self) -> bool;
     fn already_down(&self, key: PhysicalKey) -> Result<bool, String>;
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String>;
+    /// Typed admission for a new operation. Only an implementation with the
+    /// coordinator's explicit Stop token may report Cancelled. A legacy
+    /// boolean refusal remains a Fault, including a real focus loss.
+    fn check_target(&self) -> Result<(), OperationError> {
+        if self.target_current() {
+            Ok(())
+        } else {
+            Err(UNSAFE.into())
+        }
+    }
+    fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+        self.already_down(key).map_err(Into::into)
+    }
+    /// An accepted Down must return Ok so the ledger can retain ownership
+    /// before its next admission check. Up must remain available after Stop;
+    /// cancellation alone cannot acknowledge or discard an owned release.
+    fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+        self.send(key, edge).map_err(Into::into)
+    }
     fn target_identity(&self) -> Option<TargetIdentity> {
         None
     }
@@ -172,16 +205,25 @@ impl<B: InputBackend> Ledger<B> {
         layout: &Layout,
         shortcuts: &[PhysicalKey],
     ) -> Result<Self, String> {
+        Self::new_music_only_cancellable(backend, session, layout, shortcuts).map_err(Into::into)
+    }
+
+    pub fn new_music_only_cancellable(
+        backend: B,
+        session: u64,
+        layout: &Layout,
+        shortcuts: &[PhysicalKey],
+    ) -> Result<Self, OperationError> {
         let (music, pitches) = Self::music_layout(layout)?;
         if session == 0
             || !music.iter().any(|&key| key)
             || shortcuts
                 .iter()
                 .any(|key| slot(*key).is_none_or(|i| music[i]))
-            || !backend.target_current()
         {
             return Err("Недопустимая цель или конфликт музыкальных клавиш.".into());
         }
+        backend.check_target()?;
         Ok(Self {
             backend,
             session,
@@ -258,6 +300,10 @@ impl<B: InputBackend> Ledger<B> {
         self.backend.target_current()
     }
 
+    pub fn check_target(&self) -> Result<(), OperationError> {
+        self.backend.check_target()
+    }
+
     pub fn owned_music(&self, key: PhysicalKey) -> bool {
         slot(key).is_some_and(|index| self.held[index] == Some(Owner::Music))
     }
@@ -274,31 +320,33 @@ impl<B: InputBackend> Ledger<B> {
         }
     }
 
-    fn fault<T>(&mut self, error: impl Into<String>) -> Result<T, String> {
-        self.phase = Phase::Faulted;
-        Err(error.into())
+    fn operation_failed<T>(&mut self, error: OperationError) -> Result<T, OperationError> {
+        if matches!(error, OperationError::Fault(_)) {
+            self.phase = Phase::Faulted;
+        }
+        Err(error)
     }
 
-    fn press(&mut self, key: PhysicalKey, owner: Owner) -> Result<(), String> {
+    fn press(&mut self, key: PhysicalKey, owner: Owner) -> Result<(), OperationError> {
         let index = slot(key).ok_or("Неизвестная клавиша.")?;
         if self.held[index].is_some() {
-            return self.fault(BUSY);
+            return self.operation_failed(BUSY.into());
         }
-        if !self.backend.target_current() {
-            return self.fault(UNSAFE);
+        if let Err(error) = self.backend.check_target() {
+            return self.operation_failed(error);
         }
-        match self.backend.already_down(key) {
+        match self.backend.already_down_cancellable(key) {
             Ok(false) => {}
-            Ok(true) => return self.fault(BUSY),
-            Err(error) => return self.fault(error),
+            Ok(true) => return self.operation_failed(BUSY.into()),
+            Err(error) => return self.operation_failed(error),
         }
         let shifted =
             self.held[0x2a] == Some(Owner::Music) || self.held[0x36] == Some(Owner::Music);
         let pitch = u8::try_from(self.pitches[usize::from(shifted)][index]).ok();
-        let result = self.backend.send(key, Edge::Down);
+        let result = self.backend.send_cancellable(key, Edge::Down);
         self.observe(key, owner, pitch, Edge::Down, result.is_ok());
         if let Err(error) = result {
-            return self.fault(error);
+            return self.operation_failed(error);
         }
         // Record acceptance before a post-delivery focus check. If focus
         // changed concurrently, the cleanup path still knows this key.
@@ -306,21 +354,21 @@ impl<B: InputBackend> Ledger<B> {
         if owner == Owner::Music && !shift(key) {
             self.sounding[index] = pitch;
         }
-        if !self.backend.target_current() {
-            return self.fault(UNSAFE);
+        if let Err(error) = self.backend.check_target() {
+            return self.operation_failed(error);
         }
         Ok(())
     }
 
-    fn release(&mut self, key: PhysicalKey, owner: Owner) -> Result<(), String> {
+    fn release(&mut self, key: PhysicalKey, owner: Owner) -> Result<(), OperationError> {
         let index = slot(key).ok_or("Неизвестная клавиша.")?;
         if self.held[index] != Some(owner) {
             return Err("Отпускание чужой или уже отпущенной клавиши запрещено.".into());
         }
-        let result = self.backend.send(key, Edge::Up);
+        let result = self.backend.send_cancellable(key, Edge::Up);
         self.observe(key, owner, self.sounding[index], Edge::Up, result.is_ok());
         if let Err(error) = result {
-            return self.fault(error);
+            return self.operation_failed(error);
         }
         self.held[index] = None;
         self.sounding[index] = None;
@@ -363,6 +411,7 @@ impl<B: InputBackend> Ledger<B> {
         }
         let voice = self.voice.ok_or(PHASE)?;
         self.press(voice.physical(), Owner::Voice)
+            .map_err(Into::into)
     }
 
     /// The caller must execute the 1000 ms Launch delay first. The two
@@ -378,6 +427,7 @@ impl<B: InputBackend> Ledger<B> {
             return Err(PHASE.into());
         }
         self.press(self.interaction.ok_or(PHASE)?, Owner::Interaction)
+            .map_err(Into::into)
     }
 
     pub fn interaction_up(&mut self, session: u64) -> Result<(), String> {
@@ -385,7 +435,8 @@ impl<B: InputBackend> Ledger<B> {
         if self.phase != Phase::Preparing {
             return Err(PHASE.into());
         }
-        self.release(self.interaction.ok_or(PHASE)?, Owner::Interaction)?;
+        self.release(self.interaction.ok_or(PHASE)?, Owner::Interaction)
+            .map_err(String::from)?;
         self.interaction_done = true;
         Ok(())
     }
@@ -393,6 +444,10 @@ impl<B: InputBackend> Ledger<B> {
     /// The coordinator calls this only after Launch's seating delay or
     /// explicit manual-ready acknowledgement, not on a raw E key event.
     pub fn enter_playing(&mut self, session: u64) -> Result<(), String> {
+        self.enter_playing_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn enter_playing_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Preparing
             || !self.voice_ready()
@@ -400,14 +455,23 @@ impl<B: InputBackend> Ledger<B> {
         {
             return Err(PHASE.into());
         }
-        if !self.backend.target_current() {
-            return self.fault(UNSAFE);
+        if let Err(error) = self.backend.check_target() {
+            return self.operation_failed(error);
         }
         self.phase = Phase::Playing;
         Ok(())
     }
 
     pub fn music_down(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.music_down_cancellable(session, key)
+            .map_err(Into::into)
+    }
+
+    pub fn music_down_cancellable(
+        &mut self,
+        session: u64,
+        key: PhysicalKey,
+    ) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Playing
             || !self.voice_ready()
@@ -419,6 +483,14 @@ impl<B: InputBackend> Ledger<B> {
     }
 
     pub fn music_up(&mut self, session: u64, key: PhysicalKey) -> Result<(), String> {
+        self.music_up_cancellable(session, key).map_err(Into::into)
+    }
+
+    pub fn music_up_cancellable(
+        &mut self,
+        session: u64,
+        key: PhysicalKey,
+    ) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Playing {
             return Err(PHASE.into());
@@ -426,7 +498,18 @@ impl<B: InputBackend> Ledger<B> {
         self.release(key, Owner::Music)
     }
 
-    fn release_owner(&mut self, owner: Owner) -> Result<(), String> {
+    fn retain_failure(failure: &mut Option<OperationError>, error: OperationError) {
+        // A refused admission must never hide a real release failure that
+        // is observed later while draining the rest of the owned keys.
+        if failure.is_none()
+            || matches!(failure, Some(OperationError::Cancelled))
+                && matches!(error, OperationError::Fault(_))
+        {
+            *failure = Some(error);
+        }
+    }
+
+    fn release_owner(&mut self, owner: Owner) -> Result<(), OperationError> {
         let mut failure = None;
         // Release musical notes before their modifiers; never skip another
         // owned key because one release failed. Failed entries stay owned.
@@ -437,7 +520,7 @@ impl<B: InputBackend> Ledger<B> {
                     && shift(key) == modifiers
                     && let Err(error) = self.release(key, owner)
                 {
-                    failure.get_or_insert(error);
+                    Self::retain_failure(&mut failure, error);
                 }
             }
         }
@@ -445,25 +528,39 @@ impl<B: InputBackend> Ledger<B> {
     }
 
     pub fn pause(&mut self, session: u64) -> Result<(), String> {
+        self.pause_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn pause_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Playing {
             return Err(PHASE.into());
         }
         self.release_owner(Owner::Music)?;
-        if !self.backend.target_current() || !self.voice_ready() {
-            return self.fault(UNSAFE);
+        if !self.voice_ready() {
+            return self.operation_failed(UNSAFE.into());
+        }
+        if let Err(error) = self.backend.check_target() {
+            return self.operation_failed(error);
         }
         self.phase = Phase::Paused;
         Ok(())
     }
 
     pub fn resume(&mut self, session: u64) -> Result<(), String> {
+        self.resume_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn resume_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         if self.phase != Phase::Paused {
             return Err(PHASE.into());
         }
-        if !self.backend.target_current() || !self.voice_ready() {
-            return self.fault(UNSAFE);
+        if !self.voice_ready() {
+            return self.operation_failed(UNSAFE.into());
+        }
+        if let Err(error) = self.backend.check_target() {
+            return self.operation_failed(error);
         }
         self.phase = Phase::Playing;
         Ok(())
@@ -472,16 +569,27 @@ impl<B: InputBackend> Ledger<B> {
     /// Stop is valid in every phase. Voice is the last release, and the
     /// ledger cannot claim Stopped until every accepted Down has its Up.
     pub fn stop(&mut self, session: u64) -> Result<(), String> {
+        self.stop_cancellable(session).map_err(Into::into)
+    }
+
+    pub fn stop_cancellable(&mut self, session: u64) -> Result<(), OperationError> {
         self.check_session(session)?;
         let music = self.release_owner(Owner::Music);
         let interaction = self.release_owner(Owner::Interaction);
         let voice = self.release_owner(Owner::Voice);
-        let result = music.and(interaction).and(voice);
-        self.phase = if result.is_ok() {
-            Phase::Stopped
-        } else {
-            Phase::Faulted
-        };
+        let mut failure = None;
+        for error in [music, interaction, voice]
+            .into_iter()
+            .filter_map(Result::err)
+        {
+            Self::retain_failure(&mut failure, error);
+        }
+        let result = failure.map_or(Ok(()), Err);
+        match &result {
+            Ok(()) => self.phase = Phase::Stopped,
+            Err(OperationError::Fault(_)) => self.phase = Phase::Faulted,
+            Err(OperationError::Cancelled) => {}
+        }
         result
     }
 }
@@ -800,5 +908,230 @@ mod tests {
         });
         assert!(Ledger::new(backend.clone(), 1, voice, E, true, &invalid, &[]).is_err());
         assert!(backend.0.borrow().edges.is_empty());
+    }
+
+    #[derive(Default)]
+    struct StopFixture {
+        stopped: bool,
+        after_read: bool,
+        after_edge: Option<Edge>,
+        read_fault: bool,
+    }
+
+    #[derive(Clone)]
+    struct StoppingBackend {
+        device: Backend,
+        stop: Rc<RefCell<StopFixture>>,
+    }
+
+    impl StoppingBackend {
+        fn new() -> Self {
+            Self {
+                device: Backend::new(),
+                stop: Rc::new(RefCell::new(StopFixture::default())),
+            }
+        }
+
+        fn playing(&self) -> Ledger<Self> {
+            let mut ledger =
+                Ledger::new_music_only_cancellable(self.clone(), 1, &layout(), &[F8]).unwrap();
+            ledger.enter_playing_cancellable(1).unwrap();
+            ledger
+        }
+    }
+
+    impl InputBackend for StoppingBackend {
+        fn target_current(&self) -> bool {
+            self.device.target_current()
+        }
+
+        fn already_down(&self, key: PhysicalKey) -> Result<bool, String> {
+            self.device.already_down(key)
+        }
+
+        fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String> {
+            self.device.send(key, edge)
+        }
+
+        fn check_target(&self) -> Result<(), OperationError> {
+            if !self.device.target_current() {
+                return Err(UNSAFE.into());
+            }
+            if self.stop.borrow().stopped {
+                return Err(OperationError::Cancelled);
+            }
+            Ok(())
+        }
+
+        fn already_down_cancellable(&self, key: PhysicalKey) -> Result<bool, OperationError> {
+            self.check_target()?;
+            let result = self.device.already_down(key).map_err(Into::into);
+            let mut stop = self.stop.borrow_mut();
+            if stop.after_read {
+                stop.stopped = true;
+            }
+            if stop.read_fault {
+                return Err("observed hold-read failure".into());
+            }
+            result
+        }
+
+        fn send_cancellable(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), OperationError> {
+            if edge == Edge::Down {
+                self.check_target()?;
+            }
+            let result = self.device.send(key, edge).map_err(Into::into);
+            let mut stop = self.stop.borrow_mut();
+            if stop.after_edge == Some(edge) {
+                stop.stopped = true;
+            }
+            result
+        }
+    }
+
+    #[test]
+    fn explicit_stop_before_music_admission_sends_no_down() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        backend.stop.borrow_mut().stopped = true;
+        assert_eq!(
+            ledger.music_down_cancellable(1, A),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(ledger.phase(), Phase::Playing);
+        assert_eq!(ledger.held_count(), 0);
+        ledger.stop_cancellable(1).unwrap();
+        assert_eq!(ledger.phase(), Phase::Stopped);
+        assert!(backend.device.0.borrow().edges.is_empty());
+        assert!(matches!(
+            Ledger::new_music_only_cancellable(backend.clone(), 2, &layout(), &[F8]),
+            Err(OperationError::Cancelled)
+        ));
+        // An invalid configuration remains an actual error even after Stop.
+        assert!(matches!(
+            Ledger::new_music_only_cancellable(backend, 0, &layout(), &[F8]),
+            Err(OperationError::Fault(_))
+        ));
+    }
+
+    #[test]
+    fn stop_between_hold_read_and_down_never_claims_a_key() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        backend.stop.borrow_mut().after_read = true;
+        assert_eq!(
+            ledger.music_down_cancellable(1, A),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(ledger.phase(), Phase::Playing);
+        assert_eq!(ledger.held_count(), 0);
+        ledger.stop_cancellable(1).unwrap();
+        assert!(backend.device.0.borrow().edges.is_empty());
+    }
+
+    #[test]
+    fn stop_after_acknowledged_down_retains_ownership_until_up() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        backend.stop.borrow_mut().after_edge = Some(Edge::Down);
+        assert_eq!(
+            ledger.music_down_cancellable(1, A),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(ledger.phase(), Phase::Playing);
+        assert!(ledger.owned_music(A));
+        assert_eq!(ledger.held_count(), 1);
+        ledger.stop_cancellable(1).unwrap();
+        assert_eq!(ledger.held_count(), 0);
+        assert_eq!(
+            backend.device.0.borrow().edges,
+            [(A, Edge::Down), (A, Edge::Up)]
+        );
+    }
+
+    #[test]
+    fn stop_during_pause_release_does_not_become_a_focus_fault() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        ledger.music_down_cancellable(1, A).unwrap();
+        backend.stop.borrow_mut().after_edge = Some(Edge::Up);
+        assert_eq!(ledger.pause_cancellable(1), Err(OperationError::Cancelled));
+        assert_eq!(ledger.held_count(), 0);
+        assert_eq!(ledger.phase(), Phase::Playing);
+        ledger.stop_cancellable(1).unwrap();
+        assert_eq!(
+            backend.device.0.borrow().edges,
+            [(A, Edge::Down), (A, Edge::Up)]
+        );
+    }
+
+    #[test]
+    fn cancelled_start_and_resume_keep_their_transport_phase() {
+        let backend = StoppingBackend::new();
+        let mut ledger =
+            Ledger::new_music_only_cancellable(backend.clone(), 1, &layout(), &[F8]).unwrap();
+        backend.stop.borrow_mut().stopped = true;
+        assert_eq!(
+            ledger.enter_playing_cancellable(1),
+            Err(OperationError::Cancelled)
+        );
+        assert_eq!(ledger.phase(), Phase::Preparing);
+        backend.stop.borrow_mut().stopped = false;
+        ledger.enter_playing_cancellable(1).unwrap();
+        ledger.pause_cancellable(1).unwrap();
+        backend.stop.borrow_mut().stopped = true;
+        assert_eq!(ledger.resume_cancellable(1), Err(OperationError::Cancelled));
+        assert_eq!(ledger.phase(), Phase::Paused);
+        ledger.stop_cancellable(1).unwrap();
+        assert!(backend.device.0.borrow().edges.is_empty());
+    }
+
+    #[test]
+    fn observed_read_fault_is_not_replaced_by_concurrent_stop() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        *backend.stop.borrow_mut() = StopFixture {
+            after_read: true,
+            read_fault: true,
+            ..StopFixture::default()
+        };
+        assert_eq!(
+            ledger.music_down_cancellable(1, A),
+            Err(OperationError::Fault("observed hold-read failure".into()))
+        );
+        assert!(backend.stop.borrow().stopped);
+        assert_eq!(ledger.phase(), Phase::Faulted);
+        ledger.stop_cancellable(1).unwrap();
+        assert!(backend.device.0.borrow().edges.is_empty());
+    }
+
+    #[test]
+    fn release_fault_after_stop_keeps_failed_key_and_drains_other_keys() {
+        let backend = StoppingBackend::new();
+        let mut ledger = backend.playing();
+        ledger.music_down_cancellable(1, A).unwrap();
+        ledger.music_down_cancellable(1, E).unwrap();
+        backend.stop.borrow_mut().stopped = true;
+        backend.device.0.borrow_mut().fail_up = Some(A);
+        assert_eq!(
+            ledger.stop_cancellable(1),
+            Err(OperationError::Fault("fixture failed release".into()))
+        );
+        assert_eq!(ledger.phase(), Phase::Faulted);
+        assert!(ledger.owned_music(A));
+        assert!(!ledger.owned_music(E));
+        assert_eq!(ledger.held_count(), 1);
+        backend.device.0.borrow_mut().fail_up = None;
+        ledger.stop_cancellable(1).unwrap();
+        assert_eq!(ledger.held_count(), 0);
+        assert_eq!(
+            backend.device.0.borrow().edges,
+            [
+                (A, Edge::Down),
+                (E, Edge::Down),
+                (E, Edge::Up),
+                (A, Edge::Up)
+            ]
+        );
     }
 }

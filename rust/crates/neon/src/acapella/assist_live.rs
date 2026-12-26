@@ -10,11 +10,12 @@ use super::{
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
         InputBackend,
-        supervisor::{BrokerInput, CancelHandle, Supervisor},
+        supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
         windows::{Selection, WindowInput},
     },
     live_input::Command,
     midi_only::MidiCommands,
+    operation::OperationError,
     voice_key::PhysicalKey,
 };
 use pianino_assist::{Score, majestic::Layout};
@@ -90,7 +91,7 @@ pub struct Snapshot {
 }
 
 struct Control {
-    cancelled: AtomicBool,
+    cancelled: Arc<AtomicBool>,
     commands: CommandGate,
     failure: Mutex<Option<&'static str>>,
     cancel: Mutex<Option<CancelHandle>>,
@@ -241,7 +242,7 @@ impl Job {
             ..Snapshot::default()
         };
         let owner = Arc::new(Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new()?,
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
@@ -385,19 +386,38 @@ fn update(snapshot: &mut Snapshot, owner: &NativeOwner) {
     snapshot.completed = owner.outcome() == Some(Outcome::Completed);
 }
 
+fn final_supervision(
+    result: Result<(), String>,
+    failure: Option<SupervisionFailure>,
+) -> Result<(), String> {
+    match (result, failure) {
+        (Ok(()), Some(SupervisionFailure::WorkerUnresponsive)) => Err(
+            "Независимый владелец остановил Assist: рабочий поток не подтвердил работу вовремя."
+                .into(),
+        ),
+        (result, _) => result,
+    }
+}
+
 fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), String> {
+    if control.stopped() {
+        let result = control.cancellation_result();
+        control.close(control.read(), &result, true);
+        return result;
+    }
     let retained = match WindowInput::selected(&request.target) {
-        Ok(target) if !control.stopped() => target,
-        other => {
-            let result = if control.stopped() {
-                control.cancellation_result()
-            } else {
-                Err(other.err().expect("retained target error"))
-            };
+        Ok(target) => target,
+        Err(error) => {
+            let result = Err(error);
             control.close(control.read(), &result, true);
             return result;
         }
     };
+    if control.stopped() {
+        let result = control.cancellation_result();
+        control.close(control.read(), &result, true);
+        return result;
+    }
     let mut supervisor = match Supervisor::start_music_only(
         &request.diagnostic_root,
         &request.target,
@@ -425,12 +445,32 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
             control,
             &mut snapshot,
             &retained,
-            supervisor.backend(),
+            supervisor
+                .backend()
+                .with_stop_token(Arc::clone(&control.cancelled)),
             &mut owner,
             &mut observer,
         )
     }))
-    .unwrap_or_else(|_| Err("Авария рабочего потока игрового Assist.".into()));
+    .unwrap_or_else(|_| {
+        Err(OperationError::Fault(
+            "Авария рабочего потока игрового Assist.".into(),
+        ))
+    });
+    if matches!(result, Err(OperationError::Cancelled))
+        && let Some(owner) = &mut owner
+        && let Err(error) = owner.stop_requested_cancellable()
+    {
+        result = Err(error);
+    }
+    let mut result = match result {
+        Ok(()) => Ok(()),
+        Err(OperationError::Cancelled) if control.stopped() => control.cancellation_result(),
+        Err(OperationError::Cancelled) => {
+            Err("Отмена Assist не подтверждена владельцем команды.".into())
+        }
+        Err(OperationError::Fault(error)) => Err(error),
+    };
 
     control.stop();
     supervisor.cancel();
@@ -491,6 +531,9 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     if result.is_ok() {
         result = control.cancellation_result();
     }
+    // Cleanup may succeed after the watchdog stopped input. A late UI
+    // Stop cannot erase that latched cause even when FINAL/exit are clean.
+    result = final_supervision(result, supervisor.supervision_failure());
     if clean && result.is_ok() && snapshot.completed {
         *control
             .completed_attempt
@@ -517,19 +560,36 @@ fn admission_released(target: &WindowInput, commands: MidiCommands) -> Result<bo
     Ok(target.target_current())
 }
 
-fn command(
-    observer: &WindowsObserver,
-    target: &BrokerInput,
-    controls: &mut CommandCursor,
-) -> Result<Option<Command>, String> {
-    if !target.target_current() {
+fn command_boundary(
+    target_current: impl Fn() -> bool,
+    stop: &AtomicBool,
+    read: impl FnOnce() -> Result<Option<Command>, String>,
+) -> Result<Option<Command>, OperationError> {
+    if !target_current() {
         return Err("Выбранное игровое окно потеряло фокус до команды Assist.".into());
     }
-    let command = observer.command(controls)?;
-    if !target.target_current() {
+    OperationError::check_stop(stop)?;
+    let command = read()?;
+    if !target_current() {
         return Err("Выбранное игровое окно потеряло фокус во время команды Assist.".into());
     }
+    OperationError::check_stop(stop)?;
     Ok(command)
+}
+
+fn command(
+    observer: &WindowsObserver,
+    retained: &WindowInput,
+    controls: &mut CommandCursor,
+    control: &Control,
+) -> Result<Option<Command>, OperationError> {
+    // This retained HWND/process identity check is independent of helper
+    // eligibility, which an explicit Stop intentionally revokes.
+    command_boundary(
+        || retained.target_current(),
+        &control.cancelled,
+        || observer.command(controls),
+    )
 }
 
 fn reserved(held: PhysicalKeys) -> bool {
@@ -548,24 +608,25 @@ fn run(
     target: BrokerInput,
     saved_owner: &mut Option<NativeOwner>,
     saved_observer: &mut Option<WindowsObserver>,
-) -> Result<(), String> {
+) -> Result<(), OperationError> {
     let since = Instant::now();
     let mut controls = None;
     let mut events = Vec::with_capacity(super::assist::MAX_INPUT_EVENTS);
     loop {
         if control.stopped() {
-            return control.cancellation_result();
+            return Err(OperationError::Cancelled);
         }
-        if !retained.target_exists() || !target.target_exists() || !target.helper_available() {
+        if !retained.target_exists() || !target.target_exists() {
             return Err("Выбранное окно или независимый владелец Assist недоступны.".into());
         }
+        target.check_owner()?;
         if since.elapsed() >= WAIT {
             return Err(
                 "Время ожидания игрового Assist истекло. Подготовьте попытку заново.".into(),
             );
         }
         target.pulse(Instant::now())?;
-        if !target.target_current() {
+        if !retained.target_current() {
             if let Some(observer) = saved_observer.take() {
                 observer.shutdown()?;
                 snapshot.observer_stopped = true;
@@ -627,8 +688,9 @@ fn run(
         observer.capture(&mut events)?;
         let key = command(
             observer,
-            &target,
+            retained,
             controls.as_mut().expect("admitted commands"),
+            control,
         )?;
         if key == Some(Command::Stop) {
             return Ok(());
@@ -643,7 +705,7 @@ fn run(
     let observer = saved_observer.as_ref().expect("starting Assist observer");
     let controls = controls.as_mut().expect("admitted commands");
     let shortcuts: Vec<PhysicalKey> = request.commands.active().collect();
-    *saved_owner = Some(Owner::prepare(
+    *saved_owner = Some(Owner::prepare_cancellable(
         target.clone(),
         observer.clone(),
         session,
@@ -658,16 +720,16 @@ fn run(
     let release_since = Instant::now();
     loop {
         if control.stopped() {
-            return control.cancellation_result();
+            return Err(OperationError::Cancelled);
         }
-        if !target.target_current() || !retained.target_exists() {
+        if !retained.target_current() || !retained.target_exists() {
             return Err("Игровое окно потеряло фокус до начала Assist.".into());
         }
         target.pulse(Instant::now())?;
         // Stop during prepare/release must run before the first output.
         // Start/Pause from this unavailable phase are consumed here.
-        if command(observer, &target, controls)? == Some(Command::Stop) {
-            return owner.stop_requested();
+        if command(observer, retained, controls, control)? == Some(Command::Stop) {
+            return owner.stop_requested_cancellable();
         }
         events.clear();
         let physical = observer.capture(&mut events)?;
@@ -682,31 +744,31 @@ fn run(
         thread::park_timeout(POLL);
     }
     if control.stopped() {
-        return control.cancellation_result();
+        return Err(OperationError::Cancelled);
     }
-    if command(observer, &target, controls)? == Some(Command::Stop) {
-        return owner.stop_requested();
+    if command(observer, retained, controls, control)? == Some(Command::Stop) {
+        return owner.stop_requested_cancellable();
     }
-    owner.start(|| observer.now_ns(), request.authorized)?;
+    owner.start_cancellable(|| observer.now_ns(), request.authorized)?;
     snapshot.phase = Phase::Playing;
     update(snapshot, owner);
     control.publish(snapshot);
     let mut published = Instant::now();
     loop {
         if control.stopped() {
-            return control.cancellation_result();
+            return Err(OperationError::Cancelled);
         }
-        if !target.target_current() || !retained.target_exists() {
+        if !retained.target_current() || !retained.target_exists() {
             return Err("Игровое окно потеряло фокус; Assist остановлен.".into());
         }
         target.pulse(Instant::now())?;
-        let key = command(observer, &target, controls)?;
+        let key = command(observer, retained, controls, control)?;
         if key == Some(Command::Stop) {
-            return owner.stop_requested();
+            return owner.stop_requested_cancellable();
         }
         let requested = control.commands.take(snapshot.phase.controls());
         if control.stopped() {
-            return control.cancellation_result();
+            return Err(OperationError::Cancelled);
         }
         let action = if key == Some(Command::Pause) {
             match owner.state() {
@@ -720,7 +782,7 @@ fn run(
         let mut changed = false;
         match action {
             Some(UiCommand::Pause) if owner.state() == State::Playing => {
-                owner.pause(|| observer.now_ns())?;
+                owner.pause_cancellable(|| observer.now_ns())?;
                 snapshot.phase = Phase::Paused;
                 changed = true;
             }
@@ -728,11 +790,11 @@ fn run(
                 // A held chord must not be replayed or counted on Resume.
                 // Failure leaves a paused Owner only for the ordinary
                 // release-admission error; other errors are terminal.
-                if let Err(error) = owner.resume(|| observer.now_ns()) {
-                    if owner.state() != State::Paused {
+                if let Err(error) = owner.resume_cancellable(|| observer.now_ns()) {
+                    if owner.state() != State::Paused || error == OperationError::Cancelled {
                         return Err(error);
                     }
-                    snapshot.error = Some(error);
+                    snapshot.error = Some(String::from(error));
                 } else {
                     snapshot.phase = Phase::Playing;
                     snapshot.error = None;
@@ -742,16 +804,16 @@ fn run(
             _ => {}
         }
         if control.stopped() {
-            return control.cancellation_result();
+            return Err(OperationError::Cancelled);
         }
-        owner.tick(|| observer.now_ns())?;
+        owner.tick_cancellable(|| observer.now_ns())?;
         if owner.state() == State::Cleaning {
             // This fresh barrier closes command admission for the attempt.
             // A Stop captured during the last tick wins over its pending
             // completion; input after this barrier belongs to cleanup.
-            let stopped = command(observer, &target, controls)? == Some(Command::Stop);
+            let stopped = command(observer, retained, controls, control)? == Some(Command::Stop);
             if stopped || control.stopped() {
-                owner.stop_requested()?;
+                owner.stop_requested_cancellable()?;
             }
             update(snapshot, owner);
             return Ok(());
@@ -771,7 +833,7 @@ mod tests {
 
     fn control() -> Arc<Control> {
         Arc::new(Control {
-            cancelled: AtomicBool::new(false),
+            cancelled: Arc::new(AtomicBool::new(false)),
             commands: CommandGate::new().unwrap(),
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
@@ -943,5 +1005,92 @@ mod tests {
         assert!(attempt.is_none());
         assert!(!snapshot.completed);
         assert!(snapshot.cleanup_confirmed);
+    }
+
+    #[test]
+    fn explicit_drop_between_command_checks_is_cancelled_without_focus_loss() {
+        let stop = AtomicBool::new(false);
+        let result = command_boundary(
+            || true,
+            &stop,
+            || {
+                stop.store(true, Ordering::Release);
+                Ok(Some(Command::Start))
+            },
+        );
+        assert_eq!(result, Err(OperationError::Cancelled));
+    }
+
+    #[test]
+    fn command_observer_and_actual_focus_faults_survive_a_concurrent_stop() {
+        let stop = AtomicBool::new(false);
+        assert_eq!(
+            command_boundary(
+                || true,
+                &stop,
+                || {
+                    stop.store(true, Ordering::Release);
+                    Err("fixture observer lost".into())
+                }
+            ),
+            Err(OperationError::Fault("fixture observer lost".into()))
+        );
+        stop.store(false, Ordering::Release);
+        let focused = std::cell::Cell::new(true);
+        let result = command_boundary(
+            || focused.get(),
+            &stop,
+            || {
+                focused.set(false);
+                stop.store(true, Ordering::Release);
+                Ok(None)
+            },
+        );
+        assert!(matches!(result, Err(OperationError::Fault(_))));
+    }
+
+    #[test]
+    fn command_cancel_before_admission_does_not_read_or_admit_start() {
+        let stop = AtomicBool::new(true);
+        assert_eq!(
+            command_boundary(|| true, &stop, || panic!("cancelled command read")),
+            Err(OperationError::Cancelled)
+        );
+        assert!(matches!(
+            command_boundary(|| false, &stop, || panic!("lost target read")),
+            Err(OperationError::Fault(_))
+        ));
+    }
+
+    #[test]
+    fn explicit_stop_cannot_hide_stalled_owner_after_successful_final_cleanup() {
+        let owner = control();
+        owner.stop();
+        let snapshot = Snapshot {
+            completed: true,
+            helper_keys_clean: true,
+            helper_final_ack: true,
+            observer_started: true,
+            observer_stopped: true,
+            ..Snapshot::default()
+        };
+        let result = final_supervision(
+            owner.cancellation_result(),
+            Some(SupervisionFailure::WorkerUnresponsive),
+        );
+        assert!(result.is_err());
+        owner.close(snapshot, &result, true);
+        let final_state = owner.read();
+        assert!(final_state.cleanup_confirmed && final_state.helper_final_ack);
+        assert!(!final_state.completed);
+        assert!(final_state.error.is_some());
+        assert_eq!(
+            final_supervision(
+                Err("fixture observer fault".into()),
+                Some(SupervisionFailure::WorkerUnresponsive)
+            ),
+            Err("fixture observer fault".into())
+        );
+        assert_eq!(final_supervision(Ok(()), None), Ok(()));
     }
 }

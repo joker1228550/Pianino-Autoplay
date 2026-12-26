@@ -240,8 +240,12 @@ fn owner_loop<B: InputBackend>(
         if parent.wait(0) != TIMEOUT || outbox.failed.load(Ordering::Acquire) {
             orphaned = true;
         }
-        if orphaned || cancel.wait(0) != TIMEOUT || owner.count() != 0 && !owner.target_current() {
-            owner.stop();
+        let cancellation = cancel.wait(0);
+        if orphaned
+            || !matches!(cancellation, 0 | TIMEOUT)
+            || owner.count() != 0 && !owner.target_current()
+        {
+            owner.stop_faulted();
         }
         if !owner.stopped() {
             let now = Instant::now();
@@ -263,10 +267,16 @@ fn owner_loop<B: InputBackend>(
                     TIMEOUT => {}
                     _ => {
                         orphaned = true;
-                        owner.stop();
+                        owner.stop_faulted();
                     }
                 }
             }
+        }
+        // A distinct cancellation receipt requires this actual event and
+        // no previously observed terminal fault. Check the watchdog first
+        // so a late Stop cannot relabel an already expired owned session.
+        if cancellation == 0 {
+            owner.cancel();
         }
         progress_waited = false;
         if owner.stopped() {
@@ -332,20 +342,27 @@ fn owner_loop<B: InputBackend>(
                     } else {
                         // A cancellation becoming visible just after the
                         // first check still forbids this queued Down.
-                        if frame.kind == DOWN
-                            && (parent.wait(0) != TIMEOUT || cancel.wait(0) != TIMEOUT)
-                        {
-                            owner.stop();
+                        if frame.kind == DOWN {
+                            let cancellation = cancel.wait(0);
+                            if parent.wait(0) != TIMEOUT
+                                || outbox.failed.load(Ordering::Acquire)
+                                || !matches!(cancellation, 0 | TIMEOUT)
+                            {
+                                owner.stop_faulted();
+                            } else if cancellation == 0 {
+                                owner.cancel();
+                            }
                         }
-                        let accepted = owner.edge(frame);
+                        let status = owner.edge_status(frame);
                         let delivered_qpc = owner.delivered_qpc();
                         if !owner.stopped() && watchdog.expired(Instant::now(), owner.count() != 0)
                         {
                             orphaned |= !stop_stalled(owner, session, outbox);
                         }
                         if !outbox.send(Frame {
+                            status,
                             qpc: delivered_qpc,
-                            ..frame.response(ACK, accepted, owner.count())
+                            ..frame.response(ACK, status == 0, owner.count())
                         }) {
                             orphaned = true;
                         }
@@ -384,6 +401,6 @@ fn stop_stalled<B: InputBackend>(owner: &mut Accepted<B>, session: u64, outbox: 
     // One terminal reason, before KEYS_CLEAN. Input cleanup is not an
     // audio-clean proof, so the live parent's lease still requires FINISH.
     let reported = outbox.send(Frame::signal(session, STALLED));
-    owner.stop();
+    owner.stop_faulted();
     reported
 }

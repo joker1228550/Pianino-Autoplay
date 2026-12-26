@@ -1,0 +1,112 @@
+{
+  "schema": "pianino.assist-cancellation.local-verification.v1",
+  "source_commit": "19a6d78e15a108c761cca598143ceb12a76fe30b",
+  "base_commit": "9e61647cb04f165f7fc1873e1b80edd3f5eef924",
+  "trigger": {
+    "published_commit": "2f480a95709a9d1f9f8efd24a66db80912836675",
+    "run_id": 51917573754,
+    "case": "drop-owned-key",
+    "artifact_directory": "/workspace/scratch/01742ca393fd/evidence-2f480a-r2"
+  },
+  "validation": {
+    "portable_acapella": {
+      "passed": 369,
+      "failed": 0,
+      "ignored": 5
+    },
+    "portable_protocol_only": {
+      "passed": 12,
+      "failed": 0,
+      "included_in_acapella_count": true
+    },
+    "exact_client_command_harness": {
+      "passed": 13,
+      "failed": 0,
+      "win32_event_stub": true,
+      "native_windows_execution": false
+    },
+    "linux_strict_clippy": true,
+    "windows_msvc_strict_clippy": true,
+    "fmt_check": true,
+    "git_diff_check": true,
+    "new_native_windows_execution": false,
+    "independent_review": "game_reviews: completed full typed-cancellation and scheduled-edge follow-up review; no remaining blockers"
+  },
+  "negative_controls": {
+    "original_command_drop_between_checks": "RED reproduced original focus error with unchanged foreground",
+    "accepted_down_before_post_guard": "RED counter 0 vs actual acknowledged Down; GREEN counts1; missingACK and preexistingowned remain uncounted"
+  },
+  "evidence": [
+    {
+      "file": "command-red.rs",
+      "bytes": 1446,
+      "sha256": "efa099d9cce39d886cb9d66b25ec4b6148f1429a40702a84bc21da24cdfc3305"
+    },
+    {
+      "file": "command-red.log.gz",
+      "bytes": 491,
+      "sha256": "0f82829211f6d3d32dde9d5e113ad594dcdc10560127e5685107cb3daa5c2f1d",
+      "uncompressed_file": "command-red.log",
+      "uncompressed_bytes": 762,
+      "uncompressed_sha256": "3414566b321288ea17ed166789564af158c4e00bd6bcdcfce57ffdf9e4cc21f0"
+    },
+    {
+      "file": "accepted-edge-red.log.gz",
+      "bytes": 2007,
+      "sha256": "e6ed19c8cc60494c1ee6d973c5745f679ecf8d7ea6b6cc606f546959c86c6b7d",
+      "uncompressed_file": "accepted-edge-red.log",
+      "uncompressed_bytes": 13923,
+      "uncompressed_sha256": "b6123e20b2cdaa91d6d68465b1d185d4310678f1eb70aa86a3e29e6ff63e92ac"
+    },
+    {
+      "file": "acapella-tests.log.gz",
+      "bytes": 11439,
+      "sha256": "a70cf46bbc044023a98b241fd2af2737fd8137089b3b91ea64624dc52eef8a7b",
+      "uncompressed_file": "acapella-tests.log",
+      "uncompressed_bytes": 53094,
+      "uncompressed_sha256": "3765e9f9e16bcee77e4f3eb5e93489a460656042f509bf7ddc06b5fe34d4b4a8"
+    },
+    {
+      "file": "protocol-tests.log.gz",
+      "bytes": 2208,
+      "sha256": "a3090d579b754e8758d2a49ab3d031564911b780c35cf874da13d5f26595e383",
+      "uncompressed_file": "protocol-tests.log",
+      "uncompressed_bytes": 14928,
+      "uncompressed_sha256": "0b776b744ad1c3618c33587c24db4bdac6b7f79447d3b675cc572676568b13d8"
+    },
+    {
+      "file": "linux-clippy.log.gz",
+      "bytes": 1618,
+      "sha256": "a4e0eb8935eefe5f0cd6250ec3edcf27ad2d12d68611587130255465fb82bf2a",
+      "uncompressed_file": "linux-clippy.log",
+      "uncompressed_bytes": 12985,
+      "uncompressed_sha256": "305832f8d9e74b5960f575bed151693e1f6d31faec2f20d5cdebe9ff13c850af"
+    },
+    {
+      "file": "windows-clippy.log.gz",
+      "bytes": 1617,
+      "sha256": "28b0c2d6e0179b329a110c0075aeb168d0c539e3785081d362d94110499f7a6d",
+      "uncompressed_file": "windows-clippy.log",
+      "uncompressed_bytes": 12985,
+      "uncompressed_sha256": "dda18364b804f0107a882a88098ce2c6a89d12739db26bae1bc49a8afa516c0d"
+    },
+    {
+      "file": "cancellation-green.rs",
+      "bytes": 28892,
+      "sha256": "5520cf82117381fdcc080bcc051f124dd4ae7ebb546eae60438d9523107ac6ff"
+    },
+    {
+      "file": "cancellation-green.log.gz",
+      "bytes": 513,
+      "sha256": "63c58735d219da913166cd6fbc5709aa38edc7d3a86208f490913264c7936909",
+      "uncompressed_file": "cancellation-green.log",
+      "uncompressed_bytes": 1285,
+      "uncompressed_sha256": "87baf4c8a522c093696cbf2d43069c5e897f8df25a539ddb0e904ef69129f2c1"
+    }
+  ],
+  "storage": {
+    "logs": "gzip with uncompressed content unchanged",
+    "original_index": "source-verification.json",
+    "original_index_sha256": "b5758e14d4d18f31a610c5520a2d418dcf7b58749ca938006abe1888c6679ac1"
+  }
+}

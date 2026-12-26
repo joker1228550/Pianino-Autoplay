@@ -1,0 +1,16 @@
+[package]
+name = "pianino-review-cancel-measurement"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+
+[workspace]
+
+[dependencies]
+pianino-midi = { path = "../../../crates/midi" }
+pianino-preview = { path = "../../../crates/preview" }
+
+[profile.release]
+debug = 0
+overflow-checks = true

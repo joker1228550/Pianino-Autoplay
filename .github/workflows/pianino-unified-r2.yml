@@ -73,8 +73,10 @@ jobs:
         working-directory: rust
         timeout-minutes: 3
         run: |
-          cargo test --frozen --release -p pianino-neon --lib acapella::input::supervisor::tests:: -- --test-threads=1
-          if ($LASTEXITCODE -ne 0) { throw 'P09 acknowledgment ordering regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::input::supervisor:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09 supervision, cancellation and acknowledgment regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::assist_live::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Assist cancellation and final supervision regressions failed' }
       - name: Assemble strict fifteen-file R2 Portable and extract it
         id: package
         run: |
