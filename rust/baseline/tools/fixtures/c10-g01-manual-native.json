@@ -1,0 +1,1159 @@
+{
+  "before": {
+    "command": 261,
+    "g01_review_details": {
+      "102": -1,
+      "103": -1,
+      "104": -1,
+      "112": -1,
+      "113": -1,
+      "114": 0,
+      "115": 0,
+      "116": -1,
+      "117": -1,
+      "118": -1,
+      "120": -1,
+      "121": -1,
+      "122": -1,
+      "123": -1,
+      "124": -1,
+      "128": -1
+    },
+    "g01_storage": {
+      "assist": {
+        "bytes": 415,
+        "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+      },
+      "library": {
+        "bytes": 216,
+        "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+      },
+      "p09_files": {},
+      "settings": {
+        "desktop-settings.v1": null,
+        "keyboard-timing-settings.v1": null,
+        "preparation-settings.v1": null,
+        "shortcuts.v1": null
+      },
+      "source": {
+        "bytes": 126,
+        "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+      }
+    },
+    "game_runtime": {
+      "100": 0,
+      "101": 0,
+      "105": 0,
+      "106": 0,
+      "107": 0,
+      "108": 0,
+      "109": 0,
+      "110": 0,
+      "111": 9,
+      "119": 0,
+      "125": -1,
+      "126": 0,
+      "127": 1,
+      "129": -1,
+      "130": -1,
+      "131": -1,
+      "132": -1,
+      "134": -1,
+      "135": -1,
+      "136": -1,
+      "137": -1,
+      "138": -1,
+      "139": -1,
+      "140": -1,
+      "141": -1,
+      "142": -1,
+      "143": -1,
+      "144": -1,
+      "145": -1,
+      "146": -1,
+      "152": -1,
+      "153": -1,
+      "154": -1
+    },
+    "header_runtime": {
+      "remembered_output": 0,
+      "sound_open": 0,
+      "sound_phase": 0,
+      "volume": 65
+    },
+    "hwnd": 458904,
+    "keyboard_virtual": 1,
+    "kind": "studio",
+    "manual_runtime": {
+      "140": -1,
+      "141": -1,
+      "142": -1,
+      "143": -1,
+      "144": -1,
+      "146": -1,
+      "147": -1
+    },
+    "phase": "Ready",
+    "pid": 7420,
+    "process": "r2-g01",
+    "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+    "review": {
+      "0": -1,
+      "1": -1,
+      "10": -1,
+      "11": -1,
+      "12": -1,
+      "13": -1,
+      "14": -1,
+      "15": -1,
+      "16": -1,
+      "17": -1,
+      "18": 0,
+      "19": 0,
+      "2": -1,
+      "3": -1,
+      "4": -1,
+      "5": -1,
+      "6": -1,
+      "7": -1,
+      "8": -1,
+      "9": -1
+    },
+    "size": [
+      1280,
+      720
+    ],
+    "skill": {
+      "400": 0,
+      "401": 0,
+      "402": 0,
+      "403": 0,
+      "404": -1,
+      "405": 0
+    },
+    "step": "g01-cued",
+    "values": {
+      "0": 55125,
+      "1": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "14": 0,
+      "15": 0,
+      "2": 0,
+      "20": 0,
+      "286": 43,
+      "29": 0,
+      "3": 0,
+      "43": 0,
+      "5": 0,
+      "57": 0,
+      "7": 0,
+      "70": 9,
+      "8": 0,
+      "9": 0,
+      "981": 0
+    }
+  },
+  "manual": {
+    "command": 281,
+    "g01_review_details": {
+      "102": -1,
+      "103": -1,
+      "104": -1,
+      "112": -1,
+      "113": -1,
+      "114": 0,
+      "115": 0,
+      "116": -1,
+      "117": -1,
+      "118": -1,
+      "120": -1,
+      "121": -1,
+      "122": -1,
+      "123": -1,
+      "124": -1,
+      "128": -1
+    },
+    "g01_storage": {
+      "assist": {
+        "bytes": 415,
+        "sha256": "4c54923c777c8c7f57c76073f86732efff9d78729531c5dd956ad7e172fba029"
+      },
+      "library": {
+        "bytes": 216,
+        "sha256": "43f9ca584b2468a01f4e658340751e204daba2db79bf24546b70556f0eb456ef"
+      },
+      "p09_files": {
+        ".p09-writer.lease": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "acapella.v1": {
+          "bytes": 78,
+          "sha256": "f1edd9352a870cf37868a594f901359b0411c4d992e01237d293fafc12d9a689"
+        }
+      },
+      "settings": {
+        "desktop-settings.v1": null,
+        "keyboard-timing-settings.v1": null,
+        "preparation-settings.v1": null,
+        "shortcuts.v1": null
+      },
+      "source": {
+        "bytes": 126,
+        "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+      }
+    },
+    "game_runtime": {
+      "100": 0,
+      "101": 0,
+      "105": 0,
+      "106": 0,
+      "107": 0,
+      "108": 0,
+      "109": 0,
+      "110": 0,
+      "111": 9,
+      "119": 0,
+      "125": -1,
+      "126": 0,
+      "127": 1,
+      "129": -1,
+      "130": -1,
+      "131": -1,
+      "132": -1,
+      "134": -1,
+      "135": -1,
+      "136": -1,
+      "137": -1,
+      "138": -1,
+      "139": -1,
+      "140": -1,
+      "141": -1,
+      "142": -1,
+      "143": -1,
+      "144": -1,
+      "145": -1,
+      "146": -1,
+      "152": -1,
+      "153": -1,
+      "154": -1
+    },
+    "header_runtime": {
+      "remembered_output": 0,
+      "sound_open": 0,
+      "sound_phase": 0,
+      "volume": 65
+    },
+    "hwnd": 458904,
+    "keyboard_virtual": 1,
+    "kind": "studio",
+    "manual_runtime": {
+      "140": 3,
+      "141": 9,
+      "142": 0,
+      "143": 9,
+      "144": 0,
+      "146": 55125,
+      "147": 1
+    },
+    "phase": "Ready",
+    "pid": 7420,
+    "process": "r2-g01",
+    "project_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+    "review": {
+      "0": -1,
+      "1": -1,
+      "10": -1,
+      "11": -1,
+      "12": -1,
+      "13": -1,
+      "14": -1,
+      "15": -1,
+      "16": -1,
+      "17": -1,
+      "18": 0,
+      "19": 0,
+      "2": -1,
+      "3": -1,
+      "4": -1,
+      "5": -1,
+      "6": -1,
+      "7": -1,
+      "8": -1,
+      "9": -1
+    },
+    "size": [
+      1280,
+      720
+    ],
+    "skill": {
+      "400": 0,
+      "401": 0,
+      "402": 0,
+      "403": 0,
+      "404": -1,
+      "405": 0
+    },
+    "step": "g01-manual",
+    "values": {
+      "0": 0,
+      "1": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "14": 0,
+      "15": 0,
+      "2": 0,
+      "20": 0,
+      "286": 43,
+      "29": 0,
+      "3": 0,
+      "43": 0,
+      "5": 0,
+      "57": 0,
+      "7": 0,
+      "70": 9,
+      "8": 0,
+      "9": 0,
+      "981": 0
+    }
+  },
+  "origin": {
+    "artifact_id": 17930337095,
+    "artifact_sha256": "f571ff0b2ac1e2ce88a7d01104f6e1edd7cfdfcf760e1145a3d38d0b533dbc7e",
+    "check": {
+      "bytes": 521829,
+      "file": "native/check.json",
+      "sha256": "839b19a2ba8d938c48dc5fa98e9768f72564da28d29a94f98a1c7c30fb6504e2"
+    },
+    "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+    "extract_kind": "Unmodified observation objects and parsed actual snapshot response from original failed native run",
+    "job_id": 160759574249,
+    "original_failure": "ValueError: G01 handoff lost the exact parked or returned source cursor",
+    "run_id": 51993883290,
+    "transcript": {
+      "bytes": 2132082,
+      "file": "accessibility-client-transcript.jsonl",
+      "sha256": "bc2d5356ccc69102756da9696c732ffa027509cd5a9706e54e730e26d2c5cfa9"
+    }
+  },
+  "schema": "pianino.c10.g01-manual-native-observation.v1",
+  "snapshot": {
+    "elapsed_ms": 121.75890000000001,
+    "ok": true,
+    "result": {
+      "focused": "pianino.studio",
+      "nodes": [
+        {
+          "automation_id": "pianino.studio",
+          "bounds": [
+            28,
+            51,
+            1280,
+            720
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50033,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Original nine-note exercise",
+          "name": "Pianino Studio",
+          "native_window_handle": 458904,
+          "offscreen": false,
+          "parent": "",
+          "patterns": [
+            10009,
+            10016
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904
+          ]
+        },
+        {
+          "automation_id": "workspace.sound",
+          "bounds": [
+            960,
+            61,
+            120,
+            40
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": false,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Звук",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            353
+          ]
+        },
+        {
+          "automation_id": "workspace.controls",
+          "bounds": [
+            1088,
+            61,
+            150,
+            40
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": false,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Управление",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            354
+          ]
+        },
+        {
+          "automation_id": "workspace.notifications",
+          "bounds": [
+            1250,
+            64,
+            34,
+            38
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Уведомления",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            355
+          ]
+        },
+        {
+          "automation_id": "navigation.studio",
+          "bounds": [
+            40,
+            139,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Студия · выбран",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            356
+          ],
+          "selected": true,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.learning",
+          "bounds": [
+            40,
+            191,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Обучение",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            357
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.midi_catalog",
+          "bounds": [
+            40,
+            275,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Каталог MIDI",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            358
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.note_catalog",
+          "bounds": [
+            40,
+            325,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Каталог нот",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            359
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.import",
+          "bounds": [
+            40,
+            375,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Импорт",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            360
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.recognition",
+          "bounds": [
+            40,
+            425,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Аудио → MIDI",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            361
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.settings",
+          "bounds": [
+            40,
+            658,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Настройки",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            362
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "navigation.help",
+          "bounds": [
+            40,
+            708,
+            160,
+            43
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Помощь",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            363
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "studio.mode.automatic",
+          "bounds": [
+            248,
+            199,
+            337,
+            38
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Выбор режима готовит партию; для исполнения нажмите «Начать».",
+          "name": "Автоматически",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            364
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "studio.mode.semi",
+          "bounds": [
+            590,
+            199,
+            337,
+            38
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Выбор режима готовит партию; для исполнения нажмите «Начать».",
+          "name": "Полуавтоматически",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            365
+          ],
+          "selected": false,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "studio.mode.manual",
+          "bounds": [
+            933,
+            199,
+            337,
+            38
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Выбор режима готовит партию; для исполнения нажмите «Начать».",
+          "name": "Вручную · выбран",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000,
+            10010
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            366
+          ],
+          "selected": true,
+          "selection_container": "pianino.studio"
+        },
+        {
+          "automation_id": "studio.performance",
+          "bounds": [
+            260,
+            253,
+            230,
+            36
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Подготовка к игре",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            367
+          ]
+        },
+        {
+          "automation_id": "studio.play",
+          "bounds": [
+            248,
+            691,
+            188,
+            46
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Начать",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            368
+          ]
+        },
+        {
+          "automation_id": "studio.pause",
+          "bounds": [
+            448,
+            691,
+            166,
+            46
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": false,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Пауза",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            369
+          ]
+        },
+        {
+          "automation_id": "studio.stop",
+          "bounds": [
+            626,
+            691,
+            145,
+            46
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Стоп",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            370
+          ]
+        },
+        {
+          "automation_id": "studio.volume",
+          "bounds": [
+            1075,
+            691,
+            148,
+            46
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50015,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Громкость",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10003
+          ],
+          "process_id": 7420,
+          "range": [
+            65,
+            0,
+            100,
+            1,
+            5
+          ],
+          "range_readonly": false,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            371
+          ]
+        },
+        {
+          "automation_id": "manual.hud",
+          "bounds": [
+            990,
+            253,
+            124,
+            36
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Показать или скрыть окно подсказок без смены партии.",
+          "name": "Показать HUD",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            372
+          ]
+        },
+        {
+          "automation_id": "manual.back",
+          "bounds": [
+            1126,
+            253,
+            148,
+            36
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50000,
+          "enabled": true,
+          "focusable": true,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "Вернуться к исходной партии. Текущие звучащие ноты остановятся.",
+          "name": "Назад",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [
+            10000
+          ],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            373
+          ]
+        },
+        {
+          "automation_id": "screen.status",
+          "bounds": [
+            324,
+            173,
+            734,
+            26
+          ],
+          "bounds_empty": false,
+          "class_name": "Pianino.Semantic",
+          "content": true,
+          "control": true,
+          "control_type": 50020,
+          "enabled": true,
+          "focusable": false,
+          "focused": false,
+          "framework": "Pianino.Win32",
+          "help": "",
+          "name": "Ручная репетиция: пройдено шагов 3 из 9, сыграно нот 0 из 9, лишних 0.",
+          "native_window_handle": 0,
+          "offscreen": false,
+          "parent": "pianino.studio",
+          "patterns": [],
+          "process_id": 7420,
+          "runtime_id": [
+            42,
+            458904,
+            4,
+            374
+          ]
+        }
+      ],
+      "process_id": 7420
+    }
+  },
+  "snapshot_command": {
+    "label": "g01-manual-snapshot-0",
+    "ordinal": 281,
+    "request": {
+      "op": "snapshot"
+    },
+    "response_bytes": 11137,
+    "response_sha256": "2f5a33a094f3836bb549cc083dd385e3d3d4e776e2f4b09f14e1b3283a6bf96c"
+  }
+}

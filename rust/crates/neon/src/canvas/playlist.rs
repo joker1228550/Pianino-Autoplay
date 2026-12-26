@@ -11,87 +11,86 @@ use crate::{
     },
 };
 use pianino_preview::scaled_frame;
+use reflow::Rect;
 const TOP: i32 = 150;
 const STEP: i32 = 40;
-type Button = (Action, i32, i32, i32, &'static str);
 impl Layout {
     pub fn queue_count(&self) -> usize {
         ((self.h - TOP - 133) / STEP).max(1) as usize
     }
-    fn queue_buttons(&self, d: &Deck) -> [Button; 11] {
+    fn queue_areas(&self) -> [(Action, Rect); 11] {
         let y = self.h - 48;
         let w = self.w;
         [
-            (
-                Cycle,
-                36,
-                94,
-                146,
-                match d.queue.repeat {
-                    Repeat::Off => "Без повтора",
-                    Repeat::One => "Повтор одной",
-                    Repeat::All => "Повтор всех",
-                },
-            ),
-            (
-                Shuffle,
-                192,
-                94,
-                169,
-                if d.queue.shuffle {
-                    "Вернуть порядок"
-                } else {
-                    "Перемешать"
-                },
-            ),
-            (Slower, 386, 94, 52, "−"),
-            (Faster, 522, 94, 52, "+"),
-            (Remove, w - 235, 94, 199, "Убрать из очереди"),
-            (Back, 36, y, 126, "К музыке"),
-            (Previous, 172, y, 120, "Предыдущая"),
-            (Next, 302, y, 105, "Далее"),
-            (Stop, 417, y, 110, "Стоп"),
-            (
-                Pause,
-                537,
-                y,
-                134,
-                if d.phase == Phase::Paused {
-                    "Продолжить"
-                } else {
-                    "Пауза"
-                },
-            ),
-            (
-                Play,
-                681,
-                y,
-                w - 717,
-                if matches!(d.phase, Phase::Paused | Phase::Playing)
-                    && d.queue.current == d.selected()
-                {
-                    "С начала"
-                } else {
-                    "Играть"
-                },
-            ),
+            (Cycle, Rect::new(36, 76, 146, 36)),
+            (Shuffle, Rect::new(192, 76, 169, 36)),
+            (Slower, Rect::new(386, 76, 52, 36)),
+            (Faster, Rect::new(522, 76, 52, 36)),
+            (Remove, Rect::new(w - 235, 76, 199, 36)),
+            (Back, Rect::new(36, y - 18, 126, 36)),
+            (Previous, Rect::new(172, y - 18, 120, 36)),
+            (Next, Rect::new(302, y - 18, 105, 36)),
+            (Stop, Rect::new(417, y - 18, 110, 36)),
+            (Pause, Rect::new(537, y - 18, 134, 36)),
+            (Play, Rect::new(681, y - 18, w - 717, 36)),
         ]
+    }
+    pub fn accessible_queue_controls(
+        &self,
+        d: &Deck,
+    ) -> Vec<(Action, crate::accessibility::Bounds, String)> {
+        self.queue_areas()
+            .into_iter()
+            .map(|(action, rect)| {
+                (
+                    action,
+                    self.accessible_rect(rect.x, rect.y, rect.width, rect.height),
+                    action.label(d).into(),
+                )
+            })
+            .collect()
+    }
+    pub fn accessible_queue_list(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, TOP, self.w - 72, self.queue_count() as i32 * STEP - 3)
+    }
+    fn queue_row(&self, first: usize, index: usize) -> Rect {
+        Rect::new(36, TOP + (index - first) as i32 * STEP, self.w - 72, 37)
+    }
+    pub fn accessible_queue_row(&self, deck: &Deck, index: usize) -> crate::accessibility::Bounds {
+        let first = deck.first(self.queue_count());
+        if !(first..first + self.queue_count()).contains(&index) {
+            return crate::accessibility::Bounds::default();
+        }
+        let row = self.queue_row(first, index);
+        self.accessible_rect(row.x, row.y, row.width, row.height)
+    }
+    fn queue_text_areas(&self) -> [Rect; 4] {
+        [
+            Rect::new(36, 122, self.w - 72, 20),
+            Rect::new(36, self.h - 132, self.w - 279, 26),
+            Rect::new(self.w - 240, self.h - 132, 204, 26),
+            Rect::new(36, self.h - 104, self.w - 72, 26),
+        ]
+    }
+    pub fn accessible_queue_text(&self) -> [crate::accessibility::Bounds; 4] {
+        self.queue_text_areas()
+            .map(|rect| self.accessible_rect(rect.x, rect.y, rect.width, rect.height))
     }
     pub fn queue_hit(&self, d: &Deck, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
-        if let Some(button) = self
-            .queue_buttons(d)
+        if let Some((action, _)) = self
+            .queue_areas()
             .iter()
-            .find(|&&(_, l, m, w, _)| (l..l + w).contains(&x) && (m - y).abs() <= 18)
+            .find(|(_, rect)| rect.contains(x, y))
         {
-            return Some(button.0);
+            return Some(*action);
         }
         if y < TOP || !(36..self.w - 36).contains(&x) {
             return None;
         }
         let row = ((y - TOP) / STEP) as usize;
         let n = self.queue_count();
-        let i = d.cursor / n * n + row;
+        let i = d.first(n) + row;
         (row < n && i < d.queue.items.len()).then_some(Row(i))
     }
 }
@@ -157,13 +156,16 @@ impl Canvas<'_> {
             WHITE,
             1,
         );
-        for (a, x, y, width, label) in self.layout.queue_buttons(d) {
+        for (a, rect) in self.layout.queue_areas() {
+            let (x, y, width) = (rect.x, rect.center_y(), rect.width);
+            let label = a.label(d);
+            let enabled = d.enabled(a);
             let on = match a {
                 Cycle => d.queue.repeat != Repeat::Off,
                 Shuffle => d.queue.shuffle,
                 _ => false,
             };
-            let primary = a == Play && count > 0 && d.phase != Phase::Opening;
+            let primary = a == Play && enabled && d.phase != Phase::Opening;
             if d.focus == a || on {
                 self.round(
                     x - 2,
@@ -179,7 +181,7 @@ impl Canvas<'_> {
                 BG
             } else if on {
                 CYAN
-            } else if count == 0 && a != Back && a != Cycle {
+            } else if !enabled {
                 MUTED
             } else {
                 WHITE
@@ -194,7 +196,7 @@ impl Canvas<'_> {
             )
         }
         let n = self.layout.queue_count();
-        let first = d.cursor / n * n;
+        let first = d.first(n);
         if count == 0 {
             self.panel(36, 148, w - 72, 145, PURPLE);
             self.label((56, 194, w - 112), "Очередь пуста", 20, 700, WHITE, 1);
@@ -248,7 +250,7 @@ impl Canvas<'_> {
                 let item = &d.queue.items[i];
                 let current = Some(item.id) == d.queue.current;
                 let song = d.song(&p.lib, item);
-                let y = TOP + (i - first) as i32 * STEP;
+                let y = self.layout.queue_row(first, i).y;
                 let time = d.times.as_ref().and_then(|t| t.get(&item.id));
                 let missing = song.is_none() || d.times.is_some() && time.is_none();
                 if d.focus == Row(i) {
@@ -298,16 +300,7 @@ impl Canvas<'_> {
                 );
             }
         }
-        let state = match d.phase {
-            Phase::Paused => "Пауза",
-            Phase::Playing => "Звучит",
-            Phase::Opening => "Открытие",
-            Phase::Finished => "Завершено",
-            Phase::Error => "Ошибка",
-            Phase::Stopped => "Остановлено",
-            _ if d.position > 0 => "Сохранено",
-            _ => "Готово",
-        };
+        let state = d.state_label();
         let name = d
             .queue
             .current
@@ -327,7 +320,15 @@ impl Canvas<'_> {
         );
         self.label(
             (w - 240, h - 119, 204),
-            &format!("{}  /  {}", clock(frame), clock(d.duration)),
+            &format!(
+                "{}  /  {}",
+                clock(frame),
+                if d.duration_known() {
+                    clock(d.duration)
+                } else {
+                    "…".into()
+                }
+            ),
             14,
             600,
             CYAN,
@@ -346,5 +347,76 @@ impl Canvas<'_> {
             if d.error { 0xff92a5 } else { MUTED },
             0,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::appearance_settings::Navigation;
+
+    #[test]
+    fn queue_controls_rows_and_readable_status_share_disjoint_scaled_geometry() {
+        for (width, height) in [
+            (880, 520),
+            (1024, 640),
+            (1366, 768),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 168, 192] {
+                for navigation in Navigation::ALL {
+                    let mut layout = Layout::new(width, height, dpi);
+                    layout.enable_workspace_navigation(navigation);
+                    let controls = layout.queue_areas();
+                    let texts = layout.queue_text_areas();
+                    let count = layout.queue_count();
+                    let rows = (0..count)
+                        .map(|index| layout.queue_row(0, index))
+                        .collect::<Vec<_>>();
+                    assert_eq!(controls.len(), 11);
+                    for (i, (action, rect)) in controls.iter().enumerate() {
+                        assert!(rect.x >= 36 && rect.right() <= layout.w - 36);
+                        assert!(rect.y >= 76 && rect.bottom() <= layout.h - 30);
+                        assert!(rect.width >= 52 && rect.height == 36);
+                        let bounds =
+                            layout.accessible_rect(rect.x, rect.y, rect.width, rect.height);
+                        assert!(bounds.x > 0.0 && bounds.x + bounds.width < f64::from(width));
+                        assert!(bounds.y > 0.0 && bounds.y + bounds.height < f64::from(height));
+                        let physical = (
+                            layout.xpx(rect.x + rect.width / 2),
+                            layout.px(rect.center_y()),
+                        );
+                        let logical = layout.logical_point(physical.0, physical.1);
+                        assert_eq!(
+                            controls
+                                .iter()
+                                .find(|(_, candidate)| candidate.contains(logical.0, logical.1))
+                                .map(|(candidate, _)| candidate),
+                            Some(action)
+                        );
+                        for other in controls
+                            .iter()
+                            .skip(i + 1)
+                            .map(|(_, rect)| rect)
+                            .chain(texts.iter())
+                            .chain(rows.iter())
+                        {
+                            assert!(
+                                rect.right() <= other.x
+                                    || other.right() <= rect.x
+                                    || rect.bottom() <= other.y
+                                    || other.bottom() <= rect.y
+                            );
+                        }
+                    }
+                    assert!(texts[0].bottom() + 8 <= rows[0].y);
+                    assert!(rows.last().unwrap().bottom() < texts[1].y);
+                    assert!(texts[1].right() < texts[2].x);
+                    assert!(texts[1].bottom() <= texts[3].y);
+                    assert!(texts[3].bottom() < controls[5].1.y);
+                }
+            }
+        }
     }
 }

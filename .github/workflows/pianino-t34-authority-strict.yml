@@ -42,6 +42,8 @@ jobs:
           echo PN_RUSTFMT_PATCH_END
           git -C .. diff --exit-code --stat -- '*.rs'
           python -B -m unittest discover -s baseline/tools -p test_diagnostic_cycle_receipt.py -v
+      - name: Separate bounded owned-window observer controls
+        run: python -B -m unittest discover -s rust/baseline/tools -p 'test_diagnostic_owned_windows*.py' -v
   native:
     needs: controls
     strategy:
@@ -156,3 +158,86 @@ jobs:
           opts=()
           if [ "$CYCLE_MODE" = steady ]; then opts+=(--steady); fi
           python -B rust/baseline/tools/diagnostic_cycle_receipt.py retained/proof/window/diagnostic-export "$GITHUB_SHA" retained/proof/bin/pianino-neon.exe "${opts[@]}"
+  owned-window-trace:
+    needs: native
+    if: always() && needs.native.result != 'cancelled' && needs.native.result != 'skipped'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reuse the same-run original short Portable without rebuilding
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: authority-strict-short-${{ github.run_id }}-${{ github.run_attempt }}
+          path: retained/proof
+      - name: Verify original bytes and prepare an isolated diagnostic profile
+        shell: pwsh
+        run: |
+          python -B .github/scripts/c9_retained_inputs.py verify --commit $env:GITHUB_SHA `
+            --portable retained/proof/portable --output retained --report original-inputs.json
+          if ($LASTEXITCODE -ne 0) { throw 'Original same-run Portable binding refused' }
+          $root = Join-Path $env:RUNNER_TEMP 'owned-window-trace'
+          python -B .github/scripts/c9_retained_inputs.py prepare --commit $env:GITHUB_SHA `
+            --portable retained/proof/portable --output $root --report "$root/proof/inputs-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated diagnostic input binding refused' }
+          Move-Item -LiteralPath retained/proof/portable -Destination "$root/proof/portable"
+      - name: Observe owned windows beside the original fifty-cycle workload
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owned-window-trace'
+          python -B rust/baseline/tools/diagnostic_window_trace.py "$root/proof/bin/pianino-neon.exe" `
+            "$root/proof/bin/piano.bin" "$root/proof/window" $env:GITHUB_SHA --observe-owned-windows
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic capture failed; original workload outcome and sidecar retained separately' }
+      - name: Independently read the separate window sidecar and original outcome
+        if: always()
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP 'owned-window-trace'
+          python -B rust/baseline/tools/diagnostic_owned_windows_receipt.py `
+            "$root/proof/window/diagnostic-export" $env:GITHUB_SHA "$root/proof/bin/pianino-neon.exe" `
+            > "$root/proof/owned-windows-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Owned-window sidecar readback refused' }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owned-window-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/owned-window-trace/proof/**
+          retention-days: 14
+          if-no-files-found: error
+  owned-window-readback:
+    needs: owned-window-trace
+    if: always() && needs.owned-window-trace.result != 'cancelled' && needs.owned-window-trace.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: owned-window-trace-${{ github.run_id }}-${{ github.run_attempt }}
+          path: retained/proof
+      - name: Bind diagnostic bytes to the same original Portable
+        run: |
+          python -B .github/scripts/c9_retained_inputs.py verify --commit "$GITHUB_SHA" \
+            --portable retained/proof/portable --output retained --report inputs-linux.json
+          cmp retained/proof/inputs-native.json inputs-linux.json
+      - name: Read only diagnostic metadata without promoting the resource result
+        run: |
+          python -B rust/baseline/tools/diagnostic_owned_windows_receipt.py \
+            retained/proof/window/diagnostic-export "$GITHUB_SHA" retained/proof/bin/pianino-neon.exe \
+            > owned-windows-linux.json
+          python -B -c 'import json; from pathlib import Path; native=json.loads(Path("retained/proof/owned-windows-native.json").read_text(encoding="utf-8-sig")); detached=json.loads(Path("owned-windows-linux.json").read_text()); assert native == detached; print(json.dumps(detached, sort_keys=True))'

@@ -19,6 +19,7 @@ use reader::Track;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 pub(super) const TIMER: usize = 8;
@@ -40,6 +41,115 @@ pub enum Action {
     Row(usize),
 }
 use Action::*;
+
+impl Action {
+    pub fn id(self) -> &'static str {
+        match self {
+            Back => "playlist.back",
+            Previous => "playlist.previous",
+            Next => "playlist.next",
+            Play => "playlist.play",
+            Pause => "playlist.pause",
+            Stop => "playlist.stop",
+            Remove => "playlist.remove",
+            Cycle => "playlist.repeat",
+            Shuffle => "playlist.shuffle",
+            Slower => "playlist.slower",
+            Faster => "playlist.faster",
+            Row(_) => "playlist.row",
+        }
+    }
+    pub fn label(self, deck: &Deck) -> &'static str {
+        match self {
+            Back => "К музыке",
+            Previous => "Предыдущая",
+            Next => "Далее",
+            Play if matches!(deck.phase, Phase::Paused | Phase::Playing)
+                && deck.queue.current == deck.selected() =>
+            {
+                "С начала"
+            }
+            Play => "Играть",
+            Pause if deck.phase == Phase::Paused => "Продолжить",
+            Pause => "Пауза",
+            Stop => "Стоп",
+            Remove => "Убрать из очереди",
+            Cycle => match deck.queue.repeat {
+                Repeat::Off => "Без повтора",
+                Repeat::One => "Повтор одной",
+                Repeat::All => "Повтор всех",
+            },
+            Shuffle if deck.queue.shuffle => "Вернуть порядок",
+            Shuffle => "Перемешать",
+            Slower => "−",
+            Faster => "+",
+            Row(_) => "Композиция",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct SongIdentity {
+    id: u64,
+    digest: [u8; 32],
+}
+impl From<&Item> for SongIdentity {
+    fn from(item: &Item) -> Self {
+        Self {
+            id: item.id,
+            digest: item.digest,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AccessTarget {
+    Button(Action),
+    Song(SongIdentity),
+}
+
+/// A request identifies its visible queue visit and source, never a retained
+/// row number. Browsing, automatic transitions and reorder are independent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Access {
+    owner: u64,
+    target: AccessTarget,
+    selected: Option<SongIdentity>,
+    current: Option<SongIdentity>,
+    paused: Option<bool>,
+    pause_generation: Option<u64>,
+}
+impl Access {
+    pub fn id(self) -> String {
+        match self.target {
+            AccessTarget::Button(action) => action.id().into(),
+            AccessTarget::Song(song) => format!("playlist.song.{}", song.id),
+        }
+    }
+    pub fn is_row(self) -> bool {
+        matches!(self.target, AccessTarget::Song(_))
+    }
+    pub fn button(self) -> Option<Action> {
+        match self.target {
+            AccessTarget::Button(action) => Some(action),
+            AccessTarget::Song(_) => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AccessError {
+    Unavailable,
+    Disabled,
+    InvalidSelection,
+    Unsupported,
+}
+
+fn next_owner() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 struct Active {
     player: Player,
     start: u64,
@@ -69,6 +179,10 @@ pub struct Deck {
     pub duration: u64,
     pub position: u64,
     pub playing_speed: u8,
+    owner: u64,
+    viewport: Option<usize>,
+    pause_generation: u64,
+    pause_pending: Option<bool>,
     active: Option<Active>,
     loading: Option<Task<Option<Track>>>,
     info: Option<Task<HashMap<u64, u64>>>,
@@ -108,6 +222,10 @@ impl Deck {
             duration: 0,
             position: 0,
             playing_speed: 100,
+            owner: next_owner(),
+            viewport: None,
+            pause_generation: 0,
+            pause_pending: None,
             active: None,
             loading: None,
             info: None,
@@ -143,6 +261,156 @@ impl Deck {
     fn select(&mut self, index: usize) {
         self.cursor = index.min(self.queue.items.len().saturating_sub(1));
         self.focus = Row(self.cursor);
+        self.viewport = None;
+    }
+    pub fn first(&self, visible: usize) -> usize {
+        let visible = visible.max(1);
+        self.viewport.map_or_else(
+            || {
+                (self.cursor / visible * visible)
+                    .min(self.queue.items.len().saturating_sub(visible))
+            },
+            |first| first.min(self.queue.items.len().saturating_sub(visible)),
+        )
+    }
+    pub fn scroll(&self, visible: usize) -> crate::accessibility::Scroll {
+        crate::accessibility::Scroll::new(self.first(visible), visible, self.queue.items.len())
+    }
+    pub fn scroll_to(&mut self, first: usize, visible: usize) {
+        self.viewport = Some(first.min(self.queue.items.len().saturating_sub(visible.max(1))));
+    }
+    fn select_visible(&mut self, index: usize, visible: usize) {
+        let viewport = self.scroll(visible);
+        self.select(index);
+        self.scroll_to(viewport.reveal(self.cursor), visible);
+    }
+    pub fn accessibility_owner(&self) -> u64 {
+        self.owner
+    }
+    fn enter(&mut self) {
+        self.owner = next_owner();
+        self.open = true;
+        self.select(self.queue.current.map_or(0, |id| self.at(id)));
+        if self.queue.items.is_empty() {
+            self.focus = Back;
+        }
+    }
+    fn selected_source(&self) -> Option<SongIdentity> {
+        self.queue.items.get(self.cursor).map(SongIdentity::from)
+    }
+    fn current_source(&self) -> Option<SongIdentity> {
+        let id = self.queue.current?;
+        self.queue
+            .items
+            .iter()
+            .find(|item| item.id == id)
+            .map(SongIdentity::from)
+    }
+    pub fn access(&self, action: Action) -> Option<Access> {
+        if !self.open {
+            return None;
+        }
+        let target = if let Row(index) = action {
+            AccessTarget::Song(self.queue.items.get(index)?.into())
+        } else {
+            AccessTarget::Button(action)
+        };
+        Some(Access {
+            owner: self.owner,
+            target,
+            selected: matches!(action, Play | Remove | Slower | Faster)
+                .then(|| self.selected_source())
+                .flatten(),
+            current: matches!(action, Play | Pause | Next | Previous)
+                .then(|| self.current_source())
+                .flatten(),
+            paused: (action == Pause).then_some(self.phase == Phase::Paused),
+            pause_generation: (action == Pause).then_some(self.pause_generation),
+        })
+    }
+    pub fn resolve(&self, request: &Access) -> Result<Action, AccessError> {
+        if !self.open || self.owner != request.owner {
+            return Err(AccessError::Unavailable);
+        }
+        match request.target {
+            AccessTarget::Song(source) => self
+                .queue
+                .items
+                .iter()
+                .position(|item| SongIdentity::from(item) == source)
+                .map(Row)
+                .ok_or(AccessError::Unavailable),
+            AccessTarget::Button(action) => {
+                if matches!(action, Play | Remove | Slower | Faster)
+                    && request.selected != self.selected_source()
+                    || matches!(action, Play | Pause | Next | Previous)
+                        && request.current != self.current_source()
+                    || action == Pause && request.paused != Some(self.phase == Phase::Paused)
+                    || action == Pause && request.pause_generation != Some(self.pause_generation)
+                {
+                    return Err(AccessError::Unavailable);
+                }
+                Ok(action)
+            }
+        }
+    }
+    pub fn enabled(&self, action: Action) -> bool {
+        match action {
+            Back => true,
+            Row(_) | Play | Next | Previous => !self.queue.items.is_empty(),
+            Pause => {
+                self.pause_pending.is_none()
+                    && matches!(self.phase, Phase::Playing | Phase::Paused)
+                    && self
+                        .active
+                        .as_ref()
+                        .is_some_and(|active| active.player.read().0 == self.phase)
+            }
+            Stop => self.active.is_some() || self.loading.is_some() || self.position > 0,
+            Cycle => self.loading.is_none(),
+            Shuffle => self.loading.is_none() && (self.queue.shuffle || self.queue.items.len() > 1),
+            Remove => self.loading.is_none() && self.selected().is_some(),
+            Slower => self.loading.is_none() && self.selected().is_some() && self.speed() > 50,
+            Faster => self.loading.is_none() && self.selected().is_some() && self.speed() < 150,
+        }
+    }
+    pub fn select_accessible(
+        &mut self,
+        request: &Access,
+        mode: u8,
+        visible: usize,
+    ) -> Result<(), AccessError> {
+        let Row(index) = self.resolve(request)? else {
+            return Err(AccessError::Unsupported);
+        };
+        if mode > 2 {
+            return Err(AccessError::Unsupported);
+        }
+        if mode == 2 || mode == 1 && self.cursor != index {
+            return Err(AccessError::InvalidSelection);
+        }
+        self.select_visible(index, visible);
+        Ok(())
+    }
+    pub fn state_label(&self) -> &'static str {
+        match self.phase {
+            Phase::Paused => "Пауза",
+            Phase::Playing => "Звучит",
+            Phase::Opening => "Открытие",
+            Phase::Finished => "Завершено",
+            Phase::Error => "Ошибка",
+            Phase::Stopped => "Остановлено",
+            _ if self.position > 0 => "Сохранено",
+            _ => "Готово",
+        }
+    }
+    pub fn duration_known(&self) -> bool {
+        self.duration > 0
+            || self.queue.current.is_some_and(|id| {
+                self.times
+                    .as_ref()
+                    .is_some_and(|times| times.contains_key(&id))
+            })
     }
     fn notice(&mut self, text: impl Into<String>, error: bool) {
         self.message = text.into();
@@ -199,11 +467,58 @@ impl Deck {
     }
     fn halt(&mut self) {
         self.loading = None;
+        self.pause_pending = None;
+        self.pause_generation = self.pause_generation.wrapping_add(1);
         if let Some(mut a) = self.active.take() {
             self.position = a.read().1;
             a.player.action(2);
         }
         self.phase = Phase::Stopped;
+    }
+    // Player acknowledges a toggle asynchronously. Retire the old request
+    // immediately and disable another toggle until its actual phase arrives;
+    // never publish a guessed Paused/Playing state to the canvas or UIA.
+    fn request_pause(&mut self) -> bool {
+        if !self.enabled(Pause) {
+            return false;
+        }
+        let active = self.active.as_mut().expect("enabled queue pause");
+        self.pause_pending = Some(self.phase != Phase::Paused);
+        self.pause_generation = self.pause_generation.wrapping_add(1);
+        active.player.action(1);
+        true
+    }
+    fn pause_for_focus(&mut self) -> bool {
+        let Some(active) = &mut self.active else {
+            return false;
+        };
+        self.pause_generation = self.pause_generation.wrapping_add(1);
+        self.pause_pending = matches!(
+            active.player.read().0,
+            Phase::Opening | Phase::Playing | Phase::Paused
+        )
+        .then_some(true);
+        active.player.pause_for_focus();
+        true
+    }
+    fn observed_phase(&mut self, phase: Phase) {
+        if self.pause_pending.is_some_and(|paused| {
+            let desired = if paused {
+                Phase::Paused
+            } else {
+                Phase::Playing
+            };
+            phase == desired
+                && (!paused
+                    || self
+                        .active
+                        .as_ref()
+                        .is_some_and(|active| !active.player.needs_poll(Phase::Paused)))
+        }) || !matches!(phase, Phase::Opening | Phase::Playing | Phase::Paused)
+        {
+            self.pause_pending = None;
+        }
+        self.phase = phase;
     }
     fn fail(&mut self, reason: String) {
         self.halt();
@@ -241,6 +556,8 @@ impl Deck {
         self.position = start;
         self.duration = t.length;
         self.playing_speed = t.speed;
+        self.pause_pending = None;
+        self.pause_generation = self.pause_generation.wrapping_add(1);
         // The active identity is independent of the browsed row. Automatic
         // transitions and late preparation results must not move selection,
         // its visible page, or the user's focused keyboard control.
@@ -263,6 +580,153 @@ impl Deck {
         Ok(())
     }
 }
+
+#[cfg(windows)]
+pub(super) fn accessibility_visible(app: &App) -> bool {
+    app.data.is_none()
+        && app.catalog.is_none()
+        && app.music.as_ref().is_some_and(|panel| {
+            panel.deck.open
+                && !panel.accessibility_writing()
+                && panel.legacy.is_none()
+                && panel.art.editor.is_none()
+                && panel.resume.is_none()
+                && panel.audit.is_none()
+                && panel.transfer.is_none()
+                && panel.picker.is_none()
+                && panel.card.is_none()
+        })
+}
+
+#[cfg(windows)]
+fn accessibility_owner(hwnd: Handle, app: &App, owner: u64) -> Result<(), AccessError> {
+    if !accessibility_visible(app)
+        || app_layout(hwnd, app).workspace_drawer_open(app)
+        || app
+            .music
+            .as_ref()
+            .is_none_or(|p| p.deck.accessibility_owner() != owner)
+    {
+        return Err(AccessError::Unavailable);
+    }
+    if app.loading.active() {
+        return Err(AccessError::Disabled);
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+fn accessibility_resolve(hwnd: Handle, app: &App, request: &Access) -> Result<Action, AccessError> {
+    accessibility_owner(hwnd, app, request.owner)?;
+    let deck = &app.music.as_ref().ok_or(AccessError::Unavailable)?.deck;
+    let action = deck.resolve(request)?;
+    if !deck.enabled(action) {
+        return Err(AccessError::Disabled);
+    }
+    Ok(action)
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_invoke(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+) -> Result<(), AccessError> {
+    let mut command = accessibility_resolve(hwnd, app, request)?;
+    if let Row(index) = command {
+        let visible = app_layout(hwnd, app).queue_count();
+        app.music
+            .as_mut()
+            .unwrap()
+            .deck
+            .select_visible(index, visible);
+        command = Play;
+    }
+    app.workspace.focus = None;
+    app.focus = None;
+    dispatch(hwnd, app, command);
+    Ok(())
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_select(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+    mode: u8,
+) -> Result<(), AccessError> {
+    accessibility_resolve(hwnd, app, request)?;
+    let visible = app_layout(hwnd, app).queue_count();
+    app.music
+        .as_mut()
+        .unwrap()
+        .deck
+        .select_accessible(request, mode, visible)?;
+    app.workspace.focus = None;
+    app.focus = None;
+    Ok(())
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_focus(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+) -> Result<(), AccessError> {
+    let action = accessibility_resolve(hwnd, app, request)?;
+    if matches!(action, Row(_)) {
+        return accessibility_select(hwnd, app, request, 0);
+    }
+    app.music.as_mut().unwrap().deck.focus = action;
+    app.workspace.focus = None;
+    app.focus = None;
+    Ok(())
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_scroll(
+    hwnd: Handle,
+    app: &App,
+    owner: u64,
+) -> Result<crate::accessibility::Scroll, AccessError> {
+    accessibility_owner(hwnd, app, owner)?;
+    Ok(app
+        .music
+        .as_ref()
+        .unwrap()
+        .deck
+        .scroll(app_layout(hwnd, app).queue_count()))
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_scroll_to(
+    hwnd: Handle,
+    app: &mut App,
+    owner: u64,
+    first: usize,
+) -> Result<(), AccessError> {
+    accessibility_owner(hwnd, app, owner)?;
+    let visible = app_layout(hwnd, app).queue_count();
+    app.music.as_mut().unwrap().deck.scroll_to(first, visible);
+    Ok(())
+}
+
+#[cfg(windows)]
+pub(super) fn accessibility_reveal(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+) -> Result<(), AccessError> {
+    let Row(index) = accessibility_resolve(hwnd, app, request)? else {
+        return Err(AccessError::Unsupported);
+    };
+    let visible = app_layout(hwnd, app).queue_count();
+    let deck = &mut app.music.as_mut().unwrap().deck;
+    let viewport = deck.scroll(visible);
+    deck.scroll_to(viewport.reveal(index), visible);
+    Ok(())
+}
+
 #[cfg(windows)]
 pub(super) fn metric(app: &App, k: usize) -> isize {
     let Some(p) = &app.music else {
@@ -308,8 +772,7 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
-    d.open = true;
-    d.select(d.queue.current.map_or(0, |id| d.at(id)));
+    d.enter();
     d.position = d.queue.position;
     d.playing_speed = d.speed();
     d.duration = 0;
@@ -322,6 +785,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
         }),
         false,
     );
+    app.workspace.focus = None;
+    app.focus = None;
     if let Err(e) = measure(hwnd, app) {
         app.music.as_mut().unwrap().deck.notice(e, true)
     }
@@ -381,13 +846,13 @@ fn begin(hwnd: Handle, app: &mut App, step: Step) -> Result<(), String> {
 }
 #[cfg(windows)]
 fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
+    let visible = app_layout(hwnd, app).queue_count();
     let d = &mut app.music.as_mut().unwrap().deck;
     match a {
         Back => close(hwnd, app),
-        Row(i) => d.select(i),
+        Row(i) => d.select_visible(i, visible),
         Pause => {
-            if let Some(active) = &mut d.active {
-                active.player.action(1);
+            if d.request_pause() {
                 d.watch(hwnd)?;
             }
         }
@@ -481,6 +946,26 @@ fn action(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn dispatch(hwnd: Handle, app: &mut App, action_requested: Action) {
+    if !app
+        .music
+        .as_ref()
+        .is_some_and(|panel| panel.deck.enabled(action_requested))
+    {
+        return;
+    }
+    if let Err(reason) = action(hwnd, app, action_requested) {
+        let deck = &mut app.music.as_mut().unwrap().deck;
+        if matches!(action_requested, Play | Next | Previous | Stop | Pause) {
+            deck.fail(reason);
+        } else {
+            deck.notice(reason, true);
+        }
+    }
+    invalidate(hwnd);
+}
+
 /// The focused notification window can relay only the user's current Stop
 /// command. It has no authority to start, resume or advance the queue.
 #[cfg(windows)]
@@ -563,7 +1048,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let transitioned = phase != d.phase;
     changed |= transitioned || frame != d.position;
     d.position = frame;
-    d.phase = phase;
+    d.observed_phase(phase);
     if (transitioned && phase == Phase::Paused) || d.last_save.elapsed().as_secs() >= 15 {
         d.remember()?;
     }
@@ -675,8 +1160,7 @@ pub(super) fn route(
                 d.halt();
                 d.notice("Запуск отменён при потере фокуса.", false);
             }
-            if let Some(a) = &mut d.active {
-                a.player.pause_for_focus();
+            if d.pause_for_focus() {
                 if let Err(e) = d.watch(hwnd) {
                     d.fail(e)
                 }
@@ -686,17 +1170,11 @@ pub(super) fn route(
         }
         _ => return false,
     };
-    if let Some(a) = command
-        && let Err(e) = action(hwnd, app, a)
-    {
-        let d = &mut app.music.as_mut().unwrap().deck;
-        if matches!(a, Play | Next | Previous | Stop | Pause) {
-            d.fail(e)
-        } else {
-            d.notice(e, true)
-        }
+    if let Some(action) = command {
+        dispatch(hwnd, app, action);
+    } else {
+        invalidate(hwnd);
     }
-    invalidate(hwnd);
     true
 }
 

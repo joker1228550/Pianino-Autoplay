@@ -738,8 +738,13 @@ def g01_state(before, stage):
             "G01 source sound observation is incomplete")
     nested_manual = step in ("g01-nested-manual", "g01-nested-cancelled")
     expected_frame = 0 if pane == "settings" or nested_manual else G01_FRAME
-    require(type(values.get("0")) is int and values["0"] == expected_frame,
-            "G01 handoff lost the exact parked or returned source cursor")
+    # Metric 0 observes Player.read(), not the displayed Manual source frame.
+    # A prepared Manual player is still Ready at zero; Visit::frame supplies
+    # its retained nonzero cue to App.frame (metric 146), checked below.
+    # The original actual g01-manual snapshot had exactly 0 / 55125 here.
+    player_frame = 0 if step in G01_MANUAL_STEPS else expected_frame
+    require(type(values.get("0")) is int and values["0"] == player_frame,
+            "G01 handoff changed the actual idle player or returned source cursor")
     require(isinstance(runtime, dict) and set(runtime) == {str(key) for key in GAME_METRICS}
             and all(type(value) is int for value in runtime.values()), "G01 game observation is incomplete")
     details = stage.get("g01_review_details", {})

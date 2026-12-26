@@ -10,6 +10,7 @@ import struct
 import tempfile
 import unittest
 
+from accessibility_receipt import tree
 import unified_r2_receipt as reader
 from test_assist_owner_receipt import panel as assist_panel, transcript_fixture
 from assist_owner_receipt import native_tree, transcript
@@ -313,7 +314,7 @@ def g01_fixture():
         manual = dict.fromkeys((str(key) for key in reader.G01_MANUAL_METRICS), -1)
         if step in reader.G01_MANUAL_STEPS:
             frame = 0 if nested else reader.G01_FRAME
-            stage["values"]["0"] = frame
+            stage["values"]["0"] = 0
             manual = {"140": 0 if nested else 3, "141": 9, "142": 0, "143": 9, "144": 0, "146": frame, "147": 1}
             if nested:
                 manual.update({"141": 11, "143": 12})
@@ -493,6 +494,29 @@ class ReadbackRefusals(unittest.TestCase):
             wrong[key][field] = value
             with self.subTest(control=key, field=field), self.assertRaises(ValueError):
                 reader.positive_local_preview(wrong)
+
+    def test_actual_g01_manual_ready_player_and_displayed_source_have_distinct_cursors(self):
+        # Retained actual observations from the original failed 84d8 run.
+        # This exercises that exact boundary, not the unexecuted later route.
+        raw = (Path(__file__).parent / "fixtures/c10-g01-manual-native.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "f8d67be7726460f4add182a0a3d41708f9ae9887e2a9ad98516f861720ae7eb5")
+        capture = json.loads(raw)
+        self.assertEqual(capture["origin"]["commit"], "84d8b5072b078e9869a4c93c097dd7559ea63776")
+        before, manual = capture["before"], capture["manual"]
+        self.assertEqual(manual["values"]["0"], 0)
+        self.assertEqual(manual["manual_runtime"]["146"], reader.G01_FRAME)
+        reader.g01_state(before, manual)
+        reader.g01_screen(tree(capture["snapshot"]["result"], manual["pid"]), "g01-manual")
+        for group, field, value in (("values", "0", reader.G01_FRAME),
+                                    ("values", "0", True),
+                                    ("manual_runtime", "146", 0),
+                                    ("manual_runtime", "146", reader.G01_FRAME + 1),
+                                    ("manual_runtime", "142", 1)):
+            changed = copy.deepcopy(manual)
+            changed[group][field] = value
+            with self.subTest(group=group, field=field, value=value), self.assertRaises(ValueError):
+                reader.g01_state(before, changed)
 
     def test_g01_mode_handoff_preserves_source_cursor_cancel_and_explicit_profile_saves(self):
         commands, stages, states, files = g01_fixture()

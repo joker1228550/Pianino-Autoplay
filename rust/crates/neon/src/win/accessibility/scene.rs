@@ -10,6 +10,8 @@ mod import_scene;
 mod lesson_scene;
 #[path = "piano_edit.rs"]
 mod piano_edit_scene;
+#[path = "playlist.rs"]
+mod playlist_scene;
 #[path = "selection_tracks.rs"]
 pub(super) mod selection_tracks;
 #[path = "sound.rs"]
@@ -63,6 +65,8 @@ pub(super) enum Command {
     Song(crate::library::Id),
     MusicValue,
     MusicScroll,
+    Playlist(playlist::Access),
+    PlaylistScroll(u64),
     Resume(music::ResumeAction),
     Source(usize),
     SourceScroll,
@@ -1578,6 +1582,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "data"
     } else if app.catalog.is_some() {
         "catalog"
+    } else if playlist::accessibility_visible(app) {
+        "playlist"
     } else if app.music.is_some() {
         "music"
     } else if app.appearance.panel.is_some() {
@@ -1648,6 +1654,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     );
     if context == "assessment" {
         identity.push_str(&format!(":{}", app.calibration.exercise.stage().id()));
+    }
+    if context == "playlist"
+        && let Some(panel) = &app.music
+    {
+        identity.push_str(&format!(":{}", panel.deck.accessibility_owner()));
     }
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
@@ -1766,6 +1777,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
             ));
         }
         "music" => b.music(),
+        "playlist" => b.playlist(),
         "catalog" => b.catalog(),
         "source" => b.source(),
         "sound" => b.sound(),

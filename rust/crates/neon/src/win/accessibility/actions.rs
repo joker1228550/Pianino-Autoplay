@@ -37,6 +37,14 @@ pub(super) fn scroll_target(
         crate::accessibility::ScrollError::Axis => ffi::INVALID_OPERATION,
     })
 }
+fn playlist_error(error: playlist::AccessError) -> i32 {
+    match error {
+        playlist::AccessError::Unavailable => ffi::UNAVAILABLE,
+        playlist::AccessError::Disabled => ffi::NOT_ENABLED,
+        playlist::AccessError::InvalidSelection => ffi::INVALID_OPERATION,
+        playlist::AccessError::Unsupported => ffi::NOT_SUPPORTED,
+    }
+}
 fn import_permission(
     panel: Option<&import::Panel>,
     key: usize,
@@ -628,6 +636,42 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::UNAVAILABLE;
             }
         }
+        (Command::Playlist(request), Operation::Invoke | Operation::Toggle) => {
+            if matches!(op, Operation::Toggle)
+                && request.button() != Some(playlist::Action::Shuffle)
+            {
+                return ffi::NOT_SUPPORTED;
+            }
+            if let Err(error) = playlist::accessibility_invoke(hwnd, app, request) {
+                return playlist_error(error);
+            }
+        }
+        (Command::Playlist(request), Operation::Select(mode)) if request.is_row() => {
+            if let Err(error) = playlist::accessibility_select(hwnd, app, request, *mode) {
+                return playlist_error(error);
+            }
+        }
+        (Command::Playlist(request), Operation::ScrollIntoView) if request.is_row() => {
+            if let Err(error) = playlist::accessibility_reveal(hwnd, app, request) {
+                return playlist_error(error);
+            }
+        }
+        (
+            Command::PlaylistScroll(owner),
+            Operation::ScrollAmount(..) | Operation::ScrollPercent(..),
+        ) => {
+            let scroll = match playlist::accessibility_scroll(hwnd, app, *owner) {
+                Ok(scroll) => scroll,
+                Err(error) => return playlist_error(error),
+            };
+            let first = match scroll_target(scroll, op) {
+                Ok(first) => first,
+                Err(error) => return error,
+            };
+            if let Err(error) = playlist::accessibility_scroll_to(hwnd, app, *owner, first) {
+                return playlist_error(error);
+            }
+        }
         (Command::Song(id), Operation::Invoke) => {
             if !music::accessibility_select(app, *id, 0) {
                 return ffi::UNAVAILABLE;
@@ -979,6 +1023,11 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 return ffi::UNAVAILABLE;
             }
         }
+        Command::Playlist(request) => {
+            if let Err(error) = playlist::accessibility_focus(hwnd, app, request) {
+                return playlist_error(error);
+            }
+        }
         Command::MusicValue => {
             if !music::accessibility_snapshot(app) {
                 return ffi::UNAVAILABLE;
@@ -1053,7 +1102,10 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             panel.focus = *action;
         }
         Command::ShortcutValue => {}
-        Command::MusicScroll | Command::SourceScroll | Command::VersionScroll => {
+        Command::MusicScroll
+        | Command::SourceScroll
+        | Command::VersionScroll
+        | Command::PlaylistScroll(_) => {
             return ffi::NOT_SUPPORTED;
         }
     }
