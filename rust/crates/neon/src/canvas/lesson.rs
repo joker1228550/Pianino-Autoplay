@@ -396,7 +396,10 @@ impl Layout {
                         y,
                         w - 72,
                         42,
-                        reviews::event_label(&detail.snapshot.events[index]),
+                        reviews::event_label_at(
+                            &detail.snapshot.events[index],
+                            detail.snapshot.plan.mode.origin_frame(),
+                        ),
                     );
                 }
             }

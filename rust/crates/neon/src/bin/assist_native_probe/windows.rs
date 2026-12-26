@@ -39,6 +39,8 @@ const READ_EDGE: u32 = 0x8003;
 const READ_TAG: u32 = 0x8004;
 const READ_TIME: u32 = 0x8005;
 const READ_HELD: u32 = 0x8006;
+const ALLOW_FOREGROUND: u32 = 0x8007;
+const REQUEST_FOREGROUND: u32 = 0x8008;
 static EVENTS: Mutex<Vec<TargetEdge>> = Mutex::new(Vec::new());
 static HELD: Mutex<[bool; 256]> = Mutex::new([false; 256]);
 
@@ -125,6 +127,7 @@ unsafe extern "system" {
     fn DestroyWindow(hwnd: Handle) -> i32;
     fn ShowWindow(hwnd: Handle, command: i32) -> i32;
     fn SetForegroundWindow(hwnd: Handle) -> i32;
+    fn AllowSetForegroundWindow(process: u32) -> i32;
     fn GetForegroundWindow() -> Handle;
     fn GetWindowThreadProcessId(hwnd: Handle, process: *mut u32) -> u32;
     fn SendMessageTimeoutW(
@@ -192,6 +195,30 @@ unsafe extern "system" fn procedure(
                 .iter()
                 .filter(|&&v| v)
                 .count() as isize;
+        }
+        ALLOW_FOREGROUND => {
+            let Ok(pid) = u32::try_from(wparam) else {
+                return 0;
+            };
+            // The controller has retained both Child/HWND identities. Only
+            // the fixture that currently owns foreground can pass its right
+            // to the other exact PID; ASFW_ANY is never accepted.
+            if pid == 0
+                || pid == u32::MAX
+                || pid == std::process::id()
+                || unsafe { GetForegroundWindow() } != hwnd
+            {
+                return 0;
+            }
+            return unsafe { AllowSetForegroundWindow(pid) } as isize;
+        }
+        REQUEST_FOREGROUND => {
+            // Activate on the fixture's own message thread. Calling from
+            // the background controller does not inherit a child's right.
+            unsafe {
+                ShowWindow(hwnd, 5);
+                return SetForegroundWindow(hwnd) as isize;
+            }
         }
         0x0008 => {
             // WM_KILLFOCUS ends this receiver's key-message state. Global
@@ -416,20 +443,57 @@ impl Target {
         }
     }
 
-    fn focus(&self) -> Result<(), String> {
+    fn focus(&self, other: &Target) -> Result<(), String> {
         // SAFETY: the handle is checked against our live child, never a user window.
-        if !self.owns_window() {
+        if !self.owns_window() || !other.owns_window() {
             return Err("refusing focus for an unowned target".into());
         }
-        unsafe {
-            ShowWindow(self.hwnd, 5);
-            SetForegroundWindow(self.hwnd);
+        let before = unsafe { GetForegroundWindow() };
+        if before == self.hwnd {
+            return Ok(());
         }
-        wait(
-            || unsafe { GetForegroundWindow() == self.hwnd },
+        let granted = if before == other.hwnd {
+            // Windows keeps foreground permission per process, and input to
+            // the active receiver revokes an earlier grant to the controller.
+            // Transfer it from the *current* owned receiver immediately before
+            // the next receiver activates. Do not attach input queues, inject
+            // Alt/mouse events or change the system foreground-lock setting.
+            let allowed = unsafe {
+                owned_message(other.hwnd, ALLOW_FOREGROUND, self.child.id() as usize, 0)
+            }?;
+            if allowed == 0 {
+                return Err(format!(
+                    "owned foreground grant denied: from_pid={} to_pid={} result={allowed}",
+                    other.child.id(),
+                    self.child.id()
+                ));
+            }
+            true
+        } else {
+            // Initial bootstrap may have no owned foreground yet. The child
+            // still has to satisfy the ordinary Windows activation policy.
+            // A denied request remains a failed proof, with its actual state.
+            false
+        };
+        let activated = unsafe { owned_message(self.hwnd, REQUEST_FOREGROUND, 0, 0) }?;
+        wait_result(
+            || {
+                if !self.owns_window() || !other.owns_window() {
+                    return Err("owned target identity changed during activation".into());
+                }
+                Ok(unsafe { GetForegroundWindow() } == self.hwnd)
+            },
             Duration::from_secs(2),
             "owned target foreground",
         )
+        .map_err(|error| {
+            format!(
+                "{error}: target_pid={} before_hwnd={} after_hwnd={} granted={granted} activated={activated}",
+                self.child.id(),
+                before as usize,
+                unsafe { GetForegroundWindow() } as usize
+            )
+        })
     }
 
     fn edges(&self, from: usize) -> Result<Vec<TargetEdge>, String> {
@@ -682,6 +746,7 @@ fn attempt(fixed: bool) -> Result<GameAttempt, String> {
         .flat_map(|phrase| {
             phrase
                 .variant(pianino_assist::Level::Expert)
+                .expect("prepared selected game tier")
                 .owners()
                 .iter()
                 .copied()
@@ -696,7 +761,7 @@ fn attempt(fixed: bool) -> Result<GameAttempt, String> {
 }
 
 fn observer_case(target: &Target, alternate: &Target) -> Result<String, String> {
-    target.focus()?;
+    target.focus(alternate)?;
     let input = WindowInput::selected(&target.selection)?;
     let observer = WindowsObserver::start(8001, input)?;
     let requested = observer.now_ns();
@@ -717,9 +782,9 @@ fn observer_case(target: &Target, alternate: &Target) -> Result<String, String> 
         .map(|e| quote(&format!("{:?}", e.origin)))
         .collect::<Vec<_>>()
         .join(",");
-    alternate.focus()?;
+    alternate.focus(target)?;
     thread::sleep(Duration::from_millis(30));
-    target.focus()?;
+    target.focus(alternate)?;
     let after_return = observer.current();
     let rejected_return = after_return.is_err();
     let shutdown = observer.shutdown();
@@ -769,7 +834,7 @@ fn run_case(
     target: &Target,
     alternate: &Target,
 ) -> Result<String, String> {
-    target.focus()?;
+    target.focus(alternate)?;
     let since = Instant::now();
     let from = target.edges(0)?.len();
     let request = Request {
@@ -868,7 +933,7 @@ fn run_case(
         }
         match name {
             "stop-owned-key" => job.stop(),
-            "focus-loss" => alternate.focus()?,
+            "focus-loss" => alternate.focus(target)?,
             _ => {}
         }
     }
@@ -898,7 +963,7 @@ fn run_case(
     if transitions.last() != Some(&final_json) {
         transitions.push(final_json);
     }
-    target.focus()?;
+    target.focus(alternate)?;
     wait_result(
         || Ok(target.held()? == 0),
         Duration::from_secs(2),

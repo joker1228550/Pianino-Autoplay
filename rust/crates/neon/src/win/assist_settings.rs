@@ -17,6 +17,7 @@ const START: usize = 1006;
 const CANCEL: usize = 1007;
 const LEVEL_LABEL: usize = 204;
 const METRIC: u32 = 0x81e4;
+const PREVIEW_REFRESH: u32 = 0x81e6;
 const WIDTH: i32 = 680;
 const HEIGHT: i32 = 410;
 const STYLE: u32 = 0x00ca0000;
@@ -35,6 +36,8 @@ unsafe extern "system" {
     fn EnableWindow(hwnd: Handle, value: i32) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
+    fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
+    fn PostMessageW(hwnd: Handle, message: u32, wp: usize, lp: isize) -> i32;
     fn DestroyWindow(hwnd: Handle) -> i32;
     fn GetFocus() -> Handle;
     fn SetFocus(hwnd: Handle) -> Handle;
@@ -189,6 +192,7 @@ struct Panel {
     input: Input,
     choice: Choice,
     preview: Result<source::PreparedDocument, &'static str>,
+    preview_pending: bool,
     accepted: bool,
     font: Handle,
     dpi: u32,
@@ -256,6 +260,20 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
     usize::try_from(unsafe { SendMessageW(child(hwnd, id), 0x147, 0, 0) }).ok()
 }
 
+fn show_choice(hwnd: Handle, id: usize, visible: bool) {
+    let control = child(hwnd, id);
+    // Inspect the child's own visibility bit: IsWindowVisible also includes
+    // the not-yet-shown parent during initial setup. Re-showing an already
+    // visible native combo inside its CBN_SELCHANGE callback can disturb its
+    // popup/activation while Windows is still committing the selected item.
+    // A preview refresh must not activate or re-show the focused list.
+    unsafe {
+        if (GetWindowLongPtrW(control, -16) & 0x10000000 != 0) != visible {
+            ShowWindow(control, if visible { 8 } else { 0 });
+        }
+    }
+}
+
 impl Panel {
     fn update(&self) {
         let counts = self
@@ -276,7 +294,9 @@ impl Panel {
                 },
             ),
         );
-        let status = if let Err(reason) = &self.preview {
+        let status = if self.preview_pending {
+            "Подготавливаю выбранную партию…"
+        } else if let Err(reason) = &self.preview {
             *reason
         } else if self.choice.fixed {
             "Фиксированная партия. Выбранная сложность сохраняется до конца исполнения."
@@ -284,15 +304,9 @@ impl Panel {
             "Во время игры сложность не поднимется выше выбранной. Доли показаны на старте."
         };
         put(self.hwnd, STATUS, status);
+        show_choice(self.hwnd, LEVEL, !self.choice.fixed);
+        show_choice(self.hwnd, LEVEL_LABEL, !self.choice.fixed);
         unsafe {
-            ShowWindow(
-                child(self.hwnd, LEVEL),
-                if self.choice.fixed { 0 } else { 5 },
-            );
-            ShowWindow(
-                child(self.hwnd, LEVEL_LABEL),
-                if self.choice.fixed { 0 } else { 5 },
-            );
             EnableWindow(
                 child(self.hwnd, DIFFICULTY),
                 i32::from(self.input.offer.is_none()),
@@ -305,7 +319,10 @@ impl Panel {
                 child(self.hwnd, SPEED),
                 i32::from(self.input.offer.is_none()),
             );
-            EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
+            EnableWindow(
+                child(self.hwnd, START),
+                i32::from(!self.preview_pending && self.preview.is_ok()),
+            );
         }
         invalidate(self.hwnd);
     }
@@ -316,7 +333,7 @@ impl Panel {
             return true;
         }
         if matches!(id, START | 1) && notification == 0 {
-            if self.preview.is_ok() {
+            if !self.preview_pending && self.preview.is_ok() {
                 self.accepted = true;
                 return true;
             }
@@ -334,11 +351,32 @@ impl Panel {
                 });
             if let Some(choice) = choice {
                 self.choice = choice;
-                self.preview = self.input.prepare(choice);
+                // Windows' system SelectionItem provider is still inside its
+                // list/combobox transaction here. Coalesce to the latest real
+                // choice and prepare only after the outer pump unwinds that
+                // callback. An older preview must never be accepted meanwhile.
+                if !self.preview_pending {
+                    self.preview_pending = true;
+                    if unsafe { PostMessageW(self.hwnd, PREVIEW_REFRESH, 0, 0) } == 0 {
+                        self.preview_pending = false;
+                        self.preview = Err("Не удалось обновить партию. Выберите уровень ещё раз.");
+                    }
+                }
+                unsafe { EnableWindow(child(self.hwnd, START), 0) };
+                put(
+                    self.hwnd,
+                    STATUS,
+                    if self.preview_pending {
+                        "Подготавливаю выбранную партию…"
+                    } else {
+                        "Не удалось обновить партию. Выберите уровень ещё раз."
+                    },
+                );
             } else {
+                self.preview_pending = false;
                 self.preview = Err("Выберите доступную сложность, уровень и темп.");
+                self.update();
             }
-            self.update();
         }
         false
     }
@@ -350,7 +388,7 @@ impl Panel {
             .ok()
             .and_then(|prepared| prepared.assist_counts());
         match key {
-            1 => isize::from(self.preview.is_ok()),
+            1 => isize::from(!self.preview_pending && self.preview.is_ok()),
             2 => self.choice.difficulty() as isize,
             3 => self.choice.level as isize,
             4 => self.choice.speed as isize,
@@ -550,6 +588,9 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
         return value;
     }
     match msg {
+        // Wake only. drain() owns preparation after all native callbacks have
+        // returned, including a UI Automation provider's synchronous call.
+        PREVIEW_REFRESH => 0,
         0x111 => {
             let close = modal_owner::open_for(hwnd)
                 && PANEL.with(|slot| {
@@ -690,6 +731,7 @@ fn open_with(owner: Handle, app: &mut App, next_level: bool) -> Result<(), Strin
             input,
             choice,
             preview,
+            preview_pending: false,
             accepted: false,
             font: 0,
             dpi: 96,
@@ -831,6 +873,18 @@ pub(super) fn drain() {
     let hwnd = WINDOW.get();
     if hwnd != 0 {
         reap(hwnd);
+        if modal_owner::open_for(hwnd) {
+            PANEL.with(|slot| {
+                if let Ok(mut slot) = slot.try_borrow_mut()
+                    && let Some(panel) = slot.as_mut().filter(|p| p.hwnd == hwnd)
+                    && panel.preview_pending
+                {
+                    panel.preview_pending = false;
+                    panel.preview = panel.input.prepare(panel.choice);
+                    panel.update();
+                }
+            });
+        }
     }
     if !modal_owner::close_guard() {
         return;

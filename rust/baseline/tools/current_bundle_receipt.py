@@ -56,6 +56,7 @@ COLLISION = "Выберите новое имя папки вне исходно
 
 def sources():
     extra = ("rust/baseline/tools/current_bundle_window.py", "rust/baseline/tools/current_bundle_receipt.py",
+             "rust/baseline/tools/test_current_bundle_barriers.py",
              ".github/workflows/pianino-current-bundle-focused.yml", "rust/fixtures/neon-etude.mid",
              "rust/fixtures/t08-tail.autoplay", "Release3187Package/current_delivery.py",
              "Release3187Package/test_current_delivery.py", "Release3187Package/rust_candidate.py",
@@ -195,6 +196,30 @@ def state_contract(nodes, step, summary):
         require(status == CHECK, "current bundle plan reset")
 
 
+def transition_barriers_contract(barriers, stages, labels, opening):
+    require(isinstance(opening, dict) and set(opening) == {"before", "after", "command"}
+            and type(opening["before"]) is int and opening["before"] == stages["home"]["values"]["857"] == 0
+            and type(opening["after"]) is int and opening["after"] == opening["before"] + 1
+            and type(opening["command"]) is int and opening["command"] == labels["open_import"]
+            and stages["home"]["command"] < opening["command"] < labels["choose_stock"],
+            "current bundle initial import revision boundary")
+    expected = (("choose_stock", "home", "historical_default", "choose_current"),
+                ("choose_historical", "cancelled", "historical_reset", "choose_current_again"))
+    require(isinstance(barriers, list) and len(barriers) == len(expected),
+            "current bundle tab-transition barriers missing")
+    for row, (action, previous, step, following) in zip(barriers, expected):
+        before, after, command = row.get("before"), row.get("after"), row.get("command")
+        previous_revision = opening["after"] if previous == "home" else stages[previous]["values"]["857"]
+        require(set(row) == {"action", "before", "after", "command"}
+                and row.get("action") == action
+                and type(before) is int and before >= 0 and type(after) is int and after == before + 1
+                and before == previous_revision
+                and after == stages[step]["values"]["857"]
+                and type(command) is int and command == stages[step]["command"]
+                and stages[previous]["command"] < labels[action] < command < labels[following],
+                "current bundle actual tab-transition boundary: " + action)
+
+
 def verify(path, exe, bank, commit):
     root = Path(path)
     report = parse_json((root / "check.json").read_bytes())
@@ -329,6 +354,7 @@ def verify(path, exe, bank, commit):
                 and row.get("destination") == (expected_target if STEPS.index(step) >= STEPS.index("copied") else {}),
                 "current bundle per-state source/profile/copy boundary")
     stages = {row["step"]: row for row in observations}
+    transition_barriers_contract(report.get("transition_barriers"), stages, labels, report.get("opening_barrier"))
     # An action receipt alone cannot substitute for its observed before/after state.
     transitions = (("preview_to_cancel", "current_selected", "preview_cancel"),
                    ("cancel_preview", "preview_cancel", "cancelled"),
@@ -376,7 +402,12 @@ def negative_controls(path, exe, bank, commit):
         lambda value: value["observations"][11].update(destination={}),
         lambda value: value["selection_barriers"].pop(),
         lambda value: value["selection_barriers"][0].update(after=0),
-        lambda value: value["selection_barriers"][1].update(command=value["selection_barriers"][0]["command"])]
+        lambda value: value["selection_barriers"][1].update(command=value["selection_barriers"][0]["command"]),
+        lambda value: value["transition_barriers"].pop(),
+        lambda value: value.update(opening_barrier=None),
+        lambda value: value["opening_barrier"].update(after=0),
+        lambda value: value["transition_barriers"][0].update(after=0),
+        lambda value: value["transition_barriers"][1].update(command=value["transition_barriers"][0]["command"])]
     with tempfile.TemporaryDirectory(prefix="pianino-current-reader-") as directory:
         clone = Path(directory) / "proof"
         shutil.copytree(path, clone)

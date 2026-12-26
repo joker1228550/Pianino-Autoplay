@@ -434,7 +434,7 @@ impl Panel {
             return String::new();
         };
         let r = detail.snapshot.score.results;
-        format!(
+        let result = format!(
             "{} · {}% · попадания {} из {} · пропуски {} · лишние {} · событий {}",
             outcome(detail.snapshot.outcome),
             detail.snapshot.plan.speed,
@@ -443,7 +443,12 @@ impl Panel {
             r.miss,
             r.wrong,
             detail.snapshot.events.len()
-        )
+        );
+        if detail.snapshot.plan.mode.is_game() {
+            format!("Игра · {result} · исходное время, отсчёт исключён")
+        } else {
+            result
+        }
     }
 
     pub fn context_label(&self, context: &Context) -> &'static str {
@@ -487,7 +492,7 @@ pub fn outcome(value: ReviewOutcome) -> &'static str {
     }
 }
 
-pub fn event_label(event: &ReviewEvent) -> String {
+pub fn event_label_at(event: &ReviewEvent, origin: u64) -> String {
     use pianino_preview::practice::Grade;
     let kind = match event.grade {
         Grade::Miss => "Пропуск",
@@ -500,9 +505,15 @@ pub fn event_label(event: &ReviewEvent) -> String {
     let delta = event
         .error_ms
         .map_or_else(String::new, |ms| format!(" · {ms:+.2} мс"));
+    let frame = event.expected_frame.or(event.actual_frame).unwrap_or(0);
+    let time = if frame >= origin {
+        crate::desk::time(frame - origin)
+    } else {
+        format!("−{}", crate::desk::time(origin - frame))
+    };
     format!(
         "{} · {kind}{delta} · ожидалось {} · сыграно {}",
-        crate::desk::time(event.expected_frame.or(event.actual_frame).unwrap_or(0)),
+        time,
         pitch(event.expected_pitch),
         pitch(event.actual_pitch)
     )

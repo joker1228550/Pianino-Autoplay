@@ -13,6 +13,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(crate) const LOOKAHEAD_MS: u32 = 3000;
 pub(crate) const LEAD_IN_MS: u16 = 3000;
 
+mod review;
+#[cfg(windows)]
+pub(crate) use review::Completed;
+
 #[derive(Clone)]
 pub(crate) struct Input {
     project: Project,
@@ -69,9 +73,9 @@ impl Input {
         let skill = skill.ok_or(
             "Сначала выберите измеренный профиль в «Профиль и помощь» или пройдите оценку уровня.",
         )?;
-        if project.song().notes.len() > pianino_assist::game::MAX_NOTES {
+        if project.song().notes.len() > pianino_assist::game::MAX_FIXED_NOTES {
             return Err(
-                "В игровом Assist допустимо до 100 000 нот. Подготовьте отдельный меньший фрагмент.",
+                "В фиксированном игровом Assist допустимо до 250 000 нот. Подготовьте отдельный меньший фрагмент.",
             );
         }
         Ok(Self {
@@ -91,6 +95,11 @@ impl Input {
     pub fn prepare(&self, choice: Choice, stop: &AtomicBool) -> Result<Prepared, String> {
         if stop.load(Ordering::Acquire) {
             return Err("Подготовка отменена.".into());
+        }
+        if !choice.fixed && self.project.song().notes.len() > pianino_assist::game::MAX_NOTES {
+            return Err(
+                "Адаптивный игровой Assist допускает до 100 000 нот. Выберите один из пяти фиксированных уровней: его партия будет отдельно проверена до запуска (до 250 000 нот). Режим не изменён.".into(),
+            );
         }
         // 50/70/85% belongs to local learning. Game playback always keeps
         // the source tempo, without modifying the saved local preference.
@@ -117,15 +126,15 @@ impl Input {
         }
         .map_err(explain)?;
         let proof = attempt.prepared();
-        let counts = proof
-            .phrases()
-            .iter()
-            .fold(Counts::default(), |mut counts, phrase| {
-                let part = phrase.variant(choice.level).counts();
-                counts.human += part.human;
-                counts.automatic += part.automatic;
-                counts
-            });
+        let mut counts = Counts::default();
+        for phrase in proof.phrases() {
+            let part = phrase
+                .variant(choice.level)
+                .ok_or("Выбранный игровой уровень не прошёл предварительную проверку.")?
+                .counts();
+            counts.human += part.human;
+            counts.automatic += part.automatic;
+        }
         let summary = Summary {
             choice,
             counts,
@@ -145,9 +154,16 @@ fn explain(error: GameError) -> String {
         GameError::State => "Нужна новая целая партия. Исходная локальная попытка сохранена.".into(),
         GameError::Session(reason) => reason.into(),
         GameError::Preparation(failure) => {
+            if let Issue::TooManyNotes { actual, maximum } = failure.issue {
+                return if maximum == pianino_assist::game::MAX_NOTES {
+                    format!("В партии {actual} нот; предел адаптивного игрового Assist — 100 000. Выберите фиксированный уровень для отдельной проверки (до 250 000 нот). Режим не изменён.")
+                } else {
+                    format!("В партии {actual} нот; предел фиксированного игрового Assist — {maximum}. Подготовьте отдельный меньший фрагмент.")
+                };
+            }
             let reason = match failure.issue {
                 Issue::Cancelled => "подготовка отменена",
-                Issue::TooManyNotes { .. } => "превышен предел 100 000 нот",
+                Issue::TooManyNotes { .. } => "превышен предел размера партии",
                 Issue::InvalidPhrases => "нет подходящего деления на фразы или превышен предел 256 фраз",
                 Issue::ShortAutomaticHold { .. } => "в сопровождении есть слишком короткое удержание",
                 Issue::Conflict { .. } => "пересекаются физическая клавиша или Shift в двух партиях",
@@ -172,7 +188,7 @@ mod tests {
     use super::*;
     use pianino_preview::practice::Level;
 
-    fn project() -> Project {
+    pub(super) fn project() -> Project {
         // Two isolated original attacks; each physical hold is 100ms.
         let track = [
             0, 144, 60, 90, 20, 128, 60, 0, 0x82, 0x7c, 144, 62, 80, 20, 128, 62, 0, 0, 255, 47, 0,
@@ -183,7 +199,7 @@ mod tests {
         Project::new(&midi).unwrap()
     }
 
-    fn choice(fixed: bool) -> Choice {
+    pub(super) fn choice(fixed: bool) -> Choice {
         Choice {
             level: Level::Expert,
             fixed,
@@ -220,7 +236,10 @@ mod tests {
                     automatic: 1
                 }
             );
-            assert_eq!(ready.summary.checked_variants, ready.summary.phrases * 5);
+            assert_eq!(
+                ready.summary.checked_variants,
+                ready.summary.phrases * if fixed { 1 } else { 5 }
+            );
             assert_eq!(ready.attempt.prepared().notes()[1].start_us, 2_000_000);
             assert_eq!(
                 ready.attempt.origin_frame(),
@@ -230,6 +249,59 @@ mod tests {
         assert_eq!(selected.speed, 50);
         assert_eq!(source.bytes(), before);
         assert!(input.prepare(selected, &AtomicBool::new(true)).is_err());
+    }
+
+    #[test]
+    fn large_game_input_requires_explicit_fixed_choice_and_retains_original_bytes() {
+        let pitches = (36..=96)
+            .filter(|&pitch| Skill::fingering(pitch).is_some_and(|key| !key.shift))
+            .collect::<Vec<_>>();
+        let count = pianino_assist::game::MAX_NOTES + 1;
+        let mut track = Vec::with_capacity(count * 8 + 4);
+        for index in 0..count {
+            let pitch = pitches[index % pitches.len()];
+            track.extend_from_slice(&[0, 144, pitch, 90, 20, 128, pitch, 0]);
+        }
+        track.extend_from_slice(&[0, 255, 47, 0]);
+        let mut midi = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+        midi.extend((track.len() as u32).to_be_bytes());
+        midi.extend(track);
+        let source = Project::new(&midi).unwrap();
+        assert_eq!(source.song().notes.len(), count);
+        let input =
+            Input::capture(&source, Mapping::Virtual, Some(&Skill::default()), true).unwrap();
+        let adaptive = choice(false);
+        let refusal = input
+            .prepare(adaptive, &AtomicBool::new(false))
+            .err()
+            .unwrap();
+        assert!(refusal.contains("100 000") && refusal.contains("фиксированных"));
+        let ready = input
+            .prepare(choice(true), &AtomicBool::new(false))
+            .unwrap();
+        assert_eq!(
+            ready.summary.choice,
+            Choice {
+                speed: 100,
+                ..choice(true)
+            }
+        );
+        assert_eq!(
+            ready.summary.counts.human + ready.summary.counts.automatic,
+            count
+        );
+        assert_eq!(ready.summary.checked_variants, ready.summary.phrases);
+        assert_eq!(ready.attempt.prepared().fixed_level(), Some(Level::Expert));
+        assert!(ready.attempt.is_fixed() && ready.attempt.is_fresh());
+        assert_eq!(
+            input
+                .prepare(adaptive, &AtomicBool::new(false))
+                .err()
+                .unwrap(),
+            refusal
+        );
+        assert_eq!(source.bytes(), midi);
+        assert_eq!(adaptive, choice(false));
     }
 
     #[test]

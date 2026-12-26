@@ -213,9 +213,9 @@ def header_notification_visit(visit, owner):
 
 def game_assist_tree(snapshot, pid):
     return native_controls(snapshot, pid,
-        known={str(i) for i in (*range(201, 209), *range(1101, 1110))},
+        known={str(i) for i in (*range(201, 209), *range(1101, 1112))},
         optional={"204", "1102"}, combos={"1101", "1102", "1103"},
-        buttons={"1104", "1107", "1108", "1109"})
+        buttons={"1104", "1107", "1108", "1109", "1110", "1111"})
 
 
 def game_assist_choice(result, control, index):
@@ -230,7 +230,7 @@ def game_assist_choice(result, control, index):
 
 def game_assist_preview(nodes, *, mode, ceiling):
     require(mode in range(6) and ceiling in range(5), "Unknown R2 game Assist choice")
-    required = ("201", "205", "206", "207", "1101", "1103", "1104", "1105", "1106", "1107", "1108", "1109")
+    required = ("201", "205", "206", "207", "1101", "1103", "1104", "1105", "1106", "1107", "1108", "1109", "1110", "1111")
     visible(nodes, required)
     require(nodes["201"].get("name") == "Полуавтоматически · игра"
             and nodes["205"].get("name") == "Темп исходной композиции: 100% · отсчёт перед началом: 3 с"
@@ -259,7 +259,9 @@ def game_assist_preview(nodes, *, mode, ceiling):
             and nodes["1106"].get("name") == "Предварительная проверка готова. В автоматической проверке игровой ввод отключён."
             and nodes["1107"].get("name") == "Разрешить сеанс" and nodes["1107"].get("enabled") is False
             and nodes["1108"].get("name") == "Стоп" and nodes["1108"].get("enabled") is False
-            and nodes["1109"].get("name") == "Вернуться в студию" and nodes["1109"].get("enabled") is True,
+            and nodes["1109"].get("name") == "Вернуться в студию" and nodes["1109"].get("enabled") is True
+            and nodes["1110"].get("name") == "Сохранить игровой разбор" and nodes["1110"].get("enabled") is False
+            and nodes["1111"].get("name") == "Повышение пока не предложено" and nodes["1111"].get("enabled") is False,
             "R2 game proof lacks real safe preview, retains a target or allows output")
     require(not any(control in nodes for control in ("1001", "1002", "1003", "1006")),
             "R2 game preview mixed local speed/preparation controls")

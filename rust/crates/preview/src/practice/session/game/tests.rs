@@ -27,7 +27,10 @@ fn early_human_attack_is_scored_at_source_minus_twenty_ms_without_clamping() {
     assert_eq!(game.prepared().notes()[0].start_us, 0);
     assert_eq!(game.origin_frame(), at(3000));
     assert_eq!(
-        game.prepared().phrases()[0].variant(Level::Expert).owners(),
+        game.prepared().phrases()[0]
+            .variant(Level::Expert)
+            .unwrap()
+            .owners(),
         [Owner::Human, Owner::Piano]
     );
     let input = game.origin_frame() - at(20);
@@ -138,7 +141,7 @@ fn fixed_game_keeps_every_selected_assignment_after_misses_and_pause() {
             GameAttempt::prepare_fixed(session, &projection(), 8250, 3000, &AtomicBool::new(false))
                 .unwrap();
         assert!(game.is_fixed());
-        assert_eq!(game.prepared().checked_variants(), 30);
+        assert_eq!(game.prepared().checked_variants(), 6);
         assert_eq!(game.advance(0, 0).unwrap(), 0..6);
         assert_eq!(game.frozen_until_frame(), game.duration_frame());
         game.set_paused(true).unwrap();
@@ -383,4 +386,45 @@ fn negative_shift_deadline_is_represented_without_moving_the_source() {
     assert_eq!(placed, origin - 352);
     assert_eq!(GameAttempt::place_edge(0, -8000), Err(GameError::Clock));
     assert_eq!(GameAttempt::place_edge(origin, 0), Ok(origin));
+}
+
+#[test]
+fn fixed_selected_game_does_not_require_unreachable_adaptive_tiers() {
+    let source = song([(0, 60), (200, 60), (2000, 60)]);
+    let session = || Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    let mut fixed =
+        GameAttempt::prepare_fixed(session(), &projection(), 0, 3000, &AtomicBool::new(false))
+            .unwrap_or_else(|error| panic!("selected fixed party was refused: {error:?}"));
+    assert_eq!(fixed.advance(0, 0).unwrap(), 0..1);
+    assert_eq!(fixed.session.assigned(), [true, true, false]);
+    assert!(matches!(
+        GameAttempt::prepare(session(), &projection(), 0, 3000, &AtomicBool::new(false)),
+        Err(GameError::Preparation(game::Failure {
+            issue: game::Issue::Conflict { .. },
+            ..
+        }))
+    ));
+}
+
+#[test]
+fn fixed_game_accepts_one_note_above_adaptive_limit_without_switching_adaptive() {
+    let pitches = (36..=96)
+        .filter(|&pitch| Skill::fingering(pitch).is_some_and(|key| !key.shift))
+        .collect::<Vec<_>>();
+    let count = game::MAX_NOTES + 1;
+    let source = song((0..count).map(|index| (index as u64 * 100, pitches[index % pitches.len()])));
+    let fresh = || Session::with_skill(&source, "medium", 100, &Skill::default()).unwrap();
+    let mut fixed =
+        GameAttempt::prepare_fixed(fresh(), &projection(), 0, 3000, &AtomicBool::new(false))
+            .unwrap_or_else(|error| panic!("explicit fixed fallback was refused: {error:?}"));
+    assert!(fixed.is_fixed());
+    assert_eq!(fixed.prepared().notes().len(), count);
+    fixed.advance(0, 0).unwrap();
+    assert_eq!(fixed.committed_count(), fixed.prepared().phrases().len());
+    assert!(fixed.total() > 0 && fixed.total() < count);
+    assert!(matches!(
+        GameAttempt::prepare(fresh(), &projection(), 0, 3000, &AtomicBool::new(false)),
+        Err(GameError::Preparation(game::Failure { issue: game::Issue::TooManyNotes { actual, maximum }, .. }))
+        if actual == count && maximum == 100_000
+    ));
 }

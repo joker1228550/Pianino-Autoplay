@@ -147,6 +147,69 @@ fn change(raw: &[u8], at: usize, replacement: &[u8]) -> Vec<u8> {
     payload[at..at + replacement.len()].copy_from_slice(replacement);
     repaired(payload)
 }
+
+#[test]
+fn game_review_v2_persists_exact_origin_and_rejects_local_or_interrupted_relabeling() {
+    let store = Temp::new();
+    for fixed in [false, true] {
+        let mut value = detail();
+        value.id += u128::from(fixed);
+        let origin_frame = frame(3000);
+        value.snapshot.plan.mode = if fixed {
+            ReviewMode::GameFixed { origin_frame }
+        } else {
+            ReviewMode::GameAdaptive { origin_frame }
+        };
+        value.snapshot.plan.offset_ms = 0.0;
+        for event in &mut value.snapshot.events {
+            event.expected_frame = event.expected_frame.map(|frame| frame + origin_frame);
+            event.actual_frame = event.actual_frame.map(|frame| frame + origin_frame);
+            if let Some((actual, expected)) = event.actual_frame.zip(event.expected_frame) {
+                event.error_ms = Some((actual as f64 - expected as f64) * 1000.0 / f64::from(RATE));
+            }
+        }
+        value.snapshot.reached_frame += origin_frame;
+        value.validate().unwrap();
+        let raw = value.encode().unwrap();
+        assert_eq!(&raw[..9], b"PNREVIEW2");
+        let decoded = Detail::decode(&raw).unwrap();
+        assert_eq!(decoded, value);
+        assert_eq!(decoded.encode().unwrap(), raw);
+        let problems = decoded.snapshot.problems().unwrap();
+        assert!(
+            problems
+                .iter()
+                .all(|part| part.end <= value.snapshot.plan.source_duration)
+        );
+        assert!(problems.iter().any(|part| part.start == 0));
+        assert!(Detail::decode(&change(&raw, 0, b"PNREVIEW1")).is_err());
+        let mut local = value.clone();
+        local.snapshot.plan.mode = ReviewMode::Fixed;
+        assert!(local.encode().is_err());
+        let mut interrupted = value.clone();
+        interrupted.snapshot.outcome = ReviewOutcome::Interrupted;
+        assert!(interrupted.encode().is_err());
+        let mut invalid_clock = value.clone();
+        invalid_clock.snapshot.plan.mode = ReviewMode::GameAdaptive {
+            origin_frame: frame(6000),
+        };
+        assert!(invalid_clock.encode().is_err());
+        let receipt = store.store().save(&value).unwrap();
+        assert_eq!(store.store().load(&receipt).unwrap(), value);
+        assert_eq!(
+            store
+                .store()
+                .list()
+                .unwrap()
+                .iter()
+                .find(|row| row.receipt == receipt)
+                .unwrap()
+                .score,
+            value.snapshot.score
+        );
+    }
+    assert_eq!(store.store().list().unwrap().len(), 2);
+}
 fn plan_offsets(value: &Detail) -> (usize, usize, usize, usize, usize) {
     let start = MAGIC.len() + 16 + 8 + 2 + value.title.len() + 96 + 4;
     let targets = start + 57;

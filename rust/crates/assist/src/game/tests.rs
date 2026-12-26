@@ -482,7 +482,7 @@ fn every_automatic_identity_has_one_exact_attack_and_release() {
     let prepared = Prepared::prepare(&source, &projection(), -247.125, 0).unwrap();
     for phrase in prepared.phrases() {
         for tier in Level::ALL {
-            let variant = phrase.variant(tier);
+            let variant = phrase.variant(tier).unwrap();
             let mut by_id = HashMap::<u64, Vec<(i64, Action)>>::new();
             for edge in variant.edges() {
                 if let Some(id) = edge.note_id() {
@@ -624,6 +624,7 @@ fn single_owner_phrases_are_allowed_but_both_owners_survive_every_sequence() {
     assert_eq!(
         prepared.phrases()[0]
             .variant(Level::Expert)
+            .unwrap()
             .counts()
             .automatic,
         0
@@ -631,6 +632,7 @@ fn single_owner_phrases_are_allowed_but_both_owners_survive_every_sequence() {
     assert_eq!(
         prepared.phrases()[2]
             .variant(Level::Expert)
+            .unwrap()
             .counts()
             .automatic,
         1
@@ -642,7 +644,7 @@ fn single_owner_phrases_are_allowed_but_both_owners_survive_every_sequence() {
                 let counts = prepared.phrases().iter().zip(selected).fold(
                     Counts::default(),
                     |mut total, (phrase, tier)| {
-                        let count = phrase.variant(tier).counts();
+                        let count = phrase.variant(tier).unwrap().counts();
                         total.human += count.human;
                         total.automatic += count.automatic;
                         total
@@ -677,8 +679,8 @@ fn single_owner_phrases_are_allowed_but_both_owners_survive_every_sequence() {
         for first in Level::ALL {
             for second in Level::ALL {
                 assert!(
-                    adjacent[0].variant(first).reserve.end_ms
-                        <= adjacent[1].variant(second).reserve.begin_ms
+                    adjacent[0].variant(first).unwrap().reserve.end_ms
+                        <= adjacent[1].variant(second).unwrap().reserve.begin_ms
                 );
             }
         }
@@ -976,4 +978,224 @@ fn adaptive_game_limit_accepts_one_hundred_thousand_and_rejects_the_next() {
     assert_eq!(prepared.checked_variants(), 5);
     assert!(prepared.minimum_owners().human > 0);
     assert_eq!(prepared.minimum_owners().automatic, 1);
+}
+
+#[test]
+fn fixed_proof_publishes_only_the_selected_immutable_variant() {
+    let source = local(&song(32));
+    let original = source.notes().to_vec();
+    for selected in Level::ALL {
+        let proof = Prepared::prepare_fixed_cancellable(
+            &source,
+            &projection(),
+            21.125,
+            8250,
+            selected,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(proof.fixed_level(), Some(selected));
+        assert_eq!(proof.checked_variants(), source.parts().len());
+        assert_eq!(proof.notes(), original);
+        assert_eq!(proof.offset_ms(), 21.125);
+        assert_eq!(proof.commit_horizon_ms(), 8500);
+        for (index, phrase) in proof.phrases().iter().enumerate() {
+            assert_eq!(
+                phrase
+                    .variants()
+                    .map(|(level, _)| level)
+                    .collect::<Vec<_>>(),
+                [selected]
+            );
+            assert_eq!(
+                phrase.variant(selected).unwrap().owners(),
+                &source.fixed(selected)[phrase.note_range()]
+            );
+            for other in Level::ALL.into_iter().filter(|&level| level != selected) {
+                assert!(phrase.variant(other).is_none());
+                assert!(proof.variant(index, other).is_none());
+            }
+        }
+    }
+    assert_eq!(source.notes(), original);
+    assert_eq!(
+        Prepared::prepare(&source, &projection(), 0.0, 0)
+            .unwrap()
+            .fixed_level(),
+        None
+    );
+}
+
+#[test]
+fn fixed_proof_accepts_source_maximum_but_never_expands_the_source_bound() {
+    let notes = (0..=MAX_FIXED_NOTES)
+        .map(|index| {
+            let key = (index % 36) as u8;
+            PartNote {
+                pitch: 36 + key,
+                ..note(index as u64, key, false, index as u64 * 50_000, 15_000)
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        LocalPlan::prepare(&notes, &profile(), 100, Some(Level::Medium)).err(),
+        Some(crate::Error::InvalidNote)
+    );
+    let source = local(&notes[..MAX_FIXED_NOTES]);
+    assert!(matches!(
+        Prepared::prepare(&source, &projection(), 0.0, 0),
+        Err(Failure {
+            issue: Issue::TooManyNotes {
+                actual: MAX_FIXED_NOTES,
+                maximum: MAX_NOTES
+            },
+            ..
+        })
+    ));
+    for selected in Level::ALL {
+        let proof = Prepared::prepare_fixed_cancellable(
+            &source,
+            &projection(),
+            0.0,
+            0,
+            selected,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(proof.notes().len(), MAX_FIXED_NOTES);
+        assert_eq!(proof.checked_variants(), 1);
+        assert_eq!(
+            proof.minimum_owners().human + proof.minimum_owners().automatic,
+            MAX_FIXED_NOTES
+        );
+        let variant = proof.variant(0, selected).unwrap();
+        assert_eq!(variant.owners(), source.fixed(selected));
+        assert_eq!(variant.edges().len(), variant.counts().automatic * 2);
+    }
+}
+
+#[test]
+fn fixed_proof_retains_all_physical_and_timing_refusals() {
+    let source = local(&song(32));
+    for offset in [f64::NAN, f64::INFINITY, -250.001, 250.001] {
+        assert_eq!(
+            Prepared::prepare_fixed_cancellable(
+                &source,
+                &projection(),
+                offset,
+                0,
+                Level::Medium,
+                &AtomicBool::new(false),
+            )
+            .unwrap_err()
+            .issue,
+            Issue::InvalidOffset
+        );
+    }
+    assert_eq!(
+        Prepared::prepare_fixed_cancellable(
+            &source,
+            &projection(),
+            0.0,
+            8251,
+            Level::Medium,
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        Issue::InvalidHorizon { lookahead_ms: 8251 }
+    );
+    assert!(matches!(
+        Prepared::prepare_fixed_cancellable(
+            &source,
+            &Projection::new([None; 128]).unwrap(),
+            0.0,
+            0,
+            Level::Medium,
+            &AtomicBool::new(false),
+        ),
+        Err(Failure {
+            tier: Some(Level::Medium),
+            issue: Issue::UnmappedInput { .. },
+            ..
+        })
+    ));
+    let short = local(
+        &song(32)
+            .into_iter()
+            .map(|note| PartNote {
+                end_us: note.start_us + 14_999,
+                ..note
+            })
+            .collect::<Vec<_>>(),
+    );
+    assert!(matches!(
+        Prepared::prepare_fixed_cancellable(
+            &short,
+            &projection(),
+            0.0,
+            0,
+            Level::Expert,
+            &AtomicBool::new(false),
+        ),
+        Err(Failure {
+            tier: Some(Level::Expert),
+            issue: Issue::ShortAutomaticHold { .. },
+            ..
+        })
+    ));
+    let one = local(&song(1));
+    assert!(matches!(
+        Prepared::prepare_fixed_cancellable(
+            &one,
+            &projection(),
+            0.0,
+            0,
+            Level::Expert,
+            &AtomicBool::new(false),
+        ),
+        Err(Failure {
+            issue: Issue::MissingOwners { .. },
+            ..
+        })
+    ));
+}
+
+#[test]
+fn fixed_proof_cancellation_never_publishes_a_prefix_or_unchecked_tier() {
+    let source = local(&song(32));
+    let projected = projection();
+    let calls = Cell::new(0);
+    prepare_mode(&source, &projected, 0.0, 0, Some(Level::Medium), &|| {
+        calls.set(calls.get() + 1);
+        false
+    })
+    .unwrap();
+    let checkpoints = calls.get();
+    assert!(checkpoints > 10);
+    for stop_at in 1..=checkpoints {
+        let calls = Cell::new(0);
+        assert_eq!(
+            prepare_mode(&source, &projected, 0.0, 0, Some(Level::Medium), &|| {
+                calls.set(calls.get() + 1);
+                calls.get() == stop_at
+            })
+            .unwrap_err()
+            .issue,
+            Issue::Cancelled
+        );
+    }
+    assert_eq!(
+        Prepared::prepare_fixed_cancellable(
+            &source,
+            &projected,
+            0.0,
+            0,
+            Level::Medium,
+            &AtomicBool::new(true),
+        )
+        .unwrap_err()
+        .issue,
+        Issue::Cancelled
+    );
 }

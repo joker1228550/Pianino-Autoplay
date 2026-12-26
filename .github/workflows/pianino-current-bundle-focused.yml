@@ -12,6 +12,7 @@ on:
       - Release3187Package/rust_contract.py
       - Release3187Package/rust_candidate.py
       - rust/baseline/tools/current_bundle_*.py
+      - rust/baseline/tools/test_current_bundle_barriers.py
       - rust/baseline/tools/music_profile_*.py
       - rust/baseline/tools/package_portable.py
       - rust/baseline/tools/accessibility_client.*
@@ -75,6 +76,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Verify posted UIA transition barriers
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_current_bundle_barriers.py -v
       - name: Recover pinned piano and fonts
         shell: pwsh
         timeout-minutes: 8

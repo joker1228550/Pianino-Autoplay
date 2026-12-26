@@ -94,6 +94,7 @@ struct Control {
     failure: Mutex<Option<&'static str>>,
     cancel: Mutex<Option<CancelHandle>>,
     snapshot: Mutex<Snapshot>,
+    completed_attempt: Mutex<Option<GameAttempt>>,
 }
 
 impl Control {
@@ -237,6 +238,7 @@ impl Job {
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
             snapshot: Mutex::new(initial),
+            completed_attempt: Mutex::new(None),
         });
         let control = Arc::clone(&owner);
         let worker = thread::Builder::new()
@@ -284,15 +286,41 @@ impl Job {
         }
     }
 
-    pub fn finish_with_snapshot(mut self) -> (Snapshot, Result<(), String>) {
+    pub fn finish_with_snapshot(self) -> (Snapshot, Result<(), String>) {
+        let (snapshot, result, _) = self.finish_with_attempt();
+        (snapshot, result)
+    }
+
+    /// Result details and progression leave the worker only after its real
+    /// join and every helper/observer cleanup condition succeeded. Stopped,
+    /// failed and partially finalized sessions never yield an attempt.
+    pub fn finish_with_attempt(mut self) -> (Snapshot, Result<(), String>, Option<GameAttempt>) {
         if !self.finished() {
             self.stop();
         }
         let joined = self.worker.take().expect("Assist worker").join();
-        let (snapshot, result) = final_join(self.owner.read(), joined);
+        let (mut snapshot, mut result) = final_join(self.owner.read(), joined);
         self.owner.stop();
+        let attempt = self
+            .owner
+            .completed_attempt
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        let attempt = attempt.filter(|attempt| {
+            snapshot.completed
+                && snapshot.cleanup_confirmed
+                && result.is_ok()
+                && attempt.is_finished()
+        });
+        if snapshot.completed && attempt.is_none() {
+            let error = "Завершённый игровой результат не передан владельцем.".to_owned();
+            snapshot.completed = false;
+            snapshot.error = Some(error.clone());
+            result = Err(error);
+        }
         self.owner.publish(&snapshot);
-        (snapshot, result)
+        (snapshot, result, attempt)
     }
 }
 
@@ -454,6 +482,13 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     clean &= !snapshot.observer_started || snapshot.observer_stopped;
     if result.is_ok() {
         result = control.cancellation_result();
+    }
+    if clean && result.is_ok() && snapshot.completed {
+        *control
+            .completed_attempt
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) =
+            owner.take().and_then(Owner::into_completed_attempt);
     }
     control.close(snapshot, &result, clean);
     result
@@ -724,6 +759,7 @@ mod tests {
             failure: Mutex::new(None),
             cancel: Mutex::new(None),
             snapshot: Mutex::new(Snapshot::default()),
+            completed_attempt: Mutex::new(None),
         })
     }
 
@@ -847,5 +883,34 @@ mod tests {
         assert_eq!(result, Err("fixture owner failure".into()));
         assert!(snapshot.cleanup_confirmed && !snapshot.completed);
         assert_eq!(snapshot.error.as_deref(), Some("fixture owner failure"));
+    }
+
+    #[test]
+    fn completed_flag_without_retained_owner_result_is_refused_after_join() {
+        let owner = control();
+        let child = Arc::clone(&owner);
+        let worker = thread::spawn(move || {
+            child.close(
+                Snapshot {
+                    completed: true,
+                    ..Snapshot::default()
+                },
+                &Ok(()),
+                true,
+            );
+            Ok(())
+        });
+        while !worker.is_finished() {
+            thread::yield_now();
+        }
+        let (snapshot, result, attempt) = Job {
+            owner,
+            worker: Some(worker),
+        }
+        .finish_with_attempt();
+        assert!(result.is_err());
+        assert!(attempt.is_none());
+        assert!(!snapshot.completed);
+        assert!(snapshot.cleanup_confirmed);
     }
 }

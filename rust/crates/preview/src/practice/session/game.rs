@@ -9,6 +9,9 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+mod review;
+pub use review::GameContinuation;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameError {
     State,
@@ -60,8 +63,8 @@ impl GameAttempt {
 
     /// Keep the selected measured level for the entire game performance.
     /// The input must still be a fresh measured Session, not a local fixed
-    /// ranking or exercise. The unchanged all-five physical proof is used
-    /// conservatively; this is not the larger fixed-chart fallback.
+    /// ranking or exercise. Only this explicitly selected tier is physically
+    /// certified, up to the larger fixed-source bound. It cannot adapt.
     pub fn prepare_fixed(
         session: Session,
         projection: &Projection,
@@ -101,23 +104,33 @@ impl GameAttempt {
             return Err(GameError::Clock);
         }
         let plan = take.plan.as_ref().ok_or(GameError::State)?;
-        let prepared = Prepared::prepare_cancellable(
-            plan,
-            projection,
-            f64::from_bits(session.pending.offset_bits),
-            lookahead_ms,
-            stop,
-        )
+        let prepared = if fixed {
+            Prepared::prepare_fixed_cancellable(
+                plan,
+                projection,
+                f64::from_bits(session.pending.offset_bits),
+                lookahead_ms,
+                take.ceiling,
+                stop,
+            )
+        } else {
+            Prepared::prepare_cancellable(
+                plan,
+                projection,
+                f64::from_bits(session.pending.offset_bits),
+                lookahead_ms,
+                stop,
+            )
+        }
         .map_err(GameError::Preparation)?;
         let origin = frames_ceil(u64::from(lead_in_ms) * 1000)?;
         // All source edges, including Shift preroll, must be representable.
         for phrase in prepared.phrases() {
-            for tier in Level::ALL {
-                if let Some(edge) = phrase.variant(tier).edges().first() {
+            for (_, variant) in phrase.variants() {
+                if let Some(edge) = variant.edges().first() {
                     Self::place_edge(origin, edge.at_us())?;
                 }
-                if let Some(human) = phrase
-                    .variant(tier)
+                if let Some(human) = variant
                     .owners()
                     .iter()
                     .position(|&owner| owner == pianino_assist::Owner::Human)
@@ -307,7 +320,10 @@ impl GameAttempt {
                 break;
             }
             let level = plan.levels()[self.committed.len()];
-            if phrase.variant(level).owners() != &plan.owners()[phrase.note_range()] {
+            if phrase
+                .variant(level)
+                .is_none_or(|variant| variant.owners() != &plan.owners()[phrase.note_range()])
+            {
                 return Err(GameError::Session(
                     "Игровое назначение отличается от предварительного плана",
                 ));

@@ -317,6 +317,45 @@ fn failed_final_ack_cannot_be_reported_as_completed_after_cleanup() {
     owner.confirm_finalization(SESSION, Ok(())).unwrap();
     assert_eq!(owner.cleanup(), Cleanup::Confirmed);
     assert_eq!(owner.outcome(), Some(Outcome::Failed));
+    assert!(owner.into_completed_attempt().is_none());
+}
+
+#[test]
+fn detailed_game_result_requires_natural_end_and_independent_finalization() {
+    for stage in 0..5 {
+        let rig = Rig::new();
+        let mut owner = simple(&rig);
+        if stage > 0 {
+            owner.start(|| rig.now(), true).unwrap();
+            human_start(&mut owner, &rig);
+        }
+        if stage > 1 {
+            advance(&mut owner, &rig, 6100);
+            // Match run_owned: cleanup first calls Stop even after the
+            // natural musical terminal, before the final helper ACK.
+            owner.stop().unwrap();
+        }
+        if stage == 3 {
+            owner
+                .confirm_finalization(SESSION, Err("missing helper receipt".into()))
+                .unwrap_err();
+        }
+        if stage >= 3 {
+            rig.helper_cleanup();
+            owner.confirm_finalization(SESSION, Ok(())).unwrap();
+        }
+        let attempt = owner.into_completed_attempt();
+        assert_eq!(attempt.is_some(), stage == 4);
+        if let Some(attempt) = attempt {
+            assert!(attempt.is_finished());
+            assert_eq!(attempt.score().results.hits(), 1);
+            assert!(
+                attempt
+                    .review_snapshot(&song(&[(0, 60, 100), (2000, 62, 500)]))
+                    .is_ok()
+            );
+        }
+    }
 }
 
 #[test]
@@ -840,4 +879,74 @@ fn actual_owner_dispatch_and_adaptation_keep_every_committed_phrase() {
     assert_eq!(owner.score().results.wrong, 0);
     owner.stop().unwrap();
     assert_eq!(owner.owned_count(), 0);
+}
+
+#[test]
+fn fixed_owner_dispatches_only_the_admitted_tier_and_requires_final_ack() {
+    let rig = Rig::new();
+    let source = song(&[(0, 60, 100), (200, 60, 100), (2000, 60, 100)]);
+    let session = Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    let mut keys = [None; 128];
+    for &key in b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM" {
+        keys[usize::from(key)] = PianoKey::from_legacy_vk(key);
+    }
+    let game = GameAttempt::prepare_fixed(
+        session,
+        &Projection::new(keys).unwrap(),
+        0,
+        3000,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(game.prepared().fixed_level(), Some(Level::Expert));
+    for other in Level::ALL
+        .into_iter()
+        .filter(|&level| level != Level::Expert)
+    {
+        assert!(
+            KeyPlan::prepare_game_phrase(
+                game.prepared(),
+                0,
+                other,
+                game.origin_frame(),
+                game.duration_frame(),
+                &AtomicBool::new(false),
+            )
+            .is_err()
+        );
+    }
+    let mut owner = Owner::prepare(
+        rig.clone(),
+        rig.clone(),
+        SESSION,
+        game,
+        &crate::keys::Mapping::Virtual.preparation(),
+        &[],
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert!(rig.0.borrow().sent.is_empty());
+    owner.start(|| rig.now(), true).unwrap();
+    advance(&mut owner, &rig, 5800);
+    assert_eq!(owner.committed_level(0), Some(Level::Expert));
+    assert_eq!(owner.score().results.hits(), 0);
+    assert_eq!(owner.score().results.miss, 2);
+    assert_eq!(owner.accepted_scheduled_edges(), 2);
+    assert_eq!(owner.owned_count(), 0);
+    assert_eq!(owner.outcome(), None);
+    assert_eq!(
+        rig.0
+            .borrow()
+            .sent
+            .iter()
+            .map(|&(_, key, edge)| (key, edge))
+            .collect::<Vec<_>>(),
+        [
+            (PhysicalKey(0x14), Edge::Down),
+            (PhysicalKey(0x14), Edge::Up),
+        ]
+    );
+    rig.helper_cleanup();
+    owner.confirm_finalization(SESSION, Ok(())).unwrap();
+    assert_eq!(owner.outcome(), Some(Outcome::Completed));
 }

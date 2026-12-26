@@ -1,4 +1,4 @@
-//! Immutable keyboard feasibility for every possible adaptive phrase tier.
+//! Immutable keyboard feasibility for all adaptive tiers or one fixed tier.
 //!
 //! The reference is GameAssistKeyboardPlan3187.cs / GameAssistAdaptivePlan3187
 //! in Release3187. This module sends nothing, owns no window/device/clock,
@@ -18,6 +18,9 @@ mod key;
 pub use key::{PhysicalKey, PianoKey, Projection, ProjectionError, ScanCode};
 
 pub const MAX_NOTES: usize = 100_000;
+/// The fixed route retains one verified keyboard variant per phrase. It
+/// shares the established source/LocalPlan bound without enabling adaptation.
+pub const MAX_FIXED_NOTES: usize = pianino_midi::MAX_NOTES;
 pub const MAX_PHRASES: usize = 256;
 pub const AUTO_GUARD_US: u64 = 12_000;
 pub const SHIFT_LEAD_US: u64 = 8_000;
@@ -202,7 +205,7 @@ pub struct PreparedPhrase {
     range: Range<usize>,
     start_us: u64,
     end_us: u64,
-    variants: [Variant; 5],
+    variants: [Option<Variant>; 5],
 }
 impl PreparedPhrase {
     pub fn note_range(&self) -> Range<usize> {
@@ -214,13 +217,20 @@ impl PreparedPhrase {
     pub fn end_us(&self) -> u64 {
         self.end_us
     }
-    pub fn variant(&self, tier: Level) -> &Variant {
-        &self.variants[tier as usize]
+    pub fn variant(&self, tier: Level) -> Option<&Variant> {
+        self.variants[tier as usize].as_ref()
+    }
+    /// Only tiers covered by this exact proof are available to a runtime.
+    pub fn variants(&self) -> impl Iterator<Item = (Level, &Variant)> {
+        Level::ALL
+            .into_iter()
+            .filter_map(|tier| self.variant(tier).map(|variant| (tier, variant)))
     }
 }
 
-/// All-five, all-phrase feasibility proof, with immutable source/ownership
-/// and automatic physical edges. There is deliberately no "play" method.
+/// All-phrase feasibility proof with immutable source/ownership and automatic
+/// physical edges. Adaptive proves all five tiers; fixed proves only the
+/// explicitly selected tier. There is deliberately no "play" method.
 #[derive(Debug)]
 pub struct Prepared {
     notes: Box<[PartNote]>,
@@ -230,6 +240,7 @@ pub struct Prepared {
     horizon_ms: u32,
     minimum: Counts,
     checked_variants: usize,
+    fixed_level: Option<Level>,
 }
 impl Prepared {
     pub fn prepare(
@@ -259,6 +270,26 @@ impl Prepared {
         })
     }
 
+    /// An explicit fixed selection, never an automatic fallback after an
+    /// adaptive refusal. No unselected ownership or edge array is published.
+    pub fn prepare_fixed_cancellable(
+        source: &LocalPlan,
+        projection: &Projection,
+        offset_ms: f64,
+        lookahead_ms: u32,
+        level: Level,
+        stop: &AtomicBool,
+    ) -> Result<Self, Failure> {
+        prepare_mode(
+            source,
+            projection,
+            offset_ms,
+            lookahead_ms,
+            Some(level),
+            &|| stop.load(Ordering::Acquire),
+        )
+    }
+
     pub fn notes(&self) -> &[PartNote] {
         &self.notes
     }
@@ -269,7 +300,12 @@ impl Prepared {
         &self.phrases
     }
     pub fn variant(&self, phrase: usize, tier: Level) -> Option<&Variant> {
-        self.phrases.get(phrase).map(|phrase| phrase.variant(tier))
+        self.phrases
+            .get(phrase)
+            .and_then(|phrase| phrase.variant(tier))
+    }
+    pub fn fixed_level(&self) -> Option<Level> {
+        self.fixed_level
     }
     pub fn offset_ms(&self) -> f64 {
         self.offset_ms
@@ -334,6 +370,17 @@ fn prepare(
     lookahead_ms: u32,
     cancelled: &impl Fn() -> bool,
 ) -> Result<Prepared, Failure> {
+    prepare_mode(source, projection, offset_ms, lookahead_ms, None, cancelled)
+}
+
+fn prepare_mode(
+    source: &LocalPlan,
+    projection: &Projection,
+    offset_ms: f64,
+    lookahead_ms: u32,
+    fixed_level: Option<Level>,
+    cancelled: &impl Fn() -> bool,
+) -> Result<Prepared, Failure> {
     let mut scope = Scope::default();
     scope.check(cancelled)?;
     if !offset_ms.is_finite() || offset_ms.abs() > 250.0 {
@@ -342,10 +389,15 @@ fn prepare(
     let horizon_ms = commit_horizon_ms(Some(lookahead_ms))
         .map_err(|_| scope.failure(Issue::InvalidHorizon { lookahead_ms }))?;
     let notes = source.notes();
-    if notes.len() > MAX_NOTES {
+    let maximum = if fixed_level.is_some() {
+        MAX_FIXED_NOTES
+    } else {
+        MAX_NOTES
+    };
+    if notes.len() > maximum {
         return Err(scope.failure(Issue::TooManyNotes {
             actual: notes.len(),
-            maximum: MAX_NOTES,
+            maximum,
         }));
     }
     let parts = source.parts();
@@ -354,6 +406,7 @@ fn prepare(
         || parts.len() > MAX_PHRASES
         || Level::ALL
             .iter()
+            .filter(|&&level| fixed_level.is_none_or(|selected| level == selected))
             .any(|&level| source.fixed(level).len() != notes.len())
     {
         return Err(scope.failure(Issue::InvalidPhrases));
@@ -384,8 +437,11 @@ fn prepare(
                 next_start_us: start_us,
             }));
         }
-        let mut variants = reserved(5, scope)?;
-        for tier in Level::ALL {
+        let mut variants = std::array::from_fn(|_| None);
+        for tier in Level::ALL
+            .into_iter()
+            .filter(|&tier| fixed_level.is_none_or(|selected| tier == selected))
+        {
             scope.check(cancelled)?;
             scope.tier = Some(tier);
             scope.checked += 1;
@@ -398,8 +454,8 @@ fn prepare(
                 cancelled,
             )?;
             if let Some(previous) = phrases.last() {
-                for previous_tier in Level::ALL {
-                    if previous.variant(previous_tier).reserve.end_ms > variant.reserve.begin_ms {
+                for (previous_tier, previous_variant) in previous.variants() {
+                    if previous_variant.reserve.end_ms > variant.reserve.begin_ms {
                         return Err(scope.failure(Issue::UnsafeTransition {
                             previous_phrase: index - 1,
                             previous_tier,
@@ -407,14 +463,11 @@ fn prepare(
                     }
                 }
             }
-            variants.push(variant);
+            variants[tier as usize] = Some(variant);
         }
-        let variants: [Variant; 5] = variants
-            .try_into()
-            .map_err(|_| scope.failure(Issue::InvalidPhrases))?;
         add_minimum(
             &mut minimum,
-            variants.each_ref().map(|variant| variant.counts),
+            variants.iter().flatten().map(|variant| variant.counts),
         );
         phrases.push(PreparedPhrase {
             range: range.clone(),
@@ -444,22 +497,21 @@ fn prepare(
         horizon_ms,
         minimum,
         checked_variants: scope.checked,
+        fixed_level,
     })
 }
 
 // Sum the per-phrase minima. This remains correct for any tier sequence,
 // independently of LocalPlan's currently nested fixed variants.
-fn add_minimum(total: &mut Counts, variants: [Counts; 5]) {
-    total.human += variants
-        .iter()
-        .map(|counts| counts.human)
-        .min()
-        .unwrap_or(0);
-    total.automatic += variants
-        .iter()
-        .map(|counts| counts.automatic)
-        .min()
-        .unwrap_or(0);
+fn add_minimum(total: &mut Counts, variants: impl IntoIterator<Item = Counts>) {
+    let minimum = variants.into_iter().reduce(|a, b| Counts {
+        human: a.human.min(b.human),
+        automatic: a.automatic.min(b.automatic),
+    });
+    if let Some(minimum) = minimum {
+        total.human += minimum.human;
+        total.automatic += minimum.automatic;
+    }
 }
 
 #[derive(Clone, Copy)]

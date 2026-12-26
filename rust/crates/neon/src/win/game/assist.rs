@@ -5,7 +5,8 @@ use super::super::playback_settings::theme;
 use super::super::*;
 use super::acapella::controls::Strip;
 use crate::training::{
-    game::{Input, Prepared, Summary},
+    game::{Completed, Input, Prepared, Summary},
+    reviews,
     setup::Choice,
 };
 use pianino_neon::acapella::{
@@ -34,6 +35,8 @@ const STATUS: usize = 1106;
 const ARM: usize = 1107;
 const STOP: usize = 1108;
 const CANCEL: usize = 1109;
+const SAVE_REVIEW: usize = 1110;
+const ACCEPT_LEVEL: usize = 1111;
 const LEVEL_LABEL: usize = 204;
 const PROFILE: usize = 206;
 const COMMANDS: usize = 207;
@@ -54,6 +57,7 @@ const PALETTE: theme::Style = theme::Style {
 #[link(name = "user32")]
 unsafe extern "system" {
     fn GetDlgItem(hwnd: Handle, id: i32) -> Handle;
+    fn GetWindowLongPtrW(hwnd: Handle, index: i32) -> isize;
     fn EnableWindow(hwnd: Handle, value: i32) -> i32;
     fn IsWindow(hwnd: Handle) -> i32;
     fn IsWindowEnabled(hwnd: Handle) -> i32;
@@ -111,6 +115,7 @@ struct Panel {
     owner: Handle,
     ci: bool,
     input: Input,
+    title: String,
     choice: Choice,
     root: PathBuf,
     commands: MidiCommands,
@@ -122,6 +127,10 @@ struct Panel {
     summary: Option<Summary>,
     job: Option<Job>,
     snapshot: Option<Snapshot>,
+    completed: Option<Completed>,
+    result_work: Option<JoinHandle<Completed>>,
+    reviews: reviews::Panel,
+    attempt_target: Option<Selection>,
     strip: Option<Strip>,
     close_requested: bool,
     pending_arm: bool,
@@ -145,6 +154,10 @@ impl Drop for Panel {
             let _ = job.finish_with_snapshot();
         }
         self.strip.take();
+        if let Some(work) = self.result_work.take() {
+            let _ = work.join();
+        }
+        self.reviews.finish();
         if self.font != 0 {
             unsafe { DeleteObject(self.font) };
         }
@@ -178,9 +191,23 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
     usize::try_from(unsafe { SendMessageW(child(hwnd, id), 0x147, 0, 0) }).ok()
 }
 
+fn show_choice(hwnd: Handle, id: usize, visible: bool) {
+    let control = child(hwnd, id);
+    // Re-showing a visible ComboBox from CBN_SELCHANGE can disturb its
+    // native selection. Only change visibility, without activating it.
+    unsafe {
+        if (GetWindowLongPtrW(control, -16) & 0x10000000 != 0) != visible {
+            ShowWindow(control, if visible { 8 } else { 0 });
+        }
+    }
+}
+
 impl Panel {
     fn working(&self) -> bool {
-        self.job.is_some() || self.prepare.is_some()
+        self.job.is_some()
+            || self.prepare.is_some()
+            || self.result_work.is_some()
+            || self.reviews.busy()
     }
 
     fn request_close(&mut self) {
@@ -194,6 +221,27 @@ impl Panel {
         }
         if let Some(job) = &self.job {
             job.stop();
+        }
+    }
+
+    fn invalidate_comparison(&mut self) {
+        let inherited = self
+            .completed
+            .as_ref()
+            .is_some_and(|result| result.continuation.is_some() || result.offer.is_some());
+        if let Some(result) = &mut self.completed {
+            result.continuation = None;
+            result.offer = None;
+        }
+        if inherited {
+            // A prepare worker or ready object may already contain the
+            // previous target's comparison. Revoke that object as well.
+            if let Some(work) = &self.prepare {
+                work.cancel.store(true, Ordering::Release);
+            }
+            self.preview = None;
+            self.needs_prepare = true;
+            self.pending_arm = false;
         }
     }
 
@@ -211,6 +259,14 @@ impl Panel {
             }
         };
         self.selected = previous.filter(|old| self.targets.iter().any(|row| row.same_window(old)));
+        if self
+            .attempt_target
+            .as_ref()
+            .zip(self.selected.as_ref())
+            .is_none_or(|(old, selected)| !old.same_window(selected))
+        {
+            self.invalidate_comparison();
+        }
         unsafe {
             SendMessageW(child(self.hwnd, TARGET), 0x14b, 0, 0);
             SendMessageW(
@@ -240,6 +296,8 @@ impl Panel {
         if self.close_requested
             || self.prepare.is_some()
             || self.job.is_some()
+            || self.result_work.is_some()
+            || self.reviews.busy()
             || !self.needs_prepare
         {
             return;
@@ -249,14 +307,35 @@ impl Panel {
         self.summary = None;
         self.snapshot = None;
         self.error = None;
+        self.reviews.status.clear();
         let input = self.input.clone();
         let choice = self.choice;
+        let continuation = self
+            .completed
+            .as_ref()
+            .filter(|result| {
+                !choice.fixed
+                    && result.ceiling == choice.level
+                    && self
+                        .attempt_target
+                        .as_ref()
+                        .zip(self.selected.as_ref())
+                        .is_some_and(|(old, current)| old.same_window(current))
+            })
+            .and_then(|result| result.continuation.clone());
         let cancel = Arc::new(AtomicBool::new(false));
         let token = cancel.clone();
         match thread::Builder::new()
             .name("Game Assist preparation".into())
-            .spawn(move || input.prepare(choice, &token))
-        {
+            .spawn(move || {
+                let mut prepared = input.prepare(choice, &token)?;
+                if let Some(previous) = continuation {
+                    prepared.attempt.continue_series(&previous).map_err(|_| {
+                        "Предыдущая игровая попытка больше не соответствует партии.".to_owned()
+                    })?;
+                }
+                Ok(prepared)
+            }) {
             Ok(handle) => {
                 self.prepare = Some(Work {
                     choice,
@@ -318,6 +397,7 @@ impl Panel {
         let mut strip = Strip::new(&target, keys::Mapping::Virtual, Mode::Automatic)?;
         let ready = self.preview.take().ok_or("Подготовка больше недоступна.")?;
         self.summary = Some(ready.summary);
+        let selected = target.clone();
         let job = Job::start(Request {
             diagnostic_root: self.root.clone(),
             attempt: ready.attempt,
@@ -330,11 +410,38 @@ impl Panel {
         self.snapshot = Some(job.snapshot());
         self.strip = Some(strip);
         self.job = Some(job);
+        self.attempt_target = Some(selected);
+        self.completed = None;
+        self.reviews.saved = None;
+        self.reviews.status.clear();
         self.error = None;
         Ok(())
     }
 
     fn poll(&mut self) {
+        self.reviews.poll();
+        if self
+            .result_work
+            .as_ref()
+            .is_some_and(JoinHandle::is_finished)
+        {
+            match self
+                .result_work
+                .take()
+                .expect("completed result work")
+                .join()
+            {
+                Ok(result) => {
+                    if let Err(error) = &result.detail {
+                        self.error = Some(error.clone());
+                    }
+                    self.completed = Some(result);
+                }
+                Err(_) => {
+                    self.error = Some("Не удалось подготовить подробный игровой разбор.".into())
+                }
+            }
+        }
         if self
             .prepare
             .as_ref()
@@ -372,11 +479,29 @@ impl Panel {
         }
         if self.job.as_ref().is_some_and(Job::finished) {
             let job = self.job.take().expect("finished game attempt");
-            let (snapshot, result) = job.finish_with_snapshot();
+            let (snapshot, result, attempt) = job.finish_with_attempt();
             self.uncertain_cleanup |= !snapshot.cleanup_confirmed;
             self.error = result.err().or_else(|| snapshot.error.clone());
             self.snapshot = Some(snapshot);
             self.strip = None;
+            if let Some(attempt) = attempt {
+                let input = self.input.clone();
+                let title = self.title.clone();
+                let target = self
+                    .attempt_target
+                    .as_ref()
+                    .map(Selection::label)
+                    .unwrap_or_default();
+                match thread::Builder::new()
+                    .name("Game Assist result".into())
+                    .spawn(move || input.completed(attempt, &title, &target))
+                {
+                    Ok(work) => self.result_work = Some(work),
+                    Err(_) => {
+                        self.error = Some("Не удалось начать подготовку игрового разбора.".into())
+                    }
+                }
+            }
             // A new attempt always needs an explicit prepare and Arm.
             // Neither focus return nor terminal polling restarts input.
         }
@@ -411,6 +536,43 @@ impl Panel {
         if self.job.is_some() {
             return;
         }
+        if self.result_work.is_some() || self.reviews.busy() {
+            return;
+        }
+        if id == SAVE_REVIEW && notification == 0 && self.reviews.saved.is_none() {
+            if let Some(Ok(detail)) = self.completed.as_ref().map(|result| &result.detail) {
+                self.reviews.save(detail.clone());
+            }
+            return;
+        }
+        if id == ACCEPT_LEVEL && notification == 0 {
+            if let Some(result) = self.completed.as_mut() {
+                if let Some(level) = result.offer.take() {
+                    result.continuation = None;
+                    self.choice = Choice {
+                        level,
+                        fixed: false,
+                        speed: 100,
+                    };
+                    if let Some(work) = &self.prepare {
+                        work.cancel.store(true, Ordering::Release);
+                    }
+                    self.preview = None;
+                    self.needs_prepare = true;
+                    self.pending_arm = false;
+                    unsafe {
+                        SendMessageW(
+                            child(self.hwnd, DIFFICULTY),
+                            0x14e,
+                            self.choice.difficulty(),
+                            0,
+                        );
+                        SendMessageW(child(self.hwnd, LEVEL), 0x14e, level as usize, 0);
+                    }
+                }
+            }
+            return;
+        }
         if id == REFRESH && notification == 0 {
             self.pending_refresh = true;
         }
@@ -419,6 +581,14 @@ impl Panel {
                 .and_then(|i| i.checked_sub(1))
                 .and_then(|i| self.targets.get(i))
                 .cloned();
+            if self
+                .attempt_target
+                .as_ref()
+                .zip(self.selected.as_ref())
+                .is_none_or(|(old, selected)| !old.same_window(selected))
+            {
+                self.invalidate_comparison();
+            }
         }
         if matches!(id, DIFFICULTY | LEVEL) && notification == 1 {
             if let Some(choice) = selection(self.hwnd, DIFFICULTY)
@@ -433,6 +603,10 @@ impl Panel {
                     self.preview = None;
                     self.needs_prepare = true;
                     self.pending_arm = false;
+                    if let Some(result) = &mut self.completed {
+                        result.continuation = None;
+                        result.offer = None;
+                    }
                 }
             }
         }
@@ -446,7 +620,10 @@ impl Panel {
     }
 
     fn update(&self) {
-        let busy = self.job.is_some() || self.close_requested;
+        let busy = self.job.is_some()
+            || self.close_requested
+            || self.result_work.is_some()
+            || self.reviews.busy();
         put(self.hwnd, PROFILE, &self.input.profile_label());
         put(
             self.hwnd,
@@ -458,6 +635,10 @@ impl Panel {
         );
         let status = if self.close_requested {
             "Завершаем сеанс и освобождаем собственные клавиши…".into()
+        } else if self.result_work.is_some() {
+            "Подготавливаем игровой разбор по завершённой попытке…".into()
+        } else if !self.reviews.status.is_empty() {
+            self.reviews.status.clone()
         } else if let Some(error) = &self.error {
             error.clone()
         } else if self.prepare.is_some() || self.needs_prepare {
@@ -478,6 +659,24 @@ impl Panel {
             "Выберите сложность для подготовки новой партии.".into()
         };
         put(self.hwnd, STATUS, &status);
+        let offer = self.completed.as_ref().and_then(|result| result.offer);
+        put(
+            self.hwnd,
+            ACCEPT_LEVEL,
+            &offer.map_or_else(
+                || "Повышение пока не предложено".into(),
+                |level| format!("Принять уровень «{}»", level.label()),
+            ),
+        );
+        put(
+            self.hwnd,
+            SAVE_REVIEW,
+            if self.reviews.saved.is_some() {
+                "Разбор сохранён"
+            } else {
+                "Сохранить игровой разбор"
+            },
+        );
         put(
             self.hwnd,
             ARM,
@@ -503,14 +702,8 @@ impl Panel {
             for id in [DIFFICULTY, TARGET, REFRESH] {
                 EnableWindow(child(self.hwnd, id), i32::from(!busy));
             }
-            ShowWindow(
-                child(self.hwnd, LEVEL),
-                if self.choice.fixed { 0 } else { 5 },
-            );
-            ShowWindow(
-                child(self.hwnd, LEVEL_LABEL),
-                if self.choice.fixed { 0 } else { 5 },
-            );
+            show_choice(self.hwnd, LEVEL, !self.choice.fixed);
+            show_choice(self.hwnd, LEVEL_LABEL, !self.choice.fixed);
             EnableWindow(
                 child(self.hwnd, LEVEL),
                 i32::from(!busy && !self.choice.fixed),
@@ -525,6 +718,21 @@ impl Panel {
             EnableWindow(child(self.hwnd, ARM), i32::from(can_arm));
             EnableWindow(child(self.hwnd, STOP), i32::from(self.job.is_some()));
             EnableWindow(child(self.hwnd, CANCEL), i32::from(!self.close_requested));
+            EnableWindow(
+                child(self.hwnd, SAVE_REVIEW),
+                i32::from(
+                    !busy
+                        && self
+                            .completed
+                            .as_ref()
+                            .is_some_and(|result| result.detail.is_ok())
+                        && self.reviews.saved.is_none(),
+                ),
+            );
+            EnableWindow(
+                child(self.hwnd, ACCEPT_LEVEL),
+                i32::from(!busy && offer.is_some()),
+            );
         }
     }
 
@@ -547,6 +755,17 @@ impl Panel {
             9 => isize::from(self.selected.is_some()),
             10 => isize::from(self.close_requested),
             11 => isize::from(self.uncertain_cleanup),
+            12 => isize::from(
+                self.completed
+                    .as_ref()
+                    .is_some_and(|result| result.detail.is_ok()),
+            ),
+            13 => self
+                .completed
+                .as_ref()
+                .and_then(|result| result.offer)
+                .map_or(-1, |level| level as isize),
+            14 => isize::from(self.reviews.saved.is_some()),
             _ => -1,
         }
     }
@@ -590,7 +809,7 @@ struct Control {
     style: u32,
     rect: [i32; 4],
 }
-fn controls() -> [Control; 17] {
+fn controls() -> [Control; 19] {
     let c = |id, class, text, style, rect| Control {
         id,
         class,
@@ -653,14 +872,28 @@ fn controls() -> [Control; 17] {
             [570, 228, 130, 32],
         ),
         c(PREVIEW, "STATIC", "", 0, [20, 273, 680, 40]),
-        c(STATUS, "STATIC", "", 0, [20, 321, 680, 76]),
-        c(COMMANDS, "STATIC", "", 0, [20, 402, 680, 38]),
+        c(STATUS, "STATIC", "", 0, [20, 315, 680, 56]),
+        c(COMMANDS, "STATIC", "", 0, [20, 376, 680, 38]),
         c(
             CANCEL,
             "BUTTON",
             "Вернуться в студию",
             TAB | 0xb,
             [20, 460, 190, 34],
+        ),
+        c(
+            SAVE_REVIEW,
+            "BUTTON",
+            "Сохранить игровой разбор",
+            TAB | 0xb,
+            [20, 420, 290, 34],
+        ),
+        c(
+            ACCEPT_LEVEL,
+            "BUTTON",
+            "Повышение пока не предложено",
+            TAB | 0xb,
+            [320, 420, 380, 34],
         ),
         c(STOP, "BUTTON", "Стоп", TAB | 0xb, [400, 460, 130, 34]),
         c(ARM, "BUTTON", "Подготовка…", TAB | 0xb, [540, 460, 160, 34]),
@@ -759,6 +992,8 @@ pub(in crate::win) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
     let root = music::directory(app.ci)
         .ok_or("Папка профиля недоступна.")?
         .join("P09");
+    let mut reviews = reviews::Panel::default();
+    reviews.attach(music::directory(app.ci), app.ci);
     let class = wide("Pianino.Neon.Assist.Game");
     let module = unsafe { GetModuleHandleW(null()) };
     if !REGISTERED.get() {
@@ -806,6 +1041,7 @@ pub(in crate::win) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
             owner,
             ci: app.ci,
             input,
+            title: app.title.clone(),
             choice,
             root,
             commands,
@@ -817,6 +1053,10 @@ pub(in crate::win) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
             summary: None,
             job: None,
             snapshot: None,
+            completed: None,
+            result_work: None,
+            reviews,
+            attempt_target: None,
             strip: None,
             close_requested: false,
             pending_arm: false,

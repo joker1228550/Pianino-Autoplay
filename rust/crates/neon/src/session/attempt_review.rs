@@ -20,6 +20,8 @@ use std::{
 
 const MAGIC: &[u8; 9] = b"PNREVIEW1";
 const PLAN_MAGIC: &[u8; 8] = b"PNRPLAN1";
+const GAME_MAGIC: &[u8; 9] = b"PNREVIEW2";
+const GAME_PLAN_MAGIC: &[u8; 8] = b"PNRPLAN2";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_DETAILS: usize = 500;
 pub const MAX_STORE_BYTES: u64 = 256 * 1024 * 1024;
@@ -106,6 +108,8 @@ fn mode(value: ReviewMode) -> u8 {
         ReviewMode::Adaptive => 1,
         ReviewMode::Fixed => 2,
         ReviewMode::Fragment => 3,
+        ReviewMode::GameAdaptive { .. } => 4,
+        ReviewMode::GameFixed { .. } => 5,
     }
 }
 
@@ -155,7 +159,12 @@ impl<'a> Reader<'a> {
 }
 
 fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
-    let mut raw = PLAN_MAGIC.to_vec();
+    let mut raw = if plan.mode.is_game() {
+        GAME_PLAN_MAGIC
+    } else {
+        PLAN_MAGIC
+    }
+    .to_vec();
     raw.extend(RATE.to_le_bytes());
     for value in [plan.source_duration, plan.range.start, plan.range.end] {
         raw.extend(value.to_le_bytes());
@@ -169,6 +178,9 @@ fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
     raw.push(u8::from(plan.virtual_keys) | (u8::from(plan.hints) << 1));
     raw.extend(plan.offset_ms.to_bits().to_le_bytes());
     raw.extend(plan.timing_identity.to_le_bytes());
+    if plan.mode.is_game() {
+        raw.extend(plan.mode.origin_frame().to_le_bytes());
+    }
     raw.extend((plan.targets.len() as u32).to_le_bytes());
     for target in &plan.targets {
         raw.extend(target.id.to_le_bytes());
@@ -198,7 +210,9 @@ fn encode_plan(plan: &ReviewPlan) -> Vec<u8> {
 
 fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     let mut r = Reader(raw);
-    if r.bytes(PLAN_MAGIC.len())? != PLAN_MAGIC || r.u32()? != RATE {
+    let magic = r.bytes(PLAN_MAGIC.len())?;
+    let game = magic == GAME_PLAN_MAGIC;
+    if (magic != PLAN_MAGIC && !game) || r.u32()? != RATE {
         return Err(BAD);
     }
     let source_duration = r.u64()?;
@@ -206,18 +220,22 @@ fn decode_plan(raw: &[u8]) -> Result<ReviewPlan, &'static str> {
     let speed = r.u8()?;
     let ceiling = r.level()?;
     let level = r.level()?;
-    let mode = match r.u8()? {
-        1 => ReviewMode::Adaptive,
-        2 => ReviewMode::Fixed,
-        3 => ReviewMode::Fragment,
-        _ => return Err(BAD),
-    };
+    let mode_code = r.u8()?;
     let flags = r.u8()?;
     if flags & !3 != 0 {
         return Err(BAD);
     }
     let offset_ms = f64::from_bits(r.u64()?);
     let timing_identity = r.u64()?;
+    let origin_frame = if game { r.u64()? } else { 0 };
+    let mode = match (game, mode_code) {
+        (false, 1) => ReviewMode::Adaptive,
+        (false, 2) => ReviewMode::Fixed,
+        (false, 3) => ReviewMode::Fragment,
+        (true, 4) => ReviewMode::GameAdaptive { origin_frame },
+        (true, 5) => ReviewMode::GameFixed { origin_frame },
+        _ => return Err(BAD),
+    };
     let count = r.count(MAX_REVIEW_NOTES, 26)?;
     let mut targets = Vec::with_capacity(count);
     for _ in 0..count {
@@ -304,7 +322,12 @@ impl Detail {
 
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        let mut raw = MAGIC.to_vec();
+        let mut raw = if self.snapshot.plan.mode.is_game() {
+            GAME_MAGIC
+        } else {
+            MAGIC
+        }
+        .to_vec();
         raw.extend(self.id.to_le_bytes());
         raw.extend(self.created_ms.to_le_bytes());
         raw.extend((self.title.len() as u16).to_le_bytes());
@@ -374,7 +397,9 @@ impl Detail {
             return Err(BAD);
         }
         let mut r = Reader(payload);
-        if r.bytes(MAGIC.len())? != MAGIC {
+        let magic = r.bytes(MAGIC.len())?;
+        let game = magic == GAME_MAGIC;
+        if magic != MAGIC && !game {
             return Err(BAD);
         }
         let id = u128::from_le_bytes(r.array()?);
@@ -458,6 +483,9 @@ impl Detail {
                 reached_frame,
             },
         };
+        if game != value.snapshot.plan.mode.is_game() {
+            return Err(BAD);
+        }
         value.validate()?;
         Ok(value)
     }

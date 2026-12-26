@@ -44,6 +44,7 @@ class Proof(NativeProof):
             controlled_package_fixture=True, exe_sha256=digest(self.exe.read_bytes()),
             worker_sha256=digest(self.worker.read_bytes()), bank_sha256=digest(self.bank.read_bytes()),
             commands=[], observations=[], captures=[], source_files=[], cli=[], selection_barriers=[],
+            opening_barrier=None, transition_barriers=[],
             **dict.fromkeys(FLAGS, False))
         raw = (parent.parent / "inputs.json").read_bytes(); inputs = parse_json(raw)
         self.retain(raw, "focused-inputs.json")
@@ -79,7 +80,7 @@ class Proof(NativeProof):
     def invoke(self, label, identity):
         self.call(label, "invoke", id=identity)
 
-    def select_and_observe(self, label, identity, source, destination):
+    def invoke_revision(self, label, identity):
         # UIA Invoke posts work to the STA; an OK response is not completion.
         # Wait for the real product epoch before finding the next provider.
         # Never retry a mutating Invoke, or bypass UIA with a synthetic click.
@@ -88,6 +89,19 @@ class Proof(NativeProof):
         self.wait(lambda: self.metric(857) != before, "import revision after " + label, 10)
         after = self.metric(857)
         require(after == before + 1 and self.metric(852) == 0, "unexpected selection transition")
+        return before, after
+
+    def invoke_and_observe(self, label, identity, step):
+        # Switching tabs or stock kind leaves busy/ready/done unchanged. Those
+        # flags alone can be satisfied by the *old* tree after Invoke returns.
+        before, after = self.invoke_revision(label, identity)
+        self.observe(step)
+        require(self.metric(857) == after, "transition changed during UIA observation")
+        self.evidence["transition_barriers"].append(dict(action=label, before=before,
+            after=after, command=self.evidence["observations"][-1]["command"]))
+
+    def select_and_observe(self, label, identity, source, destination):
+        before, after = self.invoke_revision(label, identity)
         for attempt in range(20):
             response = self.call(f"{label}_barrier_{attempt}", "snapshot")
             nodes = tree(response["result"], self.process.pid)
@@ -245,9 +259,15 @@ class Proof(NativeProof):
 
     def run(self, work):
         self.launch(work); self.observe("home")
+        opening_before = self.metric(857)
         self.invoke("open_import", "home.import")
         self.wait(lambda: self.metric(850) == 1, "current bundle import page")
-        self.invoke("choose_stock", "import.stock"); self.observe("historical_default")
+        opening_after = self.metric(857)
+        require(opening_before == 0 and opening_after == opening_before + 1,
+                "current bundle opening did not create its initial import revision")
+        self.evidence["opening_barrier"] = dict(before=opening_before, after=opening_after,
+                                               command=len(self.evidence["commands"]))
+        self.invoke_and_observe("choose_stock", "import.stock", "historical_default")
         self.select_and_observe("choose_current", "import.stock.current", None, None)
         self.select_and_observe("select_source", "import.source", self.source, None)
         self.select_and_observe("select_destination", "import.destination", self.source, self.destination)
@@ -258,7 +278,7 @@ class Proof(NativeProof):
         response = self.call("cancelled_action_is_stale", "retained", key="copy-action", allow_error=True)
         require(response.get("ok") is False and response.get("error") == "System.Windows.Automation.ElementNotAvailableException",
                 "current bundle cancelled action remained valid")
-        self.invoke("choose_historical", "import.stock.historical"); self.observe("historical_reset")
+        self.invoke_and_observe("choose_historical", "import.stock.historical", "historical_reset")
         self.select_and_observe("choose_current_again", "import.stock.current", None, self.destination)
         self.select_and_observe("reselect_source", "import.source", self.source, self.destination)
         self.observe("current_reselected")

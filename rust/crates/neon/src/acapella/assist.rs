@@ -180,6 +180,9 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         for phrase in 0..count {
             let mut choices = std::array::from_fn(|_| None);
             for tier in Level::ALL {
+                if game.prepared().variant(phrase, tier).is_none() {
+                    continue;
+                }
                 choices[tier as usize] = KeyPlan::prepare_game_phrase(
                     game.prepared(),
                     phrase,
@@ -260,6 +263,17 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     }
     pub fn assigned_total(&self) -> usize {
         self.game.total()
+    }
+
+    /// The live coordinator may transfer the musical result only after the
+    /// independent helper acknowledged cleanup. It still owns observer stop
+    /// and final thread join before exposing this result to the application.
+    #[cfg(any(windows, test))]
+    pub(crate) fn into_completed_attempt(self) -> Option<GameAttempt> {
+        (self.state == State::Closed
+            && self.cleanup == Cleanup::Confirmed
+            && self.outcome() == Some(Outcome::Completed))
+        .then_some(self.game)
     }
     pub fn cue(&self) -> Option<pianino_preview::practice::GameCue> {
         if matches!(self.state, State::Playing | State::Paused) {
@@ -587,7 +601,15 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         if self.state == State::Closed {
             return Ok(());
         }
-        self.game.cancel();
+        // run_owned uses Stop to release the ledger even after the natural
+        // musical terminal. Preserve that finished take until helper/observer
+        // finalization decides whether its result may leave the worker.
+        if self.state != State::Cleaning
+            || self.outcome != Some(Outcome::Completed)
+            || !self.game.is_finished()
+        {
+            self.game.cancel();
+        }
         self.clock.running = false;
         self.state = State::Cleaning;
         self.outcome.get_or_insert(Outcome::Stopped);

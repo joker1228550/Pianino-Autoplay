@@ -21,6 +21,26 @@ pub enum ReviewMode {
     Adaptive,
     Fixed,
     Fragment,
+    /// Game transport retains the preroll separately from source time.
+    GameAdaptive {
+        origin_frame: u64,
+    },
+    GameFixed {
+        origin_frame: u64,
+    },
+}
+
+impl ReviewMode {
+    pub fn origin_frame(self) -> u64 {
+        match self {
+            Self::GameAdaptive { origin_frame } | Self::GameFixed { origin_frame } => origin_frame,
+            _ => 0,
+        }
+    }
+
+    pub fn is_game(self) -> bool {
+        matches!(self, Self::GameAdaptive { .. } | Self::GameFixed { .. })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -198,6 +218,8 @@ impl ReviewPlan {
             || self.offset_ms.abs() > 250.0
             || (self.virtual_keys && self.mode != ReviewMode::Fixed)
             || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
+            || (self.mode.is_game()
+                && (self.speed != 100 || self.mode.origin_frame() > 5 * u64::from(RATE)))
         {
             return Err(BAD);
         }
@@ -242,8 +264,12 @@ impl ReviewPlan {
             next_target = phrase.end;
         }
         if next_target as usize != self.targets.len()
-            || (self.mode != ReviewMode::Adaptive
+            || (!self.mode.is_game()
+                && self.mode != ReviewMode::Adaptive
                 && (self.phrases.len() != 1 || self.phrases[0].level != self.level))
+            || (matches!(self.mode, ReviewMode::GameFixed { .. })
+                && (self.level != self.ceiling
+                    || self.phrases.iter().any(|p| p.level != self.ceiling)))
         {
             return Err(BAD);
         }
@@ -316,9 +342,20 @@ impl ReviewSnapshot {
     /// actual targets; each target resolves at most once; score is recomputed.
     pub fn validate(&self) -> Result<(), &'static str> {
         self.plan.validate()?;
+        // Source MIDI tick conversion floors a fractional sample; the game
+        // scheduler rounds its final microsecond deadline up. Keep that
+        // exact final sample without changing the local playback contract.
+        let terminal_rounding = u64::from(self.plan.mode.is_game());
         if self.events.is_empty()
             || self.events.len() > MAX_REVIEW_EVENTS
-            || self.reached_frame > self.plan.duration().saturating_add(crate::RELEASE)
+            || self.reached_frame
+                > self
+                    .plan
+                    .duration()
+                    .saturating_add(crate::RELEASE)
+                    .saturating_add(self.plan.mode.origin_frame())
+                    .saturating_add(terminal_rounding)
+            || (self.plan.mode.is_game() && self.outcome != ReviewOutcome::Completed)
         {
             return Err(LIMIT);
         }
@@ -360,7 +397,8 @@ impl ReviewSnapshot {
                         return Err(BAD);
                     }
                     let expected =
-                        scaled_frame(target.start - self.plan.range.start, self.plan.speed);
+                        scaled_frame(target.start - self.plan.range.start, self.plan.speed)
+                            + self.plan.mode.origin_frame();
                     if event.expected_pitch != Some(target.pitch)
                         || event.expected_frame != Some(expected)
                     {
@@ -412,7 +450,10 @@ impl ReviewSnapshot {
                             .targets
                             .iter()
                             .filter(|n| n.human)
-                            .map(|n| scaled_frame(n.start - self.plan.range.start, self.plan.speed))
+                            .map(|n| {
+                                scaled_frame(n.start - self.plan.range.start, self.plan.speed)
+                                    + self.plan.mode.origin_frame()
+                            })
                             .max()
                             .unwrap_or(0)))
         {
@@ -426,12 +467,18 @@ impl ReviewSnapshot {
     pub fn problems(&self) -> Result<Vec<Problem>, &'static str> {
         self.validate()?;
         let origin = self.plan.range.start;
-        let mut edges: Vec<_> = self.plan.windows.iter().map(|w| w.start - origin).collect();
-        edges.push(self.plan.range.end - origin);
+        let transport = self.plan.mode.origin_frame();
+        let mut edges: Vec<_> = self
+            .plan
+            .windows
+            .iter()
+            .map(|w| w.start - origin + transport)
+            .collect();
+        edges.push(self.plan.range.end - origin + transport);
         let mut problems = super::review::ranked(&self.events, self.plan.speed, &edges, false);
         for part in &mut problems {
-            part.start += origin;
-            part.end += origin;
+            part.start = part.start - transport + origin;
+            part.end = part.end - transport + origin;
             part.bar = self
                 .plan
                 .windows
@@ -452,8 +499,19 @@ impl Session {
         song: &Song,
         outcome: ReviewOutcome,
     ) -> Result<ReviewSnapshot, &'static str> {
-        if self.take.origin_frame != 0
-            || !self.source.matches_song(song)
+        if self.take.origin_frame != 0 {
+            return Err(BAD);
+        }
+        self.snapshot_for_mode(song, outcome, None)
+    }
+
+    pub(super) fn snapshot_for_mode(
+        &self,
+        song: &Song,
+        outcome: ReviewOutcome,
+        game_mode: Option<ReviewMode>,
+    ) -> Result<ReviewSnapshot, &'static str> {
+        if !self.source.matches_song(song)
             || (outcome == ReviewOutcome::Completed && !self.take.closed)
             || (outcome == ReviewOutcome::Interrupted && self.take.closed)
         {
@@ -539,13 +597,15 @@ impl Session {
                 speed: self.speed(),
                 ceiling: self.ceiling(),
                 level: self.level(),
-                mode: if self.source.fixed.is_some() {
-                    ReviewMode::Fragment
-                } else if self.fixed_song() {
-                    ReviewMode::Fixed
-                } else {
-                    ReviewMode::Adaptive
-                },
+                mode: game_mode.unwrap_or_else(|| {
+                    if self.source.fixed.is_some() {
+                        ReviewMode::Fragment
+                    } else if self.fixed_song() {
+                        ReviewMode::Fixed
+                    } else {
+                        ReviewMode::Adaptive
+                    }
+                }),
                 // Preserve PNREVIEW1's Fixed-only wire meaning. The live
                 // take keeps its separate physical-layout flag for input
                 // pitch admission and fractional measured timing.

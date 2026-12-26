@@ -601,6 +601,53 @@ public static class PianinoUiaClient
         return Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
     }
 
+    // Diagnostic queries only. Retain both the system provider's selection
+    // and the actual combo/list state at each boundary; a discrepancy must
+    // remain a failed action, never be repaired with CB_SETCURSEL.
+    static class AssistNativeState
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        struct NativeRect { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct ComboInfo
+        {
+            public uint Size;
+            public NativeRect Item, Button;
+            public uint ButtonState;
+            public IntPtr Combo, Edit, List;
+        }
+        [StructLayout(LayoutKind.Sequential)]
+        struct NativePoint { public int X, Y; }
+        [DllImport("user32.dll")]
+        static extern bool GetComboBoxInfo(IntPtr hwnd, ref ComboInfo info);
+        [DllImport("user32.dll")]
+        static extern IntPtr SendMessageW(IntPtr hwnd, uint message, IntPtr wp, IntPtr lp);
+        [DllImport("user32.dll")]
+        static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")]
+        static extern bool GetCursorPos(out NativePoint point);
+
+        internal static object Read(string id, int handle)
+        {
+            OwnedAssistChoice(id, handle);
+            ComboInfo info = new ComboInfo();
+            info.Size = (uint)Marshal.SizeOf(typeof(ComboInfo));
+            if (!GetComboBoxInfo(new IntPtr(handle), ref info) || info.Combo != new IntPtr(handle) || info.List == IntPtr.Zero)
+                throw new InvalidOperationException("Assist native selection diagnostic lost its combo.");
+            Dictionary<string, object> row = Map();
+            row["combo_index"] = SendMessageW(info.Combo, 0x147, IntPtr.Zero, IntPtr.Zero).ToInt64();
+            row["list_index"] = SendMessageW(info.List, 0x188, IntPtr.Zero, IntPtr.Zero).ToInt64();
+            row["list_top"] = SendMessageW(info.List, 0x18e, IntPtr.Zero, IntPtr.Zero).ToInt64();
+            row["expanded"] = SendMessageW(info.Combo, 0x157, IntPtr.Zero, IntPtr.Zero) != IntPtr.Zero;
+            row["foreground_hwnd"] = GetForegroundWindow().ToInt64();
+            row["owner_hwnd"] = ownerWindow.ToInt64();
+            row["focused"] = OwnedAssistChoice(id, handle).Current.HasKeyboardFocus;
+            NativePoint cursor;
+            row["cursor"] = GetCursorPos(out cursor) ? new int[] { cursor.X, cursor.Y } : null;
+            return row;
+        }
+    }
+
     static string[] AwaitAssistSelection(string id, int handle, string expected, Dictionary<string, object> evidence)
     {
         Stopwatch timer = Stopwatch.StartNew();
@@ -679,7 +726,11 @@ public static class PianinoUiaClient
                 names[i] = items[i].Current.Name;
             }
             result["items"] = names;
+            result["native_before_select"] = AssistNativeState.Read(id, handle);
+            Rect selectedBounds = items[(int)number].Current.BoundingRectangle;
+            result["selected_item_bounds"] = Bounds(selectedBounds, items[(int)number].Current.IsOffscreen);
             ((SelectionItemPattern)items[(int)number].GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+            result["native_after_select"] = AssistNativeState.Read(id, handle);
             result["before_collapse"] = AwaitAssistSelection(id, handle, names[(int)number], result);
             collapseRequested = true;
             dropdown.Collapse();
@@ -695,11 +746,14 @@ public static class PianinoUiaClient
             // Only the fresh selected name after that boundary is evidence.
             result["after"] = AwaitAssistSelection(id, handle, names[(int)number], result);
             result["after_collapse"] = true;
+            result["native_after_collapse"] = AssistNativeState.Read(id, handle);
             result["selection_elapsed_ms"] = elapsed.ElapsedMilliseconds;
             return result;
         }
         catch (Exception error)
         {
+            try { result["native_failure"] = AssistNativeState.Read(id, handle); }
+            catch (Exception diagnostic) { result["native_diagnostic_error"] = diagnostic.GetType().FullName + ": " + diagnostic.Message; }
             result["selection_elapsed_ms"] = elapsed.ElapsedMilliseconds;
             error.Data["pianino_uia_selection"] = result;
             throw;

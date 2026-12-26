@@ -17,7 +17,7 @@ pub use archive::{
     ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
-pub use game::{GameAttempt, GameCue, GameError};
+pub use game::{GameAttempt, GameContinuation, GameCue, GameError};
 use review::Journal;
 pub use review::{Problem, ReviewEvent};
 
@@ -92,6 +92,7 @@ impl Timing {
     }
 }
 
+#[derive(Clone)]
 struct Previous {
     owners: Vec<Owner>,
     levels: Vec<Level>,

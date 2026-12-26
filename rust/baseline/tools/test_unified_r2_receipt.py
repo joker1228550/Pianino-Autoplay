@@ -54,7 +54,7 @@ def short_take_fixture():
 def game_panel_fixture(mode=5, ceiling=3):
     # Synthetic reader refusal data only; the native proof never imports it.
     nodes = {str(key): dict(name="Label", control_type=50020, enabled=True, offscreen=False,
-                            bounds_empty=False) for key in (*range(201, 209), *range(1101, 1110))}
+                            bounds_empty=False) for key in (*range(201, 209), *range(1101, 1112))}
     for key, text in (("201", "Полуавтоматически · игра"),
                       ("205", "Темп исходной композиции: 100% · отсчёт перед началом: 3 с"),
                       ("206", "Измеренный профиль · 1.0 нот/с · аккорд 3 · подтверждено 4 сочетаний")):
@@ -69,7 +69,9 @@ def game_panel_fixture(mode=5, ceiling=3):
     nodes["1105"]["name"] = f"На старте: ваша партия {human}/9 атак ({human*100/9:.1f}%); сопровождение {automatic} ({automatic*100/9:.1f}%)."
     nodes["1106"]["name"] = "Предварительная проверка готова. В автоматической проверке игровой ввод отключён."
     for key, label, enabled in (("1104", "Обновить", True), ("1107", "Разрешить сеанс", False),
-                                ("1108", "Стоп", False), ("1109", "Вернуться в студию", True)):
+                                ("1108", "Стоп", False), ("1109", "Вернуться в студию", True),
+                                ("1110", "Сохранить игровой разбор", False),
+                                ("1111", "Повышение пока не предложено", False)):
         nodes[key].update(control_type=50000, name=label, enabled=enabled)
     for index, (ident, row) in enumerate(nodes.items()):
         role = row["control_type"]
@@ -131,6 +133,9 @@ class ReadbackRefusals(unittest.TestCase):
                                       ("1105", "name", "На старте: ваша партия 8/9 атак (88.9%); сопровождение 1 (11.1%)."),
                                       ("1106", "name", "Исполнение"), ("1107", "enabled", True),
                                       ("1108", "enabled", True), ("1109", "enabled", False),
+                                      ("1110", "enabled", True), ("1111", "enabled", True),
+                                      ("1110", "name", "Разбор сохранён"),
+                                      ("1111", "name", "Принять уровень «Эксперт»"),
                                       ("205", "name", "Темп: 70%"), ("206", "name", "Базовый профиль")):
             invalid = game_panel_fixture()
             invalid[control][field] = value
