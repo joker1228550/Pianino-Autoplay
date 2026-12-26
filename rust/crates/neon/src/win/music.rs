@@ -24,6 +24,7 @@ pub(crate) mod covers;
 pub(crate) mod legacy;
 pub(crate) mod quick;
 pub(crate) mod resume;
+pub(crate) mod rows;
 pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
 mod sets;
@@ -101,6 +102,8 @@ struct Scan {
 pub struct Panel {
     pub context: Option<context::Menu>,
     pub art: covers::Art,
+    pub row_information: crate::library_rows::Rows,
+    row_information_timer: u32,
     pub resume: Option<Pane>,
     pub legacy: Option<legacy::Pane>,
     writer: Option<storage::Writer>,
@@ -494,6 +497,8 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     let mut p = Panel {
         context: None,
         art: covers::Art::default(),
+        row_information: crate::library_rows::Rows::default(),
+        row_information_timer: 0,
         resume: None,
         legacy: None,
         writer: None,
@@ -524,6 +529,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     }
     app.music = Some(p);
     covers::sync(hwnd, app, &app_layout(hwnd, app));
+    rows::sync(hwnd, app, &app_layout(hwnd, app));
     app.hover = None;
     app.shifts = 0;
     sync_layer(hwnd, app);

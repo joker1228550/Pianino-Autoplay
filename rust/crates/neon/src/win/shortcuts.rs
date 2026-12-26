@@ -324,7 +324,12 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
                 invalidate(hwnd);
             }
         }
-        0x21 | 0x22 if !app.state.busy() && !lesson::running(app) && app.pending.is_none() => {
+        0x21 | 0x22
+            if !app.placement.editing()
+                && !app.state.busy()
+                && !lesson::running(app)
+                && app.pending.is_none() =>
+        {
             if let Some(t) = &app.practice {
                 let speed = t.session.speed();
                 let setup = match k {

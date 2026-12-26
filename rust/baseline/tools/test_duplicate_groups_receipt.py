@@ -83,7 +83,7 @@ class DuplicateGroupControls(unittest.TestCase):
 
     def test_return_retains_filter_selection_and_original_index(self):
         rows = source_index(index())
-        nodes = {"library.action.duplicates": control(), "library.song.43": control(),
+        nodes = {"library.action.arrange": control(), "library.action.duplicates": control(), "library.song.43": control(),
             "library.search": dict(value="Original nine"), "library.list": dict(selection=["library.song.43"])}
         surface(nodes, "final-library", rows)
         for identity, field, value in (("library.search", "value", ""), ("library.list", "selection", ["library.song.44"])):
@@ -91,6 +91,16 @@ class DuplicateGroupControls(unittest.TestCase):
             with self.subTest(identity=identity), self.assertRaises(ValueError): surface(bad, "final-library", rows)
         for raw in (index("group"), index(portable=True), index()[:-1]):
             with self.assertRaises(ValueError): source_index(raw)
+
+    def test_comparison_requires_opening_the_actual_actions_surface(self):
+        rows = source_index(index())
+        nodes = {"library.action.arrange": control(), "library.song.43": control(),
+            "library.search": dict(value="Original nine"), "library.list": dict(selection=["library.song.43"])}
+        surface(nodes, "filtered", rows)
+        with self.assertRaises(ValueError): surface(nodes, "actions-open", rows)
+        nodes["library.action.duplicates"] = control()
+        surface(nodes, "actions-open", rows)
+        with self.assertRaises(ValueError): surface(nodes, "filtered", rows)
 
     def test_actual_producer_flow_replays_the_reader_contract(self):
         source = ast.parse(Path(__file__).with_name("duplicate_groups_window.py").read_text())

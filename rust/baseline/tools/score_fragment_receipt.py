@@ -56,20 +56,15 @@ ACTIONS = (
     ("assist-prepare", "invoke", "1006"),
     ("assist-prepare-rebind", "bind", None),
     ("prepared-back", "invoke", "learning.back"),
-    ("cue-prepared", "range", "studio.seek"),
     ("focus-keyboard", "focus", FRAGMENT),
     ("keyboard-back", "invoke", "learning.back"),
     ("focus-clear", "focus", FRAGMENT),
     ("keep-old-score", "keep", FRAGMENT),
     ("keep-old-learn", "keep", "studio.learn.fragment"),
-    ("open-more", "invoke", "workspace.more"),
-    ("open-library", "invoke", "studio.music"),
-    ("open-variant", "invoke", "library.song.44"),
+    ("open-variant", "invoke", "studio.compact.song.44"),
     ("stale-score", "retained", None),
     ("stale-learn", "retained-invoke", None),
-    ("reopen-more", "invoke", "workspace.more"),
-    ("reopen-library", "invoke", "studio.music"),
-    ("reopen-original", "invoke", "library.song.43"),
+    ("reopen-original", "invoke", "studio.compact.song.43"),
     ("client_quit", "quit", None),
 )
 BOUNDARIES = dict((
@@ -81,19 +76,17 @@ BOUNDARIES = dict((
     ("auto-learning", "learn-auto"), ("auto-returned", "back-auto"),
     ("auto-learning-again", "learn-auto-again"), ("assist-choices", "assist-speed"),
     ("prepared-learning", "assist-prepare-rebind"), ("prepared-studio", "prepared-back"),
-    *((step, "cue-prepared") for step in ("prepared-cued", "reverse-draft", "reverse-selected", "reverse-compact")),
+    *((step, "prepared-back") for step in ("prepared-idle", "reverse-draft", "reverse-selected", "reverse-compact")),
     *((step, "focus-keyboard") for step in ("keyboard-focused", "keyboard-shifted", "keyboard-learning")),
     ("keyboard-returned", "keyboard-back"),
     *((step, "focus-clear") for step in ("clear-focused", "cleared", "keyboard-created", "source-wide")),
-    ("source-menu", "open-more"), ("source-library", "open-library"), ("replaced", "open-variant"),
-    ("stale-rejected", "stale-learn"), ("reopen-menu", "reopen-more"), ("reopen-library", "reopen-library"),
+    ("replaced", "open-variant"), ("stale-rejected", "stale-learn"),
     ("reopened", "reopen-original"),
 ))
 STEPS = tuple(BOUNDARIES)
 LEARNING = {"auto-learning": False, "auto-learning-again": False,
             "prepared-learning": True, "keyboard-learning": True}
-NO_PANE = {PROCESS + "-home", PROCESS + "-library", "assist-choices",
-           "source-menu", "source-library", "reopen-menu", "reopen-library", *LEARNING}
+NO_PANE = {PROCESS + "-home", PROCESS + "-library", "assist-choices", *LEARNING}
 
 
 def digest(raw):
@@ -130,6 +123,18 @@ def library_song(nodes, identity):
             and all(pattern in row.get("patterns", []) for pattern in (10000, 10010, 10017))
             and row.get("parent") == row.get("selection_container") == "library.list",
             "score fragment library item unavailable: " + identity)
+    return row
+
+
+def compact_song(nodes, identity):
+    titles = {"studio.compact.song.43": "Original nine-note exercise", "studio.compact.song.44": "Variant nine-note exercise"}
+    row = nodes.get(identity, {})
+    require(identity in titles and row.get("name") == titles[identity]
+            and row.get("control_type") == 50007 and row.get("focusable") is True
+            and row.get("enabled") is True and row.get("offscreen") is False
+            and all(pattern in row.get("patterns", []) for pattern in (10000, 10010, 10017))
+            and row.get("parent") == row.get("selection_container") == "studio.compact",
+            "score compact source item unavailable: "+identity)
     return row
 
 
@@ -251,9 +256,9 @@ def ranges(by_step, snapshots):
         return pointer_target(snapshots[row["command"]][0], row, percent, speed)[1]
     automatic = (at("cued", 10, 100), at("cued", 25, 100))
     draft = (at("cued", 20, 100), at("cued", 35, 100))
-    reverse = (at("prepared-cued", 20, 70), at("prepared-cued", 40, 70))
+    reverse = (at("prepared-idle", 20, 70), at("prepared-idle", 40, 70))
     shifted = tuple(value + RATE for value in reverse)
-    anchor = (CUE * 70 + 50) // 100
+    anchor = 0
     created = (anchor + RATE, anchor + 2 * RATE)
     require(all(0 <= a < b <= END for a, b in (automatic, draft, reverse, shifted, created))
             and automatic != draft and automatic != reverse and reverse != shifted,
@@ -303,9 +308,9 @@ def input_contract(report, by_step, snapshots, owner):
         ("auto-up", 0x202, "auto-draft", "cued", 25, 100, 0),
         ("escape-down", 0x201, "auto-selected", "cued", 20, 100, 1),
         ("escape-move", 0x200, "auto-selected", "cued", 35, 100, 1),
-        ("reverse-down", 0x201, "prepared-cued", "prepared-cued", 40, 70, 1),
-        ("reverse-move", 0x200, "prepared-cued", "prepared-cued", 20, 70, 1),
-        ("reverse-up", 0x202, "reverse-draft", "prepared-cued", 20, 70, 0),
+        ("reverse-down", 0x201, "prepared-idle", "prepared-idle", 40, 70, 1),
+        ("reverse-move", 0x200, "prepared-idle", "prepared-idle", 20, 70, 1),
+        ("reverse-up", 0x202, "reverse-draft", "prepared-idle", 20, 70, 0),
     )
     require(len(report.get("pointer", [])) == len(pointer_expected), "score pointer operation count")
     for row, (label, message, before, base, percent, speed, wp) in zip(report["pointer"], pointer_expected, strict=True):
@@ -345,8 +350,7 @@ def source_contract(by_step):
         expected_hash = digest(variant_bytes() if source == "variant" else fixture_bytes())
         require(row.get("project_sha256") == expected_hash and values["70"] == 9 and values["315"] == 0
                 and values["286"] == (44 if source == "variant" else 43), "score selected another source")
-        frame = CUE if (STEPS.index("cued") <= index < STEPS.index("prepared-learning")
-                        or STEPS.index("prepared-cued") <= index < STEPS.index("replaced")) else 0
+        frame = CUE if STEPS.index("cued") <= index < STEPS.index("prepared-learning") else 0
         require(values["0"] == frame, "score selection/learning changed the exact player cue")
         baseline = by_step["prepared-learning" if prepared else PROCESS + "-studio"]["values"]
         require(values["316"] == baseline["316"] and values["316"] > END,
@@ -484,8 +488,13 @@ def verify(root, commit):
         require(row.get("kind") == kind and row.get("size") == ([880, 520] if compact else [1366, 768]),
                 "score actual viewport/owner kind")
         geometry(nodes, row["size"] if kind == "studio" else None)
-        if step in (PROCESS + "-library", "source-library", "reopen-library"):
-            library_song(nodes, "library.song.44" if step == "source-library" else "library.song.43")
+        if step == PROCESS + "-library":
+            library_song(nodes, "library.song.43")
+        if step in ("source-wide", "replaced", "stale-rejected", "reopened"):
+            compact_song(nodes, "studio.compact.song.44")
+            compact_song(nodes, "studio.compact.song.43")
+        if step == "prepared-idle":
+            require("studio.seek" not in nodes, "prepared scored take exposes a seek command")
         if kind == "panel":
             require(step == "assist-choices" and row.get("panel_hwnd") == bound
                     and row.get("panel_owner") == owner["hwnd"] and row.get("parent_enabled") is False,

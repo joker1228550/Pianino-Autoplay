@@ -17,8 +17,8 @@ from assist_owner_window import window_owner
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from r2_import_window import Proof as ImportProof
 from r2_personal_assist_window import Proof as PersonalProof
-from vocal_library_receipt import (CAPTURES, FLAGS, METRICS, NAMES, QUERY, ROOT, SCHEMA, TITLE,
-    binding_bytes, button, check_binding, digest, library_surface, source_binding, stale)
+from vocal_library_receipt import (CAPTURES, FLAGS, LINKED, METRICS, NAMES, PCM_FRAMES, QUERY, ROOT, SCHEMA, TITLE,
+    binding_bytes, button, check_binding, detail_surface, digest, library_surface, source_binding, stale)
 
 
 class Proof(ImportProof):
@@ -42,6 +42,8 @@ class Proof(ImportProof):
         self.donors = {}
         for ident, name in ((100, NAMES[0]), (101, NAMES[1]), (102, NAMES[2])):
             self.add_donor(ident, name)
+        for ident in LINKED[2:]:
+            self.add_donor(ident, NAMES[0])
         self.retain(self.current, "binding-before.pnv")
         self.audio_inventory("before")
 
@@ -122,9 +124,21 @@ class Proof(ImportProof):
         self.owned()
         self.call(label, "invoke", id=identity)
 
-    def tracks(self, step, query, name, position, count, total):
-        return self.observe(step, predicate=lambda nodes: library_surface(nodes, query, name, position, count, total),
-            expected={129: 3, 140: 0, 145: total})
+    def tracks(self, step, query, name, position, count, total, *, detail=None, focused=None):
+        expected = {129: 3, 140: 0, 145: total}
+        if detail is not None:
+            frames, links, first = detail
+            expected.update({155: frames, 156: 4 if frames else 0, 157: len(links), 158: first})
+
+        def visible(nodes):
+            library_surface(nodes, query, name, position, count, total)
+            if detail is not None:
+                detail_surface(nodes, *detail)
+            if focused is not None:
+                require(nodes.get(focused, {}).get("focused") is True,
+                        "G05 expected keyboard focus has not settled")
+
+        return self.observe(step, predicate=visible, expected=expected)
 
     def record_stage(self, stage, name, expected=None):
         raw = self.current.read_bytes()
@@ -220,7 +234,20 @@ class Proof(ImportProof):
         self.open_song("")
         self.observe("settings", predicate=lambda nodes: button(nodes, "p09.tracks"), expected={129: 0, 138: 0})
         self.invoke("open-tracks", "p09.tracks")
-        self.tracks("tracks-initial", "", NAMES[0], 1, 3, 3)
+        self.tracks("tracks-initial", "", NAMES[0], 1, 3, 3, detail=(PCM_FRAMES, LINKED, 0))
+        frames = self.sound(155)
+        require(frames == PCM_FRAMES, "G05 selected duration differs from exact fixture PCM")
+        self.call("focus-links", "focus", id="p09.track-choose")
+        self.press("links-tab", 9)
+        self.tracks("links-keyboard", "", NAMES[0], 1, 3, 3,
+                    detail=(frames, LINKED, 0), focused="p09.track-links-next")
+        for step, button_id, first in (("links-next", "p09.track-links-next", 3),
+                ("links-last", "p09.track-links-next", 6), ("links-return", "p09.track-links-prev", 3),
+                ("links-first", "p09.track-links-prev", 0)):
+            self.invoke(step, button_id)
+            self.tracks(step, "", NAMES[0], 1, 3, 3, detail=(frames, LINKED, first))
+            if step == "links-last":
+                self.shot("vocal-library-links-880x520.png")
         self.call("keep-search-bind", "keep", id="p09.track-use", key="search-bind")
         self.call("search", "set-value", id="p09.track-search", text=QUERY)
         self.tracks("filtered", QUERY, NAMES[1], 1, 2, 3)

@@ -64,7 +64,10 @@ enum Slot {
     TracksCount,
     TracksName,
     TracksFolder,
-    TracksCheck,
+    TracksAvailability,
+    TracksDuration,
+    TracksRelated,
+    TracksLink(i32),
     TracksHint,
     TargetHeading,
     TargetHint,
@@ -117,9 +120,12 @@ impl Layout {
             TracksHeading => (48, 126, w - 96, 15),
             TracksCount => (48, 198, w - 96, 13),
             TracksName => (128, 232, w - 256, 17),
-            TracksFolder => (128, 268, w - 256, 12),
-            TracksCheck => (48, 292, w - 96, 13),
-            TracksHint => (34, 350, w - 68, 13),
+            TracksFolder => (128, 260, w - 256, 12),
+            TracksAvailability => (48, 284, (w - 112) / 2, 12),
+            TracksDuration => ((w + 16) / 2, 284, (w - 112) / 2, 12),
+            TracksRelated => (48, 306, w - 96, 13),
+            TracksLink(row) => (48, 330 + row * 22, w - 330, 12),
+            TracksHint => (34, 398, w - 68, 12),
             TargetHeading => (48, 124, w - 96, 14),
             TargetHint => (48, 195, w - 96, 12),
             Phase => (48, 236, (w - 96) / 2 - 8, 18),
@@ -259,7 +265,7 @@ impl Layout {
         ]
     }
 
-    fn p09_track_buttons(&self) -> [Button; 8] {
+    fn p09_track_buttons(&self) -> [Button; 10] {
         let w = self.w;
         let h = self.h;
         [
@@ -270,15 +276,30 @@ impl Layout {
             Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
             Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
             Button(p09::TRACK_ADD, w - 240, 146, 192, 32),
+            Button(p09::TRACK_LINKS_PREV, w - 232, 318, 88, 28),
+            Button(p09::TRACK_LINKS_NEXT, w - 136, 318, 88, 28),
             Button(p09::BACK, 34, h - 54, 130, 36),
         ]
     }
 
-    pub(crate) fn accessible_p09_track_details(&self) -> [crate::accessibility::Bounds; 3] {
-        [Slot::TracksCount, Slot::TracksName, Slot::TracksFolder].map(|slot| {
+    pub(crate) fn accessible_p09_track_details(&self) -> [crate::accessibility::Bounds; 6] {
+        [
+            Slot::TracksCount,
+            Slot::TracksName,
+            Slot::TracksFolder,
+            Slot::TracksAvailability,
+            Slot::TracksDuration,
+            Slot::TracksRelated,
+        ]
+        .map(|slot| {
             let Region(x, y, w, h) = self.p09_slot(slot).2;
             self.accessible_rect(x, y, w, h)
         })
+    }
+
+    pub(crate) fn accessible_p09_track_link(&self, index: usize) -> crate::accessibility::Bounds {
+        let Region(x, y, w, h) = self.p09_slot(Slot::TracksLink(index as i32)).2;
+        self.accessible_rect(x, y, w, h)
     }
 
     fn live_buttons(&self) -> [Button; 7] {
@@ -790,7 +811,7 @@ impl Canvas<'_> {
         let w = self.layout.w;
         self.p09_label(Slot::Title, "Акапелла · Библиотека вокала", 700, WHITE, 0);
         self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
-        self.round(34, 104, w - 68, 214, 12, 0x171932);
+        self.round(34, 104, w - 68, 308, 12, 0x171932);
         self.p09_label(
             Slot::TracksHeading,
             "Сохранённые аудиодорожки",
@@ -809,15 +830,26 @@ impl Canvas<'_> {
             self.p09_label(Slot::TracksFolder, &folder, 500, MUTED, 1);
         }
         self.p09_label(
-            Slot::TracksCheck,
-            "Дорожка будет заново проверена по SHA-256 перед привязкой.",
+            Slot::TracksAvailability,
+            p.track_availability_label(),
             600,
             MUTED,
             1,
         );
         self.p09_label(
+            Slot::TracksDuration,
+            &p.track_duration_label(),
+            600,
+            WHITE,
+            0,
+        );
+        self.p09_label(Slot::TracksRelated, &p.track_related_label(), 600, CYAN, 0);
+        for (index, (_, link)) in p.track_related_rows().enumerate() {
+            self.p09_label(Slot::TracksLink(index as i32), &link.label, 500, WHITE, 0);
+        }
+        self.p09_label(
             Slot::TracksHint,
-            "Громкость, смещение и включение относятся только к текущей композиции.",
+            "Обновить проверяет выбранный файл. Привязка сохраняется отдельно.",
             600,
             WHITE,
             0,
@@ -841,6 +873,8 @@ impl Canvas<'_> {
                 p09::TRACK_CHOOSE => "Список дорожек",
                 p09::TRACK_REFRESH => "Обновить",
                 p09::TRACK_USE => "Привязать",
+                p09::TRACK_LINKS_PREV => "Связи ‹",
+                p09::TRACK_LINKS_NEXT => "Связи ›",
                 _ => "Назад · Esc",
             };
             self.p09_button(p, Button(key, x, y, bw, bh), label, key == p09::TRACK_USE);
@@ -1526,7 +1560,12 @@ mod tests {
                                 TracksCount,
                                 TracksName,
                                 TracksFolder,
-                                TracksCheck,
+                                TracksAvailability,
+                                TracksDuration,
+                                TracksRelated,
+                                TracksLink(0),
+                                TracksLink(1),
+                                TracksLink(2),
                                 TracksHint,
                                 Status,
                             ],

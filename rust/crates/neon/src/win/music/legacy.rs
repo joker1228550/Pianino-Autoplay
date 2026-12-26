@@ -888,6 +888,8 @@ mod tests {
             let mut panel = Panel {
                 context: None,
                 art: covers::Art::default(),
+                row_information: crate::library_rows::Rows::default(),
+                row_information_timer: 0,
                 resume: None,
                 legacy: Some(pane),
                 writer: None,

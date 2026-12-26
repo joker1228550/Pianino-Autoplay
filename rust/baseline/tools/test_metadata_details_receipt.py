@@ -5,7 +5,7 @@ import struct
 import unittest
 
 from metadata_details_receipt import (ACTIONS, BASE, BOUNDARIES, DIRTY, INITIAL_TITLES, PREFIX, STEPS,
-    card_surface, command_contract, decode_index, index_state, library_surface, observation_order, ordinary_launch_args)
+    card_surface, command_contract, decode_index, index_state, library_information, library_surface, observation_order, ordinary_launch_args)
 from r2_personal_assist_inputs import CORRUPT_MIDI, fixture_bytes, variant_bytes
 
 
@@ -69,6 +69,38 @@ def ordered():
 
 
 class MetadataDetailsControls(unittest.TestCase):
+    def test_library_row_information_is_bound_to_each_retained_save_and_original_timing(self):
+        initial = index()
+        paths = [row["path"] for row in decode_index(initial)["rows"]]
+        for stage in ("initial", "group", "tags", "single"):
+            saved = index(stage, stage != "initial")
+            nodes = {}
+            for number, row in enumerate(decode_index(saved)["rows"]):
+                duration, source = ("неизвестна", "не удалось прочитать партитуру") if number == 2 else (
+                    "00:04.800", "прочитан; при открытии проверяется повторно")
+                nodes["library.song."+str(row["id"])] = dict(control(), control_type=50007, name=row["title"],
+                    help=f"{paths[number]}. Формат файла: MIDI. Длительность партитуры: {duration}. "
+                         f"Источник: {source}. Теги: {', '.join(row['tags']) or 'нет'}. "
+                         f"Проверено пользователем: {'да' if row['checked'] else 'нет'}. Композиция.")
+            library_information(nodes, initial, saved)
+            for field, value in (("name", "Другой источник"), ("control_type", 50000), ("offscreen", True), ("enabled", False)):
+                changed = deepcopy(nodes); changed["library.song.43"][field] = value
+                with self.subTest(stage=stage, field=field), self.assertRaises(ValueError):
+                    library_information(changed, initial, saved)
+            for before, after in (("00:04.800", "00:04.801"), ("MIDI.", "TXT."), ("Теги: ", "Теги: скрытые, "),
+                                  ("проверяется повторно", "всегда доступен"), ("C:\\isolated", "C:\\other"),
+                                  ("Проверено пользователем: да", "Проверено пользователем: нет") if stage != "initial" else
+                                  ("Проверено пользователем: нет", "Проверено пользователем: да")):
+                identity = "library.song.44" if stage == "single" else "library.song.43"
+                changed = deepcopy(nodes)
+                self.assertIn(before, changed[identity]["help"])
+                changed[identity]["help"] = changed[identity]["help"].replace(before, after)
+                with self.subTest(stage=stage, before=before), self.assertRaises(ValueError):
+                    library_information(changed, initial, saved)
+            changed = deepcopy(nodes)
+            changed["library.song.45"]["help"] = nodes["library.song.43"]["help"].replace(paths[0], paths[2])
+            with self.assertRaises(ValueError): library_information(changed, initial, saved)
+
     def test_separate_executable_and_bank_paths_keep_exact_absolute_launch_binding(self):
         args = [r"D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\target\release\pianino-neon.exe",
                 "--ci", "--extended-keys", "--layout", "virtual", r"D:\a\_temp\r2-personal-assist\piano.bin"]

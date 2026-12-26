@@ -820,6 +820,13 @@ fn execute_request(hwnd: Handle, app: &mut App, request: Request) -> i32 {
         return valid;
     }
     let result = actions::execute(hwnd, app, &command, &request.operation);
+    // UIA commands do not pass through music's ordinary mouse/key route.
+    // Start (or retire) the same owned cover pump before publishing the new
+    // editor/list state; otherwise a card can leave Current queued forever
+    // after its list timer was stopped. This also follows a UIA-only scroll.
+    let layout = app_layout(hwnd, app);
+    music::covers::sync(hwnd, app, &layout);
+    music::rows::sync(hwnd, app, &layout);
     if result >= 0
         && matches!(
             request.operation,

@@ -107,6 +107,12 @@ class ScorePartsControls(unittest.TestCase):
         with self.assertRaises(ValueError): source_contract(bad)
         bad = deepcopy(rows); bad["replaced-source"]["project_sha256"] = digest(fixture_bytes())
         with self.assertRaises(ValueError): source_contract(bad)
+        for step in ("replaced-source", "stale-source-refused", "reopened"):
+            for metric, value in (("981", 0), ("5", 100), ("29", 0)):
+                bad = deepcopy(rows); bad[step]["values"][metric] = value
+                with self.subTest(step=step, metric=metric), self.assertRaises(ValueError): source_contract(bad)
+            bad = deepcopy(rows); bad[step]["parts"].update(owner=-1, assigned=None, active=-1)
+            with self.subTest(step=step), self.assertRaises(ValueError): source_contract(bad)
 
     def test_no_invoke_or_transport_action_can_replace_the_toggles(self):
         commands, rows, _ = scenario()

@@ -61,6 +61,7 @@ class Proof(PersonalProof):
         self.invoke("open-library", "home.music")
         self.call("filter-original", "set-value", id="library.search", text="Original nine")
         self.call("select-original", "select", id="library.song.43"); self.observe("filtered")
+        self.invoke("open-actions", "library.action.arrange"); self.observe("actions-open")
         self.invoke("compare-library", "library.action.duplicates"); self.observe("groups")
         self.shot("duplicate-groups-880x520.png")
         self.call("keep-group", "keep", id=PREFIX+"group.1", key="old-group")

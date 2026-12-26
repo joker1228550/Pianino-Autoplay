@@ -6,7 +6,7 @@ use std::ops::Range;
 
 pub const MAX_QUERY_UNITS: usize = 200;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct View {
     query: String,
     caret: usize,

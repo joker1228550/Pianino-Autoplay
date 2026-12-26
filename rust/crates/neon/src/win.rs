@@ -248,6 +248,7 @@ pub struct App {
     pub history: versions::History,
     pub music: Option<music::Panel>,
     cover_lane: music::covers::CoverLane,
+    row_information_lane: crate::library_rows::ReaderLane,
     pub quick_music: music::quick::State,
     pub(crate) music_link: Option<(crate::library::Id, [u8; 32])>,
     last_import: Option<crate::bundle::Summary>,
@@ -566,6 +567,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             history: versions::History::new(ci),
             music: None,
             cover_lane: music::covers::CoverLane::default(),
+            row_information_lane: crate::library_rows::ReaderLane::default(),
             quick_music: music::quick::State::new(ci),
             music_link: None,
             last_import: None,
@@ -1476,9 +1478,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         music::covers::tick(hwnd, app, &layout);
         return Some(0);
     }
+    if msg == 0x113 && wp == music::rows::TIMER {
+        music::rows::tick(hwnd, app, &layout);
+        return Some(0);
+    }
     if msg == 0x113 && wp == music::TIMER {
         music::tick(hwnd, app);
         music::covers::sync(hwnd, app, &layout);
+        music::rows::sync(hwnd, app, &layout);
         return Some(0);
     }
     if app.music.is_some() {
@@ -1488,6 +1495,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             0x05 | 0x100 | 0x102 | 0x201 | 0x20a | 0x233 | ime::CHARACTER | ime::UPDATE
         ) {
             music::covers::sync(hwnd, app, &layout);
+            music::rows::sync(hwnd, app, &layout);
         }
         if consumed {
             return Some(0);

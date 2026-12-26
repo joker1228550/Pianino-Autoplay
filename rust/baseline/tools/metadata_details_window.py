@@ -13,7 +13,7 @@ import traceback
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
 from metadata_details_receipt import (CAPTURES, FLAGS, LIBRARY_STATES, METRICS, PREFIX, PROCESS,
-    SCHEMA, STATES, button, card_surface, index_state, library_surface, owned_surface,
+    SCHEMA, STATES, button, card_surface, index_state, library_information, library_surface, owned_surface,
     source_binding, source_state, stale_refusal)
 
 
@@ -43,6 +43,7 @@ class Proof(PersonalProof):
                     card_surface(nodes, **state)
                 elif step in LIBRARY_STATES:
                     library_surface(nodes, marked=(43,) if step == "single-saved" else (43, 44))
+                    library_information(nodes, self.initial, (self.music / "music.pnlib").read_bytes())
                 else:
                     button(nodes, "home.music")
                 return True
@@ -115,6 +116,7 @@ class Proof(PersonalProof):
         self.group_draft("save")
         self.invoke("save-all", PREFIX + "save")
         self.observe("group-saved")
+        self.shot("library-information-880x520.png")
         self.invoke("tags-details", "library.action.details")
         self.observe("tags-open")
         self.invoke("replace-tags", PREFIX + "replace-tags")

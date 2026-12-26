@@ -619,6 +619,17 @@ $result | ConvertTo-Json -Compress
             record["take"] = offer_take
         self.evidence["strikes" if offer_take is None else "offer_strikes"].append(record)
 
+    def playing_strikes(self, step, times, *, offer_take=None):
+        # A full cross-process UIA tree can take longer than the first 496 ms
+        # input deadline. Read the real clock state first, deliver that owned
+        # input on schedule, then capture Playing before the remaining notes.
+        self.wait(lambda: self.phase() == "Playing" and self.metric(57) == 20125,
+                  step + " actual clock ready", 20)
+        self.strike(times[0], offer_take=offer_take)
+        self.observe(step, phase="Playing", check=lambda _: self.metric(57) == 20125)
+        for milliseconds in times[1:]:
+            self.strike(milliseconds, offer_take=offer_take)
+
     def save_offer_take(self, take):
         prefix = f"offer-{take}"
         before = set((self.practice / "AttemptReviews").glob("*.pnreview"))
@@ -659,9 +670,7 @@ $result | ConvertTo-Json -Compress
         for take in (1, 2):
             self.ui.message(self.hwnd, 7)
             self.invoke(f"offer-{take}-start", "studio.play")
-            self.observe(f"offer-{take}-playing", phase="Playing", check=lambda _: self.metric(57) == 20125)
-            for milliseconds in OFFER_HIT_TIMES:
-                self.strike(milliseconds, offer_take=take)
+            self.playing_strikes(f"offer-{take}-playing", OFFER_HIT_TIMES, offer_take=take)
             self.observe(f"offer-{take}-finished", phase="Finished",
                          check=self.mode(MODES[1], earned_step=f"offer-{take}-finished" if take == 2 else None))
             detail = self.save_offer_take(take)
@@ -794,9 +803,7 @@ $result | ConvertTo-Json -Compress
 
         self.ui.message(self.hwnd, 7)
         self.invoke("assist-start", "studio.play")
-        self.observe("playing", phase="Playing", check=lambda _: self.metric(57) == 20125)
-        for milliseconds in HIT_TIMES:
-            self.strike(milliseconds)
+        self.playing_strikes("playing", HIT_TIMES)
         self.observe("finished", phase="Finished")
         self.shot("r2-finished-1280.png")
         self.invoke("open-analysis", "studio.skill.review")

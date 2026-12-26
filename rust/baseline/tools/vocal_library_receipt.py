@@ -17,23 +17,33 @@ from r2_import_receipt import ancestry
 from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes
 from r2_personal_assist_receipt import FLAGS as PERSONAL_FLAGS, ROOT, checked_binary, skill_bytes, source_binding as personal_sources, source_tree
 
-SCHEMA = "pianino.vocal-library.native.v1"
+SCHEMA = "pianino.vocal-library.native.v2"
 TITLE = "Выберите вокальную дорожку"
 QUERY = "ГОЛОС"
+# Exact existing P09 synthetic.mp3 output through Windows Media Foundation at
+# 44.1 kHz. This independent fixture oracle also pins P09's MP3 decode/reopen.
+PCM_FRAMES = 7536
 NAMES = ("01 Local tone.mp3", "02 Голос B.mp3", "03 Голос C.mp3", "00 Голос A.mp3", "Added Local.mp3")
-STEPS = ("home", "library", "studio", "more", "settings", "tracks-initial", "filtered", "selected",
+STEPS = ("home", "library", "studio", "more", "settings", "tracks-initial", "links-keyboard", "links-next",
+    "links-last", "links-return", "links-first", "filtered", "selected",
     "filtered-picker", "picker-cancelled", "refreshed", "search-typed", "search-cleared",
     "search-restored", "bound-draft", "bound-saved", "tracks-returned", "add-cancelled",
     "add-draft", "add-saved", "restart-home", "restart-library", "restart-studio", "restart-more", "reopened")
 CAPTURES = {"vocal-library-filtered-880x520.png": "refreshed",
-            "vocal-library-added-880x520.png": "add-saved"}
+            "vocal-library-added-880x520.png": "add-saved",
+            "vocal-library-links-880x520.png": "links-last"}
 FLAGS = (*PERSONAL_FLAGS, "transport_started", "voice_held", "user_profile_modified", "full_g05_accepted")
-METRICS = (129, 130, 131, 132, 133, 138, 139, 140, 141, 142, 145, 147, 149, 153, 154)
+METRICS = (129, 130, 131, 132, 133, 138, 139, 140, 141, 142, 145, 147, 149, 153, 154, 155, 156, 157, 158)
+LINKED = (43, 100, 103, 105, 106, 107, 108)
+DONORS = (100, 101, 102, 103, 104, 105, 106, 107, 108)
 ACTIONS = (
     ("vocal-library-bind", "bind", None), ("open-library", "invoke", "home.music"),
     ("open-song", "invoke", "library.song.43"), ("open-more", "invoke", "workspace.more"),
     ("open-settings", "invoke", "studio.performance"),
-    ("open-tracks", "invoke", "p09.tracks"), ("keep-search-bind", "keep", "p09.track-use"),
+    ("open-tracks", "invoke", "p09.tracks"), ("focus-links", "focus", "p09.track-choose"),
+    ("links-next", "invoke", "p09.track-links-next"), ("links-last", "invoke", "p09.track-links-next"),
+    ("links-return", "invoke", "p09.track-links-prev"), ("links-first", "invoke", "p09.track-links-prev"),
+    ("keep-search-bind", "keep", "p09.track-use"),
     ("search", "set-value", "p09.track-search"), ("stale-search-bind", "retained-invoke", None),
     ("next-track", "invoke", "p09.track-next"), ("open-filtered-picker", "invoke", "p09.track-choose"),
     ("cancel-filtered-picker", "invoke", "p09.picker.cancel"), ("keep-refresh-bind", "keep", "p09.track-use"),
@@ -52,13 +62,13 @@ FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "s
     "source-after.mid", "variant-after.mid", "corrupt-after.mid", "skill-after.json",
     "library-before.pnlib", "library-after.pnlib", "synthetic.mp3",
     *(f"binding-{stage}.pnv" for stage in RECORD_STAGES),
-    *(f"donor-{ident}-{stage}.pnv" for ident in (100, 101, 102, 104) for stage in ("before", "after")))
+    *(f"donor-{ident}-{stage}.pnv" for ident in DONORS for stage in ("before", "after")))
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "vocal_library_window.py", "vocal_library_receipt.py", "test_vocal_library_receipt.py",
     "r2_import_window.py", "r2_import_receipt.py", "r2_settings_receipt.py",
     "accessibility_receipt.py", "appearance_receipt.py", "browser_receipt.py", "browser_window.py",
     "midi_output_receipt.py", "attempt_review_window.py")) + tuple("rust/crates/neon/src/" + name for name in (
-    "acapella.rs", "acapella/binding.rs", "acapella/catalog_view.rs", "acapella/metadata_writer.rs",
+    "acapella.rs", "acapella/binding.rs", "acapella/catalog_view.rs", "acapella/catalog_details.rs", "acapella/metadata_writer.rs",
     "canvas/game/acapella.rs", "win.rs", "win/game.rs", "win/game/acapella.rs",
     "win/game/acapella/tracks.rs", "win/game/acapella/picker.rs", "win/accessibility/actions.rs",
     "win/accessibility/scene.rs", "win/accessibility.rs", "win/accessibility/provider.rs", "win/document.rs")) + (
@@ -143,6 +153,38 @@ def library_surface(nodes, query, filename, position, count, total):
             require(a+c <= x or x+w <= a or b+d <= y or y+h <= b, "G05 search overlaps a button")
 
 
+def detail_surface(nodes, frames, links, first=0):
+    require(type(frames) is int and frames in (0, PCM_FRAMES)
+            and type(first) is int and first >= 0 and first % 3 == 0
+            and first <= (len(links)-1)//3*3, "G05 invalid source detail bounds")
+    millis = frames * 1000 // 44100
+    duration = (f"Длительность: {millis//60000:02}:{millis//1000%60:02}.{millis%1000:03} · PCM"
+                if frames else "Длительность: не рассчитана · Обновить")
+    availability = "Доступность: файл и PCM проверены" if frames else "Доступность: файл доступен"
+    labels = {"track-availability": availability, "track-duration": duration,
+        "track-related": f"Связанные композиции: {first+1}–{min(first+3, len(links))} из {len(links)}"}
+    for name, label in labels.items():
+        node = nodes.get("p09."+name, {})
+        require(node.get("control_type") == 50020 and node.get("offscreen") is False
+                and node.get("name") == label and node.get("patterns") == [], "G05 detail text differs: " + name)
+    expected = {f"p09.track-related.{index}":
+        (f"Original nine-note exercise · #{ident}" if ident == 43 else f"Композиция #{ident} · нет в текущей библиотеке")
+        for index, ident in enumerate(links) if first <= index < first+3}
+    actual = {key: row.get("name") for key, row in nodes.items() if key.startswith("p09.track-related.")}
+    require(actual == expected, "G05 paged linked composition identities/names differ")
+    for key in expected:
+        node = nodes[key]
+        require(node.get("control_type") == 50020 and node.get("offscreen") is False
+                and node.get("patterns") == [], "G05 linked composition invented an action")
+        x, y, w, h = node["bounds"]
+        require(w > 0 and h > 0, "G05 link has no visible bounds")
+        for name in ("p09.track-links-prev", "p09.track-links-next"):
+            a, b, c, d = nodes[name]["bounds"]
+            require(x+w <= a or a+c <= x or y+h <= b or b+d <= y, "G05 link overlaps pagination")
+    button(nodes, "p09.track-links-prev", first > 0)
+    button(nodes, "p09.track-links-next", first+3 < len(links))
+
+
 def stale(reply):
     require(reply.get("ok") is False and reply.get("error") == "System.Windows.Automation.ElementNotAvailableException"
             and reply.get("hresult") == -2147220991, "G05 stale Bind was not refused")
@@ -210,8 +252,14 @@ def verify(root, commit):
     for stage in ("added", "reopened"):
         require(files[f"binding-{stage}.pnv"] == files["binding-added.pnv"], "G05 restart changed explicit saved binding")
         check_binding(files[f"binding-{stage}.pnv"], NAMES[4], audio)
-    for ident in (100, 101, 102, 104):
+    for ident in DONORS:
         require(files[f"donor-{ident}-before.pnv"] == files[f"donor-{ident}-after.pnv"], "G05 changed another song's binding")
+        donor = binding(files[f"donor-{ident}-before.pnv"])
+        filename = NAMES[{101: 1, 102: 2, 104: 3}.get(ident, 0)]
+        require(donor["id"] == ident and donor["song"] == digest(f"G05 fixture song {ident}".encode())
+                and donor["audio"] == digest(audio) and donor["bytes"] == len(audio)
+                and PureWindowsPath(donor["path"]).name == filename,
+                "G05 linked donor exact audio/song identity differs")
     inputs = parse_json(files["focused-inputs.json"])
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE
@@ -318,7 +366,9 @@ def verify(root, commit):
                 < rows[prefix+"more"]["command"] < actions[prefix+"open-settings"][1],
                 "G05 compact More menu did not precede the performance entry")
     surfaces = {
-        "tracks-initial": ("", NAMES[0], 1, 3, 3), "filtered": (QUERY, NAMES[1], 1, 2, 3),
+        **{step: ("", NAMES[0], 1, 3, 3) for step in
+            ("tracks-initial", "links-keyboard", "links-next", "links-last", "links-return", "links-first")},
+        "filtered": (QUERY, NAMES[1], 1, 2, 3),
         "selected": (QUERY, NAMES[2], 2, 2, 3), "picker-cancelled": (QUERY, NAMES[2], 2, 2, 3),
         "refreshed": (QUERY, NAMES[2], 3, 3, 4), "search-typed": (QUERY, NAMES[2], 3, 3, 4),
         "search-cleared": ("", NAMES[2], 4, 4, 4), "search-restored": (QUERY, NAMES[2], 3, 3, 4),
@@ -327,6 +377,24 @@ def verify(root, commit):
     for step, expected in surfaces.items():
         library_surface(snapshots[rows[step]["command"]][0], *expected)
         require(rows[step]["vocal"]["140"] == 0 and rows[step]["vocal"]["138"] == 0, "G05 browsing changed attachment draft")
+    frames = rows["tracks-initial"]["vocal"]["155"]
+    require(type(frames) is int and frames == PCM_FRAMES, "G05 selected source differs from exact fixture PCM")
+    for step in surfaces:
+        linked = (43, 102) if step in ("tracks-returned", "add-cancelled") else (
+            LINKED if step.startswith("links-") or step == "tracks-initial" else (101,) if step == "filtered" else (102,))
+        first = {"links-next": 3, "links-last": 6, "links-return": 3}.get(step, 0)
+        measured = step != "filtered"
+        metric = rows[step]["vocal"]
+        require({key: metric[key] for key in ("155", "156", "157", "158")} ==
+                {"155": frames if measured else 0, "156": 4 if measured else 0, "157": len(linked), "158": first},
+                "G05 detail state does not belong to this source/page")
+        detail_surface(snapshots[rows[step]["command"]][0], frames if measured else 0, linked, first)
+    require(snapshots[rows["links-keyboard"]["command"]][0]["p09.track-links-next"].get("focused") is True,
+            "G05 Tab did not skip the disabled previous-links button")
+    for before, action, after in (("links-keyboard", "links-next", "links-next"),
+            ("links-next", "links-last", "links-last"), ("links-last", "links-return", "links-return"),
+            ("links-return", "links-first", "links-first")):
+        require(rows[before]["command"] < actions[action][1] < rows[after]["command"], "G05 link paging event order")
     picker = snapshots[rows["filtered-picker"]["command"]][0]
     require(picker.get("p09.picker.count", {}).get("name") == "1–2 из 2"
             and sorted(key for key in picker if key.startswith("p09.picker.row.")) == ["p09.picker.row.0", "p09.picker.row.1"]
@@ -339,7 +407,7 @@ def verify(root, commit):
         require(row["vocal"]["129"] == 0 and row["vocal"]["138"] == dirty and row["vocal"]["140"] == 0
                 and row["vocal"]["132"] == 0 and row["vocal"]["133"] == -123
                 and filename in nodes.get("p09.attach", {}).get("help", ""), "G05 explicit draft/save/reopen differs")
-        if step != "reopened": require(row["vocal"]["131"] > 0, "G05 accepted audio without actual decoding")
+        if step != "reopened": require(row["vocal"]["131"] == frames, "G05 bound PCM differs from measured source duration")
     for before, action, after in (("search-restored", "attach-selected", "bound-draft"),
             ("bound-draft", "save-selected", "bound-saved"), ("add-cancelled", "add-accept", "add-draft"),
             ("add-draft", "save-added", "add-saved")):
@@ -351,7 +419,7 @@ def verify(root, commit):
         require(row.get("command") == actions[row["step"]][1], "G05 dialog detached from Add action")
     keys = report.get("owned_keys", [])
     require([(row.get("step"), row.get("message"), row.get("key")) for row in keys] ==
-            [("search-end", 0x100, 0x23), ("search-backspace", 0x100, 8),
+            [("links-tab", 0x100, 9), ("search-end", 0x100, 0x23), ("search-backspace", 0x100, 8),
              ("search-letter", 0x102, ord("С")), ("search-escape", 0x100, 27)]
             and all(row.get("physical") is False and row.get("pid") == owners[0]["pid"] and row.get("hwnd") == owners[0]["hwnd"] for row in keys),
             "G05 owned native text/clear input")
@@ -374,7 +442,9 @@ def verify(root, commit):
     return dict(schema=SCHEMA, passed=True, commit=commit, tree=report["tree"],
         filename_search_and_filtered_picker=True, exact_source_survives_refresh=True,
         native_add_cancel_preserves_bytes=True, explicit_verified_binding_save_and_restart=True,
-        source_audio_bytes_and_timestamps_preserved=True, captures=2, clean_exits=2,
+        exact_pcm_duration_and_availability=True, all_linked_compositions_pageable=True,
+        disabled_link_navigation_skipped_by_keyboard=True,
+        source_audio_bytes_and_timestamps_preserved=True, captures=3, clean_exits=2,
         physical_audio=False, transport_started=False, voice_held=False, full_g05_accepted=False, full_tz_accepted=False)
 
 

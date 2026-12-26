@@ -6,7 +6,7 @@ use super::{audio::analysis::ScanProgress, metadata_writer};
 use pianino_midi::project_file::{sha256, sha256_reader};
 use pianino_output::OperationError;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
@@ -475,6 +475,12 @@ impl Binding {
         &self.path
     }
 
+    /// Saved source size is only a cheap availability hint. A matching size
+    /// never authorizes reuse; verify still checks the complete source hash.
+    pub(super) fn source_bytes(&self) -> u64 {
+        self.fingerprint.bytes
+    }
+
     /// Pending records contain only a display name, never a usable relative
     /// path. Only explicit relocation with matching bytes makes them local.
     pub fn needs_relink(&self) -> bool {
@@ -678,6 +684,19 @@ pub struct Catalog {
     pub tracks: Vec<Binding>,
     pub skipped: usize,
     pub truncated: bool,
+    linked: Vec<Vec<SongIdentity>>,
+}
+
+impl Catalog {
+    /// All metadata owners of this exact path/fingerprint pair. Different
+    /// song settings still contribute one audio row and distinct links.
+    pub fn linked_songs(&self, source: &Binding) -> &[SongIdentity] {
+        self.tracks
+            .iter()
+            .zip(&self.linked)
+            .find(|(track, _)| track.same_audio_source(source))
+            .map_or(&[], |(_, linked)| linked.as_slice())
+    }
 }
 
 fn record_identity(path: &Path) -> Option<SongIdentity> {
@@ -819,7 +838,7 @@ impl Store {
         // Preserve the exact first record in canonical metadata order.
         // Index only accepted full fingerprint/path pairs; duplicate checks
         // no longer rescan every retained track. No source audio is opened.
-        let mut seen: HashMap<Fingerprint, HashSet<PathBuf>> = HashMap::new();
+        let mut seen: HashMap<Fingerprint, HashMap<PathBuf, usize>> = HashMap::new();
         for (_, song) in records {
             check()?;
             let Ok(Some(binding)) = self.load(song) else {
@@ -830,22 +849,28 @@ impl Store {
                 continue;
             }
             let paths = seen.entry(binding.fingerprint).or_default();
-            if paths.contains(&binding.path) {
+            if let Some(&index) = paths.get(&binding.path) {
+                catalog.linked[index].push(binding.song());
                 continue;
             }
             if catalog.tracks.len() == MAX_CATALOG_TRACKS {
                 catalog.truncated = true;
-                break;
+                // Keep collecting owners of already listed sources up to
+                // the existing bounded record budget.
+                continue;
             }
-            paths.insert(binding.path.clone());
+            paths.insert(binding.path.clone(), catalog.tracks.len());
+            catalog.linked.push(vec![binding.song()]);
             catalog.tracks.push(binding);
         }
         check()?;
-        catalog.tracks.sort_by(|a, b| {
+        let mut ordered: Vec<_> = catalog.tracks.into_iter().zip(catalog.linked).collect();
+        ordered.sort_by(|(a, _), (b, _)| {
             a.path
                 .cmp(&b.path)
                 .then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest))
         });
+        (catalog.tracks, catalog.linked) = ordered.into_iter().unzip();
         check()?;
         Ok(catalog)
     }
@@ -1060,9 +1085,19 @@ mod tests {
                 .cmp(&b.path)
                 .then_with(|| a.fingerprint.digest.cmp(&b.fingerprint.digest))
         });
+        // This metadata owner sorts after every omitted unique source.
+        // Reaching the row limit must not hide links to a retained row.
+        let mut late = expected[0].clone();
+        late.song = song(1001, 1);
+        let path = store.record(late.song()).unwrap();
+        let bytes = late.encode().unwrap();
+        fs::write(&path, &bytes).unwrap();
+        original.push((path, bytes));
         let catalog = store.catalog(&stop).unwrap();
         assert!(truncated && catalog.truncated);
         assert_eq!(catalog.tracks, expected);
+        assert_eq!(catalog.linked_songs(&late).last(), Some(&late.song()));
+        assert_eq!(catalog.linked_songs(&late).len(), 3);
         assert_eq!(catalog.skipped, 0);
         for (path, bytes) in original {
             assert_eq!(fs::read(path).unwrap(), bytes);

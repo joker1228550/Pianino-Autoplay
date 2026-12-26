@@ -30,7 +30,7 @@ PROOF_FILES = (
     ".github/workflows/pianino-c9.yml", ".github/scripts/c9_retained_inputs.py",
     ".github/scripts/test_c9_retained_inputs.py", "rust/fixtures/neon-etude.mid",
     "rust/baseline/tools/unified_r2_window.py", "rust/baseline/tools/unified_r2_receipt.py",
-    "rust/baseline/tools/test_unified_r2_receipt.py",
+    "rust/baseline/tools/test_unified_r2_receipt.py", "rust/baseline/tools/test_unified_r2_timing.py",
     "rust/baseline/tools/fixtures/.gitattributes",
     "rust/baseline/tools/fixtures/c9-assist-native-response.json",
     "rust/baseline/tools/fixtures/c10-g01-manual-native.json",

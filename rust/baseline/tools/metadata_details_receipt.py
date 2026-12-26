@@ -22,13 +22,14 @@ SCHEMA = "pianino.metadata-details.native.v1"
 PREFIX = "library.details."
 FLAGS = (*PERSONAL_FLAGS, "transport_started", "user_profile_modified", "native_manual_narrator")
 PROCESS = ("metadata-first", "metadata-reopened")
-CAPTURES = {"metadata-draft-880x520.png": "cancel-verified", "metadata-reopened-880x520.png": "restart-details"}
+CAPTURES = {"metadata-draft-880x520.png": "cancel-verified", "library-information-880x520.png": "group-saved", "metadata-reopened-880x520.png": "restart-details"}
 METRICS = (190, 191, 192, 193, 194, 198, 199, 230, 231, 232, 233, 234, 235, 236, 263)
 EXTRA_SOURCES = tuple("rust/crates/neon/src/" + p for p in (
     "library.rs", "library/metadata.rs", "library/tests.rs", "collection.rs", "collection/tests.rs",
     "win/music.rs", "win/music/details.rs", "win/accessibility/scene.rs", "win/accessibility/actions.rs",
     "win/accessibility/details.rs", "win/accessibility.rs", "win/accessibility/provider.rs", "win/accessibility/ffi.rs",
-    "accessibility.rs", "canvas/music.rs", "canvas/accessibility.rs")) + tuple("rust/baseline/tools/" + p for p in (
+    "accessibility.rs", "canvas/music.rs", "canvas/accessibility.rs", "library_rows.rs", "library_rows/tests.rs",
+    "win/music/rows.rs", "queue_work.rs", "notes/loading.rs")) + tuple("rust/baseline/tools/" + p for p in (
     "metadata_details_window.py", "metadata_details_receipt.py", "test_metadata_details_receipt.py",
     "versions_resume_receipt.py", "accessibility_client.cs", "accessibility_client.ps1", "accessibility_receipt.py",
     "appearance_receipt.py", "attempt_review_window.py", "browser_receipt.py", "browser_window.py", "midi_output_receipt.py"))
@@ -126,6 +127,31 @@ def library_surface(nodes, marked=(43, 44)):
             "L04 lost selected group")
     require(nodes.get("library.search", nodes.get("library.action.search", {})).get("value") == ".mid",
             "L04 lost library filter")
+
+
+def library_information(nodes, initial, saved):
+    """Read the native row text against retained metadata and known exercise time.
+
+    The unchanged nine-note exercise ends at tick 960 with PPQN 100 and tempo
+    500000 us: 4.8 seconds. Its track-name variant retains the same timing.
+    This source duration is distinct from rendered audio tails or queue time.
+    """
+    seed, current = decode_index(initial)["rows"], decode_index(saved)["rows"]
+    for old, row in zip(seed, current):
+        node = nodes.get("library.song." + str(row["id"]), {})
+        require(node.get("name") == row["title"] and node.get("control_type") == 50007
+                and node.get("offscreen") is False and node.get("enabled") is True,
+                "L01 row identity/title/type/availability differs")
+        help_text = node.get("help", "")
+        path, marker, detail = help_text.partition(". Формат файла: ")
+        require(marker and PureWindowsPath(path) == PureWindowsPath(old["path"]),
+                "L01 row source path differs from the retained local file")
+        duration, source = ("неизвестна", "не удалось прочитать партитуру") if row["id"] == 45 else (
+            "00:04.800", "прочитан; при открытии проверяется повторно")
+        expected = (f"MIDI. Длительность партитуры: {duration}. Источник: {source}. "
+                    f"Теги: {', '.join(row['tags']) or 'нет'}. "
+                    f"Проверено пользователем: {'да' if row['checked'] else 'нет'}. Композиция.")
+        require(detail == expected, "L01 row duration/source/tags/user check differs from committed data")
 
 
 def card_surface(nodes, *, dirty, checked_count, titles, tags, field=None, value=None):
@@ -400,6 +426,7 @@ def verify(root, commit):
         elif step in LIBRARY_STATES:
             stage = LIBRARY_STATES[step]
             library_surface(nodes, marked=(43,) if step == "single-saved" else (43, 44))
+            library_information(nodes, files["index-home.pnlib"], files["index-"+step+".pnlib"])
             require(values["230"] == 0, "L04 card remained after Save/Cancel")
         else:
             stage = "initial" if step == "home" else "single"
@@ -414,7 +441,8 @@ def verify(root, commit):
     return dict(schema=SCHEMA, passed=True, commit=commit, tree=report["tree"], native_processes=2,
         exact_draft_cancel=True, stale_value_apply_save_refused=True, atomic_group_metadata=True,
         filter_and_marks_retained=True, explicit_replace_and_remove=True, single_record_scope=True,
-        persisted_after_restart=True, source_files_preserved=True, captures=2, full_tz_accepted=False)
+        persisted_after_restart=True, source_files_preserved=True, library_row_information=True,
+        exact_source_duration=True, source_invalid_distinguished=True, captures=len(CAPTURES), full_tz_accepted=False)
 
 
 def main():

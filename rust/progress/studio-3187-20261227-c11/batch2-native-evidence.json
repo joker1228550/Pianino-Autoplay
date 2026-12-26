@@ -1,0 +1,186 @@
+{
+  "schema": "pianino.c11.batch2.evidence.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source": {
+    "commit": "618be5e3d283839b2c54109c80b76d5c87f68fb5",
+    "tree": "d45f318d29b73db95461a6fb0f3dcec44523bd4a"
+  },
+  "main": {
+    "run": 52019062159,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52019062159",
+    "jobs": {
+      "success": 20,
+      "failure": 9
+    },
+    "workspace": {
+      "linux": {
+        "debug": {
+          "passed": 3365,
+          "failed": 0,
+          "ignored": 86
+        },
+        "release": {
+          "passed": 3365,
+          "failed": 0,
+          "ignored": 86
+        }
+      },
+      "windows": {
+        "debug": {
+          "passed": 3848,
+          "failed": 0,
+          "ignored": 126
+        },
+        "release": {
+          "passed": 3848,
+          "failed": 0,
+          "ignored": 126
+        }
+      }
+    },
+    "strict_lint": {
+      "linux": "success",
+      "windows": "success"
+    },
+    "native_lifetimes": "success",
+    "lifetime_readback": "success",
+    "native_local": {
+      "passed": 13,
+      "failed": 6,
+      "failures": [
+        {
+          "scenario": "score-fragment",
+          "stage": "cue-prepared",
+          "observed": "studio.seek does not exist on the prepared fixed Assist surface",
+          "correction": "Retain automatic seek check, use actual Assist fragment controls and compact source switching."
+        },
+        {
+          "scenario": "vocal-library",
+          "stage": "tracks-initial",
+          "observed": "Empty p09.track-path name invalidates the published accessibility scene",
+          "correction": "Publish a nonempty no-selection label and cover empty/loading/filtered/ready scene transitions."
+        },
+        {
+          "scenario": "cover-details",
+          "stage": "cover-first",
+          "observed": "Current image request remains queued without a completion timer after a UIA command",
+          "correction": "Synchronize the owned cover pump after accessible actions, as with mouse/key routing."
+        },
+        {
+          "scenario": "hud-preferences",
+          "stage": "cancel-draft",
+          "observed": "Opacity stays245 instead of235 because PageDown is intercepted by the rehearsal tempo route",
+          "correction": "Route opacity commands to the active HUD editor."
+        },
+        {
+          "scenario": "score-parts",
+          "stage": "replaced-source",
+          "observed": "Full library entry ends Assist; fixture expected the previous Assist owner to survive",
+          "correction": "Use the actual compact source-selection route and keep exact owner/reset assertions."
+        },
+        {
+          "scenario": "duplicate-groups",
+          "stage": "filtered",
+          "observed": "Duplicate action is not published before opening the library Actions surface",
+          "correction": "Explicitly open Actions and retain strict filter/selection/member checks."
+        }
+      ]
+    },
+    "portable": {
+      "producer": "failure",
+      "reader": "failure",
+      "assist_probe": "Observer gap63.1091ms triggered the unchanged50ms guard; original failure retained.",
+      "r2": "offer-2-finished refused: fixture input followed a slow UIA snapshot; timing investigation and test scheduling fix continue.",
+      "compact": "Native check.json passed=true; enclosing wrapper refused. Separate causes must be checked.",
+      "current_bundle": "success",
+      "music_profile": "success",
+      "migration_diagnostics": "success"
+    }
+  },
+  "focused_bundle": {
+    "run": 52019062142,
+    "jobs": {
+      "success": 2,
+      "failure": 0
+    }
+  },
+  "t34": {
+    "run": 52019062135,
+    "criteria_changed": false,
+    "short": {
+      "cycles": 50,
+      "passed": false,
+      "handles": {
+        "baseline": 264,
+        "final": 276
+      },
+      "gdi": {
+        "baseline": 51,
+        "final": 51
+      },
+      "user": {
+        "baseline": 14,
+        "final": 15
+      },
+      "private_growth": 0.009501545886433904
+    },
+    "steady": {
+      "cycles": 1000,
+      "passed": false,
+      "handles": {
+        "baseline": 264,
+        "final": 274
+      },
+      "gdi": {
+        "baseline": 51,
+        "final": 51
+      },
+      "user": {
+        "baseline": 14,
+        "final": 15
+      },
+      "private_growth": 0.07448887552615754
+    },
+    "owner_attributed": false,
+    "owned_window_readback": "success"
+  },
+  "artifacts": [
+    {
+      "id": 17938679762,
+      "kind": "native-local",
+      "bytes": 13918401,
+      "sha256": "acb5b562ef4a93f65a1056beeefb317c543b5003e9a2062f17bd061f89180ddb"
+    },
+    {
+      "id": 17939323689,
+      "kind": "native-portable",
+      "bytes": 101171965,
+      "sha256": "835247548d10188c3d0355e2fd0060b5097260296e2e42e3623e35c5a822deb4"
+    },
+    {
+      "id": 17939906351,
+      "kind": "t34-short",
+      "bytes": 94195584,
+      "sha256": "8c6a5075f527b4f4d854b72de94205e193dd6962ba711b30a3e1ceabc4246975"
+    },
+    {
+      "id": 17939899366,
+      "kind": "t34-steady",
+      "bytes": 94598087,
+      "sha256": "014bb977eef4e642024e96e2d9fd8869982d7646ffdd5b99916ac30d08a8111c"
+    },
+    {
+      "id": 17939129016,
+      "kind": "owned-window-trace",
+      "bytes": 94207755,
+      "sha256": "d7a1c4b59dc4dc68634a20a31f0dc8b6a3bb8de90d088f455113341d983562b1"
+    }
+  ],
+  "original_failures_preserved": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "physical_game": false,
+  "musical_acceptance": false,
+  "full_tz_accepted": false
+}

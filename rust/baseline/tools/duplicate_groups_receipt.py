@@ -18,7 +18,7 @@ from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI
 from r2_personal_assist_receipt import FLAGS as PERSONAL_FLAGS, ROOT, checked_binary, source_binding as personal_sources, source_tree, skill_bytes
 from versions_resume_receipt import capture_pixels, owned_surface, stale_refusal
 
-SCHEMA = "pianino.duplicate-groups.native.v1"
+SCHEMA = "pianino.duplicate-groups.native.v2"
 PROCESS = "duplicate-groups"
 PREFIX = "library.audit."
 FLAGS = (*PERSONAL_FLAGS, "transport_started", "user_profile_modified", "full_l08_accepted")
@@ -63,6 +63,7 @@ action(PROCESS+"-bind", "bind", steps=("home",))
 action("open-library", identity="home.music")
 action("filter-original", "set-value", "library.search", text="Original nine")
 action("select-original", "select", "library.song.43", steps=("filtered",))
+action("open-actions", identity="library.action.arrange", steps=("actions-open",))
 action("compare-library", identity="library.action.duplicates", steps=("groups",))
 action("keep-group", "keep", PREFIX+"group.1", key="old-group")
 action("keep-back", "keep", PREFIX+"back", key="old-back")
@@ -123,7 +124,11 @@ def surface(nodes, step, rows):
                         and node.get("name") == f'№{source["id"]} · {source["title"]} · mid'
                         and node.get("help") == f'Файл: {source["path"]}. Сведения на момент проверки.', "member source snapshot differs")
         return
-    button(nodes, "library.action.duplicates")
+    button(nodes, "library.action.arrange")
+    if step == "filtered":
+        require("library.action.duplicates" not in nodes, "hidden group command published before Actions")
+    else:
+        button(nodes, "library.action.duplicates")
     require({key for key in nodes if key.startswith("library.song.")} == {"library.song.43"}
             and nodes.get("library.search", {}).get("value") == "Original nine"
             and nodes.get("library.list", {}).get("selection") == ["library.song.43"], "group view changed library filter or selection")

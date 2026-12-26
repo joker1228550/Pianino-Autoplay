@@ -91,6 +91,9 @@ mod legacy_restore;
 mod library;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod library_rows;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod music_transfer;
 #[cfg(windows)]
 use pianino_neon::manual;

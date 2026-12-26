@@ -1,0 +1,45 @@
+{
+  "schema": "pianino.c11.batch3.local-validation.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "code_commit": "1ab25621c89d2ca02831165d5f7e22843d1e7e1f",
+  "rust_tree": "297e2c4e49d0de67c87596a98e8c1a739df4afaa",
+  "linux_all_targets": {
+    "passed": 3378,
+    "failed": 0,
+    "ignored": 86,
+    "summaries": 49,
+    "exit": 0
+  },
+  "strict_clippy": {
+    "linux": true,
+    "msvc_cross": true
+  },
+  "reader_controls": {
+    "passed": 73,
+    "failed": 0
+  },
+  "fmt_check": true,
+  "diff_check": true,
+  "logs": {
+    "linux": {
+      "bytes": 377457,
+      "sha256": "12eb92f594b0eb9aaf724140678d89f5da233b996cdad0f67fcea948f60464f4"
+    },
+    "msvc": {
+      "bytes": 14001,
+      "sha256": "d5bc3e9a113285a6030a64d399b4f8f4442fb0ec6f67b92882ac8764dfa21832"
+    },
+    "linux-clippy": {
+      "bytes": 13947,
+      "sha256": "6c082c5ce410df6779e7a3de1f2230838dd566cb14a73349ffe6fc9ae26a50ea"
+    },
+    "readers": {
+      "bytes": 173,
+      "sha256": "bce284576ca51b509c8d2105359b8bf9322465fc72d2cb4c53966d602b91a2d4"
+    }
+  },
+  "native_windows_executed": false,
+  "full_tz_accepted": false,
+  "source_note": "Rust files did not change during these checks. Python route fixes were committed before the final73-control run; no P04 files are in this source."
+}

@@ -12,7 +12,7 @@ import traceback
 
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
-from score_fragment_receipt import button, library_song, owned_surface, stale_refusal
+from score_fragment_receipt import button, compact_song, library_song, owned_surface, stale_refusal
 from score_parts_receipt import (CAPTURES, FLAGS, HUMAN, PROGRAM, PROCESS, SCHEMA,
     part_surface, source_binding)
 
@@ -44,6 +44,7 @@ class Proof(PersonalProof):
 
     def invoke(self, label, identity):
         if identity in ("library.song.43", "library.song.44"): library_song(self.nodes, identity)
+        elif identity.startswith("studio.compact.song."): compact_song(self.nodes, identity)
         else: button(self.nodes, identity)
         self.owned()
         self.call(label, "invoke", id=identity)
@@ -132,19 +133,15 @@ class Proof(PersonalProof):
         self.toggle("hide-new-program", PROGRAM)
         self.parts("new-human-only", (1, 0))
         self.call("keep-old-source", "keep", id=PROGRAM, key="old-source")
-        self.invoke("source-more", "workspace.more")
-        self.observe("source-menu", check=lambda n: n.get("studio.music", {}).get("enabled") is True)
-        self.invoke("source-library", "studio.music")
-        self.observe("source-library", check=lambda n: "library.song.44" in n)
-        self.invoke("open-variant", "library.song.44")
+        self.invoke("open-variant", "studio.compact.song.44")
+        self.wait(lambda: self.metric(286) == 44 and self.metric(981) == 1
+            and not self.metric(690) and not self.metric(691), "compact source with retained Assist", 20)
         self.parts("replaced-source", (1, 1))
         stale_refusal(self.call("stale-source", "retained-toggle", key="old-source", allow_error=True))
         self.parts("stale-source-refused", (1, 1))
-        self.invoke("reopen-more", "workspace.more")
-        self.observe("reopen-menu", check=lambda n: n.get("studio.music", {}).get("enabled") is True)
-        self.invoke("reopen-library", "studio.music")
-        self.observe("reopen-library", check=lambda n: "library.song.43" in n)
-        self.invoke("reopen-original", "library.song.43")
+        self.invoke("reopen-original", "studio.compact.song.43")
+        self.wait(lambda: self.metric(286) == 43 and self.metric(981) == 1
+            and not self.metric(690) and not self.metric(691), "compact original with retained Assist", 20)
         self.parts("reopened", (1, 1))
         for path, name in ((self.midi, "source-after.mid"), (self.variant, "variant-after.mid"),
                 (self.corrupt, "corrupt-after.mid"), (self.profile, "skill-after.json"), (self.preference, "preferences-after.bin")):

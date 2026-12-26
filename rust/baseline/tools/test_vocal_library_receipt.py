@@ -6,8 +6,8 @@ import struct
 import unittest
 
 from r2_personal_assist_inputs import fixture_bytes
-from vocal_library_receipt import (ACTIONS, NAMES, QUERY, TITLE, binding, binding_bytes, check_binding,
-    command_contract, library_surface, native_dialog, stale)
+from vocal_library_receipt import (ACTIONS, LINKED, NAMES, PCM_FRAMES, QUERY, TITLE, binding, binding_bytes, check_binding,
+    command_contract, detail_surface, library_surface, native_dialog, stale)
 
 
 def surface():
@@ -35,6 +35,27 @@ def dialog(selected=False):
             filename=dict(hwnd=102, pid=7, dialog=100, parent=103, ancestors=[103, 100], descendant=True,
                 visible=True, enabled=True, **{"class": "Edit"}, readback=path))
     return row
+
+
+def details(first=0, frames=PCM_FRAMES):
+    nodes = {}
+    millis = frames * 1000 // 44100
+    for name, label in (("track-availability", "Доступность: файл и PCM проверены"),
+            ("track-duration", f"Длительность: {millis//60000:02}:{millis//1000%60:02}.{millis%1000:03} · PCM"),
+            ("track-related", f"Связанные композиции: {first+1}–{min(first+3, len(LINKED))} из {len(LINKED)}")):
+        nodes["p09."+name] = dict(control_type=50020, offscreen=False, name=label, patterns=[])
+    if not frames:
+        nodes["p09.track-availability"]["name"] = "Доступность: файл доступен"
+        nodes["p09.track-duration"]["name"] = "Длительность: не рассчитана · Обновить"
+    for index, ident in enumerate(LINKED):
+        if first <= index < first+3:
+            label = f"Original nine-note exercise · #{ident}" if ident == 43 else f"Композиция #{ident} · нет в текущей библиотеке"
+            nodes[f"p09.track-related.{index}"] = dict(control_type=50020, offscreen=False,
+                name=label, patterns=[], bounds=[48, 330+(index-first)*22, 550, 12])
+    for name, x, enabled in (("track-links-prev", 648, first > 0), ("track-links-next", 744, first+3 < len(LINKED))):
+        nodes["p09."+name] = dict(control_type=50000, enabled=enabled, offscreen=False,
+            patterns=[10000], bounds=[x, 318, 88, 28])
+    return nodes
 
 
 class ReceiptTests(unittest.TestCase):
@@ -95,6 +116,38 @@ class ReceiptTests(unittest.TestCase):
         stale(reply)
         for changed in (dict(ok=True), dict(error="System.TimeoutException"), dict(hresult=-1)):
             with self.assertRaises(ValueError): stale(reply | changed)
+
+    def test_details_require_actual_pcm_and_exact_paged_links(self):
+        for first in (0, 3, 6):
+            for frames in (0, PCM_FRAMES):
+                base = details(first, frames)
+                detail_surface(base, frames, LINKED, first)
+                changes = (("p09.track-duration", "name", "Длительность: 00:02.000 · PCM"),
+                    ("p09.track-availability", "name", "Доступность: файл не найден"),
+                    ("p09.track-related", "name", "Связанные композиции: 1–3 из 3"),
+                    (f"p09.track-related.{first}", "name", "Unrelated title · #999"),
+                    (f"p09.track-related.{first}", "patterns", [10000]),
+                    (f"p09.track-related.{first}", "offscreen", True),
+                    (f"p09.track-related.{first}", "bounds", [650, 325, 200, 20]),
+                    ("p09.track-links-next", "enabled", first+3 >= len(LINKED)))
+                for name, key, value in changes:
+                    candidate = deepcopy(base); candidate[name][key] = value
+                    with self.subTest(first=first, frames=frames, name=name, key=key), self.assertRaises(ValueError):
+                        detail_surface(candidate, frames, LINKED, first)
+                candidate = deepcopy(base); candidate["p09.track-related.99"] = dict(name="Unrelated #99")
+                with self.assertRaises(ValueError): detail_surface(candidate, frames, LINKED, first)
+        for invalid in (-1, 2**64, True):
+            with self.subTest(frames=invalid), self.assertRaises(ValueError):
+                detail_surface(details(), invalid, LINKED)
+
+    def test_consistently_wrong_measured_pcm_is_not_its_own_duration_oracle(self):
+        self.assertEqual(PCM_FRAMES, 7536)
+        detail_surface(details(), PCM_FRAMES, LINKED)
+        for frames in (1, PCM_FRAMES-1, PCM_FRAMES+1, 44100, 44100*3600*6):
+            # Producer metrics and visible duration agree with each other,
+            # but neither is allowed to redefine the exact retained MP3.
+            with self.subTest(frames=frames), self.assertRaises(ValueError):
+                detail_surface(details(frames=frames), frames, LINKED)
 
 
 if __name__ == "__main__":

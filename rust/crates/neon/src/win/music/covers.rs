@@ -510,7 +510,9 @@ pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
     }
     if p.art.editor.is_none() {
         let n = l.music_count();
-        let first = p.view.current / n * n;
+        // Scrolling can move the viewport without moving the selected song.
+        // Decode covers for the rows actually painted and exposed through UIA.
+        let first = p.view.first_row(n);
         let count = p
             .view
             .rows()

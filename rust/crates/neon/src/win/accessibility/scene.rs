@@ -800,6 +800,9 @@ impl Builder<'_> {
                             track.path().to_string_lossy().into_owned()
                         });
                 }
+                if key == p09::TRACK_REFRESH {
+                    n.help = "Повторно проверить доступность файлов и PCM-длительность выбранной дорожки. Esc отменяет рабочую проверку без сохранения привязок.".into();
+                }
                 if matches!(key, p09::ARM | p09::ARM_MIDI | p09::ARM_MANUAL) {
                     n.help = match key {
                         p09::ARM_MIDI => p.midi_readiness_hint(),
@@ -820,24 +823,26 @@ impl Builder<'_> {
                 );
             }
             if p.page == p09::Page::Tracks {
-                let path = p
-                    .track_view
-                    .selected(&p.catalog.tracks)
-                    .map_or_else(String::new, |track| {
-                        track.path().to_string_lossy().into_owned()
-                    });
-                for ((id, label), bounds) in [
-                    ("track-count", p.track_count_label()),
-                    ("track-name", p.track_label()),
-                    ("track-path", path),
-                ]
-                .into_iter()
-                .zip(self.layout.accessible_p09_track_details())
+                for ((id, label), bounds) in p
+                    .track_detail_labels()
+                    .into_iter()
+                    .zip(self.layout.accessible_p09_track_details())
                 {
-                    self.add(
-                        Node::new(format!("p09.{id}"), label, Role::Text, bounds),
-                        None,
+                    let mut node = Node::new(format!("p09.{id}"), label, Role::Text, bounds);
+                    if matches!(id, "track-availability" | "track-duration") {
+                        node.help = p.track_detail_help();
+                    }
+                    self.add(node, None);
+                }
+                for (visible, (index, link)) in p.track_related_rows().enumerate() {
+                    let mut node = Node::new(
+                        format!("p09.track-related.{index}"),
+                        link.label.clone(),
+                        Role::Text,
+                        self.layout.accessible_p09_track_link(visible),
                     );
+                    node.identity = format!("{}:{:?}", link.song.id, link.song.digest);
+                    self.add(node, None);
                 }
             }
             if p.page == p09::Page::Live && p.midi_status.is_none() && p.manual_status.is_none() {
@@ -1332,14 +1337,11 @@ impl Builder<'_> {
                 let path_digest =
                     pianino_midi::project_file::sha256(song.path.to_string_lossy().as_bytes());
                 n.identity = format!("{path_digest:?}:{:?}", song.digest);
-                n.help = format!(
-                    "{}; {}",
-                    song.path.display(),
-                    if song.favorite {
-                        "Избранное"
-                    } else {
-                        "Композиция"
-                    }
+                n.help = crate::library_rows::help(
+                    song,
+                    p.row_information.information(song),
+                    p.lib.tags(song.id),
+                    p.lib.checked(song.id),
                 );
                 self.add(n, Some(Command::Song(song.id)));
             }
@@ -2057,6 +2059,8 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
         TRACK_SEARCH => ("track-search", "Поиск вокальной дорожки по названию файла"),
         TRACK_ADD => ("track-add", "Добавить вокальный файл"),
+        TRACK_LINKS_PREV => ("track-links-prev", "Предыдущие связанные композиции"),
+        TRACK_LINKS_NEXT => ("track-links-next", "Следующие связанные композиции"),
         MODE => return ("mode", mode_button_label(key, p.profile.mode)),
         MODE_MANUAL => return ("mode-manual", mode_button_label(key, p.profile.mode)),
         MODE_CHORDS => return ("mode-chords", mode_button_label(key, p.profile.mode)),

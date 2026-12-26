@@ -5,7 +5,7 @@ import unittest
 from browser_receipt import png_bytes
 from r2_personal_assist_inputs import fixture_bytes, variant_bytes
 from score_fragment_receipt import (ACTIONS, BOUNDARIES, CUE, END, FRAGMENT, LEARNING,
-    NO_PANE, PROCESS, RATE, SOURCE_METRICS, STEPS, command_contract, compact_pixels, digest,
+    NO_PANE, PROCESS, RATE, SOURCE_METRICS, STEPS, command_contract, compact_pixels, compact_song, digest,
     fragment_surface, input_contract, learning_surface, library_song, observation_order, owned_surface,
     pointer_target, ranges, selection_contract, source_contract, stale_refusal)
 
@@ -71,7 +71,7 @@ def scenario():
         values.update({"315": int(not loaded), "981": int(prepared),
             "316": (332640 if prepared else 232848) if loaded else 0,
             "286": (44 if variant else 43) if loaded else 0, "70": 9 if loaded else 0})
-        if STEPS.index("cued") <= index < STEPS.index("prepared-learning") or STEPS.index("prepared-cued") <= index < STEPS.index("replaced"):
+        if STEPS.index("cued") <= index < STEPS.index("prepared-learning"):
             values["0"] = CUE
         if prepared: values.update({"5": 70, "8": 6, "9": 1, "11": 1, "29": 1})
         row.update(values=values, phase="Ready", game_open=0, document_metrics={"18": 0, "19": 0},
@@ -103,6 +103,18 @@ def scenario():
 
 
 class ScoreFragmentControls(unittest.TestCase):
+    def test_compact_source_switch_requires_its_actual_selection_container(self):
+        for number, title in ((43, "Original nine-note exercise"), (44, "Variant nine-note exercise")):
+            identity = f"studio.compact.song.{number}"
+            nodes = {identity: dict(name=title, control_type=50007, patterns=[10000, 10010, 10017],
+                enabled=True, focusable=True, offscreen=False, parent="studio.compact", selection_container="studio.compact")}
+            compact_song(nodes, identity)
+            for key, value in (("parent", "library.list"), ("selection_container", "library.list"),
+                    ("control_type", 50000), ("patterns", [10000]), ("name", "Unknown song"), ("enabled", False)):
+                bad = deepcopy(nodes); bad[identity][key] = value
+                with self.subTest(number=number, key=key), self.assertRaises(ValueError): compact_song(bad, identity)
+            with self.assertRaises(ValueError): compact_song(nodes, f"library.song.{number}")
+
     def test_library_source_is_an_invokable_selection_item_without_relaxing_buttons(self):
         from score_fragment_receipt import button as require_button
         row = dict(name="Original nine-note exercise", control_type=50007, patterns=[10000, 10010, 10017],
@@ -128,7 +140,7 @@ class ScoreFragmentControls(unittest.TestCase):
 
     def test_source_axis_uses_actual_surface_cursor_duration_and_speed(self):
         _, _, by_step, snapshots = scenario()
-        row = by_step["prepared-cued"]
+        row = by_step["prepared-idle"]
         nodes = snapshots[row["command"]][0]
         self.assertEqual(pointer_target(nodes, row, 40, 70), ((499, 340), 123480))
         moved = deepcopy(row); moved["values"].update({"0": 8*RATE, "316": 20*RATE})
@@ -165,7 +177,7 @@ class ScoreFragmentControls(unittest.TestCase):
     def test_no_selection_navigation_may_seek_start_or_edit_the_source(self):
         _, _, by_step, _ = scenario()
         source_contract(by_step)
-        for step in ("click-focused", "auto-selected", "escape-cancelled", "auto-learning", "prepared-cued",
+        for step in ("click-focused", "auto-selected", "escape-cancelled", "auto-learning", "prepared-idle",
                 "reverse-draft", "keyboard-learning", "keyboard-returned", "replaced", "reopened"):
             for key, value in (("0", by_step[step]["values"]["0"]+1), ("20", 1), ("43", 1), ("70", 8),
                                ("316", by_step[step]["values"]["316"]+1)):
@@ -184,7 +196,7 @@ class ScoreFragmentControls(unittest.TestCase):
         next(r for r in changed if r["label"] == "learn-auto")["request"]["id"] = "studio.play"
         with self.assertRaises(ValueError): command_contract(changed)
         changed = deepcopy(commands)
-        next(r for r in changed if r["label"] == "cue-prepared")["request"]["number"] = 1.26
+        next(r for r in changed if r["label"] == "cue-source")["request"]["number"] = 1.26
         with self.assertRaises(ValueError): command_contract(changed)
         changed = deepcopy(rows)
         next(r for r in changed if r["step"] == "escape-cancelled")["command"] = next(r for r in rows if r["step"] == "escape-draft")["command"]
@@ -210,11 +222,11 @@ class ScoreFragmentControls(unittest.TestCase):
             ("auto-down", 0x201, "click-focused", 10, 1), ("auto-move", 0x200, "click-focused", 25, 1),
             ("auto-up", 0x202, "auto-draft", 25, 0), ("escape-down", 0x201, "auto-selected", 20, 1),
             ("escape-move", 0x200, "auto-selected", 35, 1),
-            ("reverse-down", 0x201, "prepared-cued", 40, 1),
-            ("reverse-move", 0x200, "prepared-cued", 20, 1), ("reverse-up", 0x202, "reverse-draft", 20, 0))
+            ("reverse-down", 0x201, "prepared-idle", 40, 1),
+            ("reverse-move", 0x200, "prepared-idle", 20, 1), ("reverse-up", 0x202, "reverse-draft", 20, 0))
         report = dict(pointer=[], owned_keys=[])
         for label, message, before, percent, wp in rows:
-            base = by_step["prepared-cued" if label.startswith("reverse") else "cued"]
+            base = by_step["prepared-idle" if label.startswith("reverse") else "cued"]
             point, _ = pointer_target(snapshots[base["command"]][0], base, percent, 70 if label.startswith("reverse") else 100)
             report["pointer"].append(dict(label=label, message=message, point=list(point), wp=wp,
                 pid=7, hwnd=17, command=by_step[before]["command"], physical=False))

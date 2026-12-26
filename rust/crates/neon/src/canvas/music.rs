@@ -370,15 +370,50 @@ impl Canvas<'_> {
                 self.round(50, y + 11, 16, 16, 4, SURFACE);
             }
             self.label(
-                (125, y + 19, w / 2 - 127),
+                (125, y + 12, w - 472),
                 &s.title,
                 15,
                 if selected { 700 } else { 600 },
                 WHITE,
                 0,
             );
+            let information = p.row_information.information(s);
+            self.label(
+                (w - 337, y + 12, 139),
+                &information.duration(),
+                13,
+                600,
+                MUTED,
+                2,
+            );
+            self.label(
+                (w - 188, y + 12, 65),
+                crate::library_rows::format(s),
+                13,
+                600,
+                CYAN,
+                2,
+            );
             let file = s.path.file_name().unwrap_or_default().to_string_lossy();
-            self.label((w / 2 + 10, y + 19, w / 2 - 130), &file, 14, 600, MUTED, 0);
+            self.label((125, y + 28, w / 2 - 133), &file, 12, 500, MUTED, 0);
+            let labels = crate::library_rows::tags(p.lib.tags(s.id));
+            let detail = if information.warning() {
+                format!("{} · {labels}", information.source())
+            } else {
+                labels
+            };
+            self.label(
+                (w / 2 + 5, y + 28, w / 2 - 128),
+                &detail,
+                12,
+                500,
+                if information.warning() {
+                    0xffce89
+                } else {
+                    MUTED
+                },
+                0,
+            );
             if p.lib.checked(s.id) {
                 self.label((w - 116, y + 19, 29), "✓", 17, 700, CYAN, 1);
             }

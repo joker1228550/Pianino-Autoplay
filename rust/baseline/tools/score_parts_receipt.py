@@ -12,7 +12,7 @@ from browser_receipt import png_pixels
 from learning_hands_receipt import FILES, note_data, source_binding as hands_sources
 from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI, fixture_bytes, variant_bytes)
 from r2_personal_assist_receipt import ROOT, checked_binary, preferences, preview, source_tree, skill_bytes
-from score_fragment_receipt import (FLAGS, FRAGMENT, SOURCE_METRICS, digest, library_song, transcript)
+from score_fragment_receipt import (FLAGS, FRAGMENT, SOURCE_METRICS, compact_song, digest, library_song, transcript)
 
 SCHEMA, PROCESS = "pianino.score-parts.native.v1", "score-parts"
 HUMAN, PROGRAM = "studio.score.show-human", "studio.score.show-program"
@@ -35,10 +35,10 @@ ACTIONS = (
     ("replacement-bind", "bind-native-settings", None), ("replacement-speed", "select-index", "1003"),
     ("replacement-prepare", "invoke", "1006"), ("replacement-prepare-rebind", "bind", None),
     ("stale-take", "retained-toggle", None), ("hide-new-program", "toggle", PROGRAM),
-    ("keep-old-source", "keep", PROGRAM), ("source-more", "invoke", "workspace.more"),
-    ("source-library", "invoke", "studio.music"), ("open-variant", "invoke", "library.song.44"),
-    ("stale-source", "retained-toggle", None), ("reopen-more", "invoke", "workspace.more"),
-    ("reopen-library", "invoke", "studio.music"), ("reopen-original", "invoke", "library.song.43"),
+    ("keep-old-source", "keep", PROGRAM),
+    ("open-variant", "invoke", "studio.compact.song.44"),
+    ("stale-source", "retained-toggle", None),
+    ("reopen-original", "invoke", "studio.compact.song.43"),
     ("client_quit", "quit", None),
 )
 BOUNDARIES = dict((
@@ -49,16 +49,15 @@ BOUNDARIES = dict((
     ("program-only", "hide-human"), ("program-wide", "hide-human"), ("learning", "learn"), ("returned", "back"),
     ("replacement-choices", "replacement-speed"), ("replacement-prepared", "replacement-prepare-rebind"),
     ("stale-take-refused", "stale-take"), ("new-human-only", "hide-new-program"),
-    ("source-menu", "source-more"), ("source-library", "source-library"),
     ("replaced-source", "open-variant"), ("stale-source-refused", "stale-source"),
-    ("reopen-menu", "reopen-more"), ("reopen-library", "reopen-library"), ("reopened", "reopen-original"),
+    ("reopened", "reopen-original"),
 ))
 STEPS = tuple(BOUNDARIES)
 NO_CONTROLS = {PROCESS+"-home", PROCESS+"-library", PROCESS+"-studio", "choices", "replacement-choices",
-    "learning", "source-menu", "source-library", "reopen-menu", "reopen-library"}
+    "learning"}
 SHOWN = dict.fromkeys(STEPS[:STEPS.index("prepared")], (-1, -1))
 SHOWN.update(dict.fromkeys(STEPS[STEPS.index("prepared"):], (1, 1)))
-SHOWN.update(dict.fromkeys(("human-only", "human-focused", "keyboard-restored", "new-human-only", "source-menu", "source-library"), (1, 0)))
+SHOWN.update(dict.fromkeys(("human-only", "human-focused", "keyboard-restored", "new-human-only"), (1, 0)))
 SHOWN.update(dict.fromkeys(("program-only", "program-wide", "learning", "returned", "replacement-choices"), (0, 1)))
 SHOWN["both-hidden"] = (0, 0)
 TAKES = ("prepared", "replacement-prepared", "replaced-source", "reopened")
@@ -163,6 +162,8 @@ def source_contract(rows):
                 and type(parts["active"]) is int and parts["active"] == (0 if prepared else -1), "P02 view/active state differs: "+step)
         if prepared:
             stage = max(n for n, boundary in enumerate(TAKES) if index >= STEPS.index(boundary))
+            require(values["9"] == values["11"] == values["29"] == 1,
+                    "P02 compact source changed the selected fixed Easy profile")
             baseline = rows[TAKES[stage]]
             assigned = parts["assigned"]
             require(isinstance(assigned, list) and len(assigned) == 9 and 0 in assigned and 1 in assigned
@@ -291,8 +292,10 @@ def verify(root, commit):
                 require(nodes[HUMAN].get("focused") is True, "P02 keyboard lost its actual checkbox focus")
         else:
             require(HUMAN not in nodes and PROGRAM not in nodes, "P02 hidden view checkboxes remained exposed")
-        if step in (PROCESS+"-library", "source-library", "reopen-library"):
-            library_song(nodes, "library.song.44" if step == "source-library" else "library.song.43")
+        if step == PROCESS+"-library": library_song(nodes, "library.song.43")
+        if step in ("new-human-only", "replaced-source", "stale-source-refused", "reopened"):
+            for identity in ("studio.compact.song.43", "studio.compact.song.44"):
+                compact_song(nodes, identity)
     captures = report.get("captures", [])
     require([r.get("file") for r in captures] == list(CAPTURES), "P02 capture inventory")
     for capture in captures:

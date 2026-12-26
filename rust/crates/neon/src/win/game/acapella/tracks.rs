@@ -21,6 +21,7 @@ impl Panel {
             // Search may remove or replace the selected row. A previously
             // retained Bind command must not apply to that new selection.
             self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
+            self.track_links_first = 0;
             self.notice(
                 format!(
                     "Найдено: {} из {}",
@@ -63,6 +64,168 @@ impl Panel {
             self.catalog.tracks.len()
         )
     }
+
+    pub(crate) fn track_detail_labels(&self) -> [(&'static str, String); 6] {
+        let path = self.track_view.selected(&self.catalog.tracks).map_or_else(
+            || "Путь: дорожка не выбрана".into(),
+            |track| track.path().to_string_lossy().into_owned(),
+        );
+        [
+            ("track-count", self.track_count_label()),
+            ("track-name", self.track_label()),
+            ("track-path", path),
+            ("track-availability", self.track_availability_label().into()),
+            ("track-duration", self.track_duration_label()),
+            ("track-related", self.track_related_label()),
+        ]
+    }
+
+    pub(crate) fn selected_track_details(&self) -> Option<&catalog_details::Details> {
+        self.track_view
+            .selected(&self.catalog.tracks)
+            .and_then(|source| self.track_details.get(source))
+    }
+
+    pub(crate) fn track_availability_label(&self) -> &str {
+        self.selected_track_details().map_or(
+            "Доступность: нет выбранной дорожки",
+            |row| row.availability.label(),
+        )
+    }
+
+    pub(crate) fn track_duration_label(&self) -> String {
+        self.selected_track_details().map_or_else(
+            || "Длительность: —".into(),
+            catalog_details::Details::duration_label,
+        )
+    }
+
+    pub(crate) fn track_related_label(&self) -> String {
+        self.selected_track_details().map_or_else(
+            || "Связанные композиции: нет выбранной дорожки".into(),
+            |row| row.page_label(self.track_links_first),
+        )
+    }
+
+    pub(crate) fn track_related_rows(
+        &self,
+    ) -> impl Iterator<Item = (usize, &catalog_details::Link)> {
+        self.selected_track_details().into_iter().flat_map(|row| {
+            row.links
+                .iter()
+                .enumerate()
+                .skip(row.page_start(self.track_links_first))
+                .take(catalog_details::LINK_PAGE)
+        })
+    }
+
+    pub(crate) fn track_detail_help(&self) -> String {
+        match self.selected_track_details() {
+            Some(row) if !row.issue.is_empty() => row.issue.clone(),
+            Some(row) if matches!(row.availability, catalog_details::Availability::Missing | catalog_details::Availability::Unavailable | catalog_details::Availability::Changed) =>
+                "Вернитесь в акапеллу и найдите прежний файл. Физический файл и сохранённые связи не удаляются.".into(),
+            Some(_) => "Обновить перепроверяет доступность файлов и PCM выбранной дорожки. При привязке файл проверяется снова; сохранение остаётся отдельным действием.".into(),
+            None => "Выберите дорожку или добавьте локальный аудиофайл.".into(),
+        }
+    }
+
+    pub(super) fn track_detail_button_enabled(&self, key: usize) -> bool {
+        match key {
+            TRACK_LINKS_PREV => self
+                .selected_track_details()
+                .is_some_and(|row| row.page_start(self.track_links_first) != 0),
+            TRACK_LINKS_NEXT => self.selected_track_details().is_some_and(|row| {
+                row.page_start(self.track_links_first) + catalog_details::LINK_PAGE
+                    < row.links.len()
+            }),
+            _ => true,
+        }
+    }
+
+    pub(super) fn turn_track_links(&mut self, previous: bool) {
+        if let Some(row) = self.selected_track_details() {
+            let first = row.page_start(self.track_links_first);
+            self.track_links_first = if previous {
+                first.saturating_sub(catalog_details::LINK_PAGE)
+            } else {
+                row.page_start(first + catalog_details::LINK_PAGE)
+            };
+            self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    pub(super) fn analyze_selected_track(&mut self) -> Result<(), String> {
+        if !self
+            .selected_track_details()
+            .is_some_and(catalog_details::Details::can_analyze)
+        {
+            return Ok(());
+        }
+        let Some(source) = self.track_view.selected(&self.catalog.tracks).cloned() else {
+            return Ok(());
+        };
+        let owner = self.ui_owner;
+        self.worker(move |stop, scan| {
+            let result = measure(&source, stop, scan);
+            Ok(ResultItem::CatalogAnalysis(owner, source, result))
+        })
+    }
+}
+
+fn measure(source: &Binding, stop: &AtomicBool, scan: &ScanProgress) -> Result<u64, String> {
+    let reader = Preparation::tracked(stop, scan).open(source.clone())?;
+    let report = reader.verified_report()?;
+    if !report.matches(source) {
+        return Err("Выбранный источник изменился во время анализа.".into());
+    }
+    Ok(report.analysis().frames)
+}
+
+/// Runs only inside the existing owned, cancellable settings worker. Read
+/// actual catalog/link metadata and cheap availability for every source;
+/// decode only the source selected by the preserved query and identity.
+pub(super) fn read_catalog(
+    root: PathBuf,
+    mut view: catalog_view::View,
+    stop: &AtomicBool,
+    scan: &ScanProgress,
+) -> Result<ResultItem, String> {
+    let catalog = Bindings::new(&root).catalog(stop).map_err(str::to_owned)?;
+    let known = (root.file_name().is_some_and(|name| name == "P09"))
+        .then(|| root.parent())
+        .flatten()
+        .filter(|path| path.join("music.pnlib").is_file())
+        .and_then(|path| crate::library::Library::open(path.to_owned()).ok())
+        .map(|library| {
+            library
+                .songs()
+                .iter()
+                .map(|song| catalog_details::Composition {
+                    song: SongIdentity {
+                        id: song.id,
+                        digest: song.digest,
+                    },
+                    title: song.title.clone(),
+                })
+                .collect::<Vec<_>>()
+        });
+    let mut details = catalog_details::Snapshot::read(&catalog, known.as_deref(), stop)?;
+    view.refresh(&catalog.tracks);
+    if let Some(source) = view.selected(&catalog.tracks)
+        && details
+            .get(source)
+            .is_some_and(catalog_details::Details::can_analyze)
+    {
+        let result = measure(source, stop, scan);
+        if stop.load(Ordering::Acquire) {
+            return Err("Чтение библиотеки вокала отменено.".into());
+        }
+        details.record_analysis(source, result);
+    }
+    if stop.load(Ordering::Acquire) {
+        return Err("Чтение библиотеки вокала отменено.".into());
+    }
+    Ok(ResultItem::Catalog(catalog, Box::new(details)))
 }
 
 pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
@@ -363,5 +526,193 @@ mod tests {
                 .unwrap(),
             fixture.panel.binding
         );
+    }
+
+    #[test]
+    fn tracks_details_decode_only_selected_source_and_preserve_the_unsaved_settings_draft() {
+        let mut fixture = Fixture::new();
+        let stop = AtomicBool::new(false);
+        let saved = fixture.panel.binding.clone().unwrap();
+        let missing = saved
+            .reuse_for(
+                SongIdentity {
+                    id: 99,
+                    digest: [99; 32],
+                },
+                Settings::default(),
+                &stop,
+            )
+            .unwrap();
+        Bindings::new(&fixture.root).save(&missing, None).unwrap();
+        fixture.panel.settings().unwrap().volume = 37;
+        let draft = fixture.panel.binding.clone();
+        let root = fixture.root.clone();
+        let view = fixture.panel.track_view.as_ref().clone();
+        fixture
+            .panel
+            .worker(move |stop, scan| read_catalog(root, view, stop, scan))
+            .unwrap();
+        fixture.finish();
+        assert_eq!(fixture.panel.page, Page::Tracks);
+        assert_eq!(fixture.panel.track_view.query(), "original");
+        let details = fixture.panel.selected_track_details().unwrap();
+        assert_eq!(
+            details.availability,
+            catalog_details::Availability::Verified
+        );
+        assert!(details.frames().is_some_and(|frames| frames > 0));
+        assert_eq!(details.links.len(), 2);
+        assert_eq!(fixture.panel.binding, draft);
+        assert!(fixture.panel.track_changed());
+        assert_eq!(
+            Bindings::new(&fixture.root).load(saved.song()).unwrap(),
+            Some(saved)
+        );
+        assert!(!fixture.panel.button_enabled(TRACK_LINKS_PREV));
+        assert!(!fixture.panel.button_enabled(TRACK_LINKS_NEXT));
+        fixture.panel.focus = TRACK_CHOOSE;
+        fixture.panel.tab(false);
+        assert_eq!(fixture.panel.focused(), Some(TRACK_USE));
+        fixture.panel.focus = TRACK_LINKS_NEXT;
+        assert_eq!(fixture.panel.focused(), Some(TRACK_SEARCH));
+    }
+
+    #[test]
+    fn tracks_detail_results_cannot_cross_a_retired_selection_or_late_cancel() {
+        for late_cancel in [false, true] {
+            let mut fixture = Fixture::new();
+            fixture.panel.track_details = Box::new(
+                catalog_details::Snapshot::read(
+                    &fixture.panel.catalog,
+                    Some(&[]),
+                    &AtomicBool::new(false),
+                )
+                .unwrap(),
+            );
+            fixture.panel.settings().unwrap().volume = 37;
+            let draft = fixture.panel.binding.clone();
+            let source = fixture.panel.catalog.tracks[0].clone();
+            let owner = fixture.panel.ui_owner;
+            fixture
+                .panel
+                .worker(move |_, _| Ok(ResultItem::CatalogAnalysis(owner, source, Ok(44_100))))
+                .unwrap();
+            fixture.wait();
+            if late_cancel {
+                fixture.panel.command(0, true, BACK);
+            } else {
+                fixture.panel.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
+            }
+            fixture.finish();
+            assert_eq!(
+                fixture.panel.selected_track_details().unwrap().frames(),
+                None
+            );
+            assert_eq!(fixture.panel.binding, draft);
+            assert_eq!(fixture.panel.track_view.query(), "original");
+            assert_eq!(fixture.panel.page, Page::Tracks);
+        }
+    }
+
+    #[test]
+    fn tracks_detail_paging_keeps_all_shared_owners_and_skips_disabled_navigation() {
+        let mut fixture = Fixture::new();
+        let source = fixture.panel.binding.clone().unwrap();
+        for id in 100..106 {
+            let linked = source
+                .reuse_for(
+                    SongIdentity {
+                        id,
+                        digest: [id as u8; 32],
+                    },
+                    Settings::default(),
+                    &AtomicBool::new(false),
+                )
+                .unwrap();
+            Bindings::new(&fixture.root).save(&linked, None).unwrap();
+        }
+        let root = fixture.root.clone();
+        let view = fixture.panel.track_view.as_ref().clone();
+        fixture
+            .panel
+            .worker(move |stop, scan| read_catalog(root, view, stop, scan))
+            .unwrap();
+        fixture.finish();
+        assert_eq!(fixture.panel.metric(157), 7);
+        assert_eq!(fixture.panel.metric(158), 0);
+        fixture.panel.focus = TRACK_CHOOSE;
+        fixture.panel.tab(false);
+        assert_eq!(fixture.panel.focused(), Some(TRACK_LINKS_NEXT));
+        let owner = fixture.panel.ui_owner;
+        fixture.panel.command(0, true, TRACK_LINKS_NEXT);
+        assert_ne!(fixture.panel.ui_owner, owner);
+        assert_eq!(fixture.panel.metric(158), 3);
+        fixture.panel.command(0, true, TRACK_LINKS_NEXT);
+        assert_eq!(fixture.panel.metric(158), 6);
+        assert_eq!(
+            fixture
+                .panel
+                .track_related_rows()
+                .map(|(_, row)| row.song.id)
+                .collect::<Vec<_>>(),
+            [105]
+        );
+        assert!(!fixture.panel.button_enabled(TRACK_LINKS_NEXT));
+        fixture.panel.command(0, true, TRACK_LINKS_PREV);
+        assert_eq!(fixture.panel.metric(158), 3);
+        fixture.panel.command(0, true, TRACK_LINKS_PREV);
+        assert_eq!(fixture.panel.metric(158), 0);
+        assert_eq!(fixture.panel.binding, Some(source));
+    }
+
+    #[test]
+    fn tracks_empty_loading_and_no_search_results_keep_the_accessible_tree_live() {
+        use crate::accessibility::{Bounds, Node, Published, Role, Scene};
+
+        let mut fixture = Fixture::new();
+        let layout = crate::canvas::Layout::new(880, 520, 96);
+        let mut published = Published::default();
+        for query in ["", "does not match", "original"] {
+            if query.is_empty() {
+                fixture.panel.catalog = Catalog::default();
+            } else {
+                fixture.panel.catalog = Bindings::new(&fixture.root)
+                    .catalog(&AtomicBool::new(false))
+                    .unwrap();
+            }
+            fixture
+                .panel
+                .track_view
+                .refresh(&fixture.panel.catalog.tracks);
+            fixture.panel.set_track_query(query).unwrap();
+            let mut root = Node::new(
+                "pianino.studio",
+                "Pianino Studio",
+                Role::Pane,
+                Bounds {
+                    x: 0.,
+                    y: 0.,
+                    width: 880.,
+                    height: 520.,
+                },
+            );
+            root.parent.clear();
+            let mut nodes = vec![root];
+            nodes.extend(
+                fixture
+                    .panel
+                    .track_detail_labels()
+                    .into_iter()
+                    .zip(layout.accessible_p09_track_details())
+                    .map(|((id, label), bounds)| {
+                        Node::new(format!("p09.{id}"), label, Role::Text, bounds)
+                    }),
+            );
+            assert!(published.publish(Scene {
+                context: "G05".into(),
+                nodes
+            }));
+            assert!(published.live);
+        }
     }
 }

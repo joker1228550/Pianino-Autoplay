@@ -12,7 +12,7 @@ import traceback
 
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
-from score_fragment_receipt import (CAPTURES, CUE, FLAGS, FRAGMENT, PROCESS, SCHEMA,
+from score_fragment_receipt import (CAPTURES, CUE, FLAGS, FRAGMENT, PROCESS, SCHEMA, compact_song,
     button, fragment_surface, learning_surface, library_song, owned_surface, pointer_target,
     source_binding, stale_refusal)
 
@@ -54,6 +54,8 @@ class Proof(PersonalProof):
     def invoke(self, label, identity):
         if identity in ("library.song.43", "library.song.44"):
             library_song(self.nodes, identity)
+        elif identity.startswith("studio.compact.song."):
+            compact_song(self.nodes, identity)
         else:
             button(self.nodes, identity)
         self.owned()
@@ -149,8 +151,10 @@ class Proof(PersonalProof):
         self.learning("prepared-learning", automatic, True, {0: 0, 981: 1, 5: 70})
         self.invoke("prepared-back", "learning.back")
         self.pane("prepared-studio", selected=automatic, speed=70)
-        self.call("cue-prepared", "range", id="studio.seek", number=1.25)
-        self.pane("prepared-cued", selected=automatic, speed=70, expected={0: CUE})
+        # A prepared scored take has no seek command. Selecting its source
+        # fragment remains available without moving the take from frame zero.
+        self.pane("prepared-idle", selected=automatic, speed=70, expected={0: 0})
+        require("studio.seek" not in self.nodes, "fixed Assist unexpectedly exposes transport seek")
         stop, selected = self.drag("reverse", 40, 20, 70)
         self.pane("reverse-draft", selected=automatic, preview=selected, captured=True, speed=70)
         self.pointer("reverse-up", 0x202, stop, 0)
@@ -164,7 +168,7 @@ class Proof(PersonalProof):
         shifted = (selected[0] + 44100, selected[1] + 44100)
         self.pane("keyboard-shifted", selected=shifted, speed=70)
         self.press("learn-keyboard", 13)
-        self.learning("keyboard-learning", shifted, True, {0: CUE, 981: 1, 5: 70})
+        self.learning("keyboard-learning", shifted, True, {0: 0, 981: 1, 5: 70})
         self.shot("score-fragment-learning-880x520.png")
         self.invoke("keyboard-back", "learning.back")
         self.pane("keyboard-returned", selected=shifted, speed=70)
@@ -173,27 +177,21 @@ class Proof(PersonalProof):
         self.press("clear-range", 27)
         self.pane("cleared", speed=70)
         self.press("create-range", 39)
-        anchor = (CUE * 70 + 50) // 100
+        anchor = 0
         created = (anchor + 44100, anchor + 88200)
         self.pane("keyboard-created", selected=created, speed=70)
         self.resize(1366, 768)
         self.pane("source-wide", selected=created, speed=70)
         self.call("keep-old-score", "keep", id=FRAGMENT, key="old-score")
         self.call("keep-old-learn", "keep", id="studio.learn.fragment", key="old-learn")
-        self.invoke("open-more", "workspace.more")
-        self.observe("source-menu", check=lambda nodes: "studio.music" in nodes)
-        self.invoke("open-library", "studio.music")
-        self.observe("source-library", check=lambda nodes: "library.song.44" in nodes)
-        self.invoke("open-variant", "library.song.44")
+        # Compact switching explicitly retains Assist. Entering the full
+        # library first ends that mode and belongs to a different route.
+        self.invoke("open-variant", "studio.compact.song.44")
         self.pane("replaced", speed=70, expected={0: 0, 981: 1, 5: 70, 286: 44})
         stale_refusal(self.call("stale-score", "retained", key="old-score", allow_error=True))
         stale_refusal(self.call("stale-learn", "retained-invoke", key="old-learn", allow_error=True))
         self.pane("stale-rejected", speed=70)
-        self.invoke("reopen-more", "workspace.more")
-        self.observe("reopen-menu", check=lambda nodes: "studio.music" in nodes)
-        self.invoke("reopen-library", "studio.music")
-        self.observe("reopen-library", check=lambda nodes: "library.song.43" in nodes)
-        self.invoke("reopen-original", "library.song.43")
+        self.invoke("reopen-original", "studio.compact.song.43")
         self.pane("reopened", speed=70, expected={0: 0, 981: 1, 5: 70, 286: 43})
         for path, name in ((self.midi, "source-after.mid"), (self.variant, "variant-after.mid"),
                            (self.corrupt, "corrupt-after.mid"), (self.profile, "skill-after.json"),
