@@ -42,6 +42,7 @@ try {
                 'retained' { $result = [PianinoUiaClient]::Retained([string]$request.key) }
                 'retained-select' { $result = [PianinoUiaClient]::RetainedSelect([string]$request.key) }
                 'retained-invoke' { $result = [PianinoUiaClient]::RetainedInvoke([string]$request.key) }
+                'retained-set-value' { $result = [PianinoUiaClient]::RetainedSetValue([string]$request.key, [string]$request.text) }
                 'retained-toggle' { $result = [PianinoUiaClient]::RetainedToggle([string]$request.key) }
                 'scroll' { $result = [PianinoUiaClient]::Scroll([string]$request.id, [int]$request.horizontal, [int]$request.vertical) }
                 'scroll-percent' { $result = [PianinoUiaClient]::ScrollPercent([string]$request.id, [double]$request.horizontal, [double]$request.vertical) }

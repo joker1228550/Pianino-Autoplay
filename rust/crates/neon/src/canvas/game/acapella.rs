@@ -115,9 +115,9 @@ impl Layout {
             CalSummary => (34, 360, w - 68, 13),
             Status => (34, h - 71, w - 68, 13),
             TracksHeading => (48, 126, w - 96, 15),
-            TracksCount => (48, 160, w - 96, 13),
-            TracksName => (128, 216, w - 256, 17),
-            TracksFolder => (128, 250, w - 256, 12),
+            TracksCount => (48, 198, w - 96, 13),
+            TracksName => (128, 232, w - 256, 17),
+            TracksFolder => (128, 268, w - 256, 12),
             TracksCheck => (48, 292, w - 96, 13),
             TracksHint => (34, 350, w - 68, 13),
             TargetHeading => (48, 124, w - 96, 14),
@@ -259,17 +259,26 @@ impl Layout {
         ]
     }
 
-    fn p09_track_buttons(&self) -> [Button; 6] {
+    fn p09_track_buttons(&self) -> [Button; 8] {
         let w = self.w;
         let h = self.h;
         [
-            Button(p09::TRACK_PREV, 48, 216, 70, 40),
-            Button(p09::TRACK_NEXT, w - 118, 216, 70, 40),
-            Button(p09::BACK, 34, h - 54, 130, 36),
+            Button(p09::TRACK_SEARCH, 48, 146, w - 300, 32),
+            Button(p09::TRACK_PREV, 48, 220, 70, 40),
+            Button(p09::TRACK_NEXT, w - 118, 220, 70, 40),
             Button(p09::TRACK_CHOOSE, 174, h - 54, 168, 36),
-            Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
             Button(p09::TRACK_USE, w - 214, h - 54, 180, 36),
+            Button(p09::TRACK_REFRESH, w - 370, h - 54, 146, 36),
+            Button(p09::TRACK_ADD, w - 240, 146, 192, 32),
+            Button(p09::BACK, 34, h - 54, 130, 36),
         ]
+    }
+
+    pub(crate) fn accessible_p09_track_details(&self) -> [crate::accessibility::Bounds; 3] {
+        [Slot::TracksCount, Slot::TracksName, Slot::TracksFolder].map(|slot| {
+            let Region(x, y, w, h) = self.p09_slot(slot).2;
+            self.accessible_rect(x, y, w, h)
+        })
     }
 
     fn live_buttons(&self) -> [Button; 7] {
@@ -789,24 +798,9 @@ impl Canvas<'_> {
             CYAN,
             0,
         );
-        let count = p.catalog.tracks.len();
-        let track = p.catalog.tracks.get(p.track_cursor);
-        let name = track.and_then(|t| t.path().file_name()).map_or_else(
-            || "Нет дорожек".into(),
-            |s| s.to_string_lossy().into_owned(),
-        );
-        self.p09_label(
-            Slot::TracksCount,
-            &format!(
-                "{} / {}",
-                if count == 0 { 0 } else { p.track_cursor + 1 },
-                count
-            ),
-            600,
-            MUTED,
-            1,
-        );
-        self.p09_label(Slot::TracksName, &name, 700, WHITE, 1);
+        let track = p.track_view.selected(&p.catalog.tracks);
+        self.p09_label(Slot::TracksCount, &p.track_count_label(), 600, MUTED, 1);
+        self.p09_label(Slot::TracksName, &p.track_label(), 700, WHITE, 1);
         if let Some(track) = track {
             let folder = track
                 .path()
@@ -836,7 +830,12 @@ impl Canvas<'_> {
             0,
         );
         for Button(key, x, y, bw, bh) in self.layout.p09_track_buttons() {
+            if key == p09::TRACK_SEARCH {
+                self.p09_track_search(p, Button(key, x, y, bw, bh));
+                continue;
+            }
             let label = match key {
+                p09::TRACK_ADD => "Добавить файл",
                 p09::TRACK_PREV => "‹",
                 p09::TRACK_NEXT => "›",
                 p09::TRACK_CHOOSE => "Список дорожек",
@@ -845,6 +844,60 @@ impl Canvas<'_> {
                 _ => "Назад · Esc",
             };
             self.p09_button(p, Button(key, x, y, bw, bh), label, key == p09::TRACK_USE);
+        }
+    }
+
+    fn p09_track_search(&mut self, p: &p09::Panel, Button(key, x, y, w, h): Button) {
+        let enabled = p.button_enabled(key);
+        let focused = p.focused() == Some(key);
+        self.round(x, y, w, h, 7, if focused { CYAN } else { 0x414660 });
+        self.round(x + 1, y + 1, w - 2, h - 2, 6, SURFACE);
+        let query = p.track_view.query();
+        if query.is_empty() {
+            self.label(
+                (x + 10, y + h / 2, w - 20),
+                "Поиск по названию файла…",
+                13,
+                500,
+                MUTED,
+                0,
+            );
+        } else {
+            // Keep the caret in view even for a bounded long filename.
+            let mut first = 0;
+            while first < p.track_view.caret()
+                && self.measured(&query[first..p.track_view.caret()], 13, 500, y + h / 2) > w - 28
+            {
+                first += query[first..].chars().next().unwrap().len_utf8();
+            }
+            if focused {
+                let range = p.track_view.selection();
+                let start = range.start.max(first);
+                let end = range.end.max(first);
+                let a = self
+                    .measured(&query[first..start], 13, 500, y + h / 2)
+                    .min(w - 20);
+                let b = self
+                    .measured(&query[first..end], 13, 500, y + h / 2)
+                    .min(w - 20);
+                if b > a {
+                    self.round(x + 10 + a, y + 5, b - a, h - 10, 2, 0x295578);
+                }
+            }
+            self.label(
+                (x + 10, y + h / 2, w - 20),
+                &query[first..],
+                13,
+                500,
+                if enabled { WHITE } else { MUTED },
+                0,
+            );
+            if focused {
+                let caret = self
+                    .measured(&query[first..p.track_view.caret()], 13, 500, y + h / 2)
+                    .min(w - 20);
+                self.round(x + 10 + caret, y + 6, 1, h - 12, 0, CYAN);
+            }
         }
     }
 

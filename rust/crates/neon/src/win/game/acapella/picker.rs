@@ -215,11 +215,18 @@ impl Picker {
 
     /// This picker only selects a catalog cursor. It never binds, opens
     /// audio, changes a profile, or starts a performance.
-    pub(super) fn tracks(tracks: &[Binding], current: usize) -> Result<Self, &'static str> {
-        let rows = tracks
+    pub(super) fn tracks(
+        tracks: &[Binding],
+        visible: &[usize],
+        current: Option<usize>,
+    ) -> Result<Self, &'static str> {
+        let rows = visible
             .iter()
-            .enumerate()
-            .map(|(i, binding)| {
+            .copied()
+            .map(|i| {
+                let binding = tracks
+                    .get(i)
+                    .ok_or("Библиотека изменилась. Обновите список.")?;
                 let path = binding.path();
                 let part = |value: Option<&std::ffi::OsStr>| -> String {
                     value
@@ -235,13 +242,13 @@ impl Picker {
                 };
                 let name = part(path.file_name());
                 let folder = part(path.parent().and_then(|dir| dir.file_name()));
-                Row {
+                Ok(Row {
                     value: Value::Track(i, binding.song()),
                     label: format!("#{} · {name} · {folder}", i + 1),
-                    selected: i == current,
-                }
+                    selected: Some(i) == current,
+                })
             })
-            .collect();
+            .collect::<Result<Vec<_>, &'static str>>()?;
         Self::from_rows(Kind::Track, rows)
     }
 
@@ -496,7 +503,8 @@ mod tests {
                 .unwrap(),
             );
         }
-        let mut picker = Picker::tracks(&tracks, 0).unwrap();
+        let mut picker =
+            Picker::tracks(&tracks, &(0..tracks.len()).collect::<Vec<_>>(), Some(0)).unwrap();
         assert_eq!(picker.label(ROW).unwrap(), "✓ #1 · Same.mp3 · part-0");
         assert!(picker.track_choice(ROW + 7, &tracks).is_err());
         let first = picker.stamp();
@@ -510,7 +518,7 @@ mod tests {
         assert!(picker.track_choice(CANCEL, &tracks).is_err());
         assert!(picker.turn(PREVIOUS));
         assert_ne!(picker.stamp(), first);
-        assert!(Picker::tracks(&[], 0).is_err());
+        assert!(Picker::tracks(&[], &[], None).is_err());
         fs::remove_dir_all(dir).unwrap();
     }
 

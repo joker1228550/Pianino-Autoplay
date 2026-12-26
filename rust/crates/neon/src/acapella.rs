@@ -6,6 +6,7 @@ pub mod assist;
 pub mod assist_live;
 pub mod audio;
 pub mod binding;
+pub mod catalog_view;
 pub mod chord_hint;
 pub mod commands;
 pub mod configuration;

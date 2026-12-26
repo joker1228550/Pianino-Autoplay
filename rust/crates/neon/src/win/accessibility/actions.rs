@@ -445,6 +445,27 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 key,
                 picker,
             },
+            Operation::Value(value),
+        ) if *key == game::acapella::TRACK_SEARCH => {
+            let Some(panel) = app.game.acapella.as_mut().filter(|panel| {
+                panel.ui_owner == *owner && panel.page == *page && panel.picker_stamp() == *picker
+            }) else {
+                return ffi::UNAVAILABLE;
+            };
+            if !panel.button_enabled(*key) {
+                return ffi::NOT_ENABLED;
+            }
+            if panel.set_track_query(value).is_err() {
+                return ffi::INVALID_ARGUMENT;
+            }
+        }
+        (
+            Command::P09 {
+                owner,
+                page,
+                key,
+                picker,
+            },
             Operation::Invoke,
         ) => {
             let Some(p) =
@@ -731,6 +752,33 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 }
                 Operation::Invoke if *action != music::SetAction::Name => {
                     music::accessibility_set_action(hwnd, app, *action);
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+        }
+        (
+            Command::MusicDetails { action, stamp },
+            operation @ (Operation::Invoke | Operation::Toggle | Operation::Value(_)),
+        ) => {
+            if music::details::stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::details::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            match operation {
+                Operation::Value(value) if *action == music::Action::Name => {
+                    if !music::details::value(app, value) {
+                        return ffi::INVALID_ARGUMENT;
+                    }
+                }
+                Operation::Toggle if *action == music::Action::Verified => {
+                    music::details::invoke(hwnd, app, *action)
+                }
+                Operation::Invoke
+                    if !matches!(action, music::Action::Name | music::Action::Verified) =>
+                {
+                    music::details::invoke(hwnd, app, *action)
                 }
                 _ => return ffi::NOT_SUPPORTED,
             }
@@ -1064,6 +1112,15 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 return ffi::NOT_ENABLED;
             }
             music::accessibility_set_focus(app, *action);
+        }
+        Command::MusicDetails { action, stamp } => {
+            if music::details::stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::details::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::details::focus(app, *action);
         }
         Command::Song(id) => {
             if !music::accessibility_select(app, *id, 3) {

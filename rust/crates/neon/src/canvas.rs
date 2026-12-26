@@ -380,6 +380,20 @@ impl Roll {
         )
     }
 }
+
+impl Layout {
+    pub(crate) fn fragment_surface(&self, app: &App) -> crate::score_fragment::Surface {
+        let roll = Roll::new(self, app);
+        crate::score_fragment::Surface {
+            left: roll.x0,
+            right: roll.x1,
+            top: roll.y0,
+            bottom: roll.y1,
+            start: roll.start,
+            stop: roll.stop,
+        }
+    }
+}
 struct Canvas<'a> {
     dc: H,
     layout: &'a Layout,
@@ -1034,6 +1048,13 @@ impl Canvas<'_> {
                 app.chart.notes.len()
             )
         };
+        let meta = if app.workspace.focus == Some(crate::win::workspace::Action::Fragment)
+            && crate::win::workspace::fragment::visible(app)
+        {
+            crate::win::workspace::fragment::caption(app)
+        } else {
+            meta
+        };
         let ink = if app.practice.is_some() && app.state == Phase::Finished {
             CYAN
         } else {
@@ -1225,6 +1246,20 @@ impl Canvas<'_> {
         let xp = |f| roll.x(f);
         let ypos = |p| roll.y(p);
         self.wash((x0, y0, x1 - x0, y1 - y0), 7, 0x090b1b, 0x11112b);
+        let fragment = crate::win::workspace::fragment::preview(app)
+            .filter(|_| crate::win::workspace::fragment::visible(app))
+            .map(|range| {
+                let speed = crate::win::workspace::fragment::speed(app);
+                pianino_preview::scaled_frame(range.start, speed)
+                    ..pianino_preview::scaled_frame(range.end, speed)
+            });
+        if let Some(range) = &fragment {
+            let left = xp(range.start);
+            let right = xp(range.end);
+            if left < right {
+                self.bar(left, y0, right - left, y1 - y0, 0x19253b);
+            }
+        }
         let step = if y1 - y0 < (high - low) * 2 { 24 } else { 12 };
         for p in (0..=132).step_by(step) {
             if p >= low && p <= high {
@@ -1336,6 +1371,26 @@ impl Canvas<'_> {
             if app.practice.is_some() && n.voice == 0 {
                 self.bar(x, y, ww.min(3), height, WHITE);
             }
+        }
+        if let Some(range) = fragment {
+            for (frame, label) in [(range.start, "A"), (range.end, "B")] {
+                if (start..=stop).contains(&frame) {
+                    let x = xp(frame);
+                    self.bar(x - 1, y0, 2, y1 - y0, PURPLE);
+                    self.round((x - 8).clamp(x0, x1 - 16), y0 + 2, 16, 16, 3, PURPLE);
+                    self.label(
+                        ((x - 8).clamp(x0, x1 - 16), y0 + 10, 16),
+                        label,
+                        11,
+                        700,
+                        BG,
+                        1,
+                    );
+                }
+            }
+        }
+        if app.workspace.focus == Some(crate::win::workspace::Action::Fragment) {
+            self.bar(x0, y1 - 1, x1 - x0, 1, PURPLE);
         }
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);

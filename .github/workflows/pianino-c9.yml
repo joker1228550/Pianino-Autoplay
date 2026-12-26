@@ -81,6 +81,12 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_versions_resume_receipt.py'
     - name: Preserved legacy accessibility, explicit plans and exact migration controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_legacy_accessibility_receipt.py'
+    - name: Atomic metadata draft, cancellation and stale action controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_metadata_details_receipt.py'
+    - name: Main score source-range and captured gesture controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_score_fragment_receipt.py'
+    - name: Vocal library search, source preservation and explicit binding controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_vocal_library_receipt.py'
     - name: Unified R2 readers and retained source controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'
     - name: Compact deferred-source and posted UIA transition controls
@@ -134,7 +140,9 @@ jobs:
           rust/target/release/assist_native_probe.exe
   native-local:
     runs-on: windows-2022
-    timeout-minutes: 30
+    # Three additional bounded C11 routes share these exact release binaries.
+    # Each route retains its own four-minute deadline.
+    timeout-minutes: 45
     steps:
     - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       with:
@@ -250,6 +258,39 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native L07 preserved legacy accessibility failed; inspect retained observations' }
         python -B rust/baseline/tools/legacy_accessibility_receipt.py "$root/proof/legacy-accessibility" $env:GITHUB_SHA --output "$root/proof/legacy-accessibility-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent L07 preserved legacy retained-byte readback failed' }
+    - name: Exercise atomic metadata edits, full cancellation and exact library return
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/metadata_details_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/metadata-details" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native L04 metadata details failed; inspect retained observations' }
+        python -B rust/baseline/tools/metadata_details_receipt.py "$root/proof/metadata-details" $env:GITHUB_SHA --output "$root/proof/metadata-details-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent L04 metadata retained-byte readback failed' }
+    - name: Exercise score selection, cancelled gestures and exact Learning handoff
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/score_fragment_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/score-fragment" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native score fragment selection failed; inspect retained observations' }
+        python -B rust/baseline/tools/score_fragment_receipt.py "$root/proof/score-fragment" $env:GITHUB_SHA --output "$root/proof/score-fragment-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent score fragment retained-byte readback failed' }
+    - name: Exercise vocal library search, native chooser cancellation and explicit Save
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/vocal_library_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/vocal-library" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native G05 vocal library failed; inspect retained observations' }
+        python -B rust/baseline/tools/vocal_library_receipt.py "$root/proof/vocal-library" $env:GITHUB_SHA --output "$root/proof/vocal-library-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent G05 vocal library retained-byte readback failed' }
     - name: Retain owned window screenshots, raw UIA and exact inputs
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -284,6 +325,12 @@ jobs:
           reader: versions_resume_receipt.py
         - scenario: legacy-accessibility
           reader: legacy_accessibility_receipt.py
+        - scenario: metadata-details
+          reader: metadata_details_receipt.py
+        - scenario: score-fragment
+          reader: score_fragment_receipt.py
+        - scenario: vocal-library
+          reader: vocal_library_receipt.py
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

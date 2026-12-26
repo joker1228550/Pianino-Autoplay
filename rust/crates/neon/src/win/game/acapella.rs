@@ -5,9 +5,11 @@ pub(super) mod controls;
 pub(crate) mod indicators;
 pub(crate) mod picker;
 mod preview;
+mod tracks;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
+    catalog_view,
     configuration::{self, Access, SavedVocal},
     input::windows::{Selection, selectable_windows},
     live::{self, Snapshot},
@@ -20,6 +22,7 @@ use pianino_neon::acapella::{
     routes::StartRoute,
 };
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+pub(in crate::win) use tracks::route as tracks_route;
 
 static PANEL_OWNER: AtomicU64 = AtomicU64::new(1);
 
@@ -76,6 +79,8 @@ pub const MODE_MANUAL: usize = 0x951;
 pub const MODE_CHORDS: usize = 0x952;
 pub const TRACK_CHOOSE: usize = 0x953;
 pub const ARM_MANUAL: usize = StartRoute::Manual.command();
+pub const TRACK_SEARCH: usize = 0x955;
+pub const TRACK_ADD: usize = 0x956;
 
 /// Explicit mode buttons never silently advance to the next mode.
 pub(crate) fn mode_for_button(key: usize) -> Option<Mode> {
@@ -148,11 +153,13 @@ const LIVE_FOCUS: &[usize] = &[
     EXPORT_REPORT,
 ];
 const TRACK_FOCUS: &[usize] = &[
+    TRACK_SEARCH,
     TRACK_PREV,
     TRACK_NEXT,
     TRACK_CHOOSE,
     TRACK_USE,
     TRACK_REFRESH,
+    TRACK_ADD,
     BACK,
 ];
 const CALIBRATION_FOCUS: &[usize] = &[
@@ -260,7 +267,8 @@ impl Controls {
                 }
                 ATTACH | RELOCATE | REMOVE | ENABLED | VOLUME_DOWN | VOLUME_UP | OFFSET_DOWN
                 | OFFSET_STEP | OFFSET_UP | NORMALIZE | SHOW_TRACKS | TRACK_PREV | TRACK_NEXT
-                | TRACK_CHOOSE | TRACK_USE | TRACK_REFRESH | ANALYZE | SAVE_TRACK
+                | TRACK_CHOOSE | TRACK_USE | TRACK_REFRESH | TRACK_SEARCH | TRACK_ADD | ANALYZE
+                | SAVE_TRACK
                     if !self.access.binding_available() =>
                 {
                     false
@@ -316,6 +324,7 @@ struct Job {
     stop: Arc<AtomicBool>,
     scan: Arc<ScanProgress>,
     thread: Option<JoinHandle<Result<ResultItem, String>>>,
+    tracks_origin: Option<usize>,
 }
 
 impl Drop for Job {
@@ -388,7 +397,9 @@ pub struct Panel {
     saved_receipt: bool,
     pub recovery_state: RecoveryState,
     pub catalog: Catalog,
-    pub track_cursor: usize,
+    // The retained source/query belongs on the heap, not the startup App stack.
+    pub track_view: Box<catalog_view::View>,
+    track_composing: bool,
 }
 
 impl Panel {
@@ -401,10 +412,30 @@ impl Panel {
         ordinary_shortcuts: [u16; 3],
         requested: workspace::Mode,
     ) -> Result<Self, &'static str> {
-        let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let root = music::directory(ci)
             .ok_or("Папка музыки недоступна.")?
             .join("P09");
+        Self::open_at(
+            root,
+            link,
+            title,
+            review,
+            mapping,
+            ordinary_shortcuts,
+            requested,
+        )
+    }
+
+    fn open_at(
+        root: PathBuf,
+        link: Option<(crate::library::Id, [u8; 32])>,
+        title: String,
+        review: Arc<pianino_assist::majestic::Review>,
+        mapping: keys::Mapping,
+        ordinary_shortcuts: [u16; 3],
+        requested: workspace::Mode,
+    ) -> Result<Self, &'static str> {
+        let song = link.map(|(id, digest)| SongIdentity { id, digest });
         let profiles = Profiles::new(&root);
         let bindings = Bindings::new(&root);
         let records = SavedVocal::load(&root, song);
@@ -471,7 +502,8 @@ impl Panel {
             saved_receipt,
             recovery_state,
             catalog: Catalog::default(),
-            track_cursor: 0,
+            track_view: Box::default(),
+            track_composing: false,
         })
     }
 
@@ -520,7 +552,7 @@ impl Panel {
             149 => self.button_enabled(TRACK_NEXT) as isize,
             152 => self.profile.config.voice.physical().0 as isize,
             153 => self.target.is_some() as isize,
-            154 => self.track_cursor as isize,
+            154 => self.track_view.current().map_or(0, |index| index as isize),
             _ => -1,
         }
     }
@@ -560,7 +592,7 @@ impl Panel {
             mode,
             track: self.binding.is_some(),
             cue: self.report.is_some() || self.preview_status.is_some(),
-            tracks: self.catalog.tracks.len(),
+            tracks: self.track_view.rows().len(),
             saved_receipt: self.saved_receipt && self.manual_status.is_none(),
             access: self.vocal_access,
             recovery_attention: self.recovery_state != RecoveryState::Ready,
@@ -1205,6 +1237,8 @@ impl Panel {
     }
 
     fn show_settings(&mut self, focus: usize) {
+        self.track_composing = false;
+        self.track_view.reset_composition();
         self.page = Page::Settings;
         self.focus = if self.binding.as_ref().is_some_and(Binding::needs_relink) {
             RELOCATE
@@ -1233,6 +1267,7 @@ impl Panel {
             stop,
             scan,
             thread: Some(thread),
+            tracks_origin: (self.page == Page::Tracks).then_some(self.focus),
         });
         self.scan_display = None;
         self.notice("Проверяем…", false);
@@ -1540,9 +1575,13 @@ impl Panel {
             .join()
             .unwrap_or_else(|_| Err("Проверка прервалась.".into()));
         let pending_picker = self.pending_picker.take();
+        let tracks_origin = job.tracks_origin.filter(|_| self.page == Page::Tracks);
         // A result that completed just before Escape is still cancelled.
         // Do not publish it to a different page or replace the old draft.
         if job.stop.load(Ordering::Acquire) {
+            if let Some(focus) = tracks_origin {
+                self.focus = focus;
+            }
             self.notice("Проверка отменена. Настройки не изменены.", false);
             return;
         }
@@ -1552,6 +1591,9 @@ impl Panel {
                 self.report = Some(report);
                 self.preview_status = None;
                 self.preview_cue = 0;
+                if tracks_origin.is_some() {
+                    self.show_settings(SAVE_TRACK);
+                }
                 let hint = if self.binding.as_ref().is_some_and(|b| b.settings.enabled) {
                     "Дорожка декодирована. Сохраните привязку."
                 } else {
@@ -1564,16 +1606,19 @@ impl Panel {
                 self.report = Some(report);
                 self.preview_status = None;
                 self.preview_cue = 0;
+                if tracks_origin.is_some() {
+                    self.show_settings(SAVE_TRACK);
+                }
                 self.notice(
                     "Исходная дорожка найдена по SHA-256. Сохраните новый путь.",
                     false,
                 );
             }
             Ok(ResultItem::Catalog(catalog)) => {
-                self.track_cursor = 0;
                 let count = catalog.tracks.len();
                 let skipped = catalog.skipped;
                 let truncated = catalog.truncated;
+                self.track_view.refresh(&catalog.tracks);
                 self.catalog = catalog;
                 self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 self.notice(
@@ -1848,8 +1893,7 @@ impl Panel {
     }
 
     fn select_catalog_track(&mut self, index: usize) {
-        if index < self.catalog.tracks.len() && index != self.track_cursor {
-            self.track_cursor = index;
+        if self.track_view.select(index, &self.catalog.tracks) {
             // A retained Bind button must never apply to a different track.
             self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
         }
@@ -1960,7 +2004,7 @@ impl Panel {
                     false,
                 );
             }
-            ATTACH => {
+            ATTACH | TRACK_ADD => {
                 let Some(path) = document::pick_vocal(hwnd, ci)? else {
                     return Ok(());
                 };
@@ -1983,9 +2027,13 @@ impl Panel {
             }
             SHOW_TRACKS | TRACK_REFRESH => {
                 self.page = Page::Tracks;
-                self.focus = TRACK_USE;
-                self.catalog = Catalog::default();
-                self.track_cursor = 0;
+                self.track_composing = false;
+                self.track_view.reset_composition();
+                self.focus = if command == SHOW_TRACKS {
+                    TRACK_SEARCH
+                } else {
+                    TRACK_REFRESH
+                };
                 self.ui_owner = PANEL_OWNER.fetch_add(1, Ordering::Relaxed);
                 let root = self.diagnostic_root.clone();
                 self.worker(move |stop, _| {
@@ -1995,27 +2043,28 @@ impl Panel {
                         .map_err(str::to_owned)
                 })?;
             }
+            TRACK_SEARCH => {
+                self.focus = TRACK_SEARCH;
+                self.track_view.select_all();
+            }
             TRACK_PREV | TRACK_NEXT => {
-                let count = self.catalog.tracks.len();
-                if count != 0 {
-                    let index = if command == TRACK_PREV {
-                        (self.track_cursor + count - 1) % count
-                    } else {
-                        (self.track_cursor + 1) % count
-                    };
+                if let Some(index) = self.track_view.neighbour(command == TRACK_PREV) {
                     self.select_catalog_track(index);
                 }
             }
             TRACK_CHOOSE => {
-                let picker = picker::Picker::tracks(&self.catalog.tracks, self.track_cursor)?;
+                let picker = picker::Picker::tracks(
+                    &self.catalog.tracks,
+                    self.track_view.rows(),
+                    self.track_view.current(),
+                )?;
                 self.focus = picker.focus(TRACK_CHOOSE);
                 self.picker = Some(picker);
             }
             TRACK_USE => {
                 let selected = self
-                    .catalog
-                    .tracks
-                    .get(self.track_cursor)
+                    .track_view
+                    .selected(&self.catalog.tracks)
                     .cloned()
                     .ok_or("Нет выбранной дорожки.")?;
                 let song = self.song.ok_or(configuration::NO_LINK)?;
@@ -2034,8 +2083,6 @@ impl Panel {
                         Preparation::tracked(stop, scan).reuse(&selected, song, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
-                self.page = Page::Settings;
-                self.focus = SAVE_TRACK;
             }
             RELOCATE => {
                 let binding = self
@@ -2222,8 +2269,10 @@ impl Panel {
             if command == BACK {
                 if let Some(job) = &self.job {
                     job.stop.store(true, Ordering::Release);
+                    self.notice("Отмена проверки…", false);
+                } else {
+                    self.show_settings(SHOW_TRACKS);
                 }
-                self.show_settings(SHOW_TRACKS);
             } else if self.busy() {
                 self.notice("Библиотека обновляется.", false);
             } else if let Err(error) = self.action(hwnd, ci, command) {

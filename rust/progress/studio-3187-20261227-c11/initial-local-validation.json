@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source": "62842eaeb46338f5f1d567b5e833da9610d7630c",
+  "tree": "142096e12ed065226ff23aa231b582f4f25e312f",
+  "command": "cargo test --frozen --offline --workspace --all-targets",
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_BUILD_JOBS": "2"
+  },
+  "platform": "x86_64-unknown-linux-gnu",
+  "exit_code": 0,
+  "summaries": 49,
+  "passed": 3299,
+  "failed": 0,
+  "ignored": 86,
+  "log": {
+    "path": "/workspace/scratch/0f1003a3e6fa/c11-baseline-linux.log",
+    "bytes": 369004,
+    "sha256": "ba0512e4b143dbc015c1cc0362f3766b62cac9afef748ce21295da10b9efcc71"
+  },
+  "scope": "Initial C11 fixture-path correction; subsequent product changes require separate verification."
+}

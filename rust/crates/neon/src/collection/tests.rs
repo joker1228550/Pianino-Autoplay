@@ -1,6 +1,44 @@
 use super::*;
 use std::fs;
 #[test]
+fn metadata_save_retains_independent_cursor_marks_and_active_filters() {
+    let dir = std::env::temp_dir().join(format!("pn-metadata-view-{}", std::process::id()));
+    let mut lib = Library::open(dir.clone()).unwrap();
+    lib.add(
+        ["Z", "B", "C"]
+            .into_iter()
+            .enumerate()
+            .map(|(i, title)| (dir.join(format!("{title}.mid")), [i as u8; 32]))
+            .collect(),
+    )
+    .unwrap();
+    let mut view = View {
+        alphabetical: true,
+        query: ".mid".into(),
+        ..Default::default()
+    };
+    view.rebuild(&lib, Some(3));
+    view.set_mark(1, true);
+    let marks = view.ids();
+    let mut draft = lib.metadata_draft(&[1, 3]).unwrap();
+    draft.rename("A").unwrap();
+    lib.save_metadata(&draft).unwrap();
+    view.metadata_saved(&lib);
+    assert_eq!(view.selected(&lib), Some(3));
+    assert_eq!(view.ids(), marks);
+    assert_eq!(view.query, ".mid");
+    assert!(view.alphabetical);
+    view.unchecked = true;
+    view.filter(&lib, Some(3));
+    view.set_mark(1, true);
+    lib.verify(&[1, 3], true).unwrap();
+    view.metadata_saved(&lib);
+    assert_eq!(view.visible_ids(&lib), [2]);
+    assert!(view.ids().is_empty());
+    assert!(view.unchecked);
+    fs::remove_dir_all(dir).unwrap();
+}
+#[test]
 fn scrolling_keeps_marks_cursor_order_and_resets_on_navigation_or_filter() {
     let dir = std::env::temp_dir().join(format!("pn-view-scroll-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

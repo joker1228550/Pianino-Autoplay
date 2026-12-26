@@ -529,7 +529,6 @@ impl Binding {
 
     /// Match the exact source identity, not the song or editable settings.
     /// A cached analysis still needs a fresh read lease and SHA-256 check.
-    #[cfg(windows)]
     pub(crate) fn same_audio_source(&self, other: &Self) -> bool {
         !self.needs_relink
             && !other.needs_relink

@@ -226,19 +226,44 @@ impl Layout {
     fn detail_buttons(&self, card: &Card) -> Vec<Button> {
         let y = self.h - 48;
         if let Some(op) = card.editing {
-            return vec![(Back, 36, y, 123, "Отмена"), (op, 169, y, 130, "Применить")];
+            return vec![
+                (Back, 36, y, 123, "Отмена ввода"),
+                (op, 169, y, 180, "В черновик"),
+            ];
         }
+        let action_y = y - 50;
         vec![
-            (Back, 36, y, 123, "К списку"),
-            (TagAdd, 169, y, 126, "Добавить теги"),
-            (TagRemove, 305, y, 126, "Убрать теги"),
-            (TagReplace, 441, y, 126, "Заменить теги"),
-            (Number, 577, y, 118, "Названия"),
+            (
+                Back,
+                36,
+                y,
+                123,
+                if card.draft.dirty() {
+                    "Отмена"
+                } else {
+                    "К списку"
+                },
+            ),
+            (SaveDetails, 169, y, 220, "Сохранить сведения"),
+            (TagAdd, 36, action_y, 150, "Добавить теги"),
+            (TagRemove, 196, action_y, 150, "Убрать теги"),
+            (TagReplace, 356, action_y, 150, "Заменить теги"),
+            (
+                Number,
+                516,
+                action_y,
+                140,
+                if card.ids.len() == 1 {
+                    "Название"
+                } else {
+                    "Нумеровать"
+                },
+            ),
             (
                 Verified,
-                705,
-                y,
-                self.w - 741,
+                666,
+                action_y,
+                self.w - 702,
                 if card.all_checked {
                     "На проверку"
                 } else {
@@ -247,12 +272,44 @@ impl Layout {
             ),
         ]
     }
+    pub(crate) fn accessible_details(
+        &self,
+        card: &Card,
+    ) -> Vec<super::accessibility::Area<Action>> {
+        let mut controls: Vec<_> = self
+            .detail_buttons(card)
+            .into_iter()
+            .map(|(action, x, y, width, label)| {
+                (
+                    action,
+                    self.accessible_rect(x, y - 18, width, 36),
+                    label.into(),
+                )
+            })
+            .collect();
+        if card.editing.is_some() {
+            controls.push((
+                Name,
+                self.accessible_rect(58, 269, self.w - 116, 44),
+                "Черновик сведений".into(),
+            ));
+        }
+        controls
+    }
+    pub(crate) fn accessible_detail_summary(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, 84, self.w - 72, 121)
+    }
     pub fn detail_hit(&self, card: &Card, x: i32, y: i32) -> Option<Action> {
         let (x, y) = self.logical_point(x, y);
+        if card.editing.is_some() && (58..self.w - 58).contains(&x) && (269..313).contains(&y) {
+            return Some(Name);
+        }
         self.detail_buttons(card)
             .into_iter()
-            .find(|&(_, l, t, w, _)| (l..l + w).contains(&x) && (y - t).abs() <= 18)
-            .map(|b| b.0)
+            .find(|&(_, left, center, width, _)| {
+                (left..left + width).contains(&x) && (y - center).abs() <= 18
+            })
+            .map(|button| button.0)
     }
 }
 impl Canvas<'_> {
@@ -598,8 +655,8 @@ impl Canvas<'_> {
     fn details(&mut self, p: &Panel, c: &Card) {
         let (w, h) = (self.layout.w, self.layout.h);
         let n = c.ids.len();
-        let first = &p.lib.songs()[c.first];
-        let last = &p.lib.songs()[c.last];
+        let first = c.draft.title(c.ids[0]).unwrap_or_default();
+        let last = c.draft.title(*c.ids.last().unwrap()).unwrap_or_default();
         let single = n == 1;
         self.label((298, 32, w - 540), "Сведения", 18, 700, WHITE, 0);
         self.label(
@@ -612,9 +669,9 @@ impl Canvas<'_> {
         );
         self.panel(36, 84, w - 72, 121, PURPLE);
         let title = if self.layout.workspace {
-            format!("Сведения · {}", first.title)
+            format!("Сведения · {first}")
         } else {
-            first.title.clone()
+            first.into()
         };
         self.label((58, 111, w - 312), &title, 19, 700, WHITE, 0);
         let status = if single {
@@ -638,14 +695,14 @@ impl Canvas<'_> {
         if single {
             self.label(
                 (58, 146, w - 116),
-                &tail(&first.path.to_string_lossy(), ((w - 120) / 10) as usize),
+                &tail(&c.source_path.to_string_lossy(), ((w - 120) / 10) as usize),
                 14,
                 600,
                 MUTED,
                 0,
             );
-            let hash = first
-                .digest
+            let hash = c
+                .source_digest
                 .iter()
                 .map(|v| format!("{v:02x}"))
                 .collect::<String>();
@@ -660,7 +717,7 @@ impl Canvas<'_> {
         } else {
             self.label(
                 (58, 146, w - 116),
-                &format!("Последняя в группе   ·   {}", last.title),
+                &format!("Последняя в группе   ·   {last}"),
                 15,
                 600,
                 WHITE,
@@ -699,12 +756,19 @@ impl Canvas<'_> {
                 ),
             };
             self.label((x, 246, width), what, 18, 700, WHITE, 0);
-            self.round(x, 269, width, 44, 10, CYAN);
+            self.round(
+                x,
+                269,
+                width,
+                44,
+                10,
+                if p.focus == Name { CYAN } else { MUTED },
+            );
             self.round(x + 1, 270, width - 2, 42, 9, SURFACE);
             let field = tail(text, ((width - 54) / 18) as usize);
             self.label(
                 (x + 14, 291, width - 28),
-                &format!("{field}│"),
+                &format!("{field}{}", if p.focus == Name { "│" } else { "" }),
                 17,
                 600,
                 WHITE,
@@ -791,12 +855,12 @@ impl Canvas<'_> {
         let tip = if !p.message.is_empty() {
             p.message.as_str()
         } else if c.editing.is_some() {
-            "Enter   Применить      Esc   Отменить ввод"
+            "Enter   Добавить в черновик      Esc   Отменить ввод"
         } else {
-            "Tab   Выбор действия      Enter   Выполнить      Esc   К списку"
+            "Изменения применятся вместе по кнопке «Сохранить сведения». Esc отменяет черновик."
         };
         self.label(
-            (36, h - 91, w - 72),
+            (36, h - if c.editing.is_some() { 91 } else { 147 }, w - 72),
             tip,
             14,
             600,
@@ -804,7 +868,8 @@ impl Canvas<'_> {
             0,
         );
         for (a, x, y, width, label) in self.layout.detail_buttons(c) {
-            let primary = Some(a) == c.editing || a == Verified;
+            let primary = Some(a) == c.editing || a == SaveDetails;
+            let enabled = p.detail_enabled(a);
             if p.focus == a {
                 self.round(x - 2, y - 20, width + 4, 40, 12, PURPLE);
             }
@@ -814,7 +879,13 @@ impl Canvas<'_> {
                 label,
                 14,
                 700,
-                if primary { BG } else { WHITE },
+                if !enabled {
+                    MUTED
+                } else if primary {
+                    BG
+                } else {
+                    WHITE
+                },
                 1,
             );
         }

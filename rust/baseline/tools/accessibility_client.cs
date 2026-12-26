@@ -21,6 +21,7 @@ public static class PianinoUiaClient
     static readonly Dictionary<string, SelectionItemPattern> retainedSelections = new Dictionary<string, SelectionItemPattern>();
     static readonly Dictionary<string, InvokePattern> retainedInvokes = new Dictionary<string, InvokePattern>();
     static readonly Dictionary<string, TogglePattern> retainedToggles = new Dictionary<string, TogglePattern>();
+    static readonly Dictionary<string, ValuePattern> retainedValues = new Dictionary<string, ValuePattern>();
     static bool overflow;
     static bool watching;
     static AutomationFocusChangedEventHandler focusHandler;
@@ -391,6 +392,12 @@ public static class PianinoUiaClient
         bool toggle = element.TryGetCurrentPattern(TogglePattern.Pattern, out pattern);
         if (toggle)
             retainedToggles.Add(key, (TogglePattern)pattern);
+        bool value = element.TryGetCurrentPattern(ValuePattern.Pattern, out pattern);
+        if (value)
+        {
+            retainedValues.Add(key, (ValuePattern)pattern);
+            row["retained_value"] = true;
+        }
         retained.Add(key, element);
         row["retained_scroll_item"] = scrollItem;
         row["retained_selection_item"] = selectionItem;
@@ -407,6 +414,17 @@ public static class PianinoUiaClient
         if (!retainedInvokes.TryGetValue(key, out pattern))
             throw new InvalidOperationException("No Invoke pattern was retained while the element was live.");
         pattern.Invoke();
+        return true;
+    }
+
+    public static object RetainedSetValue(string key, string text)
+    {
+        // Call the ValuePattern captured in Keep; never reacquire a provider
+        // from the current screen when checking a retired metadata edit.
+        ValuePattern pattern;
+        if (!retainedValues.TryGetValue(key, out pattern))
+            throw new InvalidOperationException("No Value pattern was retained while the element was live.");
+        pattern.SetValue(text);
         return true;
     }
 

@@ -4,6 +4,8 @@ use crate::accessibility::{Bounds, Node, Range, Role, Scene, Scroll};
 use std::collections::BTreeMap;
 #[path = "catalog.rs"]
 mod catalog_scene;
+#[path = "details.rs"]
+mod details_scene;
 #[path = "import.rs"]
 mod import_scene;
 #[path = "legacy.rs"]
@@ -62,6 +64,10 @@ pub(super) enum Command {
     Music(music::Action),
     MusicSet {
         action: music::SetAction,
+        stamp: String,
+    },
+    MusicDetails {
+        action: music::Action,
         stamp: String,
     },
     Song(crate::library::Id),
@@ -218,6 +224,10 @@ impl Builder<'_> {
                 label
             };
             let mut node = Node::button(action.id(learning), name, bounds);
+            if action == workspace::Action::Fragment {
+                node.role = Role::Pane;
+                node.invoke = false;
+            }
             node.enabled = workspace::enabled(self.app, action);
             node.focused = self.app.workspace.focus == Some(action);
             node.selected = selected;
@@ -237,6 +247,9 @@ impl Builder<'_> {
                 _ => "",
             }
             .into();
+            if action == workspace::Action::Fragment {
+                node.help = workspace::fragment::help(self.app);
+            }
             self.add(node, Some(Command::Workspace(action)));
         }
     }
@@ -695,10 +708,21 @@ impl Builder<'_> {
             }
             for (key, bounds) in self.layout.accessible_p09_current_buttons(p) {
                 let (id, name) = p09_label(p, key);
-                let mut n = Node::button(format!("p09.{id}"), name, bounds);
+                let mut n = if key == p09::TRACK_SEARCH {
+                    let mut n = Node::new(format!("p09.{id}"), name, Role::Edit, bounds);
+                    n.value = Some(p.track_view.query().into());
+                    n.focusable = true;
+                    n.help = format!(
+                        "Поиск по названию файла. {}. Esc очищает поиск; «Назад» возвращает к акапелле.",
+                        p.track_count_label()
+                    );
+                    n
+                } else {
+                    Node::button(format!("p09.{id}"), name, bounds)
+                };
                 n.enabled = p.button_enabled(key);
                 n.focused = p.focused() == Some(key);
-                if key == p09::ATTACH {
+                if matches!(key, p09::ATTACH | p09::TRACK_ADD) {
                     let file = p.binding.as_ref().and_then(|b| b.path().file_name());
                     n.help = file.map_or_else(
                         || "Поддерживаются MP3, WAV, FLAC и OGG.".into(),
@@ -710,11 +734,10 @@ impl Builder<'_> {
                         "Выберите допустимую физическую клавишу. LAlt означает левый Alt.".into();
                 }
                 if key == p09::TRACK_USE {
-                    n.identity = format!("{}:{}", p.ui_owner, p.track_cursor);
+                    n.identity = format!("{}:{:?}", p.ui_owner, p.track_view.current());
                     n.help = p
-                        .catalog
-                        .tracks
-                        .get(p.track_cursor)
+                        .track_view
+                        .selected(&p.catalog.tracks)
                         .map_or_else(String::new, |track| {
                             track.path().to_string_lossy().into_owned()
                         });
@@ -737,6 +760,27 @@ impl Builder<'_> {
                         picker: None,
                     }),
                 );
+            }
+            if p.page == p09::Page::Tracks {
+                let path = p
+                    .track_view
+                    .selected(&p.catalog.tracks)
+                    .map_or_else(String::new, |track| {
+                        track.path().to_string_lossy().into_owned()
+                    });
+                for ((id, label), bounds) in [
+                    ("track-count", p.track_count_label()),
+                    ("track-name", p.track_label()),
+                    ("track-path", path),
+                ]
+                .into_iter()
+                .zip(self.layout.accessible_p09_track_details())
+                {
+                    self.add(
+                        Node::new(format!("p09.{id}"), label, Role::Text, bounds),
+                        None,
+                    );
+                }
             }
             if p.page == p09::Page::Live && p.midi_status.is_none() && p.manual_status.is_none() {
                 for (i, cell) in p.live_indicators().into_iter().enumerate() {
@@ -1086,8 +1130,11 @@ impl Builder<'_> {
             self.status(p.message.clone());
             return;
         }
-        if p.card.is_some()
-            || p.legacy.is_some()
+        if p.card.is_some() {
+            self.details();
+            return;
+        }
+        if p.legacy.is_some()
             || p.art.editor.is_some()
             || p.transfer.is_some()
             || p.deck.open
@@ -1938,6 +1985,8 @@ fn p09_label(p: &game::acapella::Panel, key: usize) -> (&'static str, String) {
         TRACK_CHOOSE => ("track-choose", "Открыть список дорожек"),
         TRACK_USE => ("track-use", "Привязать выбранную дорожку"),
         TRACK_REFRESH => ("track-refresh", "Обновить библиотеку вокала"),
+        TRACK_SEARCH => ("track-search", "Поиск вокальной дорожки по названию файла"),
+        TRACK_ADD => ("track-add", "Добавить вокальный файл"),
         MODE => return ("mode", mode_button_label(key, p.profile.mode)),
         MODE_MANUAL => return ("mode-manual", mode_button_label(key, p.profile.mode)),
         MODE_CHORDS => return ("mode-chords", mode_button_label(key, p.profile.mode)),

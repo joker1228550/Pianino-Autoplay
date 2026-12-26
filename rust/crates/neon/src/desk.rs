@@ -177,6 +177,13 @@ pub struct FragmentSelection {
     range: Range<u64>,
 }
 impl FragmentSelection {
+    pub fn from_range(project: &Project, session: &Session, range: Range<u64>) -> Self {
+        Self {
+            project: project.snapshot(),
+            take: session.take_identity(),
+            range,
+        }
+    }
     pub fn capture(project: &Project, session: &Session, desk: &Desk) -> Self {
         Self {
             project: project.snapshot(),

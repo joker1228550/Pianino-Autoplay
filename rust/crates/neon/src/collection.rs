@@ -293,6 +293,25 @@ impl View {
         // the index, including metadata, removal, undo and manual order.
         self.filter(lib, keep);
     }
+    /// Metadata can reorder or filter rows, but it does not replace the user's
+    /// group with the first edited song. Retain every still-visible mark and
+    /// the independent cursor/anchor by stable library ID.
+    pub fn metadata_saved(&mut self, lib: &Library) {
+        let current = self.selected(lib);
+        let anchor = self.song(lib, self.anchor).map(|song| song.id);
+        let marked = std::mem::take(&mut self.marked);
+        self.filter(lib, current);
+        self.anchor = anchor
+            .and_then(|id| self.rows.iter().position(|&row| lib.songs()[row].id == id))
+            .unwrap_or(self.current);
+        let visible: BTreeSet<_> = self.rows.iter().map(|&row| lib.songs()[row].id).collect();
+        self.marked = marked
+            .into_iter()
+            .filter(|id| visible.contains(id))
+            .collect();
+        #[cfg(any(windows, test))]
+        self.marked_authority.set(None);
+    }
     pub fn filter(&mut self, lib: &Library, keep: Option<Id>) {
         if self
             .set

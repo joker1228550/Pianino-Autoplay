@@ -1223,6 +1223,9 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if workspace::fragment::captured_route(hwnd, app, msg, wp, lp) {
+        return Some(0);
+    }
     // Stop the performance before any unrelated modal/editor close guard
     // can consume the window close. Update-owner refusal must never be
     // converted into an ordinary deferred application exit.
@@ -1245,6 +1248,11 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             match wp {
                 18 => isize::from(app.book.dirty()),
                 19 => app.book.project.revision() as isize,
+                20 => workspace::fragment::selected(app).map_or(-1, |r| r.start as isize),
+                21 => workspace::fragment::selected(app).map_or(-1, |r| r.end as isize),
+                22 => isize::from(workspace::fragment::captured(app)),
+                23 => workspace::fragment::preview(app).map_or(-1, |r| r.start as isize),
+                24 => workspace::fragment::preview(app).map_or(-1, |r| r.end as isize),
                 _ => app
                     .practice
                     .as_ref()
@@ -1511,6 +1519,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         && app.preferences.is_none()
         && home::route(hwnd, app, &layout, msg, wp, lp)
     {
+        return Some(0);
+    }
+    if game::acapella::tracks_route(hwnd, app, msg, wp, lp) {
         return Some(0);
     }
     if app.game.acapella.is_some() && matches!(msg, 0x100 | 0x104) {

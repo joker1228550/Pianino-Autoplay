@@ -14,11 +14,14 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+#[path = "library/metadata.rs"]
+mod metadata;
 #[allow(dead_code)]
 #[path = "library/migration.rs"]
 pub(crate) mod migration;
 #[path = "library/restore.rs"]
 pub(crate) mod restore;
+pub type MetadataDraft = metadata::MetadataDraft;
 
 #[cfg(test)]
 #[path = "library/tests.rs"]
@@ -1436,6 +1439,7 @@ impl Library {
         self.index.details.get(&id).is_some_and(|m| m.checked)
     }
 
+    #[cfg(test)]
     pub fn verify(&mut self, ids: &[Id], yes: bool) -> Result<(), String> {
         let selected = self.selected(ids)?;
         let mut next = self.index.clone();
@@ -1445,6 +1449,7 @@ impl Library {
         self.commit(next)
     }
 
+    #[cfg(test)]
     pub fn edit_tags(&mut self, ids: &[Id], text: &str, op: TagEdit) -> Result<(), String> {
         let selected = self.selected(ids)?;
         let tags = parse_tags(text)?;
@@ -1475,6 +1480,7 @@ impl Library {
     }
 
     /// Use the caller's visible order, independently of insertion order.
+    #[cfg(test)]
     pub fn rename_group(&mut self, ids: &[Id], base: &str) -> Result<(), String> {
         if self.selected(ids)?.len() != ids.len() {
             return Err(UNKNOWN.into());

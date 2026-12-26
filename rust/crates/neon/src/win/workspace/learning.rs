@@ -134,7 +134,7 @@ fn update_preview(app: &mut App) {
     });
 }
 
-fn selected_fragment(app: &App) -> Option<std::ops::Range<u64>> {
+pub(super) fn selected_fragment(app: &App) -> Option<std::ops::Range<u64>> {
     let training = app.practice.as_ref()?;
     let source = training
         .desk
@@ -257,6 +257,7 @@ pub(super) fn prepare_selection(app: &mut App) {
     if app.state.busy() || app.player.read().0.busy() {
         return;
     }
+    super::fragment::bind_prepared(app);
     let selected = selected_fragment(app);
     let Some(t) = &mut app.practice else { return };
     let created = t.desk.is_none();
@@ -290,7 +291,7 @@ pub(super) fn fragment(hwnd: Handle, app: &mut App) {
     if !super::enabled(app, Action::Learn) || !restore(hwnd, app) {
         return;
     }
-    let selected = selected_fragment(app);
+    let selected = super::fragment::selected(app);
     app.workspace.learning = true;
     app.workspace.learning_tab = Tab::Exercises;
     app.learning_page = false;

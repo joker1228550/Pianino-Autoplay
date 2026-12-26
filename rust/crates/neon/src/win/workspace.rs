@@ -1,6 +1,7 @@
 //! Approved R2 navigation. Every entry delegates to an existing product owner;
 //! opening a page or selecting a mode never starts playback.
 use super::*;
+pub(crate) mod fragment;
 pub(crate) mod learning;
 pub(crate) mod performance;
 pub use learning::{Control as LearningControl, Tab as LearningTab};
@@ -67,6 +68,7 @@ pub enum Action {
     Offer,
     Review,
     Learn,
+    Fragment,
     Input,
     Song,
     Keyboard,
@@ -113,6 +115,7 @@ impl Action {
             }
             .into(),
             Self::Learn => "studio.learn.fragment".into(),
+            Self::Fragment => "studio.fragment.surface".into(),
             Self::Input => "learning.input".into(),
             Self::Song => "learning.song".into(),
             Self::Keyboard => "learning.keyboard".into(),
@@ -144,6 +147,8 @@ pub struct State {
     retained: Option<Retained>,
     learning_return: Option<learning::ReturnView>,
     learning_fragment: Option<crate::desk::FragmentSelection>,
+    pending_fragment: Option<crate::score_fragment::Pending>,
+    fragment_gesture: Option<crate::score_fragment::Gesture>,
     pub learning_preview: Option<learning::Preview>,
 }
 
@@ -284,6 +289,9 @@ pub fn enabled(app: &App, a: Action) -> bool {
     if app.loading.active() {
         return false;
     }
+    if fragment::captured(app) {
+        return false;
+    }
     if matches!(a, Action::Menu | Action::Navigate(_))
         && app
             .piano_edit
@@ -295,6 +303,7 @@ pub fn enabled(app: &App, a: Action) -> bool {
         return false;
     }
     match a {
+        Action::Fragment => fragment::available(app),
         Action::Learning(control) => learning::enabled(app, control),
         Action::Notifications => true,
         Action::Sound | Action::Controls => {
@@ -532,6 +541,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         app.workspace.more = false;
     }
     match a {
+        Action::Fragment => app.focus = None,
         Action::Learning(control) => learning::activate(hwnd, app, control),
         Action::Notifications => notice_bridge::open(hwnd, app, false),
         Action::Sound | Action::Controls => {
@@ -712,6 +722,7 @@ pub fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    fragment::retire_replaced(app);
     learning::retire_replaced(app);
     if learning_visible(app) && app.workspace.learning_preview.is_none() {
         learning::prepare_selection(app);
@@ -753,6 +764,9 @@ pub fn route(
         // A wide rail replaces the temporary compact drawer. Shrinking
         // later must not reopen an earlier overlay behind the user's back.
         app.workspace.drawer = false;
+    }
+    if fragment::route(hwnd, app, l, msg, wp, lp) {
+        return true;
     }
     if app.workspace.focus.is_some() || app.workspace.hover.is_some() {
         let visible = l.workspace_actions(app);

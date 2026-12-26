@@ -1,14 +1,14 @@
 use super::*;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn temp(case: &str) -> PathBuf {
+pub(super) fn temp(case: &str) -> PathBuf {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
     std::env::temp_dir().join(format!("pnlib-{case}-{}-{stamp}", std::process::id()))
 }
-fn track(dir: &Path, n: u32) -> (PathBuf, Digest) {
+pub(super) fn track(dir: &Path, n: u32) -> (PathBuf, Digest) {
     (
         dir.join(format!("Группа {n}")).join("Тема 🎹.mid"),
         sha256(&n.to_le_bytes()),

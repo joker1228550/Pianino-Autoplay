@@ -74,6 +74,9 @@ mod legacy_access;
 #[cfg(any(windows, test))]
 mod model_selection_store;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod score_fragment;
+#[cfg(any(windows, test))]
 use pianino_neon::keys;
 #[cfg(windows)]
 mod layer;

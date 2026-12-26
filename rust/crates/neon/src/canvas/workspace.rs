@@ -360,6 +360,19 @@ impl Layout {
                 }
             }
         }
+        if workspace::fragment::visible(app) {
+            let surface = self.fragment_surface(app);
+            out.push((
+                Action::Fragment,
+                Rect::new(
+                    surface.left,
+                    surface.top,
+                    surface.right - surface.left,
+                    surface.bottom - surface.top,
+                ),
+                workspace::fragment::caption(app),
+            ));
+        }
         out
     }
     pub(crate) fn workspace_hit(&self, app: &App, x: i32, y: i32) -> Option<Action> {
