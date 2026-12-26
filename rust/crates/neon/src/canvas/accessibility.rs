@@ -51,8 +51,7 @@ impl Layout {
         v
     }
     pub fn accessible_tools(&self, app: &App) -> Vec<Area<usize>> {
-        let y = self
-            .hud_tools_y(app.placement.editing() && app.placement.settings().legacy().is_some());
+        let y = self.hud_tools_y(app.placement.editing());
         self.tools(app)
             .into_iter()
             .map(|(key, x, w, name)| (key, self.accessible_rect(x, y - 18, w, 36), name.into()))
@@ -310,16 +309,7 @@ impl Layout {
         if app.appearance.panel.is_some() {
             self.accessible_rect(48, self.h - 112, self.w - 96, 28)
         } else if app.placement.editing() {
-            self.accessible_rect(
-                32,
-                if app.placement.settings().legacy().is_some() {
-                    170
-                } else {
-                    57
-                },
-                self.w - 64,
-                38,
-            )
+            self.accessible_rect(32, 170, self.w - 64, 38)
         } else if app.history.panel.is_some() || app.music.is_some() {
             self.accessible_rect(36, self.h - 105, self.w - 72, 28)
         } else if app.preferences.is_some() {

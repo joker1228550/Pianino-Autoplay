@@ -196,7 +196,7 @@ class Proof(NativeProof):
         self.choose("stable")
         self.invoke("stable_apply", "sound.apply")
         self.observe("saved_stable", 0, endpoint=1)
-        require(self.profile.read_bytes() == encoded(False, "fixture-a"), "Stable save changed v1 bytes")
+        require(self.profile.read_bytes() == encoded(False, "fixture-a"), "Stable save changed native HUD preferences")
         self.close()
 
         # Public disconnected identity is written as an explicit input fixture,

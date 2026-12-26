@@ -770,6 +770,15 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
             panel.busy()
                 || panel.accessibility_writing()
                 || panel.legacy.as_ref().is_some_and(|legacy| legacy.busy())
+                || panel
+                    .transfer
+                    .as_ref()
+                    .is_some_and(|transfer| transfer.busy())
+                || panel
+                    .art
+                    .editor
+                    .as_ref()
+                    .is_some_and(|editor| editor.saving)
         })
         || app
             .catalog
@@ -888,9 +897,7 @@ fn sync_layer(hwnd: Handle, app: &mut App) {
         if unsafe { GetClientRect(hwnd, &mut rect) != 0 && ClientToScreen(hwnd, &mut origin) != 0 }
         {
             let layout = canvas::Layout::new(rect.r, rect.b, dpi);
-            toolbar = (origin[1] + layout.hud_toolbar_bottom(options.legacy().is_some())
-                - bounds[1])
-                .clamp(0, bounds[3]);
+            toolbar = (origin[1] + layout.hud_toolbar_bottom(true) - bounds[1]).clamp(0, bounds[3]);
         }
     }
     let mut layer = std::mem::take(&mut app.layer);
@@ -1253,6 +1260,28 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 22 => isize::from(workspace::fragment::captured(app)),
                 23 => workspace::fragment::preview(app).map_or(-1, |r| r.start as isize),
                 24 => workspace::fragment::preview(app).map_or(-1, |r| r.end as isize),
+                25 => app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| t.desk.as_ref()?.selected_note(&t.original))
+                    .map_or(-1, |index| index as isize),
+                26 => app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| t.session.assigned().get(lp as usize))
+                    .map_or(-1, |human| isize::from(*human)),
+                27 => app
+                    .practice
+                    .as_ref()
+                    .map_or(-1, |t| t.reviews.owner as isize),
+                28 | 29 => app.practice.as_ref().map_or(-1, |_| {
+                    let part = if wp == 28 {
+                        crate::score_parts::Part::Human
+                    } else {
+                        crate::score_parts::Part::Program
+                    };
+                    isize::from(workspace::parts::view(app).shown(part))
+                }),
                 _ => app
                     .practice
                     .as_ref()
@@ -1898,7 +1927,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
                 && let Some(k) = layout.tools_hit(app, x, y).or_else(|| {
                     if app.placement.editing() {
-                        layout.hud_hit(x, y, app.placement.settings().legacy().is_some())
+                        layout.hud_hit(x, y, true)
                     } else {
                         None
                     }
@@ -1907,9 +1936,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
                 shortcuts::tool(hwnd, app, k);
                 return Some(0);
             }
-            if app.placement.editing()
-                && y < layout.hud_toolbar_bottom(app.placement.settings().legacy().is_some())
-            {
+            if app.placement.editing() && y < layout.hud_toolbar_bottom(true) {
                 return Some(0);
             }
             if source::available(app) && app.pressed.is_none() {
@@ -2233,6 +2260,23 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
                     .as_mut()
                     .and_then(|app| app.game.acapella.as_mut())
                     .is_some_and(game::acapella::Panel::take_window_close)
+            })
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
+    }
+    // A transfer retains its worker until the final index/report is known.
+    // Replay an ordinary close only after join, outside all App/UIA borrows,
+    // so unsaved-project and updater guards still make the final decision.
+    if msg == 0x113 && wp == music::TIMER && !update_owner::closing() {
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut().ok().is_some_and(|mut owner| {
+                owner
+                    .as_mut()
+                    .and_then(|app| app.music.as_mut())
+                    .and_then(|panel| panel.transfer.as_mut())
+                    .is_some_and(music::Transfer::take_window_close)
             })
         });
         if ready {

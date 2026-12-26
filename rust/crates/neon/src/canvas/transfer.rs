@@ -24,7 +24,9 @@ impl Layout {
                 36,
                 b,
                 136,
-                if matches!(t.stage, Stage::Checking | Stage::Preview) {
+                if t.cancelling {
+                    "Отменяем…"
+                } else if t.busy() || t.stage == Stage::Preview {
                     "Отмена"
                 } else {
                     "Назад"
@@ -61,8 +63,10 @@ impl Layout {
             .into_iter()
             .map(|b| b.0)
             .filter(|&a| {
-                t.stage != Stage::Applying
-                    && match a {
+                if t.busy() {
+                    a == Leave && !t.cancelling
+                } else {
+                    match a {
                         Last => t.last,
                         Prev => t.offset > 0,
                         Next => t
@@ -71,8 +75,30 @@ impl Layout {
                             .is_some_and(|s| t.offset + self.transfer_count() < s.rows.len()),
                         _ => true,
                     }
+                }
             })
             .collect()
+    }
+    pub(crate) fn accessible_transfer(
+        &self,
+        t: &Transfer,
+    ) -> Vec<super::accessibility::Area<Command>> {
+        self.transfer_buttons(t)
+            .into_iter()
+            .map(|(action, x, y, width, label)| {
+                (
+                    action,
+                    self.accessible_rect(x, y - 18, width, 36),
+                    label.into(),
+                )
+            })
+            .collect()
+    }
+    pub(crate) fn accessible_transfer_summary(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(56, 142, self.w - 112, 85)
+    }
+    pub(crate) fn accessible_transfer_row(&self, row: usize) -> crate::accessibility::Bounds {
+        self.accessible_rect(117, TOP + row as i32 * STEP, self.w - 178, STEP)
     }
     pub fn transfer_hit(&self, t: &Transfer, x: i32, y: i32) -> Option<Command> {
         let (x, y) = self.logical_point(x, y);
@@ -103,7 +129,12 @@ impl Canvas<'_> {
             h - 241,
             if t.stage == Stage::Error { ink } else { PURPLE },
         );
+        let cancelled = t.summary.as_ref().is_some_and(|s| s.cancelled);
         let title = match t.stage {
+            _ if t.cancelling => "Ожидаем безопасной остановки…",
+            Stage::Done | Stage::Report if cancelled && incomplete => {
+                "Остановлено · сохранённые данные перечислены ниже"
+            }
             Stage::Idle => "Сохраните музыку вместе с подборками",
             Stage::Checking => "Проверяем архив и партии…",
             Stage::Preview => "Проверьте состав перед подтверждением",
@@ -112,6 +143,7 @@ impl Canvas<'_> {
             Stage::Done if t.summary.as_ref().is_some_and(|s| s.importing) => "Импорт завершён",
             Stage::Done => "Архив сохранён",
             Stage::Error => "Операция прервана",
+            Stage::Cancelled => "Операция отменена",
             Stage::Report if t.retried && incomplete => "После повтора остались ошибки",
             Stage::Report if t.retried => "Повтор завершён без ошибок",
             Stage::Report if incomplete => "Отчёт импорта · есть ошибки",
@@ -162,7 +194,16 @@ impl Canvas<'_> {
                 );
             }
             let filename = s.path.file_name().unwrap_or_default().to_string_lossy();
-            let tip = if t.saved {
+            let tip = if t.cancelling {
+                "Остановка запрошена. Дождитесь результата; сохранённые данные останутся в отчёте."
+                    .to_owned()
+            } else if cancelled && incomplete {
+                "Сохранённая музыка доступна. Незавершённую часть можно повторить из отчёта."
+                    .to_owned()
+            } else if cancelled {
+                "Запрос отмены поступил после сохранения. Показан фактически завершённый результат."
+                    .to_owned()
+            } else if t.saved {
                 "Отчёт сохранён.".to_owned()
             } else if retry {
                 format!("Повтор затронет только незавершённые операции.   ·   {filename}")
@@ -176,7 +217,7 @@ impl Canvas<'_> {
                 filename.to_string()
             };
             self.label((36, h - 87, w - 72), &tip, 15, 600, ink, 0);
-        } else if t.stage == Stage::Error {
+        } else if matches!(t.stage, Stage::Error | Stage::Cancelled) {
             let mut chars = t.message.chars();
             for i in 0..6 {
                 let line: String = chars.by_ref().take(((w - 128) / 14) as usize).collect();

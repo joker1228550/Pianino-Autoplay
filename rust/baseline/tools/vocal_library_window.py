@@ -140,7 +140,9 @@ class Proof(ImportProof):
         self.observe(prefix+"library", predicate=lambda nodes: self.song_row(nodes, "library.song.43"))
         self.invoke(prefix+"open-song", "library.song.43")
         self.wait(lambda: self.metric(286) == 43 and self.metric(690) == 0, "G05 original source opened", 20)
-        self.observe(prefix+"studio", predicate=lambda nodes: button(nodes, "studio.performance"))
+        self.observe(prefix+"studio", predicate=lambda nodes: button(nodes, "workspace.more"))
+        self.invoke(prefix+"open-more", "workspace.more")
+        self.observe(prefix+"more", predicate=lambda nodes: button(nodes, "studio.performance"))
         self.invoke(prefix+"open-settings", "studio.performance")
 
     @staticmethod

@@ -35,6 +35,9 @@ pub enum Control {
     Pause,
     Stop,
     Hand,
+    PreviousNote,
+    NextNote,
+    FlipNote,
     Speed,
     Target,
     Count,
@@ -63,6 +66,9 @@ impl Control {
             Self::Pause => "learning.exercise.pause",
             Self::Stop => "learning.exercise.stop",
             Self::Hand => "learning.exercise.hand",
+            Self::PreviousNote => "learning.exercise.note.previous",
+            Self::NextNote => "learning.exercise.note.next",
+            Self::FlipNote => "learning.exercise.note.hand",
             Self::Speed => "learning.exercise.speed",
             Self::Target => "learning.exercise.target",
             Self::Count => "learning.exercise.count",
@@ -80,6 +86,34 @@ impl Control {
             Self::Back => "learning.back",
         }
     }
+}
+
+pub fn note_help(app: &App) -> String {
+    let selected = app
+        .practice
+        .as_ref()
+        .and_then(|t| {
+            let d = t.desk.as_ref()?;
+            let index = d.selected_note(&t.original)?;
+            let note = t.song.notes.get(index)?;
+            let hand = if *d.right.get(index)? {
+                "правая"
+            } else {
+                "левая"
+            };
+            Some(format!(
+                "Нота {} из {}: {}, {:.3}–{:.3} с исходной партии; рука: {hand}. ",
+                d.cursor + 1,
+                d.indices(&t.original).len(),
+                crate::desk::pitch(note.pitch),
+                t.original[index].0 as f64 / f64::from(pianino_preview::RATE),
+                t.original[index].1 as f64 / f64::from(pianino_preview::RATE)
+            ))
+        })
+        .unwrap_or_else(|| "В выбранном фрагменте нет нот. ".into());
+    format!(
+        "{selected}Стрелки вверх и вниз выбирают ноту. Enter или пробел на кнопке смены руки меняет её только в упражнении. Исходная попытка сохраняется; запуск — отдельно."
+    )
 }
 
 pub(super) struct ReturnView {
@@ -242,6 +276,27 @@ pub fn enabled(app: &App, control: Control) -> bool {
                     .is_some_and(|t| t.review_enabled(reviews::SAVE))
         }
         Control::Export => !busy && app.practice.is_some(),
+        Control::PreviousNote | Control::NextNote | Control::FlipNote => {
+            !busy
+                && app.workspace.learning_tab == Tab::Exercises
+                && app.workspace.learning_return.is_none()
+                && app.practice.as_ref().is_some_and(|t| {
+                    !t.active
+                        && !t.is_saved_clip_active()
+                        && t.desk.as_ref().is_some_and(|d| {
+                            d.page == Page::Setup
+                                && d.backup.is_none()
+                                && d.selected_note(&t.original).is_some()
+                                && match control {
+                                    Control::PreviousNote => d.cursor > 0,
+                                    Control::NextNote => {
+                                        d.cursor + 1 < d.indices(&t.original).len()
+                                    }
+                                    _ => true,
+                                }
+                        })
+                })
+        }
         _ => {
             !busy
                 && prepared
@@ -531,6 +586,22 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
                 t.export_history();
             }
         }
+        Control::PreviousNote | Control::NextNote => {
+            if let Some(t) = &mut app.practice
+                && let Some(d) = &mut t.desk
+            {
+                d.move_note(&t.original, control == Control::NextNote);
+            }
+        }
+        Control::FlipNote => {
+            if let Some(t) = &mut app.practice
+                && let Some(d) = &mut t.desk
+                && let Err(reason) = d.flip_selected_note(&t.song, &t.original)
+            {
+                t.notice = Some(reason);
+            }
+            update_preview(app);
+        }
         Control::Quieter => app.player.set_volume(app.player.volume().saturating_sub(5)),
         Control::Louder => app
             .player
@@ -602,6 +673,37 @@ pub(super) fn transport_key(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp
             1 | 2 => super::super::action(hwnd, app, index),
             _ => {}
         }
+    }
+    true
+}
+
+/// Only the focused note controls own Up/Down. Other exercise controls and an
+/// active performance keep their existing keyboard and transport routing.
+pub(super) fn note_key(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
+    if msg != 0x100
+        || !matches!(wp, 0x26 | 0x28)
+        || app.state.busy()
+        || app.player.read().0.busy()
+        || app.workspace.learning_tab != Tab::Exercises
+        || !matches!(
+            app.workspace.focus,
+            Some(Action::Learning(
+                Control::PreviousNote | Control::NextNote | Control::FlipNote
+            ))
+        )
+        || unsafe { GetKeyState(16) < 0 || GetKeyState(17) < 0 || GetKeyState(18) < 0 }
+    {
+        return false;
+    }
+    let control = if wp == 0x26 {
+        Control::PreviousNote
+    } else {
+        Control::NextNote
+    };
+    if lp & (1 << 30) == 0 && enabled(app, control) {
+        accessibility::product_focus();
+        activate(hwnd, app, control);
+        app.workspace.focus = Some(Action::Learning(Control::FlipNote));
     }
     true
 }

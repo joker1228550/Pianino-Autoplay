@@ -108,6 +108,7 @@ fn explicit_save_restores_both_values_and_leaves_legacy_hud_and_audio_exact() {
                 opacity: 200,
                 still: true,
                 legacy: None,
+                native: None,
             },
             &initial,
         )

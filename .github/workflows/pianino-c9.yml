@@ -87,6 +87,20 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_score_fragment_receipt.py'
     - name: Vocal library search, source preservation and explicit binding controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_vocal_library_receipt.py'
+    - name: Cover editor return, separate save and retained metadata controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_cover_details_receipt.py'
+    - name: Per-note hand assignment and exact lesson owner controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_learning_hands_receipt.py'
+    - name: Fresh-profile HUD preferences and persistent explicit save controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_hud_preferences_receipt.py'
+    - name: Owned library transfer, cancellation and publication controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_transfer_operation_receipt.py'
+    - name: Exact own and accompaniment visibility controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_score_parts_receipt.py'
+    - name: Owned library context selection and navigation controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_library_context_receipt.py'
+    - name: Duplicate group membership, criteria and unchanged source controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_duplicate_groups_receipt.py'
     - name: Unified R2 readers and retained source controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'
     - name: Compact deferred-source and posted UIA transition controls
@@ -140,7 +154,7 @@ jobs:
           rust/target/release/assist_native_probe.exe
   native-local:
     runs-on: windows-2022
-    # Three additional bounded C11 routes share these exact release binaries.
+    # Bounded C11 routes share these exact release binaries.
     # Each route retains its own four-minute deadline.
     timeout-minutes: 45
     steps:
@@ -291,6 +305,83 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native G05 vocal library failed; inspect retained observations' }
         python -B rust/baseline/tools/vocal_library_receipt.py "$root/proof/vocal-library" $env:GITHUB_SHA --output "$root/proof/vocal-library-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent G05 vocal library retained-byte readback failed' }
+    - name: Exercise cover editor return, separate save and retained metadata controls
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/cover_details_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/cover-details" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native cover-details failed; inspect retained observations' }
+        python -B rust/baseline/tools/cover_details_receipt.py "$root/proof/cover-details" $env:GITHUB_SHA --output "$root/proof/cover-details-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent cover-details retained-byte readback failed' }
+    - name: Exercise per-note hand assignment and exact lesson owner controls
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/learning_hands_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/learning-hands" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native learning-hands failed; inspect retained observations' }
+        python -B rust/baseline/tools/learning_hands_receipt.py "$root/proof/learning-hands" $env:GITHUB_SHA --output "$root/proof/learning-hands-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent learning-hands retained-byte readback failed' }
+    - name: Exercise fresh-profile hud preferences and persistent explicit save controls
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/hud_preferences_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/hud-preferences" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native hud-preferences failed; inspect retained observations' }
+        python -B rust/baseline/tools/hud_preferences_receipt.py "$root/proof/hud-preferences" $env:GITHUB_SHA --output "$root/proof/hud-preferences-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent hud-preferences retained-byte readback failed' }
+    - name: Exercise owned library transfer, cancellation and publication controls
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/transfer_operation_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/transfer-operation" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native transfer-operation failed; inspect retained observations' }
+        python -B rust/baseline/tools/transfer_operation_receipt.py "$root/proof/transfer-operation" $env:GITHUB_SHA --output "$root/proof/transfer-operation-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent transfer-operation retained-byte readback failed' }
+    - name: Exercise exact own and accompaniment score visibility
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/score_parts_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/score-parts" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native score-parts failed; inspect retained observations' }
+        python -B rust/baseline/tools/score_parts_receipt.py "$root/proof/score-parts" $env:GITHUB_SHA --output "$root/proof/score-parts-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent score-parts retained-byte readback failed' }
+    - name: Exercise owned library row and group context menus
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/library_context_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/library-context" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native library-context failed; inspect retained observations' }
+        python -B rust/baseline/tools/library_context_receipt.py "$root/proof/library-context" $env:GITHUB_SHA --output "$root/proof/library-context-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent library-context retained-byte readback failed' }
+    - name: Exercise whole-library duplicate groups and immutable member details
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/duplicate_groups_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/duplicate-groups" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native duplicate-groups failed; inspect retained observations' }
+        python -B rust/baseline/tools/duplicate_groups_receipt.py "$root/proof/duplicate-groups" $env:GITHUB_SHA --output "$root/proof/duplicate-groups-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent duplicate-groups retained-byte readback failed' }
     - name: Retain owned window screenshots, raw UIA and exact inputs
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -331,6 +422,20 @@ jobs:
           reader: score_fragment_receipt.py
         - scenario: vocal-library
           reader: vocal_library_receipt.py
+        - scenario: cover-details
+          reader: cover_details_receipt.py
+        - scenario: learning-hands
+          reader: learning_hands_receipt.py
+        - scenario: hud-preferences
+          reader: hud_preferences_receipt.py
+        - scenario: transfer-operation
+          reader: transfer_operation_receipt.py
+        - scenario: score-parts
+          reader: score_parts_receipt.py
+        - scenario: library-context
+          reader: library_context_receipt.py
+        - scenario: duplicate-groups
+          reader: duplicate_groups_receipt.py
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -417,6 +522,35 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Catalog queue identity and pending gesture regressions failed' }
         cargo test --frozen --offline --release -p pianino-neon --bin pianino-neon win::playlist::reader::tests:: -- --test-threads=1
         if ($LASTEXITCODE -ne 0) { throw 'Playlist source cancellation, real file reads and source identity regressions failed' }
+    - name: Verify C11 native drafts, cancellation and fresh-profile compatibility
+      working-directory: rust
+      timeout-minutes: 5
+      run: |
+        $filters = @(
+          'win::music::transfer::tests::',
+          'bundle::cancellation_tests::',
+          'transfer_scene::tests::',
+          'win::music::audit::tests::',
+          'audit_scene::tests::',
+          'win::music::context::tests::',
+          'music_context_scene::tests::',
+          'score_parts::tests::',
+          'win::music::details::tests::',
+          'win::music::covers::accessibility::tests::',
+          'tracks_worker_cancel_preserves_filter_selection_and_binding_even_after_completion',
+          'tracks_failed_attachment_keeps_page_and_success_moves_only_the_completed_draft',
+          'empty_target_inventory_still_offers_explicit_clear_without_a_native_capability',
+          'desktop_settings::tests::native_hud_has_exact_v4_bytes_and_rejects_invalid_or_mixed_preferences',
+          'desktop_settings::tests::historical_hud_profiles_keep_exact_bytes_until_explicit_native_edit',
+          'score_fragment::tests::'
+        )
+        foreach ($filter in $filters) {
+          $output = @(& cargo test --frozen --offline --release -p pianino-neon --bin pianino-neon $filter -- --test-threads=1 2>&1)
+          $code = $LASTEXITCODE
+          $output | ForEach-Object { "$_" }
+          if ($code -ne 0) { throw "C11 native regressions failed: $filter" }
+          if (-not ($output -match '^test result: ok\. [1-9][0-9]* passed; 0 failed;')) { throw "C11 native filter matched no passing tests: $filter" }
+        }
     - name: Assemble strict fifteen-file R2 Portable and extract it
       id: package
       run: |

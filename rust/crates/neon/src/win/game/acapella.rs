@@ -1674,10 +1674,8 @@ impl Panel {
                 self.notice(error, true);
             }
             Ok(ResultItem::Targets(Ok(rows))) => {
-                if rows.is_empty() {
-                    self.target = None;
-                    self.notice("Не найдено видимое окно Majestic/GTA V/alt:V.", true);
-                } else if !self.window_close.waiting {
+                if !self.window_close.waiting {
+                    let empty = rows.is_empty();
                     if self
                         .target
                         .as_ref()
@@ -1689,6 +1687,12 @@ impl Panel {
                         Ok(picker) => {
                             self.focus = picker.focus(TARGET);
                             self.picker = Some(picker);
+                            if empty {
+                                self.notice(
+                                    "Доступных игровых окон нет. Можно снять выбор или вернуться и обновить список.",
+                                    false,
+                                );
+                            }
                         }
                         Err(error) => self.notice(error, true),
                     }

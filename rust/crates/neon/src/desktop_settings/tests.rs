@@ -33,6 +33,7 @@ fn roundtrip_keeps_local_device_identity_and_exact_hud_values() {
             opacity: 120,
             still: true,
             legacy: None,
+            native: None,
         },
         preview: Preview {
             endpoint: Some("{0.0.0.00000000}.{USB-Наушники 🎹}".into()),
@@ -213,7 +214,13 @@ fn corrupt_profile_never_becomes_default_on_save() {
 #[test]
 fn stable_bytes_remain_v1_and_low_profile_has_a_strict_distinct_encoding() {
     let previous = b"PNDESK1\0\x32\x2d\x64\xf5\x00\x41\x00\x00";
-    let stable = Settings::default();
+    let stable = Settings {
+        hud: Hud {
+            native: None,
+            ..Hud::default()
+        },
+        ..Settings::default()
+    };
     assert_eq!(stable.encode().unwrap(), previous);
     assert_eq!(Settings::decode(previous).unwrap(), stable);
     let mut low = stable.clone();
@@ -268,7 +275,7 @@ fn buffer_policy_conflicts_with_an_old_audio_draft_and_survives_hud_merge() {
     assert_eq!(fs::read(&store.path).unwrap(), before);
     let stable = store.save_preview(Preview::default(), &merged).unwrap();
     assert_eq!(stable.settings.hud.x, 75);
-    assert_eq!(&fs::read(&store.path).unwrap()[..8], MAGIC);
+    assert_eq!(&fs::read(&store.path).unwrap()[..8], NATIVE_HUD_MAGIC);
 }
 
 #[cfg(unix)]
@@ -288,4 +295,112 @@ fn linked_profile_is_neither_read_nor_replaced() {
             .file_type()
             .is_symlink()
     );
+}
+
+#[test]
+fn native_hud_has_exact_v4_bytes_and_rejects_invalid_or_mixed_preferences() {
+    let default = Settings::default();
+    let bytes = default.encode().unwrap();
+    assert_eq!(
+        bytes,
+        b"PNDESK4\0\x32\x2d\x64\xf5\0\x41\0\0\0\x64\x64\xb8\x0b\x01\0"
+    );
+    assert_eq!(Settings::decode(&bytes).unwrap(), default);
+    for (at, value) in [
+        (16, 2),
+        (17, 49),
+        (17, 201),
+        (18, 49),
+        (18, 201),
+        (20, 0),
+        (20, 32),
+        (21, 2),
+        (22, 2),
+    ] {
+        let mut bad = bytes.clone();
+        bad[at] = value;
+        assert_eq!(Settings::decode(&bad), Err(BAD), "v4 {at}/{value}");
+    }
+    let mut mixed = default.clone();
+    mixed.hud.legacy = Some(legacy_hud::Preferences::default());
+    assert_eq!(mixed.encode(), Err(BAD));
+    for low in [false, true] {
+        for width in [50, 200] {
+            let value = Settings {
+                hud: Hud {
+                    native: Some(native_hud::Preferences {
+                        width,
+                        height: 250 - width,
+                        lookahead_ms: if low { 2000 } else { 8000 },
+                        auto_show: low,
+                        all_keys: !low,
+                    }),
+                    ..Hud::default()
+                },
+                preview: Preview {
+                    endpoint: Some("exact-existing-audio-output".into()),
+                    buffer_profile: if low {
+                        BufferProfile::LowLatency
+                    } else {
+                        BufferProfile::Stable
+                    },
+                    ..Preview::default()
+                },
+            };
+            assert_eq!(Settings::decode(&value.encode().unwrap()).unwrap(), value);
+        }
+    }
+}
+
+#[test]
+fn historical_hud_profiles_keep_exact_bytes_until_explicit_native_edit() {
+    let root = Root::new();
+    let store = root.store();
+    for legacy in [None, Some(legacy_hud::Preferences::default())] {
+        for buffer_profile in [BufferProfile::Stable, BufferProfile::LowLatency] {
+            let old = Settings {
+                hud: Hud {
+                    x: 17,
+                    y: 28,
+                    zoom: 125,
+                    opacity: 200,
+                    still: true,
+                    legacy,
+                    native: None,
+                },
+                preview: Preview {
+                    endpoint: Some("retained-exact-output".into()),
+                    volume: 37,
+                    buffer_profile,
+                },
+            };
+            let bytes = old.encode().unwrap();
+            assert_eq!(
+                &bytes[..8],
+                if legacy.is_some() {
+                    HUD_MAGIC
+                } else if buffer_profile == BufferProfile::LowLatency {
+                    PROFILE_MAGIC
+                } else {
+                    MAGIC
+                }
+            );
+            fs::write(&store.path, &bytes).unwrap();
+            let snapshot = store.load().unwrap();
+            assert_eq!(snapshot.settings, old);
+            assert_eq!(fs::read(&store.path).unwrap(), bytes);
+            store.save_preview(old.preview.clone(), &snapshot).unwrap();
+            assert_eq!(fs::read(&store.path).unwrap(), bytes);
+            let next = Hud {
+                legacy: None,
+                native: Some(native_hud::Preferences::previous()),
+                ..old.hud
+            };
+            let saved = store.save_hud(next, &snapshot).unwrap();
+            assert_eq!(saved.settings.hud, next);
+            assert_eq!(saved.settings.preview, old.preview);
+            assert_eq!(&fs::read(&store.path).unwrap()[..8], NATIVE_HUD_MAGIC);
+            assert_eq!(store.save_hud(old.hud, &snapshot).unwrap_err(), CHANGED);
+        }
+    }
 }

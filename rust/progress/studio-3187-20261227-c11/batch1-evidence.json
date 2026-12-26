@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source": "b70ec3586337c769b855bdf0bc22c36f044a232e",
+  "tree": "421b6295657a92df80eff7694591fc3e89cd5e4a",
+  "equivalent_local_commit": "901e651b75349163c98b468f6c9dedddaf3772b4",
+  "linux": {
+    "command": "cargo test --frozen --offline --workspace --all-targets",
+    "passed": 3319,
+    "failed": 0,
+    "ignored": 86,
+    "summaries": 49,
+    "exit_code": 0,
+    "log": {
+      "bytes": 370165,
+      "sha256": "69aac29ab5947c0a1a3f77d05c60f379f0adb763146cf9f168c3c06347b97ad4",
+      "path": "/workspace/scratch/0f1003a3e6fa/c11-batch1-linux.log"
+    }
+  },
+  "windows_cross": {
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc --no-deps -- -D warnings",
+    "exit_code": 0,
+    "scope": "Compilation/lint; not execution on Windows",
+    "log": {
+      "bytes": 13935,
+      "sha256": "ebd28c6cf4d3b226a3e7ba8306f56000e5eb5642ad309e73df0c29c646e8de59",
+      "path": "/workspace/scratch/0f1003a3e6fa/c11-batch1-cross.log"
+    }
+  },
+  "python_reader_controls": {
+    "metadata": 7,
+    "score_fragment": 9,
+    "vocal_library": 5,
+    "failed": 0
+  },
+  "native": {
+    "run_id": 52015069346,
+    "job_id": 160827574563,
+    "artifact_id": 17938411991,
+    "archive_sha256": "57627a705782a3a8169384dfdaa348290abbae07498d80b43032f1da8d98ee36",
+    "status": "failure",
+    "metadata": {
+      "producer_completed": true,
+      "clean_exits": 2,
+      "reader_failure": "L04 launch mismatch: an incorrect executable/bank colocation assertion",
+      "visual_review": "Both retained 880x520 native captures inspected; controls readable, no overlap observed"
+    },
+    "score_fragment": {
+      "producer_completed": false,
+      "failure": "Typed helper required Button for a real library ListItem with InvokePattern"
+    },
+    "vocal_library": {
+      "producer_completed": false,
+      "failure": "Compact Studio performance action is inside the actual More menu"
+    },
+    "portable_and_independent_readback": "success",
+    "preexisting_nine_local_routes_and_readers": "success",
+    "windows_workspace": {
+      "status": "success",
+      "job_id": 160826127667,
+      "profiles": [
+        "debug",
+        "release"
+      ],
+      "passed_each": 3781,
+      "failed_each": 0,
+      "ignored_each": 126,
+      "summaries_each": 54
+    },
+    "workflow_jobs": {
+      "success": 18,
+      "failure": 4,
+      "total": 22,
+      "complete": true
+    },
+    "focused_portable_run": {
+      "run_id": 52015069353,
+      "status": "success"
+    }
+  },
+  "scope": "First functional source; later code changes require a new Windows run. Original failure artifacts are unchanged."
+}

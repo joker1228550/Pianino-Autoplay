@@ -7,6 +7,8 @@ pub(crate) mod disk;
 pub mod legacy;
 #[path = "desktop_settings/legacy_hud.rs"]
 pub mod legacy_hud;
+#[path = "desktop_settings/native_hud.rs"]
+pub mod native_hud;
 use pianino_output::latency::BufferProfile;
 #[cfg(test)]
 use std::fs;
@@ -15,6 +17,7 @@ use std::path::{Path, PathBuf};
 const MAGIC: &[u8; 8] = b"PNDESK1\0";
 const PROFILE_MAGIC: &[u8; 8] = b"PNDESK2\0";
 const HUD_MAGIC: &[u8; 8] = b"PNDESK3\0";
+const NATIVE_HUD_MAGIC: &[u8; 8] = b"PNDESK4\0";
 const LIMIT: usize = 4096;
 const BAD: &str =
     "Файл desktop-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -30,6 +33,7 @@ pub struct Hud {
     pub opacity: u8,
     pub still: bool,
     pub legacy: Option<legacy_hud::Preferences>,
+    pub native: Option<native_hud::Preferences>,
 }
 impl Default for Hud {
     fn default() -> Self {
@@ -40,12 +44,18 @@ impl Default for Hud {
             opacity: 245,
             still: false,
             legacy: None,
+            native: Some(native_hud::Preferences::default()),
         }
     }
 }
 impl Hud {
     fn valid(self) -> bool {
-        self.x <= 100 && self.y <= 100 && (70..=150).contains(&self.zoom) && self.opacity >= 120
+        self.x <= 100
+            && self.y <= 100
+            && (70..=150).contains(&self.zoom)
+            && self.opacity >= 120
+            && !(self.legacy.is_some() && self.native.is_some())
+            && self.native.is_none_or(native_hud::Preferences::valid)
     }
 }
 
@@ -86,11 +96,14 @@ impl Settings {
         let endpoint = self.preview.endpoint.as_deref().unwrap_or("").as_bytes();
         let low = self.preview.buffer_profile == BufferProfile::LowLatency;
         let extended = self.hud.legacy.is_some();
+        let native = self.hud.native.is_some();
         let mut bytes = Vec::with_capacity(75 + endpoint.len());
-        // A Stable setting keeps the exact previous on-disk representation.
-        // Older applications refuse the explicit v2 instead of silently
-        // changing a saved LowLatency policy into their Stable default.
-        bytes.extend_from_slice(if extended {
+        // Unextended historical profiles keep their exact v1/v2 bytes.
+        // Explicit versions prevent old applications from silently dropping
+        // a saved buffer policy or native/legacy HUD preferences.
+        bytes.extend_from_slice(if native {
+            NATIVE_HUD_MAGIC
+        } else if extended {
             HUD_MAGIC
         } else if low {
             PROFILE_MAGIC
@@ -106,10 +119,13 @@ impl Settings {
             self.preview.volume,
         ]);
         bytes.extend_from_slice(&(endpoint.len() as u16).to_le_bytes());
-        if low || extended {
+        if low || extended || native {
             bytes.push(u8::from(low));
         }
         if let Some(hud) = self.hud.legacy {
+            bytes.extend_from_slice(&hud.encode());
+        }
+        if let Some(hud) = self.hud.native {
             bytes.extend_from_slice(&hud.encode());
         }
         bytes.extend_from_slice(endpoint);
@@ -119,10 +135,10 @@ impl Settings {
         if bytes.len() < 16 || bytes.len() > LIMIT || bytes[12] > 1 {
             return Err(BAD);
         }
-        let (offset, buffer_profile, legacy) = if &bytes[..8] == MAGIC {
-            (16, BufferProfile::Stable, None)
+        let (offset, buffer_profile, legacy, native) = if &bytes[..8] == MAGIC {
+            (16, BufferProfile::Stable, None, None)
         } else if &bytes[..8] == PROFILE_MAGIC && bytes.get(16) == Some(&1) {
-            (17, BufferProfile::LowLatency, None)
+            (17, BufferProfile::LowLatency, None, None)
         } else if &bytes[..8] == HUD_MAGIC && bytes.len() >= 75 && bytes[16] <= 1 {
             (
                 75,
@@ -132,6 +148,18 @@ impl Settings {
                     BufferProfile::Stable
                 },
                 Some(legacy_hud::Preferences::decode(&bytes[17..75]).map_err(|_| BAD)?),
+                None,
+            )
+        } else if &bytes[..8] == NATIVE_HUD_MAGIC && bytes.len() >= 23 && bytes[16] <= 1 {
+            (
+                23,
+                if bytes[16] == 1 {
+                    BufferProfile::LowLatency
+                } else {
+                    BufferProfile::Stable
+                },
+                None,
+                Some(native_hud::Preferences::decode(&bytes[17..23]).ok_or(BAD)?),
             )
         } else {
             return Err(BAD);
@@ -149,6 +177,7 @@ impl Settings {
                 opacity: bytes[11],
                 still: bytes[12] == 1,
                 legacy,
+                native,
             },
             preview: Preview {
                 endpoint: (!endpoint.is_empty()).then(|| endpoint.to_owned()),

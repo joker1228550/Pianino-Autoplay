@@ -107,11 +107,21 @@ impl Chart {
     }
 
     pub fn visible(&self, from: u64, until: u64) -> impl Iterator<Item = &Tone> {
+        self.visible_indexed(from, until).map(|(_, note)| note)
+    }
+
+    /// Keep original note indices after the prefix-maxima interval lookup.
+    /// A visibility filter must use the current Session assignment, including
+    /// sustained notes that began before the viewport and folded unisons.
+    pub fn visible_indexed(&self, from: u64, until: u64) -> impl Iterator<Item = (usize, &Tone)> {
         let left = self.ends.partition_point(|e| *e <= from);
         let right = self.notes.partition_point(|n| n.start < until);
-        self.notes[left.min(right)..right]
+        let left = left.min(right);
+        self.notes[left..right]
             .iter()
-            .filter(move |n| n.start < n.end && n.end > from && from < until)
+            .enumerate()
+            .filter(move |(_, n)| n.start < n.end && n.end > from && from < until)
+            .map(move |(index, note)| (left + index, note))
     }
 
     /// Training::assign maps the current player's part to voice 0. Outside
@@ -186,6 +196,55 @@ mod tests {
         assert_eq!(starts(&chart, 30, 45, true), [40]);
         chart.notes[2].voice = 1;
         assert!(starts(&chart, 30, 45, true).is_empty());
+    }
+
+    #[test]
+    fn visible_note_indices_keep_source_ownership_after_sustain_and_viewport_clipping() {
+        let tone = |start, end| Tone {
+            start,
+            end,
+            pitch: 60,
+            voice: 0,
+            velocity: 85,
+        };
+        let chart = Chart {
+            notes: vec![
+                tone(0, 100),
+                tone(5, 10),
+                tone(20, 30),
+                tone(20, 35),
+                tone(110, 120),
+            ],
+            ends: vec![100, 100, 100, 100, 120],
+            channels: [true; 16],
+            low: 60,
+            high: 60,
+        };
+        let indices = |from, until| {
+            chart
+                .visible_indexed(from, until)
+                .map(|(index, note)| {
+                    assert!(std::ptr::eq(note, &chart.notes[index]));
+                    index
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(indices(25, 40), [0, 2, 3]);
+        assert_eq!(indices(30, 40), [0, 3]);
+        assert_eq!(indices(100, 115), [4]);
+        assert!(indices(30, 30).is_empty());
+        assert!(indices(120, 140).is_empty());
+        let assigned = [false, true, true, false, true];
+        let mut view = crate::score_parts::Visibility::default();
+        view.toggle(crate::score_parts::Part::Program);
+        assert_eq!(
+            chart
+                .visible_indexed(25, 40)
+                .filter(|(index, _)| view.allows(assigned.get(*index).copied()))
+                .map(|(index, _)| index)
+                .collect::<Vec<_>>(),
+            [2]
+        );
     }
 }
 

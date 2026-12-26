@@ -792,6 +792,37 @@ pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     }
     Ok(())
 }
+/// L02 explicitly asks to listen or remove this exact library ID. Keep all
+/// source, persistent queue and transport behavior in the existing actions.
+#[cfg(windows)]
+pub(super) fn from_library(
+    hwnd: Handle,
+    app: &mut App,
+    id: u64,
+    listen: bool,
+) -> Result<(), String> {
+    let p = app.music.as_mut().ok_or(EMPTY)?;
+    let song = p.lib.live_song(id).ok_or(MISSING)?.clone();
+    p.lib.verify_current()?;
+    if listen {
+        p.deck.add(&[&song], false)?;
+    }
+    let index = p
+        .deck
+        .queue
+        .items
+        .iter()
+        .position(|item| item.id == id && (!listen || item.digest == song.digest))
+        .ok_or(MISSING)?;
+    open(hwnd, app)?;
+    let visible = app_layout(hwnd, app).queue_count();
+    let deck = &mut app.music.as_mut().unwrap().deck;
+    deck.select_visible(index, visible);
+    let command = if listen { Play } else { Remove };
+    deck.focus = command;
+    dispatch(hwnd, app, command);
+    Ok(())
+}
 #[cfg(windows)]
 fn close(hwnd: Handle, app: &mut App) {
     let p = app.music.as_mut().unwrap();

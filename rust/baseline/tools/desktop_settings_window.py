@@ -25,11 +25,12 @@ from desktop_settings_receipt import SOURCE_FILES, verify
 
 
 def decode(data):
-    require(len(data) >= 16 and data[:8] == b"PNDESK1\0", "settings header differs")
+    require(len(data) >= 23 and data[:8] == b"PNDESK4\0", "settings header differs")
     x, y, zoom, opacity, still, volume, length = struct.unpack_from("<6BH", data, 8)
-    require(len(data) == 16 + length, "settings payload length differs")
+    require(len(data) == 23 + length and data[16:23] == bytes([0,100,100,184,11,1,0]),
+            "settings native defaults or payload length differ")
     return dict(hud=[x, y, zoom, opacity, still], volume=volume,
-                endpoint=data[16:].decode("utf-8") or None)
+                endpoint=data[23:].decode("utf-8") or None)
 
 
 class Proof:
@@ -252,7 +253,7 @@ class Proof:
         require(not fresh.exists(), "new profile inherited remembered settings")
         self.close()
         missing_id = b"remembered-disconnected-endpoint"
-        missing_bytes = saved[:14] + struct.pack("<H", len(missing_id)) + missing_id
+        missing_bytes = saved[:14] + struct.pack("<H", len(missing_id)) + saved[16:23] + missing_id
         profile.write_bytes(missing_bytes)
         self.launch(work, profile)
         self.observe("missing_endpoint_preserved", {711:0, 717:55, 718:1, 712:55, 716:1})

@@ -886,6 +886,7 @@ mod tests {
                 .collect();
             pane.can_apply = true;
             let mut panel = Panel {
+                context: None,
                 art: covers::Art::default(),
                 resume: None,
                 legacy: Some(pane),

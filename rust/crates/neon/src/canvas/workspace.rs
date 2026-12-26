@@ -12,28 +12,33 @@ struct AssistanceGeometry {
     next: Option<Rect>,
     panel: Option<Rect>,
     controls_y: i32,
-    legend_y: i32,
+    parts: [Rect; 2],
 }
 impl AssistanceGeometry {
     fn score_top(y: i32, compact: bool) -> i32 {
         y + if compact { 70 } else { 146 }
     }
     fn new(y: i32, right: i32, compact: bool) -> Self {
+        let part_y = y + if compact { 43 } else { 72 };
+        let parts = [
+            Rect::new(right - 264, part_y, 104, 24),
+            Rect::new(right - 156, part_y, 156, 24),
+        ];
         if compact {
             Self {
-                current: Rect::new(36, y + 44, right - 36, 22),
+                current: Rect::new(36, y + 44, right - 312, 22),
                 next: None,
                 panel: None,
                 controls_y: y + 78,
-                legend_y: 0,
+                parts,
             }
         } else {
             Self {
                 current: Rect::new(48, y + 52, right - 60, 20),
-                next: Some(Rect::new(48, y + 74, right - 248, 20)),
+                next: Some(Rect::new(48, y + 74, right - 320, 20)),
                 panel: Some(Rect::new(36, y + 47, right - 36, 89)),
                 controls_y: y + 98,
-                legend_y: y + 84,
+                parts,
             }
         }
     }
@@ -172,6 +177,20 @@ impl Layout {
                 id: "studio.assistance.next-profile",
                 rect,
                 text: crate::studio_assistance::next_profile(app.assist_preferences.settings()),
+                size: 12,
+            });
+        }
+        if workspace::parts::visible(app) && workspace::parts::view(app).empty() {
+            let roll = self.fragment_surface(app);
+            captions.push(AssistanceCaption {
+                id: "studio.score.parts-hidden",
+                rect: Rect::new(
+                    roll.left + 8,
+                    roll.top + (roll.bottom - roll.top - 24) / 2,
+                    roll.right - roll.left - 16,
+                    24,
+                ),
+                text: workspace::parts::EMPTY.into(),
                 size: 12,
             });
         }
@@ -360,6 +379,20 @@ impl Layout {
                 }
             }
         }
+        if workspace::parts::visible(app) {
+            let g = AssistanceGeometry::new(
+                self.workspace_mode_y(),
+                self.quick_score_right(app) - 46,
+                compact,
+            );
+            for (part, rect) in crate::score_parts::Part::ALL.into_iter().zip(g.parts) {
+                out.push((
+                    Action::ScorePart(part),
+                    rect,
+                    workspace::parts::label(app, part),
+                ));
+            }
+        }
         if workspace::fragment::visible(app) {
             let surface = self.fragment_surface(app);
             out.push((
@@ -509,6 +542,10 @@ impl Canvas<'_> {
         }
     }
     fn workspace_button(&mut self, app: &App, a: Action, r: Rect, label: &str) {
+        if let Action::ScorePart(part) = a {
+            self.workspace_part_toggle(app, part, r, label);
+            return;
+        }
         let chosen = match a {
             Action::Navigate(d) => workspace::selected(app) == d,
             Action::Mode(m) => workspace::mode(app) == m,
@@ -579,6 +616,67 @@ impl Canvas<'_> {
             if nav { 0 } else { 1 },
         );
     }
+    fn workspace_part_toggle(
+        &mut self,
+        app: &App,
+        part: crate::score_parts::Part,
+        r: Rect,
+        label: &str,
+    ) {
+        use crate::score_parts::Part;
+        let action = Action::ScorePart(part);
+        let enabled = workspace::enabled(app, action);
+        let shown = workspace::parts::view(app).shown(part);
+        let accent = if part == Part::Human { CYAN } else { PURPLE };
+        if app.workspace.focus == Some(action) {
+            self.round(r.x - 2, r.y - 2, r.width + 4, r.height + 4, 6, PURPLE);
+        }
+        self.round(
+            r.x,
+            r.y,
+            r.width,
+            r.height,
+            4,
+            if app.workspace.hover == Some(action) && enabled {
+                0x253346
+            } else {
+                SURFACE
+            },
+        );
+        let middle = r.y + r.height / 2;
+        self.round(
+            r.x + 4,
+            middle - 6,
+            12,
+            12,
+            3,
+            if shown { accent } else { BORDER },
+        );
+        if shown {
+            self.label((r.x + 4, middle, 12), "✓", 10, 700, BG, 1);
+        } else {
+            self.round(r.x + 5, middle - 5, 10, 10, 2, SURFACE);
+        }
+        let size = if self.measured(label, 11, 600, middle) <= r.width - 24 {
+            11
+        } else {
+            10
+        };
+        self.label(
+            (r.x + 21, middle, r.width - 24),
+            label,
+            size,
+            600,
+            if !enabled {
+                MUTED
+            } else if shown {
+                accent
+            } else {
+                WHITE
+            },
+            0,
+        );
+    }
     pub(super) fn workspace_studio_controls(&mut self, app: &App) {
         if !self.layout.workspace {
             return;
@@ -594,20 +692,13 @@ impl Canvas<'_> {
             if let Some(r) = g.panel {
                 self.panel(r.x, r.y, r.width, r.height, CYAN);
             }
-            self.circle(right - 190, g.legend_y, 4, CYAN);
-            self.label(
-                (right - 180, g.legend_y, 83),
-                "Вы играете",
-                11,
-                600,
-                CYAN,
-                0,
-            );
-            self.circle(right - 94, g.legend_y, 4, PURPLE);
-            self.label((right - 84, g.legend_y, 80), "Помощь", 11, 600, PURPLE, 0);
         }
         for caption in self.layout.studio_assistance_captions(app) {
             let r = caption.rect;
+            let empty = caption.id == "studio.score.parts-hidden";
+            if empty {
+                self.round(r.x, r.y, r.width, r.height, 4, SURFACE);
+            }
             self.label(
                 (r.x, r.y + r.height / 2, r.width),
                 &caption.text,
@@ -618,7 +709,7 @@ impl Canvas<'_> {
                 } else {
                     MUTED
                 },
-                0,
+                if empty { 1 } else { 0 },
             );
         }
         for (a, r, name) in self.layout.workspace_actions(app) {
@@ -736,14 +827,23 @@ mod header_tests {
             if let Some(next) = g.next {
                 assert!(g.current.bottom() <= next.y);
                 assert!(next.bottom() <= g.controls_y);
-                assert!(next.right() + 6 <= right - 194);
+                assert!(next.right() + 6 <= g.parts[0].x);
                 let panel = g.panel.unwrap();
                 assert!(panel.y <= g.current.y && panel.bottom() >= g.controls_y + 30);
                 assert!(panel.bottom() + 10 <= score_top);
-                assert!(next.width >= 483);
+                assert!(next.width >= 411);
             } else {
                 assert!(compact && g.panel.is_none());
+                assert!(g.current.right() + 6 <= g.parts[0].x);
             }
+            for rect in g.parts {
+                assert!(rect.x >= 36 && rect.right() <= right && rect.height >= 24);
+                assert!(rect.bottom() < score_top);
+                if !compact {
+                    assert!(rect.y >= g.current.bottom() && rect.bottom() <= g.controls_y);
+                }
+            }
+            assert!(g.parts[0].right() + 4 <= g.parts[1].x);
         }
     }
 

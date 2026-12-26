@@ -60,12 +60,28 @@ impl Geometry {
     fn range(&self) -> Vec<Rect> {
         let x = self.card.x + 12;
         let y = self.card.y + if self.short { 69 } else { 75 };
-        let mut out = vec![Rect::new(x, y, 164, 30)];
+        let choose = if self.card.width < 720 { 120 } else { 164 };
+        let whole = if self.card.width < 720 { 72 } else { 132 };
+        let mut out = vec![Rect::new(x, y, choose, 30)];
         for i in 0..4 {
-            out.push(Rect::new(x + 172 + i * 38, y, 32, 30));
+            out.push(Rect::new(x + choose + 8 + i * 38, y, 32, 30));
         }
-        out.push(Rect::new(x + 330, y, 132, 30));
+        out.push(Rect::new(x + choose + 166, y, whole, 30));
         out
+    }
+    fn notes(&self) -> [Rect; 3] {
+        let whole = self.range()[5];
+        let x = whole.x + whole.width + 8;
+        [
+            Rect::new(x, whole.y, 30, 30),
+            Rect::new(x + 36, whole.y, 30, 30),
+            Rect::new(
+                x + 72,
+                whole.y,
+                self.card.x + self.card.width - 12 - x - 72,
+                30,
+            ),
+        ]
     }
     fn transport(&self) -> Vec<Rect> {
         let y = self.height - 64;
@@ -99,20 +115,23 @@ impl Geometry {
 }
 
 fn viewport(app: &App) -> Option<(std::ops::Range<u64>, u64)> {
-    let d = app.practice.as_ref()?.desk.as_ref()?;
+    let t = app.practice.as_ref()?;
+    let d = t.desk.as_ref()?;
     let selected = d.range();
     let cursor = selected
         .start
         .saturating_add(app.frame.saturating_mul(u64::from(d.speed)) / 100);
     let window = u64::from(RATE) * 16;
-    let from = if d.page == Page::Playing {
+    let focus = if d.page == Page::Playing {
         cursor
-            .saturating_sub(u64::from(RATE) * 2)
-            .max(selected.start)
-            .min(selected.end.saturating_sub(window).max(selected.start))
     } else {
-        selected.start
+        d.selected_note(&t.original)
+            .map_or(selected.start, |index| t.original[index].0)
     };
+    let from = focus
+        .saturating_sub(u64::from(RATE) * 2)
+        .max(selected.start)
+        .min(selected.end.saturating_sub(window).max(selected.start));
     Some((from..selected.end.min(from.saturating_add(window)), cursor))
 }
 
@@ -288,7 +307,17 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
     );
     add(
         "learning.material",
-        Rect::new(g.card.x + 14, g.card.y + 3, g.card.width - 28, 30),
+        Rect::new(
+            g.card.x + 14,
+            g.card.y + 3,
+            g.card.width
+                - if app.workspace.learning_tab == Tab::Exercises {
+                    320
+                } else {
+                    28
+                },
+            30,
+        ),
         if app.book.is_home() {
             "Выберите свою композицию для обучения".into()
         } else {
@@ -314,8 +343,8 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
     let lines: Vec<String> = match app.workspace.learning_tab {
         Tab::Exercises => {
             if let Some(preview) = &app.workspace.learning_preview {
-                add("learning.exercise.summary", Rect::new(g.card.x + 480, g.card.y + if g.short { 72 } else { 78 },
-                    g.card.width - 492, 24), preview.summary.clone(), 12, MUTED);
+                add("learning.exercise.summary", Rect::new(g.card.x + g.card.width - 294, g.card.y + 6,
+                    280, 24), preview.summary.clone(), 11, MUTED);
             }
             Vec::new()
         }
@@ -457,17 +486,58 @@ impl Layout {
                     add(control, rect, label);
                 }
                 for ((control, label), rect) in [
-                    (C::Choose, "Выбрать фрагмент"),
+                    (
+                        C::Choose,
+                        if g.card.width < 720 {
+                            "Фрагмент"
+                        } else {
+                            "Выбрать фрагмент"
+                        },
+                    ),
                     (C::Earlier, "←"),
                     (C::Later, "→"),
                     (C::Shorter, "−"),
                     (C::Longer, "+"),
-                    (C::Whole, "Вся композиция"),
+                    (
+                        C::Whole,
+                        if g.card.width < 720 {
+                            "Вся партия"
+                        } else {
+                            "Вся композиция"
+                        },
+                    ),
                 ]
                 .into_iter()
                 .zip(g.range())
                 {
                     add(control, rect, label.into());
+                }
+                let note = app
+                    .practice
+                    .as_ref()
+                    .and_then(|t| {
+                        let d = t.desk.as_ref()?;
+                        let index = d.selected_note(&t.original)?;
+                        let from = if *d.right.get(index)? {
+                            "правая → левая"
+                        } else {
+                            "левая → правая"
+                        };
+                        Some(format!(
+                            "{} · {from}",
+                            crate::desk::pitch(t.song.notes.get(index)?.pitch)
+                        ))
+                    })
+                    .unwrap_or_else(|| "В фрагменте нет нот".into());
+                for ((control, label), rect) in [
+                    (C::PreviousNote, "↑".into()),
+                    (C::NextNote, "↓".into()),
+                    (C::FlipNote, note),
+                ]
+                .into_iter()
+                .zip(g.notes())
+                {
+                    add(control, rect, label);
                 }
             }
             Tab::Review => {
@@ -670,6 +740,7 @@ impl Canvas<'_> {
                 );
             }
         }
+        let selected = d.selected_note(&t.original);
         if let Some(preview) = &app.workspace.learning_preview {
             for note in preview
                 .chart
@@ -678,6 +749,30 @@ impl Canvas<'_> {
             {
                 let x = project(note.start);
                 let width = (project(note.end) - x).max(2).min(roll.x + roll.width - x);
+                self.round(
+                    x,
+                    py(note.pitch) - 2,
+                    width,
+                    4,
+                    2,
+                    if note.voice == 0 { CYAN } else { PURPLE },
+                );
+            }
+            if d.page == Page::Setup
+                && let Some(note) = selected.and_then(|index| preview.chart.notes.get(index))
+                && (range.start..range.end).contains(&note.start)
+            {
+                let x = project(note.start);
+                let width = (project(note.end) - x).max(2).min(roll.x + roll.width - x);
+                let y = (py(note.pitch) - 5).max(roll.y);
+                self.round(
+                    (x - 2).max(roll.x),
+                    y,
+                    (width + 4).min(roll.x + roll.width - (x - 2).max(roll.x)),
+                    10.min(roll.y + roll.height - y),
+                    3,
+                    WHITE,
+                );
                 self.round(
                     x,
                     py(note.pitch) - 2,
@@ -765,6 +860,7 @@ mod tests {
             controls.extend(g.row(g.tools, 30, 4));
             controls.extend(g.settings());
             controls.extend(g.range());
+            controls.extend(g.notes());
             controls.extend(g.transport());
             for (i, rect) in controls.iter().enumerate() {
                 assert!(rect.x >= 0 && rect.y >= 64 && rect.width > 0 && rect.height >= 30);

@@ -121,6 +121,18 @@ def button(nodes, name, enabled=True):
     return row
 
 
+def library_song(nodes, identity):
+    titles = {"library.song.43": "Original nine-note exercise", "library.song.44": "Variant nine-note exercise"}
+    row = nodes.get(identity, {})
+    require(identity in titles and row.get("name") == titles[identity]
+            and row.get("control_type") == 50007 and row.get("focusable") is True
+            and row.get("enabled") is True and row.get("offscreen") is False
+            and all(pattern in row.get("patterns", []) for pattern in (10000, 10010, 10017))
+            and row.get("parent") == row.get("selection_container") == "library.list",
+            "score fragment library item unavailable: " + identity)
+    return row
+
+
 def owned_surface(nodes, owner):
     root = nodes.get("pianino.studio", {})
     require(type(owner.get("pid")) is int and owner["pid"] > 0
@@ -364,9 +376,13 @@ def compact_pixels(raw, nodes=None, row=None):
     return width, height, colors
 
 
-def transcript(root, report, owner):
+def retained_invocation(result, request):
+    require(result.get("retained_invoke") is (request["id"] != FRAGMENT), "score retained pattern")
+
+
+def transcript(root, report, owner, contract=command_contract, retained=retained_invocation):
     commands = report["commands"]
-    command_contract(commands)
+    contract(commands)
     raw = checked(root, report["transcript"]).splitlines(keepends=True)
     replies = [parse_json(line) for line in raw]
     require(len(replies) == len(commands)+1 and report.get("client_exit") == 0
@@ -380,7 +396,7 @@ def transcript(root, report, owner):
         labels.add(row["label"])
         request, result = row["request"], reply.get("result")
         op = request["op"]
-        if op in ("retained", "retained-invoke"):
+        if op in ("retained", "retained-invoke", "retained-toggle"):
             stale_refusal(reply)
             continue
         if op == "snapshot" and reply.get("ok") is False:
@@ -409,8 +425,8 @@ def transcript(root, report, owner):
             choice_contract(result, request["id"], request["number"])
         elif op == "keep":
             require(kind == "studio" and result.get("process_id") == owner["pid"]
-                    and result.get("automation_id") == request["id"]
-                    and result.get("retained_invoke") is (request["id"] != FRAGMENT), "score retained identity/pattern")
+                    and result.get("automation_id") == request["id"], "score retained identity")
+            retained(result, request)
         else:
             require(kind is not None and result is True, "score unowned native action")
     return snapshots
@@ -468,6 +484,8 @@ def verify(root, commit):
         require(row.get("kind") == kind and row.get("size") == ([880, 520] if compact else [1366, 768]),
                 "score actual viewport/owner kind")
         geometry(nodes, row["size"] if kind == "studio" else None)
+        if step in (PROCESS + "-library", "source-library", "reopen-library"):
+            library_song(nodes, "library.song.44" if step == "source-library" else "library.song.43")
         if kind == "panel":
             require(step == "assist-choices" and row.get("panel_hwnd") == bound
                     and row.get("panel_owner") == owner["hwnd"] and row.get("parent_enabled") is False,

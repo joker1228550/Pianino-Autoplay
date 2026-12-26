@@ -352,6 +352,41 @@ impl Desk {
         let r = self.range();
         original.partition_point(|n| n.0 < r.start)..original.partition_point(|n| n.0 < r.end)
     }
+    pub fn selected_note(&self, original: &[(u64, u64)]) -> Option<usize> {
+        let notes = self.indices(original);
+        notes
+            .start
+            .checked_add(self.cursor)
+            .filter(|&index| index < notes.end)
+    }
+    /// Roving focus changes no assignment, range, scorer or speed ladder.
+    pub fn move_note(&mut self, original: &[(u64, u64)], forward: bool) {
+        let last = self.indices(original).len().saturating_sub(1);
+        self.cursor = if forward {
+            self.cursor.saturating_add(1).min(last)
+        } else {
+            self.cursor.saturating_sub(1).min(last)
+        };
+    }
+    pub fn flip_selected_note(
+        &mut self,
+        song: &Song,
+        original: &[(u64, u64)],
+    ) -> Result<(), &'static str> {
+        if self.page != Page::Setup || self.backup.is_some() {
+            return Err("Вернитесь к настройке упражнения перед сменой руки");
+        }
+        if song.notes.len() != original.len() || self.right.len() != original.len() {
+            return Err("Партия изменилась. Выберите упражнение снова");
+        }
+        let index = self
+            .selected_note(original)
+            .ok_or("В этом фрагменте нет выбранной ноты")?;
+        self.flip(song, index);
+        self.error = None;
+        self.ladder = Default::default();
+        Ok(())
+    }
     pub fn adjust(&mut self, step: isize, extend: bool) {
         if extend {
             self.span = self
@@ -532,6 +567,98 @@ mod tests {
             assert_eq!(t.speed(), 85);
         }
         assert!(d.ladder.message.contains("медленнее"));
+    }
+
+    #[test]
+    fn exercise_note_navigation_preserves_range_plan_and_ladder() {
+        let (song, source, original) = take();
+        let mut desk = Desk::new(&song, &source, false, false);
+        let range = original[2].0..original[5].1;
+        desk.select_fragment(range.clone()).unwrap();
+        desk.speed = 70;
+        desk.target = Some(100);
+        desk.ladder.passes = 1;
+        let right = desk.right.clone();
+        let identity = source.take_identity();
+        assert_eq!(desk.selected_note(&original), Some(2));
+        desk.move_note(&original, false);
+        assert_eq!(desk.selected_note(&original), Some(2));
+        for _ in 0..20 {
+            desk.move_note(&original, true);
+        }
+        assert_eq!(desk.selected_note(&original), Some(5));
+        desk.move_note(&original, false);
+        assert_eq!(desk.selected_note(&original), Some(4));
+        assert_eq!(desk.range(), range);
+        assert_eq!(desk.right, right);
+        assert!(desk.part == Part::Original);
+        assert_eq!(
+            (desk.speed, desk.target, desk.ladder.passes),
+            (70, Some(100), 1)
+        );
+        assert_eq!(source.take_identity(), identity);
+        assert_eq!(source.score(), Default::default());
+    }
+
+    #[test]
+    fn exercise_note_hand_change_is_local_and_empty_running_or_mismatched_notes_refuse() {
+        let (song, source, original) = take();
+        let mut desk = Desk::new(&song, &source, false, false);
+        desk.select_fragment(original[2].0..original[5].1).unwrap();
+        let before = desk.right.clone();
+        let assigned = source.assigned().to_vec();
+        let identity = source.take_identity();
+        desk.move_note(&original, true);
+        assert_eq!(desk.selected_note(&original), Some(3));
+        desk.flip_selected_note(&song, &original).unwrap();
+        for (index, (&now, &old)) in desk.right.iter().zip(&before).enumerate() {
+            assert_eq!(now, if index == 3 { !old } else { old });
+        }
+        assert!(desk.part == Part::Left);
+        assert_eq!(source.assigned(), assigned);
+        assert_eq!(source.take_identity(), identity);
+        let changed = desk.right.clone();
+        assert!(
+            desk.flip_selected_note(&song, &original[..original.len() - 1])
+                .is_err()
+        );
+        desk.page = Page::Playing;
+        assert!(desk.flip_selected_note(&song, &original).is_err());
+        assert_eq!(desk.right, changed);
+        desk.page = Page::Setup;
+        desk.select_fragment(original[2].0 + 1..original[2].0 + 2)
+            .unwrap();
+        assert_eq!(desk.selected_note(&original), None);
+        desk.move_note(&original, true);
+        assert_eq!(desk.cursor, 0);
+        assert!(desk.flip_selected_note(&song, &original).is_err());
+        assert_eq!(desk.right, changed);
+    }
+
+    #[test]
+    fn exercise_note_hand_moves_one_physical_unison_attack_together() {
+        let (mut song, _, _) = take();
+        let duplicate = song.notes[1].clone();
+        song.notes.insert(2, duplicate);
+        let source = Session::new(&song, "easy", 100).unwrap();
+        let original = song
+            .notes
+            .iter()
+            .map(|note| {
+                (
+                    song.tempo_map.tick_to_frame(note.start_tick, RATE).unwrap(),
+                    song.tempo_map.tick_to_frame(note.end_tick, RATE).unwrap(),
+                )
+            })
+            .collect::<Vec<_>>();
+        let mut desk = Desk::new(&song, &source, false, false);
+        desk.cursor = 1;
+        let before = desk.right.clone();
+        desk.flip_selected_note(&song, &original).unwrap();
+        assert_eq!(desk.right[0], before[0]);
+        assert_eq!(desk.right[1], !before[1]);
+        assert_eq!(desk.right[2], !before[2]);
+        assert_eq!(&desk.right[3..], &before[3..]);
     }
 
     #[test]

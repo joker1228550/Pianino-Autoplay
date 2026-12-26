@@ -41,6 +41,27 @@ impl Layout {
             (Apply, self.w - 208, bottom, 172, "Применить"),
         ]
     }
+    pub(crate) fn accessible_cover_controls(&self) -> Vec<super::accessibility::Area<Button>> {
+        self.cover_controls()
+            .into_iter()
+            .map(|(action, x, y, width, label)| {
+                (
+                    action,
+                    self.accessible_rect(x, y - 20, width, 40),
+                    label.into(),
+                )
+            })
+            .collect()
+    }
+    pub(crate) fn accessible_cover_preview(&self) -> [crate::accessibility::Bounds; 2] {
+        [
+            self.accessible_rect(60, 132, 104, 104),
+            self.accessible_rect(184, 132, 104, 104),
+        ]
+    }
+    pub(crate) fn accessible_cover_summary(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(326, 100, self.w - 390, 55)
+    }
     pub fn cover_hit(&self, x: i32, y: i32) -> Option<Button> {
         let (x, y) = self.logical_point(x, y);
         self.cover_controls()
@@ -154,8 +175,12 @@ impl Canvas<'_> {
         let (w, h) = (self.layout.w, self.layout.h);
         self.label((298, 32, w - 334), "Обложка композиции", 18, 700, WHITE, 0);
         self.panel(36, 88, w - 72, 300, PURPLE);
-        self.round(66, 112, 202, 202, 12, BORDER);
-        self.cover_picture(70, 116, 194, e.image());
+        self.label((60, 111, 104), "Сейчас", 14, 600, MUTED, 1);
+        self.label((184, 111, 104), "Предпросмотр", 14, 600, WHITE, 1);
+        self.cover_picture(60, 132, 104, e.current_image());
+        self.cover_picture(184, 132, 104, e.image());
+        self.label((60, 260, 104), e.current_description(), 14, 600, MUTED, 1);
+        self.label((184, 260, 104), e.draft_description(), 14, 600, CYAN, 1);
         let mode = match e.mode() {
             Mode::Manual => "Выбрана вручную",
             Mode::Hidden => "Обложка скрыта",
@@ -198,7 +223,11 @@ impl Canvas<'_> {
             (p.message.as_str(), 0xff92a5)
         } else if e.dirty {
             (
-                "Предпросмотр. Нажмите «Применить», чтобы сохранить выбор.",
+                if e.return_to_details() {
+                    "Обложка сохранится отдельно. Отмена сведений не отменяет применённую обложку."
+                } else {
+                    "Предпросмотр. Нажмите «Применить», чтобы сохранить выбор."
+                },
                 CYAN,
             )
         } else {
@@ -209,7 +238,7 @@ impl Canvas<'_> {
         };
         self.label((36, h - 102, w - 72), tip, 15, 600, color, 0);
         for (action, x, y, width, title) in self.layout.cover_controls() {
-            let enabled = !e.saving && (action != Apply || e.can_apply());
+            let enabled = art::accessibility::base_enabled(p, action);
             let primary = action == Apply && enabled;
             if e.focus == action && enabled {
                 self.round(x - 2, y - 22, width + 4, 44, 13, PURPLE);

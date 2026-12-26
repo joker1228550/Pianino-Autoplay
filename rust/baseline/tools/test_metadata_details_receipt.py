@@ -5,7 +5,7 @@ import struct
 import unittest
 
 from metadata_details_receipt import (ACTIONS, BASE, BOUNDARIES, DIRTY, INITIAL_TITLES, PREFIX, STEPS,
-    card_surface, command_contract, decode_index, index_state, library_surface, observation_order)
+    card_surface, command_contract, decode_index, index_state, library_surface, observation_order, ordinary_launch_args)
 from r2_personal_assist_inputs import CORRUPT_MIDI, fixture_bytes, variant_bytes
 
 
@@ -69,6 +69,23 @@ def ordered():
 
 
 class MetadataDetailsControls(unittest.TestCase):
+    def test_separate_executable_and_bank_paths_keep_exact_absolute_launch_binding(self):
+        args = [r"D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\target\release\pianino-neon.exe",
+                "--ci", "--extended-keys", "--layout", "virtual", r"D:\a\_temp\r2-personal-assist\piano.bin"]
+        ordinary_launch_args(args, list(args))
+        colocated = [*args[:5], r"D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\target\release\piano.bin"]
+        ordinary_launch_args(colocated, list(colocated))
+        for index, value in ((0, "pianino-neon.exe"), (0, r"D:\a\wrong.exe"),
+                             (5, "piano.bin"), (5, r"D:\a\_temp\..\piano.bin"),
+                             (5, r"D:\a\_temp\different.bin"), (3, "--part"), (4, "physical")):
+            changed = list(args); changed[index] = value
+            with self.subTest(index=index, value=value), self.assertRaises(ValueError):
+                ordinary_launch_args(changed, list(changed))
+        changed = list(args); changed[5] = r"D:\another-profile\piano.bin"
+        with self.assertRaises(ValueError): ordinary_launch_args(changed, args)
+        changed = list(args); changed[0] = r"D:\another-build\pianino-neon.exe"
+        with self.assertRaises(ValueError): ordinary_launch_args(changed, args)
+
     def test_index_reader_checks_each_save_and_keeps_original_source_paths_and_hashes(self):
         original = index()
         for stage in ("initial", "group", "tags", "single"):

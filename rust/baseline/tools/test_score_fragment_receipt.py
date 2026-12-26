@@ -6,7 +6,7 @@ from browser_receipt import png_bytes
 from r2_personal_assist_inputs import fixture_bytes, variant_bytes
 from score_fragment_receipt import (ACTIONS, BOUNDARIES, CUE, END, FRAGMENT, LEARNING,
     NO_PANE, PROCESS, RATE, SOURCE_METRICS, STEPS, command_contract, compact_pixels, digest,
-    fragment_surface, input_contract, learning_surface, observation_order, owned_surface,
+    fragment_surface, input_contract, learning_surface, library_song, observation_order, owned_surface,
     pointer_target, ranges, selection_contract, source_contract, stale_refusal)
 
 
@@ -103,6 +103,19 @@ def scenario():
 
 
 class ScoreFragmentControls(unittest.TestCase):
+    def test_library_source_is_an_invokable_selection_item_without_relaxing_buttons(self):
+        from score_fragment_receipt import button as require_button
+        row = dict(name="Original nine-note exercise", control_type=50007, patterns=[10000, 10010, 10017],
+            enabled=True, focusable=True, offscreen=False, parent="library.list", selection_container="library.list")
+        nodes = {"library.song.43": row}
+        library_song(nodes, "library.song.43")
+        with self.assertRaises(ValueError): require_button(nodes, "library.song.43")
+        for key, value in (("control_type", 50000), ("patterns", [10010, 10017]), ("enabled", False),
+                ("name", "Variant nine-note exercise"), ("parent", "another.list"),
+                ("selection_container", "another.list"), ("offscreen", True)):
+            bad = deepcopy(nodes); bad["library.song.43"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError): library_song(bad, "library.song.43")
+
     def test_score_is_a_noninvoking_focus_surface_with_source_time_and_speed(self):
         nodes = {FRAGMENT: pane((61740, 123480), 70)}
         fragment_surface(nodes, (61740, 123480), 70)

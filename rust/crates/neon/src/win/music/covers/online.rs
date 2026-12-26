@@ -21,6 +21,8 @@ pub enum Action {
 use Action::*;
 
 pub struct Online {
+    pub(super) owner: u64,
+    pub(super) revision: u64,
     pub direct: bool,
     pub from_page: bool,
     pub fields: [String; 3],
@@ -31,12 +33,14 @@ pub struct Online {
     pub result: Option<Results>,
     preview: Option<Candidate>,
     surrogate: Option<u16>,
-    composing: bool,
+    pub(super) composing: bool,
 }
 
 impl Online {
     pub(super) fn new(direct: bool, title: &str) -> Self {
         Self {
+            owner: super::next_owner(),
+            revision: 0,
             direct,
             from_page: false,
             fields: [
@@ -61,10 +65,14 @@ impl Online {
     pub fn image(&self) -> Option<&Image> {
         self.preview.as_ref()?.image.as_ref()
     }
-    fn count(&self) -> usize {
+    pub fn origin(&self) -> Option<&str> {
+        self.preview.as_ref()?.origin.as_deref()
+    }
+    pub(super) fn count(&self) -> usize {
         self.result.as_ref().map_or(0, |r| r.candidates.len())
     }
     fn clear_results(&mut self) {
+        self.revision = self.revision.wrapping_add(1);
         self.result = None;
         self.selected = None;
         self.preview = None;
@@ -184,7 +192,10 @@ pub(super) fn metric(k: usize, editor: Option<&Editor>) -> isize {
         _ => -1,
     }
 }
-fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
+pub(super) fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
+    if !super::accessibility::online_enabled(p, a) {
+        return Ok(());
+    }
     let e = p.art.editor.as_mut().unwrap();
     let v = e.online.as_mut().unwrap();
     p.error = false;
@@ -193,6 +204,7 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
     v.surrogate = None;
     match a {
         Cancel => {
+            e.stage = e.stage.wrapping_add(1);
             e.focus = if v.direct {
                 Button::Link
             } else {
@@ -208,6 +220,7 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
             }
             if let Some(preview) = v.preview.take() {
                 e.draft = preview;
+                e.stage = e.stage.wrapping_add(1);
                 e.dirty = true;
                 e.online = None;
                 e.focus = Button::Apply;
@@ -226,6 +239,7 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
             }
         }
         Prev | Next => {
+            v.revision = v.revision.wrapping_add(1);
             let end = v.count().saturating_sub(1) / 4;
             v.page = if a == Prev {
                 v.page.saturating_sub(1)
@@ -264,6 +278,7 @@ fn start(p: &mut Panel, ci: bool, a: Action) -> Result<(), String> {
                 return Ok(());
             };
             v.preview = None;
+            v.revision = v.revision.wrapping_add(1);
             v.selected = Some(index);
             v.focus = Row(index);
             v.page = index / 4;
@@ -285,6 +300,7 @@ pub(super) fn found(hwnd: Handle, p: &mut Panel, ci: bool, results: Results) {
         return;
     };
     e.loading = false;
+    v.revision = v.revision.wrapping_add(1);
     let auto = results.decision == Decision::Automatic;
     if !results.candidates.is_empty() {
         v.focus = Row(0);
@@ -301,6 +317,7 @@ pub(super) fn downloaded(hwnd: Handle, p: &mut Panel, c: Candidate) {
         && let Some(v) = e.online.as_mut()
     {
         e.loading = false;
+        v.revision = v.revision.wrapping_add(1);
         v.preview = Some(c);
         v.focus = Choose;
         p.notice("", false);
@@ -311,6 +328,34 @@ fn apply_text(p: &mut Panel, text: &str, backspace: bool) -> Result<(), String> 
     let e = p.art.editor.as_mut().unwrap();
     if e.online.as_mut().unwrap().text(text, backspace)? {
         e.loading = false;
+        p.art.cancel();
+    }
+    p.notice("", false);
+    Ok(())
+}
+
+pub(super) fn set_value(p: &mut Panel, index: usize, value: &str) -> Result<(), String> {
+    let v = p
+        .art
+        .editor
+        .as_mut()
+        .and_then(|e| e.online.as_mut())
+        .ok_or("Поле поиска обложки закрыто.")?;
+    let limit = if v.direct { 8192 } else { 256 };
+    if index >= if v.direct { 1 } else { 3 }
+        || value.chars().any(char::is_control)
+        || value.encode_utf16().count() > limit
+    {
+        return Err("Введите допустимый текст в одну строку.".into());
+    }
+    v.field(index);
+    // ValuePattern replaces the complete field, including an empty value.
+    if v.fields[index] != value {
+        v.fields[index] = value.into();
+        v.select_all = false;
+        v.surrogate = None;
+        v.clear_results();
+        p.art.editor.as_mut().unwrap().loading = false;
         p.art.cancel();
     }
     p.notice("", false);

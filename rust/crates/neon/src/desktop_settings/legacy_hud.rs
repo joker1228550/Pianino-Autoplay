@@ -133,6 +133,10 @@ impl Preferences {
     pub fn toggle_all_keys(&mut self) {
         self.all_keys = !self.all_keys;
     }
+    pub fn reset_position(&mut self) {
+        self.values[0] = DEFAULTS[0];
+        self.values[1] = DEFAULTS[1];
+    }
     pub fn adjust(&mut self, index: usize, amount: f64) {
         if index < self.values.len() && amount.is_finite() {
             self.values[index] = (self.values[index] + amount).clamp(MIN[index], MAX[index]);

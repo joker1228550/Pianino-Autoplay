@@ -276,8 +276,8 @@ impl Picker {
         rows: Vec<Selection>,
         current: Option<&Selection>,
     ) -> Result<Self, &'static str> {
-        if rows.is_empty() || rows.len() > 64 {
-            return Err("Не найдено доступное игровое окно.");
+        if rows.len() > 64 {
+            return Err("Список игровых окон превышает допустимый размер.");
         }
         let mut choices = vec![Row {
             value: Value::Target(None),
@@ -520,6 +520,17 @@ mod tests {
         assert_ne!(picker.stamp(), first);
         assert!(Picker::tracks(&[], &[], None).is_err());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn empty_target_inventory_still_offers_explicit_clear_without_a_native_capability() {
+        let picker = Picker::targets(Vec::new(), None).unwrap();
+        assert_eq!(picker.visible().collect::<Vec<_>>(), vec![0]);
+        assert_eq!(picker.label(ROW).as_deref(), Some("✓ Снять выбор окна"));
+        assert_eq!(picker.target_choice(ROW, false).unwrap(), None);
+        assert_eq!(picker.target_choice(ROW, true).unwrap(), None);
+        assert!(picker.target_choice(ROW + 1, false).is_err());
+        assert!(picker.target_choice(CANCEL, false).is_err());
     }
 
     #[test]

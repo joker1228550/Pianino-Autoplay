@@ -155,6 +155,73 @@ impl Layout {
         let (x, y) = self.logical_point(x, y);
         self.online_form(online).hit(x, y)
     }
+    pub(crate) fn accessible_cover_online(
+        &self,
+        online: &Online,
+    ) -> Vec<super::super::accessibility::Area<Action>> {
+        self.online_form(online)
+            .items
+            .into_iter()
+            .map(|control| {
+                let label = if let Row(index) = control.action {
+                    let row = &online.result.as_ref().unwrap().candidates[index];
+                    format!(
+                        "{} · {} · {} · {}",
+                        row.title, row.artist, row.album, row.date
+                    )
+                } else {
+                    control.label.into()
+                };
+                (
+                    control.action,
+                    self.accessible_rect(
+                        control.x,
+                        control.y - control.h / 2,
+                        control.w,
+                        control.h,
+                    ),
+                    label,
+                )
+            })
+            .collect()
+    }
+    pub(crate) fn accessible_cover_online_status(&self) -> crate::accessibility::Bounds {
+        self.accessible_rect(36, self.h - 115, self.w - 72, 27)
+    }
+    pub(crate) fn accessible_cover_online_preview(
+        &self,
+        online: &Online,
+    ) -> crate::accessibility::Bounds {
+        let form = self.online_form(online);
+        self.accessible_rect(form.left + 3, form.top + 3, form.side - 6, form.side - 6)
+    }
+    pub(crate) fn accessible_cover_online_page(
+        &self,
+        online: &Online,
+    ) -> crate::accessibility::Bounds {
+        let form = self.online_form(online);
+        self.accessible_rect(
+            form.list,
+            form.top + form.side + 8,
+            form.right - form.list - 215,
+            28,
+        )
+    }
+    pub(crate) fn accessible_cover_online_summary(&self) -> crate::accessibility::Bounds {
+        if self.workspace {
+            self.accessible_rect(36, 68, self.w - 436, 24)
+        } else {
+            self.accessible_rect(298, 20, self.w - 334, 24)
+        }
+    }
+    pub(crate) fn cover_online_status(
+        &self,
+        panel: &Panel,
+        editor: &Editor,
+        online: &Online,
+    ) -> String {
+        tip(panel, editor, online).0.into()
+    }
 }
 
 fn confirm(reason: Reason) -> &'static str {
@@ -433,7 +500,8 @@ impl Canvas<'_> {
                 Field(i) => self.online_field(c, &o.fields[i], focused, o.select_all),
                 Row(i) => self.online_row(c, &rows[i], focused, o.selected == Some(i)),
                 _ => {
-                    let enabled = c.enabled && !(e.loading && c.action == Choose);
+                    let enabled =
+                        crate::win::music::covers::accessibility::online_enabled(p, c.action);
                     let primary = enabled
                         && (c.action == Choose
                             || c.action == Submit && o.image().is_none()

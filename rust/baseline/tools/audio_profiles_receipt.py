@@ -41,9 +41,9 @@ def sources():
 
 def encoded(low, endpoint):
     data = endpoint.encode("utf-8")
-    return ((b"PNDESK2\0" if low else b"PNDESK1\0")
+    return (b"PNDESK4\0"
             + bytes((50, 45, 100, 245, 0, 65)) + struct.pack("<H", len(data))
-            + (b"\1" if low else b"") + data)
+            + bytes((int(low), 100, 100, 184, 11, 1, 0)) + data)
 
 
 LOW = encoded(True, "fixture-a")

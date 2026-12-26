@@ -292,7 +292,7 @@ def verify(folder, exe, commit, tests, *, report=None):
         else: require(row.get("source") == by_name[step + ".source"] and read(step + ".source") == variants[source], "HUD source was altered")
         require(("hud.save" in nodes) is editing, "HUD editor visibility")
         if editing:
-            ids = ["hud." + key for key in numeric_controls] + ["hud.auto-show", "hud.all-keys", "hud.legacy-import", "hud.save", "hud.cancel", "hud.motion"]
+            ids = ["hud." + key for key in numeric_controls] + ["hud.auto-show", "hud.all-keys", "hud.legacy-import", "hud.reset-position", "hud.save", "hud.cancel", "hud.motion"]
             require(all(nodes.get(k, {}).get("enabled") is True for k in ids), "HUD accessible editing actions")
             require(nodes["hud.auto-show"]["toggle"] == expected[971]
                 and nodes["hud.all-keys"]["toggle"] == expected[972], "HUD accessible toggles")

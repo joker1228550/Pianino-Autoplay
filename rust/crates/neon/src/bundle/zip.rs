@@ -719,8 +719,18 @@ impl PreparedStore {
         self.layout.len
     }
 
+    #[cfg(test)]
     pub(crate) fn write_to(&self, out: impl Write) -> Result<(), String> {
         self.layout.write_to(&self.files, out, &mut || Ok(()))
+    }
+
+    pub(crate) fn write_to_cancellable(
+        &self,
+        out: impl Write,
+        stop: &AtomicBool,
+    ) -> Result<(), String> {
+        self.layout
+            .write_to(&self.files, out, &mut || cancellation(stop))
     }
 
     pub(crate) fn into_bytes(self, stop: &AtomicBool) -> Result<Vec<u8>, String> {

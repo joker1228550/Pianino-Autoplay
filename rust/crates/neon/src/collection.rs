@@ -299,6 +299,7 @@ impl View {
     pub fn metadata_saved(&mut self, lib: &Library) {
         let current = self.selected(lib);
         let anchor = self.song(lib, self.anchor).map(|song| song.id);
+        let viewport = self.viewport.map(|(_, first)| first);
         let marked = std::mem::take(&mut self.marked);
         self.filter(lib, current);
         self.anchor = anchor
@@ -309,6 +310,7 @@ impl View {
             .into_iter()
             .filter(|id| visible.contains(id))
             .collect();
+        self.viewport = viewport.map(|first| (self.current, first));
         #[cfg(any(windows, test))]
         self.marked_authority.set(None);
     }

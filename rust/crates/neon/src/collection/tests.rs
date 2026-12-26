@@ -39,6 +39,21 @@ fn metadata_save_retains_independent_cursor_marks_and_active_filters() {
     fs::remove_dir_all(dir).unwrap();
 }
 #[test]
+fn metadata_and_favorite_changes_retain_independent_viewport_until_the_user_navigates() {
+    let (dir, mut lib, mut view) = four("annotation-viewport");
+    view.set_mark(3, true);
+    let selection = (view.current, view.anchor, view.ids());
+    view.scroll_to(2, 2);
+    assert_eq!(view.first_row(2), 2);
+    lib.favorite(&view.ids(), true).unwrap();
+    view.metadata_saved(&lib);
+    assert_eq!((view.current, view.anchor, view.ids()), selection);
+    assert_eq!(view.first_row(2), 2);
+    view.select(&lib, 1, false, false);
+    assert_eq!(view.first_row(2), 0);
+    fs::remove_dir_all(dir).unwrap();
+}
+#[test]
 fn scrolling_keeps_marks_cursor_order_and_resets_on_navigation_or_filter() {
     let dir = std::env::temp_dir().join(format!("pn-view-scroll-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

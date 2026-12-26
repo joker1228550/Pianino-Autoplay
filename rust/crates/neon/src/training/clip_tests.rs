@@ -97,6 +97,70 @@ fn fragment_selection_and_return_preserve_the_scored_source_take() {
     }
 }
 
+#[test]
+fn exercise_note_hand_edit_is_applied_only_to_the_clip_and_retains_the_scored_source() {
+    let mut training = tests::fixture();
+    let index = training
+        .session
+        .assigned()
+        .iter()
+        .position(|&human| human)
+        .unwrap();
+    let at = training.original[index].0;
+    training.session.advance(at, at + 2048).unwrap();
+    training
+        .session
+        .press(training.song.notes[index].pitch, at)
+        .unwrap();
+    let identity = training.session.take_identity();
+    let score = training.session.score();
+    let events = training.session.events().to_vec();
+    let assigned = training.session.assigned().to_vec();
+    let owner = training.reviews.owner;
+    let context = training.review_context();
+    let mut desk = Desk::new(&training.song, &training.session, false, false);
+    let range = training.original[2].0..training.original[5].1;
+    desk.select_fragment(range.clone()).unwrap();
+    desk.part = crate::desk::Part::Right;
+    desk.move_note(&training.original, true);
+    desk.flip_selected_note(&training.song, &training.original)
+        .unwrap();
+    let right = desk.right.clone();
+    let expected = (0..assigned.len())
+        .map(|i| (2..6).contains(&i) && desk.human(&training.session, i))
+        .collect::<Vec<_>>();
+    training.desk = Some(desk);
+    assert_eq!(training.session.take_identity(), identity);
+    assert_eq!(training.session.assigned(), assigned);
+    assert_eq!(training.session.score(), score);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(training.length, assigned.clone());
+    let phase = player.read().0;
+    training.start_clip(&mut chart, &mut player).unwrap();
+    assert_ne!(training.session.take_identity(), identity);
+    assert_eq!(training.session.assigned(), expected);
+    assert_eq!(player.read().0, phase);
+    assert!(
+        training
+            .desk
+            .as_mut()
+            .unwrap()
+            .flip_selected_note(&training.song, &training.original)
+            .is_err()
+    );
+    training.leave_clip(&mut chart, &mut player).unwrap();
+    assert_eq!(training.session.take_identity(), identity);
+    assert_eq!(training.session.score(), score);
+    assert_eq!(training.session.events(), events);
+    assert_eq!(training.session.assigned(), assigned);
+    assert_eq!(training.reviews.owner, owner);
+    assert_eq!(training.review_context(), context);
+    let desk = training.desk.as_ref().unwrap();
+    assert_eq!(desk.range(), range);
+    assert_eq!(desk.right, right);
+    assert_eq!(player.read().0, phase);
+}
+
 fn refusal_preserves_take(virtual_keys: bool) {
     let (mut training, mut chart, mut player, _) = local_clip(virtual_keys);
     training

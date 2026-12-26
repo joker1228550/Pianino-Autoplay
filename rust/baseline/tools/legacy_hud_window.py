@@ -108,7 +108,7 @@ class Proof(AudioProof):
         self.wait(lambda: all(self.metric(key) == value for key, value in expected.items()),
                   step, expected=expected)
         nodes = self.snapshot(step, lambda n: ("hud.save" in n) is editing
-            and ("hud.width-up" in n) is (editing and legacy))
+            and ("hud.width-up" in n) is editing)
         require(self.metric(43) == 0, "HUD import started an audio audition")
         if phase == 0:
             require(self.metric(0) == 0, "HUD preference action started playback")

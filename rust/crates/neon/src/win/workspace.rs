@@ -3,6 +3,7 @@
 use super::*;
 pub(crate) mod fragment;
 pub(crate) mod learning;
+pub(crate) mod parts;
 pub(crate) mod performance;
 pub use learning::{Control as LearningControl, Tab as LearningTab};
 pub use pianino_neon::performance_mode::Mode;
@@ -69,6 +70,7 @@ pub enum Action {
     Review,
     Learn,
     Fragment,
+    ScorePart(crate::score_parts::Part),
     Input,
     Song,
     Keyboard,
@@ -116,6 +118,7 @@ impl Action {
             .into(),
             Self::Learn => "studio.learn.fragment".into(),
             Self::Fragment => "studio.fragment.surface".into(),
+            Self::ScorePart(part) => part.id().into(),
             Self::Input => "learning.input".into(),
             Self::Song => "learning.song".into(),
             Self::Keyboard => "learning.keyboard".into(),
@@ -149,6 +152,7 @@ pub struct State {
     learning_fragment: Option<crate::desk::FragmentSelection>,
     pending_fragment: Option<crate::score_fragment::Pending>,
     fragment_gesture: Option<crate::score_fragment::Gesture>,
+    score_parts: Option<crate::score_parts::Bound>,
     pub learning_preview: Option<learning::Preview>,
 }
 
@@ -304,6 +308,7 @@ pub fn enabled(app: &App, a: Action) -> bool {
     }
     match a {
         Action::Fragment => fragment::available(app),
+        Action::ScorePart(_) => parts::available(app),
         Action::Learning(control) => learning::enabled(app, control),
         Action::Notifications => true,
         Action::Sound | Action::Controls => {
@@ -542,6 +547,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
     }
     match a {
         Action::Fragment => app.focus = None,
+        Action::ScorePart(part) => parts::toggle(app, part),
         Action::Learning(control) => learning::activate(hwnd, app, control),
         Action::Notifications => notice_bridge::open(hwnd, app, false),
         Action::Sound | Action::Controls => {
@@ -723,6 +729,7 @@ pub fn route(
     lp: isize,
 ) -> bool {
     fragment::retire_replaced(app);
+    parts::retire_replaced(app);
     learning::retire_replaced(app);
     if learning_visible(app) && app.workspace.learning_preview.is_none() {
         learning::prepare_selection(app);
@@ -789,6 +796,9 @@ pub fn route(
         if lp & (1 << 30) == 0 {
             unsafe { PostMessageW(hwnd, 0x10, 0, 0) };
         }
+        return true;
+    }
+    if !drawer && learning_visible(app) && learning::note_key(hwnd, app, msg, wp, lp) {
         return true;
     }
     if !drawer && learning_visible(app) && learning::transport_key(hwnd, app, msg, wp, lp) {

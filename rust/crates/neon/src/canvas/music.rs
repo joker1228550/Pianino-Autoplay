@@ -4,6 +4,7 @@ use crate::win::music::{
     Action::{self, *},
     Card, Panel,
 };
+mod context;
 const TOP: i32 = 150;
 const HEIGHT: i32 = 40;
 type Button = (Action, i32, i32, i32, &'static str);
@@ -245,6 +246,7 @@ impl Layout {
                 },
             ),
             (SaveDetails, 169, y, 220, "Сохранить сведения"),
+            (CoverDetails, 399, y, 167, "Обложка…"),
             (TagAdd, 36, action_y, 150, "Добавить теги"),
             (TagRemove, 196, action_y, 150, "Убрать теги"),
             (TagReplace, 356, action_y, 150, "Заменить теги"),
@@ -648,6 +650,7 @@ impl Canvas<'_> {
                 );
             }
         }
+        self.music_context(p);
     }
 }
 

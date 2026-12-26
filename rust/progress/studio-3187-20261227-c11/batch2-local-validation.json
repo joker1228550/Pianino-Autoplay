@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source_commit": "7d775e0bf1837716d3af54df485c98f242bb2696",
+  "rust_crates_tree": "dc2f029e7d6fa7d376213a02cd510869c902fd63",
+  "linux": {
+    "command": "cargo test --frozen --offline --workspace --all-targets",
+    "passed": 3365,
+    "failed": 0,
+    "ignored": 86,
+    "summaries": 49,
+    "exit_code": 0,
+    "log": {
+      "file": "c11-batch2-linux.log",
+      "bytes": 375605,
+      "sha256": "8bda95fc27c4a538a436b6127f11878a67af1ffcf773c64623a2c2cd5bfe97fa"
+    }
+  },
+  "windows_cross": {
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc --no-deps -- -D warnings",
+    "exit_code": 0,
+    "native_execution": false,
+    "log": {
+      "file": "c11-batch2-cross.log",
+      "bytes": 13522,
+      "sha256": "db52cbae1cdfff467e9e0e699e43a6e305ec450e55fc43396918ea011afbf053"
+    }
+  },
+  "linux_lint": {
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --no-deps -- -D warnings",
+    "exit_code": 0,
+    "log": {
+      "file": "c11-batch2-linux-clippy.log",
+      "bytes": 13935,
+      "sha256": "a960a6e89f4ef8922411e670a26aa3b73448f2545b3d96b016dfd8473487dda3"
+    }
+  },
+  "reader_controls": {
+    "metadata_details": 8,
+    "cover_details": 5,
+    "score_fragment": 10,
+    "learning_hands": 8,
+    "vocal_library": 5,
+    "hud_preferences": 6,
+    "transfer_operation": 5,
+    "score_parts": 8,
+    "library_context": 7,
+    "duplicate_groups": 6,
+    "passed": 68,
+    "failed": 0,
+    "native_execution": false
+  },
+  "native_scenarios_configured": 19,
+  "native_second_batch": "not executed yet",
+  "full_tz_accepted": false,
+  "physical_input_verified": false,
+  "t34_accepted": false,
+  "scope": "Rust sources unchanged after validation; later workflow and progress records do not constitute native execution."
+}

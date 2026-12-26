@@ -90,15 +90,16 @@ impl Layout {
 
 impl Canvas<'_> {
     pub(super) fn hud_controls(&mut self, app: &App) {
-        let legacy = app.placement.settings().legacy();
-        let extended = legacy.is_some();
-        self.bar(0, 0, self.layout.w, if extended { 218 } else { 139 }, BG);
-        let values = app.placement.settings().percentages();
+        let settings = app.placement.settings();
+        let legacy = settings.legacy();
+        let native = settings.native_preferences();
+        self.bar(0, 0, self.layout.w, 218, BG);
+        let values = settings.percentages();
         for (i, (name, pair)) in GROUPS.iter().enumerate() {
             let x = self.layout.hud_left(i);
-            let name = if extended && i == 0 {
+            let name = if legacy.is_some() && i == 0 {
                 "Центр X"
-            } else if extended && i == 1 {
+            } else if legacy.is_some() && i == 1 {
                 "Верх"
             } else {
                 name
@@ -118,46 +119,50 @@ impl Canvas<'_> {
                 self.label((left, 32, 36), glyph, 19, 700, CYAN, 1);
             }
         }
-        if let Some(v) = legacy {
-            for (i, (name, pair)) in EXTRA.iter().enumerate() {
-                let x = self.layout.hud_left(i);
-                self.label((x + 41, 73, 108), name, 12, 600, MUTED, 1);
-                let label = if i == 2 {
+        for (i, (name, pair)) in EXTRA.iter().enumerate() {
+            let x = self.layout.hud_left(i);
+            self.label((x + 41, 73, 108), name, 12, 600, MUTED, 1);
+            let label = if let Some(v) = legacy {
+                if i == 2 {
                     format!("{:.2} с", v.value(6) / 1000.)
                 } else {
                     format!("{:.1}%", v.value(i + 2) * 100.)
-                };
-                self.label((x + 41, 94, 108), &label, 16, 700, WHITE, 1);
-                for ((key, glyph), offset) in pair.iter().zip([22, 168]) {
-                    let left = x + offset - 18;
-                    if app.desktop.hud_focus == Some(*key) {
-                        self.round(left - 2, 63, 40, 42, 12, PURPLE);
-                    }
-                    self.round(left, 65, 36, 38, 10, 0x182437);
-                    self.label((left, 84, 36), glyph, 19, 700, CYAN, 1);
                 }
-            }
-            for (key, top, name, on) in [
-                (hud::AUTO_SHOW, 65, "Автопоказ", v.enabled()),
-                (hud::ALL_KEYS, 92, "Все 61 клавиша", v.all_keys()),
-            ] {
-                let x = self.layout.hud_left(3) + 4;
-                if app.desktop.hud_focus == Some(key) {
-                    self.round(x - 2, top - 2, 184, 26, 8, PURPLE);
+            } else if i == 2 {
+                format!("{:.2} с", f64::from(native.lookahead_ms) / 1000.)
+            } else {
+                format!("{}%", [native.width, native.height][i])
+            };
+            self.label((x + 41, 94, 108), &label, 16, 700, WHITE, 1);
+            for ((key, glyph), offset) in pair.iter().zip([22, 168]) {
+                let left = x + offset - 18;
+                if app.desktop.hud_focus == Some(*key) {
+                    self.round(left - 2, 63, 40, 42, 12, PURPLE);
                 }
-                self.round(x, top, 180, 22, 6, 0x182437);
-                self.label(
-                    (x, top + 11, 180),
-                    &format!("{name} {}", if on { "✓" } else { "—" }),
-                    12,
-                    600,
-                    CYAN,
-                    1,
-                );
+                self.round(left, 65, 36, 38, 10, 0x182437);
+                self.label((left, 84, 36), glyph, 19, 700, CYAN, 1);
             }
         }
-        self.tools(app, self.layout.hud_tools_y(extended));
-        let status = app.desktop.hud_status(app.hud_error.as_deref(), extended);
+        for (key, top, name, on) in [
+            (hud::AUTO_SHOW, 65, "Автопоказ", settings.auto_show()),
+            (hud::ALL_KEYS, 92, "Все 61 клавиша", settings.all_keys()),
+        ] {
+            let x = self.layout.hud_left(3) + 4;
+            if app.desktop.hud_focus == Some(key) {
+                self.round(x - 2, top - 2, 184, 26, 8, PURPLE);
+            }
+            self.round(x, top, 180, 22, 6, 0x182437);
+            self.label(
+                (x, top + 11, 180),
+                &format!("{name} {}", if on { "✓" } else { "—" }),
+                12,
+                600,
+                CYAN,
+                1,
+            );
+        }
+        self.tools(app, self.layout.hud_tools_y(true));
+        let status = app.desktop.hud_status(app.hud_error.as_deref());
         let mut lines = vec![String::new()];
         let width = self.layout.w - 64;
         for word in status.split_whitespace() {
@@ -180,7 +185,7 @@ impl Canvas<'_> {
         }
         for (i, line) in lines.iter().take(2).enumerate() {
             self.label(
-                (32, if extended { 180 } else { 67 } + i as i32 * 16, width),
+                (32, 180 + i as i32 * 16, width),
                 line,
                 12,
                 600,

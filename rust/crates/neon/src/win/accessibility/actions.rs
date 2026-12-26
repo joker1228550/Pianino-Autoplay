@@ -396,6 +396,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             }
             workspace::activate(hwnd, app, *action);
         }
+        (Command::Workspace(action @ workspace::Action::ScorePart(_)), Operation::Toggle) => {
+            if !workspace::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            workspace::activate(hwnd, app, *action);
+        }
         (Command::Manual(key), Operation::Invoke) => {
             if app.manual.is_none() || !matches!(*key, 4 | 5) {
                 return ffi::UNAVAILABLE;
@@ -591,6 +597,19 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             3 => document::create(hwnd, app),
             _ => return ffi::NOT_SUPPORTED,
         },
+        (Command::MusicAudit { action, stamp }, Operation::Invoke) => {
+            let layout = app_layout(hwnd, app);
+            let Some(panel) = app.music.as_mut() else {
+                return ffi::UNAVAILABLE;
+            };
+            if music::audit::stamp(panel).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::audit::enabled(panel, &layout, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::audit::invoke(hwnd, panel, &layout, *action);
+        }
         (Command::Music(key), Operation::Invoke | Operation::Toggle) => {
             if !music::accessibility_snapshot(app) {
                 return ffi::UNAVAILABLE;
@@ -782,6 +801,51 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 }
                 _ => return ffi::NOT_SUPPORTED,
             }
+        }
+        (
+            Command::MusicCover { action, stamp },
+            operation @ (Operation::Invoke | Operation::Value(_)),
+        ) => {
+            if music::covers::stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::covers::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            match operation {
+                Operation::Value(value) => {
+                    if !music::covers::value(app, *action, value) {
+                        return ffi::INVALID_ARGUMENT;
+                    }
+                }
+                Operation::Invoke
+                    if !matches!(
+                        action,
+                        music::covers::Access::Online(music::covers::online::Action::Field(_))
+                    ) =>
+                {
+                    music::covers::invoke(hwnd, app, *action);
+                }
+                _ => return ffi::NOT_SUPPORTED,
+            }
+        }
+        (Command::MusicTransfer { action, stamp }, Operation::Invoke) => {
+            if app.music.as_ref().and_then(music::transfer::stamp).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::transfer::enabled(app, &app_layout(hwnd, app), *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::transfer::invoke(hwnd, app, *action);
+        }
+        (Command::MusicContext { item, stamp }, Operation::Invoke) => {
+            if music::context::stamp(app).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::context::enabled(app, *item) {
+                return ffi::NOT_ENABLED;
+            }
+            music::context::invoke(hwnd, app, *item);
         }
         (Command::MusicValue, Operation::Value(value)) => {
             if !music::accessibility_snapshot(app) {
@@ -1095,6 +1159,19 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
             };
         }
         Command::Entry(key) => app.focus = Some([9, 11, 8, 7][*key]),
+        Command::MusicAudit { action, stamp } => {
+            let layout = app_layout(hwnd, app);
+            let Some(panel) = app.music.as_mut() else {
+                return ffi::UNAVAILABLE;
+            };
+            if music::audit::stamp(panel).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::audit::enabled(panel, &layout, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::audit::focus(panel, *action);
+        }
         Command::Music(key) => {
             if !music::accessibility_snapshot(app) {
                 return ffi::UNAVAILABLE;
@@ -1121,6 +1198,33 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 return ffi::NOT_ENABLED;
             }
             music::details::focus(app, *action);
+        }
+        Command::MusicCover { action, stamp } => {
+            if music::covers::stamp(app, *action).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::covers::enabled(app, *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::covers::focus(app, *action);
+        }
+        Command::MusicTransfer { action, stamp } => {
+            if app.music.as_ref().and_then(music::transfer::stamp).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::transfer::enabled(app, &app_layout(hwnd, app), *action) {
+                return ffi::NOT_ENABLED;
+            }
+            music::transfer::focus(app, *action);
+        }
+        Command::MusicContext { item, stamp } => {
+            if music::context::stamp(app).as_ref() != Some(stamp) {
+                return ffi::UNAVAILABLE;
+            }
+            if !music::context::enabled(app, *item) {
+                return ffi::NOT_ENABLED;
+            }
+            music::context::focus(app, *item);
         }
         Command::Song(id) => {
             if !music::accessibility_select(app, *id, 3) {

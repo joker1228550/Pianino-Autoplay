@@ -26,11 +26,17 @@ pub(crate) fn identity(file: &File) -> io::Result<[u64; 2]> {
         }
         #[link(name = "kernel32")]
         unsafe extern "system" {
-            fn GetFileInformationByHandle(handle: *mut std::ffi::c_void, info: *mut Info) -> i32;
+            // The profile binary's directory/cleanup guards use the same
+            // thirteen-DWORD SDK output. Keep one compatible FFI signature
+            // when this helper is also included by its bundle module.
+            fn GetFileInformationByHandle(handle: *mut std::ffi::c_void, info: *mut u32) -> i32;
         }
         let mut info = Info::default();
         // SAFETY: live retained file handle and correctly sized SDK struct.
-        if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
+        if unsafe {
+            GetFileInformationByHandle(file.as_raw_handle(), (&mut info as *mut Info).cast())
+        } == 0
+        {
             return Err(io::Error::last_os_error());
         }
         Ok([

@@ -136,6 +136,7 @@ fn extended_hud_roundtrip_merges_audio_and_never_changes_old_encodings() {
     let initial = store.load().unwrap();
     let hud = Hud {
         legacy: Some(review.preferences()),
+        native: None,
         ..Hud::default()
     };
     let audio = Preview {
@@ -144,7 +145,7 @@ fn extended_hud_roundtrip_merges_audio_and_never_changes_old_encodings() {
         buffer_profile: BufferProfile::LowLatency,
     };
     store.save_preview(audio.clone(), &initial).unwrap();
-    assert_eq!(&fs::read(&store.path).unwrap()[..8], b"PNDESK2\0");
+    assert_eq!(&fs::read(&store.path).unwrap()[..8], b"PNDESK4\0");
     let saved = store.save_hud_review(hud, &initial, Some(&review)).unwrap();
     assert_eq!(saved.settings.preview, audio);
     let bytes = fs::read(&store.path).unwrap();
@@ -157,8 +158,8 @@ fn extended_hud_roundtrip_merges_audio_and_never_changes_old_encodings() {
     let merged = store.save_preview(changed, &saved).unwrap();
     assert_eq!(merged.settings.hud, hud);
     let plain = Settings::default().encode().unwrap();
-    assert_eq!(&plain[..8], b"PNDESK1\0");
-    assert_eq!(plain.len(), 16);
+    assert_eq!(&plain[..8], b"PNDESK4\0");
+    assert_eq!(plain.len(), 23);
 }
 
 #[test]
@@ -170,6 +171,7 @@ fn stale_source_same_section_and_writer_refusal_keep_both_profiles_and_draft() {
     let review = Review::load(&temp.source()).unwrap();
     let hud = Hud {
         legacy: Some(review.preferences()),
+        native: None,
         ..Hud::default()
     };
     assert!(!store.path.exists()); // Reviewing and cancelling have no writer.

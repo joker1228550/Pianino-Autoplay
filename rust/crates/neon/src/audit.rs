@@ -2,7 +2,7 @@
 //! identity remains the responsibility of the index. Never delete or merge.
 use crate::{
     bundle,
-    library::{Library, Song},
+    library::{Id, Library, Song},
     notes::writing::Input,
 };
 use pianino_midi::{
@@ -11,6 +11,7 @@ use pianino_midi::{
 };
 use std::{
     collections::HashMap,
+    path::PathBuf,
     sync::atomic::{AtomicBool, Ordering},
 };
 const CANCELLED: &str = "Сравнение отменено.";
@@ -22,6 +23,42 @@ pub struct Report {
     pub members: usize,
     pub skipped: usize,
     pub rows: Vec<String>,
+    /// Immutable identities from this completed scan. Opening a group must
+    /// never re-resolve an ID against a later library or read a replacement.
+    pub details: Vec<Group>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Member {
+    pub id: Id,
+    pub title: String,
+    pub path: PathBuf,
+    pub digest: Hash,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Group {
+    pub legacy: bool,
+    pub members: Vec<Member>,
+}
+
+impl Group {
+    pub fn criteria(&self) -> &'static str {
+        if self.legacy {
+            "Совпадают клавиши, время, сила, длительность и параметры исполнения сохранённой партии."
+        } else {
+            "Совпадают высота, начало, конец и сила каждой ноты, а также длительность партии."
+        }
+    }
+
+    pub fn title(&self, index: usize) -> String {
+        format!(
+            "Группа {} · {} записей · {}",
+            index + 1,
+            self.members.len(),
+            self.members.first().map_or("", |s| s.title.as_str())
+        )
+    }
 }
 
 fn check(cancel: &AtomicBool) -> Result<(), String> {
@@ -179,7 +216,7 @@ fn compare_with(
     }
     let mut report = Report::default();
     let mut buckets = HashMap::new();
-    let mut groups: Vec<Vec<&Song>> = vec![];
+    let mut groups: Vec<(bool, Vec<&Song>)> = vec![];
     let mut errors = vec![];
     // Only this owner groups rows, in original library encounter order.
     // Worker completion order cannot change group numbers or skipped rows.
@@ -189,18 +226,22 @@ fn compare_with(
             Ok(key) => {
                 report.checked += 1;
                 let i = *buckets.entry(key).or_insert_with(|| {
-                    groups.push(vec![]);
+                    groups.push((key.0, vec![]));
                     groups.len() - 1
                 });
-                groups[i].push(song);
+                groups[i].1.push(song);
             }
             Err(e) => errors.push(format!("№{}   ·   {}   —   {}", song.id, song.title, e)),
         }
     }
     // Preserve deterministic encounter order. IDs disambiguate equal titles.
-    for group in groups.into_iter().filter(|g| g.len() > 1) {
+    for (legacy, group) in groups.into_iter().filter(|(_, g)| g.len() > 1) {
         report.groups += 1;
         report.members += group.len();
+        let mut details = Group {
+            legacy,
+            members: Vec::with_capacity(group.len()),
+        };
         for s in group {
             check(cancel)?;
             let kind = s.path.extension().unwrap_or_default().to_string_lossy();
@@ -208,7 +249,14 @@ fn compare_with(
                 "Группа {}     ·     №{}     {}     ·     {}",
                 report.groups, s.id, s.title, kind
             ));
+            details.members.push(Member {
+                id: s.id,
+                title: s.title.clone(),
+                path: s.path.clone(),
+                digest: s.digest,
+            });
         }
+        report.details.push(details);
     }
     report.skipped = errors.len();
     if report.groups == 0 {
@@ -424,5 +472,42 @@ mod tests {
         assert!(compare(&lib, &AtomicBool::new(true)).is_err());
         assert_eq!(before, fs::read(index).unwrap());
         assert_eq!(fs::read(temp.0.join("C.txt")).unwrap(), b"qw");
+    }
+
+    #[test]
+    fn group_details_retain_exact_source_snapshot_and_separate_comparison_domains() {
+        let temp = Temp::new();
+        let same = format!("{SCORE}\r\n");
+        let mut lib = temp.with(&[
+            ("Native A.txt", b"qw"),
+            ("Native B.txt", b"q w ; same exercise"),
+            ("Saved A.autoplay", SCORE.as_bytes()),
+            ("Saved B.autoplay", same.as_bytes()),
+        ]);
+        let index = lib.directory().join("music.pnlib");
+        let before = fs::read(&index).unwrap();
+        let r = compare(&lib, &GO).unwrap();
+        assert_eq!((r.groups, r.members, r.details.len()), (2, 4, 2));
+        assert!(!r.details[0].legacy);
+        assert!(r.details[1].legacy);
+        for (actual, source) in r.details.iter().flat_map(|g| &g.members).zip(lib.songs()) {
+            assert_eq!(actual.id, source.id);
+            assert_eq!(actual.title, source.title);
+            assert_eq!(actual.path, source.path);
+            assert_eq!(actual.digest, source.digest);
+        }
+        assert_eq!(fs::read(&index).unwrap(), before);
+        let original_title = r.details[0].members[0].title.clone();
+        lib.rename(r.details[0].members[0].id, "Changed after audit")
+            .unwrap();
+        fs::write(temp.0.join("Native A.txt"), b"replacement").unwrap();
+        assert_eq!(r.details[0].members[0].title, original_title);
+        assert_eq!(r.details[0].members[0].digest, sha256(b"qw"));
+        assert!(r.details[0].criteria().contains("каждой ноты"));
+        assert_eq!(
+            r.details[0].title(0),
+            format!("Группа 1 · 2 записей · {original_title}")
+        );
+        assert!(r.details[1].criteria().contains("параметры исполнения"));
     }
 }

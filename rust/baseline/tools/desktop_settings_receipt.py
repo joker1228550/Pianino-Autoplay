@@ -16,6 +16,7 @@ SOURCE_FILES = (
     "rust/crates/neon/src/desktop_settings/legacy/tests.rs",
     "rust/crates/neon/src/desktop_settings/legacy_hud.rs",
     "rust/crates/neon/src/desktop_settings/legacy_hud/tests.rs",
+    "rust/crates/neon/src/desktop_settings/native_hud.rs",
     "rust/crates/neon/src/hud.rs",
     "rust/crates/neon/src/hud/oracle_tests.rs",
     "rust/crates/neon/src/main.rs",
@@ -130,9 +131,10 @@ def verify(path, exe, commit):
     names = ("desktop-settings-saved.v1", "desktop-settings-disconnected.v1", "desktop-settings-corrupt.v1")
     require([row.get("file") for row in files] == list(names), "settings profile inventory differs")
     values = [checked_file(root, row, 4096) for row in files]
-    base = b"PNDESK1\0" + bytes([55, 45, 100, 245, 1, 55])
+    base = b"PNDESK4\0" + bytes([55, 45, 100, 245, 1, 55])
+    native = bytes([0, 100, 100, 184, 11, 1, 0])
     for data, endpoint in zip(values[:2], (b"fixture-a", b"remembered-disconnected-endpoint")):
-        require(data == base + struct.pack("<H", len(endpoint)) + endpoint, "retained preference values differ")
+        require(data == base + struct.pack("<H", len(endpoint)) + native + endpoint, "retained preference values differ")
     require(values[2] == b"future settings schema", "damaged source was changed")
     sources = report.get("source_files", [])
     require([row.get("file") for row in sources] == list(SOURCE_FILES), "settings source manifest differs")

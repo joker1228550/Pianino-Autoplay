@@ -3,8 +3,16 @@
 #[cfg(test)]
 #[path = "bundle/attachments.rs"]
 mod attachments;
+#[cfg(test)]
+#[path = "bundle/cancellation_tests.rs"]
+mod cancellation_tests;
 #[path = "bundle/manifest.rs"]
 pub(crate) mod manifest;
+// This module is also compiled by the profile binary. Reuse the exact
+// retained-file identity ABI used by the library's durable writers.
+#[path = "file_identity.rs"]
+#[allow(dead_code)]
+mod file_identity;
 #[path = "bundle/retry.rs"]
 mod retry;
 #[cfg(test)]
@@ -37,6 +45,7 @@ const IO: &str = "Проверьте доступ к файлу и свобод�
 const BAD: &str = "Состав архива не совпадает со списком файлов.";
 const CHANGED: &str = "Содержимое изменилось. Выполните проверку заново.";
 const EXISTS: &str = "Файл уже существует. Выберите свободное имя.";
+pub(crate) const CANCELLED: &str = "Проверка отменена.";
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone, Debug, Default)]
@@ -53,6 +62,9 @@ pub struct Summary {
     pub rows: Vec<String>,
     pub importing: bool,
     pub native: bool,
+    /// A request observed after the mandatory song/index commit. Keep the
+    /// actual saved rows and any retryable remainder, never claim rollback.
+    pub cancelled: bool,
     pending: Option<std::sync::Arc<Pending>>,
 }
 impl Summary {
@@ -87,7 +99,12 @@ impl Summary {
             "Формат библиотеки 1. Музыкальные документы сохранятся без изменений.".into()
         }
     }
+    #[cfg(test)]
     pub fn save_report(&self, path: &Path) -> Result<(), String> {
+        self.save_report_cancellable(path, &AtomicBool::new(false))
+    }
+    pub fn save_report_cancellable(&self, path: &Path, stop: &AtomicBool) -> Result<(), String> {
+        check(stop)?;
         if !ext(path, "txt") {
             return Err("Выберите имя с расширением .txt.".into());
         }
@@ -98,7 +115,9 @@ impl Summary {
             self.details(),
             self.rows.join("\r\n")
         );
-        publish(path, body.as_bytes())
+        publish_with_cancellable(path, stop, |file| {
+            write_cancellable(file, body.as_bytes(), stop)
+        })
     }
 }
 pub struct Plan {
@@ -111,7 +130,7 @@ enum Work {
 }
 fn check(stop: &AtomicBool) -> Result<(), String> {
     if stop.load(Ordering::Relaxed) {
-        Err("Проверка отменена.".into())
+        Err(CANCELLED.into())
     } else {
         Ok(())
     }
@@ -264,12 +283,44 @@ pub(crate) fn create(path: &Path, bytes: &[u8]) -> Result<(), String> {
     create_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
 }
 
+fn write_cancellable(mut file: impl Write, bytes: &[u8], stop: &AtomicBool) -> Result<(), String> {
+    for chunk in bytes.chunks(64 * 1024) {
+        check(stop)?;
+        file.write_all(chunk).map_err(|_| IO)?;
+    }
+    check(stop)
+}
+
+fn create_cancellable(path: &Path, bytes: &[u8], stop: &AtomicBool) -> Result<File, String> {
+    check(stop)?;
+    create_owned(path, |file| write_cancellable(file, bytes, stop))
+}
+
 pub(crate) fn create_with(
     path: &Path,
     write: impl FnOnce(&mut File) -> Result<(), String>,
 ) -> Result<(), String> {
+    let file = create_owned(path, write)?;
+    if !owns_path(&file, path) {
+        return Err(CHANGED.into());
+    }
+    Ok(())
+}
+
+fn create_owned(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<File, String> {
     let mut opts = OpenOptions::new();
     opts.create_new(true).write(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        // Readers and a renamed/replaced directory entry are allowed. An
+        // external writer cannot change the owned object's contents while
+        // this write/cleanup handle is retained.
+        opts.share_mode(1 | 4);
+    }
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -283,11 +334,103 @@ pub(crate) fn create_with(
         }
     })?;
     let result = write(&mut f).and_then(|()| f.sync_all().map_err(|_| IO.into()));
-    drop(f);
-    if result.is_err() {
-        let _ = fs::remove_file(path);
+    if let Err(error) = result {
+        let _ = remove_owned(&f, path);
+        return Err(error);
     }
-    result
+    Ok(f)
+}
+
+fn owns_path(file: &File, path: &Path) -> bool {
+    let Ok(expected) = file_identity::identity(file) else {
+        return false;
+    };
+    if expected[1] == 0 {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && [m.dev(), m.ino()] == expected)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+        OpenOptions::new()
+            .access_mode(0x80) // FILE_READ_ATTRIBUTES
+            .share_mode(7)
+            .custom_flags(0x00200000) // FILE_FLAG_OPEN_REPARSE_POINT
+            .open(path)
+            .is_ok_and(|current| {
+                current
+                    .metadata()
+                    .is_ok_and(|m| m.is_file() && m.file_attributes() & 0x400 == 0)
+                    && file_identity::identity(&current).ok() == Some(expected)
+            })
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = path;
+        false
+    }
+}
+
+/// Cleanup owns a filesystem object, never just a spelling. Retain the
+/// original handle so its identity cannot be recycled for a replacement.
+fn remove_owned(file: &File, path: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        owns_path(file, path) && fs::remove_file(path).is_ok()
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::{
+            fs::{MetadataExt, OpenOptionsExt},
+            io::AsRawHandle,
+        };
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn SetFileInformationByHandle(
+                handle: *mut std::ffi::c_void,
+                class: i32,
+                information: *const std::ffi::c_void,
+                bytes: u32,
+            ) -> i32;
+        }
+        // DELETE | FILE_READ_ATTRIBUTES, with no DELETE sharing: the
+        // checked directory entry cannot be renamed between comparison and
+        // deletion. Existing owned write access remains share-compatible.
+        let Ok(current) = OpenOptions::new()
+            .access_mode(0x10080)
+            .share_mode(3)
+            .custom_flags(0x00200000)
+            .open(path)
+        else {
+            return false;
+        };
+        let Ok(expected) = file_identity::identity(file) else {
+            return false;
+        };
+        if expected[1] == 0
+            || !current
+                .metadata()
+                .is_ok_and(|m| m.is_file() && m.file_attributes() & 0x400 == 0)
+            || file_identity::identity(&current).ok() != Some(expected)
+        {
+            return false;
+        }
+        let delete: u8 = 1;
+        // SAFETY: live handle with DELETE access and exact SDK
+        // FILE_DISPOSITION_INFO { BOOLEAN DeleteFile; }, class 4.
+        (unsafe {
+            SetFileInformationByHandle(current.as_raw_handle(), 4, (&delete as *const u8).cast(), 1)
+        }) != 0
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (file, path);
+        false
+    }
 }
 fn publish(path: &Path, bytes: &[u8]) -> Result<(), String> {
     publish_with(path, |file| file.write_all(bytes).map_err(|_| IO.into()))
@@ -297,13 +440,31 @@ fn publish_with(
     path: &Path,
     write: impl FnOnce(&mut File) -> Result<(), String>,
 ) -> Result<(), String> {
+    publish_with_cancellable(path, &AtomicBool::new(false), write)
+}
+
+fn publish_with_cancellable(
+    path: &Path,
+    stop: &AtomicBool,
+    write: impl FnOnce(&mut File) -> Result<(), String>,
+) -> Result<(), String> {
+    check(stop)?;
     if !path.is_absolute() {
         return Err(IO.into());
     }
     let stage = path.with_file_name(format!("pn-{}.writing", token()));
-    create_with(&stage, write)?;
+    let file = create_owned(&stage, write)?;
+    // Publication is one hard link. A request before it leaves no final
+    // archive; a request after it must report the actual saved archive.
+    if let Err(error) = check(stop) {
+        let _ = remove_owned(&file, &stage);
+        return Err(error);
+    }
+    if !owns_path(&file, &stage) {
+        return Err(CHANGED.into());
+    }
     let result = fs::hard_link(&stage, path);
-    let _ = fs::remove_file(stage);
+    let _ = remove_owned(&file, &stage);
     result.map_err(|err| {
         if err.kind() == std::io::ErrorKind::AlreadyExists {
             EXISTS.into()

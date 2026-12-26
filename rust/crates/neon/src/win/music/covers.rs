@@ -1,5 +1,6 @@
 //! One bounded off-thread job for the current page or editor. A new page
 //! invalidates previous replies but never starts a second decoder concurrently.
+pub(crate) mod accessibility;
 pub(crate) mod online;
 use super::{Panel, codec};
 use crate::{
@@ -16,6 +17,7 @@ use crate::{
     network::{self, Picture, Source},
     releases::{Search as Results, requests::Target},
 };
+pub(crate) use accessibility::{Access, enabled, focus, invoke, stamp, value};
 use pianino_midi::project_file::sha256;
 use pianino_neon::queue_work::{Lane, Task};
 use std::{
@@ -23,7 +25,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -32,6 +34,11 @@ pub(crate) const TIMER: usize = 9;
 const MAX_INPUT: usize = 16 * 1024 * 1024;
 const BAD: &str = "Не удалось загрузить обложку. Выберите другое изображение.";
 const UNAVAILABLE: &str = "Не удалось запустить обработку обложки.";
+static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+
+fn next_owner() -> u64 {
+    NEXT_OWNER.fetch_add(1, Ordering::Relaxed)
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Button {
@@ -83,7 +90,14 @@ impl Candidate {
 pub struct Editor {
     pub online: Option<online::Online>,
     song: Song,
+    title: String,
+    current: Candidate,
     draft: Candidate,
+    owner: u64,
+    stage: u64,
+    origin_details: Option<(u64, u64)>,
+    current_loading: bool,
+    current_error: bool,
     pub focus: Button,
     pub dirty: bool,
     pub saving: bool,
@@ -94,13 +108,41 @@ impl Editor {
         self.draft.origin.as_deref()
     }
     pub fn title(&self) -> &str {
-        &self.song.title
+        &self.title
     }
     pub fn image(&self) -> Option<&Image> {
         self.draft.image.as_ref()
     }
     pub fn mode(&self) -> Mode {
         self.draft.mode
+    }
+    pub fn current_image(&self) -> Option<&Image> {
+        self.current.image.as_ref()
+    }
+    pub fn current_description(&self) -> &'static str {
+        if self.current_loading {
+            "Читаем…"
+        } else if self.current_error {
+            "Не прочитана"
+        } else {
+            Self::mode_label(self.current.mode)
+        }
+    }
+    pub fn draft_description(&self) -> &'static str {
+        Self::mode_label(self.draft.mode)
+    }
+    fn mode_label(mode: Mode) -> &'static str {
+        match mode {
+            Mode::Manual => "Вручную",
+            Mode::Hidden => "Скрыта",
+            Mode::Auto => "Авто",
+        }
+    }
+    pub fn return_to_details(&self) -> bool {
+        self.origin_details.is_some()
+    }
+    pub fn source_path(&self) -> &Path {
+        &self.song.path
     }
     pub fn can_apply(&self) -> bool {
         self.dirty && !self.saving && !self.loading
@@ -317,6 +359,7 @@ impl Art {
         self.cancel();
         self.next = Some(job);
         if let Some(editor) = &mut self.editor {
+            editor.stage = editor.stage.wrapping_add(1);
             editor.loading = !editor.saving;
         }
     }
@@ -440,6 +483,11 @@ fn drive(hwnd: Handle, p: &mut Panel, lane: &mut CoverLane) -> Result<(), String
 
 fn failed(hwnd: Handle, p: &mut Panel, e: String) {
     if let Some(editor) = &mut p.art.editor {
+        if editor.current_loading {
+            editor.current_loading = false;
+            editor.current_error = true;
+        }
+        editor.stage = editor.stage.wrapping_add(1);
         editor.saving = false;
         editor.loading = false;
     }
@@ -452,7 +500,7 @@ pub(crate) fn sync(hwnd: Handle, app: &mut App, l: &Layout) {
         stop(hwnd);
         return;
     };
-    if !list(p) {
+    if !list(p) && p.art.editor.is_none() {
         p.art.cancel();
         p.art.visible.clear();
         p.art.cache.retain(&BTreeSet::new());
@@ -555,7 +603,13 @@ fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer, ci: bool) {
         Answer::Download(c) => online::downloaded(hwnd, p, c),
         Answer::Preview(candidate, dirty) => {
             if let Some(e) = &mut p.art.editor {
+                if !dirty {
+                    e.current = candidate.clone();
+                    e.current_loading = false;
+                    e.current_error = false;
+                }
                 e.draft = candidate;
+                e.stage = e.stage.wrapping_add(1);
                 e.loading = false;
                 e.dirty = dirty;
                 e.focus = if dirty { Apply } else { File };
@@ -566,7 +620,7 @@ fn receive(hwnd: Handle, p: &mut Panel, l: &Layout, result: Answer, ci: bool) {
         Answer::Saved(c) => {
             if let Some(e) = p.art.editor.take() {
                 p.art.set(e.song.id, c);
-                p.notice("Обложка сохранена. Ноты и название не изменились.", false);
+                return_to_parent(p, e.origin_details, true);
                 invalidate(hwnd);
             }
         }
@@ -612,7 +666,6 @@ pub(super) fn open(p: &mut Panel, index: usize) -> Result<(), String> {
         .clone();
     let row = p.art.visible.iter().find(|r| r.song.id == song.id);
     let current = row.and_then(|r| r.mode);
-    let failed = row.is_some_and(|r| r.failed);
     let draft = Candidate {
         mode: current.unwrap_or_default(),
         image: p.art.get(song.id).cloned(),
@@ -622,30 +675,83 @@ pub(super) fn open(p: &mut Panel, index: usize) -> Result<(), String> {
     p.art.editor = Some(Editor {
         online: None,
         song: song.clone(),
+        title: song.title.clone(),
+        current: draft.clone(),
         draft,
+        owner: next_owner(),
+        stage: 0,
+        origin_details: None,
+        current_loading: true,
+        current_error: false,
         dirty: false,
         loading: false,
         saving: false,
         focus: File,
     });
-    if current.is_none() || current == Some(Mode::Manual) || failed {
-        p.art.request(Work::Current(song));
-    }
+    p.art.request(Work::Current(song));
     Ok(())
 }
 
-fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
+pub(super) fn open_details(p: &mut Panel) -> Result<(), String> {
+    let card = p.card.as_ref().ok_or("Сведения уже закрыты.")?;
+    if card.ids.len() != 1 || card.editing.is_some() || !card.draft.current(&p.lib) {
+        return Err("Выберите одну запись в текущих сведениях.".into());
+    }
+    let id = card.ids[0];
+    let title = card.draft.title(id).unwrap_or_default().to_owned();
+    let origin = card.scope();
+    let index = p
+        .view
+        .rows()
+        .iter()
+        .position(|&i| p.lib.songs()[i].id == id)
+        .ok_or("Выбранная запись больше не показана.")?;
+    open(p, index)?;
     let editor = p.art.editor.as_mut().unwrap();
-    if editor.saving {
+    editor.origin_details = Some(origin);
+    editor.title = title;
+    Ok(())
+}
+
+fn return_to_parent(p: &mut Panel, origin: Option<(u64, u64)>, saved: bool) {
+    let details = origin.is_some() && p.card.as_ref().map(super::Card::scope) == origin;
+    if details {
+        p.focus = super::Action::CoverDetails;
+        // A cover choice writes pn-covers, never music.pnlib. Keep the original
+        // metadata revision; a concurrent index edit must still fail on Save.
+        p.notice(if saved {
+            "Обложка сохранена отдельно. Черновик сведений сохранён на экране; его отмена не отменит обложку."
+        } else {
+            "Выбор обложки отменён. Прежняя обложка и черновик сведений сохранены."
+        }, false);
+    } else {
+        p.focus = super::Action::Row(p.view.current);
+        p.notice(
+            if saved {
+                "Обложка сохранена. Ноты и название не изменились."
+            } else {
+                "Выбор обложки отменён. Прежняя обложка сохранена."
+            },
+            false,
+        );
+    }
+}
+
+fn act(hwnd: Handle, p: &mut Panel, ci: bool, b: Button) -> Result<(), String> {
+    if !accessibility::base_enabled(p, b) {
         return Ok(());
     }
+    let editor = p.art.editor.as_mut().unwrap();
+    editor.stage = editor.stage.wrapping_add(1);
     editor.focus = b;
     p.message.clear();
     p.error = false;
     match b {
         Cancel => {
+            let origin = editor.origin_details;
             p.art.cancel();
             p.art.editor = None;
+            return_to_parent(p, origin, false);
         }
         Hide => {
             editor.draft = Candidate {
@@ -731,7 +837,13 @@ pub(super) fn route(
                     .unwrap_or_default();
                 // SAFETY: query a modifier on the current keyboard thread.
                 let back = matches!(wp, 0x25 | 0x26) || wp == 9 && unsafe { GetKeyState(16) } < 0;
-                editor.focus = order[(i + if back { order.len() - 1 } else { 1 }) % order.len()];
+                let step = if back { order.len() - 1 } else { 1 };
+                let next = (1..=order.len())
+                    .map(|offset| order[(i + step * offset) % order.len()])
+                    .find(|&button| accessibility::base_enabled(p, button));
+                if let Some(button) = next {
+                    p.art.editor.as_mut().unwrap().focus = button;
+                }
                 invalidate(hwnd);
                 None
             }

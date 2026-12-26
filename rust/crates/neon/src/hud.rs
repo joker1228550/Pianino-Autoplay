@@ -1,5 +1,6 @@
 //! Overlay state never owns the playback clock or changes note assignments.
 use crate::desktop_settings::legacy_hud::Preferences;
+use crate::desktop_settings::native_hud::Preferences as NativePreferences;
 use std::time::{Duration, Instant};
 
 pub const WIDTH: i32 = 864;
@@ -14,6 +15,7 @@ pub const AHEAD_DOWN: usize = 0x8f5;
 pub const AHEAD_UP: usize = 0x8f6;
 pub const AUTO_SHOW: usize = 0x8f7;
 pub const ALL_KEYS: usize = 0x8f8;
+pub const RESET_POSITION: usize = 0x8f9;
 
 /// Stable original C2–C7 range. A black endpoint reserves the following white
 /// key; the ten-key reference range never follows individual live chords.
@@ -108,18 +110,12 @@ pub struct Options {
     opacity: u8,
     pub still: bool,
     legacy: Option<Preferences>,
+    native: Option<NativePreferences>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self {
-            x: 50,
-            y: 45,
-            zoom: 100,
-            opacity: 245,
-            still: false,
-            legacy: None,
-        }
+        Self::from_stored(crate::desktop_settings::Hud::default())
     }
 }
 
@@ -132,6 +128,7 @@ impl Options {
             opacity: self.opacity,
             still: self.still,
             legacy: self.legacy,
+            native: self.native,
         }
     }
 
@@ -143,6 +140,7 @@ impl Options {
             opacity: value.opacity,
             still: value.still,
             legacy: value.legacy,
+            native: value.native,
         }
     }
 
@@ -153,8 +151,37 @@ impl Options {
         self.legacy.map_or(self.opacity, Preferences::opacity)
     }
     pub fn lookahead(self) -> u64 {
+        self.legacy.map_or_else(
+            || {
+                u64::from(self.native_preferences().lookahead_ms) * u64::from(pianino_preview::RATE)
+                    / 1000
+            },
+            Preferences::lookahead_frames,
+        )
+    }
+
+    pub fn native_preferences(self) -> NativePreferences {
+        self.native.unwrap_or_else(NativePreferences::previous)
+    }
+
+    pub fn auto_show(self) -> bool {
         self.legacy
-            .map_or(crate::keys::HUD, Preferences::lookahead_frames)
+            .map_or_else(|| self.native_preferences().auto_show, Preferences::enabled)
+    }
+
+    pub fn all_keys(self) -> bool {
+        self.legacy
+            .map_or_else(|| self.native_preferences().all_keys, Preferences::all_keys)
+    }
+
+    #[cfg(windows)]
+    pub fn score_range(self) -> bool {
+        self.legacy.is_some() || self.native.is_some()
+    }
+
+    #[cfg(windows)]
+    pub fn independent_size(self) -> bool {
+        self.legacy.is_some() || self.native.is_some()
     }
 
     #[cfg(any(windows, test))]
@@ -178,11 +205,21 @@ impl Options {
         if w < 360 || h < 160 {
             return None;
         }
-        let width = (WIDTH * dpi.clamp(72, 384) as i32 * self.zoom / 9600)
+        let mut width = (WIDTH * dpi.clamp(72, 384) as i32 * self.zoom / 9600)
             .clamp(352, 2048)
             .min(w - 8)
             .min((h - 8) * WIDTH / HEIGHT);
-        let height = (width * HEIGHT + WIDTH / 2) / WIDTH;
+        let mut height = (width * HEIGHT + WIDTH / 2) / WIDTH;
+        if let Some(native) = self.native {
+            // At 100% preserve the original fitted rectangle exactly. Each
+            // dimension may then change independently, within this viewport.
+            width = (width * i32::from(native.width) / 100)
+                .clamp(352.min(width), 2048)
+                .min(w - 8);
+            height = (height * i32::from(native.height) / 100)
+                .clamp(156.min(height), 1024)
+                .min(h - 8);
+        }
         let left = x + 4 + (w - width - 8) * self.x / 100;
         let top = y + 4 + (h - height - 8) * self.y / 100;
         Some([left, top, width, height])
@@ -220,7 +257,7 @@ impl Placement {
     pub fn session(&mut self, active: bool) -> bool {
         let was = self.visible();
         if active && !self.session {
-            self.automatic = self.saved.legacy.is_some_and(Preferences::enabled);
+            self.automatic = self.saved.auto_show();
             self.hidden = false;
         }
         if !active {
@@ -234,6 +271,7 @@ impl Placement {
     pub fn import(&mut self, value: Preferences) {
         if let Some(draft) = &mut self.draft {
             draft.legacy = Some(value);
+            draft.native = None;
         }
     }
 
@@ -270,6 +308,15 @@ impl Placement {
         let Some(v) = self.draft.as_mut() else {
             return false;
         };
+        if key == RESET_POSITION && !repeated {
+            if let Some(legacy) = &mut v.legacy {
+                legacy.reset_position();
+            } else {
+                v.x = 50;
+                v.y = 45;
+            }
+            return true;
+        }
         if let Some(hud) = &mut v.legacy {
             let adjustment = match key {
                 0x25 => Some((0, -0.05)),
@@ -300,6 +347,24 @@ impl Placement {
                 hud.toggle_all_keys();
                 return true;
             }
+        } else if matches!(
+            key,
+            WIDTH_DOWN | WIDTH_UP | HEIGHT_DOWN | HEIGHT_UP | AHEAD_DOWN | AHEAD_UP
+        ) || !repeated && matches!(key, AUTO_SHOW | ALL_KEYS)
+        {
+            let hud = v.native.get_or_insert_with(NativePreferences::previous);
+            match key {
+                WIDTH_DOWN => hud.width = hud.width.saturating_sub(5).max(50),
+                WIDTH_UP => hud.width = hud.width.saturating_add(5).min(200),
+                HEIGHT_DOWN => hud.height = hud.height.saturating_sub(5).max(50),
+                HEIGHT_UP => hud.height = hud.height.saturating_add(5).min(200),
+                AHEAD_DOWN => hud.lookahead_ms = hud.lookahead_ms.saturating_sub(250).max(2000),
+                AHEAD_UP => hud.lookahead_ms = hud.lookahead_ms.saturating_add(250).min(8000),
+                AUTO_SHOW => hud.auto_show = !hud.auto_show,
+                ALL_KEYS => hud.all_keys = !hud.all_keys,
+                _ => unreachable!("bounded native HUD action"),
+            }
+            return true;
         }
         match key {
             0x25 => v.x = (v.x - 5).max(0),
@@ -371,6 +436,7 @@ mod legacy_tests {
     fn imported() -> crate::desktop_settings::Hud {
         crate::desktop_settings::Hud {
             legacy: Some(Preferences::default()),
+            native: None,
             ..Default::default()
         }
     }
@@ -417,7 +483,10 @@ mod legacy_tests {
     }
     #[test]
     fn import_during_session_and_cancel_never_create_an_automatic_pin() {
-        let mut p = Placement::default();
+        let mut p = Placement::from_stored(crate::desktop_settings::Hud {
+            native: None,
+            ..Default::default()
+        });
         p.session(true);
         p.key(0x50, false);
         p.import(Preferences::default());
@@ -539,6 +608,7 @@ mod tests {
             opacity: 155,
             still: true,
             legacy: None,
+            native: None,
         };
         let mut placement = Placement::from_stored(stored);
         assert!(!placement.active);
@@ -690,5 +760,145 @@ mod tests {
             &p.settings().bounds(area, 96, 36).unwrap()[2..],
             &[604, 272]
         );
+    }
+
+    #[test]
+    fn fresh_hud_edits_every_native_preference_without_import_and_cancel_restores_all() {
+        let mut p = Placement::default();
+        let original = p.settings();
+        assert!(original.legacy().is_none());
+        assert!(original.auto_show());
+        assert!(!p.visible());
+        p.key(0x50, false);
+        let before = p.settings().bounds([0, 0, 1920, 1080], 96, 10).unwrap();
+        for key in [
+            WIDTH_UP,
+            HEIGHT_DOWN,
+            AHEAD_UP,
+            AUTO_SHOW,
+            ALL_KEYS,
+            0x25,
+            0x28,
+        ] {
+            p.key(key, false);
+        }
+        let after = p.settings().bounds([0, 0, 1920, 1080], 96, 10).unwrap();
+        assert!(after[2] > before[2] && after[3] < before[3]);
+        assert_eq!(p.settings().lookahead(), 3250 * 44_100 / 1000);
+        assert!(!p.settings().auto_show() && p.settings().all_keys());
+        assert_eq!(p.settings().percentages()[..2], [45, 50]);
+        let native = p.settings().native_preferences();
+        p.key(RESET_POSITION, false);
+        assert_eq!(p.settings().percentages()[..2], [50, 45]);
+        assert_eq!(p.settings().native_preferences(), native);
+        assert_eq!(p.saved, original);
+        p.key(27, false);
+        assert_eq!(p.settings(), original);
+        assert!(!p.visible());
+    }
+
+    #[test]
+    fn native_auto_show_uses_saved_next_session_choice_and_preserves_explicit_hide() {
+        let mut p = Placement::default();
+        assert!(p.session(true));
+        assert!(p.visible() && !p.active);
+        p.key(0x48, false);
+        assert!(!p.visible());
+        assert!(!p.session(true));
+        assert!(!p.visible());
+        p.session(false);
+        p.session(true);
+        assert!(p.visible());
+        p.key(0x50, false);
+        p.key(AUTO_SHOW, false);
+        p.key(13, false);
+        assert!(!p.saved.auto_show());
+        assert!(p.visible()); // Save is a next-session preference.
+        p.session(false);
+        p.session(true);
+        assert!(!p.visible());
+        p.key(0x48, false);
+        p.session(false);
+        assert!(p.visible() && p.active); // Explicit visibility is independent.
+    }
+
+    #[test]
+    fn old_modern_hud_gets_new_controls_without_changing_its_saved_default() {
+        let old = crate::desktop_settings::Hud {
+            native: None,
+            ..Default::default()
+        };
+        let mut p = Placement::from_stored(old);
+        assert!(!p.saved.auto_show());
+        assert_eq!(p.saved.lookahead(), crate::keys::HUD);
+        p.key(0x50, false);
+        p.key(ALL_KEYS, false);
+        assert!(p.settings().all_keys());
+        assert!(!p.settings().auto_show());
+        assert!(p.settings().legacy().is_none());
+        assert_eq!(p.saved.stored(), old);
+        p.key(27, false);
+        assert_eq!(p.settings().stored(), old);
+        p.key(0x50, false);
+        p.key(AHEAD_UP, false);
+        p.key(13, false);
+        assert!(p.saved.stored().native.is_some());
+        assert!(!p.saved.auto_show());
+        assert_eq!(p.saved.lookahead(), 3250 * 44_100 / 1000);
+    }
+
+    #[test]
+    fn native_dimensions_are_bounded_and_factory_geometry_matches_previous_profiles() {
+        let previous = Options::from_stored(crate::desktop_settings::Hud {
+            native: None,
+            ..Default::default()
+        });
+        for area in [
+            [0, 0, 360, 160],
+            [20, 40, 880, 520],
+            [-1920, -50, 1920, 1080],
+        ] {
+            for dpi in [72, 96, 120, 144, 192, 384] {
+                assert_eq!(
+                    Options::default().bounds(area, dpi, 10),
+                    previous.bounds(area, dpi, 10)
+                );
+                for width in [50, 100, 200] {
+                    for height in [50, 100, 200] {
+                        let options = Options::from_stored(crate::desktop_settings::Hud {
+                            native: Some(NativePreferences {
+                                width,
+                                height,
+                                ..NativePreferences::default()
+                            }),
+                            ..Default::default()
+                        });
+                        let [x, y, w, h] = options.bounds(area, dpi, 10).unwrap();
+                        assert!(w > 0 && h > 0 && x >= area[0] && y >= area[1]);
+                        assert!(x + w <= area[0] + area[2] && y + h <= area[1] + area[3]);
+                    }
+                }
+            }
+        }
+        let mut p = Placement::default();
+        p.key(0x50, false);
+        for key in [
+            WIDTH_DOWN,
+            HEIGHT_DOWN,
+            AHEAD_DOWN,
+            WIDTH_UP,
+            HEIGHT_UP,
+            AHEAD_UP,
+        ] {
+            for _ in 0..100 {
+                p.key(key, true);
+            }
+            assert!(p.settings().native_preferences().width >= 50);
+            assert!(p.settings().native_preferences().height >= 50);
+            assert!((2000..=8000).contains(&p.settings().native_preferences().lookahead_ms));
+        }
+        assert_eq!(p.settings().native_preferences().width, 200);
+        assert_eq!(p.settings().native_preferences().height, 200);
+        assert_eq!(p.settings().native_preferences().lookahead_ms, 8000);
     }
 }

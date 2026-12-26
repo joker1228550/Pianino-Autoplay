@@ -21,17 +21,18 @@ SCHEMA = "pianino.vocal-library.native.v1"
 TITLE = "Выберите вокальную дорожку"
 QUERY = "ГОЛОС"
 NAMES = ("01 Local tone.mp3", "02 Голос B.mp3", "03 Голос C.mp3", "00 Голос A.mp3", "Added Local.mp3")
-STEPS = ("home", "library", "studio", "settings", "tracks-initial", "filtered", "selected",
+STEPS = ("home", "library", "studio", "more", "settings", "tracks-initial", "filtered", "selected",
     "filtered-picker", "picker-cancelled", "refreshed", "search-typed", "search-cleared",
     "search-restored", "bound-draft", "bound-saved", "tracks-returned", "add-cancelled",
-    "add-draft", "add-saved", "restart-home", "restart-library", "restart-studio", "reopened")
+    "add-draft", "add-saved", "restart-home", "restart-library", "restart-studio", "restart-more", "reopened")
 CAPTURES = {"vocal-library-filtered-880x520.png": "refreshed",
             "vocal-library-added-880x520.png": "add-saved"}
 FLAGS = (*PERSONAL_FLAGS, "transport_started", "voice_held", "user_profile_modified", "full_g05_accepted")
 METRICS = (129, 130, 131, 132, 133, 138, 139, 140, 141, 142, 145, 147, 149, 153, 154)
 ACTIONS = (
     ("vocal-library-bind", "bind", None), ("open-library", "invoke", "home.music"),
-    ("open-song", "invoke", "library.song.43"), ("open-settings", "invoke", "studio.performance"),
+    ("open-song", "invoke", "library.song.43"), ("open-more", "invoke", "workspace.more"),
+    ("open-settings", "invoke", "studio.performance"),
     ("open-tracks", "invoke", "p09.tracks"), ("keep-search-bind", "keep", "p09.track-use"),
     ("search", "set-value", "p09.track-search"), ("stale-search-bind", "retained-invoke", None),
     ("next-track", "invoke", "p09.track-next"), ("open-filtered-picker", "invoke", "p09.track-choose"),
@@ -42,7 +43,8 @@ ACTIONS = (
     ("return-tracks", "invoke", "p09.tracks"), ("add-cancel", "invoke", "p09.track-add"),
     ("add-accept", "invoke", "p09.track-add"), ("save-added", "invoke", "p09.save-track"),
     ("vocal-restart-bind", "bind", None), ("restart-open-library", "invoke", "home.music"),
-    ("restart-open-song", "invoke", "library.song.43"), ("restart-open-settings", "invoke", "studio.performance"),
+    ("restart-open-song", "invoke", "library.song.43"), ("restart-open-more", "invoke", "workspace.more"),
+    ("restart-open-settings", "invoke", "studio.performance"),
     ("client_quit", "quit", None),
 )
 RECORD_STAGES = ("before", "search", "refreshed", "draft", "saved", "add-cancel", "add-draft", "added", "reopened")
@@ -309,6 +311,12 @@ def verify(root, commit):
             require(row.get("source_id") == 43 and row.get("notes") == 9
                     and row.get("project_sha256") == digest(fixture_bytes())
                     and row.get("document_metrics") == {"18": 0, "19": 0}, "G05 changed the opened source")
+    for prefix in ("", "restart-"):
+        button(snapshots[rows[prefix+"studio"]["command"]][0], "workspace.more")
+        button(snapshots[rows[prefix+"more"]["command"]][0], "studio.performance")
+        require(rows[prefix+"studio"]["command"] < actions[prefix+"open-more"][1]
+                < rows[prefix+"more"]["command"] < actions[prefix+"open-settings"][1],
+                "G05 compact More menu did not precede the performance entry")
     surfaces = {
         "tracks-initial": ("", NAMES[0], 1, 3, 3), "filtered": (QUERY, NAMES[1], 1, 2, 3),
         "selected": (QUERY, NAMES[2], 2, 2, 3), "picker-cancelled": (QUERY, NAMES[2], 2, 2, 3),

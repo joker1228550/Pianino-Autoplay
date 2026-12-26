@@ -58,9 +58,10 @@ fn hud_keyboard(mapping: Mapping, assist: bool, low: u8, high: u8) -> Keyboard {
 
 pub fn keyboard(app: &App) -> Keyboard {
     let assist = app.practice.is_some() || app.manual.is_some();
-    let Some(preferences) = app.placement.settings().legacy() else {
+    let preferences = app.placement.settings();
+    if !preferences.score_range() {
         return hud_keyboard(app.keyboard, assist, app.chart.low, app.chart.high);
-    };
+    }
     let range = if preferences.all_keys() {
         crate::hud::Range::COMPLETE
     } else {
@@ -183,7 +184,7 @@ pub fn paint(_dc: H, buf: &mut [u32], bounds: [i32; 4], app: &App) {
         width,
         height,
         scale: width as f32 / WIDTH as f32,
-        scale_y: if app.placement.settings().legacy().is_some() {
+        scale_y: if app.placement.settings().independent_size() {
             height as f32 / HEIGHT as f32
         } else {
             width as f32 / WIDTH as f32

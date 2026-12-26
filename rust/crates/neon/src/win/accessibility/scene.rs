@@ -2,8 +2,12 @@
 use super::*;
 use crate::accessibility::{Bounds, Node, Range, Role, Scene, Scroll};
 use std::collections::BTreeMap;
+#[path = "audit.rs"]
+mod audit_scene;
 #[path = "catalog.rs"]
 mod catalog_scene;
+#[path = "covers.rs"]
+mod covers_scene;
 #[path = "details.rs"]
 mod details_scene;
 #[path = "import.rs"]
@@ -12,6 +16,8 @@ mod import_scene;
 mod legacy_scene;
 #[path = "lesson.rs"]
 mod lesson_scene;
+#[path = "music_context.rs"]
+mod music_context_scene;
 #[path = "piano_edit.rs"]
 mod piano_edit_scene;
 #[path = "playlist.rs"]
@@ -22,6 +28,8 @@ pub(super) mod selection_tracks;
 mod sound_scene;
 #[path = "text_scale.rs"]
 mod text_scale_scene;
+#[path = "transfer.rs"]
+mod transfer_scene;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
@@ -62,12 +70,28 @@ pub(super) enum Command {
     },
     Entry(usize),
     Music(music::Action),
+    MusicAudit {
+        action: music::audit::Access,
+        stamp: String,
+    },
     MusicSet {
         action: music::SetAction,
         stamp: String,
     },
     MusicDetails {
         action: music::Action,
+        stamp: String,
+    },
+    MusicCover {
+        action: music::covers::Access,
+        stamp: String,
+    },
+    MusicTransfer {
+        action: music::Command,
+        stamp: String,
+    },
+    MusicContext {
+        item: music::context::Item,
         stamp: String,
     },
     Song(crate::library::Id),
@@ -224,9 +248,30 @@ impl Builder<'_> {
                 label
             };
             let mut node = Node::button(action.id(learning), name, bounds);
+            if let workspace::Action::Learning(control) = action {
+                use workspace::LearningControl as C;
+                match control {
+                    C::PreviousNote => node.name = "Предыдущая нота".into(),
+                    C::NextNote => node.name = "Следующая нота".into(),
+                    _ => {}
+                }
+            }
             if action == workspace::Action::Fragment {
                 node.role = Role::Pane;
                 node.invoke = false;
+            }
+            if let workspace::Action::ScorePart(part) = action {
+                node.role = Role::CheckBox;
+                node.invoke = false;
+                node.toggle = Some(workspace::parts::view(self.app).shown(part));
+                node.name = format!(
+                    "{} · {} нот",
+                    match part {
+                        crate::score_parts::Part::Human => "Показать ваши ноты",
+                        crate::score_parts::Part::Program => "Показать помощь программы",
+                    },
+                    workspace::parts::count(self.app, part)
+                );
             }
             node.enabled = workspace::enabled(self.app, action);
             node.focused = self.app.workspace.focus == Some(action);
@@ -249,6 +294,19 @@ impl Builder<'_> {
             .into();
             if action == workspace::Action::Fragment {
                 node.help = workspace::fragment::help(self.app);
+            }
+            if let workspace::Action::ScorePart(part) = action {
+                node.help = workspace::parts::help(self.app, part);
+            }
+            if matches!(
+                action,
+                workspace::Action::Learning(
+                    workspace::LearningControl::PreviousNote
+                        | workspace::LearningControl::NextNote
+                        | workspace::LearningControl::FlipNote
+                )
+            ) {
+                node.help = workspace::learning::note_help(self.app);
             }
             self.add(node, Some(Command::Workspace(action)));
         }
@@ -909,6 +967,7 @@ impl Builder<'_> {
                 27 => "hud.cancel",
                 0x52 => "hud.motion",
                 crate::hud::IMPORT => "hud.legacy-import",
+                crate::hud::RESET_POSITION => "hud.reset-position",
                 _ => continue,
             };
             let mut n = Node::button(id, name, bounds);
@@ -943,10 +1002,7 @@ impl Builder<'_> {
             }
         }
         if self.app.placement.editing() {
-            for (key, bounds, name) in self
-                .layout
-                .accessible_hud(self.app.placement.settings().legacy().is_some())
-            {
+            for (key, bounds, name) in self.layout.accessible_hud(true) {
                 let id = match key {
                     0x25 => "left",
                     0x27 => "right",
@@ -967,11 +1023,8 @@ impl Builder<'_> {
                     _ => continue,
                 };
                 let mut n = Node::button(format!("hud.{id}"), name, bounds);
-                n.help = format!(
-                    "Положение и размер HUD: {:?}",
-                    self.app.placement.settings().percentages()
-                );
-                if let Some(v) = self.app.placement.settings().legacy() {
+                let settings = self.app.placement.settings();
+                if let Some(v) = settings.legacy() {
                     n.help = format!(
                         "Центр {:.2}%, верх {:.2}%, ширина {:.2}%, высота {:.2}%, масштаб {:.2}%, непрозрачность {:.2}%, вперёд {:.3} с",
                         v.value(0) * 100.,
@@ -982,15 +1035,24 @@ impl Builder<'_> {
                         v.value(5) * 100.,
                         v.value(6) / 1000.
                     );
-                    if matches!(key, crate::hud::AUTO_SHOW | crate::hud::ALL_KEYS) {
-                        n.role = Role::CheckBox;
-                        n.invoke = false;
-                        n.toggle = Some(if key == crate::hud::AUTO_SHOW {
-                            v.enabled()
-                        } else {
-                            v.all_keys()
-                        });
-                    }
+                } else {
+                    let [x, y, zoom, opacity] = settings.percentages();
+                    let native = settings.native_preferences();
+                    n.help = format!(
+                        "Горизонталь {x}%, вертикаль {y}%, масштаб {zoom}%, непрозрачность {opacity}%. Ширина {}%, высота {}% от стандартного размера; вперёд {:.2} с. Размер ограничен доступной областью экрана.",
+                        native.width,
+                        native.height,
+                        f64::from(native.lookahead_ms) / 1000.
+                    );
+                }
+                if matches!(key, crate::hud::AUTO_SHOW | crate::hud::ALL_KEYS) {
+                    n.role = Role::CheckBox;
+                    n.invoke = false;
+                    n.toggle = Some(if key == crate::hud::AUTO_SHOW {
+                        settings.auto_show()
+                    } else {
+                        settings.all_keys()
+                    });
                 }
                 n.focused = self.app.desktop.hud_focus == Some(key);
                 n.identity = self.app.desktop.hud_identity();
@@ -1130,16 +1192,27 @@ impl Builder<'_> {
             self.status(p.message.clone());
             return;
         }
+        if p.art.editor.is_some() {
+            self.covers();
+            return;
+        }
+        if p.context.is_some() {
+            self.music_context();
+            return;
+        }
         if p.card.is_some() {
             self.details();
             return;
         }
-        if p.legacy.is_some()
-            || p.art.editor.is_some()
-            || p.transfer.is_some()
-            || p.deck.open
-            || p.audit.is_some()
-        {
+        if p.transfer.is_some() {
+            self.transfer();
+            return;
+        }
+        if p.audit.is_some() {
+            self.audit();
+            return;
+        }
+        if p.legacy.is_some() || p.deck.open {
             self.status("Дополнительная панель библиотеки. Escape возвращает к списку.");
             return;
         }
@@ -1197,7 +1270,7 @@ impl Builder<'_> {
             }
             if matches!(
                 key,
-                Open | Name | Favorite | Remove | Details | Insert | Append | Archive | Locate
+                Open | Name | Favorite | Remove | Details | Insert | Append | Locate
             ) {
                 n.enabled &= !p.view.marked().is_empty();
             }
@@ -1885,10 +1958,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "manual" => b.manual(),
         "hud" => {
             b.tools();
-            b.status(app.desktop.hud_status(
-                app.hud_error.as_deref(),
-                app.placement.settings().legacy().is_some(),
-            ));
+            b.status(app.desktop.hud_status(app.hud_error.as_deref()));
         }
         "music" => b.music(),
         "playlist" => b.playlist(),

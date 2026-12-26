@@ -162,6 +162,45 @@ mod tests {
     use crate::library::tests::{temp, track};
 
     #[test]
+    fn metadata_cover_write_preserves_revision_and_external_edit_refuses_draft_without_rebase() {
+        use crate::bundle::covers::{self, Mode};
+        use std::sync::atomic::AtomicBool;
+        let dir = temp("metadata-cover");
+        fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("original.mid");
+        let bytes = include_bytes!("../../../../fixtures/neon-etude.mid");
+        fs::write(&source, bytes).unwrap();
+        let mut lib = Library::open(dir.clone()).unwrap();
+        lib.add(vec![(source, sha256(bytes))]).unwrap();
+        let index = fs::read(&lib.path).unwrap();
+        let mut draft = lib.metadata_draft(&[1]).unwrap();
+        draft.rename("Pending metadata").unwrap();
+        covers::save_cancelable(
+            &dir,
+            &lib.songs()[0],
+            Mode::Hidden,
+            None,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(fs::read(&lib.path).unwrap(), index);
+        assert!(draft.current(&lib));
+        let mut external = Library::open(dir.clone()).unwrap();
+        external.rename(1, "External metadata").unwrap();
+        assert!(lib.save_metadata(&draft).is_err());
+        assert_eq!(draft.title(1), Some("Pending metadata"));
+        assert_eq!(
+            covers::load(&dir, &external.songs()[0]).unwrap().mode,
+            Mode::Hidden
+        );
+        assert_eq!(
+            Library::open(dir.clone()).unwrap().songs()[0].title,
+            "External metadata"
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn one_save_publishes_title_tags_and_review_without_touching_sources() {
         let dir = temp("metadata-atomic");
         let mut lib = Library::open(dir.clone()).unwrap();

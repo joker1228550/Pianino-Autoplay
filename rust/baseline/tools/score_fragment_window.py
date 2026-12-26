@@ -13,7 +13,7 @@ import traceback
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
 from score_fragment_receipt import (CAPTURES, CUE, FLAGS, FRAGMENT, PROCESS, SCHEMA,
-    button, fragment_surface, learning_surface, owned_surface, pointer_target,
+    button, fragment_surface, learning_surface, library_song, owned_surface, pointer_target,
     source_binding, stale_refusal)
 
 
@@ -52,7 +52,10 @@ class Proof(PersonalProof):
         return self.nodes
 
     def invoke(self, label, identity):
-        button(self.nodes, identity)
+        if identity in ("library.song.43", "library.song.44"):
+            library_song(self.nodes, identity)
+        else:
+            button(self.nodes, identity)
         self.owned()
         self.call(label, "invoke", id=identity)
 

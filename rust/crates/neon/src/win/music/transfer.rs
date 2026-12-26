@@ -2,6 +2,9 @@
 //! report and reopens the index, which may have changed since that import.
 use super::*;
 use crate::bundle::{self, Plan, Summary};
+use std::sync::atomic::AtomicU64;
+
+static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
@@ -26,6 +29,7 @@ pub enum Stage {
     Done,
     Error,
     Report,
+    Cancelled,
 }
 
 enum Outcome {
@@ -43,12 +47,16 @@ pub struct Transfer {
     pub saved: bool,
     pub retried: bool,
     pub last: bool,
+    pub cancelling: bool,
     plan: Option<Plan>,
     job: Option<JoinHandle<Result<Outcome, String>>>,
     stop: Arc<AtomicBool>,
+    close_requested: bool,
+    owner: u64,
+    generation: u64,
 }
 impl Transfer {
-    pub(super) fn new(last: bool) -> Self {
+    pub(crate) fn new(last: bool) -> Self {
         Self {
             stage: Stage::Idle,
             focus: Shown,
@@ -58,9 +66,13 @@ impl Transfer {
             saved: false,
             retried: false,
             last,
+            cancelling: false,
             plan: None,
             job: None,
             stop: Arc::new(AtomicBool::new(false)),
+            close_requested: false,
+            owner: NEXT_OWNER.fetch_add(1, Ordering::Relaxed),
+            generation: 0,
         }
     }
     fn error(&mut self, message: String) {
@@ -70,10 +82,29 @@ impl Transfer {
         self.plan = None;
         self.summary = None;
     }
+    pub(crate) fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+    fn request_cancel(&mut self) {
+        if self.busy() {
+            self.stop.store(true, Ordering::Release);
+            self.cancelling = true;
+            self.focus = Leave;
+        }
+    }
+    pub(crate) fn take_window_close(&mut self) -> bool {
+        !self.busy() && std::mem::take(&mut self.close_requested)
+    }
+    fn cancelled(&mut self) {
+        self.error(
+            "Операция отменена до сохранения изменений. Предыдущие данные сохранены.".into(),
+        );
+        self.stage = Stage::Cancelled;
+    }
 }
 impl Drop for Transfer {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
+        self.stop.store(true, Ordering::Release);
     }
 }
 impl Transfer {
@@ -94,6 +125,7 @@ impl Transfer {
             Ok(job) => {
                 self.job = Some(job);
                 self.stage = stage;
+                self.generation = self.generation.wrapping_add(1);
                 Ok(())
             }
             Err(_) => {
@@ -102,6 +134,59 @@ impl Transfer {
             }
         }
     }
+}
+pub(crate) fn stamp(panel: &Panel) -> Option<String> {
+    if panel.context.is_some()
+        || panel.card.is_some()
+        || panel.art.editor.is_some()
+        || panel.legacy.is_some()
+        || panel.resume.is_some()
+        || panel.writer.is_some()
+        || panel.audit.is_some()
+        || panel.deck.open
+    {
+        return None;
+    }
+    let t = panel.transfer.as_ref()?;
+    Some(format!(
+        "{}:{}:{:?}:{}:{}:{}:{:?}:{:?}",
+        t.owner,
+        t.generation,
+        t.stage,
+        t.offset,
+        t.busy(),
+        t.cancelling,
+        panel.lib.view_stamp(),
+        panel.view.visible_digest(&panel.lib),
+    ))
+}
+pub(crate) fn enabled(app: &App, layout: &canvas::Layout, action: Command) -> bool {
+    app.music.as_ref().is_some_and(|panel| {
+        stamp(panel).is_some()
+            && panel
+                .transfer
+                .as_ref()
+                .is_some_and(|t| layout.transfer_actions(t).contains(&action))
+    })
+}
+pub(crate) fn focus(app: &mut App, action: Command) {
+    if let Some(t) = app.music.as_mut().and_then(|p| p.transfer.as_mut()) {
+        t.focus = action;
+        app.workspace.focus = None;
+    }
+}
+pub(crate) fn invoke(hwnd: Handle, app: &mut App, action: Command) {
+    let layout = app_layout(hwnd, app);
+    if !enabled(app, &layout, action) {
+        return;
+    }
+    focus(app, action);
+    if let Err(error) = act(hwnd, app, action, layout.transfer_count())
+        && let Some(t) = app.music.as_mut().and_then(|p| p.transfer.as_mut())
+    {
+        t.error(error);
+    }
+    invalidate(hwnd);
 }
 pub(super) fn metric(app: &App, p: &Panel, k: usize) -> isize {
     let Some(t) = &p.transfer else { return 0 };
@@ -122,6 +207,52 @@ pub(super) fn metric(app: &App, p: &Panel, k: usize) -> isize {
         _ => -1,
     }
 }
+impl Transfer {
+    fn complete(&mut self, result: Result<Outcome, String>) -> Option<(Box<Library>, Summary)> {
+        let imported = match result {
+            Err(e) if e == bundle::CANCELLED => {
+                self.cancelled();
+                None
+            }
+            Err(e) => {
+                self.error(e);
+                None
+            }
+            Ok(Outcome::Prepared(plan)) => {
+                if self.cancelling {
+                    self.cancelled();
+                } else {
+                    self.summary = Some(plan.summary.clone());
+                    self.plan = Some(*plan);
+                    self.stage = Stage::Preview;
+                    self.focus = Apply;
+                }
+                None
+            }
+            Ok(Outcome::Applied(lib, s)) => {
+                self.stage = Stage::Done;
+                self.focus = Leave;
+                self.summary = Some(s.clone());
+                s.importing.then_some((lib, s))
+            }
+            Ok(Outcome::Retried(lib, s)) => {
+                self.stage = Stage::Report;
+                self.offset = 0;
+                self.retried = true;
+                self.focus = Apply;
+                Some((lib, s))
+            }
+            Ok(Outcome::Saved) => {
+                self.saved = true;
+                self.stage = Stage::Report;
+                self.focus = Leave;
+                None
+            }
+        };
+        self.cancelling = false;
+        imported
+    }
+}
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
     let p = app.music.as_mut().unwrap();
     let t = p.transfer.as_mut().unwrap();
@@ -135,37 +266,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         .unwrap()
         .join()
         .unwrap_or_else(|_| Err("Проверка или запись прервалась.".into()));
-    let imported = match result {
-        Err(e) => {
-            t.error(e);
-            None
-        }
-        Ok(Outcome::Prepared(plan)) => {
-            t.summary = Some(plan.summary.clone());
-            t.plan = Some(*plan);
-            t.stage = Stage::Preview;
-            t.focus = Apply;
-            None
-        }
-        Ok(Outcome::Applied(lib, s)) => {
-            t.stage = Stage::Done;
-            t.focus = Leave;
-            s.importing.then_some((lib, s))
-        }
-        Ok(Outcome::Retried(lib, s)) => {
-            t.stage = Stage::Report;
-            t.offset = 0;
-            t.retried = true;
-            t.focus = Apply;
-            Some((lib, s))
-        }
-        Ok(Outcome::Saved) => {
-            t.saved = true;
-            t.stage = Stage::Report;
-            t.focus = Leave;
-            None
-        }
-    };
+    let imported = t.complete(result);
     if let Some((lib, s)) = imported {
         // An import can finish with fewer completed operations than its
         // preview. Both views must show the actual result, never the plan.
@@ -195,7 +296,10 @@ fn choose(hwnd: Handle, ci: bool, a: Command) -> Result<Option<PathBuf>, String>
 fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> {
     let p = app.music.as_mut().unwrap();
     let t = p.transfer.as_mut().unwrap();
-    if t.stage == Stage::Applying {
+    if t.busy() {
+        if a == Leave {
+            t.request_cancel();
+        }
         return Ok(());
     }
     match a {
@@ -245,23 +349,27 @@ fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> 
                 return Ok(());
             };
             let s = t.summary.clone().unwrap();
+            t.stop = Arc::new(AtomicBool::new(false));
+            let stop = t.stop.clone();
             t.saved = false;
             t.spawn(hwnd, Stage::Applying, move || {
-                s.save_report(&path)?;
+                s.save_report_cancellable(&path, &stop)?;
                 Ok(Outcome::Saved)
             })?;
         }
         Apply => {
             if let Some(plan) = t.plan.take() {
+                t.stop = Arc::new(AtomicBool::new(false));
+                let stop = t.stop.clone();
                 let mut lib = Box::new(p.lib.clone());
                 let missing_info = app.ci
                     && std::env::var_os("PIANINO_CI_MISSING_INFO").as_deref()
                         == Some(std::ffi::OsStr::new("1"));
                 t.spawn(hwnd, Stage::Applying, move || {
                     let s = if missing_info {
-                        plan.apply_without_first_info(&mut lib)?
+                        plan.apply_without_first_info(&mut lib, &stop)?
                     } else {
-                        plan.apply(&mut lib)?
+                        plan.apply_cancellable(&mut lib, &stop)?
                     };
                     Ok(Outcome::Applied(lib, s))
                 })?;
@@ -273,6 +381,7 @@ fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> 
             };
             let report = report.clone();
             let dir = p.lib.directory().to_path_buf();
+            t.stop = Arc::new(AtomicBool::new(false));
             let stop = t.stop.clone();
             t.saved = false;
             t.spawn(hwnd, Stage::Applying, move || {
@@ -294,7 +403,15 @@ pub(super) fn route(
 ) -> bool {
     let t = app.music.as_mut().unwrap().transfer.as_mut().unwrap();
     let action = match msg {
-        0x10 => return t.stage == Stage::Applying,
+        0x10 => {
+            if t.busy() {
+                t.close_requested = true;
+                t.request_cancel();
+                invalidate(hwnd);
+                return true;
+            }
+            return false;
+        }
         0x233 => {
             let _ = document::music_drop(wp);
             return true;
@@ -339,4 +456,78 @@ pub(super) fn route(
     }
     invalidate(hwnd);
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    #[test]
+    fn cancel_retains_worker_until_join_and_defers_an_ordinary_window_close_once() {
+        let (release, wait) = mpsc::channel();
+        let mut t = Transfer::new(false);
+        let stop = t.stop.clone();
+        t.stage = Stage::Applying;
+        t.job = Some(std::thread::spawn(move || {
+            wait.recv().unwrap();
+            assert!(stop.load(Ordering::Acquire));
+            Err(bundle::CANCELLED.into())
+        }));
+        t.close_requested = true;
+        let layout = canvas::Layout::new(880, 520, 96);
+        assert_eq!(layout.transfer_actions(&t), [Leave]);
+        t.request_cancel();
+        assert!(t.busy() && t.cancelling);
+        assert!(layout.transfer_actions(&t).is_empty());
+        assert!(!t.take_window_close());
+        release.send(()).unwrap();
+        let result = t.job.take().unwrap().join().unwrap();
+        assert!(t.complete(result).is_none());
+        assert_eq!(t.stage, Stage::Cancelled);
+        assert!(!t.busy() && !t.cancelling);
+        assert!(t.take_window_close());
+        assert!(!t.take_window_close());
+    }
+
+    #[test]
+    fn late_cancel_reports_completed_export_instead_of_claiming_it_was_undone() {
+        let fixture = super::super::details::tests::Fixture::new();
+        let path = fixture.directory.join("completed.zip");
+        let mut lib = Box::new(fixture.panel.lib.clone());
+        let mut t = Transfer::new(false);
+        let stop = t.stop.clone();
+        let plan = bundle::export(&lib, None, path.clone(), &stop).unwrap();
+        let (completed, await_complete) = mpsc::channel();
+        t.stage = Stage::Applying;
+        t.job = Some(std::thread::spawn(move || {
+            let summary = plan.apply_cancellable(&mut lib, &stop)?;
+            completed.send(()).unwrap();
+            Ok(Outcome::Applied(lib, summary))
+        }));
+        await_complete.recv().unwrap();
+        let saved = fs::read(&path).unwrap();
+        t.request_cancel();
+        let result = t.job.take().unwrap().join().unwrap();
+        assert!(t.complete(result).is_none());
+        assert_eq!(t.stage, Stage::Done);
+        assert!(
+            t.summary
+                .as_ref()
+                .is_some_and(|s| !s.importing && !s.cancelled)
+        );
+        assert_eq!(fs::read(&path).unwrap(), saved);
+    }
+
+    #[test]
+    fn completed_failure_is_not_relabelled_as_cancelled() {
+        let mut t = Transfer::new(false);
+        t.stage = Stage::Applying;
+        t.job = Some(std::thread::spawn(|| Err("Actual write failure".into())));
+        t.request_cancel();
+        let result = t.job.take().unwrap().join().unwrap();
+        assert!(t.complete(result).is_none());
+        assert_eq!(t.stage, Stage::Error);
+        assert_eq!(t.message, "Actual write failure");
+    }
 }

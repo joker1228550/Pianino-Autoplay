@@ -22,6 +22,10 @@ pub struct Card {
 }
 
 impl Card {
+    pub(super) fn scope(&self) -> (u64, u64) {
+        (self.owner, self.stage)
+    }
+
     fn refresh(&mut self) {
         self.checked_count = self.draft.checked_count();
         self.all_checked = self.checked_count == self.ids.len();
@@ -63,7 +67,7 @@ impl Panel {
         let Some(card) = &self.card else {
             return false;
         };
-        if self.writer.is_some() || self.busy() || self.composing {
+        if self.art.editor.is_some() || self.writer.is_some() || self.busy() || self.composing {
             return false;
         }
         // Cancel remains available even if another local owner changed the index.
@@ -79,11 +83,15 @@ impl Panel {
         match action {
             TagAdd | TagRemove | TagReplace | Number | Verified => true,
             SaveDetails => card.draft.dirty(),
+            CoverDetails => card.ids.len() == 1,
             _ => false,
         }
     }
 
     pub(crate) fn detail_stamp(&self, action: Action) -> Option<String> {
+        if self.art.editor.is_some() {
+            return None;
+        }
         let card = self.card.as_ref()?;
         // An edit Value provider survives typing; its Apply command is pinned
         // to those exact bytes. No old Apply can become a new Save or Verify.
@@ -106,6 +114,11 @@ impl Panel {
         }
         self.surrogate = None;
         self.notice("", false);
+        if action == CoverDetails {
+            let card = self.card.as_mut().unwrap();
+            card.stage = card.stage.wrapping_add(1);
+            return super::covers::open_details(self);
+        }
         let card = self.card.as_mut().unwrap();
         if action == Back {
             self.name = None;
@@ -265,6 +278,7 @@ pub(crate) mod tests {
             ])
             .unwrap();
             let mut panel = Panel {
+                context: None,
                 art: covers::Art::default(),
                 resume: None,
                 legacy: None,

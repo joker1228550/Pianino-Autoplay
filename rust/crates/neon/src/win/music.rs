@@ -15,7 +15,8 @@ use std::{
     thread::JoinHandle,
 };
 
-mod audit;
+pub(crate) mod audit;
+pub(crate) mod context;
 pub(crate) mod details;
 pub use details::Card;
 pub(crate) mod codec;
@@ -27,7 +28,7 @@ pub use audit::Audit;
 pub use resume::{Pane, ResumeAction};
 mod sets;
 mod storage;
-mod transfer;
+pub(crate) mod transfer;
 pub use sets::{Picker, SetAction};
 pub use transfer::{Command, Stage, Transfer};
 
@@ -67,6 +68,7 @@ pub enum Action {
     Number,
     Verified,
     SaveDetails,
+    CoverDetails,
     Favorite,
     Name,
     Remove,
@@ -77,7 +79,7 @@ pub enum Action {
     Mark(usize),
 }
 use Action::*;
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 enum Confirm {
     Studio(Option<(Id, [u8; 32])>, Option<Id>),
     Clear(Option<Id>, Vec<Id>),
@@ -97,6 +99,7 @@ struct Scan {
     job: JoinHandle<Result<Files, String>>,
 }
 pub struct Panel {
+    pub context: Option<context::Menu>,
     pub art: covers::Art,
     pub resume: Option<Pane>,
     pub legacy: Option<legacy::Pane>,
@@ -230,7 +233,7 @@ impl Panel {
 pub(super) fn accessibility_snapshot(app: &App) -> bool {
     app.music
         .as_ref()
-        .is_some_and(|p| p.view.snapshot_current(&p.lib))
+        .is_some_and(|p| p.context.is_none() && p.view.snapshot_current(&p.lib))
 }
 
 /// UI Automation shares the actual command path, including the two explicit
@@ -240,6 +243,7 @@ pub(super) fn accessibility_action(hwnd: Handle, app: &mut App, action: Action) 
         return;
     };
     if !p.view.snapshot_current(&p.lib)
+        || p.context.is_some()
         || p.writer.is_some()
         || p.resume.is_some()
         || p.legacy.is_some()
@@ -263,6 +267,7 @@ pub(super) fn accessibility_select(app: &mut App, id: Id, operation: u8) -> bool
         return false;
     };
     if !p.view.snapshot_current(&p.lib)
+        || p.context.is_some()
         || p.writer.is_some()
         || p.name.is_some()
         || p.card.is_some()
@@ -305,6 +310,7 @@ pub(super) fn accessibility_value(app: &mut App, value: &str) -> bool {
         return false;
     };
     if !p.view.snapshot_current(&p.lib)
+        || p.context.is_some()
         || p.writer.is_some()
         || p.card.is_some()
         || p.picker.is_some()
@@ -486,6 +492,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         }
     };
     let mut p = Panel {
+        context: None,
         art: covers::Art::default(),
         resume: None,
         legacy: None,
@@ -732,9 +739,17 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
     app.quick_music.reload(app.ci);
     sync_layer(hwnd, app);
 }
-fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<(), String> {
+fn load_song(
+    hwnd: Handle,
+    app: &mut App,
+    confirmed: Option<Confirm>,
+    performance: bool,
+) -> Result<(), String> {
     if app.book.dirty() {
         return Err("Сохраните правки текущей партии перед открытием другой.".into());
+    }
+    if performance && !workspace::leave_for_navigation(hwnd, app) {
+        return Err("Завершите текущую попытку перед подготовкой игрового исполнения.".into());
     }
     let p = app.music.as_ref().unwrap();
     let s = p.view.unique(&p.lib)?.clone();
@@ -742,7 +757,7 @@ fn load_song(hwnd: Handle, app: &mut App, confirmed: Option<Confirm>) -> Result<
         Some(Confirm::Changed(id, digest)) if id == s.id => Some(digest),
         _ => None,
     };
-    document::open_library(hwnd, app, s, accepted, false)
+    document::open_library(hwnd, app, s, accepted, performance)
 }
 
 pub(super) fn load_notice(app: &mut App, text: impl Into<String>, error: bool) {
@@ -827,13 +842,15 @@ pub(super) fn finish_loaded(
         close(hwnd, app);
     } else {
         app.quick_music.opened(s.id);
-        if performance {
-            if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
-                app.quick_music
-                    .notice("Партия не готова к игровому исполнению.", true);
-            } else if let Err(error) = game::open_direct(hwnd, app) {
-                app.quick_music.notice(error, true);
-            }
+    }
+    // The load owns this one-shot navigation intent for both library views.
+    // Opening preparation still leaves the actual performance unstarted.
+    if performance {
+        if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
+            app.quick_music
+                .notice("Партия не готова к игровому исполнению.", true);
+        } else if let Err(error) = game::open_direct(hwnd, app) {
+            app.quick_music.notice(error, true);
         }
     }
     Ok(())
@@ -1049,7 +1066,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.focus = Row(p.view.current);
         }
         Details => p.open_card()?,
-        TagAdd | TagRemove | TagReplace | Number | Verified | SaveDetails => {}
+        TagAdd | TagRemove | TagReplace | Number | Verified | SaveDetails | CoverDetails => {}
         Review => {
             p.view.unchecked = !p.view.unchecked;
             p.view.filter(&p.lib, selected);
@@ -1095,7 +1112,11 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
                 .iter()
                 .any(|s| p.view.marked().contains(&s.id) && !s.favorite);
             p.lib.favorite(&ids, yes)?;
-            p.rebuild(selected);
+            // The group command changes annotations, not the user's marks,
+            // range anchor or independently scrolled position.
+            p.favorite_count = p.lib.songs().iter().filter(|song| song.favorite).count();
+            p.view.metadata_saved(&p.lib);
+            p.focus = Row(p.view.current);
         }
         Remove => {
             let ids = p.view.ids();
@@ -1121,7 +1142,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.rebuild(selected);
             p.notice("Записи вернулись на прежние места.", false)
         }
-        Open => load_song(hwnd, app, confirmed)?,
+        Open => load_song(hwnd, app, confirmed, false)?,
     }
     Ok(())
 }
@@ -1156,6 +1177,7 @@ fn key(p: &mut Panel, wp: usize, page: usize) -> Option<Action> {
                     Number,
                     Verified,
                     SaveDetails,
+                    CoverDetails,
                 ]
             }
         } else if p.name.is_some() {
@@ -1278,6 +1300,9 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
+    if context::route(hwnd, app, l, msg, wp, lp) {
+        return true;
+    }
     if app.music.as_ref().is_some_and(|p| p.legacy.is_some()) {
         return legacy::route(hwnd, app, l, msg, wp, lp);
     }

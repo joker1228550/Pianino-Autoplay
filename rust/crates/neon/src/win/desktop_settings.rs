@@ -125,17 +125,14 @@ impl State {
     pub fn hud_reviewing(&self) -> bool {
         self.hud_review.is_some()
     }
-    pub fn hud_status(&self, error: Option<&str>, extended: bool) -> String {
+    pub fn hud_status(&self, error: Option<&str>) -> String {
         if let Some(error) = error {
             return error.into();
         }
         if self.hud_reviewing() {
-            "Прежний HUD · формат 2. Просмотрите параметры и сохраните. Автопоказ — со следующего ручного сеанса.".into()
-        } else if extended {
-            "HUD · формат 2. Изменения видны в оверлее. Автопоказ — со следующего ручного сеанса."
-                .into()
+            "Прежние настройки. Просмотрите параметры и сохраните. Автопоказ — со следующего ручного сеанса.".into()
         } else {
-            "Настройка HUD. «Прежний HUD…» открывает сохранённые параметры для просмотра.".into()
+            "Изменения видны в оверлее. Сохраните или отмените черновик. Автопоказ — со следующего ручного сеанса.".into()
         }
     }
 }
@@ -152,21 +149,19 @@ pub(super) fn hud_tab(app: &mut App, back: bool) {
         })],
     );
 }
-fn hud_actions(app: &App) -> Vec<usize> {
+fn hud_actions(_app: &App) -> Vec<usize> {
     let mut keys = vec![0x25, 0x27, 0x26, 0x28, 0xbd, 0xbb, 0x22, 0x21];
-    if app.placement.settings().legacy().is_some() {
-        keys.extend([
-            crate::hud::WIDTH_DOWN,
-            crate::hud::WIDTH_UP,
-            crate::hud::HEIGHT_DOWN,
-            crate::hud::HEIGHT_UP,
-            crate::hud::AHEAD_DOWN,
-            crate::hud::AHEAD_UP,
-            crate::hud::AUTO_SHOW,
-            crate::hud::ALL_KEYS,
-        ]);
-    }
-    keys.extend([0x52, crate::hud::IMPORT, 27, 13]);
+    keys.extend([
+        crate::hud::WIDTH_DOWN,
+        crate::hud::WIDTH_UP,
+        crate::hud::HEIGHT_DOWN,
+        crate::hud::HEIGHT_UP,
+        crate::hud::AHEAD_DOWN,
+        crate::hud::AHEAD_UP,
+        crate::hud::AUTO_SHOW,
+        crate::hud::ALL_KEYS,
+    ]);
+    keys.extend([0x52, crate::hud::IMPORT, crate::hud::RESET_POSITION, 27, 13]);
     keys
 }
 pub(super) fn hud_allowed(app: &App, key: usize, revision: u64) -> bool {
@@ -311,16 +306,8 @@ pub(super) fn metric(app: &App, key: usize, part: isize) -> isize {
                 == pianino_output::latency::BufferProfile::LowLatency) as isize
         }
         970 => app.placement.settings().legacy().is_some() as isize,
-        971 => app
-            .placement
-            .settings()
-            .legacy()
-            .is_some_and(|v| v.enabled()) as isize,
-        972 => app
-            .placement
-            .settings()
-            .legacy()
-            .is_some_and(|v| v.all_keys()) as isize,
+        971 => app.placement.settings().auto_show() as isize,
+        972 => app.placement.settings().all_keys() as isize,
         973 => app.placement.visible() as isize,
         974 => app.placement.settings().lookahead() as isize,
         975 => canvas::overlay::keyboard(app).first.into(),

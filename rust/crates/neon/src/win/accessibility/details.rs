@@ -6,6 +6,7 @@ pub(super) fn id(action: music::Action) -> &'static str {
     match action {
         Back => "library.details.back",
         SaveDetails => "library.details.save",
+        CoverDetails => "library.details.cover",
         TagAdd => "library.details.add-tags",
         TagRemove => "library.details.remove-tags",
         TagReplace => "library.details.replace-tags",
@@ -29,6 +30,7 @@ fn nodes(layout: &canvas::Layout, panel: &music::Panel) -> Vec<(Node, Option<Com
         node.focused = panel.focus == action;
         node.help = match action {
             SaveDetails => "Сохранить названия, теги и отметки всех выбранных записей одним действием. Имена исходных файлов и состав подборок сохраняются.",
+            CoverDetails => "Открыть выбор обложки и вернуться к этому черновику. Обложка применяется отдельно; отмена сведений отменяет только названия, теги и отметки.",
             Back if card.editing.is_some() => "Отменить ввод этого поля и вернуться к прежнему черновику. Библиотека не изменится.",
             Back => "Вернуться к прежнему списку, фильтрам и выбору. Все несохранённые сведения будут отменены.",
             Verified => "Пользовательская отметка в черновике. Она сохранится только по кнопке «Сохранить сведения» и не подтверждает игровую проверку.",

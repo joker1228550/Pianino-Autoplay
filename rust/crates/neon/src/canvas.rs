@@ -1330,7 +1330,12 @@ impl Canvas<'_> {
             }
         }
         let mut lit = [0u32; 128];
-        for n in app.chart.visible(start, stop) {
+        let shown_parts = if self.layout.workspace {
+            crate::win::workspace::parts::view(app)
+        } else {
+            crate::score_parts::Visibility::default()
+        };
+        for (index, n) in app.chart.visible_indexed(start, stop) {
             let (x, y, ww, height) = roll.rect(n);
             if ww <= 0 {
                 continue;
@@ -1341,6 +1346,14 @@ impl Canvas<'_> {
                 && matches!(app.state, Phase::Playing | Phase::Paused);
             if live && (app.practice.is_none() || n.voice != 0) {
                 lit[n.pitch as usize] = color;
+            }
+            if !shown_parts.allows(
+                app.practice
+                    .as_ref()
+                    .and_then(|t| t.session.assigned().get(index))
+                    .copied(),
+            ) {
+                continue;
             }
             let fill = if live {
                 WHITE

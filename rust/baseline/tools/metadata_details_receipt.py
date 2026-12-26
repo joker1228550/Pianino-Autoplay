@@ -321,6 +321,20 @@ def observation_order(rows, commands):
         previous = ordinal
 
 
+def ordinary_launch_args(args, expected):
+    # The signed-off workflow may keep the executable and the measured test
+    # bank in separate directories. Their bytes are checked independently.
+    # Every process must still use exactly the same resolved inputs and flags.
+    require(type(args) is list and args == expected and len(args) == 6
+            and all(type(value) is str for value in args)
+            and args[1:5] == ["--ci", "--extended-keys", "--layout", "virtual"],
+            "library ordinary launch arguments changed")
+    for value, name in ((args[0], "pianino-neon.exe"), (args[5], "piano.bin")):
+        path = PureWindowsPath(value)
+        require(path.is_absolute() and path.name == name and ".." not in path.parts,
+                "library launch input is not its resolved absolute path")
+
+
 def verify(root, commit):
     root = Path(root)
     report = parse_json((root / "check.json").read_bytes())
@@ -349,10 +363,9 @@ def verify(root, commit):
             and len({owner["pid"] for owner in owners}) == 2, "L04 two real processes")
     for owner, launch in zip(owners, launches):
         require(launch.get("pid") == owner["pid"] and launch.get("args") == owner["args"]
-                and launch.get("label") == owner["label"] and launch.get("ci_bank_fixture") == CI_BANK_FIXTURE
-                and len(owner["args"]) == 6 and owner["args"][1:5] == ["--ci", "--extended-keys", "--layout", "virtual"]
-                and PureWindowsPath(owner["args"][0]).name == "pianino-neon.exe"
-                and PureWindowsPath(owner["args"][5]) == PureWindowsPath(owner["args"][0]).parent / "piano.bin", "L04 launch mismatch")
+                and launch.get("label") == owner["label"] and launch.get("ci_bank_fixture") == CI_BANK_FIXTURE,
+                "L04 launch mismatch")
+        ordinary_launch_args(owner["args"], owners[0]["args"])
     require(report.get("process_exits") == [dict(label=owner["label"], pid=owner["pid"], code=0) for owner in owners],
             "L04 processes did not exit cleanly")
     snapshots = verify_transcript(report, root)

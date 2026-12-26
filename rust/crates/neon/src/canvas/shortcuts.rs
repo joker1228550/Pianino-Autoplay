@@ -92,10 +92,11 @@ impl Layout {
         let w = self.w;
         if app.placement.editing() {
             return vec![
-                (13, w - 368, 120, "Сохранить"),
-                (27, w - 475, 99, "Отмена"),
-                (0x52, w - 594, 111, "Движение"),
-                (crate::hud::IMPORT, 32, 168, "Прежний HUD…"),
+                (13, w - 246, 120, "Сохранить"),
+                (27, w - 358, 100, "Отмена"),
+                (0x52, w - 480, 110, "Движение"),
+                (crate::hud::IMPORT, 32, 152, "Прежний HUD…"),
+                (crate::hud::RESET_POSITION, 196, 160, "Вернуть положение"),
             ];
         }
         let mut tools =
@@ -147,8 +148,7 @@ impl Layout {
         v
     }
     pub fn tools_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {
-        let cy = self
-            .hud_tools_y(app.placement.editing() && app.placement.settings().legacy().is_some());
+        let cy = self.hud_tools_y(app.placement.editing());
         if !(self.px(cy - 18)..self.px(cy + 18)).contains(&y) {
             return None;
         }
