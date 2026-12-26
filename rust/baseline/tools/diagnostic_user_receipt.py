@@ -165,10 +165,12 @@ def replay_session(folder, image, *, helper=False):
     session = parse(checked(folder, "session.json"))
     require(set(session) == {"schema", "nonce", "pid", "creation_filetime", "image", "helper", "bounds",
         "complete", "error", "normal_detach", "elapsed_ms", "initial", "calls", "events", "checkpoints",
-        "interrupts", "pending_interrupt", "command_bytes", "files"}, "USER session fields differ")
+        "interrupts", "pending_interrupt", "command_bytes", "files", "aborted", "cleanup_errors"},
+        "USER session fields differ")
     require(session["schema"] == "pianino.user-debugger-session.v1" and session["helper"] is helper
             and session["bounds"] == BOUNDS and session["complete"] is True
             and session["normal_detach"] is True and session["error"] is None
+            and session["aborted"] is False and session["cleanup_errors"] == []
             and session["pending_interrupt"] is False and integer(session["elapsed_ms"], 1, BOUNDS["seconds"]*1000),
             "USER session incomplete or outside bounds")
     require(integer(session["pid"], 1, 0xffffffff) and integer(session["creation_filetime"], 1),
@@ -312,7 +314,9 @@ def verify(root, product_root, diagnostic_commit):
     helper_session, helper_model = replay_session(root / "helper/debugger", root / "helper/diagnostic_user_helper.exe", helper=True)
     helper_lines = [parse(line) for line in checked(root / "helper", "transcript.jsonl", trace["helper_transcript"]).splitlines()]
     helper = helper_contract(helper_session, helper_model, helper_lines)
-    require(trace["helper_exit"] == 0, "helper exit not clean")
+    helper_cleanup = parse(checked(root / "helper", "cleanup.json"))
+    require(trace["helper_exit"] == 0 and helper_cleanup == dict(errors=[], exit_code=0),
+            "helper exit or bounded cleanup not clean")
     folder = root / "proof/window/diagnostic-export"
     cycles_raw = checked(folder, "cycles.json", trace["instrumented_cycles"])
     cycles = parse(cycles_raw)

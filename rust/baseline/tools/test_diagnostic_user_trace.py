@@ -1,17 +1,61 @@
 """Refusal controls for numeric USER tracing; native helper is a separate gate."""
+import base64
 import copy
 import io
+import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
+import threading
+import time
 import unittest
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from diagnostic_user_protocol import (APIS, BOUNDS, Correlator, entry_command,
-    parse_event, parse_initial, return_command, token)
+from diagnostic_user_protocol import (APIS, BOUNDS, HELPER_APIS, Correlator, digest, entry_command,
+    initial_commands, parse_event, parse_initial, return_command, token)
 from diagnostic_user_controller import Controller, debugger_environment
 from diagnostic_user_receipt import replay_output
 
 NONCE = "ab" * 16
+
+# Exact native failure, not a manufactured successful transcript.  Run
+# 52003135159, artifact17933317330, helper/debugger/cdb.stdout.raw; 8126 bytes,
+# SHA f2fac0452a76d6c9970af1903cb616b58ba9d5c5e665ee07474052624fb4f0d8.
+# The original run still lacks successful helper execution and Studio trace.
+NATIVE_BOOTSTRAP_ZLIB = (
+    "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"
+    "mO5L1CdtK71hVzmm72qS/wBMUQT1"
+)
+
+
+def native_bootstrap():
+    return zlib.decompress(base64.b64decode(NATIVE_BOOTSTRAP_ZLIB))
 
 
 def initial():
@@ -157,6 +201,23 @@ class Pairing(unittest.TestCase):
 
 
 class NumericProtocol(unittest.TestCase):
+    def test_original_native_lazy_warning_stays_an_incomplete_bootstrap(self):
+        raw = native_bootstrap()
+        self.assertEqual(len(raw), 8126)
+        self.assertEqual(digest(raw), "f2fac0452a76d6c9970af1903cb616b58ba9d5c5e665ee07474052624fb4f0d8")
+        self.assertIn(b"SYMBOL 101 *** WARNING: Unable to verify checksum", raw)
+        with self.assertRaisesRegex(ValueError, "API symbol identity/order"):
+            parse_initial(raw, "241c3a4ea6fe5121e74ec50c9a030235", 6520, True)
+
+    def test_first_lookup_diagnostics_are_outside_the_numeric_frame(self):
+        commands = initial_commands(NONCE, True).decode().splitlines()
+        boundary = commands.index(".echo " + token(NONCE) + " BEGIN")
+        for _, symbol, _, _ in APIS + HELPER_APIS:
+            self.assertEqual(commands.count("? " + symbol), 1)
+            self.assertLess(commands.index("? " + symbol), boundary)
+        self.assertNotIn("@$t0", "\n".join(commands))
+        self.assertNotIn(".call", "\n".join(commands))
+
     def test_printed_command_not_actual_event(self):
         line = f'0:000> .printf "{token(NONCE)} E %x ..."\n'.encode()
         self.assertIsNone(parse_event(line, NONCE))
@@ -330,6 +391,100 @@ class InterruptRace(unittest.TestCase):
             broker.interrupt_pending = requested
             with self.subTest(requested=requested, pc=pc), self.assertRaises(ValueError):
                 broker._stop(dict(type="P", pid=100, tid=99, pc=pc, rsp=0x50008))
+
+
+class AbortRetention(unittest.TestCase):
+    def broker(self, directory, *, stuck_target=False):
+        calls, state = [], dict(debugger_released=False, target_requested=False)
+
+        class Target:
+            pid = 6520
+
+            def poll(self):
+                return None
+
+            def kill(self):
+                calls.append("terminate-target")
+                state["target_requested"] = True
+
+            def wait(self, timeout):
+                calls.append("wait-target")
+                if stuck_target or not state["debugger_released"]:
+                    raise subprocess.TimeoutExpired("owned-helper", timeout)
+                return 1
+
+        class Debugger:
+            def poll(self):
+                return None
+
+            def kill(self):
+                calls.append("terminate-debugger")
+                state["debugger_released"] = True
+
+            def wait(self, timeout):
+                calls.append("wait-debugger")
+                return 1
+
+        class Reader:
+            def join(self, timeout):
+                calls.append("join-reader")
+
+        broker = Controller.__new__(Controller)
+        broker.output = Path(directory)
+        broker.owned = type("Owned", (), dict(process=Target(), creation=1,
+            image_pin=dict(bytes=1, sha256="0"*64, stack_reserve=1048576)))()
+        broker.process, broker.reader, broker.worker = Debugger(), Reader(), None
+        broker.abort_lock = threading.Lock()
+        broker.closed = broker.aborted = False
+        broker.error, broker.cleanup_errors = None, []
+        broker.nonce, broker.helper, broker.model = "241c3a4ea6fe5121e74ec50c9a030235", True, None
+        broker.started = time.monotonic()
+        broker.checkpoints, broker.interrupts = [], []
+        broker.interrupt_pending, broker.command_bytes = False, 0
+        (broker.output / "cdb.stdout.raw").write_bytes(native_bootstrap())
+        broker.command_file = (broker.output / "commands.raw").open("xb")
+        broker.progress = (broker.output / "events.jsonl").open("xb")
+        return broker, calls
+
+    def test_abort_releases_debugger_before_waiting_for_debuggee(self):
+        with tempfile.TemporaryDirectory() as directory:
+            broker, calls = self.broker(directory)
+            broker.fail(ValueError("debugger API symbol identity/order differs"))
+            self.assertEqual(calls, ["terminate-target", "terminate-debugger", "wait-debugger", "wait-target", "join-reader"])
+            saved = json.loads((Path(directory) / "session.json").read_bytes())
+            self.assertEqual(saved["error"], "ValueError: debugger API symbol identity/order differs")
+            self.assertTrue(saved["aborted"])
+            self.assertFalse(saved["normal_detach"])
+            self.assertFalse(saved["complete"])
+            self.assertEqual(saved["cleanup_errors"], [])
+            self.assertEqual(saved["files"]["cdb.stdout.raw"]["sha256"],
+                "f2fac0452a76d6c9970af1903cb616b58ba9d5c5e665ee07474052624fb4f0d8")
+
+    def test_cleanup_timeout_does_not_mask_first_error_or_lose_partial_session(self):
+        with tempfile.TemporaryDirectory() as directory:
+            broker, _ = self.broker(directory, stuck_target=True)
+            broker.fail(ValueError("debugger API symbol identity/order differs"))
+            saved = json.loads((Path(directory) / "session.json").read_bytes())
+            self.assertEqual(saved["error"], "ValueError: debugger API symbol identity/order differs")
+            self.assertEqual([e["stage"] for e in saved["cleanup_errors"]], ["wait-target"])
+            self.assertIn("TimeoutExpired", saved["cleanup_errors"][0]["error"])
+            self.assertFalse(saved["normal_detach"])
+            self.assertFalse(saved["complete"])
+
+    def test_first_failure_survives_an_early_receipt_write_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            broker, _ = self.broker(directory)
+            save, calls = broker._save, []
+            def fail_once():
+                calls.append(1)
+                if len(calls) == 1:
+                    raise OSError("test write failure")
+                save()
+            broker._save = fail_once
+            broker.fail(ValueError("first bootstrap error"))
+            saved = json.loads((Path(directory) / "session.json").read_bytes())
+            self.assertEqual(saved["error"], "ValueError: first bootstrap error")
+            self.assertEqual([e["stage"] for e in saved["cleanup_errors"]], ["save-before-abort"])
 
 
 if __name__ == "__main__":

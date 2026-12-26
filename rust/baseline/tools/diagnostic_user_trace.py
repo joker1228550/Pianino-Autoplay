@@ -60,11 +60,20 @@ class Helper:
         return self.receive()
 
     def cleanup(self):
-        if self.process.poll() is None:
-            self.process.kill()
-            self.process.wait(timeout=10)
-        self.reader.join(timeout=2)
-        self.error_stream.close()
+        errors = []
+        for label, action in (("terminate", lambda: self.process.kill() if self.process.poll() is None else None),
+                              ("wait", lambda: self.process.wait(timeout=5)),
+                              ("join-reader", lambda: self.reader.join(timeout=2)),
+                              ("close-stderr", self.error_stream.close)):
+            try:
+                action()
+            except BaseException as error:
+                errors.append(dict(stage=label, error=f"{type(error).__name__}: {error}"[:1024]))
+        # A secondary cleanup error must not replace the bootstrap failure.
+        try:
+            write_json(self.output / "cleanup.json", dict(errors=errors, exit_code=self.process.poll()))
+        except OSError:
+            pass
 
 
 def helper_preflight(debugger, image, root):

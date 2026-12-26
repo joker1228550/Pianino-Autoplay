@@ -163,6 +163,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         self.buffer, self.cursor = bytearray(), 0
         self.reader_error = self.error = None
         self.eof = self.closed = False
+        self.aborted, self.cleanup_errors = False, []
         self.requests = queue.Queue(maxsize=2)
         self.command_bytes, self.return_breakpoints = 0, {}
         self.checkpoints, self.interrupts = [], []
@@ -201,10 +202,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                                          **self.owned.sample()))
             self._save()
         except BaseException as error:
-            self.error = f"{type(error).__name__}: {error}"
-            self.abort()
-            self._save()
-            self.close_files()
+            self.fail(error)
             raise
 
     def _read(self):
@@ -392,11 +390,9 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                             "missing acknowledgement or repeated API stop")
                     self.stop_event = event
         except BaseException as error:
-            self.error = f"{type(error).__name__}: {error}"
+            self.fail(error)
             if self.active_request is not None:
                 self.active_request["done"].set()
-            self.abort()
-            self._save()
 
     def check(self):
         require(self.error is None, self.error or "USER tracer failed")
@@ -419,8 +415,9 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         record = dict(schema="pianino.user-debugger-session.v1", nonce=self.nonce,
             pid=self.owned.process.pid, creation_filetime=self.owned.creation,
             image=self.owned.image_pin, helper=self.helper, bounds=BOUNDS,
-            complete=self.closed and self.error is None, error=self.error,
-            normal_detach=self.closed, elapsed_ms=round((time.monotonic()-self.started)*1000),
+            complete=self.closed and not self.aborted and self.error is None, error=self.error,
+            normal_detach=self.closed and not self.aborted, aborted=self.aborted,
+            cleanup_errors=self.cleanup_errors, elapsed_ms=round((time.monotonic()-self.started)*1000),
             initial=self.model.initial if self.model else None,
             calls=self.model.calls if self.model else [],
             events=len(self.model.events) if self.model else 0,
@@ -433,21 +430,48 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                 record.setdefault("files", {})[name] = pin(path)
         write_json(self.output / "session.json", record)
 
+    def cleanup(self, label, action):
+        """Cleanup is bounded and secondary; it must not mask the first error."""
+        try:
+            return action()
+        except BaseException as error:
+            if len(self.cleanup_errors) < 16:
+                self.cleanup_errors.append(dict(stage=label,
+                    error=f"{type(error).__name__}: {error}"[:1024]))
+            return None
+
+    def fail(self, error):
+        if self.error is None:
+            self.error = f"{type(error).__name__}: {error}"
+        # Retain a partial session before any cleanup, then repin the drained
+        # raw bytes afterwards.  Neither snapshot is a normal-detach claim.
+        self.aborted = True
+        self.cleanup("save-before-abort", self._save)
+        self.cleanup("abort", self.abort)
+        self.cleanup("close-streams", self.close_files)
+        self.cleanup("save-after-abort", self._save)
+
     def abort(self):
         # Only this fresh, retained helper/Studio can be terminated.  An
         # unfinished trace is retained as such, never completed synthetically.
+        self.aborted = True
         with self.abort_lock:
+            # TerminateProcess requests death, but a stopped debuggee may not
+            # finish until its outstanding debug event is released.  Never
+            # wait for it while the attached CDB is still holding that event.
             if self.owned.process.poll() is None:
-                self.owned.process.kill()
-                self.owned.process.wait(timeout=10)
+                self.cleanup("terminate-target", self.owned.process.kill)
             if self.process is not None and self.process.poll() is None:
-                self.process.kill()
-                self.process.wait(timeout=10)
+                self.cleanup("terminate-debugger", self.process.kill)
+            if self.process is not None:
+                self.cleanup("wait-debugger", lambda: self.process.wait(timeout=5))
+            self.cleanup("wait-target", lambda: self.owned.process.wait(timeout=5))
             if self.reader is not None and self.reader is not threading.current_thread():
-                self.reader.join(timeout=2)
+                self.cleanup("join-reader", lambda: self.reader.join(timeout=2))
         if self.worker is not None and self.worker is not threading.current_thread():
-            self.worker.join(timeout=3)
-            require(not self.worker.is_alive(), "USER service did not stop after owned cleanup")
+            self.cleanup("join-worker", lambda: self.worker.join(timeout=3))
+            self.cleanup("worker-exit", lambda: require(not self.worker.is_alive(),
+                "USER service did not stop after owned cleanup"))
 
     def close_files(self):
         self.command_file.close()
