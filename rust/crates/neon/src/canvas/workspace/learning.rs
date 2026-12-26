@@ -158,6 +158,24 @@ struct Caption {
     ink: u32,
 }
 
+fn fragment_setup_caption(g: Geometry) -> Caption {
+    let roll = g.roll();
+    let height = roll.height.min(24);
+    Caption {
+        id: "learning.exercise.setup-required",
+        rect: Rect::new(
+            roll.x + 8,
+            roll.y + (roll.height - height) / 2,
+            roll.width - 16,
+            height,
+        ),
+        text: "Откройте «Настроить помощь», затем выберите фрагмент.".into(),
+        size: if g.short { 12 } else { 14 },
+        weight: 600,
+        ink: MUTED,
+    }
+}
+
 fn side_captions(
     side: Option<Rect>,
     problem: Option<&pianino_preview::practice::Problem>,
@@ -351,6 +369,9 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
         }
     }
     let desk = app.practice.as_ref().and_then(|t| t.desk.as_ref());
+    if app.workspace.learning_tab == Tab::Exercises && app.practice.is_none() {
+        out.push(fragment_setup_caption(g));
+    }
     if app.workspace.learning_tab == Tab::Exercises
         && let Some((range, _)) = viewport(app)
     {
@@ -606,17 +627,7 @@ impl Canvas<'_> {
     fn learning_score(&mut self, app: &App, g: Geometry) {
         let roll = g.roll();
         self.round(roll.x, roll.y, roll.width, roll.height, 4, BG);
-        let Some(t) = &app.practice else {
-            self.label(
-                (roll.x + 8, roll.y + roll.height / 2, roll.width - 16),
-                "Откройте «Настроить помощь», затем выберите фрагмент.",
-                14,
-                600,
-                MUTED,
-                1,
-            );
-            return;
-        };
+        let Some(t) = &app.practice else { return };
         let Some(d) = &t.desk else { return };
         let selected_range = d.range();
         let Some((range, source_frame)) = viewport(app) else {
@@ -698,6 +709,28 @@ mod tests {
     use super::*;
     fn overlaps(a: Rect, b: Rect) -> bool {
         a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    }
+    #[test]
+    fn unprepared_fragment_hint_stays_inside_the_roll_and_clear_of_disabled_controls() {
+        for (width, height) in [(880, 520), (1024, 768), (1366, 768), (1920, 1080)] {
+            let width = if width >= 1160 && height >= 680 {
+                width - 184
+            } else {
+                width
+            };
+            let g = Geometry::new(width, height);
+            let hint = fragment_setup_caption(g);
+            let roll = g.roll();
+            assert!(hint.rect.x >= roll.x && hint.rect.y >= roll.y);
+            assert!(hint.rect.x + hint.rect.width <= roll.x + roll.width);
+            assert!(hint.rect.y + hint.rect.height <= roll.y + roll.height);
+            assert!(hint.rect.height >= hint.size);
+            let mut controls = g.settings();
+            controls.extend(g.range());
+            controls.extend(g.transport());
+            assert!(controls.into_iter().all(|rect| !overlaps(hint.rect, rect)));
+            assert!(!overlaps(hint.rect, g.piano()));
+        }
     }
     #[test]
     fn learning_time_axis_uses_exact_source_range_and_stays_clear_of_controls() {

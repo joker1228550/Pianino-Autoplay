@@ -108,7 +108,7 @@ fn event() -> Event {
     event
 }
 
-fn click(service: &Service, page: Page, hit: Hit) {
+fn point(service: &Service, page: Page, hit: Hit) -> (Handle, isize) {
     let state = service.state.borrow();
     let panel = state.panels[page_index(page)].as_ref().unwrap();
     let control = panel
@@ -120,11 +120,158 @@ fn click(service: &Service, page: Page, hit: Hit) {
     let [l, t, r, b] = panel.geometry.pixels(control.rect);
     let hwnd = panel.window.hwnd;
     let lp = (((t + b) / 2) << 16) | ((l + r) / 2);
-    drop(state);
+    (hwnd, lp as isize)
+}
+
+fn click(service: &Service, page: Page, hit: Hit) {
+    let (hwnd, lp) = point(service, page, hit);
     unsafe {
-        SendMessageW(hwnd, 0x201, 1, lp as isize);
-        SendMessageW(hwnd, 0x202, 0, lp as isize);
+        SendMessageW(hwnd, 0x201, 1, lp);
+        SendMessageW(hwnd, 0x202, 0, lp);
     }
+}
+
+#[test]
+fn native_center_reads_only_selected_event_and_retains_filter_query_across_reopen() {
+    let host = Host::new();
+    let profile = Profile::new();
+    let mut service = profile.service();
+    service.ci_foreground(Some(true));
+    service.record(host.hwnd, event(), false);
+    let id = service.state.borrow().center.entries()[0].id;
+    service.record(
+        host.hwnd,
+        Event::new(Category::Warnings, "Другая задача", "Другое событие"),
+        false,
+    );
+    service.open(host.hwnd, Page::Center).unwrap();
+    assert_eq!(service.metric(1), 2);
+    let hwnd = service.window(Page::Center);
+    let query = "Не удалось";
+    for unit in query.encode_utf16() {
+        unsafe { SendMessageW(hwnd, 0x102, usize::from(unit), 0) };
+    }
+    assert_eq!(service.metric(29), 1);
+    assert_eq!(service.metric(20), id as isize);
+    click(&service, Page::Center, Hit::Filter(true));
+    assert_eq!(service.metric(45), 1);
+    let revision = service.metric(47) as u64;
+    click(&service, Page::Center, Hit::MarkRead(id, revision));
+    assert_eq!(service.metric(1), 1);
+    assert_eq!(service.metric(29), 0);
+    assert_eq!(service.metric(41), query.chars().count() as isize);
+    click(&service, Page::Center, Hit::Filter(false));
+    assert_eq!(service.metric(20), id as isize);
+    assert_eq!(service.metric(48), 0);
+    assert_eq!(service.metric(47), revision as isize + 1);
+    unsafe { SendMessageW(hwnd, 0x100, 0x1b, 0) };
+    assert_eq!(service.metric(6), 0);
+    service.open(host.hwnd, Page::Center).unwrap();
+    assert_eq!(service.metric(6), 1);
+    assert_eq!(service.metric(1), 1);
+    assert_eq!(service.metric(20), id as isize);
+    assert_eq!(service.metric(41), query.chars().count() as isize);
+    assert_eq!(service.metric(45), 0);
+    assert_eq!(service.metric(48), 0);
+    assert!(service.take_action().is_none());
+    assert!(!profile.0.exists());
+}
+
+#[test]
+fn native_clear_confirmation_cancels_and_preserves_later_event_versions() {
+    let host = Host::new();
+    let profile = Profile::new();
+    let mut service = profile.service();
+    service.ci_foreground(Some(true));
+    service.record(host.hwnd, event(), false);
+    let changed_id = service.state.borrow().center.entries()[0].id;
+    service.record(
+        host.hwnd,
+        Event::new(Category::Results, "Задача", "Прежний результат"),
+        false,
+    );
+    let deleted_id = service.state.borrow().center.entries()[0].id;
+    service.set_update(
+        host.hwnd,
+        Some(Event::new(Category::Updates, "Обновления", "Версия готова")),
+        false,
+    );
+    service.open(host.hwnd, Page::Center).unwrap();
+    click(&service, Page::Center, Hit::Entry(deleted_id));
+    click(&service, Page::Center, Hit::Clear);
+    assert_eq!(service.metric(46), 2);
+    assert_eq!(
+        service.metric(37),
+        416,
+        "Cancel owns initial confirmation focus"
+    );
+    let hwnd = service.window(Page::Center);
+    unsafe { SendMessageW(hwnd, 0x100, 0x1b, 0) };
+    assert_eq!(service.metric(46), -1);
+    assert_eq!(service.metric(6), 1);
+    assert_eq!(service.metric(0), 3);
+    assert_eq!(service.metric(20), deleted_id as isize);
+    click(&service, Page::Center, Hit::Clear);
+    let (_, confirm) = point(&service, Page::Center, Hit::ClearConfirm);
+    unsafe { SendMessageW(hwnd, 0x201, 1, confirm) };
+    service.record(host.hwnd, event(), false);
+    service.record(
+        host.hwnd,
+        Event::new(Category::Warnings, "Поздняя задача", "Новое событие"),
+        false,
+    );
+    service.set_update(
+        host.hwnd,
+        Some(Event::new(
+            Category::Updates,
+            "Обновления",
+            "Другая версия готова",
+        )),
+        false,
+    );
+    unsafe { SendMessageW(hwnd, 0x202, 0, confirm) };
+    assert_eq!(
+        service.metric(46),
+        2,
+        "a changed panel invalidates the old press"
+    );
+    assert_eq!(service.metric(0), 4);
+    // The confirmation owns input; the painted search underneath cannot change.
+    let search = (86 << 16) | 120;
+    unsafe {
+        SendMessageW(hwnd, 0x201, 1, search);
+        SendMessageW(hwnd, 0x202, 0, search);
+        SendMessageW(hwnd, 0x102, usize::from(b'x'), 0);
+    }
+    assert_eq!(service.metric(41), 0);
+    assert_eq!(service.metric(46), 2);
+    click(&service, Page::Center, Hit::ClearConfirm);
+    assert_eq!(service.metric(46), -1);
+    assert_eq!(service.metric(0), 3);
+    assert_eq!(service.metric(30), 1);
+    assert_eq!(service.metric(1), 3);
+    let state = service.state.borrow();
+    assert!(state.center.entries().iter().any(|e| e.id == changed_id));
+    assert!(state.center.entries().iter().all(|e| e.id != deleted_id));
+    drop(state);
+    assert!(service.take_action().is_none());
+    assert!(!profile.0.exists());
+
+    click(&service, Page::Center, Hit::Clear);
+    let (_, old_confirm) = point(&service, Page::Center, Hit::ClearConfirm);
+    unsafe { SendMessageW(hwnd, 0x201, 1, old_confirm) };
+    unsafe { SendMessageW(hwnd, 0x10, 0, 0) };
+    assert_eq!(service.metric(46), -1);
+    unsafe { SendMessageW(hwnd, 0x202, 0, old_confirm) };
+    assert_eq!(service.metric(0), 3);
+    service.open(host.hwnd, Page::Center).unwrap();
+    unsafe { SendMessageW(hwnd, 0x202, 0, old_confirm) };
+    assert_eq!(service.metric(46), -1);
+    assert_eq!(
+        service.metric(0),
+        3,
+        "old confirmation cannot survive close and reopen"
+    );
 }
 
 #[test]

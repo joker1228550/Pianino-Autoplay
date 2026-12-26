@@ -1,4 +1,4 @@
-"""Read retained K01 search-to-rehearsal evidence without opening a MIDI input."""
+"""Read S01/K01 navigation without preparing Training or opening a MIDI input."""
 import argparse
 from hashlib import sha256
 import json
@@ -16,7 +16,7 @@ from r2_personal_assist_receipt import (FLAGS as PERSONAL_FLAGS, ROOT, checked_b
 from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI,
     fixture_bytes, variant_bytes)
 
-SCHEMA = "pianino.search-rehearsal.native.v1"
+SCHEMA = "pianino.search-rehearsal.native.v2"
 PROCESS = "search-rehearsal"
 CUE = 55125
 FLAGS = (*PERSONAL_FLAGS, "midi_input_opened", "rehearsal_monitor_started",
@@ -29,7 +29,18 @@ SOURCE_METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286,
 HOME_REASON = "Сначала откройте композицию в Студии"
 DIRTY_REASON = "Сначала сохраните или отмените изменения клавиш"
 DESTINATION = "Обучение → MIDI-репетиция"
+FRAGMENT_HINT = "Откройте «Настроить помощь», затем выберите фрагмент."
 CAPTURE = "search-rehearsal-880x520.png"
+
+
+def compact_pixels(data):
+    """Decode the actual K01 viewport, including every RGB scanline and CRC."""
+    width, height, rgb = png_pixels(data, (880, 520))
+    colors = len(set(zip(rgb[0::3], rgb[1::3], rgb[2::3])))
+    require(colors >= 24, "search actual compact pixels")
+    return width, height, colors
+
+
 FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
     "source-after.mid", "variant-after.mid", "corrupt-after.mid", "skill-after.json",
     "library-before.pnlib", "library-after.pnlib")
@@ -46,7 +57,8 @@ EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
 STEPS = (
     "home-wide", "home-settings", "home-controls", "home-find", "home-pedal", "home-refused",
     "home-controls-returned", "home-settings-returned", PROCESS + "-home", PROCESS + "-library",
-    PROCESS + "-studio", "cued", "loaded-controls", "empty-draft", "dirty-find",
+    PROCESS + "-studio", "cued", "exercise-unprepared", "exercise-returned",
+    "loaded-controls", "empty-draft", "dirty-find",
     "dirty-pedal", "dirty-refused", "empty-controls", "undo-restored", "pedal-find", "pedal-ready",
     "pedal-compact", "pedal-open", "pedal-returned", "take-ready", "take-selected", "take-open",
     "take-returned", "take-wide", "final-controls", "final-studio",
@@ -64,6 +76,8 @@ ACTIONS = (
     (PROCESS + "-open-library", "invoke", "home.music"),
     (PROCESS + "-open-song", "invoke", "library.song.43"),
     ("cue-source", "range", "studio.seek"),
+    ("open-unprepared-fragment", "invoke", "studio.learn.fragment"),
+    ("return-unprepared-fragment", "invoke", "learning.back"),
     ("loaded-open-controls", "invoke", "workspace.controls"),
     ("empty-bindings", "invoke", "controls.empty"),
     ("dirty-find-action", "invoke", "controls.find"),
@@ -85,6 +99,7 @@ BOUNDARIES = dict(zip(STEPS, (
     PROCESS + "-bind", "home-open-settings", "home-open-controls", "home-find-action",
     "home-pedal-query", "home-refuse-open", "home-leave-find", "home-close-controls", "home-return",
     PROCESS + "-open-library", PROCESS + "-open-song", "cue-source",
+    "open-unprepared-fragment", "return-unprepared-fragment",
     "loaded-open-controls", "empty-bindings", "dirty-find-action", "dirty-pedal-query",
     "dirty-refuse-open", "dirty-leave-find", "undo-empty", "pedal-find-action", "pedal-query",
     "pedal-query", "pedal-open-invoke", "pedal-back", "take-query", "take-query", "take-query",
@@ -232,6 +247,31 @@ def cue_slider(nodes):
             and all(type(v) in (int, float) and math.isfinite(v) for v in value)
             and value[0] == 1.25 and value[1] == 0 and value[2] > 1.25,
             "search lost the exact actionable 1.25 second cue")
+
+
+def auto_fragment_entry(nodes):
+    cue_slider(nodes)
+    button(nodes, "studio.learn.fragment")
+    require(nodes.get("studio.mode.automatic", {}).get("selected") is True
+            and nodes.get("studio.mode.semi", {}).get("selected") is False
+            and nodes.get("studio.mode.manual", {}).get("selected") is False,
+            "fragment entry replaced the original Automatic mode")
+
+
+def unprepared_fragment(nodes):
+    setup = button(nodes, "learning.assist")
+    button(nodes, "learning.back")
+    button(nodes, "learning.exercise.choose", False)
+    button(nodes, "learning.exercise.start", False)
+    require(setup.get("focused") is True
+            and nodes.get("learning.tab.exercises", {}).get("selected") is True,
+            "unprepared fragment did not focus explicit setup in Exercises")
+    hint = nodes.get("learning.exercise.setup-required", {})
+    require(hint.get("control_type") == 50020 and hint.get("name") == FRAGMENT_HINT
+            and hint.get("offscreen") is False,
+            "unprepared fragment has no visible accessible next step")
+    require(not any(name in nodes for name in ("studio.play", "studio.pause", "studio.stop")),
+            "unprepared fragment exposes the hidden Studio transport")
 
 
 def refused_open(reply):
@@ -401,6 +441,10 @@ def verify(root, commit):
                     and row["preferences"]["135"] == 0, "search result cursor/count")
         if step in OPEN_STEPS:
             rehearsal_surface(nodes)
+        if step == "exercise-unprepared":
+            unprepared_fragment(nodes)
+        if step in ("cued", "exercise-returned"):
+            auto_fragment_entry(nodes)
         if index >= STEPS.index(PROCESS + "-studio"):
             source_unchanged(loaded, row, CUE if index >= STEPS.index("cued") else 0)
         elif index < STEPS.index(PROCESS + "-library"):
@@ -420,12 +464,12 @@ def verify(root, commit):
             and capture.get("capture_hwnd") == owner["hwnd"] and capture.get("dpi") == 96
             and capture.get("width") == 880 and capture.get("height") == 520,
             "search capture not bound to owned compact result")
-    width, height, colors = png_pixels(checked(root, capture))
-    require((width, height) == (880, 520) and colors >= 24, "search actual compact pixels")
+    compact_pixels(checked(root, capture))
     return dict(schema=SCHEMA, passed=True, commit=commit, tree=report["tree"],
         home_and_dirty_refusals=True, exact_shortcut_draft_preserved=True,
         explicit_uia_navigation=True, single_enter_opens_only_stage_one=True,
         retained_search_query_and_cursor=True, source_cue_preserved=True, captures=1,
+        unprepared_fragment_navigation=True, fragment_return_preserves_automatic=True,
         midi_input_opened=False, physical_audio=False, native_manual_narrator=False, full_tz_accepted=False)
 
 

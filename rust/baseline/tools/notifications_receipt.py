@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Strict T21 native-window evidence for the exact tested portable package."""
+"""Strict N01 native-window evidence; isolated receipts never accept a package."""
+import argparse
 from hashlib import sha256
+import json
 from pathlib import Path
 import re
 import struct
+import subprocess
 import tempfile
 import zlib
 
@@ -27,12 +30,51 @@ EXPECTED = (
     ("Notifications owner focus is ready before center", 44, 1),
     ("Notifications bell opens center", 6, 1),
     ("Notifications center delivers owner focus loss", 44, 0),
-    ("Notifications opening center marks entries read", 1, 0),
+    ("Notifications opening center preserves unread events", 1, 1),
     ("Notifications center searches source and message", 29, 1),
+    ("Notifications unread filter is explicitly selected", 45, 1),
+    ("Notifications unread filter retains query", 41, 17),
+    ("Notifications filtered selection identifies the exact event", 20, 1),
+    ("Notifications selected event includes the second occurrence", 47, 2),
+    ("Notifications explicit MarkRead acknowledges only selected event", 1, 0),
+    ("Notifications read event leaves unread results", 29, 0),
+    ("Notifications MarkRead preserves the query", 41, 17),
+    ("Notifications empty unread result cannot be cleared", 49, 0),
+    ("Notifications filtered center closes normally", 6, 0),
+    ("Notifications center reopens without altering read state", 6, 1),
+    ("Notifications reopen retains unread filter", 45, 1),
+    ("Notifications reopen retains exact query length", 41, 17),
+    ("Notifications reopen retains empty unread result", 29, 0),
+    ("Notifications All restores the same filtered event", 20, 1),
+    ("Notifications read action advances selected event revision", 47, 3),
+    ("Notifications restored selected event is read", 48, 0),
+    ("Notifications query clears by ordinary editing", 41, 0),
     ("Notifications update joins ordinary history", 0, 2),
     ("Notifications update action pending", 30, 1),
+    ("Notifications Clear shows one exact removable event", 46, 1),
+    ("Notifications Clear does not erase before confirmation", 0, 2),
+    ("Notifications confirmation initially focuses Cancel", 37, 416),
+    ("Notifications Escape cancels only confirmation", 46, -1),
+    ("Notifications Cancel keeps center open", 6, 1),
+    ("Notifications Cancel preserves both events", 0, 2),
+    ("Notifications Cancel preserves exact selected ID", 20, 1),
+    ("Notifications fresh warning joins the existing history", 0, 3),
+    ("Notifications changed-entry test selects the fresh warning", 20, 3),
+    ("Notifications fresh warning has its initial revision", 47, 1),
+    ("Notifications second Clear captures two exact event revisions", 46, 2),
+    ("Notifications late events arrive while confirmation is open", 0, 4),
+    ("Notifications late occurrence advances the selected revision", 47, 2),
+    ("Notifications pending clear plan never expands", 46, 2),
+    ("Notifications explicit confirmation consumes its plan once", 46, -1),
+    ("Notifications confirmed old plan preserves changed and new events", 0, 3),
+    ("Notifications retained repeated event keeps its full count", 35, 2),
+    ("Notifications retained warning keeps exact selected ID", 20, 3),
+    ("Notifications old confirmation preserves current update", 30, 1),
+    ("Notifications new Clear captures the current two ordinary events", 46, 2),
     ("Notifications clear retains only update", 0, 1),
     ("Notifications clear retains update action", 30, 1),
+    ("Notifications clearing history does not acknowledge update", 1, 1),
+    ("Notifications current update is not a clearable event", 49, 0),
     ("Notifications typed action opens settings", 7, 1),
     ("Notifications typed action closes center", 6, 0),
     ("Notifications typed action queue drains", 15, 0),
@@ -80,6 +122,7 @@ EXPECTED += (
 FRAMES = {
     "notifications-toast.png": (368, 148),
     "notifications-center-compact.png": (560, 490),
+    "notifications-center-confirm-compact.png": (560, 490),
     "notifications-center-bounded.png": (800, 620),
     "notifications-settings-compact.png": (560, 490),
     "notifications-settings-wide.png": (800, 620),
@@ -87,6 +130,21 @@ FRAMES = {
 }
 FOREIGN = '{ "nested" : [ 1, true, {"label":"\\u0041"} ], "ratio":1.20e+2 }'
 PNG = b"\x89PNG\r\n\x1a\n"
+ROOT = Path(__file__).resolve().parents[3]
+ISOLATED_SCHEMA = "pianino.notifications.window.v2"
+SOURCE_FILES = (
+    ".github/workflows/pianino-c9.yml",
+    *("rust/baseline/tools/" + name for name in (
+        "check_window.ps1", "notifications_window.ps1", "notifications_receipt.py",
+        "test_notifications_receipt.py", "document_loading_window.ps1",
+        "r2_personal_assist_inputs.py", "r2_personal_assist_receipt.py",
+        "attempt_review_receipt.py", "accessibility_receipt.py", "appearance_receipt.py")),
+    *("rust/crates/neon/src/" + name for name in (
+        "win.rs", "canvas.rs", "notifications.rs", "notifications/policy.rs",
+        "notifications/preferences.rs", "notifications/tests.rs", "canvas/notifications.rs",
+        "canvas/notifications/tests.rs", "win/notifications.rs", "win/notifications/native.rs",
+        "win/notifications/interaction.rs", "win/notifications/tests.rs", "win/notice_bridge.rs")),
+)
 
 
 def profile_fixtures():
@@ -109,7 +167,7 @@ def profile_fixtures():
 def fixed_evidence():
     source, saved, corrupt = profile_fixtures().values()
     return {
-        "schema": "pianino.notifications.native.v1", "synthetic_context": True,
+        "schema": "pianino.notifications.native.v2", "synthetic_context": True,
         "physical_input": False, "physical_sound": False,
         "physical_game": False, "physical_audio": False,
         "source_profile_sha256": sha256(source).hexdigest(),
@@ -161,8 +219,12 @@ def _png_dimensions(data):
 
 def verify_native_receipt(proof, frame_root):
     """Validate exact observations, fixture bytes and owned-window captures."""
+    return _verify_native_receipt(proof, frame_root, "pianino.m1.window.v1")
+
+
+def _verify_native_receipt(proof, frame_root, schema):
     frame_root = Path(frame_root)
-    if (proof.get("schema") != "pianino.m1.window.v1"
+    if (proof.get("schema") != schema
             or proof.get("passed") is not True
             or proof.get("closed_cleanly") is not True
             or proof.get("physical_input") is not False
@@ -212,9 +274,111 @@ def verify_native_receipt(proof, frame_root):
     return {
         "native_ui_verified": True, "native_checks": len(EXPECTED),
         "rendered_windows": len(FRAMES), "profile_save_restart_verified": True,
+        "unread_filter_and_explicit_read_verified": True,
+        "confirmed_revision_scoped_clear_verified": True,
         "legacy_values_preserved": True, "physical_input_verified": False,
         "physical_sound_verified": False,
     }
+
+
+def source_binding(commit):
+    if re.fullmatch(r"[0-9a-f]{40}", commit) is None:
+        raise ValueError("exact notification source commit required")
+    raw = subprocess.check_output(["git", "cat-file", "--batch"], cwd=ROOT,
+        input="".join(f"{commit}:{name}\n" for name in SOURCE_FILES).encode(), timeout=15)
+    if len(raw) > 16 * 1024 * 1024:
+        raise ValueError("notification source stream bound")
+    rows, at = [], 0
+    for name in SOURCE_FILES:
+        end = raw.index(b"\n", at)
+        header = raw[at:end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            raise ValueError("missing committed notification source: " + name)
+        size, at = int(header[2]), end + 1
+        if not 0 < size <= 2 * 1024 * 1024:
+            raise ValueError("notification source file bound")
+        content = raw[at:at + size]
+        if (raw[at + size:at + size + 1] != b"\n"
+                or (ROOT / name).read_bytes() != content):
+            raise ValueError("uncommitted notification source: " + name)
+        rows.append(dict(file=name, bytes=size, sha256=sha256(content).hexdigest()))
+        at += size + 1
+    if at != len(raw):
+        raise ValueError("notification source trailing bytes")
+    return rows
+
+
+def isolated_inputs(proof, inputs, before, after, commit, tree):
+    """Bind only the focused notification route to the common owned fixture."""
+    from r2_personal_assist_inputs import BANK_SHA256, CI_BANK_FIXTURE, FONTS, fixture_bytes
+
+    if (proof.get("schema") != ISOLATED_SCHEMA or proof.get("commit") != commit
+            or proof.get("isolated_notifications") is not True
+            or any(proof.get(key) is not False for key in
+                   ("full_tz_accepted", "production_acceptance", "physical_input", "physical_sound"))
+            or inputs.get("schema") != "pianino.r2-personal-assist.inputs.v1"
+            or inputs.get("commit") != commit or inputs.get("tree") != tree
+            or any(proof.get(key) != inputs.get(key) for key in
+                   ("exe_sha256", "bank_sha256", "midi_sha256"))
+            or inputs.get("bank_sha256") != BANK_SHA256 or inputs.get("bank_bytes") != 3984
+            or inputs.get("fonts") != FONTS
+            or inputs.get("synthetic_bank") is not True or inputs.get("ci_bank_fixture") != CI_BANK_FIXTURE
+            or any(inputs.get(key) is not False for key in
+                   ("physical_input", "physical_sound", "physical_game", "network_inputs", "model_weights",
+                    "sampled_piano_quality", "full_corpus", "user_playlist", "production_acceptance"))
+            or before != after or before != fixture_bytes()
+            or sha256(before).hexdigest() != inputs.get("midi_sha256")):
+        raise ValueError("isolated notification exact input or scope differs")
+
+
+def verify_isolated(folder, commit):
+    from appearance_receipt import checked
+    from r2_personal_assist_inputs import FONTS
+    from r2_personal_assist_receipt import checked_binary, source_tree
+
+    root = Path(folder)
+    proof = json.loads((root / "window-check.json").read_text(encoding="utf-8-sig"))
+    inputs = json.loads((root.parent / "inputs.json").read_text(encoding="utf-8-sig"))
+    tree = source_tree(commit)
+    if proof.get("source_files") != source_binding(commit):
+        raise ValueError("isolated notification source identity differs")
+    isolated_inputs(proof, inputs, (root / "notifications-source.mid").read_bytes(),
+        (root / "notifications-source-after.mid").read_bytes(), commit, tree)
+    result = _verify_native_receipt(proof, root, ISOLATED_SCHEMA)
+    checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
+    checked_binary(root.parent / "bin", "pianino-profile.exe", inputs, "worker")
+    bank = root.parent / "bin/piano.bin"
+    if bank.is_symlink() or not bank.is_file() or bank.stat().st_size != inputs["bank_bytes"]:
+        raise ValueError("isolated notification bank length differs")
+    if sha256(bank.read_bytes()).hexdigest() != inputs["bank_sha256"]:
+        raise ValueError("isolated notification bank digest differs")
+    for name, digest in FONTS.items():
+        path = root.parent / "bin/fonts" / name
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= 16 * 1024 * 1024:
+            raise ValueError("isolated notification font bound")
+        checked(path.parent, dict(file=name, bytes=path.stat().st_size, sha256=digest))
+    elapsed = proof.get("elapsed_ms")
+    if type(elapsed) is not int or not 0 < elapsed <= 180_000:
+        raise ValueError("isolated notification execution bound")
+    exits, actions = proof.get("closed_runs"), proof.get("actions")
+    if (not isinstance(exits, list) or len(exits) != 2
+            or any(not isinstance(row, dict) or set(row) != {"ms", "keys", "state", "exit_code"}
+                   or type(row["ms"]) is not int or not 0 < row["ms"] <= elapsed
+                   or row["keys"] != "F2,F3,F4" or row["state"] != "Ready"
+                   or type(row["exit_code"]) is not int or row["exit_code"] != 0 for row in exits)
+            or exits[0]["ms"] >= exits[1]["ms"]
+            or not isinstance(actions, list) or len(actions) != 2
+            or any(not isinstance(row, dict) for row in actions)
+            or [row.get("action") for row in actions] !=
+                ["Notifications isolated startup", "Notifications saved profile restart"]
+            or any(row.get("state") != "Ready" for row in actions)
+            or any(proof.get(key) != [] for key in
+                   ("captures", "client_surfaces", "practice", "hud_alpha", "hud_captures", "hud_checks"))):
+        raise ValueError("isolated notification route or two clean exits differ")
+    return dict(schema="pianino.notifications.readback.v2", passed=True, commit=commit, tree=tree,
+        **result, isolated_notifications=True, source_fixture_preserved=True,
+        clean_exits=2, physical_game=False, physical_audio=False,
+        full_tz_accepted=False, production_acceptance=False)
 
 
 def _fixture_png(width, height):
@@ -251,7 +415,7 @@ def self_test():
                 colors=9, nonblack=101, bright=11, sampled=200,
             ))
         result = verify_native_receipt(proof, root)
-        assert result["native_checks"] == 72
+        assert result["native_checks"] == 111
         assert result["physical_input_verified"] is False
         mutations = (
             lambda p: p.update(schema="pianino.p09.window.v1"),
@@ -304,5 +468,27 @@ def self_test():
     print("NOTIFICATIONS_RECEIPT_SELF_TEST_PASS")
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", nargs="?", type=Path)
+    parser.add_argument("commit", nargs="?")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--source-files", metavar="COMMIT")
+    args = parser.parse_args()
+    if args.source_files:
+        if args.folder is not None or args.commit is not None or args.output is not None:
+            parser.error("source manifest accepts only its exact commit")
+        print(json.dumps(source_binding(args.source_files), sort_keys=True))
+    elif args.folder is None and args.commit is None and args.output is None:
+        self_test()
+    else:
+        if args.folder is None or args.commit is None:
+            parser.error("isolated readback requires folder and exact commit")
+        text = json.dumps(verify_isolated(args.folder, args.commit), ensure_ascii=False, indent=2) + "\n"
+        if args.output is not None:
+            args.output.write_text(text, encoding="utf-8", newline="\n")
+        print(text, end="")
+
+
 if __name__ == "__main__":
-    self_test()
+    main()

@@ -2,10 +2,11 @@
 from copy import deepcopy
 import unittest
 
-from search_rehearsal_receipt import (ACTIONS, BOUNDARIES, DESTINATION, DIRTY_REASON, HOME_REASON,
-    PREFERENCES, PROCESS, REHEARSAL, STEPS, binding_state, command_contract, cue_slider,
+from browser_receipt import png_bytes
+from search_rehearsal_receipt import (ACTIONS, BOUNDARIES, DESTINATION, DIRTY_REASON, FRAGMENT_HINT, HOME_REASON,
+    PREFERENCES, PROCESS, REHEARSAL, STEPS, binding_state, command_contract, compact_pixels, cue_slider,
     keyboard_boundaries, observation_order, owned_surface, refused_open, rehearsal_surface, returned_search,
-    search_surface, source_unchanged, stopped_rehearsal)
+    auto_fragment_entry, search_surface, source_unchanged, stopped_rehearsal, unprepared_fragment)
 
 
 def action(label, op, ident):
@@ -59,6 +60,20 @@ def ordered():
 
 
 class SearchRehearsalControls(unittest.TestCase):
+    def test_compact_capture_uses_its_own_size_and_decodes_all_pixels(self):
+        size = 880 * 520 * 3
+        rgb = (bytes(range(256)) * ((size + 255) // 256))[:size]
+        image = png_bytes(880, 520, rgb)
+        width, height, colors = compact_pixels(image)
+        self.assertEqual((width, height), (880, 520))
+        self.assertGreaterEqual(colors, 24)
+        wrong_size = png_bytes(1080, 720, bytes(1080 * 720 * 3))
+        blank = png_bytes(880, 520, bytes(880 * 520 * 3))
+        corrupt = bytearray(image); corrupt[-1] ^= 1
+        for invalid in (wrong_size, blank, image[:-1], bytes(corrupt)):
+            with self.subTest(bytes=len(invalid)), self.assertRaises(ValueError):
+                compact_pixels(invalid)
+
     def test_every_snapshot_matches_the_actual_bound_studio_hwnd_and_pid(self):
         owner = dict(pid=7, hwnd=17)
         nodes = {"pianino.studio": dict(process_id=7, native_window_handle=17, parent="")}
@@ -176,6 +191,33 @@ class SearchRehearsalControls(unittest.TestCase):
         for value in (0, 1.25001, float("nan"), True):
             bad = deepcopy(nodes); bad["studio.seek"]["range"][0] = value
             with self.subTest(value=value), self.assertRaises(ValueError): cue_slider(bad)
+
+    def test_unprepared_fragment_requires_explicit_setup_and_returns_the_same_automatic_mode(self):
+        def control(enabled=True):
+            return dict(control_type=50000, patterns=[10000], enabled=enabled, offscreen=False)
+        nodes = {name: control() for name in ("learning.assist", "learning.back")}
+        nodes["learning.assist"]["focused"] = True
+        nodes.update({name: control(False) for name in ("learning.exercise.choose", "learning.exercise.start")})
+        nodes["learning.tab.exercises"] = dict(selected=True)
+        nodes["learning.exercise.setup-required"] = dict(control_type=50020, name=FRAGMENT_HINT, offscreen=False)
+        unprepared_fragment(nodes)
+        for ident, field, value in (("learning.assist", "focused", False),
+                ("learning.exercise.start", "enabled", True), ("learning.exercise.choose", "enabled", True),
+                ("learning.tab.exercises", "selected", False),
+                ("learning.exercise.setup-required", "offscreen", True)):
+            bad = deepcopy(nodes); bad[ident][field] = value
+            with self.subTest(ident=ident, field=field), self.assertRaises(ValueError): unprepared_fragment(bad)
+        bad = deepcopy(nodes); bad["studio.play"] = control()
+        with self.assertRaises(ValueError): unprepared_fragment(bad)
+        returned = {"studio.learn.fragment": control(),
+            "studio.seek": dict(control_type=50015, patterns=[10003], enabled=True, offscreen=False,
+                range_readonly=False, range=[1.25, 0, 5, 5, 25]),
+            "studio.mode.automatic": dict(selected=True), "studio.mode.semi": dict(selected=False),
+            "studio.mode.manual": dict(selected=False)}
+        auto_fragment_entry(returned)
+        for ident in ("studio.mode.automatic", "studio.mode.semi", "studio.mode.manual"):
+            bad = deepcopy(returned); bad[ident]["selected"] = not bad[ident]["selected"]
+            with self.subTest(ident=ident), self.assertRaises(ValueError): auto_fragment_entry(bad)
 
 
 if __name__ == "__main__":

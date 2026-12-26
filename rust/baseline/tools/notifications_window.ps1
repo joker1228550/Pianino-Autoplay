@@ -98,7 +98,7 @@ function Test-NotificationsIsolated {
     [IO.File]::Copy($noticeProfile,(Join-Path $OutputDir 'notifications-source-profile.json'))
     $beforeRuns=$evidence.closed_runs.Count
     $proof=[ordered]@{
-        schema='pianino.notifications.native.v1';synthetic_context=$true
+        schema='pianino.notifications.native.v2';synthetic_context=$true
         physical_input=$false;physical_sound=$false;physical_game=$false;physical_audio=$false
         checks=[Collections.Generic.List[object]]::new();captures=[Collections.Generic.List[object]]::new()
         source_profile_sha256=(Get-FileHash -LiteralPath $noticeProfile).Hash.ToLowerInvariant()
@@ -151,27 +151,83 @@ function Test-NotificationsIsolated {
         # The existing visible bell opens the real center.
         Invoke-NoticeFixture 10
         Wait-NoticeMetric 'Notifications owner focus is ready before center' 44 1
-        $window.ClickSync(256,32)
+        $window.ClickSync(839,32)
         Wait-NoticeMetric 'Notifications bell opens center' 6 1
         Wait-NoticeMetric 'Notifications center delivers owner focus loss' 44 0
-        Wait-NoticeMetric 'Notifications opening center marks entries read' 1 0
+        Wait-NoticeMetric 'Notifications opening center preserves unread events' 1 1
         $center=Get-NoticePanel 'Center'
         Set-NoticeSize $center 560 490
         $center.ClickSync(120,86)
         $query='проверка источник'
         $center.TypeScore($query)
         Wait-NoticeMetric 'Notifications center searches source and message' 29 1
+        $center.ClickSync(461,28)
+        Wait-NoticeMetric 'Notifications unread filter is explicitly selected' 45 1
+        Wait-NoticeMetric 'Notifications unread filter retains query' 41 17
+        Wait-NoticeMetric 'Notifications filtered selection identifies the exact event' 20 1
+        Wait-NoticeMetric 'Notifications selected event includes the second occurrence' 47 2
         Save-NoticeFrame 'notifications-center-compact' $center 560 490
+        $center.ClickSync(438,295)
+        Wait-NoticeMetric 'Notifications explicit MarkRead acknowledges only selected event' 1 0
+        Wait-NoticeMetric 'Notifications read event leaves unread results' 29 0
+        Wait-NoticeMetric 'Notifications MarkRead preserves the query' 41 17
+        Wait-NoticeMetric 'Notifications empty unread result cannot be cleared' 49 0
+        $center.Tap(27)
+        Wait-NoticeMetric 'Notifications filtered center closes normally' 6 0
+        $window.ClickSync(839,32)
+        Wait-NoticeMetric 'Notifications center reopens without altering read state' 6 1
+        $center=Get-NoticePanel 'Center'
+        Wait-NoticeMetric 'Notifications reopen retains unread filter' 45 1
+        Wait-NoticeMetric 'Notifications reopen retains exact query length' 41 17
+        Wait-NoticeMetric 'Notifications reopen retains empty unread result' 29 0
+        $center.ClickSync(341,28)
+        Wait-NoticeMetric 'Notifications All restores the same filtered event' 20 1
+        Wait-NoticeMetric 'Notifications read action advances selected event revision' 47 3
+        Wait-NoticeMetric 'Notifications restored selected event is read' 48 0
+        $center.ClickSync(120,86)
         $center.TypeScore([string]::new([char]8,$query.Length))
+        Wait-NoticeMetric 'Notifications query clears by ordinary editing' 41 0
         $center.Tap(27)
         Invoke-NoticeFixture 3
         Wait-NoticeMetric 'Notifications update joins ordinary history' 0 2
         Wait-NoticeMetric 'Notifications update action pending' 30 1
-        $window.ClickSync(256,32)
+        $window.ClickSync(839,32)
         $center=Get-NoticePanel 'Center'
         $center.ClickSync(378,86)
+        Wait-NoticeMetric 'Notifications Clear shows one exact removable event' 46 1
+        Wait-NoticeMetric 'Notifications Clear does not erase before confirmation' 0 2
+        Wait-NoticeMetric 'Notifications confirmation initially focuses Cancel' 37 416
+        Save-NoticeFrame 'notifications-center-confirm-compact' $center 560 490
+        $center.Tap(27)
+        Wait-NoticeMetric 'Notifications Escape cancels only confirmation' 46 -1
+        Wait-NoticeMetric 'Notifications Cancel keeps center open' 6 1
+        Wait-NoticeMetric 'Notifications Cancel preserves both events' 0 2
+        Wait-NoticeMetric 'Notifications Cancel preserves exact selected ID' 20 1
+        Invoke-NoticeFixture 5 2
+        Wait-NoticeMetric 'Notifications fresh warning joins the existing history' 0 3
+        $center.ClickSync(120,138)
+        Wait-NoticeMetric 'Notifications changed-entry test selects the fresh warning' 20 3
+        Wait-NoticeMetric 'Notifications fresh warning has its initial revision' 47 1
+        $center.ClickSync(378,86)
+        Wait-NoticeMetric 'Notifications second Clear captures two exact event revisions' 46 2
+        Invoke-NoticeFixture 5 2
+        Invoke-NoticeFixture 5 7
+        Wait-NoticeMetric 'Notifications late events arrive while confirmation is open' 0 4
+        Wait-NoticeMetric 'Notifications late occurrence advances the selected revision' 47 2
+        Wait-NoticeMetric 'Notifications pending clear plan never expands' 46 2
+        $center.ClickSync(118,384)
+        Wait-NoticeMetric 'Notifications explicit confirmation consumes its plan once' 46 -1
+        Wait-NoticeMetric 'Notifications confirmed old plan preserves changed and new events' 0 3
+        Wait-NoticeMetric 'Notifications retained repeated event keeps its full count' 35 2
+        Wait-NoticeMetric 'Notifications retained warning keeps exact selected ID' 20 3
+        Wait-NoticeMetric 'Notifications old confirmation preserves current update' 30 1
+        $center.ClickSync(378,86)
+        Wait-NoticeMetric 'Notifications new Clear captures the current two ordinary events' 46 2
+        $center.ClickSync(118,384)
         Wait-NoticeMetric 'Notifications clear retains only update' 0 1
         Wait-NoticeMetric 'Notifications clear retains update action' 30 1
+        Wait-NoticeMetric 'Notifications clearing history does not acknowledge update' 1 1
+        Wait-NoticeMetric 'Notifications current update is not a clearable event' 49 0
         $center.ClickSync(144,457)
         Wait-NoticeMetric 'Notifications typed action opens settings' 7 1
         Wait-NoticeMetric 'Notifications typed action closes center' 6 0

@@ -452,6 +452,9 @@ impl State {
 
     fn close(&mut self, page: Page, restore: bool) {
         if let Some(panel) = &mut self.panels[page_index(page)] {
+            if let Model::Center(view) = &mut panel.model {
+                view.cancel_clear();
+            }
             panel.visible = false;
             panel.pressed = None;
             panel.surrogate = None;
@@ -637,14 +640,64 @@ impl State {
     }
 
     fn activate(&mut self, page: Page, hit: Hit, shared: &Rc<RefCell<Self>>) {
+        let Some(panel) = self.panels[page_index(page)].as_ref().filter(|p| p.visible) else {
+            return;
+        };
+        if !panel
+            .geometry
+            .controls(&panel.model)
+            .iter()
+            .any(|c| c.enabled && c.hit == hit)
+        {
+            return;
+        }
         match hit {
             Hit::Close | Hit::Cancel => self.close(page, true),
             Hit::Settings => {
                 let _ = self.open(Page::Settings, shared);
             }
             Hit::Clear => {
-                self.center.clear();
+                if let Some(panel) = &mut self.panels[0]
+                    && let Model::Center(view) = &mut panel.model
+                    && view.begin_clear()
+                {
+                    panel.changed();
+                }
+            }
+            Hit::ClearCancel => {
+                if let Some(panel) = &mut self.panels[0]
+                    && let Model::Center(view) = &mut panel.model
+                    && view.cancel_clear()
+                {
+                    panel.changed();
+                }
+            }
+            Hit::ClearConfirm => {
+                let confirmed = self.panels[0]
+                    .as_mut()
+                    .and_then(|panel| match &mut panel.model {
+                        Model::Center(view) => view.clear.take(),
+                        _ => None,
+                    });
+                let Some(confirmed) = confirmed else {
+                    return;
+                };
+                let removed = self.center.clear(&confirmed.entries);
+                if let Some(panel) = &mut self.panels[0]
+                    && let Model::Center(view) = &mut panel.model
+                {
+                    view.focus = Hit::Search;
+                    view.notice = Some(format!(
+                        "Удалено: {removed} из {}. Новые и изменившиеся события сохранены.",
+                        confirmed.entries.len()
+                    ));
+                }
                 self.publish();
+            }
+            Hit::MarkRead(id, revision) => {
+                if self.center.mark_read(id, revision) {
+                    self.publish();
+                }
             }
             Hit::Save => self.save(shared),
             Hit::Action => {
@@ -728,6 +781,9 @@ impl State {
             return;
         };
         let previous = panel.pressed.take();
+        if !panel.visible {
+            return;
+        }
         let Some(hit) = panel.geometry.hit(&panel.model, x, y) else {
             return;
         };
@@ -763,6 +819,9 @@ impl State {
         let Some(panel) = &mut self.panels[page_index(page)] else {
             return false;
         };
+        if !panel.visible {
+            return false;
+        }
         if control && key == 0x41 && panel.model.focus() == Hit::Search {
             panel.select_query = true;
             return true;
@@ -783,7 +842,7 @@ impl State {
         let Some(panel) = &mut self.panels[page_index(page)] else {
             return;
         };
-        if panel.model.focus() != Hit::Search {
+        if !panel.visible || panel.model.focus() != Hit::Search {
             panel.surrogate = None;
             return;
         }
@@ -796,6 +855,7 @@ impl State {
             if let Model::Center(view) = &mut panel.model {
                 view.scroll = 0;
                 view.detail_scroll = 0;
+                view.notice = None;
             }
             panel.changed();
         }
@@ -805,6 +865,9 @@ impl State {
         let Some(panel) = &mut self.panels[page_index(page)] else {
             return;
         };
+        if !panel.visible {
+            return;
+        }
         interaction::wheel(&mut panel.model, panel.geometry, x, y, amount);
         panel.changed();
     }
@@ -891,6 +954,17 @@ impl State {
                 .and_then(|t| t.entry.as_ref())
                 .map_or(0, |e| e.count as isize),
             43 => self.stop_requested as isize,
+            45 => center.is_some_and(|v| v.unread_only) as isize,
+            46 => center
+                .and_then(|v| v.clear.as_ref())
+                .map_or(-1, |c| c.entries.len() as isize),
+            47 => center
+                .and_then(CenterView::selected)
+                .map_or(-1, |e| e.revision as isize),
+            48 => center
+                .and_then(CenterView::selected)
+                .map_or(-1, |e| isize::from(e.unread)),
+            49 => center.map_or(0, CenterView::clearable_count) as isize,
             _ => -1,
         }
     }

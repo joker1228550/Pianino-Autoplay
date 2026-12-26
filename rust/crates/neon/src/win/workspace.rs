@@ -323,8 +323,20 @@ pub fn enabled(app: &App, a: Action) -> bool {
         }
         Action::Setup => assist_settings::available(app),
         Action::Offer => primary(app) && assist_settings::available(app) && offer(app).is_some(),
-        Action::Review | Action::Learn => {
+        Action::Review => {
             !app.state.busy() && app.practice.is_some() && (primary(app) || learning_visible(app))
+        }
+        Action::Learn => {
+            !app.book.is_home()
+                && !app.state.busy()
+                && !app.player.read().0.busy()
+                && app.manual.is_none()
+                && app.pending.is_none()
+                && app.pressed.is_none()
+                && app.game.active.is_none()
+                && (primary(app) || learning_visible(app))
+                && (app.practice.is_some()
+                    || mode(app) == Mode::Automatic && assist_settings::available(app))
         }
         Action::Mode(m) => {
             !app.book.is_home()

@@ -30,6 +30,12 @@ pub(super) fn activate(model: &mut Model, g: Geometry, hit: Hit) {
     model.set_focus(hit);
     match model {
         Model::Center(view) => match hit {
+            Hit::Filter(unread_only) => {
+                view.unread_only = unread_only;
+                view.scroll = 0;
+                view.detail_scroll = 0;
+                view.notice = None;
+            }
             Hit::Entry(id) => {
                 if view.filtered().iter().any(|entry| entry.id == id) {
                     if view.selected != Some(id) {
@@ -77,6 +83,23 @@ pub(super) fn key(
     shift: bool,
     control: bool,
 ) -> (bool, Option<Hit>) {
+    if matches!(model, Model::Center(view) if view.clear.is_some()) {
+        if key == 0x1b {
+            return (true, Some(Hit::ClearCancel));
+        }
+        if key == 0x09 {
+            model.next_focus(g, shift);
+        } else if !control && matches!(key, 0x20 | 0x0d) {
+            let focus = model.focus();
+            if g.controls(model)
+                .iter()
+                .any(|c| c.hit == focus && c.enabled)
+            {
+                return (true, Some(focus));
+            }
+        }
+        return (true, None);
+    }
     if key == 0x1b {
         return (
             true,
@@ -96,6 +119,9 @@ pub(super) fn key(
     }
     if control {
         return (false, None);
+    }
+    if matches!(model.focus(), Hit::Filter(_)) && matches!(key, 0x25 | 0x27) {
+        return (true, Some(Hit::Filter(key == 0x27)));
     }
     if key == 0x0d && model.focus() == Hit::Search {
         match model {
@@ -240,7 +266,7 @@ pub(super) fn wheel(model: &mut Model, g: Geometry, x: i32, y: i32, delta: i32) 
     let Model::Center(view) = model else {
         return;
     };
-    if delta == 0 {
+    if delta == 0 || view.clear.is_some() {
         return;
     }
     let [_, y] = g.point(x, y);
@@ -263,6 +289,11 @@ pub(super) fn wheel(model: &mut Model, g: Geometry, x: i32, y: i32, delta: i32) 
 pub(super) fn focus_code(hit: Hit) -> isize {
     match hit {
         Hit::Search => 1,
+        Hit::Filter(false) => 412,
+        Hit::Filter(true) => 413,
+        Hit::MarkRead(_, _) => 414,
+        Hit::ClearConfirm => 415,
+        Hit::ClearCancel => 416,
         Hit::Popup(category) => {
             100 + Category::ALL
                 .iter()

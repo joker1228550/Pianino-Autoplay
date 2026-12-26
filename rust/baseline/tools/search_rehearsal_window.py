@@ -14,7 +14,7 @@ from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
 from search_rehearsal_receipt import (CAPTURE, CUE, DIRTY_REASON, FLAGS, HOME_REASON,
     PREFERENCES, PROCESS, REHEARSAL, SCHEMA, button, cue_slider, owned_surface, rehearsal_surface, refused_open,
-    search_surface, source_binding, stopped_rehearsal)
+    auto_fragment_entry, search_surface, source_binding, stopped_rehearsal, unprepared_fragment)
 
 
 class Proof(PersonalProof):
@@ -127,8 +127,12 @@ class Proof(PersonalProof):
         self.invoke("home-return", "navigation.studio")
         self.load_library()
         self.call("cue-source", "range", id="studio.seek", number=1.25)
-        self.check("cued", cue_slider)
+        self.check("cued", auto_fragment_entry)
         require(self.metric(0) == CUE, "search exact source cue missing")
+        self.invoke("open-unprepared-fragment", "studio.learn.fragment")
+        self.check("exercise-unprepared", unprepared_fragment)
+        self.invoke("return-unprepared-fragment", "learning.back")
+        self.check("exercise-returned", auto_fragment_entry)
         self.invoke("loaded-open-controls", "workspace.controls")
         self.controls("loaded-controls")
         self.invoke("empty-bindings", "controls.empty")

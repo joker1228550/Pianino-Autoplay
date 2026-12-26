@@ -10,6 +10,9 @@ const KEY_BYTES: usize = 256;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub id: u64,
+    /// In-memory revision of this exact event, including explicit reading.
+    /// A retained selection must not acknowledge or delete a later occurrence.
+    pub revision: u64,
     pub category: Category,
     pub kind: Kind,
     pub source: String,
@@ -23,6 +26,10 @@ pub struct Entry {
 }
 
 impl Entry {
+    pub fn clearable(&self) -> bool {
+        !self.update
+    }
+
     fn matches(&self, event: &Event, update: bool) -> bool {
         if self.update || update {
             return self.update && update;
@@ -138,9 +145,6 @@ impl Center {
     pub fn open(&mut self) {
         self.open = true;
         self.dismiss_toast();
-        for entry in &mut self.entries {
-            entry.unread = false;
-        }
     }
 
     pub fn close(&mut self) {
@@ -151,14 +155,44 @@ impl Center {
         self.toast = None;
     }
 
-    pub fn clear(&mut self) {
-        self.entries
-            .retain(|entry| entry.update && self.update_pending);
-        for entry in &mut self.entries {
-            entry.unread = false;
+    pub fn mark_read(&mut self, id: u64, revision: u64) -> bool {
+        let Some(entry) = self
+            .entries
+            .iter_mut()
+            .find(|entry| entry.id == id && entry.revision == revision && entry.unread)
+        else {
+            return false;
+        };
+        let Some(next) = entry.revision.checked_add(1) else {
+            return false;
+        };
+        entry.unread = false;
+        entry.revision = next;
+        if let Some(toast) = &mut self.toast
+            && toast.entry.id == id
+        {
+            toast.entry = entry.clone();
         }
-        self.dismiss_toast();
-        self.recent_popups.clear();
+        true
+    }
+
+    /// Delete only the exact events shown before an explicit confirmation.
+    /// New events, later occurrences of the same ID, and the current update
+    /// remain available. Clearing history does not acknowledge retained events.
+    pub fn clear(&mut self, confirmed: &[(u64, u64)]) -> usize {
+        let matches =
+            |entry: &Entry| entry.clearable() && confirmed.contains(&(entry.id, entry.revision));
+        let before = self.entries.len();
+        self.entries.retain(|entry| !matches(entry));
+        if self
+            .toast
+            .as_ref()
+            .is_some_and(|toast| matches(&toast.entry))
+        {
+            self.dismiss_toast();
+        }
+        self.recent_popups.retain(|entry| !matches(entry));
+        before - self.entries.len()
     }
 
     /// Apply only after a successful preference save. Reset and Cancel
@@ -329,6 +363,10 @@ impl Center {
             });
         let mut entry = if let Some(mut entry) = prior {
             if !cross_source {
+                let Some(revision) = entry.revision.checked_add(1) else {
+                    return changed;
+                };
+                entry.revision = revision;
                 if !update && event.kind != Kind::Progress {
                     entry.count = entry.count.saturating_add(1).min(9999);
                 }
@@ -345,12 +383,13 @@ impl Center {
             };
             let entry = Entry {
                 id: self.next_id,
+                revision: 1,
                 category: event.category,
                 kind: event.kind,
                 source: event.source,
                 message: event.message,
                 count: 1,
-                unread: !self.open,
+                unread: true,
                 at_ms: context.now_ms,
                 action: event.action,
                 key: event.key,
@@ -360,7 +399,7 @@ impl Center {
             entry
         };
         if fresh || update_changed {
-            entry.unread = !self.open;
+            entry.unread = true;
         }
         if let Some(index) = index {
             self.entries[index] = entry.clone();

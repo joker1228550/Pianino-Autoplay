@@ -74,6 +74,8 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_motion_accessibility*.py'
     - name: Search-to-rehearsal refusal and retained editor controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_search_rehearsal*.py'
+    - name: Notification revision, isolated scope and retained-byte controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_notifications_receipt.py'
     - name: Unified R2 readers and retained source controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'
     - name: Compact deferred-source and posted UIA transition controls
@@ -208,6 +210,19 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native K01 rehearsal navigation failed; inspect retained observations' }
         python -B rust/baseline/tools/search_rehearsal_receipt.py "$root/proof/search-rehearsal" $env:GITHUB_SHA --output "$root/proof/search-rehearsal-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent K01 rehearsal retained-byte readback failed' }
+    - name: Exercise unread notification filtering and confirmed revision-scoped clear
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 4
+      shell: pwsh
+      env:
+        PIANINO_CI_BANK_FIXTURE: pianino-preview-bank-v1
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        Copy-Item -LiteralPath "$root/original-exercise.mid" -Destination "$root/proof/notifications-input.mid"
+        & rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi "$root/proof/notifications-input.mid" -OutputDir "$root/proof/notifications" -NotificationsOnly
+        python -B rust/baseline/tools/notifications_receipt.py "$root/proof/notifications" $env:GITHUB_SHA --output "$root/proof/notifications-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent N01 notification retained-byte readback failed' }
     - name: Retain owned window screenshots, raw UIA and exact inputs
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -236,6 +251,8 @@ jobs:
           reader: motion_accessibility_receipt.py
         - scenario: search-rehearsal
           reader: search_rehearsal_receipt.py
+        - scenario: notifications
+          reader: notifications_receipt.py
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

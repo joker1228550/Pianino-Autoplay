@@ -91,6 +91,120 @@ fn geometry_keeps_all_settings_controls_disjoint_and_four_toasts_off_transport()
 }
 
 #[test]
+fn center_read_filter_and_confirmation_keep_exact_disjoint_geometry_at_every_size() {
+    for dpi in [96, 120, 144, 192] {
+        for [w, h] in [[560, 490], [800, 620]] {
+            let scale = dpi as f32 / 96.;
+            let g = Geometry::panel(
+                (w as f32 * scale).round() as i32,
+                (h as f32 * scale).round() as i32,
+                dpi,
+            )
+            .unwrap();
+            let mut model = Model::Center(populated());
+            for confirmation in [false, true] {
+                if confirmation {
+                    let Model::Center(view) = &mut model else {
+                        unreachable!()
+                    };
+                    assert!(view.begin_clear());
+                }
+                let controls = g.controls(&model);
+                assert_eq!(
+                    controls
+                        .iter()
+                        .any(|c| matches!(c.hit, Hit::MarkRead(_, _))),
+                    !confirmation
+                );
+                assert_eq!(
+                    controls.iter().any(|c| c.hit == Hit::ClearConfirm),
+                    confirmation
+                );
+                for (i, control) in controls.iter().enumerate() {
+                    let [l, t, r, b] = g.pixels(control.rect);
+                    assert!(l >= 0 && t >= 0 && r <= g.width && b <= g.height);
+                    if control.enabled {
+                        assert_eq!(g.hit(&model, (l + r) / 2, (t + b) / 2), Some(control.hit));
+                    }
+                    for other in controls.iter().skip(i + 1) {
+                        let [ll, tt, rr, bb] = g.pixels(other.rect);
+                        assert!(
+                            l >= rr || ll >= r || t >= bb || tt >= b,
+                            "{:?} overlaps {:?}",
+                            control.hit,
+                            other.hit
+                        );
+                    }
+                }
+                if confirmation {
+                    assert_eq!(controls.len(), 3);
+                    let [l, t, r, b] = g.pixels([PAD, LIST_TOP, g.w - 72, ROW - 4]);
+                    assert_eq!(g.hit(&model, (l + r) / 2, (t + b) / 2), None);
+                    let [l, t, r, b] = g.pixels([PAD, 70, g.w - 264, 32]);
+                    assert_eq!(g.hit(&model, (l + r) / 2, (t + b) / 2), None);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn center_filter_and_clear_capture_only_matching_exact_event_versions() {
+    let mut center = Center::new(Preferences::default());
+    let context = Context {
+        now_ms: 1,
+        foreground: true,
+        performing: false,
+    };
+    center.record(
+        Event::new(Category::Errors, "Импорт", "Первое событие"),
+        context,
+    );
+    let first = center.entries()[0].clone();
+    assert!(center.mark_read(first.id, first.revision));
+    center.record(
+        Event::new(Category::Errors, "Импорт", "Второе событие"),
+        context,
+    );
+    let selected = center.entries()[0].clone();
+    center.set_update(
+        Some(Event::new(Category::Updates, "Импорт", "Обновление")),
+        context,
+    );
+    let mut view = CenterView::new();
+    view.entries = center.entries().iter().cloned().collect();
+    view.query = "импорт".into();
+    view.selected = Some(selected.id);
+    view.unread_only = true;
+    let g = Geometry::panel(560, 490, 96).unwrap();
+    view.normalize(g);
+    assert_eq!(view.filtered().len(), 2);
+    assert_eq!(view.selected, Some(selected.id));
+    assert!(view.begin_clear());
+    assert_eq!(
+        view.clear.as_ref().unwrap().entries,
+        [(selected.id, selected.revision)]
+    );
+    assert_eq!(view.focus, Hit::ClearCancel);
+    // The live presentation changes, but it cannot expand the shown plan.
+    center.record(
+        Event::new(Category::Errors, "Импорт", "Позднее событие"),
+        context,
+    );
+    view.entries = center.entries().iter().cloned().collect();
+    view.normalize(g);
+    assert_eq!(view.filtered().len(), 3);
+    assert_eq!(view.clear.as_ref().unwrap().entries.len(), 1);
+    assert!(view.cancel_clear());
+    assert_eq!(view.query, "импорт");
+    assert!(view.unread_only);
+    assert_eq!(view.selected, Some(selected.id));
+    assert_eq!(center.entries().len(), 4);
+    assert!(view.begin_clear());
+    assert_eq!(view.clear.as_ref().unwrap().entries.len(), 2);
+}
+
+#[test]
 fn wrapping_preserves_long_russian_words_and_category_search() {
     let text = "ОченьДлинноеРусскоеНазваниеБезПробелов😀";
     let lines = wrap(text, |s| s.chars().count() <= 7);
@@ -164,6 +278,8 @@ fn proof(name: &str, geometry: Geometry, dib: &mut Dib) {
 #[test]
 fn native_notification_painter_renders_bounded_center_settings_search_and_toast() {
     let mut painter = Painter::default();
+    let mut confirmation = populated();
+    assert!(confirmation.begin_clear());
     for (name, width, height, dpi, mut model) in [
         (
             "settings-compact-96",
@@ -202,6 +318,13 @@ fn native_notification_painter_renders_bounded_center_settings_search_and_toast(
             620,
             96,
             Model::Center(populated()),
+        ),
+        (
+            "center-confirm-compact-96",
+            560,
+            490,
+            96,
+            Model::Center(confirmation),
         ),
     ] {
         let g = Geometry::panel(width, height, dpi).unwrap();

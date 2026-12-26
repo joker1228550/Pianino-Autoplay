@@ -18,7 +18,11 @@ pub enum Page {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Hit {
     Search,
+    Filter(bool),
+    MarkRead(u64, u64),
     Clear,
+    ClearConfirm,
+    ClearCancel,
     Settings,
     Entry(u64),
     ListUp,
@@ -144,6 +148,11 @@ impl Geometry {
         ((self.h - 84 - self.detail_top() - 39) / 19).max(1) as usize
     }
 
+    fn clear_buttons(self) -> [[i32; 4]; 2] {
+        let y = self.detail_top() + 87;
+        [[PAD + 8, y, 180, 30], [PAD + 200, y, 132, 30]]
+    }
+
     fn settings_row(self) -> i32 {
         ((self.h - 290) / 8).clamp(24, 32)
     }
@@ -153,11 +162,20 @@ impl Geometry {
         let mut add = |hit, rect, enabled| out.push(Control { hit, rect, enabled });
         match model {
             Model::Center(view) => {
+                if view.clear.is_some() {
+                    let [confirm, cancel] = self.clear_buttons();
+                    add(Hit::ClearConfirm, confirm, true);
+                    add(Hit::ClearCancel, cancel, true);
+                    add(Hit::Close, [self.w - 122, self.h - 48, 102, 30], true);
+                    return out;
+                }
+                add(Hit::Filter(false), [self.w - 250, 14, 62, 28], true);
+                add(Hit::Filter(true), [self.w - 178, 14, 158, 28], true);
                 add(Hit::Search, [PAD, 70, self.w - 264, 32], true);
                 add(
                     Hit::Clear,
                     [self.w - 232, 70, 100, 32],
-                    !view.entries.is_empty(),
+                    view.clearable_count() != 0,
                 );
                 add(Hit::Settings, [self.w - 122, 70, 102, 32], true);
                 let rows = view.filtered();
@@ -178,13 +196,20 @@ impl Geometry {
                     top + self.visible_rows() < rows.len(),
                 );
                 let selected = view.selected();
+                if let Some(entry) = selected {
+                    add(
+                        Hit::MarkRead(entry.id, entry.revision),
+                        [self.w - 224, self.detail_top(), 204, 26],
+                        entry.unread,
+                    );
+                }
                 add(
                     Hit::Details,
                     [
                         PAD,
-                        self.detail_top(),
+                        self.detail_top() + 30,
                         self.w - 72,
-                        self.h - 80 - self.detail_top(),
+                        self.h - 110 - self.detail_top(),
                     ],
                     selected.is_some(),
                 );
@@ -276,6 +301,7 @@ pub struct CenterView {
     /// Newest first; this is a bounded presentation copy, never a second policy.
     pub entries: Vec<Entry>,
     pub query: String,
+    pub unread_only: bool,
     pub selected: Option<u64>,
     pub scroll: usize,
     pub detail_scroll: usize,
@@ -284,6 +310,14 @@ pub struct CenterView {
     pub update_pending: bool,
     pub focus: Hit,
     pub error: Option<String>,
+    pub notice: Option<String>,
+    pub clear: Option<ClearConfirmation>,
+}
+
+/// Immutable event versions shown by the existing details pane before Clear.
+/// The live list may change while the user considers the confirmation.
+pub struct ClearConfirmation {
+    pub entries: Vec<(u64, u64)>,
 }
 
 impl CenterView {
@@ -291,6 +325,7 @@ impl CenterView {
         Self {
             entries: Vec::new(),
             query: String::new(),
+            unread_only: false,
             selected: None,
             scroll: 0,
             detail_scroll: 0,
@@ -299,6 +334,8 @@ impl CenterView {
             update_pending: false,
             focus: Hit::Search,
             error: None,
+            notice: None,
+            clear: None,
         }
     }
 
@@ -306,18 +343,57 @@ impl CenterView {
         self.entries
             .iter()
             .filter(|entry| {
-                matches(
-                    &self.query,
-                    &format!(
-                        "{} {} {} {}",
-                        entry.category.label(),
-                        entry.kind.label(),
-                        entry.source,
-                        entry.message
-                    ),
-                )
+                (!self.unread_only || entry.unread)
+                    && matches(
+                        &self.query,
+                        &format!(
+                            "{} {} {} {}",
+                            entry.category.label(),
+                            entry.kind.label(),
+                            entry.source,
+                            entry.message
+                        ),
+                    )
             })
             .collect()
+    }
+
+    pub fn clearable_count(&self) -> usize {
+        self.filtered()
+            .iter()
+            .filter(|entry| entry.clearable())
+            .count()
+    }
+
+    pub fn begin_clear(&mut self) -> bool {
+        if self.clear.is_some() {
+            return false;
+        }
+        let entries: Vec<_> = self
+            .filtered()
+            .into_iter()
+            .filter(|entry| entry.clearable())
+            .map(|entry| (entry.id, entry.revision))
+            .collect();
+        if entries.is_empty() {
+            return false;
+        }
+        self.clear = Some(ClearConfirmation { entries });
+        self.notice = None;
+        self.focus = Hit::ClearCancel;
+        true
+    }
+
+    pub fn cancel_clear(&mut self) -> bool {
+        if self.clear.take().is_none() {
+            return false;
+        }
+        self.focus = if self.clearable_count() == 0 {
+            Hit::Search
+        } else {
+            Hit::Clear
+        };
+        true
     }
 
     pub fn selected(&self) -> Option<&Entry> {
@@ -341,6 +417,13 @@ impl CenterView {
         self.scroll = self
             .scroll
             .min(count.saturating_sub(geometry.visible_rows()));
+        if let Hit::MarkRead(id, revision) = self.focus
+            && !self
+                .selected()
+                .is_some_and(|entry| entry.id == id && entry.revision == revision && entry.unread)
+        {
+            self.focus = self.selected.map_or(Hit::Search, Hit::Entry);
+        }
     }
 }
 
@@ -704,7 +787,8 @@ fn search(c: &mut Canvas<'_>, rect: [i32; 4], query: &str, hint: &str, focused: 
 }
 
 fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
-    c.label((PAD, 27, g.w - 40), "Уведомления", 22, 500, WHITE, 0);
+    let pending = v.clear.is_some();
+    c.label((PAD, 27, g.w - 290), "Уведомления", 22, 500, WHITE, 0);
     c.label(
         (PAD, 51, g.w - 40),
         &format!("Непрочитанных: {} · История текущего сеанса", v.unread),
@@ -713,26 +797,36 @@ fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
         MUTED,
         0,
     );
+    button(c, [g.w - 250, 14, 62, 28], "Все", !pending, !v.unread_only);
+    button(
+        c,
+        [g.w - 178, 14, 158, 28],
+        "Непрочитанные",
+        !pending,
+        v.unread_only,
+    );
     search(
         c,
         [PAD, 70, g.w - 264, 32],
         &v.query,
         "Поиск событий…",
-        v.focus == Hit::Search,
+        !pending && v.focus == Hit::Search,
     );
     button(
         c,
         [g.w - 232, 70, 100, 32],
         "Очистить",
-        !v.entries.is_empty(),
+        !pending && v.clearable_count() != 0,
         false,
     );
-    button(c, [g.w - 122, 70, 102, 32], "Настройки", true, false);
+    button(c, [g.w - 122, 70, 102, 32], "Настройки", !pending, false);
     let rows = v.filtered();
     if rows.is_empty() {
         c.label(
             (PAD + 16, LIST_TOP + 36, g.w - 72),
-            if v.query.is_empty() {
+            if v.unread_only {
+                "Непрочитанные события не найдены"
+            } else if v.query.is_empty() {
                 "Здесь появятся события программы"
             } else {
                 "События не найдены"
@@ -790,25 +884,74 @@ fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
             0,
         );
     }
-    button(c, [g.w - 43, LIST_TOP, 23, 26], "↑", v.scroll > 0, false);
+    button(
+        c,
+        [g.w - 43, LIST_TOP, 23, 26],
+        "↑",
+        !pending && v.scroll > 0,
+        false,
+    );
     button(
         c,
         [g.w - 43, g.detail_top() - 40, 23, 26],
         "↓",
-        v.scroll + g.visible_rows() < rows.len(),
+        !pending && v.scroll + g.visible_rows() < rows.len(),
         false,
     );
     let y = g.detail_top();
     c.bar(PAD, y - 6, g.w - 40, 1, BORDER);
-    c.label(
-        (PAD + 8, y + 12, g.w - 80),
-        "Подробности",
-        13,
-        600,
-        PURPLE,
-        0,
-    );
-    if v.selected().is_some() {
+    if let Some(confirmation) = &v.clear {
+        c.round(PAD, y, g.w - 40, g.h - 80 - y, 7, SURFACE);
+        c.label(
+            (PAD + 8, y + 13, g.w - 56),
+            "Очистить события из текущего списка?",
+            14,
+            600,
+            WHITE,
+            0,
+        );
+        c.label(
+            (PAD + 8, y + 39, g.w - 56),
+            &format!(
+                "Будет удалено: {} · Учитываются поиск и фильтр",
+                confirmation.entries.len()
+            ),
+            12,
+            400,
+            WHITE,
+            0,
+        );
+        c.label(
+            (PAD + 8, y + 62, g.w - 56),
+            "Актуальное уведомление об обновлении останется.",
+            12,
+            400,
+            MUTED,
+            0,
+        );
+        let [confirm, cancel] = g.clear_buttons();
+        button(c, confirm, "Очистить", true, false);
+        button(c, cancel, "Отмена", true, true);
+    } else {
+        c.label(
+            (PAD + 8, y + 12, g.w - 264),
+            "Подробности",
+            13,
+            600,
+            PURPLE,
+            0,
+        );
+        if let Some(entry) = v.selected() {
+            button(
+                c,
+                [g.w - 224, y, 204, 26],
+                "Отметить прочитанным",
+                entry.unread,
+                false,
+            );
+        }
+    }
+    if !pending && v.selected().is_some() {
         for (i, line) in v
             .lines
             .iter()
@@ -839,7 +982,7 @@ fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
             v.detail_scroll + g.detail_rows() < v.lines.len(),
             false,
         );
-    } else {
+    } else if !pending {
         c.label(
             (PAD + 8, y + 42, g.w - 80),
             "Выберите событие, чтобы увидеть подробности",
@@ -849,11 +992,18 @@ fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
             0,
         );
     }
-    let status = v.error.as_deref().unwrap_or(if v.update_pending {
-        "При очистке актуальное обновление останется в центре"
+    let status = if pending {
+        "Esc — отменить очистку · Новые и изменившиеся события сохранятся"
     } else {
-        "Tab — переход · ↑ ↓ — список и подробности · Esc — закрыть"
-    });
+        v.error
+            .as_deref()
+            .or(v.notice.as_deref())
+            .unwrap_or(if v.update_pending {
+                "При очистке актуальное обновление останется в центре"
+            } else {
+                "Tab — переход · ↑ ↓ — список и подробности · Esc — закрыть"
+            })
+    };
     c.label(
         (PAD, g.h - 66, g.w - 40),
         status,
@@ -867,8 +1017,8 @@ fn draw_center(c: &mut Canvas<'_>, g: Geometry, v: &CenterView) {
         c,
         [PAD, g.h - 48, 248, 30],
         action.map_or("Нет дополнительного действия", action_label),
-        action.is_some(),
-        action.is_some(),
+        !pending && action.is_some(),
+        !pending && action.is_some(),
     );
     button(c, [g.w - 122, g.h - 48, 102, 30], "Закрыть", true, false);
 }

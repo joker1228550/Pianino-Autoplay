@@ -14,12 +14,13 @@ param(
     [switch]$CatalogMaterialOnly,
     [switch]$CatalogDownloadOnly,
     [switch]$CatalogVirtualOnly,
-    [switch]$CatalogVirtualDownloadOnly
+    [switch]$CatalogVirtualDownloadOnly,
+    [switch]$NotificationsOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw 'Run in PowerShell 7 on Windows.' }
-if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly | Where-Object { $_ }).Count -gt 1) {
+if (@($P09Only,$CoversOnly,$CatalogOnly,$CatalogMaterialOnly,$CatalogDownloadOnly,$CatalogVirtualOnly,$CatalogVirtualDownloadOnly,$NotificationsOnly | Where-Object { $_ }).Count -gt 1) {
     throw 'Choose one isolated window probe.'
 }
 Add-Type -AssemblyName System.Drawing
@@ -1127,6 +1128,26 @@ try {
     $fixtureDir = Split-Path -Parent $Midi
     Initialize-PianinoLoadingProof
     $evidence['notation']=[ordered]@{checks=[Collections.Generic.List[object]]::new()}
+    if ($NotificationsOnly) {
+        # This isolated route cannot satisfy the full M1 package gate.
+        $evidence.schema='pianino.notifications.window.v2'
+        $evidence['isolated_notifications']=$true
+        $evidence['full_tz_accepted']=$false
+        $evidence['production_acceptance']=$false
+        $sourceJson = & python -B "$PSScriptRoot/notifications_receipt.py" --source-files $env:GITHUB_SHA
+        if ($LASTEXITCODE -ne 0) { throw 'Notification source binding failed before native execution.' }
+        $evidence['source_files']=($sourceJson | Out-String | ConvertFrom-Json)
+        [IO.File]::Copy($Midi,(Join-Path $OutputDir 'notifications-source.mid'))
+        . "$PSScriptRoot/notifications_window.ps1"
+        Test-NotificationsIsolated
+        [IO.File]::Copy($Midi,(Join-Path $OutputDir 'notifications-source-after.mid'))
+        if ($evidence.closed_runs.Count -ne 2 -or -not $evidence.notifications.passed) {
+            throw 'Notification-only route did not complete its two ordinary owned runs.'
+        }
+        $evidence.closed_cleanly=$true
+        $evidence.passed=$true
+        return
+    }
     if ($CoversOnly) {
         . "$PSScriptRoot/library_covers.ps1"
         Test-PianinoLibraryCovers

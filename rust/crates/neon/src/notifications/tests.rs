@@ -97,7 +97,7 @@ fn popup_only_duplicates_preserve_identity_lifetime_and_sound_even_after_expiry(
 }
 
 #[test]
-fn history_only_dedup_uses_fifteen_seconds_and_open_center_marks_read() {
+fn history_only_dedup_uses_fifteen_seconds_and_reading_is_explicit() {
     let mut center = Center::new(Preferences::default());
     center.record(
         message(Category::Results, "Исполнение завершено"),
@@ -107,6 +107,12 @@ fn history_only_dedup_uses_fifteen_seconds_and_open_center_marks_read() {
     assert_eq!(center.unread(), 1);
     assert!(center.observe(context(0)).toast.is_none());
     center.open();
+    assert_eq!(
+        center.unread(),
+        1,
+        "opening a list does not read every event"
+    );
+    assert!(center.mark_read(id, center.entries()[0].revision));
     assert_eq!(center.unread(), 0);
     center.record(
         message(Category::Results, "Исполнение завершено"),
@@ -199,9 +205,23 @@ fn current_update_survives_clear_masks_and_bounded_history_but_can_be_withdrawn(
         .find(|entry| entry.category == Category::Updates)
         .unwrap();
     assert_eq!(update.action, Some(Action::OpenUpdates));
-    center.clear();
+    let update_version = (update.id, update.revision);
+    let confirmed: Vec<_> = center
+        .entries()
+        .iter()
+        .map(|e| (e.id, e.revision))
+        .collect();
+    assert_eq!(center.clear(&confirmed), HISTORY_LIMIT - 1);
     assert_eq!(center.entries().len(), 1);
-    assert_eq!(center.unread(), 0);
+    assert_eq!(
+        center.unread(),
+        1,
+        "clearing history does not read the update"
+    );
+    assert_eq!(
+        (center.entries()[0].id, center.entries()[0].revision),
+        update_version
+    );
     assert!(center.update_pending());
     center.apply_preferences(Preferences {
         history_mask: 0,
@@ -213,6 +233,82 @@ fn current_update_survives_clear_masks_and_bounded_history_but_can_be_withdrawn(
     center.set_update(None, context(500));
     assert!(!center.update_pending());
     assert!(center.entries().is_empty());
+}
+
+#[test]
+fn explicit_read_rejects_a_retained_selection_after_a_same_tick_occurrence() {
+    let mut center = Center::new(Preferences::default());
+    let event = message(Category::Errors, "Повторяющаяся ошибка");
+    center.record(event.clone(), context(10));
+    center.open();
+    let selected = center.entries()[0].clone();
+    center.record(event, context(10));
+    assert_eq!(center.entries().len(), 1);
+    assert_eq!(center.entries()[0].id, selected.id);
+    assert_eq!(center.entries()[0].at_ms, selected.at_ms);
+    assert_ne!(center.entries()[0].revision, selected.revision);
+    assert!(!center.mark_read(selected.id, selected.revision));
+    assert_eq!(center.unread(), 1);
+    let revision = center.entries()[0].revision;
+    assert!(center.mark_read(selected.id, revision));
+    assert!(!center.mark_read(selected.id, revision));
+    assert_eq!(center.unread(), 0);
+    center.record(
+        message(Category::Warnings, "Новое событие в открытом центре"),
+        context(11),
+    );
+    assert_eq!(center.unread(), 1);
+    center.close();
+    center.open();
+    assert_eq!(center.unread(), 1);
+    assert_eq!(center.preferences(), Preferences::default());
+}
+
+#[test]
+fn confirmed_clear_retains_later_occurrences_new_events_and_live_update() {
+    let mut center = Center::new(Preferences::default());
+    let repeated = message(Category::Errors, "Сбой чтения");
+    center.record(repeated.clone(), context(20));
+    let repeated_id = center.entries()[0].id;
+    center.record(message(Category::Results, "Прежний результат"), context(21));
+    let old_result = center.entries()[0].id;
+    center.set_update(
+        Some(message(Category::Updates, "Обновление готово")),
+        context(22),
+    );
+    let update_id = center.entries()[0].id;
+    let confirmed: Vec<_> = center
+        .entries()
+        .iter()
+        .map(|e| (e.id, e.revision))
+        .collect();
+    center.open();
+    center.record(repeated, context(23));
+    center.record(
+        message(Category::Warnings, "Новое предупреждение"),
+        context(24),
+    );
+    let new_id = center.entries()[0].id;
+    center.set_update(
+        Some(message(Category::Updates, "Новая версия обновления")),
+        context(25),
+    );
+    assert_eq!(center.clear(&confirmed), 1);
+    let ids: Vec<_> = center.entries().iter().map(|e| e.id).collect();
+    assert!(!ids.contains(&old_result));
+    assert!(ids.contains(&repeated_id));
+    assert!(ids.contains(&new_id));
+    assert!(ids.contains(&update_id));
+    assert_eq!(center.entries().len(), 3);
+    assert_eq!(center.unread(), 3);
+    assert!(center.update_pending());
+    assert_eq!(
+        center.clear(&confirmed),
+        0,
+        "an old confirmation cannot delete a later event"
+    );
+    let update = center.entries().iter().find(|e| e.id == update_id).unwrap();
+    assert_eq!(center.clear(&[(update.id, update.revision)]), 0);
 }
 
 #[test]
@@ -273,6 +369,13 @@ fn typed_events_keep_unicode_bounded_and_counters_capped_without_text_classifica
     assert!(!entry.message.contains('\0'));
     assert_eq!(entry.action, Some(Action::OpenSettings));
     assert_eq!(entry.kind, Kind::Error);
+    let capped = entry.clone();
+    center.record(event, context(capped.at_ms));
+    assert_eq!(center.entries()[0].count, capped.count);
+    assert_eq!(center.entries()[0].at_ms, capped.at_ms);
+    assert_ne!(center.entries()[0].revision, capped.revision);
+    assert!(!center.mark_read(capped.id, capped.revision));
+    assert_eq!(center.clear(&[(capped.id, capped.revision)]), 0);
     center.observe(context(10_101));
     assert!(center.toast().is_none());
     // An error-looking phrase remains the explicitly supplied category.

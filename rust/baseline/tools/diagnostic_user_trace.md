@@ -102,6 +102,37 @@ The helper, stdout handshake, normal detach and clean exit must all pass the
 independent replay before attaching to Studio. Linux unit tests establish
 refusal behavior; they are not substituted for this native helper.
 
+The first native diagnostic (driver `803a8a77`, run `52003135159`) compiled the
+helper and verified the unchanged 3c Portable, but failed before the helper's
+measured run phase or Studio launch. Lazy export resolution inserted a checksum
+warning after the printed `SYMBOL 101` prefix, moving the actual address to
+the next line. The exact 8126-byte failed bootstrap is retained in the reader
+controls (SHA `f2fac0452a76d6c9970af1903cb616b58ba9d5c5e665ee07474052624fb4f0d8`).
+It remains rejected. The producer now resolves the fixed export expressions
+with `?` before BEGIN, so lookup diagnostics occur outside the numeric frame;
+the strict numeric parser is unchanged.
+
+The same run exposed an abort ordering error: target termination was requested
+and then awaited while CDB still held a pending debug event. Abort now requests
+target termination, terminates the owned CDB, and only then waits for the
+target. A partial session is saved before cleanup and repinned afterwards.
+Secondary cleanup errors are retained separately and cannot replace the first
+failure. An aborted session never claims normal detach or completeness. These
+fixes still require a new actual Windows helper and trace; the first native
+run's failure is not reclassified.
+
+The second native diagnostic (driver `cb23b3e8`, run `52004678623`) passed the
+numeric bootstrap and retained its first error and clean abort record. CDB
+emitted thirteen prompts on one line before the actual initial ACK; removing
+only one prompt caused the unchanged five-second ACK deadline to expire.
+The exact 9649-byte raw output is retained in the controls (SHA
+`74e9433ea2f47fd0616ae0938da6ae80b0006e914e1eb85fd9308131cf0038de`). The parser
+now removes only consecutive leading CDB prompts. It does not unquote echoed
+commands, skip other output, or alter numeric records or deadlines. The
+retained run remains incomplete: zero measured API events, no helper run phase,
+and no Studio launch. Its cleanup retained `aborted=true`, `normal_detach=false`
+and no secondary errors. A fresh actual helper and Studio trace are still needed.
+
 ## Reader and retained evidence
 
 The reader replays actual nonce-marked debugger output, checks every prompt's

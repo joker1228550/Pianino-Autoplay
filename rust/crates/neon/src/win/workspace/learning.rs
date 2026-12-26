@@ -287,7 +287,7 @@ pub(super) fn prepare_selection(app: &mut App) {
 /// chosen interval is handed off only to its exact source take; without one,
 /// the visible controls invite a choice and no transport action is issued.
 pub(super) fn fragment(hwnd: Handle, app: &mut App) {
-    if app.state.busy() || app.player.read().0.busy() || !restore(hwnd, app) {
+    if !super::enabled(app, Action::Learn) || !restore(hwnd, app) {
         return;
     }
     let selected = selected_fragment(app);
@@ -295,7 +295,13 @@ pub(super) fn fragment(hwnd: Handle, app: &mut App) {
     app.workspace.learning_tab = Tab::Exercises;
     app.learning_page = false;
     app.workspace.drawer = false;
-    app.workspace.focus = Some(Action::Learning(Control::Choose));
+    // An unprepared Automatic source has no range editor yet. Focus its
+    // explicit setup action, without creating Training or starting input.
+    app.workspace.focus = Some(if app.practice.is_some() {
+        Action::Learning(Control::Choose)
+    } else {
+        Action::Setup
+    });
     app.focus = None;
     prepare_selection(app);
     if let Some(training) = &mut app.practice {

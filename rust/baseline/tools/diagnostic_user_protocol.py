@@ -42,7 +42,7 @@ HELPER_APIS = (
     (102, "diagnostic_user_helper!pn_user_inner", "probe-inner", "@rcx"),
 )
 HEX = r"[0-9a-fA-F`]{1,17}"
-PROMPT = re.compile(r"^\s*[0-9a-fA-F]+:[0-9a-fA-F]+>\s*")
+PROMPT = re.compile(r"^(?:[ \t]*[0-9a-fA-F]+:[0-9a-fA-F]+>[ \t]*)+")
 MODULE = re.compile(r"^\s*(%s)\s+(%s)\s+([A-Za-z0-9_.$-]{1,96})\s+.*$" % (HEX, HEX))
 ERROR = re.compile(r"syntax error|could(?:n.t| not) resolve|unable to resolve|"
                    r"memory access error|invalid register|breakpoint.*failed|"
@@ -75,7 +75,12 @@ def number(raw):
 
 
 def output_line(raw):
-    """Remove a prompt only; a displayed .printf/.echo command is not output."""
+    """Remove leading prompts; displayed .printf/.echo commands are not output.
+
+    Non-echoed stdin commands can leave several CDB prompts on one line before
+    the next real output record.  Strip only this consecutive prefix, never
+    prompt-shaped text after a command, marker or any other output.
+    """
     return PROMPT.sub("", raw.decode("ascii", errors="replace").rstrip("\r\n"))
 
 
@@ -117,10 +122,16 @@ def prompt_command(nonce):
 
 def initial_commands(nonce, helper=False):
     mark = token(nonce)
+    expected = APIS + (HELPER_APIS if helper else ())
+    # CDB may emit a lazy-load checksum warning while evaluating a .printf
+    # argument, after its prefix has already been printed.  Resolve only our
+    # fixed export expressions before the framed numeric records.  No symbol
+    # server, temporary register, target string or call is involved.
     lines = [".expr /s masm", "n 16", "sxi out", "sxi ld", "sxi ud", "sxi ct", "sxi et",
-             f".echo {mark} BEGIN", f'.printf "{mark} PID %x\\n", @$tpid',
+             "? ntdll!DbgBreakPoint"] + ["? " + api[1] for api in expected]
+    lines += [f".echo {mark} BEGIN", f'.printf "{mark} PID %x\\n", @$tpid',
              f'.printf "{mark} BREAK %p\\n", ntdll!DbgBreakPoint']
-    for ident, symbol, _, _ in APIS + (HELPER_APIS if helper else ()):
+    for ident, symbol, _, _ in expected:
         lines.append(f'.printf "{mark} SYMBOL {ident} %p\\n", {symbol}')
     lines += [f".echo {mark} MODULES", "lm", f".echo {mark} END"]
     return ("\n".join(lines) + "\n").encode("ascii")
