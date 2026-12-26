@@ -1264,7 +1264,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if pianino_neon::studio_navigation::owns_workspace_input(msg) {
         let shell = app_layout(hwnd, app);
         let shell_pointer = matches!(msg, 0x200..=0x202)
-            && !app.piano_edit.as_ref().is_some_and(|panel| panel.captured())
+            && !app
+                .piano_edit
+                .as_ref()
+                .is_some_and(|panel| panel.captured())
             && shell
                 .workspace_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
                 .is_some_and(|action| {

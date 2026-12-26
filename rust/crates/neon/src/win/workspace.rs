@@ -272,7 +272,10 @@ pub fn enabled(app: &App, a: Action) -> bool {
         return false;
     }
     if matches!(a, Action::Menu | Action::Navigate(_))
-        && app.piano_edit.as_ref().is_some_and(|panel| panel.captured())
+        && app
+            .piano_edit
+            .as_ref()
+            .is_some_and(|panel| panel.captured())
     {
         // Keep the roll's pointer owner until release/capture loss. Opening a
         // drawer over that gesture would hide the owner before its final Up.
