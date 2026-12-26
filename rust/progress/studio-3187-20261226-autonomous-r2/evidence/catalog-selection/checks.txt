@@ -1,0 +1,9 @@
+Baseline: 241ce7a0298156dbc96428e69f8df3b418fa1207
+Linux portable RED: 2 failed (old numeric-clamp extracted into production helper).
+Linux catalog_download:: GREEN: 51 passed, 1 existing ignored.
+Exact baseline synchronize adapter harness: 5 failed, 3 passed.
+Exact current accept_view adapter harness: 8 passed.
+Linux/MSVC cross Clippy: pianino-neon --all-targets --no-deps -- -D warnings; both exit 0.
+Cargo profiles: incremental=0; dev/test debug=0.
+Adapter harness has OS/Runner/nonactive search state stubs; not native Windows product execution.
+Full acceptance, physical devices, signed delivery and live catalog download are not established.

@@ -21,6 +21,9 @@ on:
       - rust/baseline/tools/desktop_settings_window.py
       - rust/baseline/tools/browser_window.py
       - rust/baseline/tools/browser_receipt.py
+      - rust/baseline/tools/manual_feedback_window.py
+      - rust/baseline/tools/playback_repeat_receipt.py
+      - rust/baseline/tools/test_compact_library_scope.py
   workflow_dispatch:
 
 permissions:
@@ -58,6 +61,8 @@ jobs:
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'R2 readback refusal controls failed' }
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Compact library scope and cleanup controls failed' }
       - name: Download and verify immutable C4 assets
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
         with:
@@ -69,14 +74,22 @@ jobs:
         run: |
           cargo build --frozen --release --bin pianino-neon --bin pianino-profile --bin assist_native_probe
           if ($LASTEXITCODE -ne 0) { throw 'Exact R2 frozen build failed' }
-      - name: Verify independent owner acknowledgment ordering on Windows
+      - name: Verify native ownership, terminal faults and compact navigation
         working-directory: rust
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: |
           cargo test --frozen --release -p pianino-neon --lib acapella::input::supervisor:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'P09 supervision, cancellation and acknowledgment regressions failed' }
           cargo test --frozen --release -p pianino-neon --lib acapella::assist_live::tests:: -- --test-threads=1
           if ($LASTEXITCODE -ne 0) { throw 'Assist cancellation and final supervision regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::live::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'P09 terminal watchdog and receipt supervision regressions failed' }
+          cargo test --frozen --release -p pianino-neon --lib acapella::midi_only_live::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'MIDI-only terminal watchdog and first-fault regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon quick_library::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Compact library navigation, cancellation and byte preservation regressions failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::catalog::downloads::tests:: -- --test-threads=1
+          if ($LASTEXITCODE -ne 0) { throw 'Catalog queue identity and pending gesture regressions failed' }
       - name: Assemble strict fifteen-file R2 Portable and extract it
         id: package
         run: |
@@ -103,6 +116,16 @@ jobs:
           $r2Exit = $LASTEXITCODE
           Get-Content "$env:RUNNER_TEMP/unified-r2-proof/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/stderr.log" -ErrorAction SilentlyContinue
           if ($r2Exit -ne 0) { throw 'R2 native route failed; retain original captures and transcript' }
+      - name: Preserve compact library filter across actual deferred Open
+        id: compact
+        if: always() && steps.package.outcome == 'success'
+        timeout-minutes: 4
+        run: |
+          python -B .github/scripts/unified_r2_package.py run-compact --commit $env:GITHUB_SHA `
+            --output "$env:RUNNER_TEMP/unified-r2-proof"
+          $compactExit = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/unified-r2-proof/compact-stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/compact-stderr.log" -ErrorAction SilentlyContinue
+          if ($compactExit -ne 0) { throw 'Compact library route failed; retain original UIA and filter evidence' }
       - name: Read exact native output independently
         if: always() && steps.package.outcome == 'success' && steps.capture.outcome != 'skipped'
         run: |
@@ -137,6 +160,7 @@ jobs:
       - name: Detached byte and UIA readback without running the Windows binary
         run: |
           python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py' -v
           python -B .github/scripts/unified_r2_package.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
           cmp proof/result-native.json result-linux.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

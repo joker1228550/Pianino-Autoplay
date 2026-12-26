@@ -86,3 +86,31 @@ KEYS_CLEAN не позволяет перейти к следующему pendin
 и clean exit. Затем отдельный native probe проверяет фактические события
 на собственных target-процессах. Приёмка игры, физической клавиатуры/звука/VAC,
 всего M0 и полного ТЗ этим блоком не объявляется.
+
+## Фактическое Windows подтверждение объединённого исходника
+
+Точный `4095bfac6c267e15bb57b992f5b920e7e35ed05b`, tree
+`2b5f7a321fcb539fc85372296c127a91f9dae90e`, прошёл
+[R2 run 51920851689](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51920851689).
+В native job `160527486682` успешно исполнены **39 supervisor + 9 Assist live**
+регрессий и все пять сценариев probe. Исправленный `drop-owned-key` имеет
+`result_ok=true`, `error=null`, одну принятую scheduled edge, фактические
+Down/Up, подтверждённые FINAL/cleanup/shutdown observer, нулевые held и
+отпущенные глобальные клавиши. Drop не объявлен Completed. Настоящий focus
+loss остался отказом; cleanup не стирает причину.
+
+Обычный UI завершил 233 UIA-команды, 34 PNG и три штатных выхода.
+Независимый Linux job `160529485777` прочитал тот же артефакт; его итог и
+native readback совпали побайтно. Сохранены API metadata, raw native log,
+точные имена исполненных тестов, первоначальный probe, visual review и
+[индекс хешей](evidence/4095bf-ci/summary.json). Portable SHA256:
+`895b203046a636b6d7736ba43db616d8f6752e346c8c70915896c0915ad27788`.
+
+Это приёмка ограниченного R2 на собственных окнах Windows, без физической
+клавиатуры, звука, кабеля или игровой среды. Общая Rust-матрица точного
+4095bfa также завершилась **6/6 SUCCESS**. Её Windows job `160527486793`
+исполнил те же 39 supervisor + 9 Assist live tests в debug и release,
+а DIB-тест 96/120/144/192 DPI прошёл в обоих профилях.
+[Исходные имена/времена и привязка raw log](evidence/4095bf-ci/windows-validation-summary.json)
+сохранены отдельно. Последующие изменения библиотеки и обычного P09 этим
+старшим исходником не проверены.

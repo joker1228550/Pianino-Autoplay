@@ -5,7 +5,7 @@ use super::{
     commands::{CommandGate, CommandState, CommandTicket, ControlPhase, UiCommand},
     input::{
         InputBackend, Ledger,
-        supervisor::{BrokerInput, CancelHandle, Supervisor},
+        supervisor::{BrokerInput, CancelHandle, SupervisionFailure, Supervisor},
         windows::Selection,
     },
     live_input::Command,
@@ -28,6 +28,8 @@ use std::{
 const POLL: Duration = Duration::from_millis(5);
 const WAIT: Duration = Duration::from_secs(120);
 const CLEANUP_RETRY: Duration = Duration::from_millis(250);
+const WORKER_UNRESPONSIVE: &str =
+    "Независимый владелец остановил MIDI: рабочий поток не подтвердил работу вовремя.";
 
 pub struct Request {
     pub diagnostic_root: PathBuf,
@@ -112,6 +114,11 @@ impl Control {
     }
 
     fn cancelled_preparation(&self) -> Result<(), String> {
+        self.reported_result(Ok(()))
+    }
+
+    fn reported_result(&self, result: Result<(), String>) -> Result<(), String> {
+        result?;
         self.failure
             .lock()
             .unwrap_or_else(|err| err.into_inner())
@@ -300,6 +307,16 @@ impl Drop for Job {
     }
 }
 
+fn final_supervision(
+    result: Result<(), String>,
+    failure: Option<SupervisionFailure>,
+) -> Result<(), String> {
+    match (result, failure) {
+        (Ok(()), Some(SupervisionFailure::WorkerUnresponsive)) => Err(WORKER_UNRESPONSIVE.into()),
+        (result, _) => result,
+    }
+}
+
 fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), String> {
     let plan = catch_unwind(AssertUnwindSafe(|| {
         KeyPlan::prepare_midi_only_cancellable(&request.review, &request.layout, &control.cancelled)
@@ -361,6 +378,9 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     }))
     .unwrap_or_else(|_| Err("Авария рабочего MIDI-потока.".into()));
 
+    // Capture an already reported UI failure before cleanup can fail.
+    // Neither later cleanup nor a watchdog report replaces a run fault.
+    result = control.reported_result(result);
     // All paths cancel the independent owner. It alone can prove an Up
     // after a lost Down ACK; never use the parent ledger as that proof.
     control.stop();
@@ -370,7 +390,10 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
     let since = Instant::now();
     while !supervisor.keys_clean() {
         if supervisor.cleanup_unavailable() {
-            result = Err("Помощник MIDI не подтвердил освобождение клавиш. Проверьте клавиши перед повторным запуском.".into());
+            result = control.reported_result(result);
+            if result.is_ok() {
+                result = Err("Помощник MIDI не подтвердил освобождение клавиш. Проверьте клавиши перед повторным запуском.".into());
+            }
             break;
         }
         snapshot.error = if since.elapsed() >= Duration::from_secs(2) {
@@ -392,17 +415,12 @@ fn run_owned(request: Request, session: u64, control: &Control) -> Result<(), St
         Err("Очистка независимого владельца MIDI не подтверждена.".into())
     };
     let clean = marker.is_ok();
-    if result.is_ok() {
-        result = marker;
-    }
-    if result.is_ok()
-        && let Some(reason) = *control
-            .failure
-            .lock()
-            .unwrap_or_else(|err| err.into_inner())
-    {
-        result = Err(reason.into());
-    }
+    // FINISH waits for the actual FINAL and helper exit. Read the sticky
+    // watchdog outcome afterwards, including a failed FINISH attempt:
+    // STALLED may have arrived while waiting. Cleanup remains a separate
+    // fact and cannot turn a stopped or completed failed run into success.
+    result = control.reported_result(result);
+    result = final_supervision(result, supervisor.supervision_failure()).and(marker);
     control.close(snapshot, &result, clean);
     result
 }
@@ -551,6 +569,129 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn terminal_control() -> Control {
+        Control {
+            cancelled: AtomicBool::new(false),
+            commands: CommandGate::new().unwrap(),
+            failure: Mutex::new(None),
+            cancel: Mutex::new(None),
+            snapshot: Mutex::new(Snapshot::default()),
+        }
+    }
+
+    fn terminal_state(completed: bool) -> Snapshot {
+        Snapshot {
+            phase: Phase::Cleaning,
+            frame: 441_000,
+            duration: 441_000,
+            completed,
+            ..Snapshot::default()
+        }
+    }
+
+    #[test]
+    fn midi_stop_and_completed_cannot_hide_stalled_after_clean_final() {
+        for completed in [false, true] {
+            let control = terminal_control();
+            let result = final_supervision(Ok(()), Some(SupervisionFailure::WorkerUnresponsive));
+            control.close(terminal_state(completed), &result, true);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            assert_eq!(result, Err(WORKER_UNRESPONSIVE.into()));
+            assert_eq!(snapshot.error.as_deref(), Some(WORKER_UNRESPONSIVE));
+            assert_eq!(snapshot.phase, Phase::Closed);
+            assert!(snapshot.cleanup_confirmed);
+            assert!(!snapshot.completed);
+            assert_eq!((snapshot.frame, snapshot.duration), (441_000, 441_000));
+        }
+    }
+
+    #[test]
+    fn midi_first_run_error_survives_ui_stalled_and_failed_final() {
+        for marker in [Ok(()), Err("fixture missing FINAL".to_owned())] {
+            let control = terminal_control();
+            control.fail("fixture later popup failure");
+            let first = control.reported_result(Err("fixture first input fault".into()));
+            let clean = marker.is_ok();
+            let result =
+                final_supervision(first, Some(SupervisionFailure::WorkerUnresponsive)).and(marker);
+            control.close(terminal_state(true), &result, clean);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            assert_eq!(result, Err("fixture first input fault".into()));
+            assert_eq!(snapshot.error.as_deref(), Some("fixture first input fault"));
+            assert_eq!(snapshot.cleanup_confirmed, clean);
+            assert!(!snapshot.completed);
+        }
+    }
+
+    #[test]
+    fn midi_late_ui_failure_survives_stalled_and_failed_final() {
+        for marker in [Ok(()), Err("fixture missing FINAL".to_owned())] {
+            let control = terminal_control();
+            let first = control.reported_result(Ok(()));
+            assert!(first.is_ok());
+            control.fail("fixture popup lost during FINISH");
+            let first = control.reported_result(first);
+            let clean = marker.is_ok();
+            let result =
+                final_supervision(first, Some(SupervisionFailure::WorkerUnresponsive)).and(marker);
+            control.close(terminal_state(true), &result, clean);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            assert_eq!(result, Err("fixture popup lost during FINISH".into()));
+            assert_eq!(
+                snapshot.error.as_deref(),
+                Some("fixture popup lost during FINISH")
+            );
+            assert_eq!(snapshot.cleanup_confirmed, clean);
+            assert!(!snapshot.completed);
+        }
+    }
+
+    #[test]
+    fn midi_reported_ui_failure_is_retained_before_cleanup() {
+        let control = terminal_control();
+        control.fail("fixture popup lost before cleanup");
+        let first = control.reported_result(Ok(()));
+        control.fail("fixture later popup failure");
+        assert_eq!(
+            control.reported_result(first),
+            Err("fixture popup lost before cleanup".into())
+        );
+    }
+
+    #[test]
+    fn midi_missing_final_never_confirms_cleanup_or_completion() {
+        for failure in [None, Some(SupervisionFailure::WorkerUnresponsive)] {
+            let control = terminal_control();
+            let marker = Err("fixture missing FINAL".to_owned());
+            let clean = marker.is_ok();
+            let result = final_supervision(Ok(()), failure).and(marker);
+            control.close(terminal_state(true), &result, clean);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            let expected = if failure.is_some() {
+                WORKER_UNRESPONSIVE
+            } else {
+                "fixture missing FINAL"
+            };
+            assert_eq!(result, Err(expected.into()));
+            assert_eq!(snapshot.error.as_deref(), Some(expected));
+            assert!(!snapshot.cleanup_confirmed && !snapshot.completed);
+        }
+    }
+
+    #[test]
+    fn midi_clean_stop_and_completion_without_watchdog_are_unchanged() {
+        for completed in [false, true] {
+            let control = terminal_control();
+            let result = final_supervision(control.reported_result(Ok(())), None);
+            control.close(terminal_state(completed), &result, true);
+            let (snapshot, result) = final_join(control.read(), Ok(result));
+            assert_eq!(result, Ok(()));
+            assert_eq!(snapshot.completed, completed);
+            assert!(snapshot.cleanup_confirmed);
+            assert!(snapshot.error.is_none());
+        }
+    }
 
     #[test]
     fn midi_join_cannot_inherit_false_completion_after_worker_panic() {

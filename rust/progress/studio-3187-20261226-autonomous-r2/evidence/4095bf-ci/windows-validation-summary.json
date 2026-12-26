@@ -1,0 +1,598 @@
+{
+  "schema": "pianino.windows-rust-validation-summary.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source_commit": "4095bfac6c267e15bb57b992f5b920e7e35ed05b",
+  "source_tree": "2b5f7a321fcb539fc85372296c127a91f9dae90e",
+  "workflow_run_id": 51920851548,
+  "run_number": 908,
+  "windows_job_id": 160527486793,
+  "workflow_conclusion": "success",
+  "workflow_jobs": [
+    {
+      "id": 160527486630,
+      "name": "format",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160527486793,
+      "name": "rust (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160527486868,
+      "name": "historical-controls (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160527486911,
+      "name": "rust (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160527486991,
+      "name": "historical-controls (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160534067900,
+      "name": "numeric-review",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "workflow_job_counts": {
+    "total": 6,
+    "succeeded": 6,
+    "failed": 0
+  },
+  "log_identity": {
+    "file": "windows-job.log",
+    "bytes": 1224677,
+    "sha256": "d28ead7ec7fd1abd2bd6e8af6c1bdbc8b147bb95e8c2e8c91d5ea636160ede86"
+  },
+  "profiles": {
+    "debug": {
+      "supervisor": [
+        {
+          "name": "acapella::input::supervisor::hello::tests::bounded_handshake_rejects_aliases_truncation_and_invalid_identity",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6076287Z"
+        },
+        {
+          "name": "acapella::input::supervisor::hello::tests::music_only_handshake_is_distinct_and_refuses_partial_or_downgraded_policy",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6081038Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::late_last_up_cannot_erase_the_deadline_that_expired_while_held",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6085206Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::no_input_has_no_deadline_and_late_pulses_never_revive_expiry",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6089593Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::pulse_emission_and_busy_owner_probes_have_fixed_budgets",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6094546Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::real_progress_keeps_paused_holds_live_and_last_up_disarms_deadline",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6099423Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6104654Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6106311Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6111639Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancelled_down_cannot_hide_malformed_or_mismatched_requests",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6115229Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::delivery_clock_is_from_sender_and_cannot_be_injected_by_request",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6116928Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::malformed_replayed_and_unowned_requests_never_send_extra_input",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6118081Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6121378Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::observed_protocol_focus_and_physical_faults_survive_later_cancel",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6123694Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6125940Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::queued_valid_down_after_cancel_is_distinct_and_never_sent",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6127109Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::successful_release_retry_does_not_erase_the_prior_release_fault",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6128245Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::unacknowledged_down_remains_owned_and_cleanup_orders_voice_last",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6130308Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6131829Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_down_ack_without_explicit_control_stop_remains_a_fault",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6138938Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_cancelled_down_ack_is_drained_before_the_required_finish",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6652731Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6654386Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6656831Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6658635Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6659885Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::helper_failure_or_unowned_cancellation_is_not_a_normal_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.6662400Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.7276832Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.8682569Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::progress_event_coalesces_and_clones_share_one_emission_budget",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.8684792Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.8687037Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::startup_failure_distinguishes_pre_hello_from_unconfirmed_owner",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.8688364Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.9307058Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:51.9939407Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::cancellation_of_queued_down_is_explicit_and_still_requires_final",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:52.1142869Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:52.1200049Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::owner_process_fixture",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:52.1201185Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_music_only_owner_rejects_voice_and_interaction_releases_notes",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:52.6438173Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:52.6942568Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::alive_parent_requires_real_progress_and_late_pulses_never_restart_owner",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:23:03.7334013Z"
+        }
+      ],
+      "assist_live": [
+        {
+          "name": "acapella::assist_live::tests::assist_commands_reject_seek_voice_stale_owner_and_late_resume",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2633529Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_drop_stops_and_joins_the_actual_worker",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2635636Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_finish_joins_and_preserves_independent_failure",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2639615Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_cancel_before_admission_does_not_read_or_admit_start",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2649810Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_observer_and_actual_focus_faults_survive_a_concurrent_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2651804Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::completed_flag_without_retained_owner_result_is_refused_after_join",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2657982Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_drop_between_command_checks_is_cancelled_without_focus_loss",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2659601Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_stop_cannot_hide_stalled_owner_after_successful_final_cleanup",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.2661269Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_join_cannot_inherit_completion_after_panic_or_missing_receipt",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:22:50.6563265Z"
+        }
+      ],
+      "dib": [
+        {
+          "name": "canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:23:11.5793021Z"
+        }
+      ],
+      "counts": {
+        "supervisor": 39,
+        "assist_live": 9,
+        "dib": 1
+      }
+    },
+    "release": {
+      "supervisor": [
+        {
+          "name": "acapella::input::supervisor::hello::tests::bounded_handshake_rejects_aliases_truncation_and_invalid_identity",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9246940Z"
+        },
+        {
+          "name": "acapella::input::supervisor::hello::tests::music_only_handshake_is_distinct_and_refuses_partial_or_downgraded_policy",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9249448Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::late_last_up_cannot_erase_the_deadline_that_expired_while_held",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9252166Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::no_input_has_no_deadline_and_late_pulses_never_revive_expiry",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9254586Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::pulse_emission_and_busy_owner_probes_have_fixed_budgets",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9255508Z"
+        },
+        {
+          "name": "acapella::input::supervisor::progress::tests::real_progress_keeps_paused_holds_live_and_last_up_disarms_deadline",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9258540Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9259966Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9262958Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::cancelled_down_cannot_hide_malformed_or_mismatched_requests",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9265446Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9267531Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::delivery_clock_is_from_sender_and_cannot_be_injected_by_request",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9270390Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::malformed_replayed_and_unowned_requests_never_send_extra_input",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9272570Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9274515Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::observed_protocol_focus_and_physical_faults_survive_later_cancel",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9276930Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9279158Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::queued_valid_down_after_cancel_is_distinct_and_never_sent",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9281457Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::successful_release_retry_does_not_erase_the_prior_release_fault",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9283619Z"
+        },
+        {
+          "name": "acapella::input::supervisor::protocol::tests::unacknowledged_down_remains_owned_and_cleanup_orders_voice_last",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9286109Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9288954Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::cancelled_down_ack_without_explicit_control_stop_remains_a_fault",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9292769Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9822472Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9825204Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9827256Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9829499Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::helper_failure_or_unowned_cancellation_is_not_a_normal_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9832385Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::exact_cancelled_down_ack_is_drained_before_the_required_finish",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.9979058Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.0449253Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2007983Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::progress_event_coalesces_and_clones_share_one_emission_budget",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2011081Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2013767Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::startup_failure_distinguishes_pre_hello_from_unconfirmed_owner",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2016627Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2636381Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.2958872Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::cancellation_of_queued_down_is_explicit_and_still_requires_final",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.4056556Z"
+        },
+        {
+          "name": "acapella::input::supervisor::tests::uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.4536281Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::owner_process_fixture",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.4539154Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_music_only_owner_rejects_voice_and_interaction_releases_notes",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.9084576Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:40.9633844Z"
+        },
+        {
+          "name": "acapella::input::supervisor::worker::tests::alive_parent_requires_real_progress_and_late_pulses_never_restart_owner",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:52.0518928Z"
+        }
+      ],
+      "assist_live": [
+        {
+          "name": "acapella::assist_live::tests::assist_commands_reject_seek_voice_stale_owner_and_late_resume",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5093501Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_drop_stops_and_joins_the_actual_worker",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5097035Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_finish_joins_and_preserves_independent_failure",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5098688Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_cancel_before_admission_does_not_read_or_admit_start",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5107220Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::command_observer_and_actual_focus_faults_survive_a_concurrent_stop",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5109782Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_drop_between_command_checks_is_cancelled_without_focus_loss",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5111035Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::completed_flag_without_retained_owner_result_is_refused_after_join",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5112276Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::explicit_stop_cannot_hide_stalled_owner_after_successful_final_cleanup",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5113442Z"
+        },
+        {
+          "name": "acapella::assist_live::tests::assist_join_cannot_inherit_completion_after_panic_or_missing_receipt",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:39.5536005Z"
+        }
+      ],
+      "dib": [
+        {
+          "name": "canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi",
+          "status": "ok",
+          "log_timestamp_utc": "2026-12-26T08:34:59.0440070Z"
+        }
+      ],
+      "counts": {
+        "supervisor": 39,
+        "assist_live": 9,
+        "dib": 1
+      }
+    }
+  },
+  "dib_source": {
+    "path": "rust/crates/neon/src/canvas/lesson.rs",
+    "source_sha256": "88b4d0de9190eca146f403e24fccbab48f9c05bc023fc3db756387497f2cae57",
+    "test_name": "canvas::lesson::tests::saved_event_panel_pixels_follow_accessible_bounds_with_workspace_rail_and_dpi",
+    "dpi": [
+      96,
+      120,
+      144,
+      192
+    ],
+    "canvas": "actual Windows DIB pixels under workspace rail offset184",
+    "readback": "actual test PASS in both debug and release; DPI set tied to the exact4095 source"
+  },
+  "scope": {
+    "windows_native_unit_tests": true,
+    "independent_helper_process_tests": true,
+    "physical_input_acceptance": false,
+    "physical_audio_acceptance": false,
+    "physical_game_acceptance": false,
+    "full_tz_acceptance": false,
+    "later_b95568c_terminal_patch_covered": false
+  }
+}

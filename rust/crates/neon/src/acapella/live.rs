@@ -58,6 +58,20 @@ fn input_owner_error(target: &BrokerInput, reason: &Cell<EndReason>) -> &'static
     }
 }
 
+fn final_supervision(
+    result: Result<(), String>,
+    reason: &Cell<EndReason>,
+    failure: Option<SupervisionFailure>,
+) -> Result<(), String> {
+    match (result, failure) {
+        (Ok(()), Some(SupervisionFailure::WorkerUnresponsive)) => {
+            reason.set(EndReason::WorkerUnresponsive);
+            Err(WORKER_UNRESPONSIVE.into())
+        }
+        (result, _) => result,
+    }
+}
+
 fn armed_health_due(last: Option<Instant>, now: Instant) -> bool {
     last.is_none_or(|last| now.saturating_duration_since(last) >= ARMED_HEALTH_INTERVAL)
 }
@@ -378,7 +392,7 @@ impl Job {
                 let offset_ms = request.binding.settings.offset_ms;
                 let correction_ms = request.profile.correction_ms;
                 let faults = FaultLog::default();
-                let mut result = observe_unwind(&reason, || {
+                let result = observe_unwind(&reason, || {
                     run(
                         request,
                         session,
@@ -388,17 +402,6 @@ impl Job {
                         faults.clone(),
                     )
                 });
-                if supervisor.supervision_failure() == Some(SupervisionFailure::WorkerUnresponsive)
-                    && matches!(
-                        reason.get(),
-                        EndReason::TransportFailure
-                            | EndReason::BindFailure
-                            | EndReason::SeekFailure
-                    )
-                {
-                    reason.set(EndReason::WorkerUnresponsive);
-                    result = Err(WORKER_UNRESPONSIVE.into());
-                }
                 let mut result = match (
                     result,
                     *owner.failure.lock().unwrap_or_else(|e| e.into_inner()),
@@ -446,17 +449,15 @@ impl Job {
                 snapshot.error = result.as_ref().err().cloned();
                 // Do not mark an error or unconfirmed cleanup as a completed
                 // performance, even if a final frame was reached.
-                let end = if result.is_err() && reason.get() == EndReason::Completed {
-                    EndReason::TransportFailure
-                } else {
-                    reason.get()
-                };
+                if result.is_err() && reason.get() == EndReason::Completed {
+                    reason.set(EndReason::TransportFailure);
+                }
                 let receipt = Receipt {
                     mode,
                     monitor,
                     offset_ms,
                     correction_ms,
-                    reason: end,
+                    reason: reason.get(),
                     frame: snapshot.frame,
                     duration: snapshot.duration,
                     audio: Some(snapshot.audio),
@@ -477,9 +478,18 @@ impl Job {
                 owner.publish(finishing);
                 let pending_receipt = receipt.begin(&root);
                 let marker = supervisor.finish(snapshot.cleanup_confirmed);
+                // Read the sticky watchdog outcome after the actual FINAL
+                // and exit barrier. Stop or successful resource cleanup
+                // cannot erase a delayed STALLED frame. A prior run fault
+                // retains its original message and reason; this is not a
+                // retrospective guess about the source of that failure.
+                result = final_supervision(result, &reason, supervisor.supervision_failure());
+                snapshot.error = result.as_ref().err().cloned();
                 snapshot.receipt_saved = Some(
                     pending_receipt
-                        .and_then(|pending| pending.finish(marker.is_ok()))
+                        .and_then(|pending| {
+                            pending.finish_with_reason(marker.is_ok(), reason.get())
+                        })
                         .is_ok(),
                 );
                 // The receipt records the two resource owners separately;
@@ -1370,6 +1380,79 @@ mod tests {
         );
         state.confirm_finalization(&Ok(()));
         assert!(!state.cleanup_confirmed);
+    }
+
+    #[test]
+    fn stop_or_completed_cannot_hide_watchdog_after_confirmed_final_cleanup() {
+        for initial in [
+            EndReason::Cancelled,
+            EndReason::StopKey,
+            EndReason::Completed,
+        ] {
+            let reason = Cell::new(initial);
+            let result = final_supervision(
+                Ok(()),
+                &reason,
+                Some(SupervisionFailure::WorkerUnresponsive),
+            );
+            let mut snapshot = Snapshot {
+                phase: Phase::Closed,
+                cleanup_confirmed: true,
+                error: result.as_ref().err().cloned(),
+                ..Snapshot::default()
+            };
+            snapshot.confirm_finalization(&Ok(()));
+            assert_eq!(result, Err(WORKER_UNRESPONSIVE.into()));
+            assert_eq!(reason.get(), EndReason::WorkerUnresponsive);
+            assert_eq!(snapshot.error.as_deref(), Some(WORKER_UNRESPONSIVE));
+            assert!(snapshot.cleanup_confirmed);
+        }
+    }
+
+    #[test]
+    fn late_watchdog_preserves_the_first_real_fault_and_its_reason() {
+        for initial in [
+            EndReason::TransportFailure,
+            EndReason::BindFailure,
+            EndReason::SeekFailure,
+            EndReason::TargetLost,
+            EndReason::VoiceLost,
+            EndReason::WorkerPanic,
+            EndReason::UiUnavailable,
+        ] {
+            let reason = Cell::new(initial);
+            let result = final_supervision(
+                Err("fixture first fault".into()),
+                &reason,
+                Some(SupervisionFailure::WorkerUnresponsive),
+            );
+            assert_eq!(result, Err("fixture first fault".into()));
+            assert_eq!(reason.get(), initial);
+        }
+    }
+
+    #[test]
+    fn watchdog_fault_and_unconfirmed_final_remain_separate_terminal_evidence() {
+        let reason = Cell::new(EndReason::Cancelled);
+        let result = final_supervision(
+            Ok(()),
+            &reason,
+            Some(SupervisionFailure::WorkerUnresponsive),
+        );
+        let marker = Err("fixture missing FINAL".into());
+        let mut snapshot = Snapshot {
+            phase: Phase::Closed,
+            cleanup_confirmed: true,
+            error: result.as_ref().err().cloned(),
+            ..Snapshot::default()
+        };
+        snapshot.confirm_finalization(&marker);
+        assert!(!snapshot.cleanup_confirmed);
+        assert_eq!(snapshot.error.as_deref(), Some(WORKER_UNRESPONSIVE));
+        assert_eq!(result.and(marker), Err(WORKER_UNRESPONSIVE.into()));
+        let reason = Cell::new(EndReason::Cancelled);
+        assert_eq!(final_supervision(Ok(()), &reason, None), Ok(()));
+        assert_eq!(reason.get(), EndReason::Cancelled);
     }
 
     #[test]

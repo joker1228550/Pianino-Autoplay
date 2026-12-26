@@ -1,0 +1,16 @@
+running 13 tests
+test quick_library::tests::deferred_open_ready_keeps_pinned_id_and_filtered_view ... ok
+test quick_library::tests::admitted_navigation_keeps_filtered_order_and_reveals_the_selected_row ... ok
+test quick_library::tests::escape_cancels_pending_open_without_clearing_the_filter ... ok
+test quick_library::tests::escape_cancels_finished_unjoined_import_before_owner_commit ... ok
+test quick_library::tests::deferred_open_timeout_or_hidden_panel_keeps_filtered_view ... ok
+test quick_library::tests::active_editors_keep_navigation_disabled ... ok
+test quick_library::tests::navigation_rejects_missing_rows_and_zero_viewport_without_mutation ... ok
+test quick_library::tests::running_import_cancel_retains_view_until_owner_observes_worker_exit ... ok
+test quick_library::tests::pending_completion_returns_original_id_even_if_external_state_changed ... ok
+test quick_library::tests::search_editor_cancel_restores_applied_view_and_menu_escape_keeps_it ... ok
+test quick_library::tests::disabled_navigation_does_not_change_selection_viewport_or_row_intents ... ok
+test quick_library::tests::successful_import_commits_once_and_keeps_applied_filter_and_selection ... ok
+test quick_library::tests::cached_title_filter_preserves_order_and_unicode_at_library_limit ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 927 filtered out; finished in 0.01s

@@ -619,7 +619,7 @@ def display_mode(row):
     return tuple(values[key] for key in ("width", "height", "bpp", "frequency", "orientation", "fixed_output", "display_flags")) + tuple(values["position"])
 
 
-def wide_scope(report, owner):
+def wide_scope(report, owner, *, original_client=(1280, 720)):
     scope, restored = report.get("wide_learning"), report.get("wide_learning_restore")
     require(isinstance(scope, dict) and scope.get("schema") == "pianino-r2-display-v1"
             and type(scope.get("supported")) is bool and type(scope.get("changed")) is bool
@@ -639,7 +639,7 @@ def wide_scope(report, owner):
     if original is not None:
         require(isinstance(original, dict) and original.get("window", {}).get("pid") == owner["pid"]
                 and original["window"].get("hwnd") == owner["hwnd"]
-                and original["window"].get("client") == [1280, 720]
+                and original["window"].get("client") == list(original_client)
                 and restored.get("display_matches_original") is True
                 and display_mode(original["mode"]) == display_mode(restored.get("actual_mode")),
                 "R2 display visit did not restore the actual original owned display")

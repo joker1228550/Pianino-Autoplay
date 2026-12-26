@@ -25,16 +25,22 @@ LONG_MIDI = midi(
 
 
 class Proof(Desktop):
-    def __init__(self, exe, bank, score, output, commit, archive_digest):
+    def __init__(self, exe, bank, score, output, commit, archive_digest, compact_only=False):
         self.exe, self.bank, self.midi = exe, bank, score
+        self.compact_only = compact_only
         self.output = output
         self.ui, self.process, self.hwnd = Win32(), None, None
         self.started = time.monotonic()
         self.waiting_for, self.expected = "initialization", {}
         self.evidence = dict(
-            schema="pianino.manual-feedback.native.v1", passed=False, commit=commit,
+            schema=("pianino.compact-library.native.v1" if compact_only
+                    else "pianino.manual-feedback.native.v1"),
+            scope="compact-library-only" if compact_only else "manual-feedback",
+            passed=False, commit=commit,
             portable_sha256=archive_digest, exe_sha256=sha256(exe.read_bytes()).hexdigest(),
             physical_audio=False, physical_game=False, physical_input=False,
+            physical_sound=False, full_tz_accepted=False, production_acceptance=False,
+            forced_completion=False, fixture_clocked_output=True,
             captures=[], files=[], observations=[], clean_exits=0,
         )
 
@@ -102,7 +108,7 @@ class Proof(Desktop):
         self.evidence["observations"].append(dict(step="compact menu keyboard and click isolation"))
         self.confirm_compact_uia(work, expected, other)
 
-    def confirm_compact_uia(self, work, expected, other):
+    def confirm_compact_uia(self, work, expected, other, initialize=False):
         from accessibility_window import Client
         folder = self.output / "compact-uia"
         folder.mkdir()
@@ -138,6 +144,21 @@ class Proof(Desktop):
 
         try:
             client.call("bind", "bind", hwnd=int(self.hwnd), pid=self.process.pid)
+            if initialize:
+                require(self.metric(790) == 1 and self.metric(791) == 2,
+                        "compact-only fixture library is not available")
+                client.call("initialize loaded B", "invoke", id=f"studio.compact.song.{other}")
+                self.wait(lambda: self.metric(286) == other and not self.metric(690),
+                          "compact-only loads indexed B through UIA")
+                client.call("initialize selected A", "select", id=f"studio.compact.song.{expected}")
+                self.wait(lambda: self.metric(792) == expected,
+                          "compact-only selects indexed A through UIA")
+                self.key(0x23)
+                require(self.metric(792) == other and self.metric(286) == other,
+                        "compact-only End did not select the last row without opening")
+                self.key(0x24)
+                require(self.metric(792) == expected and self.metric(286) == other,
+                        "compact-only Home did not select the first row without opening")
             before = (work / "Music/music.pnlib").read_bytes()
             current = client.call("first title", "node", id=f"studio.compact.song.{expected}")["result"]["name"]
             evidence["original_title"] = current
@@ -190,12 +211,96 @@ class Proof(Desktop):
             evidence["restored_title"] = restored
             require(self.metric(286) == other and self.metric(792) == expected and self.metric(0) == 0,
                     "text editing changed playback or selected identity")
+            self.confirm_filtered_deferred_open(client, work, expected, other, invoke_transition)
             evidence["final_state"] = list(state())
             client.finish()
         finally:
             if client.process is not None and client.process.poll() is None:
                 client.cleanup()
         self.evidence["observations"].append(dict(step="compact real UIA text, precise seek and modal isolation"))
+
+    def confirm_filtered_deferred_open(self, client, work, expected, other, invoke_transition):
+        # The existing synthetic A decode barrier makes the completed Stop ->
+        # deferred Open boundary observable without adding a new product hook.
+        require(expected == 1 and other == 2, "filtered switch requires the indexed A/B fixture")
+        library_before = (work / "Music/music.pnlib").read_bytes()
+        observation = dict(schema="pianino.compact-library.filtered-deferred-open.v1",
+                           filter_query="A", target_id=expected, original_loaded_id=other,
+                           library_before_sha256=sha256(library_before).hexdigest())
+        self.evidence["filtered_deferred_open"] = observation
+        if self.compact_only:
+            self.retain(work / "Music/music.pnlib", "compact-before.pnlib")
+
+        def snapshot(label):
+            count = self.metric(791)
+            require(0 <= count <= 2, "compact synthetic library row count is invalid")
+            node = client.call(label + " actual compact filter", "node", id="studio.compact")["result"]
+            filter_help = node["help"]
+            prefix = "Фильтр по названию: "
+            require(not filter_help or filter_help.startswith(prefix),
+                    "compact UIA filter description is missing its actual query")
+            filter_query = filter_help[len(prefix):] if filter_help else ""
+            return dict(row_count=count, row_ids=[self.metric(794, row) for row in range(count)],
+                        selected_id=self.metric(792), loaded_id=self.metric(286),
+                        pending_or_import=self.metric(793), player_phase=self.metric(979),
+                        load_active=self.metric(690), decode_waiting=self.metric(691, 1),
+                        load_cancellations=self.metric(693), editor_kind=self.metric(795),
+                        menu_open=self.metric(797), filter_query=filter_query, filter_help=filter_help,
+                        command=len(self.evidence["compact_uia"]["commands"]))
+
+        self.key(0x71)
+        self.wait(lambda: self.metric(979) == 2, "B playing before filtered switch")
+        self.key(0x72)
+        self.wait(lambda: self.metric(979) == 3, "B paused before filtered switch")
+        invoke_transition("switch search menu", "studio.compact.more", 0, 1, selected=expected)
+        invoke_transition("switch search editor", "studio.compact.search", 1, 0, True, expected)
+        client.call("filter deferred switch", "set-value", id="studio.compact.editor.value", text="A")
+        self.wait(lambda: self.metric(791) == 1 and self.metric(794, 0) == expected,
+                  "only A remains in the applied switch filter")
+        invoke_transition("apply switch filter", "studio.compact.editor.accept", 0, 0, True, expected)
+        observation["before_open"] = snapshot("before open")
+        require(observation["before_open"]["player_phase"] == 3
+                and observation["before_open"]["filter_query"] == "A",
+                "filtered Open was not requested while B remained paused")
+        client.call("open filtered A while B paused", "invoke", id="studio.compact.open")
+        self.wait(lambda: self.metric(691, 1) == 1, "filtered deferred open reached the decode barrier")
+        during = observation["during_decode"] = snapshot("during decode")
+        require(during["row_ids"] == [expected] and during["selected_id"] == expected
+                and during["filter_query"] == "A"
+                and during["loaded_id"] == other and during["pending_or_import"] == 0
+                and during["load_active"] == during["decode_waiting"] == 1,
+                "deferred open cleared its applied filter before publication")
+        self.release_fixture_load(expected)
+        self.wait(lambda: self.metric(286) == expected and not self.metric(690),
+                  "filtered deferred open publishes exactly A")
+        after = observation["after_open"] = snapshot("after open")
+        require(after["row_ids"] == [expected] and after["selected_id"] == expected
+                and after["filter_query"] == "A"
+                and after["loaded_id"] == expected and after["pending_or_import"] == 0
+                and after["player_phase"] == after["load_active"] == after["decode_waiting"] == 0,
+                "deferred open changed filtered rows, selected identity or idle transport")
+        library_after = (work / "Music/music.pnlib").read_bytes()
+        observation["library_after_sha256"] = sha256(library_after).hexdigest()
+        require(library_after == library_before,
+                "filtered deferred open changed the saved library")
+        if self.compact_only:
+            self.retain(work / "Music/music.pnlib", "compact-after.pnlib")
+            self.capture("compact-filtered-ready.png")
+        self.key(27)
+        self.wait(lambda: self.metric(791) == 2, "separate Escape explicitly clears the switch filter")
+        observation["after_explicit_filter_clear"] = snapshot("after explicit clear")
+        require(observation["after_explicit_filter_clear"]["filter_query"] == "",
+                "explicit filter reset retained a hidden applied query")
+        client.call("restore B after filtered switch", "invoke", id=f"studio.compact.song.{other}")
+        self.wait(lambda: self.metric(286) == other and not self.metric(690),
+                  "restore original loaded B after filtered switch")
+        client.call("restore selected A after filtered switch", "select", id=f"studio.compact.song.{expected}")
+        self.wait(lambda: self.metric(792) == expected, "restore original selected A after filtered switch")
+        observation["restored"] = snapshot("restored")
+        require((work / "Music/music.pnlib").read_bytes() == library_after,
+                "restoring the previous document changed the saved library")
+        self.evidence["observations"].append(dict(
+            step="compact filtered deferred open", during_decode=during, after_open=after))
 
     def double_click(self, x, y):
         self.click(x, y)
@@ -377,6 +482,23 @@ class Proof(Desktop):
         self.launch(work, profile)
         self.ui.foreground(self.hwnd)
         self.ui.message(self.hwnd, 0x07)
+        if self.compact_only:
+            from unified_r2_display import DisplayScope
+            visit = DisplayScope(self.ui, self.hwnd)
+            try:
+                prepared = visit.prepare()
+                self.evidence["compact_display"] = dict(prepared=prepared)
+                require(prepared["supported"], "compact R2 library needs a supported wide work area")
+                self.size = tuple(prepared["client"])
+                self.confirm_compact_uia(work, 1, 2, initialize=True)
+                self.capture("compact-library.png")
+            finally:
+                restored = visit.restore()
+                self.evidence.setdefault("compact_display", {})["restored"] = restored
+                require(restored["ok"], "compact library display/window restore failed")
+            self.close()
+            self.evidence["passed"] = True
+            return
         w, h = self.size
         duration = self.metric(316)
         require(duration > 441000, "fixture is too short for controlled playback")
@@ -425,6 +547,8 @@ def main():
     ap.add_argument("output", type=Path)
     ap.add_argument("commit")
     ap.add_argument("--development-bank", type=Path, help="check a pre-package CI binary; never distribution evidence")
+    ap.add_argument("--compact-library-only", action="store_true",
+                    help="run only compact library checks; not full manual-feedback acceptance")
     args = ap.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -447,7 +571,7 @@ def main():
             require(sha256(exe.read_bytes()).hexdigest() == meta.get("exe_sha256"), "archive EXE changed")
         music = work / "manual-seek.mid"
         music.write_bytes(LONG_MIDI)
-        proof = Proof(exe, bank, music, output, args.commit, archive_digest)
+        proof = Proof(exe, bank, music, output, args.commit, archive_digest, args.compact_library_only)
         try:
             proof.run(work)
         finally:
@@ -459,7 +583,8 @@ def main():
             (output / "check.json").write_text(
                 json.dumps(proof.evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
             )
-    print("MANUAL_FEEDBACK_WINDOWS_PASS", archive_digest or "pre-package-only")
+    print("COMPACT_LIBRARY_WINDOWS_PASS" if args.compact_library_only else "MANUAL_FEEDBACK_WINDOWS_PASS",
+          archive_digest or "pre-package-only")
 
 
 if __name__ == "__main__":

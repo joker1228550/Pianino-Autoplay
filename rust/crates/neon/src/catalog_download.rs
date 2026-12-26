@@ -4,6 +4,7 @@ mod actor;
 mod execution;
 mod intent;
 mod owner;
+pub(crate) mod selection;
 #[cfg(test)]
 mod tests;
 

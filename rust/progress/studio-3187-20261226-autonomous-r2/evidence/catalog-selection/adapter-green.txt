@@ -1,0 +1,13 @@
+
+running 8 tests
+test tests::accepted_enqueue_on_the_queue_retains_selection_and_its_new_button_focus ... ok
+test tests::clearing_all_rows_has_no_phantom_focused_job ... ok
+test tests::accepted_enqueue_retains_its_explicit_navigation ... ok
+test tests::material_card_keeps_its_focus_while_the_underlying_queue_changes ... ok
+test tests::snapshot_replacement_retains_row_top_focus_and_retires_old_mouse_gesture ... ok
+test tests::rejected_enqueue_keeps_its_form_and_reconciles_the_underlying_queue ... ok
+test tests::status_only_updates_preserve_a_current_mouse_gesture_and_transport_focus ... ok
+test tests::background_download_revision_cannot_change_another_catalog_tab ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

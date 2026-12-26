@@ -122,6 +122,9 @@ mod preparation_settings;
 mod queue;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod quick_library;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod recognition_ui;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

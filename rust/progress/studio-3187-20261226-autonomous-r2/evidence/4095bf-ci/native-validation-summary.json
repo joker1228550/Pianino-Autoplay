@@ -1,0 +1,164 @@
+{
+  "schema": "pianino.assist-native-verified-summary.v1",
+  "source_commit": "4095bfac6c267e15bb57b992f5b920e7e35ed05b",
+  "run_id": 51920851689,
+  "native_job_id": 160527486682,
+  "detached_job_id": 160529485777,
+  "native_passed": true,
+  "detached_readback_passed": true,
+  "unit_gates": {
+    "supervisor": {
+      "passed": 39,
+      "failed": 0,
+      "test_names": [
+        "acapella::input::supervisor::hello::tests::bounded_handshake_rejects_aliases_truncation_and_invalid_identity",
+        "acapella::input::supervisor::hello::tests::music_only_handshake_is_distinct_and_refuses_partial_or_downgraded_policy",
+        "acapella::input::supervisor::progress::tests::late_last_up_cannot_erase_the_deadline_that_expired_while_held",
+        "acapella::input::supervisor::progress::tests::no_input_has_no_deadline_and_late_pulses_never_revive_expiry",
+        "acapella::input::supervisor::progress::tests::pulse_emission_and_busy_owner_probes_have_fixed_budgets",
+        "acapella::input::supervisor::progress::tests::real_progress_keeps_paused_holds_live_and_last_up_disarms_deadline",
+        "acapella::input::supervisor::protocol::tests::a_key_owned_at_cancel_cannot_be_reclassified_as_valid_queued_down",
+        "acapella::input::supervisor::protocol::tests::cancellation_ack_has_exact_refusal_shape_and_no_delivery_clock",
+        "acapella::input::supervisor::protocol::tests::cancelled_down_cannot_hide_malformed_or_mismatched_requests",
+        "acapella::input::supervisor::protocol::tests::clean_cancel_releases_old_key_before_refusing_an_unowned_queued_down",
+        "acapella::input::supervisor::protocol::tests::delivery_clock_is_from_sender_and_cannot_be_injected_by_request",
+        "acapella::input::supervisor::protocol::tests::malformed_replayed_and_unowned_requests_never_send_extra_input",
+        "acapella::input::supervisor::protocol::tests::music_only_helper_rejects_voice_interaction_and_other_keys_outside_layout",
+        "acapella::input::supervisor::protocol::tests::observed_protocol_focus_and_physical_faults_survive_later_cancel",
+        "acapella::input::supervisor::protocol::tests::post_send_focus_loss_keeps_accepted_down_but_preexisting_hold_is_never_owned",
+        "acapella::input::supervisor::protocol::tests::queued_valid_down_after_cancel_is_distinct_and_never_sent",
+        "acapella::input::supervisor::protocol::tests::successful_release_retry_does_not_erase_the_prior_release_fault",
+        "acapella::input::supervisor::protocol::tests::unacknowledged_down_remains_owned_and_cleanup_orders_voice_last",
+        "acapella::input::supervisor::tests::cancelled_ack_never_matches_up_finish_wrong_identity_or_delivery",
+        "acapella::input::supervisor::tests::cancelled_down_ack_without_explicit_control_stop_remains_a_fault",
+        "acapella::input::supervisor::tests::clean_exit_before_buffered_final_still_requires_exact_final",
+        "acapella::input::supervisor::tests::clean_exit_without_final_cannot_complete_the_exchange",
+        "acapella::input::supervisor::tests::exact_cancelled_down_ack_is_drained_before_the_required_finish",
+        "acapella::input::supervisor::tests::exact_child_terminal_requires_ready_and_unknown_exit_is_never_clean",
+        "acapella::input::supervisor::tests::explicit_stop_before_down_admission_sends_nothing_and_keeps_sequence",
+        "acapella::input::supervisor::tests::failed_startup_signals_cancel_and_only_ready_transfer_disarms_guard",
+        "acapella::input::supervisor::tests::helper_failure_or_unowned_cancellation_is_not_a_normal_stop",
+        "acapella::input::supervisor::tests::keys_clean_before_up_ack_does_not_overtake_finish",
+        "acapella::input::supervisor::tests::missing_up_ack_is_not_replaced_by_keys_clean",
+        "acapella::input::supervisor::tests::ordinary_rejected_down_ack_and_missing_ack_remain_faults_after_stop",
+        "acapella::input::supervisor::tests::progress_event_coalesces_and_clones_share_one_emission_budget",
+        "acapella::input::supervisor::tests::stalled_owner_blocks_down_without_claiming_cleanup_or_breaking_finish_transport",
+        "acapella::input::supervisor::tests::startup_failure_distinguishes_pre_hello_from_unconfirmed_owner",
+        "acapella::input::supervisor::tests::uncertain_ack_cancels_and_only_confirmed_empty_owner_reconciles_up",
+        "acapella::input::supervisor::worker::tests::alive_parent_requires_real_progress_and_late_pulses_never_restart_owner",
+        "acapella::input::supervisor::worker::tests::cancellation_of_queued_down_is_explicit_and_still_requires_final",
+        "acapella::input::supervisor::worker::tests::independent_music_only_owner_rejects_voice_and_interaction_releases_notes",
+        "acapella::input::supervisor::worker::tests::independent_process_cleans_accepted_input_on_parent_death_cancel_and_ack_loss",
+        "acapella::input::supervisor::worker::tests::owner_process_fixture"
+      ]
+    },
+    "assist_live": {
+      "passed": 9,
+      "failed": 0,
+      "test_names": [
+        "acapella::assist_live::tests::assist_commands_reject_seek_voice_stale_owner_and_late_resume",
+        "acapella::assist_live::tests::assist_drop_stops_and_joins_the_actual_worker",
+        "acapella::assist_live::tests::assist_finish_joins_and_preserves_independent_failure",
+        "acapella::assist_live::tests::assist_join_cannot_inherit_completion_after_panic_or_missing_receipt",
+        "acapella::assist_live::tests::command_cancel_before_admission_does_not_read_or_admit_start",
+        "acapella::assist_live::tests::command_observer_and_actual_focus_faults_survive_a_concurrent_stop",
+        "acapella::assist_live::tests::completed_flag_without_retained_owner_result_is_refused_after_join",
+        "acapella::assist_live::tests::explicit_drop_between_command_checks_is_cancelled_without_focus_loss",
+        "acapella::assist_live::tests::explicit_stop_cannot_hide_stalled_owner_after_successful_final_cleanup"
+      ]
+    }
+  },
+  "owned_probe": {
+    "failures": [],
+    "scope": "owned Windows child targets and original synthetic notes",
+    "physical_input_acceptance": false,
+    "real_game_acceptance": false,
+    "cases": [
+      {
+        "name": "adaptive-pause-complete",
+        "result_ok": true,
+        "result_error": null,
+        "phase": "Closed",
+        "completed": true,
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_stopped": true,
+        "scheduled_edges": 1,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      },
+      {
+        "name": "fixed-complete",
+        "result_ok": true,
+        "result_error": null,
+        "phase": "Closed",
+        "completed": true,
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_stopped": true,
+        "scheduled_edges": 2,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      },
+      {
+        "name": "stop-owned-key",
+        "result_ok": true,
+        "result_error": null,
+        "phase": "Closed",
+        "completed": false,
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_stopped": true,
+        "scheduled_edges": 1,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      },
+      {
+        "name": "focus-loss",
+        "result_ok": false,
+        "result_error": "Игровое окно потеряло фокус; Assist остановлен.",
+        "phase": "Closed",
+        "completed": false,
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_stopped": true,
+        "scheduled_edges": 1,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      },
+      {
+        "name": "drop-owned-key",
+        "result_ok": true,
+        "result_error": null,
+        "phase": "Closed",
+        "completed": false,
+        "cleanup_confirmed": true,
+        "helper_keys_clean": true,
+        "helper_final_ack": true,
+        "observer_stopped": true,
+        "scheduled_edges": 1,
+        "final_target_held": 0,
+        "final_global_keys_up": true
+      }
+    ]
+  },
+  "ordinary_ui": {
+    "processes": 3,
+    "captures": 34,
+    "commands": 233
+  },
+  "raw_job_logs": {
+    "r2-native-job.log": {
+      "bytes": 128633,
+      "sha256": "3baaf50a61db975147d268446b663722b0b006f8c4ec6f76cfee332a8ee94250"
+    },
+    "r2-readback-job.log": {
+      "bytes": 28904,
+      "sha256": "5b0ae237892c90fb200a15fc42a57251d3507ea76551b942778f77b88ac84007"
+    }
+  }
+}

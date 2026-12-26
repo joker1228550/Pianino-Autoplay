@@ -1,424 +1,20 @@
 //! Compact Studio controls for the same live library as «Моя музыка».
 //! The background worker validates imports; the owner alone commits them.
 use super::*;
-use crate::{collection::CompactTitleIndex, library::Song};
-use std::collections::HashMap;
+pub(crate) use crate::quick_library::{Command, EditAction, EditKind, MENU, State};
+use crate::quick_library::{Navigation, valid_edit};
 use std::time::{Duration, Instant};
 
 pub(crate) const FOCUS: usize = 12;
 pub(in crate::win) const TIMER: usize = 60;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Command {
-    Open,
-    Import,
-    Favorite,
-    More,
-    Search,
-    Rename,
-    Remove,
-    Undo,
-    Library,
-    Performance,
-    Row(usize),
-    Scroll,
-    Dismiss,
-}
-
-pub(crate) const MENU: [Command; 6] = [
-    Command::Search,
-    Command::Rename,
-    Command::Remove,
-    Command::Undo,
-    Command::Library,
-    Command::Performance,
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EditKind {
-    Search,
-    Rename,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EditAction {
-    Value,
-    Accept,
-    Cancel,
-}
-
-impl EditAction {
-    const ORDER: [Self; 3] = [Self::Value, Self::Accept, Self::Cancel];
-    fn next(self, backward: bool) -> Self {
-        let index = Self::ORDER.iter().position(|&a| a == self).unwrap_or(0);
-        Self::ORDER[(index + if backward { 2 } else { 1 }) % Self::ORDER.len()]
-    }
-}
-
-fn valid_edit(kind: EditKind, text: &str) -> bool {
-    !text.chars().any(char::is_control)
-        && match kind {
-            EditKind::Search => text.chars().count() <= 96,
-            EditKind::Rename => text.len() <= 1024,
-        }
-}
-
-type ImportTask = (Arc<AtomicBool>, JoinHandle<Result<Files, String>>);
-
-pub struct State {
-    library: Option<Library>,
-    rows: Vec<Id>,
-    // Cache normalized titles only when the live library changes. The
-    // per-character filter never sorts or lowercases every song again.
-    titles: CompactTitleIndex,
-    positions: HashMap<Id, usize>,
-    pub selected: Option<Id>,
-    pub first: usize,
-    pub more: bool,
-    pub menu_cursor: usize,
-    pub message: String,
-    pub error: bool,
-    pub rename: Option<String>,
-    pub query: String,
-    pub searching: bool,
-    pub(crate) edit_focus: EditAction,
-    editor_epoch: u64,
-    search_before: Option<(String, Option<Id>, usize)>,
-    rename_pin: Option<(Id, [u8; 32], String)>,
-    block_release: bool,
-    surrogate: Option<u16>,
-    remove: Option<Id>,
-    pub(super) changed: Option<(Id, [u8; 32])>,
-    pending: Option<(Id, Instant)>,
-    pub(super) performance_after_load: Option<Id>,
-    import: Option<ImportTask>,
-}
 impl State {
     pub(in crate::win) fn new(ci: bool) -> Self {
-        let mut panel = Self {
-            library: None,
-            rows: Vec::new(),
-            titles: CompactTitleIndex::default(),
-            positions: HashMap::new(),
-            selected: None,
-            first: 0,
-            more: false,
-            menu_cursor: 0,
-            message: String::new(),
-            error: false,
-            rename: None,
-            query: String::new(),
-            searching: false,
-            edit_focus: EditAction::Value,
-            editor_epoch: 0,
-            search_before: None,
-            rename_pin: None,
-            block_release: false,
-            surrogate: None,
-            remove: None,
-            changed: None,
-            pending: None,
-            performance_after_load: None,
-            import: None,
-        };
-        panel.reload(ci);
-        panel
+        Self::from_directory(directory(ci))
     }
+
     pub(in crate::win) fn reload(&mut self, ci: bool) {
-        self.cancel_edit();
-        self.dismiss_menu();
-        self.performance_after_load = None;
-        self.library = match directory(ci)
-            .ok_or_else(|| "Папка музыки недоступна".to_string())
-            .and_then(Library::open)
-        {
-            Ok(library) => {
-                if let Some(notice) = library.interrupted_notice() {
-                    self.notice(notice, false);
-                }
-                Some(library)
-            }
-            Err(error) => {
-                self.notice(error, true);
-                None
-            }
-        };
-        self.rebuild();
-    }
-    pub(super) fn library(&self) -> Option<&Library> {
-        self.library.as_ref()
-    }
-    pub(super) fn library_mut(&mut self) -> Result<&mut Library, String> {
-        self.library
-            .as_mut()
-            .ok_or_else(|| "Библиотека недоступна".into())
-    }
-    pub(super) fn opened(&mut self, id: Id) {
-        self.changed = None;
-        self.selected = Some(id);
-        self.notice("", false);
-    }
-    pub(super) fn notice(&mut self, text: impl Into<String>, error: bool) {
-        self.message = text.into();
-        self.error = error;
-    }
-    fn rebuild(&mut self) {
-        let mut titles = Vec::new();
-        if let Some(library) = &self.library {
-            let songs = library.songs();
-            titles.reserve(songs.len());
-            library.for_each_ordered_row(None, |i| {
-                let song = &songs[i];
-                titles.push((song.id, song.title.to_lowercase()));
-            });
-        }
-        self.titles.reset(titles);
-        self.filter_rows();
-    }
-
-    fn filter_rows(&mut self) {
-        if self.titles.filter(&self.query, &mut self.rows) {
-            self.positions.clear();
-            self.positions
-                .extend(self.rows.iter().enumerate().map(|(i, &id)| (id, i)));
-        }
-        let previous = self.selected;
-        self.selected = previous
-            .filter(|id| self.positions.contains_key(id))
-            .or(self.rows.first().copied());
-        if previous != self.selected {
-            self.changed = None;
-            self.remove = None;
-        }
-        self.first = self.first.min(self.rows.len().saturating_sub(1));
-    }
-
-    /// Only visible items plus the selected offscreen item enter UIA.
-    /// This also keeps a 10,000-song library out of every capture loop.
-    pub(crate) fn viewport_indices(&self, page: usize) -> Vec<usize> {
-        let first = self.page_start(page);
-        let end = (first + page).min(self.len());
-        let mut rows = (first..end).collect::<Vec<_>>();
-        if let Some(index) = self.selected.and_then(|id| self.row_index(id))
-            && !(first..end).contains(&index)
-        {
-            rows.push(index);
-        }
-        rows
-    }
-
-    pub(crate) fn edit_kind(&self) -> Option<EditKind> {
-        if self.searching {
-            Some(EditKind::Search)
-        } else {
-            self.rename.as_ref().map(|_| EditKind::Rename)
-        }
-    }
-
-    pub(crate) fn edit_revision(&self) -> u64 {
-        self.editor_epoch
-    }
-
-    pub(crate) fn edit_value(&self) -> Option<&str> {
-        match self.edit_kind()? {
-            EditKind::Search => Some(&self.query),
-            EditKind::Rename => self.rename.as_deref(),
-        }
-    }
-
-    fn open_editor(&mut self) {
-        self.dismiss_menu();
-        self.editor_epoch = self.editor_epoch.wrapping_add(1);
-        self.edit_focus = EditAction::Value;
-        self.surrogate = None;
-        self.notice("", false);
-    }
-
-    fn finish_editor(&mut self) {
-        self.searching = false;
-        self.rename = None;
-        self.rename_pin = None;
-        self.search_before = None;
-        self.surrogate = None;
-        self.edit_focus = EditAction::Value;
-        self.editor_epoch = self.editor_epoch.wrapping_add(1);
-    }
-
-    fn cancel_edit(&mut self) {
-        if let Some((query, selected, first)) = self.search_before.take() {
-            self.query = query;
-            self.selected = selected;
-            self.first = first;
-            self.filter_rows();
-        }
-        if self.edit_kind().is_some() {
-            self.finish_editor();
-            self.notice("", false);
-        }
-    }
-
-    fn set_edit_value(&mut self, kind: EditKind, text: &str) -> bool {
-        if self.edit_kind() != Some(kind) || !valid_edit(kind, text) {
-            return false;
-        }
-        self.surrogate = None;
-        self.edit_focus = EditAction::Value;
-        match kind {
-            EditKind::Search => {
-                self.query = text.to_owned();
-                self.first = 0;
-                self.filter_rows();
-            }
-            EditKind::Rename => self.rename = Some(text.to_owned()),
-        }
-        self.notice("", false);
-        true
-    }
-
-    pub fn item(&self, row: usize) -> Option<&Song> {
-        self.library()?.live_song(*self.rows.get(row)?)
-    }
-    pub fn len(&self) -> usize {
-        self.rows.len()
-    }
-    pub fn selected_song(&self) -> Option<&Song> {
-        self.library()?.live_song(self.selected?)
-    }
-    pub(crate) fn row_index(&self, id: Id) -> Option<usize> {
-        self.positions.get(&id).copied()
-    }
-    pub(crate) fn dismiss_menu(&mut self) {
-        self.more = false;
-        self.menu_cursor = 0;
-        self.remove = None;
-    }
-    pub(crate) fn label(&self, cmd: Command) -> &'static str {
-        match cmd {
-            Command::Open if self.needs_update() => "Обновить",
-            Command::Open => "Открыть",
-            Command::Import => "Добавить MIDI",
-            Command::Favorite if self.selected_song().is_some_and(|s| s.favorite) => {
-                "Убрать из избранного"
-            }
-            Command::Favorite => "В избранное",
-            Command::More => "Действия с композицией",
-            Command::Search => "Найти композицию",
-            Command::Rename => "Переименовать",
-            Command::Remove if self.wants_remove() => "Подтвердить удаление",
-            Command::Remove => "Убрать из списка",
-            Command::Undo => "Вернуть удалённое",
-            Command::Library => "Вся библиотека",
-            Command::Performance => "Игра и акапелла",
-            _ => "",
-        }
-    }
-    // Paint and interaction labels have one explicit definition.
-    // The icon targets keep descriptive UIA names from label().
-    pub(crate) fn painted_label(&self, cmd: Command) -> &'static str {
-        match cmd {
-            Command::Import => "+",
-            Command::Favorite if self.selected_song().is_some_and(|s| s.favorite) => "★",
-            Command::Favorite => "☆",
-            Command::More => "···",
-            Command::Dismiss => "×",
-            _ => self.label(cmd),
-        }
-    }
-
-    pub(crate) fn enabled(&self, cmd: Command, loading: bool) -> bool {
-        let ready = self.can_open() && !loading && self.edit_kind().is_none();
-        match cmd {
-            Command::Open | Command::Favorite | Command::Rename | Command::Remove => {
-                ready && self.selected_song().is_some()
-            }
-            Command::Import | Command::Undo => ready && self.library.is_some(),
-            Command::Search | Command::Library => ready,
-            Command::Performance => ready && self.selected_song().is_some(),
-            Command::Row(row) => ready && self.item(row).is_some(),
-            _ => true,
-        }
-    }
-    pub fn wants_remove(&self) -> bool {
-        self.selected.is_some() && self.selected == self.remove
-    }
-    pub fn needs_update(&self) -> bool {
-        self.changed
-            .is_some_and(|(id, _)| Some(id) == self.selected)
-    }
-    pub fn can_open(&self) -> bool {
-        self.pending.is_none() && self.import.is_none()
-    }
-    pub fn page_start(&self, page: usize) -> usize {
-        self.first.min(self.rows.len().saturating_sub(page))
-    }
-    fn select(&mut self, row: usize, page: usize) {
-        if let Some(id) = self.rows.get(row).copied() {
-            if self.selected != Some(id) {
-                self.changed = None;
-                self.remove = None;
-                self.notice("", false);
-            }
-            self.selected = Some(id);
-            let first = self.page_start(page);
-            self.first = if row < first {
-                row
-            } else if row >= first + page {
-                row - page.saturating_sub(1)
-            } else {
-                first
-            };
-        }
-    }
-    fn move_row(&mut self, delta: isize, page: usize) {
-        let at = self.selected.and_then(|id| self.row_index(id)).unwrap_or(0);
-        let index = at
-            .saturating_add_signed(delta)
-            .min(self.rows.len().saturating_sub(1));
-        self.select(index, page);
-    }
-    fn edit_char(&mut self, unit: u16) {
-        let Some(kind) = self.edit_kind() else {
-            return;
-        };
-        let text = match kind {
-            EditKind::Search => &mut self.query,
-            EditKind::Rename => self.rename.as_mut().unwrap(),
-        };
-        let prev = self.surrogate.take();
-        if unit == 8 {
-            text.pop();
-        } else {
-            let scalar = match unit {
-                0xd800..=0xdbff => {
-                    self.surrogate = Some(unit);
-                    return;
-                }
-                0xdc00..=0xdfff => prev.and_then(|hi| char::decode_utf16([hi, unit]).next()?.ok()),
-                _ => char::from_u32(u32::from(unit)),
-            };
-            if let Some(ch) = scalar.filter(|c| !c.is_control()) {
-                let allowed = match kind {
-                    EditKind::Search => text.chars().count() < 96,
-                    EditKind::Rename => text.len() + ch.len_utf8() <= 1024,
-                };
-                if allowed {
-                    text.push(ch);
-                }
-            }
-        }
-        self.notice("", false);
-        if kind == EditKind::Search {
-            self.first = 0;
-            self.filter_rows();
-        }
-    }
-}
-
-impl Drop for State {
-    fn drop(&mut self) {
-        if let Some((cancel, _)) = &self.import {
-            cancel.store(true, Ordering::Relaxed);
-        }
+        self.reload_directory(directory(ci));
     }
 }
 
@@ -521,6 +117,16 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         app.quick_music.more = show;
         return Ok(());
     }
+    if let Row(index) = cmd {
+        if !app
+            .quick_music
+            .navigate(Navigation::Row(index), page, app.loading.active())
+        {
+            return Err("Действие сейчас недоступно".into());
+        }
+        app.quick_music.dismiss_menu();
+        return Ok(());
+    }
     if !app.quick_music.enabled(cmd, app.loading.active()) {
         return Err("Действие сейчас недоступно".into());
     }
@@ -563,11 +169,6 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
         } else {
             Err("Остановите воспроизведение, чтобы открыть библиотеку".into())
         };
-    }
-    if let Row(index) = cmd {
-        app.quick_music.dismiss_menu();
-        app.quick_music.select(index, page);
-        return Ok(());
     }
     if app.quick_music.pending.is_some() || app.quick_music.import.is_some() || app.loading.active()
     {
@@ -634,40 +235,13 @@ fn command(hwnd: Handle, app: &mut App, cmd: Command, page: usize) -> Result<(),
 }
 
 pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
-    let p = &mut app.quick_music;
-    if p.import
-        .as_ref()
-        .is_some_and(|(_, task)| task.is_finished())
-    {
-        let (cancel, task) = p.import.take().unwrap();
-        if cancel.load(Ordering::Relaxed) {
-            p.notice("Добавление отменено", false);
-        } else {
-            let result = task
-                .join()
-                .map_err(|_| "Не удалось проверить файлы".to_string())
-                .and_then(|r| r)
-                .and_then(|files| p.library_mut()?.add(files));
-            match result {
-                Ok(n) => {
-                    p.rebuild();
-                    p.notice(format!("Добавлено: {n}"), false);
-                }
-                Err(error) => p.notice(error, true),
-            }
-        }
-    }
-    if let Some((id, started)) = app.quick_music.pending {
+    app.quick_music.poll_import();
+    if let Some((_, started)) = app.quick_music.pending {
         if !visible(app) || started.elapsed() > Duration::from_secs(10) {
-            app.quick_music.pending = None;
-            app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
+            app.quick_music.finish_pending(true);
             app.quick_music.notice("Переключение отменено", true);
         } else if !app.player.read().0.busy() {
-            app.quick_music.pending = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
+            let id = app.quick_music.finish_pending(false).expect("pending open");
             refresh(hwnd, app);
             if let Err(error) = open_selected(hwnd, app, id) {
                 app.quick_music.performance_after_load = None;
@@ -914,11 +488,10 @@ pub(in crate::win) fn route(
                 if let Command::Row(row) = hit {
                     if !app
                         .quick_music
-                        .enabled(Command::Row(row), app.loading.active())
+                        .navigate(Navigation::Row(row), page, app.loading.active())
                     {
                         return true;
                     }
-                    app.quick_music.select(row, page);
                     Some(Command::Open)
                 } else {
                     return true;
@@ -942,44 +515,30 @@ pub(in crate::win) fn route(
             } else {
                 1
             };
-            app.quick_music.move_row(
-                if matches!(wp, 0x26 | 0x21) {
+            app.quick_music.navigate(
+                Navigation::Relative(if matches!(wp, 0x26 | 0x21) {
                     -distance
                 } else {
                     distance
-                },
+                }),
                 page,
+                app.loading.active(),
             );
             None
         }
         0x100 if focused && matches!(wp, 0x24 | 0x23) => {
-            let row = if wp == 0x24 {
-                0
+            let navigation = if wp == 0x24 {
+                Navigation::First
             } else {
-                app.quick_music.len().saturating_sub(1)
+                Navigation::Last
             };
-            app.quick_music.select(row, page);
+            app.quick_music
+                .navigate(navigation, page, app.loading.active());
             None
         }
         0x100 if focused && wp == 0x5d => Some(Command::More),
         0x100 if focused && wp == 13 && lp & (1 << 30) == 0 => Some(Command::Open),
-        0x100
-            if wp == 27
-                && (app.quick_music.more
-                    || app.quick_music.pending.is_some()
-                    || app.quick_music.import.is_some()
-                    || !app.quick_music.query.is_empty()) =>
-        {
-            app.quick_music.dismiss_menu();
-            app.quick_music.pending = None;
-            app.quick_music.performance_after_load = None;
-            app.quick_music.query.clear();
-            app.quick_music.filter_rows();
-            if let Some((cancel, _)) = &app.quick_music.import {
-                cancel.store(true, Ordering::Relaxed);
-            }
-            None
-        }
+        0x100 if wp == 27 && app.quick_music.escape_operation_or_filter() => None,
         _ => return false,
     };
     if let Some(cmd) = cmd
@@ -1026,12 +585,11 @@ pub(in crate::win) fn accessibility_select(app: &mut App, id: Id, page: usize) -
     };
     if !app
         .quick_music
-        .enabled(Command::Row(row), app.loading.active())
+        .navigate(Navigation::Row(row), page, app.loading.active())
     {
         return false;
     }
     app.focus = Some(FOCUS);
-    app.quick_music.select(row, page);
     true
 }
 
@@ -1056,50 +614,6 @@ pub(in crate::win) fn metric(app: &App, key: usize, lp: isize) -> isize {
         796 => isize::try_from(p.edit_revision()).unwrap_or(-1),
         797 => isize::from(p.more),
         _ => -1,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cached_title_filter_preserves_order_and_unicode_at_library_limit() {
-        let index: Vec<_> = (1..=10_000)
-            .map(|id| {
-                (
-                    id,
-                    format!(
-                        "Песня {id:05} {}",
-                        if id % 10 == 0 {
-                            "🎹 Альфа"
-                        } else {
-                            "Бета"
-                        }
-                    )
-                    .to_lowercase(),
-                )
-            })
-            .collect();
-        let mut search = CompactTitleIndex::default();
-        search.reset(index);
-        let mut rows = Vec::new();
-        search.filter("", &mut rows);
-        assert_eq!(rows.len(), 10_000);
-        search.filter("АЛЬФА 🎹", &mut rows);
-        assert_eq!(rows.len(), 1_000);
-        search.filter("песня 00010", &mut rows);
-        assert_eq!(rows, [10]);
-        search.filter("нет такой", &mut rows);
-        assert!(rows.is_empty());
-        search.filter("🎹", &mut rows);
-        assert!(rows.windows(2).all(|pair| pair[0] < pair[1]));
-        assert!(valid_edit(EditKind::Rename, &"🎹".repeat(256)));
-        assert!(!valid_edit(EditKind::Rename, &"🎹".repeat(257)));
-        assert!(!valid_edit(EditKind::Search, &"a".repeat(97)));
-        assert!(!valid_edit(EditKind::Rename, "bad\nline"));
-        assert_eq!(EditAction::Value.next(false), EditAction::Accept);
-        assert_eq!(EditAction::Value.next(true), EditAction::Cancel);
     }
 }
 

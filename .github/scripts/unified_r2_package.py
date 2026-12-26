@@ -38,6 +38,9 @@ PROOF_FILES = (
     "rust/baseline/tools/assist_owner_receipt.py", "rust/baseline/tools/attempt_review_window.py",
     "rust/baseline/tools/attempt_review_receipt.py", "rust/baseline/tools/desktop_settings_window.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/browser_receipt.py",
+    "rust/baseline/tools/manual_feedback_window.py", "rust/baseline/tools/playback_repeat_receipt.py",
+    "rust/baseline/tools/unified_r2_compact_receipt.py", "rust/baseline/tools/test_unified_r2_compact.py",
+    "rust/baseline/tools/test_compact_library_scope.py",
 )
 need, digest, parse = retained.need, retained.digest, retained.parse
 
@@ -180,6 +183,28 @@ def run_probe(output, binaries, commit):
     assist_run(output / "assist-probe", binaries / "assist_native_probe.exe", commit)
 
 
+def run_compact(output, commit):
+    need(sys.platform == "win32", "Compact library route needs actual Windows")
+    packaged(output, commit)
+    command = [sys.executable, "-B", str(ROOT / "rust/baseline/tools/manual_feedback_window.py"),
+               str(output / PACKAGE), str(output / "compact-library"), commit, "--compact-library-only"]
+    start, code = time.monotonic(), "not_started"
+    try:
+        with (output / "compact-stdout.log").open("xb") as stdout, (output / "compact-stderr.log").open("xb") as stderr:
+            process = subprocess.Popen(command, cwd=ROOT, stdout=stdout, stderr=stderr,
+                env=dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1"))
+            try:
+                code = process.wait(timeout=180)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                               capture_output=True, timeout=15, check=False)
+                process.wait(timeout=15)
+                code = "timeout"
+    finally:
+        retained.write(output / "compact-exit.json", dict(code=code, elapsed_ms=round((time.monotonic()-start)*1000)))
+    need(code == 0, "Compact library native route failed; preserve the original evidence")
+
+
 def verify(output, commit):
     portable = packaged(output, commit)
     need(parse((output / "inventory-after.json").read_bytes()) == retained.expected_inventory(portable.files),
@@ -191,17 +216,24 @@ def verify(output, commit):
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     from unified_r2_receipt import verify as native_verify
     from unified_r2_assist_probe import verify as assist_verify
+    from unified_r2_compact_receipt import verify as compact_verify
     native = native_verify(output / "native", portable, commit)
     assist = assist_verify(output / "assist-probe", commit)
+    compact_exit = parse((output / "compact-exit.json").read_bytes())
+    need(type(compact_exit.get("code")) is int and compact_exit["code"] == 0
+         and type(compact_exit.get("elapsed_ms")) is int and 0 < compact_exit["elapsed_ms"] <= 200000,
+         "Compact library native process failed or timed out")
+    compact = compact_verify(output / "compact-library", portable, commit)
     return dict(schema="pianino.unified-r2.readback.v1", passed=True, **portable.binding(),
                 design_revision="unified-r2", design_approval_commit=APPROVAL, native=native, native_assist=assist,
+                compact_library=compact,
                 full_m0_verified=False, physical_input=False, physical_sound=False, physical_game=False,
                 full_tz_accepted=False, production_acceptance=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "run", "run-probe", "verify"))
+    parser.add_argument("action", choices=("build", "run", "run-probe", "run-compact", "verify"))
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--work", type=Path)
@@ -216,6 +248,8 @@ def main():
     elif args.action == "run-probe":
         need(args.binary_dir is not None, "Assist native probe binary directory required")
         run_probe(args.output.resolve(), args.binary_dir.resolve(), args.commit)
+    elif args.action == "run-compact":
+        run_compact(args.output.resolve(), args.commit)
     else:
         need(args.report is not None, "R2 readback report path required")
         try:

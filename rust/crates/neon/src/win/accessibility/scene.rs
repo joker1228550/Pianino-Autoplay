@@ -467,6 +467,7 @@ impl Builder<'_> {
             if p.more { Role::Pane } else { Role::List },
             self.layout.accessible_compact_panel(),
         );
+        list.help = p.filter_description();
         let first = p.page_start(count);
         if !p.more {
             list.scroll = Some(Scroll::new(first, count, p.len()));
