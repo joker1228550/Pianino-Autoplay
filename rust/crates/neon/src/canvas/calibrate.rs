@@ -121,7 +121,8 @@ impl Layout {
         exercise::view(app, self.w, self.h)
     }
     pub fn calibration_open(&self, x: i32, y: i32) -> bool {
-        (self.px(self.w - 320)..self.px(self.w - 163)).contains(&x)
+        !self.workspace
+            && (self.xpx(self.w - 320)..self.xpx(self.w - 163)).contains(&x)
             && (self.px(12)..self.px(52)).contains(&y)
     }
     pub fn calibration_hit(&self, app: &App, x: i32, y: i32) -> Option<usize> {

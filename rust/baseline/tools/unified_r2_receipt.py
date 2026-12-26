@@ -8,7 +8,8 @@ import struct
 from accessibility_receipt import parse_json, require
 from appearance_receipt import checked
 from assist_owner_receipt import (LEVELS as ASSIST_LEVELS, MODES as ASSIST_MODES, SPEEDS,
-                                  geometry, native_controls, transcript, launch_contract)
+                                  PANEL_CLASS, choice_contract, geometry, native_controls,
+                                  owned_transcript, launch_contract)
 from attempt_review_receipt import fixture_bytes, fixture_plan, decode_detail, ranking_bytes
 from browser_receipt import png_pixels
 
@@ -210,6 +211,30 @@ def header_notification_visit(visit, owner):
             and visit.get("close_message") == "WM_CLOSE" and visit.get("close_result") == 0
             and visit.get("visible_after") is False and visit.get("remaining_windows") == [],
             "R2 bell did not open and close the same visible owned notifications center")
+
+
+def local_assist_tree(snapshot, pid):
+    """Current local choices include all three personal-profile controls.
+
+    C9 joined the personal Assist panel to R2. The earlier C4 panel reader has
+    a smaller, intentionally immutable inventory and cannot read this window.
+    Only the ceiling label (204) and ComboBox (1002) are conditional: the
+    application hides both for fixed difficulty. This bounds the complete
+    provider tree to 13-15 children; adaptive previews require the live ceiling.
+    """
+    nodes = native_controls(snapshot, pid,
+        known={str(i) for i in (*range(201, 206), *range(1001, 1011))},
+        optional={"204", "1002"}, combos={"1001", "1002", "1003"},
+        buttons={"1006", "1007", "1009", "1010"})
+    geometry(nodes)
+    return nodes
+
+
+def current_transcript(root, report):
+    return owned_transcript(root, report, native_panels={
+        PANEL_CLASS: (local_assist_tree, choice_contract),
+        GAME_ASSIST_CLASS: (game_assist_tree, game_assist_choice),
+    })
 
 
 def game_assist_tree(snapshot, pid):
@@ -902,8 +927,7 @@ def verify(root, portable, commit):
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 normal process exit missing")
     wide = wide_scope(report, processes[0])
-    snapshots, actions = transcript(root, report,
-        native_panels={GAME_ASSIST_CLASS: (game_assist_tree, game_assist_choice)})
+    snapshots, actions = current_transcript(root, report)
     replies = (parse_json(line) for line in checked(root, report["transcript"]).splitlines()[1:])
     for command, response in zip(report["commands"], replies):
         if command["request"].get("op") == "select-index":

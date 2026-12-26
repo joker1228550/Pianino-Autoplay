@@ -1261,6 +1261,35 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             -1
         });
     }
+    if pianino_neon::studio_navigation::owns_workspace_input(msg) {
+        let shell = app_layout(hwnd, app);
+        let shell_pointer = matches!(msg, 0x200..=0x202)
+            && !app.piano_edit.as_ref().is_some_and(|panel| panel.captured())
+            && shell
+                .workspace_hit(app, lp as i16 as i32, (lp >> 16) as i16 as i32)
+                .is_some_and(|action| {
+                    matches!(
+                        action,
+                        workspace::Action::Menu
+                            | workspace::Action::Navigate(_)
+                            | workspace::Action::Sound
+                            | workspace::Action::Controls
+                            | workspace::Action::Notifications
+                    )
+                });
+        if shell.workspace_drawer_open(app) || shell_pointer {
+            // The painted shell owns its targets even when an inline editor
+            // is retained underneath it. Keep UIA keyboard focus on the same
+            // current scene, then let the drawer consume body input before
+            // Appearance/PianoEdit can mutate or close a covered editor.
+            if let Some(result) = accessibility::route(hwnd, app, msg, wp, lp) {
+                return Some(result);
+            }
+            if workspace::route(hwnd, app, &shell, msg, wp, lp) {
+                return Some(0);
+            }
+        }
+    }
     if let Some(result) = appearance::route(hwnd, app, msg, wp, lp) {
         return Some(result);
     }

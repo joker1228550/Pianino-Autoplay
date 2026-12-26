@@ -78,6 +78,28 @@ class Refusals(unittest.TestCase):
         observations = {"assist-prepared": before, "assist-playing": after}
         snapshots = {2: ({"studio.play": dict(enabled=True), "studio.mode.semi": dict(selected=True)},)}
         prepared_start(commands, observations, snapshots, "assist")
+        # The actual C9 UIA client emits empty text and integer zero for every
+        # Invoke. These defaults do not change the two distinct user actions.
+        wire = deepcopy(commands)
+        for command in wire:
+            command["request"].update(text="", number=0)
+        prepared_start(wire, observations, snapshots, "assist")
+        for index in (0, 1):
+            for field, value in (("text", "start"), ("number", 1), ("number", False),
+                                 ("number", 0.0), ("number", "0"), ("extra", 0)):
+                wrong = deepcopy(wire)
+                wrong[index]["request"][field] = value
+                with self.subTest(action=index, field=field, value=value), self.assertRaises(ValueError):
+                    prepared_start(wrong, observations, snapshots, "assist")
+            for missing in ("op", "id", "text", "number"):
+                wrong = deepcopy(wire)
+                del wrong[index]["request"][missing]
+                with self.subTest(action=index, missing=missing), self.assertRaises(ValueError):
+                    prepared_start(wrong, observations, snapshots, "assist")
+            repeated = deepcopy(wire)
+            repeated.insert(index, deepcopy(wire[index]))
+            with self.subTest(repeated=index), self.assertRaises(ValueError):
+                prepared_start(repeated, observations, snapshots, "assist")
         for field, value in (("phase", "Playing"), ("game_open", 1), ("kind", "panel")):
             wrong = deepcopy(observations)
             wrong["assist-prepared"][field] = value

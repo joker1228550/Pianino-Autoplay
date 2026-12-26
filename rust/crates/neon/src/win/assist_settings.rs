@@ -4,7 +4,7 @@
 use super::playback_settings::theme;
 use super::*;
 use crate::training::profile;
-use crate::training::setup::{Choice, Offer, preview_label};
+use crate::training::setup::{Choice, Offer, PreparedOwner, preview_label};
 use pianino_midi::{Project, project_file};
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
@@ -93,12 +93,11 @@ struct Input {
     tone: pianino_preview::Tone,
     keyboard: keys::Mapping,
     skill: Option<pianino_assist::fixed::Skill>,
-    baseline_skill: Option<Vec<u8>>,
+    source_owner: PreparedOwner,
     selection: Option<profile::Selection>,
     selection_error: Option<&'static str>,
     devices: String,
     hints: bool,
-    training_owner: Option<u64>,
     preferences: crate::assist_preferences::Settings,
     preferences_generation: u64,
     offer: Option<Offer>,
@@ -114,6 +113,7 @@ impl Input {
     fn capture(app: &App) -> Result<Self, &'static str> {
         let mut preferences = app.assist_preferences.settings().clone();
         let hints = app.practice.as_ref().map_or(preferences.hints, |t| t.hints);
+        let (training, manual) = manual::preparation_owner(app);
         preferences.hints = hints;
         Ok(Self {
             project: app.book.project.clone(),
@@ -123,15 +123,11 @@ impl Input {
             tone: app.sound.applied,
             keyboard: app.keyboard,
             skill: preferences.skill(),
-            baseline_skill: app
-                .practice
-                .as_ref()
-                .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes())),
+            source_owner: PreparedOwner::capture(&app.book.project, training, manual),
             selection: None,
             selection_error: None,
             devices: calibrate::keyboards(),
             hints,
-            training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
             preferences,
             preferences_generation: app.assist_preferences.generation(),
             offer: None,
@@ -140,16 +136,13 @@ impl Input {
     }
 
     fn matches(&self, app: &App) -> bool {
-        project_digest(&app.book.project).ok() == Some(self.project_digest)
-            && self.training_owner == app.practice.as_ref().map(|t| t.reviews.owner)
+        let (training, manual) = manual::preparation_owner(app);
+        self.source_owner
+            .matches(&app.book.project, training, manual)
+            && project_digest(&app.book.project).ok() == Some(self.project_digest)
             && self.keyboard == app.keyboard
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
-            && self.baseline_skill
-                == app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes()))
             && self.preferences_generation == app.assist_preferences.generation()
             && app.assist_preferences.verify_current().is_ok()
             && self.offer.as_ref().is_none_or(|offer| {

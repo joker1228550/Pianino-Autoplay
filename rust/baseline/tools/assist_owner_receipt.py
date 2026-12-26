@@ -199,7 +199,24 @@ def transcript(root, report, *, native_panels=None):
         require(isinstance(native_panels, dict) and PANEL_CLASS not in native_panels,
                 "Assist native panel extension cannot replace the historical reader")
         panels.update(native_panels)
-    panel_reader, panel_choice = native_tree, choice_contract
+    return owned_transcript(root, report, native_panels=panels)
+
+
+def owned_transcript(root, report, *, native_panels):
+    """Read actual owned UIA bytes against the caller's complete panel contracts.
+
+    The historical wrapper above retains its original exact Settings inventory.
+    A current application supplies its current complete inventory explicitly;
+    controls are never dropped to make a newer panel resemble the old one.
+    """
+    require(isinstance(native_panels, dict) and native_panels
+            and all(isinstance(name, str) and name
+                    and isinstance(readers, tuple) and len(readers) == 2
+                    and all(callable(reader) for reader in readers)
+                    for name, readers in native_panels.items()),
+            "Assist native transcript needs explicit structural and choice readers")
+    panels = native_panels
+    panel_reader, panel_choice = None, None
     commands = report.get("commands", [])
     raw = checked(root, report.get("transcript", {})).splitlines(keepends=True)
     replies = [parse_json(line) for line in raw]

@@ -2,10 +2,71 @@
 //! Preparation changes no current take, score, saved review or source bytes.
 use super::Training;
 use crate::{keys, model::Chart};
-use pianino_midi::{Project, Song};
-use pianino_preview::practice::Level;
+use pianino_midi::{Project, ProjectSnapshot, Song};
+use pianino_neon::manual::VisitIdentity;
+use pianino_preview::practice::{Level, TakeIdentity};
 
 pub(crate) const SKILL_LAYOUT_ERROR: &str = "Профиль навыков Virtual Piano относится к раскладке piano61-v1. Выберите Virtual Piano или отключите этот профиль";
+
+/// The local source and stopped attempt that a preparation is allowed to
+/// replace. Reopening equal bytes or restarting an equal empty score creates
+/// a new owner; ordinary focus and history-display updates do not.
+#[derive(Clone, Debug)]
+pub(crate) struct PreparedOwner {
+    project: ProjectSnapshot,
+    training: Option<TrainingOwner>,
+    manual: Option<VisitIdentity>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct TrainingOwner {
+    take: TakeIdentity,
+    owner: u64,
+    layout: keys::Mapping,
+    choice: Choice,
+    skill: Option<Vec<u8>>,
+    hints: bool,
+    ordinary: bool,
+}
+
+impl TrainingOwner {
+    fn capture(training: &Training) -> Self {
+        Self {
+            take: training.session.take_identity(),
+            owner: training.reviews.owner,
+            layout: training.layout,
+            choice: Choice::current(training),
+            skill: training.skill.as_ref().map(|skill| skill.identity_bytes()),
+            hints: training.hints,
+            ordinary: training.normal_controls,
+        }
+    }
+}
+
+impl PreparedOwner {
+    pub fn capture(
+        project: &Project,
+        training: Option<&Training>,
+        manual: Option<&VisitIdentity>,
+    ) -> Self {
+        Self {
+            project: project.snapshot(),
+            training: training.map(TrainingOwner::capture),
+            manual: manual.cloned(),
+        }
+    }
+
+    pub fn matches(
+        &self,
+        project: &Project,
+        training: Option<&Training>,
+        manual: Option<&VisitIdentity>,
+    ) -> bool {
+        self.project.matches(project)
+            && self.manual.as_ref() == manual
+            && self.training == training.map(TrainingOwner::capture)
+    }
+}
 
 /// Owned preparation input shared by ordinary controls and explicit startup.
 /// It contains no endpoint, window, profile writer or live scoring session.
@@ -269,6 +330,120 @@ mod tests {
             project,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn local_preparation_keeps_unchanged_clones_and_rejects_reopened_equal_bytes() {
+        let project = short_native_project();
+        let training = measured(&project, true);
+        let owner = PreparedOwner::capture(&project, Some(&training), None);
+        let source = project.bytes().to_vec();
+        let clone = project.clone();
+        assert!(owner.matches(&clone, Some(&training), None));
+
+        // Previewing another level only creates a new candidate. It does
+        // not mutate the captured project or original stopped attempt.
+        let candidate = measured(&clone, false);
+        assert!(owner.matches(&project, Some(&training), None));
+        assert!(!owner.matches(&project, Some(&candidate), None));
+        let reopened = Project::new(&source).unwrap();
+        let encode = |p: &Project| {
+            pianino_midi::project_file::encode_layers(p, [None, None], 0, "assist-setup").unwrap()
+        };
+        assert_eq!(encode(&project), encode(&reopened));
+        assert!(!owner.matches(&reopened, Some(&training), None));
+        assert_eq!(project.bytes(), source);
+
+        let automatic = PreparedOwner::capture(&project, None, None);
+        assert!(automatic.matches(&clone, None, None));
+        assert!(!automatic.matches(&reopened, None, None));
+        assert!(!automatic.matches(&project, Some(&training), None));
+        assert!(!owner.matches(&project, None, None));
+    }
+
+    #[test]
+    fn equal_sibling_edits_are_not_the_same_local_preparation_owner() {
+        let base = short_native_project();
+        let mut left = base.clone();
+        let mut right = base;
+        let edit = [(
+            left.ids()[0],
+            pianino_midi::Edit {
+                transpose: 1,
+                ..pianino_midi::Edit::default()
+            },
+        )];
+        left.set(&edit).unwrap();
+        right.set(&edit).unwrap();
+        assert_eq!(left.song(), right.song());
+        assert_eq!(left.revision(), right.revision());
+        let owner = PreparedOwner::capture(&left, None, None);
+        assert!(owner.matches(&left.clone(), None, None));
+        assert!(!owner.matches(&right, None, None));
+    }
+
+    #[test]
+    fn local_preparation_rejects_restarted_take_with_equal_owner_score_and_choice() {
+        let project = short_native_project();
+        let mut training = measured(&project, true);
+        let owner = PreparedOwner::capture(&project, Some(&training), None);
+        let original = training.reviews.owner;
+        let score = training.session.score();
+        let choice = Choice::current(&training);
+        training.fixed(keys::Mapping::Virtual, 100).unwrap();
+        assert_eq!(training.reviews.owner, original);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(Choice::current(&training), choice);
+        assert!(!owner.matches(&project, Some(&training), None));
+        assert!(
+            PreparedOwner::capture(&project, Some(&training), None).matches(
+                &project,
+                Some(&training),
+                None
+            )
+        );
+    }
+
+    #[test]
+    fn local_preparation_ignores_view_updates_but_rechecks_attempt_options() {
+        let project = short_native_project();
+        let mut training = measured(&project, true);
+        let owner = PreparedOwner::capture(&project, Some(&training), None);
+        training.focused = !training.focused;
+        training.reviews.status = "История обновлена".into();
+        assert!(owner.matches(&project, Some(&training), None));
+
+        training.hints = !training.hints;
+        assert!(!owner.matches(&project, Some(&training), None));
+        training.hints = !training.hints;
+        training.normal_controls = !training.normal_controls;
+        assert!(!owner.matches(&project, Some(&training), None));
+        training.normal_controls = !training.normal_controls;
+        let skill = training.skill.take();
+        assert!(!owner.matches(&project, Some(&training), None));
+        training.skill = skill;
+        assert!(owner.matches(&project, Some(&training), None));
+    }
+
+    #[test]
+    fn local_preparation_is_bound_to_the_manual_visit_and_its_parked_take() {
+        let project = short_native_project();
+        let mut training = measured(&project, true);
+        let visit = VisitIdentity::default();
+        let owner = PreparedOwner::capture(&project, Some(&training), Some(&visit));
+        assert!(owner.matches(&project.clone(), Some(&training), Some(&visit.clone())));
+        assert!(!owner.matches(&project, Some(&training), None));
+        assert!(!owner.matches(&project, Some(&training), Some(&VisitIdentity::default()),));
+        assert!(!owner.matches(&project, None, Some(&visit)));
+        training.fixed(keys::Mapping::Virtual, 100).unwrap();
+        assert!(!owner.matches(&project, Some(&training), Some(&visit)));
+
+        // Manual reached from Automatic has no parked Training. Its visit
+        // still differs from leaving Manual or opening a second visit.
+        let automatic = PreparedOwner::capture(&project, None, Some(&visit));
+        assert!(automatic.matches(&project, None, Some(&visit)));
+        assert!(!automatic.matches(&project, None, None));
+        assert!(!automatic.matches(&project, None, Some(&VisitIdentity::default())));
     }
 
     #[test]

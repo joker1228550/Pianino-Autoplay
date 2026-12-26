@@ -171,6 +171,43 @@ def interrupted_scrub(row, observations, snapshots):
         hub(snapshots[item["command"]][0])
 
 
+def import_prepared_start(commands, observations, snapshots):
+    """Bind the selected modal preview, its closed owner and explicit Play.
+
+    The actual C9 trace has Prepare #63, owner bind #64, Ready #65 and
+    Play #66. Invoke's empty wire defaults do not combine those actions.
+    """
+    prepared_start(commands, observations, snapshots, "assist")
+    selected = observations["assist-preview"]
+    prepared = observations["assist-prepared"]
+    require(selected.get("kind") == "panel" and selected.get("phase") == "Ready"
+            and selected.get("parent_enabled") is False
+            and selected.get("panel_owner") == selected.get("hwnd")
+            and type(selected.get("panel_hwnd")) is int and selected["panel_hwnd"] > 0
+            and selected["panel_hwnd"] != selected["hwnd"]
+            and selected.get("panel_size") == [680, 510]
+            and all(selected.get(key) == prepared.get(key) for key in
+                    ("process", "pid", "hwnd", "project_sha256", "document_metrics"))
+            and selected["values"]["0"] == selected["values"]["43"] == selected["game_open"] == 0
+            and selected["values"]["981"] == 0,
+            "Import Assist preparation lost its unstarted modal owner or source")
+    chosen = selected.get("panel_metrics", {})
+    require(all(chosen.get(str(key)) == value for key, value in
+                ((1, 1), (2, 2), (3, 2), (4, 100), (7, 0), (8, 96), (9, 1), (10, 1)))
+            and chosen.get("5", 0) > 0 and chosen.get("6", 0) > 0
+            and chosen["5"] + chosen["6"] == 9,
+            "Import Assist preparation lacks its explicitly selected measured profile")
+    before = selected["command"]
+    after = prepared["command"]
+    route = [command for command in commands if before < command["ordinal"] < after
+             and command["request"].get("op") != "snapshot"]
+    require(len(route) == 2 and route[0]["label"] == "assist-prepare"
+            and route[1]["label"] == "assist-prepare-rebind"
+            and route[1]["request"] == dict(op="bind", pid=prepared["pid"], hwnd=prepared["hwnd"])
+            and route[0]["ordinal"] < route[1]["ordinal"],
+            "Import Assist skipped the modal close and original owner rebind before Ready")
+
+
 def verify(root, commit):
     root = Path(root)
     report = parse_json((root / "check.json").read_bytes())
@@ -335,7 +372,7 @@ def verify(root, commit):
         editor_ready(row, "midi-import")
         require(actions.get(row["step"]+"-open") == ("import.midi-settings", row["command"], "import"),
                 "Import MIDI editor lacks its explicit entry")
-    prepared_start(commands, observations, snapshots, "assist")
+    import_prepared_start(commands, observations, snapshots)
     required = {"home-open-import": "navigation.import", "home-import-reopen": "navigation.import",
         "home-open-archive": "import.archive", "home-archive-back": "library.action.back",
         "home-open-legacy": "import.legacy", "home-legacy-back": "import.back",

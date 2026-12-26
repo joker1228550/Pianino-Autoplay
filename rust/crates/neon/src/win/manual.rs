@@ -2,10 +2,12 @@
 //! edits, prepared version and A/B anchor intact until the user returns.
 use super::*;
 use crate::manual::Guide;
+use pianino_neon::manual::VisitIdentity;
 pub(crate) const ENTRY: usize = 0x808;
 
 pub struct Visit {
     pub guide: Guide,
+    identity: VisitIdentity,
     player: Player,
     chart: Chart,
     duration: u64,
@@ -15,6 +17,13 @@ pub struct Visit {
 
 pub(super) fn returns_to_semi(app: &App) -> bool {
     app.manual.as_ref().is_some_and(|v| v.training.is_some())
+}
+
+pub(super) fn preparation_owner(app: &App) -> (Option<&Training>, Option<&VisitIdentity>) {
+    match &app.manual {
+        Some(visit) => (visit.training.as_ref(), Some(&visit.identity)),
+        None => (app.practice.as_ref(), None),
+    }
 }
 
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
@@ -29,6 +38,7 @@ pub(super) fn enter(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
     player.manual()?;
     app.manual = Some(Visit {
         guide,
+        identity: VisitIdentity::default(),
         return_to_game: true,
         training: app.practice.take(),
         player: std::mem::replace(&mut app.player, player),
@@ -61,6 +71,7 @@ pub(super) fn enter_local(hwnd: Handle, app: &mut App) -> Result<(), &'static st
     player.manual()?;
     app.manual = Some(Visit {
         guide,
+        identity: VisitIdentity::default(),
         return_to_game: false,
         training: app.practice.take(),
         player: std::mem::replace(&mut app.player, player),
@@ -87,6 +98,10 @@ pub(super) fn leave(hwnd: Handle, app: &mut App) {
         app.duration = v.duration;
         app.practice = v.training;
         app.game.open = v.return_to_game;
+        // A mode button's focus belongs to the visit that just ended. Do not
+        // leave Enter targeting Manual after its original take is restored.
+        app.workspace.focus = None;
+        app.workspace.hover = None;
         reset_view(hwnd, app);
     }
 }

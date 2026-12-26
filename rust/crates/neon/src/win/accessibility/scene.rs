@@ -1570,7 +1570,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     unsafe {
         ffi::ClientToScreen(hwnd, &mut origin);
     }
-    let context = if app.data.is_some() {
+    let context = if layout.workspace_drawer_open(app) {
+        // The drawn drawer is the current interaction surface, including when
+        // a settings, import or editor page is retained underneath it.
+        "navigation-drawer"
+    } else if app.data.is_some() {
         "data"
     } else if app.catalog.is_some() {
         "catalog"
@@ -1720,6 +1724,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         b.navigation();
     }
     match context {
+        "navigation-drawer" => {}
         "import-hub" => b.status(
             app.hud_error
                 .as_deref()

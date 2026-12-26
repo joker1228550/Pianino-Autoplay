@@ -16,6 +16,7 @@ from r2_personal_assist_inputs import (CI_BANK_FIXTURE, BANK_SHA256, CORRUPT_MID
 SCHEMA = "pianino.r2-settings.native.v1"
 GENERAL = ("sound", "shortcuts", "appearance", "execution", "data", "updates", "notifications")
 EXECUTION = ("preparation", "midi-import", "keyboard-timing", "playback", "back")
+DRAWER = ("studio", "learning", "midi_catalog", "note_catalog", "import", "recognition", "settings", "help")
 PANELS = {
     "home-updates": ("Pianino.Neon.Updates", True),
     "home-notifications": ("Pianino.Neon.Notifications.Settings", False),
@@ -92,6 +93,32 @@ def settings(nodes, *, home=False, execution=False):
                 and "композици" in nodes["screen.status"]["name"].casefold(), "Home sound refusal explanation")
     require(not any(name.startswith(("studio.play", "studio.pause", "studio.stop", "studio.mode.", "piano."))
                     for name in nodes), "hidden Studio playback remains in Settings")
+
+
+def settings_drawer(nodes, *, focused=None):
+    """A visible compact drawer replaces the retained Settings interaction tree."""
+    expected = {"navigation." + name for name in (*DRAWER, "menu")}
+    require({name for name in nodes if name.startswith("navigation.")} == expected,
+            "Settings drawer destination inventory")
+    for name in expected:
+        row = nodes[name]
+        require(row.get("control_type") == 50000 and 10000 in row.get("patterns", [])
+                and row.get("enabled") is True and row.get("offscreen") is False,
+                "Settings drawer unavailable destination: " + name)
+    require(nodes["navigation.settings"].get("selected") is True,
+            "Settings drawer lost its retained section")
+    require(not any(name.startswith(("settings.", "import.", "studio.", "piano.", "appearance.")) for name in nodes),
+            "Settings drawer exposes covered body controls")
+    if focused is not None:
+        require(nodes.get(focused, {}).get("focused") is True,
+                "Settings drawer keyboard focus left the visible navigation")
+
+
+def settings_surface(nodes, *, wide):
+    settings(nodes, home=True)
+    expected = {"navigation." + name for name in DRAWER} if wide else {"navigation.menu"}
+    require({name for name in nodes if name.startswith("navigation.")} == expected,
+            "Settings resize retained an invisible drawer or navigation target")
 
 
 def preserved(before, after):
@@ -207,10 +234,12 @@ def verify(root, commit):
                     and response.get("hresult") == -2147220991, "Settings unrelated snapshot failure")
             continue
         if op == "retained-invoke":
-            require(label == "hidden-play-refused" and request.get("key") == "hidden-play"
+            expected = {"hidden-play-refused": "hidden-play", "drawer-settings-refused": "hidden-settings",
+                        "resize-menu-refused": "hidden-menu"}
+            require(label in expected and request.get("key") == expected[label]
                     and response.get("ok") is False and response.get("error") in (
                         "System.Windows.Automation.ElementNotAvailableException", "System.Windows.Automation.ElementNotEnabledException"),
-                    "Settings accepted retained hidden Play")
+                    "Settings accepted retained covered control")
             continue
         require(response.get("ok") is True, "Settings native operation failed")
         if op in ("bind", "bind-native-settings"):
@@ -228,10 +257,17 @@ def verify(root, commit):
             require(kind is not None and result is True, "Settings action without owned UIA binding")
             actions[label] = request["id"]
         elif op == "keep":
-            require(kind == "studio" and label == "keep-loaded-play" and request.get("id") == "studio.play"
-                    and request.get("key") == "hidden-play" and result.get("process_id") == process["pid"]
-                    and result.get("automation_id") == "studio.play", "Settings retained wrong transport")
-    require(commands[-1]["request"] == dict(op="quit") and "hidden-play-refused" in labels, "Settings proof did not finish/refuse hidden Play")
+            expected = {"keep-loaded-play": ("studio.play", "hidden-play"),
+                        "keep-settings-shortcuts": ("settings.shortcuts", "hidden-settings"),
+                        "keep-drawer-menu": ("navigation.menu", "hidden-menu")}
+            require(kind == "studio" and label in expected, "Settings unexpected retained control")
+            identity, key = expected[label]
+            require(request.get("id") == result.get("automation_id") == identity
+                    and request.get("key") == key and result.get("process_id") == process["pid"],
+                    "Settings retained wrong control")
+    require(commands[-1]["request"] == dict(op="quit")
+            and {"hidden-play-refused", "drawer-settings-refused", "resize-menu-refused"} <= labels,
+            "Settings proof did not finish/refuse covered controls")
     observations = {row["step"]: row for row in report["observations"]}
     require(len(observations) == len(report["observations"]), "Settings duplicate observations")
     for row in observations.values():
@@ -243,11 +279,34 @@ def verify(root, commit):
         if row["step"] != "assist-playing":
             require(row["phase"] not in ("Playing", "CountIn"), "Settings unexpectedly started transport")
     general = ("home-settings", "home-shortcuts-returned", "home-appearance-returned", "home-data-returned",
-               "home-updates-returned", "home-notifications-returned", "home-root-restored")
+               "home-updates-returned", "home-notifications-returned", "home-root-restored", "drawer-settings-restored",
+               "outside-settings-restored", "outside-enter-keeps-settings", "settings-resize-wide",
+               "settings-wide-restored", "settings-resize-compact")
     for step in general:
         row = observations[step]
         settings(snapshots[row["command"]][0], home=True)
         require(row["values"]["315"] == 1 and row["values"]["981"] == 0, "Settings Home created a source/take")
+    for step, focused in (("settings-drawer", None), ("settings-drawer-tab", "navigation.midi_catalog"),
+                          ("settings-outside-drawer", "navigation.midi_catalog"), ("settings-resize-drawer", "navigation.menu"),
+                          ("appearance-drawer", None)):
+        row = observations[step]
+        settings_drawer(snapshots[row["command"]][0], focused=focused)
+        require(row["values"]["315"] == 1 and row["values"]["981"] == 0,
+                "Settings drawer created a source or Assist take")
+    for step, wide in (("outside-settings-restored", False), ("outside-enter-keeps-settings", False),
+                       ("settings-resize-wide", True), ("settings-resize-compact", False)):
+        row = observations[step]
+        settings_surface(snapshots[row["command"]][0], wide=wide)
+        require(row["size"] == ([1366, 768] if wide else [880, 520]), "Settings drawer resize dimensions")
+    wide = snapshots[observations["settings-resize-wide"]["command"]][0]
+    x, y, width, height = wide["settings.shortcuts"]["bounds"]
+    origin = wide["pianino.studio"]["bounds"]
+    first_click = [int(x + width / 2 - origin[0]), int(y + height / 2 - origin[1])]
+    require(report.get("owned_pointer") == [dict(step=step, pid=process["pid"], hwnd=process["hwnd"],
+            size=size, point=point, messages=[0x200, 0x201, 0x202], physical=False)
+            for step, size, point in (("settings-drawer-outside", [880, 520], [860, 510]),
+                                     ("resize-first-click-shortcuts", [1366, 768], first_click))],
+            "Settings drawer outside/first-wide-click evidence")
     for step in ("home-execution", "home-preparation-returned", "home-midi-import-returned",
                  "home-keyboard-timing-returned", "home-playback-returned", "assist-execution", "assist-keyboard-timing-returned"):
         row = observations[step]
@@ -260,7 +319,8 @@ def verify(root, commit):
     data = observations["home-data"]
     require(data.get("data_metrics") == [1, 0, 0, 0], "Settings Data entry started work")
     for step, identity in (("home-shortcuts", "controls.cancel"), ("home-appearance", "appearance.cancel"),
-                          ("loaded-sound", "sound.cancel"), ("keyboard-appearance", "appearance.cancel")):
+                          ("loaded-sound", "sound.cancel"), ("keyboard-appearance", "appearance.cancel"),
+                          ("resize-shortcuts", "controls.cancel"), ("appearance-drawer-returned", "appearance.cancel")):
         require(identity in snapshots[observations[step]["command"]][0], "Settings category editor missing")
     focus = snapshots[observations["keyboard-tab"]["command"]][0]
     require(focus["settings.appearance"]["focused"] is True, "Settings Tab did not advance to Appearance")
@@ -280,6 +340,10 @@ def verify(root, commit):
             editor_ready(row, category)
         require(actions.get(step + "-open") == "settings." + step.split("-", 1)[1], "Settings native panel lacked explicit UIA entry")
     required_actions = {"home-open-settings": "navigation.settings", "home-open-execution": "settings.execution",
+        "settings-drawer-open": "navigation.menu", "settings-drawer-focus": "navigation.learning",
+        "outside-drawer-open": "navigation.menu", "outside-drawer-focus": "navigation.midi_catalog",
+        "resize-drawer-open": "navigation.menu", "resize-drawer-focus": "navigation.menu",
+        "appearance-drawer-open": "navigation.menu",
         "home-data-open": "settings.data", "loaded-open-settings": "navigation.settings",
         "loaded-return-studio": "navigation.studio", "assist-open-settings": "navigation.settings",
         "assist-open-execution": "settings.execution", "assist-return-root": "settings.back",
@@ -288,7 +352,10 @@ def verify(root, commit):
         "close-settings-open": "navigation.settings", "close-learning-open": "navigation.learning"}
     require(all(actions.get(label) == ident for label, ident in required_actions.items()), "Settings required native action missing")
     keys = report.get("owned_keys", [])
-    expected = [("home-data-back", 27), ("execution-escape", 27), ("home-escape", 27),
+    expected = [("settings-drawer-tab", 9), ("settings-drawer-escape", 27),
+                ("outside-hidden-enter", 13), ("resize-shortcuts-escape", 27),
+                ("appearance-drawer-escape", 27),
+                ("home-data-back", 27), ("execution-escape", 27), ("home-escape", 27),
                 ("hidden-start", 0x71), ("hidden-note", 0x41), ("keyboard-tab", 9),
                 ("keyboard-enter", 13), ("keyboard-escape", 27)]
     require(keys == [dict(step=step, key=key, physical=False) for step, key in expected], "Settings owned keyboard sequence")
@@ -319,7 +386,7 @@ def verify(root, commit):
                 "Settings actual frame dimensions/content")
     return dict(schema="pianino.r2-settings.readback.v1", commit=commit, tree=report["tree"], passed=True,
         category_return=True, hidden_play_refused=True, keyboard_navigation=True, measured_assist_preserved=True,
-        settings_learning_alt_f4=True,
+        settings_learning_alt_f4=True, drawer_isolation=True,
         captures=list(CAPTURES), physical_input=False, physical_sound=False, full_tz_accepted=False)
 
 

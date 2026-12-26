@@ -18,7 +18,7 @@ import subprocess
 import time
 
 from accessibility_receipt import parse_json, require, tree
-from assist_owner_receipt import METRICS, geometry, native_tree
+from assist_owner_receipt import METRICS, geometry
 from assist_owner_window import Proof as AssistProof, AssistPanel, is_enabled, window_owner
 from attempt_review_receipt import saved_action_ready
 from browser_window import MAIN_CLASS
@@ -29,7 +29,7 @@ from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT
     OFFER_HIT_TIMES, HEADER_STAGES, ASSISTANCE_STAGES, GAME_STAGES, GAME_ACTIONS, GAME_METRICS,
     GAME_PROFILE_FILES, workspace_header, header_pane, studio_assistance, game_navigation_screen,
     game_navigation_state, game_navigation_storage,
-    GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, game_assist_tree, game_assist_preview, game_assist_state,
+    GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, local_assist_tree, game_assist_tree, game_assist_preview, game_assist_state,
     game_assist_geometry, game_assist_review,
     navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
@@ -63,7 +63,7 @@ class Proof(AssistProof):
         self.evidence["skill_fixture"] = SKILL_ORIGIN
         self.evidence["offer_strikes"] = []
         self.display_scope = None
-        self.panel_reader = native_tree
+        self.panel_reader = local_assist_tree
         self.assist_path = self.output / "profile" / "assist-settings.v1"
         self.assist_path.parent.mkdir()
         self.extra_environment = {"PIANINO_SKILL_NATIVE": "1", "PIANINO_ASSIST_PROFILE": str(self.assist_path)}
@@ -296,7 +296,7 @@ class Proof(AssistProof):
 
     def bind_panel(self, step):
         super().bind_panel(step)
-        self.panel_reader = native_tree
+        self.panel_reader = local_assist_tree
 
     def bind_game_assist(self, step):
         self.wait(lambda: len(self.ui.find(self.process, GAME_ASSIST_CLASS)) == 1,
@@ -311,7 +311,7 @@ class Proof(AssistProof):
         self.invoke(step, "1109")
         self.wait(lambda: not self.ui.find(self.process, GAME_ASSIST_CLASS) and bool(is_enabled(self.hwnd)),
                   "R2 game preparation joined and restored its original owner", 20)
-        self.panel, self.kind, self.panel_reader = None, "studio", native_tree
+        self.panel, self.kind, self.panel_reader = None, "studio", local_assist_tree
         self.call(step + "-rebind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
 
     def game_assist_storage(self):

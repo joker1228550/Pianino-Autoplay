@@ -155,9 +155,23 @@ def prepared_start(commands, observations, snapshots, prefix, *, prepared="assis
     row, started = observations[prepared], observations[playing]
     nodes = snapshots[row["command"]][0]
     expected = {prefix + "-prepare": "1006", prefix + "-start": "studio.play"}
-    actions = {command["label"]: command for command in commands if command["label"] in expected}
-    require(set(actions) == set(expected) and all(actions[label]["request"] == dict(op="invoke", id=identity)
-            for label, identity in expected.items()), "Assist lacks explicit Prepare then Start")
+    selected = [command for command in commands if command["label"] in expected]
+    actions = {command["label"]: command for command in selected}
+
+    def explicit_invoke(request, identity):
+        # Client.call writes these two defaults to the actual UIA wire. Retain
+        # the historical compact shape while refusing payloads, unknown fields,
+        # booleans and partial/default-looking requests from another operation.
+        if not isinstance(request, dict) or request.get("op") != "invoke" or request.get("id") != identity:
+            return False
+        if set(request) == {"op", "id"}:
+            return True
+        return (set(request) == {"op", "id", "text", "number"}
+                and request["text"] == "" and type(request["number"]) is int and request["number"] == 0)
+
+    require(len(selected) == len(expected) and set(actions) == set(expected)
+            and all(explicit_invoke(actions[label]["request"], identity)
+                    for label, identity in expected.items()), "Assist lacks explicit Prepare then Start")
     require(actions[prefix + "-prepare"]["ordinal"] < row["command"]
             < actions[prefix + "-start"]["ordinal"] < started["command"],
             "Assist started before the prepared state was observed")

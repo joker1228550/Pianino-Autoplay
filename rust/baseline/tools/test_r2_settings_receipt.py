@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from r2_settings_receipt import (EDITORS, EXECUTION, GENERAL, PROFILE_DIRECTORY, PROFILES,
-    editor_ready, native_panel, preserved, profiles_absent, settings, verify)
+from r2_settings_receipt import (DRAWER, EDITORS, EXECUTION, GENERAL, PROFILE_DIRECTORY, PROFILES,
+    editor_ready, native_panel, preserved, profiles_absent, settings, settings_drawer, settings_surface, verify)
 
 
 def nodes(*, home=False, execution=False):
@@ -18,6 +18,37 @@ def nodes(*, home=False, execution=False):
 
 
 class Refusals(unittest.TestCase):
+    def test_resize_cannot_keep_the_old_drawer_or_invisible_compact_targets(self):
+        for wide in (False, True):
+            good = nodes(home=True)
+            good.update({"navigation." + name: {} for name in (DRAWER if wide else ("menu",))})
+            settings_surface(good, wide=wide)
+            stale = "navigation.menu" if wide else "navigation.learning"
+            good[stale] = {}
+            with self.subTest(wide=wide), self.assertRaises(ValueError):
+                settings_surface(good, wide=wide)
+
+    def test_drawer_hides_retained_settings_and_keeps_keyboard_focus_in_navigation(self):
+        good = {"navigation." + name: dict(control_type=50000, patterns=[10000], offscreen=False,
+                enabled=True, selected=name == "settings", focused=name == "midi_catalog")
+                for name in (*DRAWER, "menu")}
+        settings_drawer(good, focused="navigation.midi_catalog")
+        for ident in ("settings.sound", "settings.shortcuts", "import.back", "studio.play", "piano.key.60", "appearance.cancel"):
+            bad = deepcopy(good)
+            bad[ident] = dict(control_type=50000, patterns=[10000], offscreen=False, enabled=False)
+            with self.subTest(ident=ident), self.assertRaises(ValueError):
+                settings_drawer(bad)
+        for ident, field, value in (("navigation.settings", "selected", False),
+                ("navigation.midi_catalog", "focused", False), ("navigation.learning", "enabled", False),
+                ("navigation.import", "offscreen", True)):
+            bad = deepcopy(good)
+            bad[ident][field] = value
+            with self.subTest(ident=ident, field=field), self.assertRaises(ValueError):
+                settings_drawer(bad, focused="navigation.midi_catalog")
+        del good["navigation.help"]
+        with self.assertRaises(ValueError):
+            settings_drawer(good)
+
     def test_home_sound_is_disabled_with_a_reason_and_other_categories_are_operable(self):
         good = nodes(home=True)
         settings(good, home=True)

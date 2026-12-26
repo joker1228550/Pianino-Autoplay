@@ -16,14 +16,14 @@ from assist_owner_window import window_owner
 from recognition_window import is_enabled
 from r2_personal_assist_window import Proof as PersonalProof
 from r2_settings_receipt import (CAPTURES, EDITORS, PANELS, PROFILE_DIRECTORY, PROFILES,
-    SCHEMA, digest, editor_ready, preserved, profiles_absent, settings, source_binding)
+    SCHEMA, digest, editor_ready, preserved, profiles_absent, settings, settings_drawer, settings_surface, source_binding)
 
 
 class Proof(PersonalProof):
     def __init__(self, exe, bank, output, commit, inputs):
         super().__init__(exe, bank, output, commit, inputs)
         self.evidence.update(schema=SCHEMA, source_files=source_binding(commit), native_panels=[],
-            system_closes=[], settings_profile_checks=[])
+            system_closes=[], settings_profile_checks=[], owned_pointer=[])
         directory = self.output / PROFILE_DIRECTORY
         directory.mkdir(parents=True, exist_ok=True)
         self.settings_profiles = {key: str(directory / name) for key, name in PROFILES.items()}
@@ -62,6 +62,15 @@ class Proof(PersonalProof):
         self.key(key)
         self.evidence["owned_keys"].append(dict(step=step, key=key, physical=False))
 
+    def pointer(self, step, x, y):
+        self.owned()
+        require(0 <= x < self.size[0] and 0 <= y < self.size[1], "owned Settings pointer outside client")
+        point = int(x) | (int(y) << 16)
+        for message, keys in ((0x200, 0), (0x201, 1), (0x202, 0)):
+            self.ui.message(self.hwnd, message, keys, point)
+        self.evidence["owned_pointer"].append(dict(step=step, pid=self.process.pid, hwnd=int(self.hwnd),
+            size=list(self.size), point=[int(x), int(y)], messages=[0x200, 0x201, 0x202], physical=False))
+
     def shot(self, name):
         step, size = CAPTURES[name]
         require(self.kind == "studio" and self.size == size
@@ -76,6 +85,13 @@ class Proof(PersonalProof):
     def category(self, step, entry, cancel, *, home=False):
         self.invoke(step + "-open", entry)
         self.observe(step, check=lambda n: cancel in n and n[cancel]["enabled"])
+        if step == "home-appearance":
+            self.invoke("appearance-drawer-open", "navigation.menu")
+            nodes = self.observe("appearance-drawer", check=lambda n: "navigation.learning" in n)
+            settings_drawer(nodes)
+            self.press("appearance-drawer-escape", 27)
+            self.observe("appearance-drawer-returned", check=lambda n:
+                n.get("appearance.cancel", {}).get("enabled") is True)
         self.invoke(step + "-cancel", cancel)
         self.hub(step + "-returned", home=home)
 
@@ -139,6 +155,51 @@ class Proof(PersonalProof):
         self.invoke("home-open-settings", "navigation.settings")
         self.hub("home-settings", home=True)
         self.shot("settings-home-880x520.png")
+        self.call("keep-settings-shortcuts", "keep", id="settings.shortcuts", key="hidden-settings")
+        self.invoke("settings-drawer-open", "navigation.menu")
+        nodes = self.observe("settings-drawer", check=lambda n: "navigation.learning" in n)
+        settings_drawer(nodes)
+        refused = self.call("drawer-settings-refused", "retained-invoke", key="hidden-settings", allow_error=True)
+        require(refused.get("ok") is False and refused.get("error") in (
+            "System.Windows.Automation.ElementNotAvailableException", "System.Windows.Automation.ElementNotEnabledException"),
+            "compact drawer accepted a covered Settings command")
+        self.call("settings-drawer-focus", "focus", id="navigation.learning")
+        self.press("settings-drawer-tab", 9)
+        nodes = self.observe("settings-drawer-tab", check=lambda n:
+            n.get("navigation.midi_catalog", {}).get("focused") is True)
+        settings_drawer(nodes, focused="navigation.midi_catalog")
+        self.press("settings-drawer-escape", 27)
+        self.hub("drawer-settings-restored", home=True)
+        self.invoke("outside-drawer-open", "navigation.menu")
+        self.call("outside-drawer-focus", "focus", id="navigation.midi_catalog")
+        nodes = self.observe("settings-outside-drawer", check=lambda n: "navigation.midi_catalog" in n)
+        settings_drawer(nodes, focused="navigation.midi_catalog")
+        self.pointer("settings-drawer-outside", 860, 510)
+        self.hub("outside-settings-restored", home=True)
+        self.press("outside-hidden-enter", 13)
+        self.hub("outside-enter-keeps-settings", home=True)
+
+        self.invoke("resize-drawer-open", "navigation.menu")
+        self.call("resize-drawer-focus", "focus", id="navigation.menu")
+        nodes = self.observe("settings-resize-drawer", check=lambda n: "navigation.learning" in n)
+        settings_drawer(nodes, focused="navigation.menu")
+        self.call("keep-drawer-menu", "keep", id="navigation.menu", key="hidden-menu")
+        self.resize(1366, 768)
+        nodes = self.hub("settings-resize-wide", home=True)
+        settings_surface(nodes, wide=True)
+        refused = self.call("resize-menu-refused", "retained-invoke", key="hidden-menu", allow_error=True)
+        require(refused.get("ok") is False and refused.get("error") in (
+            "System.Windows.Automation.ElementNotAvailableException", "System.Windows.Automation.ElementNotEnabledException"),
+            "wide Settings accepted the former compact menu")
+        x, y, width, height = nodes["settings.shortcuts"]["bounds"]
+        origin = nodes["pianino.studio"]["bounds"]
+        self.pointer("resize-first-click-shortcuts", int(x + width / 2 - origin[0]), int(y + height / 2 - origin[1]))
+        self.observe("resize-shortcuts", check=lambda n: "controls.cancel" in n)
+        self.press("resize-shortcuts-escape", 27)
+        self.hub("settings-wide-restored", home=True)
+        self.resize()
+        nodes = self.hub("settings-resize-compact", home=True)
+        settings_surface(nodes, wide=False)
         self.category("home-shortcuts", "settings.shortcuts", "controls.cancel", home=True)
         self.category("home-appearance", "settings.appearance", "appearance.cancel", home=True)
         self.invoke("home-data-open", "settings.data")

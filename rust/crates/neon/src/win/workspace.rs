@@ -4,6 +4,11 @@ use super::*;
 pub(crate) mod learning;
 pub use learning::{Control as LearningControl, Tab as LearningTab};
 
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Destination {
     Studio,
@@ -264,6 +269,13 @@ pub fn selected(app: &App) -> Destination {
 }
 pub fn enabled(app: &App, a: Action) -> bool {
     if app.loading.active() {
+        return false;
+    }
+    if matches!(a, Action::Menu | Action::Navigate(_))
+        && app.piano_edit.as_ref().is_some_and(|panel| panel.captured())
+    {
+        // Keep the roll's pointer owner until release/capture loss. Opening a
+        // drawer over that gesture would hide the owner before its final Up.
         return false;
     }
     match a {
@@ -717,7 +729,35 @@ pub fn route(
         app.workspace.assess_after_setup = false;
         app.workspace.prepare_only = false;
     }
-    if learning_visible(app) && learning::transport_key(hwnd, app, msg, wp, lp) {
+    if !l.compact_workspace() {
+        // A wide rail replaces the temporary compact drawer. Shrinking
+        // later must not reopen an earlier overlay behind the user's back.
+        app.workspace.drawer = false;
+    }
+    if app.workspace.focus.is_some() || app.workspace.hover.is_some() {
+        let visible = l.workspace_actions(app);
+        app.workspace.focus = app
+            .workspace
+            .focus
+            .filter(|focused| visible.iter().any(|(action, _, _)| action == focused));
+        app.workspace.hover = app
+            .workspace
+            .hover
+            .filter(|hovered| visible.iter().any(|(action, _, _)| action == hovered));
+    }
+    let drawer = l.workspace_drawer_open(app);
+    if drawer && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
+        return true;
+    }
+    if drawer && msg == 0x104 && wp == 0x73 && lp & (1 << 29) != 0 {
+        // Keep Alt+F4 on the normal owner-close path, including its dirty
+        // project and running-operation guards, while the drawer owns input.
+        if lp & (1 << 30) == 0 {
+            unsafe { PostMessageW(hwnd, 0x10, 0, 0) };
+        }
+        return true;
+    }
+    if !drawer && learning_visible(app) && learning::transport_key(hwnd, app, msg, wp, lp) {
         return true;
     }
     if learning_visible(app) && matches!(msg, 0x20a | 0x20e) {
@@ -737,8 +777,11 @@ pub fn route(
             return true;
         }
         if msg == 0x201 {
-            if app.workspace.drawer {
+            if drawer {
                 app.workspace.drawer = false;
+                app.workspace.focus = None;
+                app.workspace.hover = None;
+                accessibility::product_focus();
                 invalidate(hwnd);
                 return true;
             }
@@ -759,7 +802,7 @@ pub fn route(
     if msg == 0x100
         && wp == 9
         && lp & (1 << 30) == 0
-        && primary(app)
+        && (primary(app) || drawer)
         && app.workspace.focus.is_none()
     {
         let back = unsafe { GetKeyState(16) < 0 };
@@ -782,13 +825,16 @@ pub fn route(
             }
         }
     }
-    if msg == 0x100
-        && lp & (1 << 30) == 0
-        && (learning_visible(app) || app.workspace.focus.is_some())
-        && !navigation::hub_visible(app)
-    {
+    let keyboard = pianino_neon::studio_navigation::WorkspaceKeys {
+        drawer,
+        learning: learning_visible(app),
+        focused: app.workspace.focus.is_some(),
+        hub: navigation::hub_visible(app),
+        manual: app.manual.is_some(),
+    };
+    if msg == 0x100 && lp & (1 << 30) == 0 && keyboard.navigation(wp) {
         if wp == 27 {
-            if app.workspace.drawer {
+            if drawer {
                 app.workspace.drawer = false;
             } else {
                 if app.state.busy() || app.player.read().0.busy() {
@@ -819,7 +865,7 @@ pub fn route(
                 .and_then(|a| list.iter().position(|x| *x == a));
             if !list.is_empty() {
                 if !learning_visible(app)
-                    && !app.workspace.drawer
+                    && !drawer
                     && at.is_some_and(|i| !back && i + 1 == list.len())
                 {
                     app.workspace.focus = None;
@@ -842,5 +888,5 @@ pub fn route(
             }
         }
     }
-    false
+    keyboard.blocks_content(msg)
 }

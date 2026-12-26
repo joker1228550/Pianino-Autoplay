@@ -300,6 +300,30 @@ pub fn owns_workspace_input(message: u32) -> bool {
     matches!(message, 0x100 | 0x102..=0x104 | 0x106 | 0x107 | 0x200..=0x20e)
 }
 
+/// The visible owner of workspace navigation keys. A focused mode button
+/// does not replace the manual player's Escape/return action, while an open
+/// compact drawer takes precedence over the page beneath it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WorkspaceKeys {
+    pub drawer: bool,
+    pub learning: bool,
+    pub focused: bool,
+    pub hub: bool,
+    pub manual: bool,
+}
+
+impl WorkspaceKeys {
+    pub fn navigation(self, key: usize) -> bool {
+        matches!(key, 9 | 13 | 27 | 32)
+            && (self.drawer
+                || (!self.hub && (self.learning || self.focused) && !(self.manual && key == 27)))
+    }
+
+    pub fn blocks_content(self, message: u32) -> bool {
+        self.drawer && owns_workspace_input(message)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Section(Section),
@@ -532,6 +556,72 @@ mod tests {
     fn overlap(a: Rect, b: Rect) -> bool {
         a.x < b.right() && b.x < a.right() && a.y < b.y + b.height && b.y < a.y + a.height
     }
+
+    #[test]
+    fn manual_escape_returns_to_its_take_even_after_focusing_a_mode_button() {
+        let selected = WorkspaceKeys {
+            focused: true,
+            manual: true,
+            ..WorkspaceKeys::default()
+        };
+        assert!(!selected.navigation(27));
+        assert!(selected.navigation(9));
+        assert!(selected.navigation(13));
+        assert!(selected.navigation(32));
+        assert!(!selected.blocks_content(0x100));
+
+        let drawer = WorkspaceKeys {
+            drawer: true,
+            ..selected
+        };
+        assert!(drawer.navigation(27));
+        // Closing the drawer returns Escape to the still-open manual owner;
+        // its parked automatic/Assist take is not restored by drawer close.
+        assert!(
+            !WorkspaceKeys {
+                drawer: false,
+                ..drawer
+            }
+            .navigation(27)
+        );
+    }
+
+    #[test]
+    fn compact_drawer_owns_navigation_above_settings_and_import() {
+        for focused in [false, true] {
+            let hub = WorkspaceKeys {
+                focused,
+                hub: true,
+                ..WorkspaceKeys::default()
+            };
+            for key in [9, 13, 27, 32] {
+                assert!(!hub.navigation(key));
+                assert!(
+                    WorkspaceKeys {
+                        drawer: true,
+                        ..hub
+                    }
+                    .navigation(key)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn compact_drawer_blocks_new_attacks_but_preserves_original_key_releases() {
+        let drawer = WorkspaceKeys {
+            drawer: true,
+            ..WorkspaceKeys::default()
+        };
+        for message in [0x100, 0x102, 0x104, 0x106, 0x201, 0x203, 0x20a] {
+            assert!(drawer.blocks_content(message));
+        }
+        for message in [0x101, 0x105, 0x10, 0x113] {
+            assert!(!drawer.blocks_content(message));
+        }
+        assert!(!drawer.navigation(0x41));
+    }
+
     #[test]
     fn approved_sizes_keep_all_navigation_and_mode_targets_visible_and_disjoint() {
         for (width, height) in [

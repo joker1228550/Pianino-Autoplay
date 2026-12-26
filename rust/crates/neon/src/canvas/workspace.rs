@@ -76,6 +76,9 @@ impl Layout {
     pub(crate) fn compact_workspace(&self) -> bool {
         self.workspace && self.offset == 0
     }
+    pub(crate) fn workspace_drawer_open(&self, app: &App) -> bool {
+        self.compact_workspace() && app.workspace.drawer
+    }
     pub(super) fn enable_workspace(&mut self, app: &App) {
         if hud_toolbar_visible(app) {
             return;
@@ -700,6 +703,32 @@ mod header_tests {
                     assert!(!l.mapping_hit(x, y) && !l.calibration_open(x, y));
                     assert_eq!(l.notification_bell_hit(x, y, false), i == 2);
                 }
+                // The entire common header belongs to R2, including space
+                // between its buttons and former calibration/mapping slots.
+                // Check physical pixels at both edge rows, not only centers.
+                for y in [l.px(12), l.px(32), l.px(51)] {
+                    for x in 0..width {
+                        assert!(!l.sound_open(x, y));
+                        assert!(!l.rehearsal_open(x, y));
+                        assert!(!l.mapping_hit(x, y));
+                        assert!(!l.calibration_open(x, y));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn common_header_keeps_the_old_calibration_entry_only_on_legacy_surfaces() {
+        for (width, height) in [(850, 500), (880, 520), (1366, 768), (1920, 1080)] {
+            for dpi in [96, 120, 144, 192] {
+                let legacy = Layout::new(width, height, dpi);
+                let x = legacy.xpx(legacy.w - 241);
+                let y = legacy.px(32);
+                assert!(legacy.calibration_open(x, y));
+                assert!(!legacy.mapping_hit(x, y));
+                assert!(!legacy.sound_open(x, y));
+                assert!(!legacy.rehearsal_open(x, y));
             }
         }
     }

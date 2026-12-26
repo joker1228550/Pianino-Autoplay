@@ -310,12 +310,11 @@ impl Layout {
             self.accessible_acapella_status(panel.page)
         } else if app.book.open {
             self.accessible_rect(37, self.h - 97, self.w - 74, 26)
-        } else if self.r2 && app.import_page {
-            let r = pianino_neon::studio_navigation::Geometry::new(self.w, self.h).import_status();
+        } else if (self.r2 || self.workspace) && app.import_page {
+            let r = self.hub_geometry().import_status();
             self.accessible_rect(r.x, r.y, r.width, r.height)
-        } else if self.r2 && app.settings_page.is_some() {
-            let r =
-                pianino_neon::studio_navigation::Geometry::new(self.w, self.h).settings_status();
+        } else if (self.r2 || self.workspace) && app.settings_page.is_some() {
+            let r = self.hub_geometry().settings_status();
             self.accessible_rect(r.x, r.y, r.width, r.height)
         } else if self.r2 && app.learning_page {
             let r =

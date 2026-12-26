@@ -4,6 +4,19 @@ use crate::keys::{Held, Mapping};
 use pianino_assist::majestic::PrepareError;
 use pianino_midi::Song;
 use pianino_preview::RATE;
+use std::sync::Arc;
+
+/// Identity of a reversible manual visit, independent of equal source bytes
+/// and of the automatic or Assist player parked behind it.
+#[derive(Clone, Debug, Default)]
+pub struct VisitIdentity(Arc<()>);
+
+impl PartialEq for VisitIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+impl Eq for VisitIdentity {}
 
 struct Step {
     frame: u64,

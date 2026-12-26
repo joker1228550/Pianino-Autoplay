@@ -3,7 +3,7 @@ use super::*;
 use pianino_neon::studio_navigation::{Action, Geometry, SettingsPage};
 
 impl Layout {
-    fn hub_geometry(&self) -> Geometry {
+    pub(super) fn hub_geometry(&self) -> Geometry {
         if self.workspace {
             Geometry::embedded(self.w, self.h)
         } else {
@@ -32,6 +32,12 @@ impl Layout {
         &self,
         app: &App,
     ) -> Vec<(Action, crate::accessibility::Bounds)> {
+        // The compact navigation drawer owns the body while it is open.
+        // Sharing this list keeps hidden hub cards out of pointer routing,
+        // keyboard traversal and UI Automation together.
+        if self.workspace_drawer_open(app) {
+            return Vec::new();
+        }
         let g = self.hub_geometry();
         let mut controls = if self.workspace {
             Vec::new()

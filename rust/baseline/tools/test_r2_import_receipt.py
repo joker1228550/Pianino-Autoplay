@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from r2_import_receipt import ancestry, chooser, digest, hub, interrupted_scrub, preserved, verify
+from r2_import_receipt import ancestry, chooser, digest, hub, import_prepared_start, interrupted_scrub, preserved, verify
 from r2_personal_assist_inputs import CORRUPT_MIDI, fixture_bytes, variant_bytes
 from r2_settings_receipt import editor_ready, native_panel
 
@@ -55,6 +55,50 @@ def native_chooser(selected=None):
 
 
 class Refusals(unittest.TestCase):
+    def test_actual_c9_prepare_wire_defaults_keep_modal_close_ready_and_start_separate(self):
+        # Exact C9 command order and native window identity; the original
+        # producer completed. The old reader rejected Client's wire defaults.
+        commands = [
+            dict(label="assist-prepare", ordinal=63, request=dict(op="invoke", id="1006", text="", number=0)),
+            dict(label="assist-prepare-rebind", ordinal=64, request=dict(op="bind", pid=5376, hwnd=917664)),
+            dict(label="assist-prepared-snapshot-0", ordinal=65, request=dict(op="snapshot")),
+            dict(label="assist-start", ordinal=66, request=dict(op="invoke", id="studio.play", text="", number=0)),
+        ]
+        base = dict(process="import", pid=5376, hwnd=917664, phase="Ready", game_open=0,
+                    project_sha256=digest(fixture_bytes()), document_metrics={"18": 0, "19": 0})
+        selected = dict(base, command=62, kind="panel", panel_hwnd=197340, panel_owner=917664,
+                        parent_enabled=False, panel_size=[680, 510],
+                        panel_metrics=dict(zip(map(str, range(1, 11)), (1, 2, 2, 100, 1, 8, 0, 96, 1, 1))),
+                        values={"0": 0, "43": 0, "981": 0})
+        prepared = dict(base, command=65, kind="studio", values={"0": 0, "43": 0, "981": 1})
+        playing = dict(prepared, command=67, phase="Playing", values={"0": 13780, "43": 0, "981": 1})
+        observations = {"assist-preview": selected, "assist-prepared": prepared, "assist-playing": playing}
+        snapshots = {65: ({"studio.play": dict(enabled=True), "studio.mode.semi": dict(selected=True)},)}
+        import_prepared_start(commands, observations, snapshots)
+        for index, field, value in ((0, "text", "start"), (0, "number", 1), (1, "pid", 5377),
+                                    (1, "hwnd", 197340), (3, "id", "1006")):
+            wrong = deepcopy(commands)
+            wrong[index]["request"][field] = value
+            with self.subTest(command=index, field=field), self.assertRaises(ValueError):
+                import_prepared_start(wrong, observations, snapshots)
+        for commands_override in (commands[:1] + commands[2:],
+                                  [commands[1], commands[0], *commands[2:]],
+                                  [*commands[:2], dict(commands[3], ordinal=64), *commands[2:]]):
+            with self.subTest(route=commands_override), self.assertRaises(ValueError):
+                import_prepared_start(commands_override, observations, snapshots)
+        for field, value in (("pid", 5377), ("panel_owner", 197340), ("parent_enabled", True),
+                             ("kind", "studio"), ("panel_hwnd", 917664), ("phase", "Playing"),
+                             ("project_sha256", digest(variant_bytes()))):
+            wrong = deepcopy(observations)
+            wrong["assist-preview"][field] = value
+            with self.subTest(preview=field), self.assertRaises(ValueError):
+                import_prepared_start(commands, wrong, snapshots)
+        for key, value in (("9", 0), ("10", 0), ("5", 0), ("6", 0), ("7", 1)):
+            wrong = deepcopy(observations)
+            wrong["assist-preview"]["panel_metrics"][key] = value
+            with self.subTest(metric=key), self.assertRaises(ValueError):
+                import_prepared_start(commands, wrong, snapshots)
+
     def test_home_and_loaded_hub_expose_the_complete_invokable_inventory(self):
         good = hub_nodes()
         hub(good)

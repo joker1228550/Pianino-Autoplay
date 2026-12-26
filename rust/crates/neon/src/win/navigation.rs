@@ -444,7 +444,7 @@ pub(super) fn route(
     wp: usize,
     lp: isize,
 ) -> bool {
-    if !hub_visible(app) || blocked(app) {
+    if !hub_visible(app) || blocked(app) || layout.workspace_drawer_open(app) {
         return false;
     }
     let secondary = app.settings_page.is_some() || app.import_page;

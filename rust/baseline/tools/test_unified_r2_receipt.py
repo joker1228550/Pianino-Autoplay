@@ -14,6 +14,45 @@ from test_assist_owner_receipt import panel as assist_panel, transcript_fixture
 from assist_owner_receipt import native_tree, transcript
 
 
+def observed_current_local_panel():
+    # Exact original UIA response from C9 run 51965943412, native-local job
+    # 160670710364, Import command 62. This is retained reader regression data,
+    # never a replacement for a newly executed native proof.
+    raw = (Path(__file__).parent / "fixtures/c9-assist-native-response.json").read_bytes()
+    if sha256(raw).hexdigest() != "4678688a9189d9091046160116136e12075feca56b37e8b051ac68b11daa4b36":
+        raise AssertionError("original C9 native response changed")
+    response = json.loads(raw)
+    if response.get("ok") is not True:
+        raise AssertionError("original C9 native response failed")
+    return response["result"]
+
+
+def current_local_transcript_fixture(folder, snapshot):
+    process = dict(label="current", pid=5376, hwnd=917664)
+    rows = [dict(ready=True, apartment="MTA", api="System.Windows.Automation")]
+    commands = []
+
+    def add(label, request, result):
+        response = dict(ok=True, result=result)
+        raw = (json.dumps(response, ensure_ascii=False) + "\n").encode()
+        rows.append(response)
+        commands.append(dict(label=label, ordinal=len(commands)+1, request=request,
+                             response_bytes=len(raw), response_sha256=sha256(raw).hexdigest()))
+
+    add("current-bind", dict(op="bind", pid=5376, hwnd=917664),
+        dict(process_id=5376, native_window_handle=917664, automation_id="pianino.studio"))
+    add("current-panel-bind", dict(op="bind-native-settings", pid=5376, hwnd=197340),
+        dict(process_id=5376, native_window_handle=197340, class_name="Pianino.Neon.Assist.Settings"))
+    add("current-panel-snapshot", dict(op="snapshot"), snapshot)
+    add("current-owner-rebind", dict(op="bind", pid=5376, hwnd=917664),
+        dict(process_id=5376, native_window_handle=917664, automation_id="pianino.studio"))
+    add("client_quit", dict(op="quit"), True)
+    raw = b"".join((json.dumps(row, ensure_ascii=False) + "\n").encode() for row in rows)
+    (folder / "transcript.jsonl").write_bytes(raw)
+    return dict(commands=commands, processes=[process], client=rows[0], client_exit=0,
+                transcript=dict(file="transcript.jsonl", bytes=len(raw), sha256=sha256(raw).hexdigest()))
+
+
 def navigation_fixture():
     return {identity: dict(name=label + (" · выбран" if identity == "navigation.studio" else ""),
                           selected=identity == "navigation.studio", offscreen=False, bounds_empty=False)
@@ -84,6 +123,49 @@ def game_panel_fixture(mode=5, ceiling=3):
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_current_local_panel_reads_every_observed_profile_control_and_keeps_historical_bound(self):
+        snapshot = observed_current_local_panel()
+        self.assertEqual(len(snapshot["nodes"]), 13)
+        nodes = reader.local_assist_tree(snapshot, 5376)
+        self.assertTrue({"1008", "1009", "1010"} <= nodes.keys())
+        with self.assertRaisesRegex(ValueError, "Assist native child bound"):
+            native_tree(snapshot, 5376)
+        for missing in ("1008", "1009", "1010", "1006", "1007"):
+            wrong = copy.deepcopy(snapshot)
+            wrong["nodes"] = [row for row in wrong["nodes"] if row["automation_id"] != missing]
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                reader.local_assist_tree(wrong, 5376)
+        for field, value in (("process_id", 5377), ("automation_id", "1109"),
+                             ("native_window_handle", nodes["1001"]["native_window_handle"]),
+                             ("runtime_id", nodes["1001"]["runtime_id"]),
+                             ("class_name", "Static"), ("patterns", [])):
+            wrong = copy.deepcopy(snapshot)
+            row = next(row for row in wrong["nodes"] if row["automation_id"] == "1009")
+            row[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                reader.local_assist_tree(wrong, 5376)
+
+    def test_current_transcript_requires_current_children_and_rebinds_the_same_original_owner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            snapshot = observed_current_local_panel()
+            report = current_local_transcript_fixture(folder, snapshot)
+            states, _ = reader.current_transcript(folder, report)
+            self.assertEqual(set(states[3][0]), {row["automation_id"] for row in snapshot["nodes"]})
+            self.assertEqual(states[3][2:], ("panel", 197340))
+            with self.assertRaisesRegex(ValueError, "Assist native child bound"):
+                transcript(folder, report)
+            for field, value in (("pid", 5377), ("hwnd", 197340)):
+                wrong = copy.deepcopy(report)
+                wrong["commands"][3]["request"][field] = value
+                with self.subTest(owner=field), self.assertRaises(ValueError):
+                    reader.current_transcript(folder, wrong)
+            stale = copy.deepcopy(snapshot)
+            stale["nodes"] = [row for row in stale["nodes"] if row["automation_id"] not in ("1008", "1009", "1010")]
+            report = current_local_transcript_fixture(folder, stale)
+            with self.assertRaisesRegex(ValueError, "Assist native child bound"):
+                reader.current_transcript(folder, report)
+
     def test_game_assist_geometry_refuses_the_observed_four_pixel_offscreen_client(self):
         # Recorded run 51915422929: a 720px client at x=308 on a 1024px
         # desktop produced four white columns in both original modal PNGs.
