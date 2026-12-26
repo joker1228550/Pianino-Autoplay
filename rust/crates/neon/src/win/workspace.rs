@@ -737,7 +737,7 @@ pub fn route(
         app.workspace.assess_after_setup = false;
         app.workspace.prepare_only = false;
     }
-    if !l.compact_workspace() {
+    if !l.compact_navigation() {
         // A wide rail replaces the temporary compact drawer. Shrinking
         // later must not reopen an earlier overlay behind the user's back.
         app.workspace.drawer = false;

@@ -74,17 +74,32 @@ impl Layout {
         !self.workspace
     }
     pub(crate) fn compact_workspace(&self) -> bool {
+        // A user-collapsed rail changes horizontal space only. Keep the
+        // wide Studio toolbar, assistance captions and right library unless
+        // the actual logical viewport requires their compact arrangement.
+        self.workspace && (self.w + self.offset < 1160 || self.h < 680)
+    }
+    pub(crate) fn compact_navigation(&self) -> bool {
         self.workspace && self.offset == 0
     }
     pub(crate) fn workspace_drawer_open(&self, app: &App) -> bool {
-        self.compact_workspace() && app.workspace.drawer
+        self.compact_navigation() && app.workspace.drawer
     }
     pub(super) fn enable_workspace(&mut self, app: &App) {
         if hud_toolbar_visible(app) {
             return;
         }
+        self.enable_workspace_navigation(app.appearance.applied.navigation);
+    }
+    pub(super) fn enable_workspace_navigation(
+        &mut self,
+        navigation: crate::appearance_settings::Navigation,
+    ) {
         self.workspace = true;
-        self.offset = if self.w < 1160 || self.h < 680 {
+        self.offset = if navigation == crate::appearance_settings::Navigation::Compact
+            || self.w < 1160
+            || self.h < 680
+        {
             0
         } else {
             RAIL
@@ -134,7 +149,7 @@ impl Layout {
             || app.book.is_home()
             || workspace::learning_visible(app)
             || app.manual.is_some()
-            || (self.compact_workspace() && app.workspace.drawer)
+            || self.workspace_drawer_open(app)
         {
             return Vec::new();
         }
@@ -184,12 +199,13 @@ impl Layout {
         }
         let mut out = self.workspace_header_actions();
         let compact = self.compact_workspace();
-        if compact {
+        let collapsed = self.compact_navigation();
+        if collapsed {
             out.push((Action::Menu, Rect::new(28, 10, 207, 46), "Разделы".into()));
         }
-        if !compact || app.workspace.drawer {
+        if !collapsed || app.workspace.drawer {
             for (i, d) in Destination::ALL.into_iter().enumerate() {
-                let (x, y, width) = if compact {
+                let (x, y, width) = if collapsed {
                     (16, 74 + i as i32 * 47, 204)
                 } else {
                     (
@@ -214,7 +230,7 @@ impl Layout {
                 ));
             }
         }
-        if compact && app.workspace.drawer {
+        if self.workspace_drawer_open(app) {
             return out;
         }
         if workspace::learning_visible(app) {
@@ -432,7 +448,7 @@ impl Canvas<'_> {
         if !self.layout.workspace {
             return;
         }
-        let compact = self.layout.compact_workspace();
+        let compact = self.layout.compact_navigation();
         let h = self.layout.h;
         if compact {
             if app.workspace.drawer {
@@ -634,6 +650,47 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod header_tests {
     use super::*;
+    use crate::appearance_settings::Navigation;
+
+    #[test]
+    fn navigation_preference_preserves_viewport_reflow_and_small_window_fallback() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1024, 768),
+            (1160, 680),
+            (1280, 720),
+            (1584, 821),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 192] {
+                let viewport = Layout::new(width, height, dpi);
+                let small = viewport.w < 1160 || viewport.h < 680;
+                let mut labelled = Layout::new(width, height, dpi);
+                labelled.enable_workspace_navigation(Navigation::Labelled);
+                let mut compact = Layout::new(width, height, dpi);
+                compact.enable_workspace_navigation(Navigation::Compact);
+                assert_eq!(labelled.compact_workspace(), small);
+                assert_eq!(compact.compact_workspace(), small);
+                assert_eq!(labelled.compact_navigation(), small);
+                assert!(compact.compact_navigation());
+                assert_eq!(labelled.w + labelled.offset, viewport.w);
+                assert_eq!(compact.w, viewport.w);
+                assert_eq!(compact.w - labelled.w, if small { 0 } else { RAIL });
+                assert_eq!(labelled.workspace_mode_y(), compact.workspace_mode_y());
+                assert_eq!(
+                    labelled.workspace_score_bottom(),
+                    compact.workspace_score_bottom()
+                );
+                assert_eq!(
+                    labelled.workspace_timeline_y(),
+                    compact.workspace_timeline_y()
+                );
+                assert_eq!(labelled.h, compact.h);
+            }
+        }
+    }
 
     #[test]
     fn current_assistance_and_next_profile_have_separate_space_above_the_roll() {
@@ -647,9 +704,7 @@ mod header_tests {
             (2560, 1440, 192),
         ] {
             let mut l = Layout::new(width, height, dpi);
-            l.workspace = true;
-            l.offset = if l.w < 1160 || l.h < 680 { 0 } else { RAIL };
-            l.w -= l.offset;
+            l.enable_workspace_navigation(Navigation::Labelled);
             let compact = l.compact_workspace();
             // The visible quick-library panel has its actual 210/242px width.
             let right = if compact {
@@ -689,36 +744,36 @@ mod header_tests {
             (1920, 1080),
         ] {
             for dpi in [96, 120, 144, 192] {
-                let mut l = Layout::new(width, height, dpi);
-                l.workspace = true;
-                l.offset = if l.w < 1160 || l.h < 680 { 0 } else { RAIL };
-                l.w -= l.offset;
-                let items = l.workspace_header_actions();
-                assert_eq!(
-                    items.iter().map(|v| v.0).collect::<Vec<_>>(),
-                    vec![Action::Sound, Action::Controls, Action::Notifications]
-                );
-                for (i, (_, r, name)) in items.iter().enumerate() {
-                    assert!(!name.is_empty() && r.x + l.offset >= 300);
-                    assert!(r.y >= 10 && r.y + r.height <= 53 && r.width >= 34);
-                    assert!(r.x + r.width <= l.w - 24);
-                    for (_, next, _) in items.iter().skip(i + 1) {
-                        assert!(r.x + r.width + 8 <= next.x);
+                for navigation in Navigation::ALL {
+                    let mut l = Layout::new(width, height, dpi);
+                    l.enable_workspace_navigation(navigation);
+                    let items = l.workspace_header_actions();
+                    assert_eq!(
+                        items.iter().map(|v| v.0).collect::<Vec<_>>(),
+                        vec![Action::Sound, Action::Controls, Action::Notifications]
+                    );
+                    for (i, (_, r, name)) in items.iter().enumerate() {
+                        assert!(!name.is_empty() && r.x + l.offset >= 300);
+                        assert!(r.y >= 10 && r.y + r.height <= 53 && r.width >= 34);
+                        assert!(r.x + r.width <= l.w - 24);
+                        for (_, next, _) in items.iter().skip(i + 1) {
+                            assert!(r.x + r.width + 8 <= next.x);
+                        }
+                        let (x, y) = (l.xpx(r.x + r.width / 2), l.px(r.y + r.height / 2));
+                        assert!(!l.sound_open(x, y) && !l.rehearsal_open(x, y));
+                        assert!(!l.mapping_hit(x, y) && !l.calibration_open(x, y));
+                        assert_eq!(l.notification_bell_hit(x, y, false), i == 2);
                     }
-                    let (x, y) = (l.xpx(r.x + r.width / 2), l.px(r.y + r.height / 2));
-                    assert!(!l.sound_open(x, y) && !l.rehearsal_open(x, y));
-                    assert!(!l.mapping_hit(x, y) && !l.calibration_open(x, y));
-                    assert_eq!(l.notification_bell_hit(x, y, false), i == 2);
-                }
-                // The entire common header belongs to R2, including space
-                // between its buttons and former calibration/mapping slots.
-                // Check physical pixels at both edge rows, not only centers.
-                for y in [l.px(12), l.px(32), l.px(51)] {
-                    for x in 0..width {
-                        assert!(!l.sound_open(x, y));
-                        assert!(!l.rehearsal_open(x, y));
-                        assert!(!l.mapping_hit(x, y));
-                        assert!(!l.calibration_open(x, y));
+                    // The entire common header belongs to R2, including space
+                    // between its buttons and former calibration/mapping slots.
+                    // Check physical pixels at both edge rows, not only centers.
+                    for y in [l.px(12), l.px(32), l.px(51)] {
+                        for x in 0..width {
+                            assert!(!l.sound_open(x, y));
+                            assert!(!l.rehearsal_open(x, y));
+                            assert!(!l.mapping_hit(x, y));
+                            assert!(!l.calibration_open(x, y));
+                        }
                     }
                 }
             }

@@ -240,6 +240,21 @@ jobs:
       with:
         script: |
           await require('./.github/scripts/unified_r2_download.js')({github, context, core});
+    - name: Compile native regression targets before the execution budget
+      working-directory: rust
+      timeout-minutes: 15
+      run: |
+        $commonExecutables = @('pianino-neon.exe', 'pianino-profile.exe', 'assist_native_probe.exe')
+        $commonExecutableHashes = @{}
+        foreach ($executable in $commonExecutables) {
+          $commonExecutableHashes[$executable] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path 'target/release' $executable)).Hash
+        }
+        cargo test --release --frozen --offline -p pianino-neon --lib --bin pianino-neon --no-run
+        if ($LASTEXITCODE -ne 0) { throw 'Native regression target compilation failed' }
+        foreach ($executable in $commonExecutables) {
+          $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path 'target/release' $executable)).Hash
+          if ($actualHash -ne $commonExecutableHashes[$executable]) { throw "Regression compilation changed the common executable: $executable" }
+        }
     - name: Verify native ownership, terminal faults and compact navigation
       working-directory: rust
       timeout-minutes: 5

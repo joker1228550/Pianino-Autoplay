@@ -26,8 +26,12 @@ impl Drop for Root {
 #[test]
 fn appearance_store_exact_codec_rejects_future_scale_and_trailing_bytes() {
     for scale in TextScale::ALL {
-        let settings = Settings { text_scale: scale };
+        let settings = Settings {
+            text_scale: scale,
+            ..Settings::default()
+        };
         let bytes = settings.encode();
+        assert_eq!(bytes.len(), 9);
         assert_eq!(&bytes[..8], b"PNAPPR1\0");
         assert_eq!(bytes[8], scale.percent());
         assert_eq!(Settings::decode(&bytes).unwrap(), settings);
@@ -37,13 +41,187 @@ fn appearance_store_exact_codec_rejects_future_scale_and_trailing_bytes() {
         assert!(Settings::decode(&good[..length]).is_err());
     }
     for (at, value) in [(0, b'?'), (6, b'2'), (8, 0), (8, 120), (8, 255)] {
-        let mut bad = good;
+        let mut bad = good.clone();
         bad[at] = value;
         assert!(Settings::decode(&bad).is_err());
     }
     let mut trailing = good.to_vec();
     trailing.push(0);
     assert!(Settings::decode(&trailing).is_err());
+}
+
+#[test]
+fn appearance_navigation_codec_preserves_v1_and_rejects_unsupported_v2() {
+    assert_eq!(Settings::default().navigation, Navigation::Labelled);
+    for text_scale in TextScale::ALL {
+        let settings = Settings {
+            text_scale,
+            navigation: Navigation::Compact,
+        };
+        let encoded = settings.encode();
+        assert_eq!(encoded.len(), 10);
+        assert_eq!(&encoded[..8], b"PNAPPR2\0");
+        assert_eq!(&encoded[8..], &[text_scale.percent(), 1]);
+        assert_eq!(Settings::decode(&encoded), Ok(settings));
+        let mut labelled = encoded.clone();
+        labelled[9] = 0;
+        let decoded = Settings::decode(&labelled).unwrap();
+        assert_eq!(decoded.navigation, Navigation::Labelled);
+        assert_eq!(decoded.text_scale, text_scale);
+        assert_eq!(
+            decoded.encode(),
+            [b"PNAPPR1\0".as_slice(), &[text_scale.percent()]].concat()
+        );
+        for length in 0..encoded.len() {
+            assert_eq!(Settings::decode(&encoded[..length]), Err(BAD));
+        }
+        for (at, value) in [(6, b'3'), (8, 0), (8, 120), (9, 2), (9, 255)] {
+            let mut bad = encoded.clone();
+            bad[at] = value;
+            assert_eq!(Settings::decode(&bad), Err(BAD));
+        }
+        let mut trailing = encoded;
+        trailing.push(0);
+        assert_eq!(Settings::decode(&trailing), Err(BAD));
+    }
+}
+
+fn panel_state(editor: Editor) -> State {
+    State {
+        applied: editor.current.settings,
+        panel: Some(Panel {
+            focus: Action::Scale(editor.draft.text_scale),
+            editor,
+            notice: String::new(),
+            revision: 1,
+        }),
+        revision: 1,
+    }
+}
+
+#[test]
+fn appearance_navigation_cancel_and_explicit_save_preserve_both_preferences() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    fs::write(&path, b"PNAPPR1\0\x6e").unwrap();
+    let mut state = panel_state(Editor::new(root.store()).unwrap());
+    assert_eq!(state.applied.text_scale, TextScale::Large);
+    assert_eq!(state.applied.navigation, Navigation::Labelled);
+    assert!(
+        !state
+            .choose(Action::Navigation(Navigation::Compact))
+            .unwrap()
+    );
+    assert!(!state.choose(Action::Scale(TextScale::Larger)).unwrap());
+    assert_eq!(state.applied.navigation, Navigation::Labelled);
+    assert_eq!(state.applied.text_scale, TextScale::Large);
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR1\0\x6e");
+    assert!(state.panel.as_ref().unwrap().editor.dirty());
+    assert!(!state.choose(Action::Cancel).unwrap());
+    assert!(state.panel.is_none());
+    assert_eq!(state.applied, root.store().load().unwrap().settings);
+
+    let mut editor = Editor::new(root.store()).unwrap();
+    editor.set_text_scale(TextScale::Larger);
+    editor.set_navigation(Navigation::Compact);
+    editor.save(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x7d\x01");
+    assert!(!editor.dirty());
+    let saved = editor.draft;
+    let mut restarted = panel_state(Editor::new(root.store()).unwrap());
+    assert_eq!(restarted.applied, saved);
+    restarted.choose(Action::Reset).unwrap();
+    assert_eq!(
+        restarted.panel.as_ref().unwrap().editor.draft,
+        Settings::default()
+    );
+    restarted.choose(Action::Cancel).unwrap();
+    assert_eq!(restarted.applied, saved);
+    assert_eq!(root.store().load().unwrap().settings, saved);
+
+    let mut labelled = Editor::new(root.store()).unwrap();
+    labelled.set_navigation(Navigation::Labelled);
+    labelled.save(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR1\0\x7d");
+    let mut reset = Editor::new(root.store()).unwrap();
+    reset.reset();
+    reset.save(&path).unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR1\0\x64");
+}
+
+#[test]
+fn appearance_navigation_and_scale_share_the_same_guarded_atomic_snapshot() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    let mut first = Editor::new(root.store()).unwrap();
+    let mut stale = Editor::new(root.store()).unwrap();
+    first.set_navigation(Navigation::Compact);
+    first.set_text_scale(TextScale::Large);
+    first.save(&path).unwrap();
+    stale.set_text_scale(TextScale::Larger);
+    assert_eq!(stale.save(&path), Err(CHANGED));
+    assert_eq!(stale.draft.text_scale, TextScale::Larger);
+    assert_eq!(stale.draft.navigation, Navigation::Labelled);
+    assert!(stale.dirty());
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x6e\x01");
+    assert_eq!(root.store().load().unwrap().settings, first.draft);
+
+    let mut current = Editor::new(root.store()).unwrap();
+    current.set_navigation(Navigation::Labelled);
+    let busy = root.0.join(format!("{NAME}.writing"));
+    fs::write(&busy, b"other writer").unwrap();
+    assert_eq!(current.save(&path), Err(BUSY));
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x6e\x01");
+    assert_eq!(fs::read(busy).unwrap(), b"other writer");
+    assert!(current.dirty());
+}
+
+#[test]
+fn appearance_navigation_keyboard_stays_within_the_selected_group_and_cancel_is_reachable() {
+    let root = Root::new();
+    let mut state = panel_state(Editor::new(root.store()).unwrap());
+    let mut reached = Vec::new();
+    for _ in 0..Action::ALL.len() {
+        reached.push(state.panel.as_ref().unwrap().focus);
+        state.advance(false);
+    }
+    assert_eq!(reached, Action::ALL);
+    assert_eq!(
+        state.panel.as_ref().unwrap().focus,
+        Action::Scale(TextScale::Normal)
+    );
+    state.advance(true);
+    assert_eq!(state.panel.as_ref().unwrap().focus, Action::Save);
+    state.advance(true);
+    assert_eq!(state.panel.as_ref().unwrap().focus, Action::Cancel);
+    for navigation in Navigation::ALL {
+        let action = Action::Navigation(navigation);
+        let next = action.adjacent(false).unwrap();
+        assert_ne!(next, action);
+        assert_eq!(next.adjacent(false), Some(action));
+        assert_eq!(action.adjacent(true), Some(next));
+        state.choose(action).unwrap();
+        let draft = state.panel.as_ref().unwrap().editor.draft;
+        assert_eq!(draft.text_scale, TextScale::Normal);
+        assert_eq!(draft.navigation, navigation);
+        assert_eq!(
+            Action::ALL
+                .iter()
+                .filter(|a| a.selected(draft) == Some(true))
+                .count(),
+            2
+        );
+        assert_eq!(state.applied, Settings::default());
+    }
+    for scale in TextScale::ALL {
+        let next = Action::Scale(scale).adjacent(false).unwrap();
+        assert!(matches!(next, Action::Scale(_)));
+        assert_eq!(next.adjacent(true), Some(Action::Scale(scale)));
+    }
+    assert_eq!(Action::Cancel.adjacent(false), None);
+    state.choose(Action::Cancel).unwrap();
+    assert!(state.panel.is_none());
+    assert!(!root.0.join(NAME).exists());
 }
 
 #[test]

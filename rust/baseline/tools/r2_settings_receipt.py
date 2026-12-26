@@ -47,9 +47,49 @@ CAPTURES = {
     "settings-execution-880x520.png": ("home-execution", (880, 520)),
     "settings-studio-1366x768.png": ("loaded-settings-wide", (1366, 768)),
     "settings-assist-880x520.png": ("assist-settings", (880, 520)),
+    "settings-navigation-draft-1366x768.png": ("navigation-draft-compact", (1366, 768)),
+    "settings-navigation-compact-1366x768.png": ("navigation-saved-studio", (1366, 768)),
 }
 RETAINED = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
-            "source-after.mid", "skill-after.json", "assist-before.bin", "assist-after.bin")
+            "source-after.mid", "skill-after.json", "assist-before.bin", "assist-after.bin",
+            "navigation-saved.bin", "navigation-restarted.bin", "navigation-after.bin")
+APPEARANCE_NAME = "appearance-settings.v1"
+COMPACT_APPEARANCE = b"PNAPPR2\0" + bytes((125, 1))
+NAVIGATION_EDITORS = {
+    "navigation-draft-original": (100, False, 100, False),
+    "navigation-draft-compact": (125, True, 100, False),
+    "navigation-save-original": (100, False, 100, False),
+    "navigation-save-draft": (125, True, 100, False),
+    "close-settings-appearance": (125, True, 125, True),
+    "close-settings-draft": (100, False, 125, True),
+}
+APPEARANCE_CHECKS = (
+    ("navigation-labelled", False), ("navigation-draft-compact", False),
+    ("navigation-cancelled-settings", False), ("navigation-saved-settings", True),
+    ("close-settings-compact-wide", True), ("close-settings-draft", True),
+    ("close-settings-page", True), ("after-settings", True),
+)
+NAVIGATION_ACTIONS = (
+    ("navigation-open-settings", "navigation.settings"),
+    ("navigation-open-draft", "settings.appearance"),
+    ("navigation-draft-choice", "appearance.navigation.compact"),
+    ("navigation-draft-scale", "appearance.scale.125"),
+    ("navigation-draft-cancel", "appearance.cancel"),
+    ("navigation-cancel-return", "navigation.studio"),
+    ("navigation-save-settings", "navigation.settings"),
+    ("navigation-save-editor", "settings.appearance"),
+    ("navigation-save-choice", "appearance.navigation.compact"),
+    ("navigation-save-scale", "appearance.scale.125"),
+    ("navigation-save", "appearance.save"),
+    ("navigation-save-return-navigation-menu", "navigation.menu"),
+    ("navigation-save-return", "navigation.studio"),
+    ("close-settings-open-navigation-menu", "navigation.menu"),
+    ("close-settings-open", "navigation.settings"),
+    ("close-settings-open-appearance", "settings.appearance"),
+    ("close-settings-draft-labelled", "appearance.navigation.labelled"),
+    ("close-settings-draft-normal", "appearance.scale.100"),
+    ("close-settings-cancel-draft", "appearance.cancel"),
+)
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in
     ("r2_settings_window.py", "r2_settings_receipt.py", "test_r2_settings_receipt.py")) + tuple(
     "rust/crates/neon/src/" + name for name in (
@@ -58,7 +98,9 @@ EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in
         "win/preparation_settings.rs", "win/midi_import_settings.rs",
         "win/keyboard_timing_settings.rs", "win/playback_settings.rs",
         "win/notifications/native.rs", "win/notice_bridge.rs", "appearance_settings.rs",
-        "canvas/accessibility.rs", "canvas/shortcuts.rs"))
+        "canvas/accessibility.rs", "canvas/shortcuts.rs", "canvas/text_scale.rs",
+        "canvas/quick_music.rs", "win/appearance.rs", "win/accessibility/text_scale.rs",
+        "appearance_settings/tests.rs"))
 
 
 def digest(raw):
@@ -121,6 +163,90 @@ def settings_surface(nodes, *, wide):
             "Settings resize retained an invisible drawer or navigation target")
 
 
+def navigation_surface(nodes, *, compact, library=False):
+    expected = {"navigation.menu"} if compact else {"navigation." + name for name in DRAWER}
+    require({name for name in nodes if name.startswith("navigation.")} == expected,
+            "Saved navigation choice does not match the actual visible rail/menu")
+    for name in expected:
+        row = nodes[name]
+        require(row.get("enabled") is True and row.get("offscreen") is False
+                and 10000 in row.get("patterns", []), "Navigation entry is not operable: " + name)
+    if library:
+        for name in ("studio.compact", "studio.compact.song.43", "studio.compact.more"):
+            row = nodes.get(name, {})
+            require(row.get("enabled") is True and row.get("offscreen") is False,
+                    "Wide compact navigation hid the right composition list: " + name)
+        root, sidebar = nodes["pianino.studio"]["bounds"], nodes["studio.compact"]["bounds"]
+        require(sidebar[0] >= root[0] + root[2] / 2 and sidebar[2] > 0 and sidebar[3] > 0,
+                "Wide composition list is not at the right of the Studio")
+
+
+def navigation_editor(nodes, scale, compact, applied_scale, applied_compact):
+    navigation_surface(nodes, compact=applied_compact)
+    require(nodes.get("appearance.scales", {}).get("selection") == ["appearance.scale." + str(scale)]
+            and nodes.get("appearance.navigation", {}).get("selection") ==
+            ["appearance.navigation." + ("compact" if compact else "labelled")],
+            "Appearance selection groups do not identify the selected draft")
+    for value in (100, 110, 125):
+        row = nodes.get("appearance.scale." + str(value), {})
+        require(row.get("selected") is (value == scale) and row.get("enabled") is True
+                and row.get("offscreen") is False and 10000 in row.get("patterns", []),
+                "Appearance text-scale draft is missing or not selected")
+    for name, selected in (("labelled", not compact), ("compact", compact)):
+        row = nodes.get("appearance.navigation." + name, {})
+        require(row.get("selected") is selected and row.get("enabled") is True
+                and row.get("offscreen") is False and 10000 in row.get("patterns", [])
+                and row.get("parent") == "appearance.navigation",
+                "Appearance navigation choice is missing or not selected")
+    for ident in ("appearance.cancel", "appearance.save"):
+        row = nodes.get(ident, {})
+        require(row.get("enabled") is True and row.get("offscreen") is False
+                and 10000 in row.get("patterns", []), "Appearance has no explicit Save/Cancel")
+    return {"31": applied_scale, "34": scale, "35": 1,
+            "37": int(applied_compact), "38": int(compact)}
+
+
+def appearance_file(root, *, saved):
+    path = Path(root) / PROFILE_DIRECTORY / APPEARANCE_NAME
+    require(not list(path.parent.glob(APPEARANCE_NAME + ".*")),
+            "Appearance left a staging file")
+    require(path.exists() is saved, "Appearance was published before explicit Save or lost afterward")
+    raw = path.read_bytes() if saved else None
+    require(raw is None or raw == COMPACT_APPEARANCE, "Appearance persisted a different navigation/text choice")
+    return dict(exists=saved, bytes=len(raw) if raw is not None else 0,
+                sha256=digest(raw) if raw is not None else None, staging_absent=True)
+
+
+def navigation_actions(commands, observations):
+    previous = 0
+    for label, identity in NAVIGATION_ACTIONS:
+        matches = [row for row in commands if row.get("label") == label]
+        require(len(matches) == 1, "Navigation needs one exact explicit action: " + label)
+        row = matches[0]
+        request = row["request"]
+        require(request == dict(op="invoke", id=identity)
+                or (set(request) == {"op", "id", "text", "number"}
+                    and request.get("op") == "invoke" and request.get("id") == identity
+                    and request.get("text") == "" and type(request.get("number")) is int
+                    and request["number"] == 0), "Navigation action payload differs: " + label)
+        require(type(row["ordinal"]) is int and row["ordinal"] > previous,
+                "Navigation Save/Cancel order differs")
+        previous = row["ordinal"]
+    by_label = {row["label"]: row for row in commands}
+    first = by_label[NAVIGATION_ACTIONS[0][0]]["ordinal"]
+    end = observations["close-settings-page"]["command"]
+    require([row["label"] for row in commands if row["request"].get("op") == "invoke"
+             and first <= row["ordinal"] < end] == [label for label, _ in NAVIGATION_ACTIONS],
+            "Navigation sequence contains an unlisted action or extra Save")
+    for action, before, after in (
+        ("navigation-draft-cancel", "navigation-draft-compact", "navigation-cancelled-settings"),
+        ("navigation-save", "navigation-save-draft", "navigation-saved-settings"),
+        ("close-settings-cancel-draft", "close-settings-draft", "close-settings-page"),
+    ):
+        require(observations[before]["command"] < by_label[action]["ordinal"] < observations[after]["command"],
+                "Appearance publication lacks its draft/action/result boundary")
+
+
 def preserved(before, after):
     require(before["phase"] == after["phase"] == "Stopped", "Settings changed the stopped Assist phase")
     keys = ("0", "1", "2", "3", "5", "7", "8", "9", "11", "20", "29", "43", "70", "286", "404", "981")
@@ -178,6 +304,9 @@ def verify(root, commit):
             "Settings changed its source/profile")
     require(files["assist-before.bin"] == files["assist-after.bin"]
             and canonical_preferences(files["assist-before.bin"], skill_bytes()) == dict(level=2, fixed=True, speed=100), "Settings changed Assist preferences")
+    require(files["navigation-saved.bin"] == files["navigation-restarted.bin"] == files["navigation-after.bin"]
+            == COMPACT_APPEARANCE, "Saved navigation/text choice did not survive restart/cancel")
+    appearance_file(root, saved=True)
     inputs = parse_json(files["focused-inputs.json"])
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
@@ -278,6 +407,39 @@ def verify(root, commit):
         require(row["values"]["43"] == 0 and row["game_open"] == 0, "Settings started audition/game output")
         if row["step"] != "assist-playing":
             require(row["phase"] not in ("Playing", "CountIn"), "Settings unexpectedly started transport")
+    navigation_actions(commands, observations)
+    for step, choice in NAVIGATION_EDITORS.items():
+        row = observations[step]
+        require(row["size"] == [1366, 768]
+                and row.get("appearance_metrics") == navigation_editor(snapshots[row["command"]][0], *choice),
+                "Appearance draft/published choice mismatch: " + step)
+    navigation_stages = (
+        ("navigation-labelled", False, True, 100, [1366, 768]),
+        ("navigation-cancelled-studio", False, True, 100, [1366, 768]),
+        ("navigation-saved-settings", True, False, 125, [1366, 768]),
+        ("navigation-saved-studio", True, True, 125, [1366, 768]),
+        ("navigation-small", True, False, 125, [880, 520]),
+        ("navigation-wide-restored", True, True, 125, [1366, 768]),
+        ("close-settings-compact-wide", True, False, 125, [1366, 768]),
+        ("close-settings-page", True, False, 125, [1366, 768]),
+    )
+    for step, compact, library, scale, size in navigation_stages:
+        row = observations[step]
+        navigation_surface(snapshots[row["command"]][0], compact=compact, library=library)
+        require(row["size"] == size and row.get("appearance_metrics") ==
+                {"31": scale, "34": 0, "35": 0, "37": int(compact), "38": -1},
+                "Saved navigation/scale changed during resize or restart")
+        if step.startswith("navigation-"):
+            preserved(observations["assist-after-settings"], row)
+    checks = report.get("appearance_checks", [])
+    require(len(checks) == len(APPEARANCE_CHECKS), "Appearance publication checks missing")
+    for check, (step, saved) in zip(checks, APPEARANCE_CHECKS):
+        observed = observations[step] if step != "after-settings" else None
+        expected = dict(step=step, command=observed["command"] if observed else len(commands)-1,
+            process=observed["process"] if observed else "close-learning", pid=observed["pid"] if observed else None,
+            exists=saved, bytes=len(COMPACT_APPEARANCE) if saved else 0,
+            sha256=digest(COMPACT_APPEARANCE) if saved else None, staging_absent=True)
+        require(check == expected, "Appearance publication was not tied to its exact observed boundary: " + step)
     general = ("home-settings", "home-shortcuts-returned", "home-appearance-returned", "home-data-returned",
                "home-updates-returned", "home-notifications-returned", "home-root-restored", "drawer-settings-restored",
                "outside-settings-restored", "outside-enter-keeps-settings", "settings-resize-wide",
@@ -350,6 +512,7 @@ def verify(root, commit):
         "assist-return-studio": "navigation.studio", "keyboard-focus-shortcuts": "settings.shortcuts",
         "settings-assist-select-profile": "1009", "settings-assist-prepare": "1006", "settings-assist-start": "studio.play", "settings-assist-stop": "studio.stop",
         "close-settings-open": "navigation.settings", "close-learning-open": "navigation.learning"}
+    required_actions.update(NAVIGATION_ACTIONS)
     require(all(actions.get(label) == ident for label, ident in required_actions.items()), "Settings required native action missing")
     keys = report.get("owned_keys", [])
     expected = [("settings-drawer-tab", 9), ("settings-drawer-escape", 27),
@@ -387,6 +550,8 @@ def verify(root, commit):
     return dict(schema="pianino.r2-settings.readback.v1", commit=commit, tree=report["tree"], passed=True,
         category_return=True, hidden_play_refused=True, keyboard_navigation=True, measured_assist_preserved=True,
         settings_learning_alt_f4=True, drawer_isolation=True,
+        navigation_choice_saved=True, navigation_cancel_preserved=True,
+        navigation_restart_preserved=True, wide_compact_right_library=True,
         captures=list(CAPTURES), physical_input=False, physical_sound=False, full_tz_accepted=False)
 
 

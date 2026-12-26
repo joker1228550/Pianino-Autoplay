@@ -254,18 +254,12 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             };
             match operation {
                 Operation::Invoke => {}
-                Operation::Select(mode)
-                    if matches!(action, crate::appearance_settings::Action::Scale(_)) =>
-                {
+                Operation::Select(mode) if action.selected(panel.editor.draft).is_some() => {
                     if *mode > 2 {
                         return ffi::NOT_SUPPORTED;
                     }
                     if *mode == 2
-                        || *mode == 1
-                            && *action
-                                != crate::appearance_settings::Action::Scale(
-                                    panel.editor.draft.text_scale,
-                                )
+                        || *mode == 1 && action.selected(panel.editor.draft) == Some(false)
                     {
                         return ffi::INVALID_OPERATION;
                     }

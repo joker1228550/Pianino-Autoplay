@@ -18,7 +18,7 @@ impl Quick {
     fn new(l: &Layout) -> Self {
         let width = if l.w < 1050 { 210 } else { 242 };
         let x = l.w - 32 - width;
-        let y = if l.offset != 0 {
+        let y = if l.workspace && !l.compact_workspace() {
             l.workspace_mode_y()
         } else if l.h < 680 {
             199
@@ -450,6 +450,45 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::appearance_settings::Navigation;
+
+    #[test]
+    fn wide_compact_navigation_retains_the_right_library_and_its_action_geometry() {
+        for (width, height, dpi) in [
+            (1160, 680, 96),
+            (1280, 720, 96),
+            (1584, 821, 96),
+            (1600, 900, 120),
+            (1920, 1080, 144),
+            (2560, 1440, 192),
+        ] {
+            let mut labelled = Layout::new(width, height, dpi);
+            labelled.enable_workspace_navigation(Navigation::Labelled);
+            let mut compact = Layout::new(width, height, dpi);
+            compact.enable_workspace_navigation(Navigation::Compact);
+            assert!(!labelled.compact_workspace() && !compact.compact_workspace());
+            assert!(!labelled.compact_navigation() && compact.compact_navigation());
+            let a = Quick::new(&labelled);
+            let b = Quick::new(&compact);
+            assert_eq!(a.panel.y, labelled.workspace_mode_y());
+            assert_eq!(a.panel.y, b.panel.y);
+            assert_eq!(a.panel.height, b.panel.height);
+            assert_eq!(a.row_count, b.row_count);
+            assert!(b.row_count >= 11);
+            assert!(a.panel.width >= 210 && b.panel.width >= a.panel.width);
+            assert_eq!(labelled.xpx(a.panel.right()), compact.xpx(b.panel.right()));
+            assert_eq!(labelled.px(a.rows_at), compact.px(b.rows_at));
+            assert_eq!(compact.w - labelled.w, labelled.offset);
+            for (_, rect) in b.actions {
+                assert!(b.panel.contains(rect.x, rect.y));
+                assert!(b.panel.contains(rect.right() - 1, rect.bottom() - 1));
+                let bounds = compact.accessible_rect(rect.x, rect.y, rect.width, rect.height);
+                assert!(bounds.x > 0.0 && bounds.y > 0.0);
+                assert!(bounds.x + bounds.width <= f64::from(width));
+                assert!(bounds.y + bounds.height <= f64::from(height));
+            }
+        }
+    }
 
     #[test]
     fn compact_menu_stays_inside_panel_at_supported_scales() {

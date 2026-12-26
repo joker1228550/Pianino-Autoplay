@@ -5,8 +5,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from r2_settings_receipt import (DRAWER, EDITORS, EXECUTION, GENERAL, PROFILE_DIRECTORY, PROFILES,
-    editor_ready, native_panel, preserved, profiles_absent, settings, settings_drawer, settings_surface, verify)
+from r2_settings_receipt import (APPEARANCE_NAME, COMPACT_APPEARANCE, DRAWER, EDITORS, EXECUTION, GENERAL,
+    NAVIGATION_ACTIONS, NAVIGATION_EDITORS, PROFILE_DIRECTORY, PROFILES, appearance_file,
+    editor_ready, native_panel, navigation_actions, navigation_editor, navigation_surface,
+    preserved, profiles_absent, settings, settings_drawer, settings_surface, verify)
 
 
 def nodes(*, home=False, execution=False):
@@ -18,6 +20,117 @@ def nodes(*, home=False, execution=False):
 
 
 class Refusals(unittest.TestCase):
+    @staticmethod
+    def navigation_nodes(compact):
+        result = {"navigation." + name: dict(enabled=True, offscreen=False, patterns=[10000])
+                  for name in (("menu",) if compact else DRAWER)}
+        result["pianino.studio"] = dict(bounds=[0, 0, 1366, 768])
+        for name in ("studio.compact", "studio.compact.song.43", "studio.compact.more"):
+            result[name] = dict(enabled=True, offscreen=False, bounds=[1100, 220, 230, 400])
+        return result
+
+    def test_saved_compact_navigation_keeps_wide_right_library_and_hides_the_rail(self):
+        for compact in (False, True):
+            good = self.navigation_nodes(compact)
+            navigation_surface(good, compact=compact, library=True)
+            for identity, field, value in (("studio.compact", "enabled", False),
+                    ("studio.compact.song.43", "offscreen", True),
+                    ("studio.compact.more", "enabled", False),
+                    ("studio.compact", "bounds", [0, 220, 230, 400])):
+                bad = deepcopy(good)
+                bad[identity][field] = value
+                with self.subTest(compact=compact, identity=identity, field=field), self.assertRaises(ValueError):
+                    navigation_surface(bad, compact=compact, library=True)
+            good["navigation.studio" if compact else "navigation.menu"] = dict(enabled=True, offscreen=False)
+            with self.assertRaises(ValueError):
+                navigation_surface(good, compact=compact, library=True)
+
+    def test_navigation_draft_requires_exact_selected_groups_and_explicit_save_cancel(self):
+        for step, choice in NAVIGATION_EDITORS.items():
+            scale, compact, applied_scale, applied_compact = choice
+            good = self.navigation_nodes(applied_compact)
+            good["appearance.scales"] = dict(selection=["appearance.scale." + str(scale)])
+            selected_id = "appearance.navigation." + ("compact" if compact else "labelled")
+            good["appearance.navigation"] = dict(selection=[selected_id])
+            for value in (100, 110, 125):
+                good["appearance.scale." + str(value)] = dict(selected=value == scale,
+                    enabled=True, offscreen=False, patterns=[10000])
+            for name, selected in (("compact", compact), ("labelled", not compact)):
+                good["appearance.navigation." + name] = dict(selected=selected, enabled=True,
+                    offscreen=False, patterns=[10000], parent="appearance.navigation")
+            for name in ("save", "cancel"):
+                good["appearance." + name] = dict(enabled=True, offscreen=False, patterns=[10000])
+            self.assertEqual(navigation_editor(good, *choice), {"31": applied_scale, "34": scale,
+                "35": 1, "37": int(applied_compact), "38": int(compact)})
+            for identity, field, value in ((selected_id, "selected", False),
+                    (selected_id, "parent", "pianino.studio"),
+                    ("appearance.navigation", "selection", []),
+                    ("appearance.save", "patterns", []), ("appearance.cancel", "enabled", False)):
+                bad = deepcopy(good)
+                bad[identity][field] = value
+                with self.subTest(step=step, identity=identity, field=field), self.assertRaises(ValueError):
+                    navigation_editor(bad, *choice)
+
+    def test_navigation_file_cannot_appear_on_cancel_or_change_after_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / PROFILE_DIRECTORY
+            profile.mkdir(parents=True)
+            path = profile / APPEARANCE_NAME
+            self.assertEqual(appearance_file(root, saved=False)["bytes"], 0)
+            with self.assertRaises(ValueError):
+                appearance_file(root, saved=True)
+            path.write_bytes(COMPACT_APPEARANCE)
+            self.assertEqual(appearance_file(root, saved=True)["bytes"], 10)
+            with self.assertRaises(ValueError):
+                appearance_file(root, saved=False)
+            for raw in (b"PNAPPR1\0\x7d", b"PNAPPR2\0\x64\x01", b"PNAPPR2\0\x7d\x00", COMPACT_APPEARANCE+b"x"):
+                path.write_bytes(raw)
+                with self.subTest(raw=raw), self.assertRaises(ValueError):
+                    appearance_file(root, saved=True)
+            path.write_bytes(COMPACT_APPEARANCE)
+            stage = profile / (APPEARANCE_NAME + ".writing")
+            stage.write_bytes(COMPACT_APPEARANCE)
+            with self.assertRaises(ValueError):
+                appearance_file(root, saved=True)
+
+    def test_navigation_publication_requires_ordered_actual_invoke_payloads(self):
+        commands = [dict(label=label, ordinal=2 * (index+1),
+            request=dict(op="invoke", id=identity, text="", number=0))
+            for index, (label, identity) in enumerate(NAVIGATION_ACTIONS)]
+        by_label = {row["label"]: row for row in commands}
+        observations = {}
+        for action, before, after in (
+                ("navigation-draft-cancel", "navigation-draft-compact", "navigation-cancelled-settings"),
+                ("navigation-save", "navigation-save-draft", "navigation-saved-settings"),
+                ("close-settings-cancel-draft", "close-settings-draft", "close-settings-page")):
+            observations[before] = dict(command=by_label[action]["ordinal"]-1)
+            observations[after] = dict(command=by_label[action]["ordinal"]+1)
+        navigation_actions(commands, observations)
+        for field, value in (("op", "focus"), ("text", "unexpected"), ("number", False), ("number", 0.0)):
+            bad = deepcopy(commands)
+            bad[10]["request"][field] = value
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                navigation_actions(bad, observations)
+        for change in ("duplicate", "missing", "order", "extra"):
+            bad = deepcopy(commands)
+            if change == "duplicate": bad.append(deepcopy(bad[10]))
+            elif change == "missing": bad.pop(10)
+            elif change == "order": bad[10]["ordinal"] = 1
+            else: bad[10]["request"]["extra"] = 1
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                navigation_actions(bad, observations)
+        bad = deepcopy(observations)
+        bad["navigation-saved-settings"]["command"] = by_label["navigation-save"]["ordinal"]
+        with self.assertRaises(ValueError):
+            navigation_actions(commands, bad)
+        for identity in ("appearance.save", "appearance.scale.110", "navigation.studio"):
+            bad = deepcopy(commands)
+            bad.insert(10, dict(label="unlisted-action", ordinal=21,
+                request=dict(op="invoke", id=identity, text="", number=0)))
+            with self.subTest(unlisted=identity), self.assertRaises(ValueError):
+                navigation_actions(bad, observations)
+
     def test_resize_cannot_keep_the_old_drawer_or_invisible_compact_targets(self):
         for wide in (False, True):
             good = nodes(home=True)

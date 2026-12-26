@@ -1,4 +1,4 @@
-//! Existing Controls destination; no extra main-screen action or OS mutation.
+//! Explicit appearance preferences share paint, pointer and UIA geometry.
 use super::*;
 use crate::appearance_settings::{Action, Panel};
 
@@ -9,21 +9,29 @@ impl Layout {
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
     }
-    fn appearance_areas(&self) -> [(Action, reflow::Rect); 6] {
+    fn appearance_areas(&self) -> [(Action, reflow::Rect); 8] {
         let left = 48;
         let span = (self.w - 120) / 3;
+        let navigation_span = (self.w - 108) / 2;
         std::array::from_fn(|i| {
             let rect = if i < 3 {
-                reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 54)
+                reflow::Rect::new(left + i as i32 * (span + 12), 163, span, 44)
+            } else if i < 5 {
+                reflow::Rect::new(
+                    left + (i - 3) as i32 * (navigation_span + 12),
+                    314,
+                    navigation_span,
+                    42,
+                )
             } else {
                 reflow::Rect::new(
-                    if i == 3 {
+                    if i == 5 {
                         48
                     } else {
-                        self.w - if i == 4 { 344 } else { 192 }
+                        self.w - if i == 6 { 344 } else { 192 }
                     },
                     self.h - 66,
-                    if i == 3 { 190 } else { 144 },
+                    if i == 5 { 190 } else { 144 },
                     42,
                 )
             };
@@ -45,7 +53,7 @@ impl Canvas<'_> {
         self.label((298, 32, w - 330), "Оформление", 16, 600, WHITE, 0);
         self.label(
             (48, 101, w - 96),
-            "Масштаб основного текста",
+            "Масштаб текста и навигация",
             25,
             700,
             WHITE,
@@ -53,14 +61,14 @@ impl Canvas<'_> {
         );
         self.label(
             (48, 136, w - 96),
-            "Выбор меняет образец. Применение — после сохранения.",
+            "Выбор сохраняется только после нажатия «Сохранить».",
             14,
             600,
             MUTED,
             0,
         );
         for (action, r) in self.layout.appearance_areas() {
-            let selected = matches!(action,Action::Scale(s) if s == panel.editor.draft.text_scale);
+            let selected = action.selected(panel.editor.draft) == Some(true);
             let focused = panel.focus == action;
             self.round(
                 r.x - 2,
@@ -93,27 +101,20 @@ impl Canvas<'_> {
                 1,
             );
         }
-        self.round(48, 238, w - 96, 78, 12, SURFACE);
+        self.round(48, 224, w - 96, 48, 12, SURFACE);
         self.label(
-            (66, 276, w - 132),
+            (66, 248, w - 132),
             "Ноты · Слушать · Сохранить",
             reflow::font(panel.editor.draft.text_scale, 16),
             700,
             WHITE,
             0,
         );
+        self.label((48, 292, w - 96), "Левая навигация", 16, 700, WHITE, 0);
         self.label(
-            (48, 343, w - 96),
-            "Главная, студия, обучение, настройки и ноты. Другие панели — 100%.",
-            14,
-            600,
-            MUTED,
-            0,
-        );
-        self.label(
-            (48, 371, w - 96),
-            "Высокая контрастность следует настройке Windows автоматически.",
-            14,
+            (48, 375, w - 96),
+            "Контрастность — из Windows. В малом окне разделы открываются через меню.",
+            13,
             600,
             MUTED,
             0,
@@ -132,5 +133,65 @@ impl Canvas<'_> {
             MUTED,
             0,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::appearance_settings::Navigation;
+
+    #[test]
+    fn appearance_preferences_have_disjoint_visible_pointer_and_uia_targets() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1024, 768),
+            (1280, 720),
+            (1584, 821),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 192] {
+                for navigation in Navigation::ALL {
+                    let mut layout = Layout::new(width, height, dpi);
+                    layout.enable_workspace_navigation(navigation);
+                    let areas = layout.appearance_areas();
+                    let controls = layout.appearance_controls();
+                    assert_eq!(
+                        controls
+                            .iter()
+                            .map(|(action, _)| *action)
+                            .collect::<Vec<_>>(),
+                        Action::ALL
+                    );
+                    for (i, ((action, rect), (_, bounds))) in
+                        areas.iter().zip(controls.iter()).enumerate()
+                    {
+                        assert!(rect.x >= 48 && rect.right() <= layout.w - 48);
+                        assert!(rect.y >= 163 && rect.bottom() <= layout.h - 24);
+                        assert!(rect.width >= 144 && rect.height >= 42);
+                        assert!(bounds.x >= 0.0 && bounds.y >= 0.0);
+                        assert!(bounds.x + bounds.width <= f64::from(width));
+                        assert!(bounds.y + bounds.height <= f64::from(height));
+                        let x = layout.xpx(rect.x + rect.width / 2);
+                        let y = layout.px(rect.center_y());
+                        assert_eq!(layout.appearance_hit(x, y), Some(*action));
+                        for (_, next) in areas.iter().skip(i + 1) {
+                            assert!(
+                                rect.right() + 8 <= next.x
+                                    || next.right() + 8 <= rect.x
+                                    || rect.bottom() + 8 <= next.y
+                                    || next.bottom() + 8 <= rect.y
+                            );
+                        }
+                    }
+                    assert!(areas[2].1.bottom() + 16 <= 224);
+                    assert!(272 + 16 <= areas[3].1.y);
+                    assert!(areas[4].1.bottom() + 16 <= 375);
+                    assert!(375 + 16 <= layout.h - 98);
+                }
+            }
+        }
     }
 }

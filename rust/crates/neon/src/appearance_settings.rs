@@ -1,5 +1,6 @@
-//! Explicit application text scale. The OS high-contrast preference is never
-//! stored here. Reading and cancelling do not create a profile or settings file.
+//! Explicit application text scale and navigation preference. The OS
+//! high-contrast preference is never stored here. Reading and cancelling do not
+//! create a profile or settings file.
 use crate::desktop_settings::disk::{self, Errors};
 use pianino_neon::appearance::TextScale;
 use std::{
@@ -9,6 +10,7 @@ use std::{
 
 pub const NAME: &str = "appearance-settings.v1";
 const MAGIC: &[u8; 8] = b"PNAPPR1\0";
+const NAVIGATION_MAGIC: &[u8; 8] = b"PNAPPR2\0";
 const LIMIT: usize = 512;
 const BAD: &str =
     "Файл appearance-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -24,22 +26,56 @@ const ERRORS: Errors = Errors {
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Navigation {
+    #[default]
+    Labelled,
+    Compact,
+}
+impl Navigation {
+    pub const ALL: [Self; 2] = [Self::Labelled, Self::Compact];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Labelled => "С подписями",
+            Self::Compact => "Компактная",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     pub text_scale: TextScale,
+    pub navigation: Navigation,
 }
 impl Settings {
-    pub fn encode(self) -> [u8; 9] {
-        let mut bytes = [0; 9];
-        bytes[..8].copy_from_slice(MAGIC);
-        bytes[8] = self.text_scale.percent();
+    pub fn encode(self) -> Vec<u8> {
+        // Preserve the exact existing representation for ordinary labelled
+        // navigation. Only the explicit new preference needs the v2 body.
+        let mut bytes = match self.navigation {
+            Navigation::Labelled => MAGIC.to_vec(),
+            Navigation::Compact => NAVIGATION_MAGIC.to_vec(),
+        };
+        bytes.push(self.text_scale.percent());
+        if self.navigation == Navigation::Compact {
+            bytes.push(1);
+        }
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        if bytes.len() != 9 || &bytes[..8] != MAGIC {
-            return Err(BAD);
-        }
+        let navigation = match bytes {
+            [header @ .., _] if bytes.len() == 9 && header == MAGIC => Navigation::Labelled,
+            [header @ .., _, choice] if bytes.len() == 10 && header == NAVIGATION_MAGIC => {
+                match choice {
+                    0 => Navigation::Labelled,
+                    1 => Navigation::Compact,
+                    _ => return Err(BAD),
+                }
+            }
+            _ => return Err(BAD),
+        };
         Ok(Self {
             text_scale: TextScale::from_percent(bytes[8]).ok_or(BAD)?,
+            navigation,
         })
     }
 }
@@ -118,7 +154,7 @@ impl Store {
                 if let Some(bytes) = before {
                     Settings::decode(bytes)?;
                 }
-                let bytes = settings.encode().to_vec();
+                let bytes = settings.encode();
                 Ok((
                     bytes.clone(),
                     Snapshot {
@@ -154,15 +190,18 @@ pub fn location() -> Option<PathBuf> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Scale(TextScale),
+    Navigation(Navigation),
     Reset,
     Cancel,
     Save,
 }
 impl Action {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Scale(TextScale::Normal),
         Self::Scale(TextScale::Large),
         Self::Scale(TextScale::Larger),
+        Self::Navigation(Navigation::Labelled),
+        Self::Navigation(Navigation::Compact),
         Self::Reset,
         Self::Cancel,
         Self::Save,
@@ -172,6 +211,8 @@ impl Action {
             Self::Scale(TextScale::Normal) => "appearance.scale.100",
             Self::Scale(TextScale::Large) => "appearance.scale.110",
             Self::Scale(TextScale::Larger) => "appearance.scale.125",
+            Self::Navigation(Navigation::Labelled) => "appearance.navigation.labelled",
+            Self::Navigation(Navigation::Compact) => "appearance.navigation.compact",
             Self::Reset => "appearance.reset",
             Self::Cancel => "appearance.cancel",
             Self::Save => "appearance.save",
@@ -180,9 +221,34 @@ impl Action {
     pub const fn label(self) -> &'static str {
         match self {
             Self::Scale(scale) => scale.label(),
+            Self::Navigation(navigation) => navigation.label(),
             Self::Reset => "По умолчанию",
             Self::Cancel => "Отмена",
             Self::Save => "Сохранить",
+        }
+    }
+    pub fn selected(self, settings: Settings) -> Option<bool> {
+        match self {
+            Self::Scale(scale) => Some(scale == settings.text_scale),
+            Self::Navigation(navigation) => Some(navigation == settings.navigation),
+            _ => None,
+        }
+    }
+    pub fn adjacent(self, backwards: bool) -> Option<Self> {
+        match self {
+            Self::Scale(current) => {
+                let i = TextScale::ALL.iter().position(|&scale| scale == current)?;
+                Some(Self::Scale(
+                    TextScale::ALL[(i + if backwards { 2 } else { 1 }) % 3],
+                ))
+            }
+            Self::Navigation(current) => {
+                let i = Navigation::ALL.iter().position(|&value| value == current)?;
+                Some(Self::Navigation(
+                    Navigation::ALL[(i + 1) % Navigation::ALL.len()],
+                ))
+            }
+            _ => None,
         }
     }
 }
@@ -232,6 +298,7 @@ impl State {
         panel.focus = action;
         match action {
             Action::Scale(scale) => panel.editor.set_text_scale(scale),
+            Action::Navigation(navigation) => panel.editor.set_navigation(navigation),
             Action::Reset => panel.editor.reset(),
             Action::Cancel => self.panel = None,
             Action::Save => {
@@ -248,7 +315,8 @@ impl State {
                 .iter()
                 .position(|&a| a == panel.focus)
                 .unwrap_or(0);
-            panel.focus = Action::ALL[(index + if backwards { 5 } else { 1 }) % 6];
+            let count = Action::ALL.len();
+            panel.focus = Action::ALL[(index + if backwards { count - 1 } else { 1 }) % count];
         }
     }
 }
@@ -267,6 +335,9 @@ impl Editor {
     }
     pub fn set_text_scale(&mut self, value: TextScale) {
         self.draft.text_scale = value;
+    }
+    pub fn set_navigation(&mut self, value: Navigation) {
+        self.draft.navigation = value;
     }
     pub fn reset(&mut self) {
         self.draft = Settings::default();

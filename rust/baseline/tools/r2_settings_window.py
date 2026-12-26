@@ -15,15 +15,16 @@ from accessibility_receipt import require
 from assist_owner_window import window_owner
 from recognition_window import is_enabled
 from r2_personal_assist_window import Proof as PersonalProof
-from r2_settings_receipt import (CAPTURES, EDITORS, PANELS, PROFILE_DIRECTORY, PROFILES,
-    SCHEMA, digest, editor_ready, preserved, profiles_absent, settings, settings_drawer, settings_surface, source_binding)
+from r2_settings_receipt import (APPEARANCE_NAME, CAPTURES, EDITORS, PANELS, PROFILE_DIRECTORY, PROFILES,
+    SCHEMA, appearance_file, digest, editor_ready, navigation_editor, navigation_surface,
+    preserved, profiles_absent, settings, settings_drawer, settings_surface, source_binding)
 
 
 class Proof(PersonalProof):
     def __init__(self, exe, bank, output, commit, inputs):
         super().__init__(exe, bank, output, commit, inputs)
         self.evidence.update(schema=SCHEMA, source_files=source_binding(commit), native_panels=[],
-            system_closes=[], settings_profile_checks=[], owned_pointer=[])
+            system_closes=[], settings_profile_checks=[], owned_pointer=[], appearance_checks=[])
         directory = self.output / PROFILE_DIRECTORY
         directory.mkdir(parents=True, exist_ok=True)
         self.settings_profiles = {key: str(directory / name) for key, name in PROFILES.items()}
@@ -46,7 +47,80 @@ class Proof(PersonalProof):
     def observe(self, step, **kwargs):
         nodes = super().observe(step, **kwargs)
         self.evidence["observations"][-1]["data_metrics"] = [self.ui.message(self.hwnd, 0x8166, key) for key in range(4)]
+        self.evidence["observations"][-1]["appearance_metrics"] = {
+            str(key): self.ui.message(self.hwnd, 0x8168, key) for key in (31, 34, 35, 37, 38)}
         return nodes
+
+    def check_appearance(self, step, saved, retain=None):
+        self.evidence["appearance_checks"].append(dict(step=step,
+            command=len(self.evidence["commands"]), process=self.label, pid=self.process.pid if self.process else None,
+            **appearance_file(self.output, saved=saved)))
+        if retain:
+            self.retain(self.output / PROFILE_DIRECTORY / APPEARANCE_NAME, retain)
+
+    def appearance(self, step, scale, compact, applied_scale, applied_compact):
+        def ready(nodes):
+            try:
+                navigation_editor(nodes, scale, compact, applied_scale, applied_compact)
+                return True
+            except ValueError:
+                return False
+        nodes = self.observe(step, check=ready)
+        require(self.evidence["observations"][-1]["appearance_metrics"] ==
+                navigation_editor(nodes, scale, compact, applied_scale, applied_compact),
+                "Appearance draft changed live settings before Save")
+
+    def navigation_state(self, step, *, compact, library=False):
+        def ready(nodes):
+            try:
+                navigation_surface(nodes, compact=compact, library=library)
+                return True
+            except ValueError:
+                return False
+        return self.observe(step, check=ready)
+
+    def navigation_choice(self):
+        self.resize(1366, 768)
+        self.navigation_state("navigation-labelled", compact=False, library=True)
+        before = self.evidence["observations"][-1]
+        self.check_appearance("navigation-labelled", False)
+        self.invoke("navigation-open-settings", "navigation.settings")
+        self.hub("navigation-settings")
+        self.invoke("navigation-open-draft", "settings.appearance")
+        self.appearance("navigation-draft-original", 100, False, 100, False)
+        self.invoke("navigation-draft-choice", "appearance.navigation.compact")
+        self.invoke("navigation-draft-scale", "appearance.scale.125")
+        self.appearance("navigation-draft-compact", 125, True, 100, False)
+        self.shot("settings-navigation-draft-1366x768.png")
+        self.check_appearance("navigation-draft-compact", False)
+        self.invoke("navigation-draft-cancel", "appearance.cancel")
+        self.hub("navigation-cancelled-settings")
+        self.check_appearance("navigation-cancelled-settings", False)
+        self.invoke("navigation-cancel-return", "navigation.studio")
+        self.navigation_state("navigation-cancelled-studio", compact=False, library=True)
+        preserved(before, self.evidence["observations"][-1])
+
+        self.invoke("navigation-save-settings", "navigation.settings")
+        self.hub("navigation-save-settings")
+        self.invoke("navigation-save-editor", "settings.appearance")
+        self.appearance("navigation-save-original", 100, False, 100, False)
+        self.invoke("navigation-save-choice", "appearance.navigation.compact")
+        self.invoke("navigation-save-scale", "appearance.scale.125")
+        self.appearance("navigation-save-draft", 125, True, 100, False)
+        self.invoke("navigation-save", "appearance.save")
+        nodes = self.hub("navigation-saved-settings")
+        navigation_surface(nodes, compact=True)
+        self.check_appearance("navigation-saved-settings", True, "navigation-saved.bin")
+        self.invoke("navigation-save-return", "navigation.studio")
+        self.navigation_state("navigation-saved-studio", compact=True, library=True)
+        preserved(before, self.evidence["observations"][-1])
+        self.shot("settings-navigation-compact-1366x768.png")
+        self.resize()
+        self.navigation_state("navigation-small", compact=True)
+        preserved(before, self.evidence["observations"][-1])
+        self.resize(1366, 768)
+        self.navigation_state("navigation-wide-restored", compact=True, library=True)
+        preserved(before, self.evidence["observations"][-1])
 
     def hub(self, step, *, home=False, execution=False):
         def ready(nodes):
@@ -130,10 +204,23 @@ class Proof(PersonalProof):
         label = "close-" + section
         self.launch(label)
         self.observe(label + "-home", check=lambda n: "home.music" in n)
+        if section == "settings":
+            self.resize(1366, 768)
+            self.navigation_state("close-settings-compact-wide", compact=True)
+            self.check_appearance("close-settings-compact-wide", True, "navigation-restarted.bin")
         self.invoke(label + "-open", "navigation." + section)
         step = label + "-page"
         if section == "settings":
+            self.hub("close-settings-before-appearance", home=True)
+            self.invoke("close-settings-open-appearance", "settings.appearance")
+            self.appearance("close-settings-appearance", 125, True, 125, True)
+            self.invoke("close-settings-draft-labelled", "appearance.navigation.labelled")
+            self.invoke("close-settings-draft-normal", "appearance.scale.100")
+            self.appearance("close-settings-draft", 100, False, 125, True)
+            self.check_appearance("close-settings-draft", True)
+            self.invoke("close-settings-cancel-draft", "appearance.cancel")
             self.hub(step, home=True)
+            self.check_appearance(step, True)
         else:
             self.observe(step, check=lambda n: n.get("learning.assess", {}).get("enabled") is True)
         self.owned()
@@ -265,12 +352,14 @@ class Proof(PersonalProof):
         self.observe("assist-after-settings", phase="Stopped", check=lambda n: "studio.play" in n)
         preserved(before, self.evidence["observations"][-1])
         self.check_preferences("assist-after-settings", dict(level=2, fixed=True, speed=100), "assist-after.bin")
+        self.navigation_choice()
         self.retain(self.midi, "source-after.mid")
         self.retain(self.profile, "skill-after.json")
         self.close()
         self.system_close("settings")
         self.system_close("learning")
         self.check_profiles("after-settings")
+        self.check_appearance("after-settings", True, "navigation-after.bin")
         self.client.finish()
         self.evidence["execution_completed"] = True
 

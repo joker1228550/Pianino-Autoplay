@@ -47,8 +47,9 @@ pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
                 app.cache = canvas::Cache::default();
                 if let Some(panel) = &mut app.preferences {
                     panel.notice = format!(
-                        "Масштаб текста {} сохранён",
-                        app.appearance.applied.text_scale.label()
+                        "Оформление сохранено: текст {}, навигация — {}",
+                        app.appearance.applied.text_scale.label(),
+                        app.appearance.applied.navigation.label()
                     );
                 }
             }
@@ -79,14 +80,9 @@ fn input(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> Option<
                     select(hwnd, app, action);
                 }
                 0x25 | 0x27 => {
-                    if let Action::Scale(current) = app.appearance.panel.as_ref()?.focus {
-                        let scales = pianino_neon::appearance::TextScale::ALL;
-                        let i = scales.iter().position(|&s| s == current).unwrap_or(0);
-                        select(
-                            hwnd,
-                            app,
-                            Action::Scale(scales[(i + if wp == 0x25 { 2 } else { 1 }) % 3]),
-                        );
+                    if let Some(action) = app.appearance.panel.as_ref()?.focus.adjacent(wp == 0x25)
+                    {
+                        select(hwnd, app, action);
                     }
                 }
                 _ => {}
@@ -176,6 +172,14 @@ pub(super) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
                 .as_ref()
                 .is_some_and(|p| p.editor.dirty()),
         ),
+        37 => isize::from(
+            app.appearance.applied.navigation == crate::appearance_settings::Navigation::Compact,
+        ),
+        38 => app.appearance.panel.as_ref().map_or(-1, |panel| {
+            isize::from(
+                panel.editor.draft.navigation == crate::appearance_settings::Navigation::Compact,
+            )
+        }),
         40 => isize::from(
             app.cache
                 .write_text_layout(&app_layout(hwnd, app))

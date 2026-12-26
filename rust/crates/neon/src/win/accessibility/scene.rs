@@ -216,7 +216,7 @@ impl Builder<'_> {
         }
     }
     fn home(&mut self) {
-        if self.layout.compact_workspace() && self.app.workspace.drawer {
+        if self.layout.workspace_drawer_open(self.app) {
             return;
         }
         const IDS: [&str; 7] = [
@@ -242,7 +242,7 @@ impl Builder<'_> {
         );
     }
     fn studio(&mut self) {
-        if self.layout.compact_workspace() && self.app.workspace.drawer {
+        if self.layout.workspace_drawer_open(self.app) {
             return;
         }
         if self.layout.quick_count(self.app) != 0
