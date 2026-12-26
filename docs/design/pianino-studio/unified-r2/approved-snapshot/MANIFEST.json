@@ -1,0 +1,128 @@
+{
+  "revision": "R2",
+  "prepared_date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "status": "На согласовании — не утверждён",
+  "approved": false,
+  "source_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+  "screen_count": 57,
+  "illustrations": 4,
+  "pdf_pages": 23,
+  "validation": {
+    "ids_unique": true,
+    "screen_targets_valid": true,
+    "javascript_syntax": "pass",
+    "external_html_resources": 0,
+    "pdf_missing_screen_ids": [],
+    "pdf_outside_text_blocks": [],
+    "html_browser_interaction": "Not verified; local preview blocked by browser security policy",
+    "application_or_game_validation": "Not performed in this concept stage"
+  },
+  "files": [
+    {
+      "path": "APPROVAL_PENDING.md",
+      "bytes": 1610,
+      "sha256": "b7dd4c9d8becebbce169bef1b793b665a392b4fe30271b11d3af82128983a5e9"
+    },
+    {
+      "path": "Pianino_Studio_UI_Concept_R2_Controls.json",
+      "bytes": 1520955,
+      "sha256": "53e3e5b23bc1191132e88a915b15f0b8cc0e2ff0db79eee28fcfa352823af58e"
+    },
+    {
+      "path": "Pianino_Studio_UI_Concept_R2_RU.html",
+      "bytes": 10133053,
+      "sha256": "14ddab6aedf43707e9ce920c7eb5b5197104857307429bc7c0344ee0607e9265"
+    },
+    {
+      "path": "Pianino_Studio_UI_Concept_R2_RU.md",
+      "bytes": 437728,
+      "sha256": "bd446f4a521bb8f972d9db8d830f445015ef38af20e3ad189e84568c51659ea3"
+    },
+    {
+      "path": "Pianino_Studio_UI_Concept_R2_RU.pdf",
+      "bytes": 8802964,
+      "sha256": "f3c9b1899eda3d5704212e21e13ef7b4b180082acc257173c62fbe3ca0e5872f"
+    },
+    {
+      "path": "README_RU.md",
+      "bytes": 3307,
+      "sha256": "eb3e5bfae1f3fda13beafa177749f845fdc1b1c2870ff7522dd5ec622df9a803"
+    },
+    {
+      "path": "evidence/legacy-ui-and-merge.md",
+      "bytes": 40443,
+      "sha256": "092c50895811bc53dd483042c030b8c56052c9dd62f69ebd8b60497348afa4b3"
+    },
+    {
+      "path": "evidence/library-actions.json",
+      "bytes": 25419,
+      "sha256": "bdbd1182d087510e4906bed1f3be77ef0b0904948f902c9dff8c1cd1d5a924ff"
+    },
+    {
+      "path": "evidence/rust-ui-inventory.md",
+      "bytes": 64005,
+      "sha256": "caa1d01bed128a8d17d986971cfecc55f3e1d3c4f9f9ff9730b57cddaa87b87a"
+    },
+    {
+      "path": "evidence/shortcut-actions.json",
+      "bytes": 38404,
+      "sha256": "3b2465f7cb36e4d25918d98f4386a5d1a97de657d4a4f24b11526503dd2e0ebe"
+    },
+    {
+      "path": "evidence/ux-acceptance-matrix.md",
+      "bytes": 105647,
+      "sha256": "151b6b4710e157c182bdb31d4ba8b31d903ecbaef7146e7295724de07a33dd32"
+    },
+    {
+      "path": "images/01-studio.png",
+      "bytes": 1563473,
+      "sha256": "5865fa12133c46de43d588c3ece8048bf8415e4d1376ecb434736d2dc99d0c7b"
+    },
+    {
+      "path": "images/02-learning.png",
+      "bytes": 1668207,
+      "sha256": "72d305ced2e3263989ab90422425a2f659164bce6a8d9766354ff84bb97741ed"
+    },
+    {
+      "path": "images/03-assist.png",
+      "bytes": 1607152,
+      "sha256": "9484e5ec122ec65d88b026c228d40d7787d67d7578005952de74b7db193355ef"
+    },
+    {
+      "path": "images/04-setup.png",
+      "bytes": 1650578,
+      "sha256": "d2abb46adce5beb4758ecd11c263d6b54d2d82e277e7314c94c4d5c9be6a0c7a"
+    },
+    {
+      "path": "sources/build_atlas.py",
+      "bytes": 54885,
+      "sha256": "b9351878ad5499192b2f6994c7d5c0eda1fb8c16273df5cff92b607b502903fa"
+    },
+    {
+      "path": "sources/build_pdf.py",
+      "bytes": 50015,
+      "sha256": "f7b2a71277e8ad08f42487bbe954410e4e8806e1242e8b4c100f9c925abca423"
+    },
+    {
+      "path": "sources/editor-practice-screens.json",
+      "bytes": 210868,
+      "sha256": "6fd999f9315fbb17d5dcbbe42283f4a58c4c19f3c3f145772168c045c11db66f"
+    },
+    {
+      "path": "sources/library-catalog-screens.json",
+      "bytes": 161654,
+      "sha256": "2594abf1c737cd4c0d1dd21283b55f7e79477e29ac6cf82ace284a8cbbb017ff"
+    },
+    {
+      "path": "sources/root-screens.json",
+      "bytes": 116763,
+      "sha256": "eea2f9f85ebfa76e234f349fa251cd10a8280caa55f9fae4bde992c45bafbd4d"
+    },
+    {
+      "path": "sources/root_screens.py",
+      "bytes": 65496,
+      "sha256": "0bf80c46ec5228c64955674b5c41c8dffdc31d2bad7720d2492dfcbfd2e7d40e"
+    }
+  ]
+}
