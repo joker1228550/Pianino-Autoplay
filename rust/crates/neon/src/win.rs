@@ -1511,6 +1511,7 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         // The empty document remains Home while an assessment or another
         // workspace is open. Its hidden controls must not consume that input.
         && navigation::visible(app)
+        && !workspace::learning_visible(app)
         && app.music.is_none()
         && app.history.panel.is_none()
         && app.preferences.is_none()

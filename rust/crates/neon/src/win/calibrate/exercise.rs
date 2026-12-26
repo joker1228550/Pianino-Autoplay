@@ -197,7 +197,7 @@ pub fn description(app: &App) -> String {
 
 pub fn available(app: &App) -> bool {
     app.keyboard == Mapping::Virtual
-        && source::available(app)
+        && source::available_for_assessment(app)
         && !app.player.read().0.busy()
         && !app.book.open
         && app.pending.is_none()

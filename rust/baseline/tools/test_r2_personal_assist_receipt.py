@@ -10,7 +10,7 @@ from unittest.mock import patch
 from assist_owner_receipt import MODES
 from test_assist_owner_receipt import choice, panel
 from r2_personal_assist_receipt import (CAPTURES, CAPTURE_STEPS, PANEL_CLASS, assessment_playing, assessment_ready, capture_binding, canonical_preferences, checked_binary, completed_library_history, digest, invalid_selection,
-    learning_assist, learning_cancel_preserved, library_list, library_refusal, measured_adaptive_constraint, native_tree, preferences,
+    learning_assist, learning_cancel_preserved, learning_prepared, learning_prepared_start, library_list, library_refusal, measured_adaptive_constraint, native_tree, preferences,
     playing_studio, prepared_start, preview, skill_bytes, transcript, verify)
 from r2_personal_assist_inputs import BANK_SHA256, FONTS, bank_bytes, fixture_bytes, font_bytes, prepare, variant_bytes
 
@@ -67,7 +67,108 @@ def protocol_fixture(folder):
         transcript=dict(file="transcript.jsonl", bytes=len(raw), sha256=digest(raw)))
 
 
+def learning_prepare_fixture():
+    # The first C10 trace really reached Ready Learning after commands 79/80.
+    # The later Back/Studio/Start sequence here is synthetic refusal data;
+    # it does not relabel the original incomplete native run as a success.
+    def invoke(label, ordinal, identity):
+        return dict(label=label, ordinal=ordinal, request=dict(op="invoke", id=identity, text="", number=0))
+    commands = [invoke("fixed-prepare", 79, "1006"),
+                dict(label="fixed-prepare-rebind", ordinal=80, request=dict(op="bind", pid=2400, hwnd=131502)),
+                invoke("fixed-return-studio", 82, "learning.back"), invoke("fixed-start", 84, "studio.play")]
+    values = {str(key): 0 for key in (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286, 404, 981)}
+    values.update({"5": 85, "8": 1, "9": 4, "11": 4, "29": 1, "70": 9,
+                   "140": -1, "141": -1, "286": 43, "404": 12250, "981": 1})
+    ready = dict(kind="studio", phase="Ready", process="first", pid=2400, hwnd=131502,
+                 project_sha256=digest(fixture_bytes()), document_metrics={"18": 0, "19": 0},
+                 values=values, game_open=0)
+    unprepared = dict.fromkeys(values, 0)
+    unprepared.update({"70": 9, "140": -1, "141": -1, "286": 43, "404": -1})
+    selected = dict(ready, command=78, kind="panel", panel_owner=131502, panel_hwnd=393730,
+                    parent_enabled=False, panel_metrics={"5": 1}, values=unprepared)
+    observations = {"fixed-selected": selected,
+                    "fixed-prepared-learning": dict(ready, command=81),
+                    "fixed-prepared": dict(ready, command=83),
+                    "fixed-playing": dict(ready, command=85, phase="Playing")}
+    def button(name, enabled=True):
+        return dict(name=name, control_type=50000, enabled=enabled, offscreen=False, patterns=[10000])
+    learning = {"navigation.menu": button("Разделы"), "learning.assist": button("Настроить помощь"),
+                "learning.exercise.start": button("Начать упражнение"),
+                "learning.exercise.pause": button("Пауза", False),
+                "learning.exercise.stop": button("Стоп", False), "learning.back": button("Вернуться в студию")}
+    studio = {"navigation.studio": dict(name="Студия · выбран", selected=True, offscreen=False),
+              "studio.play": button("Начать"), "studio.mode.semi": dict(selected=True)}
+    snapshots = {81: (learning,), 83: (studio,)}
+    raw = b"PNASST1\0" + bytes((4, 1, 85, 1)) + struct.pack("<I", len(skill_bytes())) + skill_bytes()
+    checks = {name: dict(step=name, command=row["command"], exists=True, stage_exists=False,
+                        bytes=len(raw), sha256=digest(raw)) for name, row in observations.items()
+              if name in ("fixed-prepared-learning", "fixed-prepared")}
+    return commands, {name: deepcopy(row) for name, row in observations.items()}, snapshots, checks
+
+
 class Refusals(unittest.TestCase):
+    def test_learning_prepare_requires_idle_exercise_and_visible_back_without_studio_transport(self):
+        _, _, snapshots, _ = learning_prepare_fixture()
+        good = snapshots[81][0]
+        learning_prepared(good)
+        for identity, field, value in (("learning.exercise.start", "enabled", False),
+                ("learning.exercise.pause", "enabled", True), ("learning.exercise.stop", "enabled", True),
+                ("learning.back", "enabled", False), ("learning.back", "name", "Начать"),
+                ("learning.back", "patterns", []), ("learning.back", "offscreen", True)):
+            wrong = deepcopy(good)
+            wrong[identity][field] = value
+            with self.subTest(identity=identity, field=field), self.assertRaises(ValueError):
+                learning_prepared(wrong)
+        for identity in ("studio.play", "studio.pause", "studio.stop"):
+            wrong = deepcopy(good)
+            wrong[identity] = dict(enabled=False)
+            with self.subTest(hidden=identity), self.assertRaises(ValueError):
+                learning_prepared(wrong)
+
+    def test_learning_prepare_requires_explicit_return_and_preserves_take_source_and_preferences(self):
+        commands, observations, snapshots, checks = learning_prepare_fixture()
+        learning_prepared_start(commands, observations, snapshots, checks)
+        for position in range(len(commands)):
+            wrong = deepcopy(commands)
+            del wrong[position]
+            with self.subTest(missing_action=position), self.assertRaises(ValueError):
+                learning_prepared_start(wrong, observations, snapshots, checks)
+        for field, value in (("id", "studio.play"), ("text", "start"), ("number", 1), ("number", False)):
+            wrong = deepcopy(commands)
+            wrong[2]["request"][field] = value
+            with self.subTest(return_payload=field, value=value), self.assertRaises(ValueError):
+                learning_prepared_start(wrong, observations, snapshots, checks)
+        for position, ordinal in ((0, 82), (1, 82), (2, 80), (3, 82)):
+            wrong = deepcopy(commands)
+            wrong[position]["ordinal"] = ordinal
+            with self.subTest(reordered=position), self.assertRaises(ValueError):
+                learning_prepared_start(wrong, observations, snapshots, checks)
+        extra = commands[:2] + [dict(commands[3], label="hidden-extra-start", ordinal=81)] + commands[2:]
+        with self.assertRaises(ValueError):
+            learning_prepared_start(extra, observations, snapshots, checks)
+        for step in ("fixed-prepared-learning", "fixed-prepared"):
+            for field, value in (("phase", "Playing"), ("pid", 2401), ("hwnd", 393730), ("game_open", 1),
+                    ("project_sha256", digest(variant_bytes())), ("document_metrics", {"18": 0, "19": 1})):
+                wrong = deepcopy(observations)
+                wrong[step][field] = value
+                with self.subTest(step=step, field=field), self.assertRaises(ValueError):
+                    learning_prepared_start(commands, wrong, snapshots, checks)
+            for key in observations[step]["values"]:
+                wrong = deepcopy(observations)
+                wrong[step]["values"][key] += 1
+                with self.subTest(step=step, metric=key), self.assertRaises(ValueError):
+                    learning_prepared_start(commands, wrong, snapshots, checks)
+            for field, value in (("command", 79), ("exists", False), ("stage_exists", True),
+                                 ("bytes", 1), ("sha256", "f" * 64)):
+                wrong = deepcopy(checks)
+                wrong[step][field] = value
+                with self.subTest(step=step, preference=field), self.assertRaises(ValueError):
+                    learning_prepared_start(commands, observations, snapshots, wrong)
+        # The original failure never observed Studio or invoked Back/Start.
+        incomplete = {name: row for name, row in observations.items() if name != "fixed-prepared"}
+        with self.assertRaisesRegex(ValueError, "observations missing"):
+            learning_prepared_start(commands[:2], incomplete, snapshots, checks)
+
     def test_prepare_requires_a_stopped_snapshot_before_a_separate_start(self):
         commands = [dict(label="assist-prepare", ordinal=1, request=dict(op="invoke", id="1006")),
                     dict(label="assist-start", ordinal=3, request=dict(op="invoke", id="studio.play"))]

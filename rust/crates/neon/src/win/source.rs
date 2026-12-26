@@ -373,15 +373,23 @@ pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> 
     let bytes = read_file(path, project_file::writing::MAX_BYTES)?;
     crate::notes::writing::Input::read(path, &bytes)
 }
-pub(super) fn available(app: &App) -> bool {
+fn idle_source(app: &App) -> bool {
     !app.loading.active()
         && app.manual.is_none()
         && !app.state.busy()
         && !app.placement.editing()
-        && app
-            .practice
-            .as_ref()
-            .is_none_or(|t| t.desk.is_none() && !t.reviews.busy())
+        && app.practice.as_ref().is_none_or(|t| !t.reviews.busy())
+}
+pub(super) fn available(app: &App) -> bool {
+    idle_source(app) && app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+}
+
+/// Skill assessment may retain the current R2 selection view. Ordinary
+/// source replacement still rejects every Desk through available().
+pub(super) fn available_for_assessment(app: &App) -> bool {
+    idle_source(app)
+        && (app.practice.as_ref().is_none_or(|t| t.desk.is_none())
+            || workspace::assessment_inline_selection(app))
 }
 pub(super) fn stop(app: &mut App) {
     if let Some((_, mut player)) = app.audition.take() {

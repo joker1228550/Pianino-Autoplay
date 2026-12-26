@@ -5,6 +5,7 @@ on:
     branches-ignore:
       - 'implementation/autonomous-cycle-20261226-c5'
       - 'implementation/autonomous-cycle-20261226-c9'
+      - 'implementation/autonomous-cycle-20261226-c10'
       - 'verification/clean-build-*'
       - 'verification/update-channel-*'
     paths:

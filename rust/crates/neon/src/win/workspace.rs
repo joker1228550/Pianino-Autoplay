@@ -238,6 +238,36 @@ pub fn learning_visible(app: &App) -> bool {
         && app.manual.is_none()
         && app.practice.as_ref().is_none_or(|t| !t.reviews.opened())
 }
+/// A Skill page may cover an idle R2 fragment selection without consuming
+/// its Desk. Keep this exception separate from ordinary source readiness.
+pub(super) fn assessment_inline_selection(app: &App) -> bool {
+    app.workspace.learning
+        && app.workspace.learning_return.is_none()
+        && app.saved_review_visit.is_none()
+        && (learning_visible(app) || app.calibration.step == calibrate::Step::Skill)
+        && app.settings_page.is_none()
+        && !app.import_page
+        && app.catalog.is_none()
+        && app.music.is_none()
+        && app.data.is_none()
+        && app.history.panel.is_none()
+        && app.preferences.is_none()
+        && app.appearance.panel.is_none()
+        && app.piano_edit.is_none()
+        && app.import.is_none()
+        && !app.quick_music.more
+        && app.quick_music.edit_kind().is_none()
+        && app.practice.as_ref().is_some_and(|training| {
+            !training.active
+                && !training.is_saved_clip_active()
+                && !training.reviews.opened()
+                && !training.history_busy()
+                && training.desk.as_ref().is_some_and(|desk| {
+                    desk.page == crate::desk::Page::Setup && desk.backup.is_none()
+                })
+        })
+}
+
 pub fn selected(app: &App) -> Destination {
     if app.catalog.is_some() {
         if app
@@ -752,9 +782,9 @@ pub fn route(
     if drawer && shortcuts::modal_stop(hwnd, app, msg, wp, lp) {
         return true;
     }
-    if drawer && msg == 0x104 && wp == 0x73 && lp & (1 << 29) != 0 {
+    if (drawer || learning_visible(app)) && msg == 0x104 && wp == 0x73 && lp & (1 << 29) != 0 {
         // Keep Alt+F4 on the normal owner-close path, including its dirty
-        // project and running-operation guards, while the drawer owns input.
+        // project and running-operation guards, on both R2 section owners.
         if lp & (1 << 30) == 0 {
             unsafe { PostMessageW(hwnd, 0x10, 0, 0) };
         }

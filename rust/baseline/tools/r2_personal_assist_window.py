@@ -23,7 +23,7 @@ from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import is_enabled
 from r2_personal_assist_receipt import (CAPTURES, FLAGS, METRIC, SCHEMA, assessment_playing, assessment_ready, digest,
-    canonical_preferences, completed_library_history, geometry, invalid_selection, learning_assist, learning_cancel_preserved, native_tree, playing_studio, preferences, preview, skill_bytes,
+    canonical_preferences, completed_library_history, geometry, invalid_selection, learning_assist, learning_cancel_preserved, learning_prepared, native_tree, playing_studio, preferences, preview, skill_bytes,
     source_binding, source_tree)
 from r2_personal_assist_inputs import CI_BANK_FIXTURE, CORRUPT_MIDI, VARIANT_TITLE, variant_bytes
 
@@ -169,7 +169,7 @@ class Proof(AssistProof):
     def check_preferences(self, step, expected=None, retain=None):
         stage = self.preference.with_name(self.preference.name + ".writing")
         exists = self.preference.exists()
-        row = dict(step=step, exists=exists, stage_exists=stage.exists())
+        row = dict(step=step, command=len(self.evidence["commands"]), exists=exists, stage_exists=stage.exists())
         require(not stage.exists() and exists == (expected is not None), "preference publication timing: " + step)
         if exists:
             raw = self.preference.read_bytes()
@@ -195,12 +195,24 @@ class Proof(AssistProof):
                     "navigation destination is not available: " + identity)
         super().invoke(label, identity)
 
-    def prepare(self, label, step):
+    def prepare(self, label, step, *, learning_preferences=None):
         self.panel_close(label + "-prepare", 1006)
+        if learning_preferences is not None:
+            def ready_learning(nodes):
+                try:
+                    learning_prepared(nodes)
+                    return self.metric(981) == 1 and self.metric(0) == 0
+                except ValueError:
+                    return False
+            self.observe(label + "-prepared-learning", phase="Ready", check=ready_learning)
+            self.check_preferences(label + "-prepared-learning", learning_preferences)
+            self.invoke(label + "-return-studio", "learning.back")
         self.observe(step, phase="Ready", check=lambda n:
             n.get("studio.play", {}).get("enabled") is True
             and n.get("studio.mode.semi", {}).get("selected") is True
             and self.metric(981) == 1 and self.metric(0) == 0)
+        if learning_preferences is not None:
+            self.check_preferences(step, learning_preferences)
         self.invoke(label + "-start", "studio.play")
 
     def load_library(self):
@@ -383,7 +395,7 @@ class Proof(AssistProof):
         self.choices("fixed-selected", 4, 4, 2, True, True)
         self.shot("personal-fixed-panel.png")
         self.check_preferences("fixed-preview")
-        self.prepare("fixed", "fixed-prepared")
+        self.prepare("fixed", "fixed-prepared", learning_preferences=fixed)
         self.observe("fixed-playing", phase="Playing", check=playing_studio)
         self.invoke("fixed-stop", "studio.stop")
         self.observe("fixed-stopped", phase="Stopped")

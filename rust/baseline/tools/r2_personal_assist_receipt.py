@@ -150,6 +150,18 @@ def active_section(nodes, section):
             and not any(key.startswith("navigation.") and key != "navigation.menu" for key in nodes))
 
 
+def explicit_invoke(request, identity):
+    # Client.call writes these two defaults to the actual UIA wire. Retain
+    # the historical compact shape while refusing payloads, unknown fields,
+    # booleans and partial/default-looking requests from another operation.
+    if not isinstance(request, dict) or request.get("op") != "invoke" or request.get("id") != identity:
+        return False
+    if set(request) == {"op", "id"}:
+        return True
+    return (set(request) == {"op", "id", "text", "number"}
+            and request["text"] == "" and type(request["number"]) is int and request["number"] == 0)
+
+
 def prepared_start(commands, observations, snapshots, prefix, *, prepared="assist-prepared", playing="assist-playing"):
     """Separate accepted setup from the later, explicit transport command."""
     row, started = observations[prepared], observations[playing]
@@ -157,17 +169,6 @@ def prepared_start(commands, observations, snapshots, prefix, *, prepared="assis
     expected = {prefix + "-prepare": "1006", prefix + "-start": "studio.play"}
     selected = [command for command in commands if command["label"] in expected]
     actions = {command["label"]: command for command in selected}
-
-    def explicit_invoke(request, identity):
-        # Client.call writes these two defaults to the actual UIA wire. Retain
-        # the historical compact shape while refusing payloads, unknown fields,
-        # booleans and partial/default-looking requests from another operation.
-        if not isinstance(request, dict) or request.get("op") != "invoke" or request.get("id") != identity:
-            return False
-        if set(request) == {"op", "id"}:
-            return True
-        return (set(request) == {"op", "id", "text", "number"}
-                and request["text"] == "" and type(request["number"]) is int and request["number"] == 0)
 
     require(len(selected) == len(expected) and set(actions) == set(expected)
             and all(explicit_invoke(actions[label]["request"], identity)
@@ -274,6 +275,75 @@ def learning_assist(nodes, *, enabled):
         require(row.get("help"), "Learning Assist refusal has no explanation")
     require(not any(name.startswith(("studio.play", "studio.pause", "studio.stop", "piano.")) for name in nodes),
             "Learning Assist exposes hidden Studio playback")
+
+
+def learning_prepared(nodes):
+    """Preparation stays on Learning until its ordinary Back action is invoked."""
+    learning_assist(nodes, enabled=True)
+    for name, enabled in (("start", True), ("pause", False), ("stop", False)):
+        row = nodes.get("learning.exercise." + name, {})
+        require(row.get("control_type") == 50000 and row.get("enabled") is enabled
+                and row.get("offscreen") is False and 10000 in row.get("patterns", []),
+                "prepared Learning exercise is not idle: " + name)
+    back = nodes.get("learning.back", {})
+    require(back.get("control_type") == 50000 and back.get("name") == "Вернуться в студию"
+            and back.get("enabled") is True and back.get("offscreen") is False
+            and 10000 in back.get("patterns", []), "prepared Learning lacks its explicit Studio return")
+
+
+def learning_prepared_start(commands, observations, snapshots, checks):
+    """Keep Prepare, Ready Learning, Back, Ready Studio and Start distinct.
+
+    Run 51985167116 completed Prepare #79 and rebound its owner #80. Its
+    snapshots #81-100 correctly stayed on Learning; the old scenario waited
+    for hidden Studio controls without invoking the visible Back action.
+    """
+    require({"fixed-selected", "fixed-prepared-learning", "fixed-prepared", "fixed-playing"}
+            <= observations.keys(), "Learning preparation return observations missing")
+    selected, before, after = (observations[name] for name in
+                              ("fixed-selected", "fixed-prepared-learning", "fixed-prepared"))
+    prepared_start(commands, observations, snapshots, "fixed", prepared="fixed-prepared", playing="fixed-playing")
+    learning_prepared(snapshots[before["command"]][0])
+    require(active_section(snapshots[after["command"]][0], "studio"),
+            "Learning preparation did not return to the visible Studio")
+    require(selected.get("kind") == "panel" and selected.get("phase") == "Ready"
+            and selected.get("parent_enabled") is False and selected.get("panel_owner") == selected.get("hwnd"),
+            "Learning preparation lost its selected modal owner")
+    for row in (before, after):
+        require(row.get("kind") == "studio" and row.get("phase") == "Ready" and row.get("game_open") == 0
+                and all(row.get(key) == selected.get(key) for key in
+                        ("process", "pid", "hwnd", "project_sha256", "document_metrics"))
+                and row.get("project_sha256") == digest(fixture_bytes())
+                and row.get("document_metrics") == {"18": 0, "19": 0},
+                "Learning preparation return changed its idle owner or source")
+    keys = ("0", "1", "2", "3", "5", "7", "8", "9", "11", "20", "29", "43", "70", "140", "141", "286", "404", "981")
+    require(all(type(before["values"].get(key)) is int and type(after["values"].get(key)) is int
+                and before["values"][key] == after["values"][key] for key in keys)
+            and all(before["values"].get(str(key)) == value for key, value in
+                    ((0, 0), (1, 0), (2, 0), (3, 0), (5, 85), (7, 0), (11, 4), (20, 0),
+                     (29, 1), (43, 0), (70, 9), (140, -1), (141, -1), (286, 43), (404, 12250), (981, 1)))
+            and before["values"].get("8") == selected.get("panel_metrics", {}).get("5"),
+            "Learning preparation return changed the selected take, profile, position or score")
+    route = [command for command in commands
+             if selected["command"] < command["ordinal"] < observations["fixed-playing"]["command"]
+             and command["request"].get("op") != "snapshot"]
+    require([command["label"] for command in route]
+            == ["fixed-prepare", "fixed-prepare-rebind", "fixed-return-studio", "fixed-start"],
+            "Learning preparation bypassed the separate modal close, Back or Start")
+    require(route[1]["request"] == dict(op="bind", pid=before["pid"], hwnd=before["hwnd"])
+            and explicit_invoke(route[2]["request"], "learning.back")
+            and route[0]["ordinal"] < route[1]["ordinal"] < before["command"]
+            < route[2]["ordinal"] < after["command"] < route[3]["ordinal"],
+            "Learning preparation return happened before the Ready observation")
+    require({"fixed-prepared-learning", "fixed-prepared"} <= checks.keys(),
+            "Learning preparation lacks saved preference observations")
+    first, returned = (checks[name] for name in ("fixed-prepared-learning", "fixed-prepared"))
+    require(first.get("command") == before["command"] and returned.get("command") == after["command"]
+            and all(row.get("exists") is True and row.get("stage_exists") is False for row in (first, returned))
+            and type(first.get("bytes")) is int and first["bytes"] >= 16
+            and isinstance(first.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", first["sha256"])
+            and all(first.get(key) == returned.get(key) for key in ("bytes", "sha256")),
+            "Learning preparation return rewrote or lost the accepted preferences")
 
 
 def learning_cancel_preserved(before, after):
@@ -612,6 +682,7 @@ def verify(root, commit):
         ("empty-reopen-learning", "navigation.learning"), ("empty-reopen-assessment", "learning.assess"),
         ("empty-return-studio", "navigation.studio"),
         ("fixed-open-learning", "navigation.learning"), ("fixed-open-assist", "learning.assist"),
+        ("fixed-return-studio", "learning.back"),
         ("learning-retained-open", "navigation.learning"), ("learning-retained-open-assist", "learning.assist"),
         ("learning-retained-cancel", "1007"), ("learning-retained-return-studio", "navigation.studio"),
         ("assist-library-open-variant", "studio.compact.song.44"),
@@ -620,6 +691,8 @@ def verify(root, commit):
     require(required_actions <= set(invocations), "R2 explicit actions missing")
     observations = {row["step"]: row for row in report["observations"]}
     require(len(observations) == len(report["observations"]), "R2 duplicate observation")
+    checks = {row["step"]: row for row in report["preference_checks"]}
+    require(len(checks) == len(report["preference_checks"]), "duplicate preference check")
     panel_steps = {
         "cancel-default": (2, 2, 3, False, False),
         "invalid-cleared": (4, 4, 3, False, False),
@@ -675,8 +748,8 @@ def verify(root, commit):
         row = observations[step]
         require(row["phase"] == "Ready" and row["values"]["0"] == 0 and row["values"]["981"] == 0,
                 "cancel or restart activated a take")
-    for prefix in ("fixed", "adaptive"):
-        prepared_start(commands, observations, snapshots, prefix, prepared=prefix + "-prepared", playing=prefix + "-playing")
+    learning_prepared_start(commands, observations, snapshots, checks)
+    prepared_start(commands, observations, snapshots, "adaptive", prepared="adaptive-prepared", playing="adaptive-playing")
     for step in ("fixed-playing", "adaptive-playing"):
         row = observations[step]
         require(row["phase"] == "Playing" and row["values"]["981"] == 1, "explicit Start failed")
@@ -773,12 +846,10 @@ def verify(root, commit):
     require(report.get("owned_keys") == [dict(step="leave-empty-assessment", key=27, physical=False),
                                          dict(step="leave-local-manual", key=27, physical=False)],
             "unexpected non-UIA input in native proof")
-    checks = {row["step"]: row for row in report["preference_checks"]}
-    require(len(checks) == len(report["preference_checks"]), "duplicate preference check")
     for step in ("loaded", "invalid-profile", "cancelled", "fixed-preview"):
         require(checks[step]["exists"] is False and checks[step]["stage_exists"] is False,
-                "preference file written before successful Start")
-    for step in ("fixed-started", "learning-retained-cancelled", "stale-rejected"):
+                "preference file written before successful Prepare")
+    for step in ("fixed-prepared-learning", "fixed-prepared", "fixed-started", "learning-retained-cancelled", "stale-rejected"):
         require(checks[step]["sha256"] == digest(files["preferences-fixed.bin"])
                 and checks[step]["bytes"] == len(files["preferences-fixed.bin"]) and not checks[step]["stage_exists"], "stale Start changed preferences")
     for step in ("adaptive-started", "replacement-cancelled", "library-switched", "library-refused", "restarted", "restart-cancelled"):
