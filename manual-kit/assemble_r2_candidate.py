@@ -37,7 +37,11 @@ NATIVE_TRUE = ("ordinary_start", "learning_entry", "assessment_entry", "syntheti
                "assist_explicit_start", "saved_review_repeat_return", "persisted_choices_and_skill",
                "restart_without_playback", "inline_learning_start_stop_return", "no_unearned_level_offer",
                "earned_level_preview_cancel_prepare", "common_header_controls_checked",
-               "current_assistance_caption_checked", "game_preparation_navigation_checked")
+               "current_assistance_caption_checked", "game_preparation_navigation_checked",
+               "game_assist_preparation_checked")
+ASSIST_TRUE = ("native_observer_checked", "owned_helper_lifecycle_checked", "injected_no_hits_checked",
+               "pause_resume_checked", "fixed_adaptive_checked")
+ASSIST_CASES = ["adaptive-pause-complete", "fixed-complete", "stop-owned-key", "focus-loss", "drop-owned-key"]
 EARNED_SOURCE_SHA = "37b4ec9ff223e18410e75f4b526302ba3f5be7bc23826e830b410d3bad1bfe9a"
 
 
@@ -211,6 +215,7 @@ def verify_readbacks(native_raw, linux_raw, fresh_raw, product):
          and all(native.get(key) is True for key in NATIVE_TRUE)
          and native.get("navigation_destinations") == 8 and native.get("modes_visible") == 3
          and native.get("learning_tabs") == 4 and native.get("actual_processes") == 3
+         and native.get("game_assist_difficulties") == 6 and native.get("game_assist_gameplay_input") is False
          and native.get("earned_level_live_repeats") == 2
          and native.get("earned_level_source_sha256") == EARNED_SOURCE_SHA
          and native.get("earned_level_before_human_note_ids") == [1, 3, 5, 7]
@@ -218,6 +223,15 @@ def verify_readbacks(native_raw, linux_raw, fresh_raw, product):
          and all(native.get(key) is False for key in ("physical_input", "physical_sound", "physical_game",
                     "physical_skill_assessment", "full_tz_accepted", "production_acceptance", "forced_completion")),
          "R2 actual modes, learning, immutable review, restart and earned-level preview proof is incomplete")
+    assist = report.get("native_assist")
+    need(type(assist) is dict and assist.get("schema") == "pianino.unified-r2.assist-native-readback.v1"
+         and assist.get("passed") is True and assist.get("commit") == product["commit"]
+         and assist.get("case_names") == ASSIST_CASES
+         and all(assist.get(key) is True for key in ASSIST_TRUE)
+         and all(assist.get(key) is False for key in ("physical_input", "physical_game", "production_acceptance")),
+         "R2 owned native Assist observer, pause, stop and cleanup proof is incomplete")
+    for key in ("probe_sha256", "receipt_sha256"):
+        pin(assist.get(key), 64)
     return report
 
 

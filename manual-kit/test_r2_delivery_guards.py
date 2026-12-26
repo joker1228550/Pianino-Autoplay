@@ -121,14 +121,21 @@ class ReadbackGuards(Fixture):
         native = dict(schema="pianino.unified-r2.native-readback.v1", passed=True,
             commit=self.product["commit"], navigation_destinations=8, modes_visible=3, learning_tabs=4,
             actual_processes=3, earned_level_live_repeats=2,
+            game_assist_difficulties=6, game_assist_gameplay_input=False,
             earned_level_source_sha256=delivery.EARNED_SOURCE_SHA,
             earned_level_before_human_note_ids=[1, 3, 5, 7],
             earned_level_after_human_note_ids=[1, 2, 3, 4, 5, 6, 7, 8],
             **dict.fromkeys(delivery.NATIVE_TRUE, True),
             **dict.fromkeys(("physical_input", "physical_sound", "physical_game", "physical_skill_assessment",
                             "full_tz_accepted", "production_acceptance", "forced_completion"), False))
+        assist = dict(schema="pianino.unified-r2.assist-native-readback.v1", passed=True,
+                      commit=self.product["commit"], case_names=delivery.ASSIST_CASES,
+                      probe_sha256="6"*64, receipt_sha256="7"*64,
+                      **dict.fromkeys(delivery.ASSIST_TRUE, True),
+                      physical_input=False, physical_game=False, production_acceptance=False)
         return dict(schema="pianino.unified-r2.readback.v1", passed=True, source_commit=self.product["commit"],
-                    design_revision="unified-r2", native=native, **dict.fromkeys(delivery.READBACK_FLAGS, False))
+                    design_revision="unified-r2", native=native, native_assist=assist,
+                    **dict.fromkeys(delivery.READBACK_FLAGS, False))
 
     def test_three_actual_reports_must_be_exact_same_bytes(self):
         raw = delivery.encoded(self.report())
@@ -157,6 +164,8 @@ class ReadbackGuards(Fixture):
                              ("common_header_controls_checked", False),
                              ("current_assistance_caption_checked", False),
                              ("game_preparation_navigation_checked", False),
+                             ("game_assist_preparation_checked", False),
+                             ("game_assist_difficulties", 5), ("game_assist_gameplay_input", True),
                              ("forced_completion", True), ("physical_skill_assessment", True)):
             with self.subTest(field=field):
                 report = self.report()
@@ -170,13 +179,30 @@ class ReadbackGuards(Fixture):
                       "earned_level_live_repeats", "earned_level_source_sha256",
                       "earned_level_before_human_note_ids", "earned_level_after_human_note_ids",
                       "common_header_controls_checked", "current_assistance_caption_checked",
-                      "game_preparation_navigation_checked"):
+                      "game_preparation_navigation_checked", "game_assist_preparation_checked",
+                      "game_assist_difficulties", "game_assist_gameplay_input"):
             with self.subTest(field=field):
                 report = self.report()
                 del report["native"][field]
                 raw = delivery.encoded(report)
                 with self.assertRaises(ValueError):
                     delivery.verify_readbacks(raw, raw, raw, self.product)
+
+    def test_owned_native_assist_evidence_cannot_be_missing_failed_or_promoted(self):
+        for field, value in (("passed", False), ("commit", "8"*40), ("case_names", delivery.ASSIST_CASES[:-1]),
+                             ("probe_sha256", ""), ("receipt_sha256", "0"*64), ("physical_game", True),
+                             *((name, False) for name in delivery.ASSIST_TRUE)):
+            with self.subTest(field=field):
+                report = self.report()
+                report["native_assist"][field] = value
+                raw = delivery.encoded(report)
+                with self.assertRaises(ValueError):
+                    delivery.verify_readbacks(raw, raw, raw, self.product)
+        report = self.report()
+        del report["native_assist"]
+        raw = delivery.encoded(report)
+        with self.assertRaises(ValueError):
+            delivery.verify_readbacks(raw, raw, raw, self.product)
 
     def test_missing_actual_artifacts_never_create_a_deliverable(self):
         api = self.root / "api.json"
@@ -203,7 +229,8 @@ class GuideAndKit(Fixture):
         self.assertEqual(page.count('data-case="'), len(SCENARIOS))
         for name, _ in SCENARIOS:
             self.assertEqual(page.count(f'data-case="{name}"'), 1)
-        for text in (self.product["commit"], "3" * 64, "P09", "SendInput", "assist-settings.v1", "880×520",
+        for text in (self.product["commit"], "3" * 64, "P09", "тестовых окнах Windows", "assist-settings.v1", "880×520",
+                     "Игровой Assist", "Разрешить сеанс", "Вернуться в студию",
                      "Мой профиль", "История и рекорды", "manual_smoke=not_run", "full_tz_accepted=false"):
             self.assertIn(text, markdown)
         self.assertNotIn("fetch(", page)

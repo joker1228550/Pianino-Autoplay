@@ -2,6 +2,8 @@
 //! open an audio device on their own. The existing session owner must
 //! integrate them before the game mode can be enabled.
 pub mod assist;
+#[cfg(windows)]
+pub mod assist_live;
 pub mod audio;
 pub mod binding;
 pub mod chord_hint;

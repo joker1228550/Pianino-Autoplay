@@ -3,6 +3,8 @@
 //! from Windows' logical key state. Actual output remains in InputBackend's
 //! existing independent, target-bound owner and final-ACK lifecycle.
 mod ingress;
+#[cfg(any(windows, test))]
+pub mod observer;
 use super::{
     input::{Edge, InputBackend, Ledger, TargetIdentity, slot},
     scheduler::{DispatchHistory, Driver, KeyPlan},
@@ -259,6 +261,13 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
     pub fn assigned_total(&self) -> usize {
         self.game.total()
     }
+    pub fn cue(&self) -> Option<pianino_preview::practice::GameCue> {
+        if matches!(self.state, State::Playing | State::Paused) {
+            self.game.cue()
+        } else {
+            None
+        }
+    }
     pub fn committed_level(&self, phrase: usize) -> Option<Level> {
         self.game.committed_level(phrase)
     }
@@ -299,13 +308,17 @@ impl<B: InputBackend, O: PhysicalObserver> Owner<B, O> {
         {
             return Err(INPUT.into());
         }
-        if snapshot.held.reserved() {
-            return Err(RELEASE.into());
-        }
+        // capture has consumed the stream even when a held physical key
+        // prevents Resume. Retain its validated watermark before returning
+        // that retryable admission error, so ordinary paused ticks cannot
+        // mistake the already drained events for a missing input segment.
         self.sequence = snapshot.through_sequence;
         self.input_ns = snapshot.at_ns;
         self.physical = snapshot.held;
         self.events.clear();
+        if snapshot.held.reserved() {
+            return Err(RELEASE.into());
+        }
         Ok(captured)
     }
     fn advance_game(&mut self, frame: u64, shown: u64) -> Result<(), String> {

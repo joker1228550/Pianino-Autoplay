@@ -409,6 +409,39 @@ fn fresh_baseline_is_required_and_pause_does_not_advance_score() {
 }
 
 #[test]
+fn refused_held_key_resume_preserves_observation_watermark_during_paused_ticks() {
+    let rig = Rig::new();
+    let mut owner = simple(&rig);
+    owner.start(|| rig.now(), true).unwrap();
+    advance(&mut owner, &rig, 2900);
+    owner.pause(|| rig.now()).unwrap();
+    let frozen = (owner.frame(), owner.score(), owner.committed_count());
+    rig.physical(0x14, true);
+    assert!(owner.resume(|| rig.now()).is_err());
+    assert_eq!(owner.state(), State::Paused);
+    for _ in 0..5 {
+        rig.time(rig.now() + 20_000_000);
+        owner.tick(|| rig.now()).unwrap();
+        assert_eq!(owner.state(), State::Paused);
+        assert_eq!(
+            (owner.frame(), owner.score(), owner.committed_count()),
+            frozen
+        );
+    }
+    rig.physical(0x14, false);
+    owner.tick(|| rig.now()).unwrap();
+    assert_eq!(owner.state(), State::Paused);
+    assert_eq!(owner.score(), frozen.1);
+    owner.resume(|| rig.now()).unwrap();
+    assert_eq!(owner.state(), State::Playing);
+    rig.time(rig.now() + 20_000_000);
+    rig.physical(0x14, true);
+    owner.tick(|| rig.now()).unwrap();
+    assert_eq!(owner.score().results.hits(), 1);
+    assert_eq!(owner.score().results.wrong, 0);
+}
+
+#[test]
 fn resume_at_an_acknowledged_attack_never_replays_that_scheduled_edge() {
     let rig = Rig::new();
     let mut owner = simple(&rig);

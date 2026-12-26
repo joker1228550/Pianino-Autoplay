@@ -286,7 +286,8 @@ pub fn enabled(app: &App, a: Action) -> bool {
                 && (m == mode(app) || !app.book.dirty())
                 && app.game.active.is_none()
         }
-        Action::Game | Action::Adapt => game::entry_available(app),
+        Action::Game => game::assist::available(app) || game::entry_available(app),
+        Action::Adapt => game::entry_available(app),
         Action::Notes | Action::Tracks | Action::Versions => {
             source::available(app) && primary(app) && app.practice.is_none() && app.manual.is_none()
         }
@@ -605,7 +606,15 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
             learning::uncovered(app, |app| switch_keyboard(hwnd, app))
         }
-        Action::Game => game::open_setup(hwnd, app),
+        Action::Game => {
+            if app.practice.is_some() {
+                if let Err(reason) = game::assist::open(hwnd, app) {
+                    error(hwnd, app, reason);
+                }
+            } else {
+                game::open_setup(hwnd, app)
+            }
+        }
         Action::Adapt => game::open(hwnd, app),
         Action::Notes => source::handle(hwnd, app, 0x45),
         Action::Tracks => {

@@ -7,8 +7,8 @@ import struct
 from accessibility_receipt import parse_json, require
 from appearance_receipt import checked
 from assist_owner_receipt import (LEVELS as ASSIST_LEVELS, MODES as ASSIST_MODES, SPEEDS,
-                                  geometry, transcript, launch_contract)
-from attempt_review_receipt import fixture_bytes, fixture_plan, decode_detail
+                                  geometry, native_controls, transcript, launch_contract)
+from attempt_review_receipt import fixture_bytes, fixture_plan, decode_detail, ranking_bytes
 from browser_receipt import png_pixels
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -63,6 +63,18 @@ GAME_METRICS = (100, 101, 105, 106, 107, 108, 109, 110, 111, 119, 125, 126, 127,
                 143, 144, 145, 146, 152, 153, 154)
 GAME_PROFILE_KEYS = ("134", "135", "136", "137", "143", "152")
 GAME_PROFILE_FILES = ("desktop-settings.v1", "shortcuts.v1", "preparation-settings.v1", "keyboard-timing-settings.v1")
+GAME_ASSIST_CLASS = "Pianino.Neon.Assist.Game"
+GAME_ASSIST_CHOICES = {
+    "game-assist-ready": (5, 3),
+    **{f"game-assist-fixed-{level}": (level, level) for level in range(5)},
+    "game-assist-adaptive": (5, 3), "game-assist-ceiling": (5, 0),
+    "game-assist-reopened": (5, 3),
+}
+GAME_ASSIST_STAGES = (
+    "game-assist-menu", "game-assist-ready", *(f"game-assist-fixed-{level}" for level in range(5)),
+    "game-assist-adaptive", "game-assist-ceiling", "game-assist-cancelled",
+    "game-assist-reopen-menu", "game-assist-reopened", "game-assist-returned",
+)
 ASSISTANCE_STAGES = dict.fromkeys((
     "home", "studio", "studio-small", "manual-selected", "automatic-selected", "automatic-restored",
     "learning", "learning-small", "learning-wide", "retake-automatic", "offer-home", "offer-studio",
@@ -74,6 +86,8 @@ ASSISTANCE_STAGES.update(dict.fromkeys((
     "offer-1-returned", "offer-2-playing", "offer-2-finished", "offer-2-returned", "earned-offer-cancelled",
 ), (3, True)))
 ASSISTANCE_STAGES["earned-offer-prepared"] = (4, True)
+ASSISTANCE_STAGES.update(dict.fromkeys(("game-assist-menu", "game-assist-cancelled",
+                                      "game-assist-reopen-menu", "game-assist-returned"), (3, True)))
 LEARNING = ("learning.assess", "learning.assist", "learning.review", "learning.input",
             "learning.song", "learning.keyboard")
 LEARNING_TABS = {
@@ -95,6 +109,7 @@ CAPTURES = (
     "r2-learning-profile-1280.png", "r2-learning-review-1280.png", "r2-learning-history-1280.png",
     "r2-assessment-1280.png",
     "r2-profile-choice-1280.png", "r2-profile-applied-1280.png",
+    "r2-game-assist-preparation.png", "r2-game-assist-adaptive.png",
     "r2-finished-1280.png", "r2-saved-review-1280.png", "r2-exercise-1280.png",
     "r2-inline-playing-1280.png", "r2-inline-stopped-1280.png",
     "r2-restart-assist-options.png", "r2-restart-prepared-1280.png",
@@ -110,6 +125,7 @@ STEPS = (
     "assist-choices", "assist-adaptive-ready", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
     "learning", "learning-wide", "learning-small", "learning-profile", "learning-review", "learning-history", "learning-exercises",
     "virtual-keyboard", "assessment", "profile-choice", "profile-confirmed", "learning-return", "semi-restored",
+    *GAME_ASSIST_STAGES,
     "playing", "finished", "analysis", "analysis-saved", "saved-list", "saved-detail",
     "exercise-ready", "exercise-finished", "exercise-returned", "studio-returned",
     "retake-automatic", "retake-restored", "retake-choices", "retake-prepared",
@@ -193,6 +209,134 @@ def header_notification_visit(visit, owner):
             and visit.get("close_message") == "WM_CLOSE" and visit.get("close_result") == 0
             and visit.get("visible_after") is False and visit.get("remaining_windows") == [],
             "R2 bell did not open and close the same visible owned notifications center")
+
+
+def game_assist_tree(snapshot, pid):
+    return native_controls(snapshot, pid,
+        known={str(i) for i in (*range(201, 209), *range(1101, 1110))},
+        optional={"204", "1102"}, combos={"1101", "1102", "1103"},
+        buttons={"1104", "1107", "1108", "1109"})
+
+
+def game_assist_choice(result, control, index):
+    require(control in ("1101", "1102") and type(index) is int,
+            "R2 game proof cannot select a target or unknown native control")
+    expected = ASSIST_MODES if control == "1101" else ASSIST_LEVELS
+    require(0 <= index < len(expected) and result.get("api") == "ExpandCollapsePattern/SelectionItemPattern"
+            and result.get("automation_id") == control and result.get("index") == index
+            and result.get("items") == list(expected) and result.get("after") == [expected[index]],
+            "R2 game choice is not an actual bounded native selection")
+
+
+def game_assist_preview(nodes, *, mode, ceiling):
+    require(mode in range(6) and ceiling in range(5), "Unknown R2 game Assist choice")
+    required = ("201", "205", "206", "207", "1101", "1103", "1104", "1105", "1106", "1107", "1108", "1109")
+    visible(nodes, required)
+    require(nodes["201"].get("name") == "Полуавтоматически · игра"
+            and nodes["205"].get("name") == "Темп исходной композиции: 100% · отсчёт перед началом: 3 с"
+            and nodes["206"].get("name") == "Измеренный профиль · 1.0 нот/с · аккорд 3 · подтверждено 4 сочетаний"
+            and nodes["1101"].get("selection_names") == [ASSIST_MODES[mode]]
+            and nodes["1101"].get("enabled") is True,
+            "R2 game source tempo, exact selected profile or six-choice difficulty differs")
+    if mode == 5:
+        visible(nodes, ("204", "1102"))
+        require(nodes["1102"].get("enabled") is True
+                and nodes["1102"].get("selection_names") == [ASSIST_LEVELS[ceiling]],
+                "R2 game adaptive ceiling missing or differs")
+    elif "1102" in nodes:
+        require(nodes["1102"].get("offscreen") is True and nodes["1102"].get("enabled") is False,
+                "R2 game fixed difficulty exposed an adaptive ceiling")
+    # The original eight repeated upper attacks are 600ms apart. The 1000ms
+    # measured repeat limit retains four at Hard/Expert; the slower nested
+    # limits of Beginner/Easy/Medium retain two. The bass stays accompaniment.
+    human = 2 if (ceiling if mode == 5 else mode) < 3 else 4
+    automatic = 9 - human
+    preview = f"На старте: ваша партия {human}/9 атак ({human*100/9:.1f}%); сопровождение {automatic} ({automatic*100/9:.1f}%)."
+    require(nodes["1103"].get("selection_names") == ["Выберите конкретное окно"]
+            and nodes["1103"].get("enabled") is True
+            and nodes["1104"].get("name") == "Обновить" and nodes["1104"].get("enabled") is True
+            and nodes["1105"].get("name") == preview
+            and nodes["1106"].get("name") == "Предварительная проверка готова. В автоматической проверке игровой ввод отключён."
+            and nodes["1107"].get("name") == "Разрешить сеанс" and nodes["1107"].get("enabled") is False
+            and nodes["1108"].get("name") == "Стоп" and nodes["1108"].get("enabled") is False
+            and nodes["1109"].get("name") == "Вернуться в студию" and nodes["1109"].get("enabled") is True,
+            "R2 game proof lacks real safe preview, retains a target or allows output")
+    require(not any(control in nodes for control in ("1001", "1002", "1003", "1006")),
+            "R2 game preview mixed local speed/preparation controls")
+    geometry(nodes)
+
+
+def game_assist_state(before, stage, *, choice=None):
+    require(stage.get("phase") == before.get("phase") == "Ready"
+            and stage.get("keyboard_virtual") == before.get("keyboard_virtual") == 1
+            and isinstance(before.get("values"), dict) and stage.get("values") == before["values"]
+            and isinstance(before.get("review"), dict) and stage.get("review") == before["review"]
+            and isinstance(before.get("skill"), dict) and stage.get("skill") == before["skill"]
+            and before["skill"].get("404") == 20125 and before["values"].get("0") == 0
+            and before["values"].get("9") == 3 and before["values"].get("5") == 100,
+            "R2 game preparation changed the retained local take, score, next profile or source")
+    if choice is not None:
+        mode, ceiling = choice
+        human = 2 if ceiling < 3 else 4
+        expected = dict(zip(map(str, range(1, 12)), (1, mode, ceiling, 100, human, 9-human, 0, 96, 0, 0, 0)))
+        runtime = stage.get("game_assist_runtime")
+        require(stage.get("kind") == "panel" and stage.get("panel_size") == [720, 510]
+                and runtime == expected and all(type(value) is int for value in runtime.values()),
+                "R2 game preview is not fresh, uses another mode/tempo, armed input or pending cleanup")
+
+
+def game_assist_storage(visit, profile):
+    require(isinstance(visit, dict) and set(visit) == {"before", "after"}
+            and isinstance(visit["before"], dict) and visit["before"] == visit["after"],
+            "R2 game preparation changed persistent source, profile, score or reviews")
+    stored = visit["before"]
+    require(set(stored) == {"settings", "assist", "p09_files", "source", "library", "practice_files"}
+            and isinstance(stored["settings"], dict) and set(stored["settings"]) == set(GAME_PROFILE_FILES)
+            and stored["p09_files"] == {} and isinstance(stored["practice_files"], dict)
+            and len(stored["practice_files"]) <= 64,
+            "R2 game preparation storage inventory differs")
+    identity = lambda data: dict(bytes=len(data), sha256=sha256(data).hexdigest())
+    require(stored["assist"] == identity(profile) and stored["source"] == identity(fixture_bytes())
+            and isinstance(stored["library"], dict)
+            and all(stored["practice_files"].get("Records/" + name) == identity(ranking_bytes())
+                    for name in ("neon-performance-results3187.json", "neon-performance-results3187.json.bak")),
+            "R2 game preview changed the original fixture, measured preferences or existing records")
+    for row in (*stored["settings"].values(), stored["assist"], stored["library"], *stored["practice_files"].values()):
+        require(row is None or (isinstance(row, dict) and set(row) == {"bytes", "sha256"}
+                and type(row["bytes"]) is int and 0 < row["bytes"] <= 1024 * 1024
+                and type(row["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None),
+                "R2 game preview stored file identity missing")
+
+
+def game_assist_order(commands, stages):
+    expected = [("game-assist-menu-open", "invoke", "workspace.more", "game-assist-menu"),
+                ("game-assist-open", "invoke", "studio.performance", "game-assist-ready")]
+    expected += [(f"game-assist-choose-{level}", "select-index", "1101", f"game-assist-fixed-{level}")
+                 for level in range(5)]
+    expected += [("game-assist-choose-adaptive", "select-index", "1101", "game-assist-adaptive"),
+                 ("game-assist-choose-ceiling", "select-index", "1102", "game-assist-ceiling"),
+                 ("game-assist-cancel", "invoke", "1109", "game-assist-cancelled"),
+                 ("game-assist-reopen-menu", "invoke", "workspace.more", "game-assist-reopen-menu"),
+                 ("game-assist-reopen", "invoke", "studio.performance", "game-assist-reopened"),
+                 ("game-assist-return", "invoke", "1109", "game-assist-returned")]
+    first, last = stages["semi-restored"]["command"], stages["game-assist-returned"]["command"]
+    route = [command for command in commands if first < command["ordinal"] < last
+             and command["request"].get("op") not in ("snapshot", "bind", "bind-native-settings")]
+    require([(c.get("label"), c["request"].get("op"), c["request"].get("id")) for c in route]
+            == [(label, op, control) for label, op, control, _ in expected],
+            "R2 game preparation selected a target, armed or used a nonordinary action")
+    previous = first
+    for command, (_, _, _, step) in zip(route, expected):
+        observed = stages[step]["command"]
+        require(previous < command["ordinal"] < observed,
+                "R2 game preparation action was not followed by its real visible state")
+        if command["request"].get("op") == "select-index":
+            choice = GAME_ASSIST_CHOICES[step]
+            selected = choice[0] if command["request"].get("id") == "1101" else choice[1]
+            require(type(command["request"].get("number")) is int
+                    and command["request"]["number"] == selected,
+                    "R2 game preparation selected a different difficulty than its observed stage")
+        previous = observed
 
 
 def game_navigation_screen(nodes, *, pane):
@@ -706,7 +850,8 @@ def verify(root, portable, commit):
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 normal process exit missing")
     wide = wide_scope(report, processes[0])
-    snapshots, actions = transcript(root, report)
+    snapshots, actions = transcript(root, report,
+        native_panels={GAME_ASSIST_CLASS: (game_assist_tree, game_assist_choice)})
     replies = (parse_json(line) for line in checked(root, report["transcript"]).splitlines()[1:])
     for command, response in zip(report["commands"], replies):
         if command["request"].get("op") == "select-index":
@@ -762,6 +907,20 @@ def verify(root, portable, commit):
             "R2 ordinary P09 Back/reopen changed the unsaved default profile or admitted a target")
     game_navigation_storage(report.get("game_navigation_storage"))
     game_navigation_order(report["commands"], stages)
+    for name in GAME_ASSIST_STAGES:
+        choice = GAME_ASSIST_CHOICES.get(name)
+        game_assist_state(stages["semi-restored"], stages[name], choice=choice)
+        if choice is not None:
+            game_assist_preview(states[name], mode=choice[0], ceiling=choice[1])
+        else:
+            mode_screen(states[name], MODES[1])
+            if name.endswith("menu"):
+                visible(states[name], ("studio.performance",))
+                action = states[name]["studio.performance"]
+                require(action.get("name") == "Игровой Assist" and action.get("enabled") is True
+                        and action.get("control_type") == 50000 and 10000 in action.get("patterns", []),
+                        "R2 game Assist lacks its actual ordinary Studio entry")
+    game_assist_order(report["commands"], stages)
     for name in ("home", "learning", "learning-return", "studio-small-navigation"):
         navigation(states[name])
     visible(states["home"], ("home.music",))
@@ -1015,11 +1174,16 @@ def verify(root, portable, commit):
     require(len(files) == len(file_rows)
             and set(files) == {"original.mid", "source-after.mid", "saved-detail.pnreview", "returned-detail.pnreview",
                               "skill-profile.json", "skill-profile-after.json", "skill-picker.json",
+                              "game-assist-before.v1", "game-assist-after.v1",
                               "assist-before-restart.v1", "assist-after-restart.v1", "restart-detail.pnreview",
                               "offer-original.mid", "offer-source-after.mid", "offer-1.pnreview", "offer-2.pnreview", "offer-2-after.pnreview",
                               "offer-assist-before.v1", "offer-assist-cancelled.v1", "offer-assist-prepared.v1",
                               "after-offer-original-detail.pnreview", "after-offer-original.mid"},
             "R2 retained source/review inventory differs")
+    require(files["game-assist-before.v1"] == files["game-assist-after.v1"],
+            "R2 game preparation changed saved next choices or measured profile")
+    persisted_preferences(files["game-assist-before.v1"])
+    game_assist_storage(report.get("game_assist_storage"), files["game-assist-before.v1"])
     require(report.get("skill_fixture") == SKILL_ORIGIN
             and files["skill-profile.json"] == files["skill-profile-after.json"] == skill_fixture(),
             "R2 synthetic Skill origin/data changed or was represented as physical measurement")
@@ -1072,6 +1236,8 @@ def verify(root, portable, commit):
                 common_header_controls_checked=True,
                 current_assistance_caption_checked=True,
                 game_preparation_navigation_checked=True,
+                game_assist_preparation_checked=True,
+                game_assist_difficulties=6, game_assist_gameplay_input=False,
                 manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
                 wide_learning_caption_checked=wide, wide_learning_scope=report["wide_learning"]["reason"],

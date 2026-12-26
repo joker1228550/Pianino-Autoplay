@@ -19,7 +19,7 @@ import time
 
 from accessibility_receipt import parse_json, require, tree
 from assist_owner_receipt import METRICS, geometry, native_tree
-from assist_owner_window import Proof as AssistProof, is_enabled, window_owner
+from assist_owner_window import Proof as AssistProof, AssistPanel, is_enabled, window_owner
 from attempt_review_receipt import saved_action_ready
 from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
@@ -28,6 +28,7 @@ from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT
     OFFER_HIT_TIMES, HEADER_STAGES, ASSISTANCE_STAGES, GAME_STAGES, GAME_ACTIONS, GAME_METRICS,
     GAME_PROFILE_FILES, workspace_header, header_pane, studio_assistance, game_navigation_screen,
     game_navigation_state, game_navigation_storage,
+    GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, game_assist_tree, game_assist_preview, game_assist_state,
     navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
 
@@ -39,6 +40,7 @@ class Proof(AssistProof):
         self.evidence["skill_fixture"] = SKILL_ORIGIN
         self.evidence["offer_strikes"] = []
         self.display_scope = None
+        self.panel_reader = native_tree
         self.assist_path = self.output / "profile" / "assist-settings.v1"
         self.assist_path.parent.mkdir()
         self.extra_environment = {"PIANINO_SKILL_NATIVE": "1", "PIANINO_ASSIST_PROFILE": str(self.assist_path)}
@@ -114,7 +116,7 @@ class Proof(AssistProof):
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()
             response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
-            read = native_tree if self.kind == "panel" else tree
+            read = self.panel_reader if self.kind == "panel" else tree
             nodes = read(response["result"], self.process.pid) if snapshot_reply(response) else None
             if nodes is not None and step in HEADER_STAGES:
                 try:
@@ -155,6 +157,9 @@ class Proof(AssistProof):
                                            volume=self.metric(717), remembered_output=self.metric(718))
         if step in GAME_STAGES:
             item["game_runtime"] = self.game_metrics()
+        if step in GAME_ASSIST_CHOICES:
+            item["game_assist_runtime"] = {str(key): int(self.ui.message(self.panel.hwnd, 0x81e5, key))
+                                            for key in range(1, 12)}
         self.evidence["observations"].append(item)
         if step in GAME_STAGES:
             baseline = next(row for row in self.evidence["observations"] if row["step"] == "studio")
@@ -263,6 +268,81 @@ class Proof(AssistProof):
     def choices(self, step, mode, ceiling, speed, *, measured=False):
         return self.observe(step, phase="Ready",
             check=self.checked(prepared_preview, mode=mode, ceiling=ceiling, speed=speed, measured=measured))
+
+    def bind_panel(self, step):
+        super().bind_panel(step)
+        self.panel_reader = native_tree
+
+    def bind_game_assist(self, step):
+        self.wait(lambda: len(self.ui.find(self.process, GAME_ASSIST_CLASS)) == 1,
+                  "R2 actual owned game Assist preparation", 20)
+        hwnd = self.ui.find(self.process, GAME_ASSIST_CLASS)[0]
+        self.panel = AssistPanel(self.process, hwnd, self.hwnd)
+        self.panel.geometry()
+        self.call(step, "bind-native-settings", pid=self.process.pid, hwnd=int(hwnd))
+        self.kind, self.panel_reader = "panel", game_assist_tree
+
+    def close_game_assist(self, step):
+        self.invoke(step, "1109")
+        self.wait(lambda: not self.ui.find(self.process, GAME_ASSIST_CLASS) and bool(is_enabled(self.hwnd)),
+                  "R2 game preparation joined and restored its original owner", 20)
+        self.panel, self.kind, self.panel_reader = None, "studio", native_tree
+        self.call(step + "-rebind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+
+    def game_assist_storage(self):
+        stored = self.game_storage()
+        paths = sorted(self.practice.rglob("*"))
+        require(len(paths) <= 128 and not any(path.is_symlink() for path in paths),
+                "R2 game preparation practice inventory exceeded its bound")
+        files = [path for path in paths if path.is_file()]
+        require(len(files) <= 64 and all(0 < path.stat().st_size <= 1024 * 1024 for path in files),
+                "R2 game preparation practice files exceeded their bound")
+        stored["practice_files"] = {path.relative_to(self.practice).as_posix():
+            dict(bytes=path.stat().st_size, sha256=sha256(path.read_bytes()).hexdigest()) for path in files}
+        return stored
+
+    def visit_game_assist(self):
+        baseline = self.evidence["observations"][-1]
+        require(baseline["step"] == "semi-restored", "R2 game Assist requires the retained measured local take")
+        storage = dict(before=self.game_assist_storage())
+        self.evidence["game_assist_storage"] = storage
+        self.retain(self.assist_path, "game-assist-before.v1")
+        self.invoke("game-assist-menu-open", "workspace.more")
+        self.observe("game-assist-menu", phase="Ready", check=lambda nodes:
+                     nodes.get("studio.performance", {}).get("name") == "Игровой Assist"
+                     and nodes["studio.performance"].get("enabled") is True)
+        self.invoke("game-assist-open", "studio.performance")
+        self.bind_game_assist("game-assist-panel-bind")
+
+        def preview(step):
+            mode, ceiling = GAME_ASSIST_CHOICES[step]
+            self.observe(step, phase="Ready", check=self.checked(game_assist_preview, mode=mode, ceiling=ceiling))
+            game_assist_state(baseline, self.evidence["observations"][-1], choice=(mode, ceiling))
+
+        preview("game-assist-ready")
+        self.shot("r2-game-assist-preparation.png")
+        for level in range(5):
+            self.choose(f"game-assist-choose-{level}", 1101, level)
+            preview(f"game-assist-fixed-{level}")
+        self.choose("game-assist-choose-adaptive", 1101, 5)
+        preview("game-assist-adaptive")
+        self.choose("game-assist-choose-ceiling", 1102, 0)
+        preview("game-assist-ceiling")
+        self.shot("r2-game-assist-adaptive.png")
+        self.close_game_assist("game-assist-cancel")
+        self.observe("game-assist-cancelled", phase="Ready", check=self.mode(MODES[1]))
+        self.invoke("game-assist-reopen-menu", "workspace.more")
+        self.observe("game-assist-reopen-menu", phase="Ready", check=lambda nodes:
+                     nodes.get("studio.performance", {}).get("name") == "Игровой Assist"
+                     and nodes["studio.performance"].get("enabled") is True)
+        self.invoke("game-assist-reopen", "studio.performance")
+        self.bind_game_assist("game-assist-panel-rebind")
+        preview("game-assist-reopened")
+        self.close_game_assist("game-assist-return")
+        self.observe("game-assist-returned", phase="Ready", check=self.mode(MODES[1]))
+        self.retain(self.assist_path, "game-assist-after.v1")
+        storage["after"] = self.game_assist_storage()
+        require(storage["before"] == storage["after"], "R2 game preparation changed persistent local data")
 
     def game_metrics(self):
         self.owned()
@@ -534,6 +614,7 @@ $result | ConvertTo-Json -Compress
         self.invoke("learning-to-studio", "navigation.studio")
         self.observe("semi-restored", phase="Ready", check=self.mode(MODES[1]))
         self.shot("r2-profile-applied-1280.png")
+        self.visit_game_assist()
 
         self.ui.message(self.hwnd, 7)
         self.invoke("assist-start", "studio.play")

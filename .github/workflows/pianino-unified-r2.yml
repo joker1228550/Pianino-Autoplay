@@ -67,7 +67,7 @@ jobs:
         working-directory: rust
         timeout-minutes: 10
         run: |
-          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile --bin assist_native_probe
           if ($LASTEXITCODE -ne 0) { throw 'Exact R2 frozen build failed' }
       - name: Assemble strict fifteen-file R2 Portable and extract it
         id: package
@@ -76,8 +76,18 @@ jobs:
             --work "$env:RUNNER_TEMP/unified-r2-assets" --binary-dir rust/target/release `
             --output "$env:RUNNER_TEMP/unified-r2-proof"
           if ($LASTEXITCODE -ne 0) { throw 'R2 Portable contract refused current binaries or C4 assets' }
+      - name: Exercise real game Assist on owned native target windows
+        id: assist
+        timeout-minutes: 3
+        run: |
+          python -B .github/scripts/unified_r2_package.py run-probe --commit $env:GITHUB_SHA `
+            --binary-dir rust/target/release --output "$env:RUNNER_TEMP/unified-r2-proof"
+          $assistExit = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stdout.log", "$env:RUNNER_TEMP/unified-r2-proof/assist-probe/stderr.log" -ErrorAction SilentlyContinue
+          if ($assistExit -ne 0) { throw 'Owned Windows Assist probe failed; preserve actual evidence' }
       - name: Exercise actual extracted R2 Home, modes, learning and saved review
         id: capture
+        if: always() && steps.package.outcome == 'success'
         timeout-minutes: 7
         run: |
           python -B .github/scripts/unified_r2_package.py run --commit $env:GITHUB_SHA `

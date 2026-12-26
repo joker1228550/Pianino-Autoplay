@@ -106,6 +106,12 @@ impl MidiCommands {
             .zip(self.bindings)
             .any(|(&raw, binding)| raw != 0 && binding.is_none())
     }
+
+    /// Assist must not turn a transport shortcut into Ctrl plus a live
+    /// automatically held piano key. Other routes retain their own policy.
+    pub fn has_ctrl_binding(&self) -> bool {
+        self.bindings.iter().flatten().any(|binding| binding.ctrl)
+    }
 }
 
 #[derive(Default)]
@@ -291,6 +297,8 @@ mod tests {
         let defaults = MidiCommands::from_shortcuts([0x71, 0x72, 0x73]);
         assert_eq!(defaults.label(0), "F2");
         assert_eq!(defaults.label(2), "F4");
+        assert!(!defaults.has_ctrl_binding());
+        assert!(!MidiCommands::from_shortcuts([0, 0, 0]).has_ctrl_binding());
     }
 
     #[test]
@@ -307,6 +315,7 @@ mod tests {
         assert_eq!(unavailable.start_hint(), "«Старт» на панели");
         let commands = MidiCommands::from_shortcuts([0x71, CTRL + 0x71, 0x73]);
         assert!(commands.validate(&[None; 128]).is_ok());
+        assert!(commands.has_ctrl_binding());
         let duplicate = MidiCommands::from_shortcuts([0x71, 0x71, 0]);
         assert!(duplicate.validate(&[None; 128]).is_err());
         let mut layout: Layout = [None; 128];

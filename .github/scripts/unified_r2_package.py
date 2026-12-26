@@ -29,6 +29,8 @@ PROOF_FILES = (
     ".github/workflows/pianino-unified-r2.yml", "Release3187Package/rust_contract.py",
     "rust/baseline/tools/unified_r2_window.py", "rust/baseline/tools/unified_r2_receipt.py",
     "rust/baseline/tools/test_unified_r2_receipt.py",
+    "rust/baseline/tools/unified_r2_assist_probe.py", "rust/baseline/tools/test_unified_r2_assist_probe.py",
+    "rust/crates/neon/src/bin/assist_native_probe.rs", "rust/crates/neon/src/bin/assist_native_probe/windows.rs",
     "rust/baseline/tools/unified_r2_display.py", "rust/baseline/tools/test_unified_r2_display.py", "rust/fixtures/assist-next-level.hex",
     "rust/baseline/fixtures/unified-r2-skill.json", "rust/baseline/tools/library_dialog.ps1",
     "rust/baseline/tools/accessibility_client.ps1", "rust/baseline/tools/accessibility_client.cs",
@@ -59,7 +61,9 @@ def readme(commit):
             "Выбор режима и переход по меню сами по себе не начинают воспроизведение.\n\n"
             "Это отдельный неподписанный кандидат R2; обновление прежней установки не выполняется.\n"
             "Обычный профиль приложения сохраняется в LocalAppData/PianinoStudio/NeonPreview.\n"
-            "Автоматические проверки этого кандидата ограничены маршрутом R2 и общей Rust matrix.\n"
+            "Игровой Assist открывается кнопкой параметров полуавтоматического режима.\n"
+            "Нужны измеренный профиль и виртуальная раскладка; музыка идёт в исходном темпе.\n"
+            "Автоматические проверки включают маршрут R2 и собственные тестовые окна Windows.\n"
             "Полный M0, физические устройства, игра и полное ТЗ этим пакетом не объявлены принятыми.\n"
             "Исходный commit: " + commit + "\n").encode("utf-8")
 
@@ -169,6 +173,13 @@ def run(output, commit):
     need(code == 0, "R2 actual native route failed; original failure evidence retained")
 
 
+def run_probe(output, binaries, commit):
+    packaged(output, commit)
+    sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
+    from unified_r2_assist_probe import run as assist_run
+    assist_run(output / "assist-probe", binaries / "assist_native_probe.exe", commit)
+
+
 def verify(output, commit):
     portable = packaged(output, commit)
     need(parse((output / "inventory-after.json").read_bytes()) == retained.expected_inventory(portable.files),
@@ -179,16 +190,18 @@ def verify(output, commit):
          "R2 native process failed or timed out")
     sys.path.insert(0, str(ROOT / "rust/baseline/tools"))
     from unified_r2_receipt import verify as native_verify
+    from unified_r2_assist_probe import verify as assist_verify
     native = native_verify(output / "native", portable, commit)
+    assist = assist_verify(output / "assist-probe", commit)
     return dict(schema="pianino.unified-r2.readback.v1", passed=True, **portable.binding(),
-                design_revision="unified-r2", design_approval_commit=APPROVAL, native=native,
+                design_revision="unified-r2", design_approval_commit=APPROVAL, native=native, native_assist=assist,
                 full_m0_verified=False, physical_input=False, physical_sound=False, physical_game=False,
                 full_tz_accepted=False, production_acceptance=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "run", "verify"))
+    parser.add_argument("action", choices=("build", "run", "run-probe", "verify"))
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--work", type=Path)
@@ -200,6 +213,9 @@ def main():
         create(args.work.resolve(), args.binary_dir.resolve(), args.output.resolve(), args.commit)
     elif args.action == "run":
         run(args.output.resolve(), args.commit)
+    elif args.action == "run-probe":
+        need(args.binary_dir is not None, "Assist native probe binary directory required")
+        run_probe(args.output.resolve(), args.binary_dir.resolve(), args.commit)
     else:
         need(args.report is not None, "R2 readback report path required")
         try:

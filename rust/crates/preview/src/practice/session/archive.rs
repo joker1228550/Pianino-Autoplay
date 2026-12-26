@@ -452,7 +452,8 @@ impl Session {
         song: &Song,
         outcome: ReviewOutcome,
     ) -> Result<ReviewSnapshot, &'static str> {
-        if !self.source.matches_song(song)
+        if self.take.origin_frame != 0
+            || !self.source.matches_song(song)
             || (outcome == ReviewOutcome::Completed && !self.take.closed)
             || (outcome == ReviewOutcome::Interrupted && self.take.closed)
         {

@@ -4,10 +4,14 @@ These are reader controls, not native UI observations or product acceptance.
 """
 import copy
 from hashlib import sha256
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import unified_r2_receipt as reader
-from test_assist_owner_receipt import panel as assist_panel
+from test_assist_owner_receipt import panel as assist_panel, transcript_fixture
+from assist_owner_receipt import native_tree, transcript
 
 
 def navigation_fixture():
@@ -47,7 +51,182 @@ def short_take_fixture():
     return dict(context=context, snapshot=dict(plan=plan, outcome=1, events=events)), strikes, owner
 
 
+def game_panel_fixture(mode=5, ceiling=3):
+    # Synthetic reader refusal data only; the native proof never imports it.
+    nodes = {str(key): dict(name="Label", control_type=50020, enabled=True, offscreen=False,
+                            bounds_empty=False) for key in (*range(201, 209), *range(1101, 1110))}
+    for key, text in (("201", "Полуавтоматически · игра"),
+                      ("205", "Темп исходной композиции: 100% · отсчёт перед началом: 3 с"),
+                      ("206", "Измеренный профиль · 1.0 нот/с · аккорд 3 · подтверждено 4 сочетаний")):
+        nodes[key]["name"] = text
+    for key, label in (("1101", reader.ASSIST_MODES[mode]), ("1102", reader.ASSIST_LEVELS[ceiling]),
+                       ("1103", "Выберите конкретное окно")):
+        nodes[key].update(control_type=50003, selection_names=[label])
+    nodes["1102"].update(enabled=mode == 5, offscreen=mode != 5)
+    nodes["204"]["offscreen"] = mode != 5
+    human = 2 if (ceiling if mode == 5 else mode) < 3 else 4
+    automatic = 9-human
+    nodes["1105"]["name"] = f"На старте: ваша партия {human}/9 атак ({human*100/9:.1f}%); сопровождение {automatic} ({automatic*100/9:.1f}%)."
+    nodes["1106"]["name"] = "Предварительная проверка готова. В автоматической проверке игровой ввод отключён."
+    for key, label, enabled in (("1104", "Обновить", True), ("1107", "Разрешить сеанс", False),
+                                ("1108", "Стоп", False), ("1109", "Вернуться в студию", True)):
+        nodes[key].update(control_type=50000, name=label, enabled=enabled)
+    for index, (ident, row) in enumerate(nodes.items()):
+        role = row["control_type"]
+        row.update(automation_id=ident, process_id=4242, framework="Win32", parent="",
+            native_window_handle=10000+index, runtime_id=[42, index], bounds=[20, 20+index*24, 600, 20],
+            class_name={50003: "ComboBox", 50000: "Button", 50020: "Static"}[role],
+            focusable=role != 50020, focused=False, control=True, content=True,
+            patterns=[10001, 10005] if role == 50003 else [10000] if role == 50000 else [])
+    return nodes
+
+
 class ReadbackRefusals(unittest.TestCase):
+    def test_game_assist_native_reader_requires_explicit_opt_in_and_exact_children(self):
+        nodes = game_panel_fixture()
+        snapshot = dict(process_id=4242, focused="1101", nodes=list(nodes.values()))
+        self.assertEqual(set(reader.game_assist_tree(snapshot, 4242)), set(nodes))
+        with self.assertRaises(ValueError):
+            native_tree(snapshot, 4242)
+        for field, value in (("process_id", 7), ("automation_id", "1100"),
+                             ("native_window_handle", nodes["202"]["native_window_handle"]),
+                             ("parent", "pianino.studio"), ("class_name", "Button")):
+            invalid = copy.deepcopy(snapshot)
+            invalid["nodes"][0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                reader.game_assist_tree(invalid, 4242)
+
+    def test_game_assist_transcript_extends_only_exact_class_without_relaxing_historical_default(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            report = transcript_fixture(folder)
+            path = folder / "transcript.jsonl"
+            replies = [json.loads(line) for line in path.read_bytes().splitlines()]
+            replies[3]["result"]["class_name"] = reader.GAME_ASSIST_CLASS
+            report["commands"][3]["request"]["id"] = "1102"
+            replies[4]["result"]["automation_id"] = "1102"
+            lines = [(json.dumps(reply, ensure_ascii=False) + "\n").encode() for reply in replies]
+            for command, line in zip(report["commands"], lines[1:]):
+                command.update(response_bytes=len(line), response_sha256=sha256(line).hexdigest())
+            raw = b"".join(lines)
+            path.write_bytes(raw)
+            report["transcript"].update(bytes=len(raw), sha256=sha256(raw).hexdigest())
+            with self.assertRaises(ValueError):
+                transcript(folder, report)
+            transcript(folder, report, native_panels={reader.GAME_ASSIST_CLASS:
+                                                      (reader.game_assist_tree, reader.game_assist_choice)})
+            with self.assertRaises(ValueError):
+                transcript(folder, report, native_panels={"Pianino.Neon.Assist.Settings":
+                                                          (reader.game_assist_tree, reader.game_assist_choice)})
+
+    def test_game_assist_preview_has_real_six_choices_original_tempo_and_no_target_or_arm(self):
+        for mode in range(6):
+            for ceiling in (0, 3):
+                nodes = game_panel_fixture(mode, ceiling)
+                reader.game_assist_preview(nodes, mode=mode, ceiling=ceiling)
+        for control, field, value in (("1101", "selection_names", ["Неизвестно"]),
+                                      ("1102", "enabled", False), ("1102", "offscreen", True),
+                                      ("1102", "selection_names", ["Эксперт"]),
+                                      ("1103", "selection_names", ["Другое окно"]),
+                                      ("1105", "name", "На старте: ваша партия 8/9 атак (88.9%); сопровождение 1 (11.1%)."),
+                                      ("1106", "name", "Исполнение"), ("1107", "enabled", True),
+                                      ("1108", "enabled", True), ("1109", "enabled", False),
+                                      ("205", "name", "Темп: 70%"), ("206", "name", "Базовый профиль")):
+            invalid = game_panel_fixture()
+            invalid[control][field] = value
+            with self.subTest(control=control, field=field), self.assertRaises(ValueError):
+                reader.game_assist_preview(invalid, mode=5, ceiling=3)
+        fixed = game_panel_fixture(mode=0)
+        fixed["1102"].update(enabled=True, offscreen=False)
+        with self.assertRaises(ValueError):
+            reader.game_assist_preview(fixed, mode=0, ceiling=3)
+        fixed.pop("1102")
+        reader.game_assist_preview(fixed, mode=0, ceiling=3)
+
+    def test_game_assist_state_preserves_local_current_attempt_and_rejects_session_or_cleanup(self):
+        before = dict(phase="Ready", keyboard_virtual=1, values={"0": 0, "3": 0, "5": 100, "9": 3},
+                      review={"0": 0, "18": 0, "19": 0}, skill={"404": 20125})
+        stage = copy.deepcopy(before)
+        stage.update(kind="panel", panel_size=[720, 510], game_assist_runtime=
+                     dict(zip(map(str, range(1, 12)), (1, 5, 3, 100, 4, 5, 0, 96, 0, 0, 0))))
+        reader.game_assist_state(before, stage, choice=(5, 3))
+        for group, key, value in ((None, "phase", "Playing"), (None, "keyboard_virtual", 0),
+                                  ("values", "0", 100), ("values", "3", 20), ("values", "9", 4),
+                                  ("review", "18", 1), ("skill", "404", 20000),
+                                  ("game_assist_runtime", "1", 0), ("game_assist_runtime", "1", True),
+                                  ("game_assist_runtime", "2", 4), ("game_assist_runtime", "4", 70),
+                                  ("game_assist_runtime", "5", 8), ("game_assist_runtime", "7", 1),
+                                  ("game_assist_runtime", "9", 1), ("game_assist_runtime", "11", 1)):
+            invalid = copy.deepcopy(stage)
+            (invalid if group is None else invalid[group])[key] = value
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                reader.game_assist_state(before, invalid, choice=(5, 3))
+
+    def test_game_assist_preview_cancel_preserves_profile_and_preexisting_rankings(self):
+        identity = lambda data: dict(bytes=len(data), sha256=sha256(data).hexdigest())
+        profile = b"unchanged measured next preferences"
+        stored = dict(settings=dict.fromkeys(reader.GAME_PROFILE_FILES), assist=identity(profile), p09_files={},
+                      source=identity(reader.fixture_bytes()), library=identity(b"same indexed library"),
+                      practice_files={"Records/" + name: identity(reader.ranking_bytes())
+                          for name in ("neon-performance-results3187.json", "neon-performance-results3187.json.bak")})
+        visit = dict(before=stored, after=copy.deepcopy(stored))
+        reader.game_assist_storage(visit, profile)
+        for key in stored:
+            invalid = copy.deepcopy(visit)
+            invalid["after"][key] = {}
+            if invalid != visit:
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    reader.game_assist_storage(invalid, profile)
+        with self.assertRaises(ValueError):
+            reader.game_assist_storage(visit, profile + b"changed")
+
+    def test_game_assist_selection_cannot_choose_target_and_requires_actual_item_names(self):
+        for control, values in (("1101", reader.ASSIST_MODES), ("1102", reader.ASSIST_LEVELS)):
+            for index in range(len(values)):
+                result = dict(api="ExpandCollapsePattern/SelectionItemPattern", automation_id=control,
+                              index=index, items=list(values), after=[values[index]])
+                reader.game_assist_choice(result, control, index)
+                for field, value in (("after", ["Wrong"]), ("items", [values[index]]), ("api", "WM_COMMAND")):
+                    invalid = copy.deepcopy(result)
+                    invalid[field] = value
+                    with self.subTest(control=control, index=index, field=field), self.assertRaises(ValueError):
+                        reader.game_assist_choice(invalid, control, index)
+                with self.assertRaises(ValueError):
+                    reader.game_assist_choice(result, "1103", index)
+
+    def test_game_assist_order_refuses_arm_target_and_unobserved_or_reordered_choices(self):
+        route = [("game-assist-menu-open", "invoke", "workspace.more", "game-assist-menu", None),
+                 ("game-assist-open", "invoke", "studio.performance", "game-assist-ready", None)]
+        route += [(f"game-assist-choose-{i}", "select-index", "1101", f"game-assist-fixed-{i}", i)
+                  for i in range(5)]
+        route += [("game-assist-choose-adaptive", "select-index", "1101", "game-assist-adaptive", 5),
+                  ("game-assist-choose-ceiling", "select-index", "1102", "game-assist-ceiling", 0),
+                  ("game-assist-cancel", "invoke", "1109", "game-assist-cancelled", None),
+                  ("game-assist-reopen-menu", "invoke", "workspace.more", "game-assist-reopen-menu", None),
+                  ("game-assist-reopen", "invoke", "studio.performance", "game-assist-reopened", None),
+                  ("game-assist-return", "invoke", "1109", "game-assist-returned", None)]
+        stages, commands = {"semi-restored": dict(command=1)}, []
+        for index, (label, op, control, step, number) in enumerate(route):
+            ordinal = 2 + index * 2
+            commands.append(dict(label=label, ordinal=ordinal, request=dict(op=op, id=control, number=number)))
+            commands.append(dict(label=step + "-snapshot", ordinal=ordinal+1, request=dict(op="snapshot")))
+            stages[step] = dict(command=ordinal+1)
+        reader.game_assist_order(commands, stages)
+        for control in ("1103", "1107", "p09.arm-midi", "studio.play", "1006"):
+            invalid = copy.deepcopy(commands)
+            invalid[4]["request"]["id"] = control
+            with self.subTest(control=control), self.assertRaises(ValueError):
+                reader.game_assist_order(invalid, stages)
+        for number in (1, True):
+            invalid = copy.deepcopy(commands)
+            invalid[4]["request"]["number"] = number
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                reader.game_assist_order(invalid, stages)
+        invalid = copy.deepcopy(stages)
+        invalid["game-assist-fixed-0"]["command"] = stages["game-assist-ceiling"]["command"]
+        with self.assertRaises(ValueError):
+            reader.game_assist_order(commands, invalid)
+
     def test_game_and_p09_navigation_actions_must_be_visible_below_the_header(self):
         for pane, labels in (
             ("review", {"game.acapella": "Настроить игру и акапеллу", "game.inspect": "Что изменилось",

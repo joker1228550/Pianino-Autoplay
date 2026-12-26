@@ -2,6 +2,7 @@
 //! has no game window, input sink or system-wide keyboard access.
 use super::*;
 pub(crate) mod acapella;
+pub(crate) mod assist;
 use crate::changes::Changes;
 pub const TAILS: usize = 0x80b;
 pub const SUSTAIN: usize = 0x80c;

@@ -1,7 +1,7 @@
 //! P09 configuration, isolated audition and explicitly armed performance.
 //! UI never owns the live decoder or emits a keyboard edge.
 use super::*;
-mod controls;
+pub(super) mod controls;
 pub(crate) mod indicators;
 pub(crate) mod picker;
 mod preview;

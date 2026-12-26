@@ -14,6 +14,7 @@ use pianino_preview::{
 };
 use std::{cell::Cell, time::Instant};
 
+pub(crate) mod game;
 mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;

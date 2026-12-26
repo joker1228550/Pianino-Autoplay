@@ -99,6 +99,7 @@ public static class PianinoUiaClient
              root.Current.ClassName != "Pianino.Neon.Help" &&
              root.Current.ClassName != "Pianino.Neon.Audio.Diagnostics" &&
              root.Current.ClassName != "Pianino.Neon.Assist.Settings" &&
+             root.Current.ClassName != "Pianino.Neon.Assist.Game" &&
              root.Current.ClassName != "Pianino.Neon.Models"))
             throw new InvalidOperationException("The owned HWND is not a supported native settings panel.");
         ownerWindow = new IntPtr(handle);
@@ -311,7 +312,8 @@ public static class PianinoUiaClient
             AutomationElement[] selection = p.GetSelection();
             if (selection.Length > 256) throw new InvalidOperationException("Unbounded UIA selection.");
             row["selection"] = Array.ConvertAll(selection, e => e.Current.AutomationId);
-            if (nativeSettings && root.Current.ClassName == "Pianino.Neon.Assist.Settings")
+            if (nativeSettings && (root.Current.ClassName == "Pianino.Neon.Assist.Settings" ||
+                                   root.Current.ClassName == "Pianino.Neon.Assist.Game"))
                 row["selection_names"] = Array.ConvertAll(selection, e => e.Current.Name);
             row["multiple_selection"] = p.CanSelectMultiple;
             row["selection_required"] = p.IsSelectionRequired;
@@ -572,10 +574,19 @@ public static class PianinoUiaClient
         }
     }
 
+    static bool AssistChoiceId(string id)
+    {
+        return nativeSettings &&
+            ((root.Current.ClassName == "Pianino.Neon.Assist.Settings" &&
+              (id == "1001" || id == "1002" || id == "1003")) ||
+             (root.Current.ClassName == "Pianino.Neon.Assist.Game" &&
+              (id == "1101" || id == "1102")));
+    }
+
     static AutomationElement OwnedAssistChoice(string id, int handle)
     {
         AutomationElement element = Find(id);
-        if (!nativeSettings || root.Current.ClassName != "Pianino.Neon.Assist.Settings" ||
+        if (!AssistChoiceId(id) ||
             root.Current.ProcessId != process || new IntPtr(root.Current.NativeWindowHandle) != ownerWindow ||
             element.Current.ProcessId != process || element.Current.ControlType != ControlType.ComboBox ||
             element.Current.NativeWindowHandle != handle || element.Current.IsOffscreen)
@@ -605,14 +616,14 @@ public static class PianinoUiaClient
         throw new InvalidOperationException("Assist choice did not settle on the requested item.");
     }
 
-    // Select only a real item of the three native Assist comboboxes. The
+    // Select only an exact local difficulty/tempo or game difficulty control.
+    // The game target selector is intentionally excluded. The
     // normal system patterns perform the interaction; no application state or
     // CB_SETCURSEL/WM_COMMAND shortcut is used. Retain actual selected names.
     // https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/ui-automation-support-for-the-combobox-control-type
     static object SelectAssistIndex(AutomationElement element, string id, double number)
     {
-        if (!nativeSettings || root.Current.ClassName != "Pianino.Neon.Assist.Settings" ||
-            (id != "1001" && id != "1002" && id != "1003") ||
+        if (!AssistChoiceId(id) ||
             element.Current.ProcessId != process || element.Current.ControlType != ControlType.ComboBox)
             throw new InvalidOperationException("The owned element is not an Assist choice.");
         if (Double.IsNaN(number) || Double.IsInfinity(number) || number != Math.Floor(number) ||

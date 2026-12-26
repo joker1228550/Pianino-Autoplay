@@ -19,6 +19,15 @@ pub enum GameError {
     Session(&'static str),
 }
 
+/// Exact transport position and human-only pitches of a committed onset.
+/// The UI may map pitches to legends; this grants no input authority.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GameCue {
+    pub frame: u64,
+    pub pitches: u128,
+    pub remaining: u128,
+}
+
 pub struct GameAttempt {
     session: Session,
     prepared: Prepared,
@@ -28,6 +37,7 @@ pub struct GameAttempt {
     committed: Vec<Level>,
     finished: bool,
     cancelled: bool,
+    fixed: bool,
 }
 
 fn frames_ceil(us: u64) -> Result<u64, GameError> {
@@ -39,11 +49,36 @@ impl GameAttempt {
     /// Consume a fresh adaptive take. The physical proof is built here from
     /// its private LocalPlan; callers cannot supply a second similar chart.
     pub fn prepare(
+        session: Session,
+        projection: &Projection,
+        lookahead_ms: u32,
+        lead_in_ms: u16,
+        stop: &AtomicBool,
+    ) -> Result<Self, GameError> {
+        Self::prepare_mode(session, projection, lookahead_ms, lead_in_ms, stop, false)
+    }
+
+    /// Keep the selected measured level for the entire game performance.
+    /// The input must still be a fresh measured Session, not a local fixed
+    /// ranking or exercise. The unchanged all-five physical proof is used
+    /// conservatively; this is not the larger fixed-chart fallback.
+    pub fn prepare_fixed(
+        session: Session,
+        projection: &Projection,
+        lookahead_ms: u32,
+        lead_in_ms: u16,
+        stop: &AtomicBool,
+    ) -> Result<Self, GameError> {
+        Self::prepare_mode(session, projection, lookahead_ms, lead_in_ms, stop, true)
+    }
+
+    fn prepare_mode(
         mut session: Session,
         projection: &Projection,
         lookahead_ms: u32,
         lead_in_ms: u16,
         stop: &AtomicBool,
+        fixed: bool,
     ) -> Result<Self, GameError> {
         if stop.load(Ordering::Acquire) {
             return Err(GameError::Cancelled);
@@ -54,6 +89,7 @@ impl GameAttempt {
             || take.paused
             || take.closed
             || take.origin_frame != 0
+            || take.speed != 100
             || session.source.fixed.is_some()
         {
             return Err(GameError::State);
@@ -128,6 +164,7 @@ impl GameAttempt {
             committed,
             finished: false,
             cancelled: false,
+            fixed,
         })
     }
 
@@ -176,7 +213,39 @@ impl GameAttempt {
         self.session.message()
     }
     pub fn offer(&self) -> Option<Level> {
-        self.session.offer()
+        if self.fixed {
+            None
+        } else {
+            self.session.offer()
+        }
+    }
+    pub fn is_fixed(&self) -> bool {
+        self.fixed
+    }
+    pub fn cue(&self) -> Option<GameCue> {
+        if self.finished
+            || self.cancelled
+            || self.session.take.section.index >= self.committed.len()
+        {
+            return None;
+        }
+        let pending = self.session.take.section.rhythm.pending_chord()?;
+        let index = *self
+            .session
+            .source
+            .mapping
+            .get(usize::try_from(pending.attack_id).ok()?)?;
+        let frame = self
+            .session
+            .source
+            .frames
+            .get(index)?
+            .checked_add(self.origin)?;
+        (frame <= self.frozen).then_some(GameCue {
+            frame,
+            pitches: pending.pitches,
+            remaining: pending.remaining,
+        })
     }
     pub fn is_finished(&self) -> bool {
         self.finished
@@ -212,6 +281,12 @@ impl GameAttempt {
             .frozen
             .max(shown_until_frame)
             .max(frame.saturating_add(horizon).min(self.duration));
+        // Fixing the entire selected map before the first advance keeps the
+        // existing scorer and phrase journals, but leaves no future attack
+        // eligible for adaptive reassignment. No source note is rewritten.
+        if self.fixed {
+            self.frozen = self.duration;
+        }
         self.session
             .advance(frame, self.frozen)
             .map_err(GameError::Session)?;
@@ -276,6 +351,10 @@ impl GameAttempt {
             return Err(GameError::State);
         }
         self.session.finish().map_err(GameError::Session)?;
+        if self.fixed {
+            self.session.take.offer = None;
+            self.session.take.offer_total = None;
+        }
         self.finished = true;
         Ok(())
     }

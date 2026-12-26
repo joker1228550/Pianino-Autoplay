@@ -275,9 +275,14 @@ impl Layout {
                     "⋯".into(),
                 ));
                 if app.workspace.more {
+                    let game_label = if app.practice.is_some() {
+                        "Игровой Assist"
+                    } else {
+                        "Подготовка к игре"
+                    };
                     let entries = if compact {
                         vec![
-                            (Action::Game, "Подготовка к игре"),
+                            (Action::Game, game_label),
                             (Action::Tracks, "Дорожки"),
                             (Action::Adapt, "Адаптация"),
                             (Action::Notes, "Редактор"),
@@ -286,7 +291,7 @@ impl Layout {
                         ]
                     } else {
                         vec![
-                            (Action::Game, "Подготовка к игре"),
+                            (Action::Game, game_label),
                             (Action::Library, "Вся библиотека"),
                             (Action::Versions, "Версии композиции"),
                             (Action::New, "Новая партия"),

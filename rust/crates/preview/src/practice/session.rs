@@ -17,7 +17,7 @@ pub use archive::{
     ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
-pub use game::{GameAttempt, GameError};
+pub use game::{GameAttempt, GameCue, GameError};
 use review::Journal;
 pub use review::{Problem, ReviewEvent};
 

@@ -100,6 +100,178 @@ fn game_binding_consumes_only_a_fresh_take_and_all_five_original_variants() {
 }
 
 #[test]
+fn game_rejects_local_practice_speed_instead_of_changing_the_original_tempo() {
+    let source = song([(0, 60), (2000, 62)]);
+    for speed in [50, 70, 85] {
+        let session = Session::with_skill(&source, "expert", speed, &Skill::default()).unwrap();
+        assert!(
+            matches!(
+                GameAttempt::prepare(session, &projection(), 0, 3000, &AtomicBool::new(false)),
+                Err(GameError::State)
+            ),
+            "game admitted local practice speed {speed}"
+        );
+        let fixed = Session::with_skill(&source, "expert", speed, &Skill::default()).unwrap();
+        assert!(matches!(
+            GameAttempt::prepare_fixed(fixed, &projection(), 0, 3000, &AtomicBool::new(false)),
+            Err(GameError::State)
+        ));
+    }
+}
+
+#[test]
+fn fixed_game_keeps_every_selected_assignment_after_misses_and_pause() {
+    let source = song((0..6).flat_map(|phrase| {
+        (0..16).map(move |i| {
+            (
+                phrase * 10_000 + i * 300,
+                [60, 62, 64, 65, 67, 69, 71, 72][i as usize % 8],
+            )
+        })
+    }));
+    for selected in ["beginner", "easy", "medium", "hard", "expert"] {
+        let session = Session::with_skill(&source, selected, 100, &Skill::default()).unwrap();
+        let level = session.ceiling();
+        let assigned = session.assigned().to_vec();
+        let count = session.total();
+        let mut game =
+            GameAttempt::prepare_fixed(session, &projection(), 8250, 3000, &AtomicBool::new(false))
+                .unwrap();
+        assert!(game.is_fixed());
+        assert_eq!(game.prepared().checked_variants(), 30);
+        assert_eq!(game.advance(0, 0).unwrap(), 0..6);
+        assert_eq!(game.frozen_until_frame(), game.duration_frame());
+        game.set_paused(true).unwrap();
+        game.advance(game.duration_frame(), game.duration_frame())
+            .unwrap();
+        assert_eq!(game.frame(), 0);
+        assert_eq!(game.score(), Score::default());
+        game.set_paused(false).unwrap();
+        for ms in (0..=54_600).step_by(100) {
+            let frame = game.origin_frame() + at(ms);
+            game.advance(frame, frame).unwrap();
+            assert_eq!(game.session.assigned(), assigned);
+            assert_eq!(
+                game.session.take.plan.as_ref().unwrap().levels(),
+                [level; 6]
+            );
+            assert_eq!(game.total(), count);
+        }
+        game.advance(game.duration_frame(), game.duration_frame())
+            .unwrap();
+        game.finish().unwrap();
+        assert!(game.is_finished());
+        assert_eq!(game.score().results.miss as usize, count);
+        assert_eq!(game.score().results.hits(), 0);
+        assert_eq!(game.offer(), None);
+        assert!(
+            !game.session.fixed_song(),
+            "game must not create a fixed local rank"
+        );
+        assert!(
+            game.session
+                .review_snapshot(&source, super::super::ReviewOutcome::Completed)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn fixed_game_scores_early_attacks_without_rewriting_source_or_calibration() {
+    let source = song([(0, 60), (2000, 62)]);
+    let mut session = Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    session.stage_skill(21.125).unwrap();
+    let mut game =
+        GameAttempt::prepare_fixed(session, &projection(), 0, 3000, &AtomicBool::new(false))
+            .unwrap();
+    let frame = game.origin_frame() - at(20);
+    game.advance(frame, frame).unwrap();
+    let hit = game.press(60, frame).unwrap().unwrap();
+    assert_eq!(hit.error_ms, Some(-41.125));
+    assert_eq!(hit.grade, Grade::Great);
+    assert_eq!(game.prepared().notes()[0].start_us, 0);
+    assert_eq!(game.session.source.attacks[0].start_us, 0);
+    assert_eq!(game.prepared().offset_ms(), 21.125);
+    game.advance(game.duration_frame(), game.duration_frame())
+        .unwrap();
+    game.finish().unwrap();
+    assert_eq!(game.score().results.hits(), 1);
+    assert_eq!(game.score().results.miss, 0);
+    assert_eq!(game.offer(), None);
+}
+
+#[test]
+fn fixed_game_cannot_reuse_a_local_rank_or_cancelled_game_attempt() {
+    let source = song([(0, 60), (2000, 62)]);
+    let mut session = Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    session.restart_fixed(100).unwrap();
+    assert!(matches!(
+        GameAttempt::prepare_fixed(session, &projection(), 0, 3000, &AtomicBool::new(false)),
+        Err(GameError::State)
+    ));
+    let session = Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    let mut game =
+        GameAttempt::prepare_fixed(session, &projection(), 0, 3000, &AtomicBool::new(false))
+            .unwrap();
+    game.advance(0, 0).unwrap();
+    game.cancel();
+    assert!(!game.is_fresh());
+    assert_eq!(
+        game.advance(game.duration_frame(), 0),
+        Err(GameError::State)
+    );
+    assert_eq!(game.finish(), Err(GameError::State));
+    assert_eq!(game.offer(), None);
+}
+
+#[test]
+fn game_cue_uses_exact_committed_human_onset_without_advancing_score() {
+    let mut game = attempt();
+    assert_eq!(game.cue(), None);
+    game.advance(0, 0).unwrap();
+    let cue = game.cue().unwrap();
+    assert_eq!(cue.frame, game.origin_frame());
+    assert_eq!(cue.pitches, 1u128 << 60);
+    assert_eq!(cue.remaining, cue.pitches);
+    for _ in 0..1000 {
+        assert_eq!(game.cue(), Some(cue));
+        assert_eq!(game.frame(), 0);
+        assert_eq!(game.score(), Score::default());
+    }
+    game.set_paused(true).unwrap();
+    assert_eq!(game.cue(), Some(cue));
+    game.set_paused(false).unwrap();
+    let frame = game.origin_frame() - at(20);
+    game.advance(frame, frame).unwrap();
+    game.press(60, frame).unwrap();
+    assert_eq!(
+        game.cue(),
+        None,
+        "automatic pitch 62 must never become a human cue"
+    );
+    game.advance(game.duration_frame(), game.duration_frame())
+        .unwrap();
+    game.finish().unwrap();
+    assert_eq!(game.cue(), None);
+}
+
+#[test]
+fn game_cue_never_exposes_uncommitted_or_cancelled_parties() {
+    let source = song([(20_000, 60), (22_000, 62)]);
+    let session = Session::with_skill(&source, "expert", 100, &Skill::default()).unwrap();
+    let mut game =
+        GameAttempt::prepare(session, &projection(), 0, 3000, &AtomicBool::new(false)).unwrap();
+    game.advance(0, 0).unwrap();
+    assert_eq!(game.committed_count(), 0);
+    assert_eq!(game.cue(), None);
+    let near = game.origin_frame() + at(19_000);
+    game.advance(near, near).unwrap();
+    assert_eq!(game.cue().unwrap().frame, game.origin_frame() + at(20_000));
+    game.cancel();
+    assert_eq!(game.cue(), None);
+}
+
+#[test]
 fn preroll_must_represent_every_human_early_window_including_calibration() {
     let source = song([(0, 60), (2000, 62)]);
     for (offset, rejected, accepted) in [(0.0, 129, 130), (-250.0, 379, 380)] {
