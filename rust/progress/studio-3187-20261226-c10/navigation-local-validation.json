@@ -1,0 +1,98 @@
+{
+  "schema": "pianino.c10.navigation-local-validation.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "source_parent": "ea867f645f9a26374de46ce97079546bcadc8245",
+  "staged_tree": "4dc3a72a093cec4f486febcf579b0b97d95a8c49",
+  "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "scope": "U03.F004 draft/applied left navigation preference plus native Settings proof and separate bounded native test compilation",
+  "linux_workspace_debug": {
+    "passed": 3262,
+    "failed": 0,
+    "ignored": 86,
+    "suite_summaries": 54,
+    "log": {
+      "file": "c10-validation/linux-debug-navigation.log",
+      "bytes": 362594,
+      "sha256": "46904d193605d59515c6e25145853637881c0c468f021f4dd83091c80e70a77b"
+    }
+  },
+  "rust_snapshot": {
+    "files": 1182,
+    "all_match_staged_source": true,
+    "manifest": {
+      "file": "c10-validation/navigation-rust-inputs.json",
+      "bytes": 207091,
+      "sha256": "6c687211882f2fc0f07464ad6cb135f452a499ac99af0f4a8925a0c11d1caf05"
+    }
+  },
+  "appearance_targeted": {
+    "passed": 9,
+    "failed": 0,
+    "log": {
+      "file": "c10-validation/navigation-appearance-tests.log",
+      "bytes": 14210,
+      "sha256": "33c62014782da7d47af63f310a7a175fc2b4a814c3745c51dea701f98d2e04fe"
+    }
+  },
+  "strict_msvc_cross_clippy": {
+    "passed": true,
+    "native_execution": false,
+    "log": {
+      "file": "c10-validation/windows-cross-clippy-navigation.log",
+      "bytes": 12996,
+      "sha256": "559607d82160eb9db6a2e5d68f2eb90220e156eda2e1a6ed10a6f7734d8b62c5"
+    }
+  },
+  "python": {
+    "r2_readers": {
+      "passed": 61,
+      "failed": 0,
+      "log": {
+        "file": "c10-validation/navigation-python-r2.log",
+        "bytes": 160,
+        "sha256": "8672bfab8f20190295c17ecd46aa85d61a70ccb101f512ca7338e076282f0cd7"
+      }
+    },
+    "unified_readers": {
+      "passed": 95,
+      "failed": 0,
+      "log": {
+        "file": "c10-validation/navigation-python-unified.log",
+        "bytes": 194,
+        "sha256": "5e226c0d1ee72d433e91e13834ec188c3a7eb70791678ccf4c5900cde061d673"
+      }
+    },
+    "settings_targeted": {
+      "passed": 14,
+      "failed": 0,
+      "log": {
+        "file": "c10-validation/navigation-settings-reader.log",
+        "bytes": 2597,
+        "sha256": "07f1c5c874d687fddf9b25474cd8bf9c5fd4d12af272e8dd5fc0160663a8d1c3"
+      }
+    },
+    "settings_count_is_subset_of_r2": true,
+    "ast_parse_files": 3,
+    "native_execution": false
+  },
+  "independent_reviews": [
+    "assist_runtime: U03 codec, guarded Save/Cancel, UIA selection and drawer ownership; no concrete blockers",
+    "ci_audit: corrected inaccessible normal-list Search to More and rejected additional unlisted native side-effect actions"
+  ],
+  "workflow": {
+    "new_compile_limit_minutes": 15,
+    "native_execution_limit_minutes": 5,
+    "runtime_body_unchanged": true,
+    "common_exe_sha_guard_count": 3,
+    "original_timeout_run": 51991498393
+  },
+  "native_u03": "running_51993883290",
+  "acceptance": {
+    "full_tz": false,
+    "t34": false,
+    "physical_devices": false,
+    "production_release": false
+  },
+  "branch_publication": "published_after_previous_native_workspace_completion"
+}

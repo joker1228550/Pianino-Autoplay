@@ -1,0 +1,122 @@
+{
+  "schema": "pianino.c10.main-terminal-jobs.v1",
+  "source_commit": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+  "tree": "7368772b6e2ddd94be2e12125d4537d129e8130d",
+  "run_id": 52007951525,
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52007951525",
+  "jobs": [
+    {
+      "id": 160803297869,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160803298225,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160803298232,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160803298308,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160803298329,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160803298370,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160804781184,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160804781271,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160805756500,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898372,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898428,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898452,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898463,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898475,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898486,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 160805898490,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160805898501,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 160808311209,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "success": 16,
+  "failure": 2,
+  "cancelled": 0,
+  "total": 18,
+  "aggregate_passed": false
+}

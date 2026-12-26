@@ -249,6 +249,51 @@ NATIVE_MISSING_DESTROY_RETURN_ZLIB = (
 )
 
 
+# Exact sixth native refusal: persistent-PC driver f187f10b, run52007580522,
+# artifact17935006783.  No measured bc or ID reuse occurred, but one shared
+# CreatePopupMenu return was absent.  Additional I observability cannot turn
+# that original partial output into a successful trace.
+NATIVE_PERSISTENT_MISS_ZLIB = (
+    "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"
+)
+
+
+def native_persistent_miss():
+    return zlib.decompress(base64.b64decode(NATIVE_PERSISTENT_MISS_ZLIB))
+
+
 def native_missing_destroy_return():
     return zlib.decompress(base64.b64decode(NATIVE_MISSING_DESTROY_RETURN_ZLIB))
 
@@ -282,6 +327,72 @@ def enter(group=0, tid=10, rsp=0x10008, return_pc=0x3000, argument=0):
 
 def returned(tid=10, rsp=0x10010, pc=0x3000, rax=1):
     return dict(type="R", pid=100, tid=tid, pc=pc, rsp=rsp, rax=rax)
+
+
+def inactive(tid=20, rsp=0x20010, pc=0x3000, rax=1):
+    return dict(type="I", pid=100, tid=tid, pc=pc, rsp=rsp, rax=rax)
+
+
+class InactiveObservations(unittest.TestCase):
+    def test_unmatched_hit_does_not_consume_a_live_frame(self):
+        model = Correlator(initial())
+        model.apply(enter())
+        recorded = model.inactive(inactive())
+        self.assertEqual(recorded, dict(inactive(), ordinal=1, after_event=1))
+        self.assertEqual((len(model.events), len(model.calls), len(model.pending())), (1, 1, 1))
+        self.assertIsNone(model.calls[0]["returned"])
+        model.apply(returned())
+        self.assertEqual(model.finish()["trace_markers"], 3)
+
+    def test_cdb_cannot_reject_any_active_pair(self):
+        model = Correlator(initial())
+        model.apply(enter())
+        model.apply(enter(tid=20, rsp=0x20008))
+        for hit in (inactive(tid=10, rsp=0x10010), inactive()):
+            with self.subTest(hit=hit), self.assertRaisesRegex(ValueError, "CDB rejected an active return pair"):
+                model.inactive(hit)
+        self.assertEqual(model.inactive_hits, [])
+        self.assertEqual(len(model.pending()), 2)
+
+    def test_only_owned_numeric_hits_at_known_return_sites_are_observations(self):
+        model = Correlator(initial())
+        model.apply(enter())
+        for changes in (dict(pid=101), dict(type="R"), dict(pc=0x4000), dict(rsp=0x20011),
+                        dict(tid=0), dict(rax=-1), dict(rax=True)):
+            hit = dict(inactive(), **changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                model.inactive(hit)
+        self.assertEqual(model.inactive_hits, [])
+
+    def test_inactive_and_entry_return_markers_share_the_original_limit(self):
+        model = Correlator(initial())
+        model.apply(enter())
+        model.apply(returned())
+        self.assertEqual(BOUNDS["events"], 2048)
+        for _ in range(2046):
+            model.inactive(inactive())
+        with self.assertRaisesRegex(ValueError, "USER event limit exceeded"):
+            model.inactive(inactive())
+        with self.assertRaisesRegex(ValueError, "USER event limit exceeded"):
+            model.apply(enter())
+        self.assertEqual((model.finish()["trace_markers"], model.finish()["inactive_hits"]), (2048, 2046))
+        self.assertEqual((len(model.calls), len(model.events)), (1, 2))
+
+    def test_host_requires_running_acknowledged_state_without_api_stop(self):
+        broker = Controller.__new__(Controller)
+        broker.model = Correlator(initial())
+        broker.model.apply(enter())
+        broker.running, broker.stop_event, broker.last_ack = True, None, 1
+        broker._inactive(inactive())
+        self.assertEqual(len(broker.model.inactive_hits), 1)
+        with self.assertRaisesRegex(ValueError, "CDB rejected an active return pair"):
+            broker._inactive(inactive(tid=10, rsp=0x10010))
+        for running, stopped, ack in ((False, None, 1), (True, enter(), 1), (True, None, 0)):
+            broker.running, broker.stop_event, broker.last_ack = running, stopped, ack
+            with self.subTest(running=running, stopped=stopped, ack=ack), self.assertRaisesRegex(
+                    ValueError, "inactive hit outside an acknowledged running state"):
+                broker._inactive(inactive())
+        self.assertEqual((len(broker.model.events), len(broker.model.calls)), (1, 1))
 
 
 class Pairing(unittest.TestCase):
@@ -482,6 +593,30 @@ class Pairing(unittest.TestCase):
 
 
 class NumericProtocol(unittest.TestCase):
+    def test_actual_persistent_pc_missed_return_remains_refused(self):
+        raw = native_persistent_miss()
+        nonce = "59d99406a7fbdca347fc92fe8af05e9f"
+        self.assertEqual((len(raw), digest(raw)),
+            (13018, "347e3050d0efbe0fe9fd2386f587246c561014d40077d21af51fd97dbe7c8da5"))
+        setup = parse_initial(raw[:8809], nonce, 5724, True)
+        events = [event for line in raw.splitlines() if (event := parse_event(line, nonce))
+                  is not None and event["type"] in ("E", "R", "I")]
+        self.assertEqual(len(events), 9)
+        self.assertFalse(any(event["type"] == "I" for event in events))
+        model = Correlator(setup)
+        for event in events[:8]:
+            model.apply(event)
+        creates = [call for call in model.calls if call["group"] == 1]
+        self.assertEqual([(call["tid"], call["returned"], call["rax"]) for call in creates],
+                         [(5896, None, None), (5764, 7, 131521)])
+        self.assertEqual((events[-1]["tid"], events[-1]["group"], events[-1]["argument"]),
+                         (5896, 2, 131517))
+        with self.assertRaisesRegex(ValueError, "entry stack unwound"):
+            model.apply(events[-1])
+        with self.assertRaisesRegex(ValueError, "entry stack unwound"):
+            replay_output(raw, nonce, setup, [])
+        self.assertEqual(model.inactive_hits, [])
+
     def test_actual_destroy_return_omission_stays_a_strict_refusal(self):
         raw = native_missing_destroy_return()
         nonce = "c364da6c071accbf6303c2211ee4048e"
@@ -629,7 +764,8 @@ class NumericProtocol(unittest.TestCase):
         self.assertEqual(parse_event(f"{token(NONCE)} P 64 a 3000 10010\n".encode(), NONCE)["type"], "P")
 
     def test_malformed_numeric_fields_refused(self):
-        for suffix in ("E 64 a 1100 10008 3000 0 text", "R 64 a 3000 10010 -1", "P 64 a 3000"):
+        for suffix in ("E 64 a 1100 10008 3000 0 text", "R 64 a 3000 10010 -1", "P 64 a 3000",
+                       "I 64 a 3000 10010 -1", "I 64 a 3000 10010 0 extra"):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 parse_event(f"{token(NONCE)} {suffix}\n".encode(), NONCE)
 
@@ -642,14 +778,17 @@ class NumericProtocol(unittest.TestCase):
         self.assertIn(" or ", command)
         self.assertNotIn("&&", command)
         self.assertNotIn("||", command)
-        self.assertIn(".else {gc}", command)
+        self.assertIn('.else {.printf', command)
+        self.assertIn(' I %x %x %p %p %p', command)
+        self.assertTrue(command.endswith('; gc}"'))
         self.assertNotIn("/1", command)
         self.assertNotIn("@$t0", command)
 
     def test_inactive_pc_uses_exact_false_condition_and_cannot_log_a_return(self):
         command = return_command(NONCE, 64, 0x3000, set(), update=True)
         self.assertTrue(command.startswith('bs 64 ".if (0) {'))
-        self.assertTrue(command.endswith('.else {gc}"'))
+        self.assertTrue(command.endswith('; gc}"'))
+        self.assertIn(' I %x %x %p %p %p', command)
         self.assertNotIn("@$tid ==", command)
         self.assertNotIn("@rsp ==", command)
         model = Correlator(initial())
@@ -711,6 +850,30 @@ class NumericProtocol(unittest.TestCase):
 
 
 class RawReplay(unittest.TestCase):
+    def test_inactive_hit_is_replayed_separately_without_stop_or_extra_command(self):
+        line = (token(NONCE) + " I 64 14 3000 20010 456\n").encode()
+        boundary = (token(NONCE) + " A 1 64\n").encode()
+        base, expected, _ = self.replay(self.output())
+        model, commands, _ = self.replay(self.output().replace(boundary, boundary + line))
+        self.assertEqual(model.events, base.events)
+        self.assertEqual(model.calls, base.calls)
+        self.assertEqual(commands, expected)
+        self.assertEqual(model.inactive_hits, [dict(inactive(rax=0x456), ordinal=1, after_event=1)])
+        self.assertEqual(model.finish()["trace_markers"], 3)
+
+    def test_reader_refuses_inactive_marker_for_an_active_pair(self):
+        boundary = (token(NONCE) + " A 1 64\n").encode()
+        line = (token(NONCE) + " I 64 a 3000 10010 123\n").encode()
+        with self.assertRaisesRegex(ValueError, "CDB rejected an active return pair"):
+            self.replay(self.output().replace(boundary, boundary + line))
+
+    def test_inactive_hit_cannot_appear_at_a_stopped_or_unacknowledged_boundary(self):
+        line = (token(NONCE) + " I 64 14 3000 20010 456\n").encode()
+        for suffix in (" END\n", " E 64 a 1100 10008 3000 0 0\n", " P 64 a 1100 10008\n"):
+            boundary = (token(NONCE) + suffix).encode()
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                self.replay(self.output().replace(boundary, boundary + line))
+
     def test_two_thread_replay_rebuilds_exact_in_place_bs_stream(self):
         mark = token(NONCE)
         lines = (mark+" END", mark+" A 0 64",

@@ -357,6 +357,11 @@ sampling or detach.  qd is never issued with an injected break outstanding.
         else:
             self._ack_resume(commands)
 
+    def _inactive(self, event):
+        require(self.running and self.stop_event is None and self.last_ack == len(self.model.events),
+                "inactive hit outside an acknowledged running state")
+        self.model.inactive(event)
+
     def _serve(self):
         try:
             while not self.closed:
@@ -387,6 +392,8 @@ sampling or detach.  qd is never issued with an injected break outstanding.
                     continue
                 if event["type"] == "P":
                     self._stop(event)
+                elif event["type"] == "I":
+                    self._inactive(event)
                 else:
                     require(self.stop_event is None and self.last_ack == len(self.model.events),
                             "missing acknowledgement or repeated API stop")
@@ -423,6 +430,7 @@ sampling or detach.  qd is never issued with an injected break outstanding.
             initial=self.model.initial if self.model else None,
             calls=self.model.calls if self.model else [],
             events=len(self.model.events) if self.model else 0,
+            inactive_hits=self.model.inactive_hits if self.model else [],
             checkpoints=self.checkpoints, interrupts=self.interrupts,
             pending_interrupt=self.interrupt_pending,
             command_bytes=self.command_bytes)

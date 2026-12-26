@@ -1,0 +1,53 @@
+{
+  "schema": "pianino.c10.g01-writer-lease-reader-correction.v1",
+  "source_parent": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "source_commit": null,
+  "origin": {
+    "commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+    "run_id": 51996446513,
+    "job_id": 160767683749,
+    "artifact_id": 17930124431,
+    "artifact_sha256": "46e23bfffbf353726d327f9a2f5c293f36df251b91c92e7a5f88ea70d7009945",
+    "check": {
+      "file": "native/check.json",
+      "bytes": 649337,
+      "sha256": "de34a9c0f09605db89fe4c0e5f4af7fcf2670eaa4eee1115546e4fe8d00895ea"
+    },
+    "extract_kind": "Unmodified g01_storage objects and exact retained bytes; original full-reader failure remains failure",
+    "original_failure": "G01 wrote before explicit Save, lost its saved mode, or changed source/Assist/settings: g01-manual-saved"
+  },
+  "original_overall_reader": "failure",
+  "actual_native_route": {
+    "execution_completed": true,
+    "clean_exits": 5,
+    "runtime_ms": 96172,
+    "last_step": "positive-game-returned"
+  },
+  "scope": {
+    "g01_storage_boundaries": 27,
+    "before_first_save_unchanged": 9,
+    "after_explicit_save_with_exact_empty_lease": 18,
+    "other_source_profile_assist_library_differences": 0
+  },
+  "production_contract": {
+    "file": "rust/crates/neon/src/acapella/metadata_writer.rs",
+    "name": ".p09-writer.lease",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "meaning": "Persistent ordinary file name for the existing native writer lease; File drop releases the OS lock without removing this file"
+  },
+  "repair": "Require exact empty lease only after explicit Save; preserve exact profiles and all other storage identities; refuse early/nonempty/boolean/renamed/extra lease or source changes",
+  "actual_fixture": {
+    "path": "rust/baseline/tools/fixtures/c10-g01-storage-native.json",
+    "bytes": 31709,
+    "sha256": "829e57431390cc601710a5ca344b32a2cdfaf7f00a86081a49a7f9b671bafbfa"
+  },
+  "controls": {
+    "path": "/workspace/scratch/50d4dc963582/c10-validation/g01-lease-controls.log",
+    "bytes": 18455,
+    "sha256": "252c9e7a04573acece82124ae7809b2100175fc4d7a7fe4e933c44d0f7d6923a"
+  },
+  "new_full_source_bound_native_reader": "pending",
+  "product_rust_changed_for_this_correction": false,
+  "full_tz_accepted": false
+}

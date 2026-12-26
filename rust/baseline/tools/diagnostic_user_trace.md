@@ -25,7 +25,8 @@ The trace attaches immediately after cycle 20, covers the old client, no client
 and new client observations at cycle 25, and detaches after cycle 30. The
 original workload then continues to 50 with its original 180-second deadline.
 There are separate USER samples before/after attach and before/after detach.
-The diagnostic also has a 45-second/2048-event limit; reaching a limit or
+The diagnostic also has a 45-second/2048-marker limit shared by entry (`E`),
+return (`R`) and conditional-continue observation (`I`); reaching a limit or
 leaving an unfinished call produces incomplete evidence, not success.
 
 This window was chosen from actual a059 evidence. A separate owned-window
@@ -79,8 +80,8 @@ controller uses the documented `bs ID` command to update its condition in
 place. It keeps the same physical breakpoint and ID instead of clearing and
 recreating it at a PC where a thread may currently be stopped. After the last
 live frame returns, `bs ID` sets the condition to the literal `0`; an inactive
-hit only continues with `gc` and emits no return record. A later call at that
-same PC reactivates the same ID with its exact live pairs. No individual
+hit emits a separate numeric `I` observation before `gc`, never a return.
+A later call at that same PC reactivates the same ID with its exact live pairs. No individual
 breakpoint is deleted and no ID is reused during the measured window. `bc *`
 removes all breakpoints only at the stopped, fully resolved detach boundary.
 
@@ -91,6 +92,23 @@ automatic increase. The independent reader reconstructs the full persistent
 PC-to-ID map, including every exact `bs` false condition and reactivation,
 and requires the entire actual command stream to match. The LIFO correlator
 also rejects a purported return when that PC has no live frame.
+
+The `I` observation contains only PID, TID, PC, RSP and RAX. It is not accepted
+as a controller-stop record, consumes no frame, generates no acknowledgement,
+and changes no breakpoint commands. The controller and detached reader independently require that its
+PC was already installed and its `(TID, RSP)` pair is absent from that PC's
+current live set. An `I` for an active pair is the specific failure
+`CDB rejected an active return pair`. Each valid observation is retained
+separately with its ordinal and preceding accepted-event boundary in
+`inactive_hits`; the reader reconstructs and compares that entire list.
+Entry/return counts and resource-return categories never include these hits.
+
+This is added observability, not a proven repair. An `I` can establish which
+numeric pair the conditional-continue branch rejected. Absence of both `R`
+and `I` establishes only that no return-breakpoint command was observed;
+it does not prove a physical breakpoint miss or an engine defect. Microsoft
+documents that breakpoint command strings need not run while stepping, so
+internal execution state remains a possible explanation requiring evidence.
 
 The debugger is configured with `.bpsync 1` before any tracer resume. Microsoft
 documents that its default mode can miss another thread crossing a software
@@ -203,6 +221,20 @@ PC/ID until detach is a bounded next experiment to remove that remaining
 transition. The observation does not prove that deletion or ID reuse caused
 the missing return. A fresh complete native helper and independent readback
 are required before attaching this tracer to Studio.
+
+The sixth native diagnostic (driver `f187f10b`, run `52007580522`) retained
+physical return PCs and IDs throughout the measured helper window. The raw
+commands contain no `bc` or ID reuse before its refusal, and synchronization
+was enabled. Both CreatePopupMenu entries were observed; only TID 5764 had a
+recorded return (handle 131521). TID 5896 then entered DestroyMenu with argument
+131517 while its create frame remained unresolved. The same strict LIFO guard
+refused it after eight accepted events in 938 ms. Its exact 13018-byte raw
+output (SHA `347e3050d0efbe0fe9fd2386f587246c561014d40077d21af51fd97dbe7c8da5`)
+is preserved as a refusal control. Cleanup retained `aborted=true`,
+`normal_detach=false`, no secondary errors and helper exit 1. Studio was not
+launched. The persistent-PC hypothesis did not resolve the missing observation.
+The next `I` marker experiment makes the previously silent conditional branch
+observable without changing any existing pairing or helper acceptance rule.
 
 ## Reader and retained evidence
 

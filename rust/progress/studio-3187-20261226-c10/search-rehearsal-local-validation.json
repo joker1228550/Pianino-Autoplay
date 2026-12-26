@@ -1,0 +1,216 @@
+{
+  "schema": "pianino.c10.search-rehearsal-local-validation.v1",
+  "parent": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "source_tree": "68a35d717068e7809a0703d3a55a06d09f51ac1e",
+  "source_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+  "source_files": {
+    ".github/workflows/pianino-c9.yml": {
+      "bytes": 32685,
+      "sha256": "92ea806cbfa047b8c5144d49a39e49ea347f82d05d1a28b5d110a5a96bf98387"
+    },
+    ".github/workflows/pianino-t34-user-trace.yml": {
+      "bytes": 9504,
+      "sha256": "e4d24400107fb905b3e0f7b30dbf41acfdaed61a06440e8be502dce496862fed"
+    },
+    "rust/baseline/tools/accessibility_client.cs": {
+      "bytes": 43029,
+      "sha256": "a5c63338473c0ffc19187ceb9045853cece079f45a9c1189b71f46a7fb1fb04e"
+    },
+    "rust/baseline/tools/accessibility_client.ps1": {
+      "bytes": 5205,
+      "sha256": "86d70209057bd676f729d19f5d2cf70bef211da840ef492e8aa9f2e6b11bd8eb"
+    },
+    "rust/baseline/tools/diagnostic_export_window.py": {
+      "bytes": 21933,
+      "sha256": "dbdb61b4fe01d6b8b2fb6c7448542cd236327c66746ec448bae4fd29d3246da4"
+    },
+    "rust/baseline/tools/unified_r2_window.py": {
+      "bytes": 56945,
+      "sha256": "5e8cbd495e29038bd01a9f994aaf4341adeb7f61d47d572ed1187365a3d319b3"
+    },
+    "rust/baseline/tools/search_rehearsal_window.py": {
+      "bytes": 9536,
+      "sha256": "7dbfa83ef13395a9d07eefa243e06ed2e36c2edb6d304c25092d1d87cabe1bc9"
+    },
+    "rust/baseline/tools/search_rehearsal_receipt.py": {
+      "bytes": 26308,
+      "sha256": "6e9c30c623fc6beaf1c244795740192f845eb62f4953b94e6cb181c1931368e4"
+    },
+    "rust/baseline/tools/test_search_rehearsal_receipt.py": {
+      "bytes": 10926,
+      "sha256": "b60ceac1a732748b9c492d63d6282a8c6effc213198f9482719b3524da5fb46d"
+    },
+    "rust/baseline/tools/diagnostic_user_protocol.py": {
+      "bytes": 16382,
+      "sha256": "18d76f4d435ec2c52f0f57df0036aa81cac08c712b9f9dc8f4c0fb0d4671dfa8"
+    },
+    "rust/baseline/tools/diagnostic_user_controller.py": {
+      "bytes": 21834,
+      "sha256": "098cd844319278a73b850d7b1604f968b15e51366c13c1427534d743dda23a50"
+    },
+    "rust/baseline/tools/diagnostic_user_trace.py": {
+      "bytes": 10836,
+      "sha256": "79a231add329c137b198160f69488ca37003948f6d1b8dfc5813c488bae039d8"
+    },
+    "rust/baseline/tools/diagnostic_user_receipt.py": {
+      "bytes": 24007,
+      "sha256": "a3f7b131d3c378367a33b438367d82dcd4f3e862dae26a33d2f3e67966ce12b5"
+    },
+    "rust/baseline/tools/diagnostic_user_helper.c": {
+      "bytes": 5581,
+      "sha256": "b153ae8529967b898d390c84f820e466a2ce079c30624aa988269b61d05fb2b8"
+    },
+    "rust/baseline/tools/test_diagnostic_user_trace.py": {
+      "bytes": 15185,
+      "sha256": "8942f1e6d137f4ae322cf2112e3fff9c7f9f44e62c68517fb5095cbe027e174c"
+    },
+    "rust/baseline/tools/diagnostic_user_trace.md": {
+      "bytes": 9256,
+      "sha256": "0a4c543f217b03778dfe46a1b4ba3e65a22804a9b5a18540a7cd37975435f86a"
+    },
+    "rust/crates/neon/src/shortcuts.rs": {
+      "bytes": 66752,
+      "sha256": "bcd1179315486c5126b9a4e69eeb651183a47ca150dd307e9bffbf70327e499c"
+    },
+    "rust/crates/neon/src/canvas/shortcuts.rs": {
+      "bytes": 30861,
+      "sha256": "811003ef574c7a804d26ebf53517df33168bf3f6ec82740cff1de8acf8c538ee"
+    },
+    "rust/crates/neon/src/canvas/rehearsal.rs": {
+      "bytes": 21029,
+      "sha256": "9803419030ba620fd50d8797b9764730d9674b9dd7ca9c5fc349c93533d04efd"
+    },
+    "rust/crates/neon/src/win/shortcuts.rs": {
+      "bytes": 32691,
+      "sha256": "bdea43619da4a408dc2d2bd0df58b781b8f2b2c78bfe848b530e1355415be17a"
+    },
+    "rust/crates/neon/src/win/rehearsal.rs": {
+      "bytes": 28132,
+      "sha256": "68967f5cb79a81447e261dd739003393910afbde6ca0e1b1d10fc351e0bb59a1"
+    },
+    "rust/crates/neon/src/win/accessibility/scene.rs": {
+      "bytes": 85004,
+      "sha256": "8b6ebd6c52816ba50b89dc841979bac54632ed7fc344ce962bfab52dcc15108d"
+    },
+    "rust/crates/neon/src/win/accessibility/actions.rs": {
+      "bytes": 52886,
+      "sha256": "dfb307afcc6ee662699fc73a062cedc24fec78540ed85d06b5d4e0e8d945af4e"
+    }
+  },
+  "rust_manifest_files": 1178,
+  "rust_manifest": {
+    "bytes": 192347,
+    "sha256": "7b8ff70fc724e459399c68bbed1b84f287297ad71552ae97ce82718bad3965ff"
+  },
+  "checks": [
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/search-rehearsal-final-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "elapsed_seconds": 5.916
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/search-rehearsal-final-linux-debug.log",
+      "bytes": 363957,
+      "sha256": "77467e40342015bcdffbc8433c57157e42023d28aa310daa7418f3aad582f522",
+      "exit": 0,
+      "elapsed_seconds": 131.097
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/search-rehearsal-final-windows-cross-clippy.log",
+      "bytes": 12996,
+      "sha256": "ad1bfbb4cbb4cfcd9b48166253f7385d9cb560943050494cf379db6b45534170",
+      "exit": 0,
+      "elapsed_seconds": 26.667
+    }
+  ],
+  "rust_debug": {
+    "passed": 3280,
+    "failed": 0,
+    "ignored": 86,
+    "test_summaries": 49
+  },
+  "controls": [
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_search_rehearsal_receipt.py",
+        "-v"
+      ],
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/search-rehearsal-frozen-controls.log",
+      "bytes": 1821,
+      "sha256": "659b315609683dc64e6df83cc4d2c0e66135f72c65b8ba2f723afa55f4636ad3",
+      "exit": 0,
+      "seconds": 0.113
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_diagnostic_user_trace.py",
+        "-v"
+      ],
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/user-api-frozen-controls.log",
+      "bytes": 5017,
+      "sha256": "c22908157df45a70e5a7abe7e4fb1b5eb3b450925423ebaa44e1f988817740e9",
+      "exit": 0,
+      "seconds": 0.133
+    }
+  ],
+  "python_controls": {
+    "search_rehearsal": 9,
+    "diagnostic_user_trace": 36
+  },
+  "native_windows_executed": false,
+  "native_windows_pending": true,
+  "full_tz_accepted": false,
+  "t18_accepted": false,
+  "t34_accepted": false,
+  "limits": [
+    "Native K01 ordinary Enter, UIA route and Back not yet executed on this source.",
+    "CDB actual helper, command parsing, detach and USER attribution remain unproved until native run.",
+    "CDB product binary is explicitly retained 3c561e2; diagnostic source differs.",
+    "Cross-Clippy passed strict workspace checks; existing vendored dependency warnings retained in original log."
+  ]
+}

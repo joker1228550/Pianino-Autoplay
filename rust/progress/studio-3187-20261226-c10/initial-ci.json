@@ -1,0 +1,1452 @@
+{
+  "schema": "pianino.c10.initial-ci.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "scope": "Final observed result of the first C10 source run; original failures preserved.",
+  "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+  "source_tree": "42474e30b581400e26db3b873c3064da78801863",
+  "run": {
+    "id": 51985167116,
+    "attempt": 1,
+    "workflow_path": ".github/workflows/pianino-c9.yml",
+    "workflow_id": 469288081,
+    "branch": "implementation/autonomous-cycle-20261226-c10",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at_utc": "2026-12-26T17:49:32Z",
+    "completed_metadata_updated_at_utc": "2026-12-26T18:06:35Z"
+  },
+  "job_totals": {
+    "total": 13,
+    "success": 6,
+    "failure": 7,
+    "cancelled": 0,
+    "pending": 0
+  },
+  "workspace_count_method": "Sum every Cargo test result summary between the debug/release command and the next workflow step. Passed and ignored are separate; no test from a later reader-control step enters these Rust totals. All 54 target/doc-test result rows per phase are retained below.",
+  "workspace": [
+    {
+      "job_id": 160730453887,
+      "runner": "ubuntu-24.04",
+      "phases": {
+        "debug": {
+          "command": "cargo test --frozen --offline --workspace",
+          "totals": {
+            "passed": 3248,
+            "failed": 0,
+            "ignored": 86,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "result_rows": 54,
+          "raw_result_lines": [
+            "2026-12-26T17:51:08.4776305Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.93s",
+            "2026-12-26T17:51:08.4888322Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:51:08.4912598Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:08.5107268Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T17:51:08.5252608Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:51:08.5281977Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:08.7956499Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+            "2026-12-26T17:51:11.6891545Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s",
+            "2026-12-26T17:51:11.6921657Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:11.6964910Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:12.3493584Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s",
+            "2026-12-26T17:51:12.3959360Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+            "2026-12-26T17:51:12.4450445Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T17:51:12.4547491Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:51:12.4571681Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:12.7154988Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+            "2026-12-26T17:51:12.7185677Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:12.7308762Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:51:12.7363111Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:12.7447937Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:51:12.7474248Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:12.8139909Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+            "2026-12-26T17:51:13.2756910Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+            "2026-12-26T17:51:13.4381401Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+            "2026-12-26T17:51:13.5039693Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+            "2026-12-26T17:51:13.5059649Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:13.5283103Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T17:51:13.5310761Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:13.8231843Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s",
+            "2026-12-26T17:51:18.1454767Z test result: ok. 711 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 4.32s",
+            "2026-12-26T17:51:18.1529104Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:51:34.2095317Z test result: ok. 981 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 16.05s",
+            "2026-12-26T17:52:24.9126374Z test result: ok. 739 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 50.69s",
+            "2026-12-26T17:52:24.9180289Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:24.9269420Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:52:24.9280469Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:25.0629332Z test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+            "2026-12-26T17:52:35.9497307Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.89s",
+            "2026-12-26T17:52:46.0220364Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 10.07s",
+            "2026-12-26T17:52:46.0268205Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:46.0289161Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:46.0303378Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:15.2738754Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 29.24s",
+            "2026-12-26T17:53:16.6475790Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s",
+            "2026-12-26T17:53:16.6579174Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:53:18.0493071Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s",
+            "2026-12-26T17:53:19.6303971Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s",
+            "2026-12-26T17:53:19.6337718Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:19.7191223Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:19.8150420Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:20.1270992Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:20.1635886Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:20.2341384Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:20.4648146Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          ]
+        },
+        "release": {
+          "command": "cargo test --frozen --offline --release --workspace",
+          "totals": {
+            "passed": 3248,
+            "failed": 0,
+            "ignored": 86,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "result_rows": 54,
+          "raw_result_lines": [
+            "2026-12-26T17:57:40.4590881Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.23s",
+            "2026-12-26T17:57:40.4660058Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.4681220Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.4725031Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.4785346Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.4807858Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.5051849Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T17:57:40.7472461Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+            "2026-12-26T17:57:40.7490811Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.7507496Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.7992821Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T17:57:40.8162326Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:40.8211440Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8237007Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8255704Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8637472Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+            "2026-12-26T17:57:40.8659014Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8698109Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8732983Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8787136Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8807817Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.8926858Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:40.9552286Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+            "2026-12-26T17:57:40.9681389Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:40.9776401Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:40.9884252Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:40.9893655Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:40.9907611Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:41.0223843Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+            "2026-12-26T17:57:41.8611528Z test result: ok. 711 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.84s",
+            "2026-12-26T17:57:41.8659115Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:44.7372280Z test result: ok. 981 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 2.87s",
+            "2026-12-26T17:57:51.2952884Z test result: ok. 739 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 6.55s",
+            "2026-12-26T17:57:51.3020090Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:51.3043550Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:51.3055788Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:57:51.3193629Z test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:57:57.1640085Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.84s",
+            "2026-12-26T17:58:00.5504446Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.38s",
+            "2026-12-26T17:58:00.5531821Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:00.5547800Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:00.5559762Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:03.6980254Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 3.14s",
+            "2026-12-26T17:58:03.8395868Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s",
+            "2026-12-26T17:58:03.8488043Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:58:04.3280825Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s",
+            "2026-12-26T17:58:04.4848972Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+            "2026-12-26T17:58:04.4885142Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:04.5726387Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:04.6661225Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:04.9642418Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:05.0002470Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:05.0684595Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:58:05.2937633Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          ]
+        }
+      },
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453887",
+      "python_reader_controls": {
+        "total": 152,
+        "suites": [
+          {
+            "command": "python -B rust/baseline/tools/test_r2_personal_assist_receipt.py",
+            "tests": 28,
+            "raw": "2026-12-26T17:58:05.4969837Z Ran 28 tests in 0.027s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_c6_native_lifetimes.py",
+            "tests": 4,
+            "raw": "2026-12-26T17:58:05.6181753Z Ran 4 tests in 0.020s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_r2_settings_receipt.py",
+            "tests": 10,
+            "raw": "2026-12-26T17:58:05.7685346Z Ran 10 tests in 0.006s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_r2_import_receipt.py",
+            "tests": 15,
+            "raw": "2026-12-26T17:58:05.9235479Z Ran 15 tests in 0.009s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'",
+            "tests": 79,
+            "raw": "2026-12-26T17:58:08.3851969Z Ran 79 tests in 2.268s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py'",
+            "tests": 4,
+            "raw": "2026-12-26T17:58:08.5588949Z Ran 4 tests in 0.010s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_current_bundle_barriers.py'",
+            "tests": 4,
+            "raw": "2026-12-26T17:58:08.7645562Z Ran 4 tests in 0.001s"
+          },
+          {
+            "command": "python -B -m unittest discover -s .github/scripts -p 'test_c9_retained_inputs.py'",
+            "tests": 3,
+            "raw": "2026-12-26T17:58:08.8993904Z Ran 3 tests in 0.022s"
+          },
+          {
+            "command": "python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'",
+            "tests": 5,
+            "raw": "2026-12-26T17:58:08.9827708Z Ran 5 tests in 0.001s"
+          }
+        ]
+      }
+    },
+    {
+      "job_id": 160730454089,
+      "runner": "windows-2022",
+      "phases": {
+        "debug": {
+          "command": "cargo test --frozen --offline --workspace",
+          "totals": {
+            "passed": 3671,
+            "failed": 0,
+            "ignored": 126,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "result_rows": 54,
+          "raw_result_lines": [
+            "2026-12-26T17:52:23.0953920Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.66s",
+            "2026-12-26T17:52:23.1098543Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:52:23.1179278Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:23.1423027Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T17:52:23.2114367Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+            "2026-12-26T17:52:23.2220250Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:23.4764686Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+            "2026-12-26T17:52:26.3051156Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.82s",
+            "2026-12-26T17:52:26.3162414Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:26.3271320Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:26.9507159Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s",
+            "2026-12-26T17:52:27.0832209Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+            "2026-12-26T17:52:27.1378618Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T17:52:27.1533224Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:52:27.1624628Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:27.4351537Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+            "2026-12-26T17:52:27.4443052Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:27.4688136Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T17:52:27.4907990Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T17:52:27.5579224Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+            "2026-12-26T17:52:27.5680769Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:28.0642739Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s",
+            "2026-12-26T17:52:28.5354376Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+            "2026-12-26T17:52:28.6870691Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+            "2026-12-26T17:52:28.7931947Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+            "2026-12-26T17:52:28.8017559Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:28.9127207Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+            "2026-12-26T17:52:28.9224106Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:52:29.2377107Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+            "2026-12-26T17:52:44.5699780Z test result: ok. 816 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 15.32s",
+            "2026-12-26T17:52:44.5818391Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:53:17.3483919Z test result: ok. 1291 passed; 0 failed; 60 ignored; 0 measured; 0 filtered out; finished in 32.72s",
+            "2026-12-26T17:55:20.5343400Z test result: ok. 729 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 123.16s",
+            "2026-12-26T17:55:20.5458316Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:55:20.8004191Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+            "2026-12-26T17:55:21.3302714Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s",
+            "2026-12-26T17:55:21.4777673Z test result: ok. 46 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s",
+            "2026-12-26T17:55:32.5918400Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.11s",
+            "2026-12-26T17:55:41.8740208Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.27s",
+            "2026-12-26T17:55:41.8826451Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:55:41.8908049Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:55:41.8977128Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:10.3439242Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 28.44s",
+            "2026-12-26T17:56:11.8336638Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s",
+            "2026-12-26T17:56:11.8771377Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+            "2026-12-26T17:56:13.7166812Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s",
+            "2026-12-26T17:56:15.4921669Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s",
+            "2026-12-26T17:56:15.5010906Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:15.6391787Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:15.7621651Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:16.3129126Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:16.3849153Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:16.4745027Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T17:56:16.7819113Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          ]
+        },
+        "release": {
+          "command": "cargo test --frozen --offline --release --workspace",
+          "totals": {
+            "passed": 3671,
+            "failed": 0,
+            "ignored": 126,
+            "measured": 0,
+            "filtered_out": 0
+          },
+          "result_rows": 54,
+          "raw_result_lines": [
+            "2026-12-26T18:03:40.6057263Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+            "2026-12-26T18:03:40.6153995Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:40.6235478Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:40.6336181Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:40.6861475Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T18:03:40.6953030Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:40.7254300Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T18:03:40.9736949Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+            "2026-12-26T18:03:40.9829357Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:40.9905510Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.0803664Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+            "2026-12-26T18:03:41.1780640Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+            "2026-12-26T18:03:41.1906229Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.1995924Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.2073924Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.2435632Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+            "2026-12-26T18:03:41.2520846Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.2817331Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T18:03:41.3042416Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T18:03:41.3696123Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+            "2026-12-26T18:03:41.3789796Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.4594950Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+            "2026-12-26T18:03:41.5180407Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T18:03:41.5344181Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+            "2026-12-26T18:03:41.7163744Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s",
+            "2026-12-26T18:03:41.7245118Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:41.9234553Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s",
+            "2026-12-26T18:03:41.9325444Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:03:42.2255997Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s",
+            "2026-12-26T18:03:54.9160383Z test result: ok. 816 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 12.68s",
+            "2026-12-26T18:03:54.9260408Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:04:29.3433935Z test result: ok. 1291 passed; 0 failed; 60 ignored; 0 measured; 0 filtered out; finished in 34.40s",
+            "2026-12-26T18:06:09.0423756Z test result: ok. 729 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 99.68s",
+            "2026-12-26T18:06:09.0527445Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:09.1149227Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s",
+            "2026-12-26T18:06:09.5852264Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+            "2026-12-26T18:06:09.6138978Z test result: ok. 46 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+            "2026-12-26T18:06:12.4725694Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.85s",
+            "2026-12-26T18:06:14.3055151Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.83s",
+            "2026-12-26T18:06:14.3135885Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:14.3207650Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:14.3276504Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:17.2120715Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 2.88s",
+            "2026-12-26T18:06:17.3357165Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+            "2026-12-26T18:06:17.3770138Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+            "2026-12-26T18:06:17.8362911Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s",
+            "2026-12-26T18:06:18.0190675Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s",
+            "2026-12-26T18:06:18.0269944Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:18.1262086Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:18.2464368Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:18.7914612Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:18.8665925Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:18.9539571Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+            "2026-12-26T18:06:19.2488867Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          ]
+        }
+      },
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730454089",
+      "python_reader_controls": {
+        "total": 152,
+        "suites": [
+          {
+            "command": "python -B rust/baseline/tools/test_r2_personal_assist_receipt.py",
+            "tests": 28,
+            "raw": "2026-12-26T18:06:23.6378527Z Ran 28 tests in 0.332s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_c6_native_lifetimes.py",
+            "tests": 4,
+            "raw": "2026-12-26T18:06:24.1644343Z Ran 4 tests in 0.023s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_r2_settings_receipt.py",
+            "tests": 10,
+            "raw": "2026-12-26T18:06:24.6308512Z Ran 10 tests in 0.017s"
+          },
+          {
+            "command": "python -B rust/baseline/tools/test_r2_import_receipt.py",
+            "tests": 15,
+            "raw": "2026-12-26T18:06:25.0828896Z Ran 15 tests in 0.012s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py'",
+            "tests": 79,
+            "raw": "2026-12-26T18:06:28.7686153Z Ran 79 tests in 3.043s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py'",
+            "tests": 4,
+            "raw": "2026-12-26T18:06:29.5514066Z Ran 4 tests in 0.099s"
+          },
+          {
+            "command": "python -B -m unittest discover -s rust/baseline/tools -p 'test_current_bundle_barriers.py'",
+            "tests": 4,
+            "raw": "2026-12-26T18:06:30.2451570Z Ran 4 tests in 0.001s"
+          },
+          {
+            "command": "python -B -m unittest discover -s .github/scripts -p 'test_c9_retained_inputs.py'",
+            "tests": 3,
+            "raw": "2026-12-26T18:06:30.9181742Z Ran 3 tests in 0.174s"
+          },
+          {
+            "command": "python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'",
+            "tests": 5,
+            "raw": "2026-12-26T18:06:31.2823553Z Ran 5 tests in 0.001s"
+          }
+        ]
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160730453616,
+      "name": "lint (ubuntu-24.04)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453616",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 4,
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "id": 160730453874,
+      "name": "lint (windows-2022)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453874",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 4,
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "skipped"
+        }
+      ]
+    },
+    {
+      "id": 160730453887,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453887",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160730453889,
+      "name": "native-build",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453889",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Build one exact release Studio, companion and owned Assist/MIDI probe",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Share these exact executable bytes between both native routes",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160730453944,
+      "name": "native-lifetimes",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730453944",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Verify isolated-result refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Run every C8 owned close and shutdown case in an isolated native process",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Build exact native tests and their own companion",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Exercise each forced window transition in its own process",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Verify exact source and executable evidence",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160730454089,
+      "name": "workspace-tests (windows-2022)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160730454089",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160731864192,
+      "name": "native-local",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160731864192",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Bind local synthetic bank, exercise, binaries and pinned fonts",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Exercise ordinary native navigation, profile refusal and durable choice",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 6,
+          "name": "Exercise Settings categories, retained input and ordinary close",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 7,
+          "name": "Exercise Import choices, owned file dialogs and retained source",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Retain owned window screenshots, raw UIA and exact inputs",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160731864294,
+      "name": "native-portable",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160731864294",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Check focused readback refusal controls",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Download and verify immutable C4 assets",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Verify native ownership, terminal faults and compact navigation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Assemble strict fifteen-file R2 Portable and extract it",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Exercise Assist and MIDI lifecycle on owned native target windows",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Exercise actual extracted R2 Home, modes, learning and saved review",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 11,
+          "name": "Preserve compact library filter across actual deferred Open",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Read exact native output independently",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 13,
+          "name": "Exercise current Full wrapper, preview, cancel, real copy and collision",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Import owned local exercises from both profile formats and reopen relocated copy",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Inspect every rejected migration page and preserve the source without activation",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Retain actual package and evidence, including failures",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160732449899,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160732449899",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 160732449985,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160732449985",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160732450017,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160732450017",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 160732745334,
+      "name": "lifetime-readback",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160732745334",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read Windows evidence without executing its binaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Read all C8 isolated cases and exact native bytes on Linux",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160734471817,
+      "name": "portable-readback",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116/job/160734471817",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Detached byte and UIA readback without running the Windows binary",
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "number": 5,
+          "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Read current bundle copy and collision without executing Windows binaries",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Read local music-profile source preservation and relocation independently",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Read blocked migration diagnostics and unchanged source independently",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "observed_failures": [
+    {
+      "kind": "format",
+      "job_ids": [
+        160730453616,
+        160730453874
+      ],
+      "classification": "source formatting",
+      "observed": "Both Format steps refused the source. Workspace lint was skipped in these jobs.",
+      "source_paths": [
+        "rust/crates/neon/src/win/workspace.rs",
+        "rust/crates/neon/src/win.rs"
+      ],
+      "raw_failure_lines": [
+        {
+          "line": 163,
+          "raw": "2026-12-26T17:49:57.5630008Z Diff in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win/workspace.rs:272:"
+        },
+        {
+          "line": 175,
+          "raw": "2026-12-26T17:49:57.5851705Z Diff in /home/runner/work/Pianino-Autoplay/Pianino-Autoplay/rust/crates/neon/src/win.rs:1264:"
+        },
+        {
+          "line": 187,
+          "raw": "2026-12-26T17:49:58.0646769Z ##[error]Process completed with exit code 1."
+        }
+      ]
+    },
+    {
+      "kind": "personal_assist",
+      "job_ids": [
+        160731864192,
+        160732449899
+      ],
+      "classification": "native scenario expected an implicit Learning-to-Studio return",
+      "observed": "Fixed Prepare was accepted and left an idle Ready Learning selection. The old scenario then waited for Studio without invoking learning.back and timed out at fixed-prepared.",
+      "native_failure": {
+        "type": "ValueError",
+        "message": "R2 native visible state did not settle: fixed-prepared",
+        "waiting_for": "fixed-prepared-snapshot-19",
+        "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 458, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 386, in run\n    self.prepare(\"fixed\", \"fixed-prepared\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 200, in prepare\n    self.observe(step, phase=\"Ready\", check=lambda n:\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: fixed-prepared\n",
+        "child_exit": null
+      },
+      "execution_completed": false,
+      "raw_failure_lines": [
+        {
+          "line": 285,
+          "raw": "2026-12-26T17:53:59.0106079Z     self.prepare(\"fixed\", \"fixed-prepared\")"
+        },
+        {
+          "line": 290,
+          "raw": "2026-12-26T17:53:59.0109984Z ValueError: R2 native visible state did not settle: fixed-prepared"
+        },
+        {
+          "line": 296,
+          "raw": "2026-12-26T17:53:59.2414712Z ##[error]Process completed with exit code 1."
+        }
+      ],
+      "downstream_failure_lines": [
+        {
+          "line": 202,
+          "raw": "2026-12-26T17:54:55.8712650Z ValueError: R2 execution/scope"
+        },
+        {
+          "line": 203,
+          "raw": "2026-12-26T17:54:55.8823083Z ##[error]Process completed with exit code 1."
+        },
+        {
+          "line": 227,
+          "raw": "2026-12-26T17:54:56.0415352Z ##[error]No files were found with the provided path: result-linux.json. No artifacts will be uploaded."
+        }
+      ]
+    },
+    {
+      "kind": "settings",
+      "job_ids": [
+        160731864192,
+        160732450017
+      ],
+      "classification": "native ordinary-close routing failure",
+      "observed": "Ordinary close from the Learning page did not terminate the original Studio process within the retained ten-second bound.",
+      "native_failure": {
+        "type": "TimeoutExpired",
+        "message": "Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', '--layout', 'virtual', 'D:\\\\a\\\\_temp\\\\r2-personal-assist\\\\piano.bin']' timed out after 10 seconds",
+        "waiting_for": "close-learning-page-snapshot-0",
+        "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 287, in <module>\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 272, in run\n    self.system_close(\"learning\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 143, in system_close\n    code = self.process.wait(timeout=10)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 1593, in _wait\n    raise TimeoutExpired(self.args, timeout)\nsubprocess.TimeoutExpired: Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', '--layout', 'virtual', 'D:\\\\a\\\\_temp\\\\r2-personal-assist\\\\piano.bin']' timed out after 10 seconds\n",
+        "child_exit": null
+      },
+      "execution_completed": false,
+      "raw_failure_lines": [
+        {
+          "line": 330,
+          "raw": "2026-12-26T17:54:26.3596520Z subprocess.TimeoutExpired: Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', '--layout', 'virtual', 'D:\\\\a\\\\_temp\\\\r2-personal-assist\\\\piano.bin']' timed out after 10 seconds"
+        },
+        {
+          "line": 336,
+          "raw": "2026-12-26T17:54:26.5499776Z ##[error]Process completed with exit code 1."
+        }
+      ],
+      "downstream_failure_lines": [
+        {
+          "line": 213,
+          "raw": "2026-12-26T17:55:00.6917998Z ValueError: Settings execution/scope"
+        },
+        {
+          "line": 214,
+          "raw": "2026-12-26T17:55:00.7115871Z ##[error]Process completed with exit code 1."
+        },
+        {
+          "line": 238,
+          "raw": "2026-12-26T17:55:00.8697971Z ##[error]No files were found with the provided path: result-linux.json. No artifacts will be uploaded."
+        }
+      ]
+    },
+    {
+      "kind": "learning_assessment",
+      "job_ids": [
+        160731864294,
+        160734471817
+      ],
+      "classification": "native assessment admission failure",
+      "observed": "After a successful Virtual Piano selection, learning.assess was disabled in command 85. Command 86 (open-assessment) failed with ElementNotEnabledException. An idle inline Learning Desk was rejected by ordinary source readiness.",
+      "native_failure": "ValueError: UIA open-assessment: {'ok': False, 'error': 'System.Windows.Automation.ElementNotEnabledException', 'message': 'Not implemented\\r\\n', 'hresult': -2147220992, 'elapsed_ms': 7.8722}",
+      "execution_completed": false,
+      "raw_failure_lines": [
+        {
+          "line": 4422,
+          "raw": "2026-12-26T17:59:00.6977501Z ValueError: R2 actual native route failed; original failure evidence retained"
+        },
+        {
+          "line": 4439,
+          "raw": "2026-12-26T17:59:00.7759080Z ValueError: UIA open-assessment: {'ok': False, 'error': 'System.Windows.Automation.ElementNotEnabledException', 'message': 'Not implemented\\r\\n', 'hresult': -2147220992, 'elapsed_ms': 7.8722}"
+        },
+        {
+          "line": 4445,
+          "raw": "2026-12-26T17:59:00.9619247Z ##[error]Process completed with exit code 1."
+        },
+        {
+          "line": 4493,
+          "raw": "2026-12-26T17:59:09.2610328Z ValueError: R2 native process failed or timed out"
+        },
+        {
+          "line": 4499,
+          "raw": "2026-12-26T17:59:09.4436724Z ##[error]Process completed with exit code 1."
+        }
+      ],
+      "downstream_failure_lines": [
+        {
+          "line": 298,
+          "raw": "2026-12-26T18:00:40.6560908Z ValueError: R2 native process failed or timed out"
+        },
+        {
+          "line": 299,
+          "raw": "2026-12-26T18:00:40.6732137Z ##[error]Process completed with exit code 1."
+        }
+      ]
+    }
+  ],
+  "retained_artifacts": [
+    {
+      "id": 17927225702,
+      "name": "pianino-c9-import-readback-51985167116-1",
+      "bytes": 494,
+      "sha256": "46ae4628acc00129b5085c77f981a9255421549990afc550ad67b3847fd6da9e",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17927137448,
+      "name": "pianino-c9-portable-readback-51985167116-1",
+      "bytes": 2108,
+      "sha256": "53eecd3996d7978111fdec154bfdc2d85b9ad7964ad4f1468e7bbc1f1fe627a5",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17927066325,
+      "name": "pianino-c9-portable-bff1294af49a6808272bf432059c8970d7a53c76-51985167116-1",
+      "bytes": 99675664,
+      "sha256": "804331f6fcc9be181f9e71aad2793cae40632454acee34769f0a54f6293d1d1d",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17926985341,
+      "name": "pianino-c9-release-bff1294af49a6808272bf432059c8970d7a53c76-51985167116-1",
+      "bytes": 9380953,
+      "sha256": "51c229d35c4a3373e3257410d5416ced2ef8370f4e33bf437a3a5d41f64d16b1",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17926387153,
+      "name": "pianino-c9-lifetimes-bff1294af49a6808272bf432059c8970d7a53c76-51985167116-1",
+      "bytes": 28013738,
+      "sha256": "b2cd2f3e9888ccd803acc01d310b2c8cb7d3ebb4dedda63b53731126e79caf01",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17926134224,
+      "name": "pianino-c9-lifetimes-readback-51985167116-1",
+      "bytes": 964,
+      "sha256": "339b61ce353f884caf4cbf757cb79318035b440b71149b0d8257668c004e03ea",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    },
+    {
+      "id": 17925489437,
+      "name": "pianino-c9-local-bff1294af49a6808272bf432059c8970d7a53c76-51985167116-1",
+      "bytes": 9925480,
+      "sha256": "3c4e88000e32de0f257c89e4d62b4a0ecff238d5b4967058f6736cb3182b4f75",
+      "expired_at_observation": false,
+      "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "run_id": 51985167116
+    }
+  ],
+  "retained_native_evidence": [
+    {
+      "route": "personal",
+      "local_artifact_path": "c10-first-native-local-51985167116/personal-assist/check.json",
+      "file": {
+        "bytes": 99221,
+        "sha256": "0a84f61940c933d0e347ed29c1b877ec44f5401b7e53db524ff96a21ff492a76"
+      },
+      "observed": {
+        "schema": "pianino.r2-personal-assist.native.v1",
+        "commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+        "tree": "42474e30b581400e26db3b873c3064da78801863",
+        "execution_completed": false,
+        "failure": {
+          "type": "ValueError",
+          "message": "R2 native visible state did not settle: fixed-prepared",
+          "waiting_for": "fixed-prepared-snapshot-19",
+          "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 458, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 386, in run\n    self.prepare(\"fixed\", \"fixed-prepared\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 200, in prepare\n    self.observe(step, phase=\"Ready\", check=lambda n:\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: fixed-prepared\n",
+          "child_exit": null
+        },
+        "process_exits": [
+          {
+            "label": "first",
+            "pid": 2400,
+            "code": 0
+          }
+        ],
+        "clean_exits": 1,
+        "cleanup_errors": [],
+        "exe_sha256": "865d4d8330191307bdabd5473646651f44e920131e3a334c92654bb01d40fe0b",
+        "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+        "transcript": {
+          "file": "accessibility-client-transcript.jsonl",
+          "bytes": 734342,
+          "sha256": "ce887653f45c695801c56e39741b5280a03743ad48d57fe8ec6595222171b090"
+        },
+        "full_tz_accepted": false,
+        "production_acceptance": false
+      },
+      "last_commands": [
+        {
+          "ordinal": 99,
+          "label": "fixed-prepared-snapshot-18",
+          "request": {
+            "op": "snapshot"
+          },
+          "response_bytes": 17947,
+          "response_sha256": "54e37963e6480b7143ab764d7dea2c0552d8b7354cbb176eddf92a4049b1e4dc"
+        },
+        {
+          "ordinal": 100,
+          "label": "fixed-prepared-snapshot-19",
+          "request": {
+            "op": "snapshot"
+          },
+          "response_bytes": 17937,
+          "response_sha256": "33416aad2188b8554b5762f6bcfcdeefbbc3d097ce4cae05f578c6a206f6e6e7"
+        }
+      ]
+    },
+    {
+      "route": "settings",
+      "local_artifact_path": "c10-first-native-local-51985167116/settings/check.json",
+      "file": {
+        "bytes": 153668,
+        "sha256": "ea13019294dbec5e83f7eb0c49d2898b9642bada8700fe1f8a5b620062c0547c"
+      },
+      "observed": {
+        "schema": "pianino.r2-settings.native.v1",
+        "commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+        "tree": "42474e30b581400e26db3b873c3064da78801863",
+        "execution_completed": false,
+        "failure": {
+          "type": "TimeoutExpired",
+          "message": "Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', '--layout', 'virtual', 'D:\\\\a\\\\_temp\\\\r2-personal-assist\\\\piano.bin']' timed out after 10 seconds",
+          "waiting_for": "close-learning-page-snapshot-0",
+          "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 287, in <module>\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 272, in run\n    self.system_close(\"learning\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_settings_window.py\", line 143, in system_close\n    code = self.process.wait(timeout=10)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 1264, in wait\n    return self._wait(timeout=timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\hostedtoolcache\\windows\\Python\\3.12.10\\x64\\Lib\\subprocess.py\", line 1593, in _wait\n    raise TimeoutExpired(self.args, timeout)\nsubprocess.TimeoutExpired: Command '['D:\\\\a\\\\Pianino-Autoplay\\\\Pianino-Autoplay\\\\rust\\\\target\\\\release\\\\pianino-neon.exe', '--ci', '--extended-keys', '--layout', 'virtual', 'D:\\\\a\\\\_temp\\\\r2-personal-assist\\\\piano.bin']' timed out after 10 seconds\n",
+          "child_exit": null
+        },
+        "process_exits": [
+          {
+            "label": "settings",
+            "pid": 6204,
+            "code": 0
+          },
+          {
+            "label": "close-settings",
+            "pid": 5700,
+            "code": 0
+          },
+          {
+            "label": "close-learning",
+            "pid": 5752,
+            "code": 0
+          }
+        ],
+        "clean_exits": 3,
+        "cleanup_errors": [],
+        "exe_sha256": "865d4d8330191307bdabd5473646651f44e920131e3a334c92654bb01d40fe0b",
+        "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+        "transcript": {
+          "file": "accessibility-client-transcript.jsonl",
+          "bytes": 578449,
+          "sha256": "444003df7ee14b8adee6cf62a0db6dc49aca432359b1b9262ff0a5a7d80c2c16"
+        },
+        "full_tz_accepted": false,
+        "production_acceptance": false
+      },
+      "last_commands": [
+        {
+          "ordinal": 125,
+          "label": "close-learning-open",
+          "request": {
+            "op": "invoke",
+            "id": "navigation.learning",
+            "text": "",
+            "number": 0
+          },
+          "response_bytes": 47,
+          "response_sha256": "e75a5da6c2e79cf67ebda4a2dc8218f980a59ce2c71d4a3709b2d133c016268c"
+        },
+        {
+          "ordinal": 126,
+          "label": "close-learning-page-snapshot-0",
+          "request": {
+            "op": "snapshot"
+          },
+          "response_bytes": 15210,
+          "response_sha256": "dd855014450e48297d36265714d43ad66ed59d46ad3b45282de562e17527ed75"
+        }
+      ]
+    },
+    {
+      "route": "import",
+      "local_artifact_path": "c10-first-native-local-51985167116/import/check.json",
+      "file": {
+        "bytes": 122783,
+        "sha256": "05cb0e7488f5ff175ec68bdcd456dfa0ec93422b9833ddeeefa99a80c89f6ab0"
+      },
+      "observed": {
+        "schema": "pianino.r2-import.native.v1",
+        "commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+        "tree": "42474e30b581400e26db3b873c3064da78801863",
+        "execution_completed": true,
+        "process_exits": [
+          {
+            "label": "import",
+            "pid": 7432,
+            "code": 0
+          },
+          {
+            "label": "close-import",
+            "pid": 2124,
+            "code": 0
+          }
+        ],
+        "clean_exits": 2,
+        "cleanup_errors": [],
+        "exe_sha256": "865d4d8330191307bdabd5473646651f44e920131e3a334c92654bb01d40fe0b",
+        "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+        "transcript": {
+          "file": "accessibility-client-transcript.jsonl",
+          "bytes": 452130,
+          "sha256": "969d9a26c9ca2f245f94869e3b91150df5924c1b60e4a504a41cbece363df34a"
+        },
+        "full_tz_accepted": false,
+        "production_acceptance": false
+      },
+      "last_commands": [
+        {
+          "ordinal": 93,
+          "label": "close-import-page-snapshot-0",
+          "request": {
+            "op": "snapshot"
+          },
+          "response_bytes": 8036,
+          "response_sha256": "66523ccec3184ff2684a939aed3f5bbd00626eaf459ae1cb0c50a77843dd9439"
+        },
+        {
+          "ordinal": 94,
+          "label": "client_quit",
+          "request": {
+            "op": "quit"
+          },
+          "response_bytes": 47,
+          "response_sha256": "0632d1578daa082302950e594781a243159153a3ec692dd30133b3800a9c1eb8"
+        }
+      ]
+    },
+    {
+      "route": "portable",
+      "local_artifact_path": "c10-first-native-portable-51985167116/native/check.json",
+      "file": {
+        "bytes": 288169,
+        "sha256": "b9cb4296120b5435d3ec3de33b80c6bf2e817499863187df2341b9528bd03328"
+      },
+      "observed": {
+        "schema": "pianino.unified-r2.native.v1",
+        "commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+        "execution_completed": false,
+        "failure": "ValueError: UIA open-assessment: {'ok': False, 'error': 'System.Windows.Automation.ElementNotEnabledException', 'message': 'Not implemented\\r\\n', 'hresult': -2147220992, 'elapsed_ms': 7.8722}",
+        "process_exits": [],
+        "clean_exits": 0,
+        "cleanup_errors": [],
+        "exe_sha256": "865d4d8330191307bdabd5473646651f44e920131e3a334c92654bb01d40fe0b",
+        "bank_sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6",
+        "transcript": {
+          "file": "accessibility-client-transcript.jsonl",
+          "bytes": 688868,
+          "sha256": "956f9686a0c61ba51b63279497eac2ca0ed68cd6a14f0945dc9bd0b168539987"
+        },
+        "full_tz_accepted": false,
+        "production_acceptance": false
+      },
+      "last_commands": [
+        {
+          "ordinal": 86,
+          "label": "open-assessment",
+          "request": {
+            "op": "invoke",
+            "id": "learning.assess",
+            "text": "",
+            "number": 0
+          },
+          "response_bytes": 151,
+          "response_sha256": "6319c77db338e035b6cd1219b82d11250dd1d7f8a720e11e92a31ecca1ba619a"
+        },
+        {
+          "ordinal": 87,
+          "label": "failure-diagnostic-snapshot",
+          "request": {
+            "op": "snapshot"
+          },
+          "response_bytes": 21858,
+          "response_sha256": "74df432c72a659b048bd54f65ac59060bd4af3f2e4fe6cbc23ed0d06a7cbf84e"
+        }
+      ]
+    }
+  ],
+  "acceptance": {
+    "initial_ci_passed": false,
+    "full_tz_accepted": false,
+    "production_release_accepted": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false,
+    "physical_game_verified": false,
+    "t34_current_source_verified": false
+  },
+  "constraints": [
+    "This report applies only to bff1294af49a6808272bf432059c8970d7a53c76, run 51985167116, attempt 1.",
+    "Successful Import, lifecycle, wrapper, migration and owned Assist/MIDI steps do not convert incomplete Personal, Settings or unified R2 routes into success.",
+    "Missing local-readback output uploads are downstream of the retained execution/scope refusals.",
+    "Later source repairs require their own Windows execution and detached readback; they do not change this original result.",
+    "Artifact ZIPs remain outside the repository. Only compact raw result/failure lines and exact artifact/evidence metadata are included here."
+  ]
+}

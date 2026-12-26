@@ -1,0 +1,70 @@
+{
+  "schema": "pianino.c10.uia-startup-race-corrections.v1",
+  "source_parent": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "original_run": 51999963930,
+  "original_job": 160778690915,
+  "artifact": {
+    "artifact_id": 17931837825,
+    "run_id": 51999963930,
+    "source": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "archive": "/workspace/scratch/50d4dc963582/c10-motion-native-portable-51999963930.zip",
+    "bytes": 98798335,
+    "sha256": "2017366eb5365cca9668a42814f3ff1db3d273c4c1dc69a3150fb8bbfdebb479",
+    "entries": 272
+  },
+  "check": {
+    "file": "c10-motion-native-portable-51999963930/native/check.json",
+    "bytes": 183035,
+    "sha256": "06b53c23602c6139502b7866f2c793f7fe653fa26e4e094ffa7a34a9ac0ea828"
+  },
+  "transcript": {
+    "file": "c10-motion-native-portable-51999963930/native/accessibility-client-transcript.jsonl",
+    "bytes": 43736,
+    "sha256": "502bd89429a0c7b4bcf7780b677b5d4cda325a2ba03f1c2d18145e1e9bcea89f"
+  },
+  "failed_command": {
+    "ordinal": 6,
+    "label": "studio-snapshot-0",
+    "request": {
+      "op": "snapshot"
+    },
+    "response_bytes": 164,
+    "response_sha256": "491e8dc57b6150503d91b1ac1684189bb223270a35d0bb58629d5806932b4a89"
+  },
+  "original_reply": {
+    "ok": false,
+    "error": "System.NullReferenceException",
+    "message": "Object reference not set to an instance of an object.",
+    "hresult": -2147467261,
+    "elapsed_ms": 183.2896
+  },
+  "subsequent_diagnostic_snapshot": "success; retained as failure context, not accepted as the original observation",
+  "original_execution_completed": false,
+  "g01_executed": false,
+  "product_crash_proven": false,
+  "exact_throw_site_proven": false,
+  "findings": [
+    {
+      "kind": "source inspection",
+      "file": "rust/baseline/tools/accessibility_client.cs",
+      "finding": "SelectionItem.Current.SelectionContainer was read twice across a null check; it is a live getter. Store one result before using it.",
+      "attribution": "This removes a concrete race but the original exception has no managed stack, so its exact throw site is not proven."
+    },
+    {
+      "kind": "source inspection",
+      "file": "rust/baseline/tools/unified_r2_window.py",
+      "finding": "Ready alone also matches the prior empty/library owner. Wait for committed original identity43/9notes, non-Home/duration and completed loader before first Studio traversal.",
+      "attribution": "Read-only existing transient metrics; no new action, diagnostic publication or exception retry."
+    },
+    {
+      "kind": "bounded diagnostic metadata",
+      "files": [
+        "rust/baseline/tools/accessibility_client.cs",
+        "rust/baseline/tools/accessibility_client.ps1"
+      ],
+      "finding": "Preserve original exception/HRESULT with owned PID, bounded ID/stage and managed stack for future failures; unknown errors remain hard failures."
+    }
+  ],
+  "native_rerun": "pending",
+  "full_tz_accepted": false
+}

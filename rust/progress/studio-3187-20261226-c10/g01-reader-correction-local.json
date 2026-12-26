@@ -1,0 +1,92 @@
+{
+  "schema": "pianino.c10.g01-manual-reader-correction.v1",
+  "source_parent": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "source_commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "original_result": {
+    "run_id": 51993883290,
+    "job_id": 160759574249,
+    "conclusion": "failure",
+    "route_completed": false,
+    "positive_game_process_started": false,
+    "failure": "ValueError: G01 handoff lost the exact parked or returned source cursor",
+    "origin": {
+      "artifact_id": 17930337095,
+      "artifact_sha256": "f571ff0b2ac1e2ce88a7d01104f6e1edd7cfdfcf760e1145a3d38d0b533dbc7e",
+      "check": {
+        "bytes": 521829,
+        "file": "native/check.json",
+        "sha256": "839b19a2ba8d938c48dc5fa98e9768f72564da28d29a94f98a1c7c30fb6504e2"
+      },
+      "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+      "extract_kind": "Unmodified observation objects and parsed actual snapshot response from original failed native run",
+      "job_id": 160759574249,
+      "original_failure": "ValueError: G01 handoff lost the exact parked or returned source cursor",
+      "run_id": 51993883290,
+      "transcript": {
+        "bytes": 2132082,
+        "file": "accessibility-client-transcript.jsonl",
+        "sha256": "bc2d5356ccc69102756da9696c732ffa027509cd5a9706e54e730e26d2c5cfa9"
+      }
+    }
+  },
+  "actual_observed_boundary": {
+    "step": "g01-manual",
+    "snapshot_command": 281,
+    "pid": 7420,
+    "root_hwnd": 458904,
+    "player_metric_0": 0,
+    "manual_source_metric_146": 55125,
+    "source_seconds": 1.25,
+    "manual_hits_metric_142": 0,
+    "manual_mode_metric_147": 1
+  },
+  "correction": {
+    "product_rust_changed": false,
+    "manual_ready_player_expected": 0,
+    "manual_source_cursor_remains_exact": true,
+    "nested_manual_source_expected": 0,
+    "checks_not_relaxed": [
+      "source identity",
+      "exact displayed source cursor",
+      "no hit credit",
+      "no Start",
+      "strict integer types",
+      "PID/HWND ownership"
+    ]
+  },
+  "retained_fixture": {
+    "path": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/baseline/tools/fixtures/c10-g01-manual-native.json",
+    "bytes": 28003,
+    "sha256": "f8d67be7726460f4add182a0a3d41708f9ae9887e2a9ad98516f861720ae7eb5"
+  },
+  "independent_review": {
+    "artifact_extract_matches_actual_observations_and_parsed_snapshot": true,
+    "unmodified_observation_objects": true,
+    "raw_original_failure_preserved": true,
+    "reviewer": "ci_audit"
+  },
+  "publish_controls": {
+    "unified-publish-controls.log": {
+      "path": "/workspace/scratch/50d4dc963582/c10-validation/unified-publish-controls.log",
+      "bytes": 18279,
+      "sha256": "25d022585c71595b43496aa0de480be0f52bc8ec0955777dc3e9b1dcf0aeda72"
+    },
+    "playlist-publish-controls.log": {
+      "path": "/workspace/scratch/50d4dc963582/c10-validation/playlist-publish-controls.log",
+      "bytes": 3080,
+      "sha256": "cc42ba42ff56be4a5b2c6e12446323ab825d4cf59c23fd4eaf155aa6ea31264b"
+    },
+    "diagnostic-publish-controls.log": {
+      "path": "/workspace/scratch/50d4dc963582/c10-validation/diagnostic-publish-controls.log",
+      "bytes": 4998,
+      "sha256": "23a5cc7584c59af587fcc9aaef6f992bed02804790169392fd7474b11c9ea498"
+    }
+  },
+  "acceptance": {
+    "new_native_g01_route": "pending",
+    "later_g01_boundaries_covered_by_old_run": false,
+    "positive_game_route_covered_by_old_run": false,
+    "full_tz": false
+  },
+  "published_tree": "b9be178224e7fbfeb927b293f81ed022d074010d"
+}

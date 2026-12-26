@@ -1,0 +1,1060 @@
+{
+  "schema": "pianino.c10.feature-t34-evidence.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+  "source_tree": "9c024833cbd3bf2049958646aa115730c3028782",
+  "workflow": {
+    "id": 51990670964,
+    "name": "Pianino T34 strict current authority fifty and thousand cycles",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964",
+    "path": ".github/workflows/pianino-t34-authority-strict.yml",
+    "head_branch": "implementation/autonomous-cycle-20261226-c10",
+    "run_number": 20,
+    "run_attempt": 1,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-26T18:34:38Z",
+    "updated_at": "2026-12-26T18:42:06Z"
+  },
+  "conclusion": "Both original workloads failed while opening ordinary Studio Home, before the first measured cycle.",
+  "classification": {
+    "startup_failure": true,
+    "completed_resource_workload": false,
+    "resource_gate_evaluated": false,
+    "resource_growth_assessable": false,
+    "actual_cycles_short": 0,
+    "actual_cycles_steady": 0,
+    "strict_screen_relaxed": false,
+    "provider_owner_fault_proven_by_cycle_evidence": false,
+    "measured_provider_counters_available": false
+  },
+  "successful_prerequisites": {
+    "format": true,
+    "independent_reader_controls": {
+      "passed": 4,
+      "failed": 0
+    },
+    "current_source_release_builds": 2,
+    "strict_portable_and_input_bindings": 2,
+    "scoped_provider_retirement_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "compact_property_variant_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "independent_linux_portable_bindings": 2,
+    "independent_local_portable_bindings": 2
+  },
+  "unchanged_workload_contract": {
+    "schema": "pianino.c10.t34-source-contract.v1",
+    "commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+    "tree": "9c024833cbd3bf2049958646aa115730c3028782",
+    "compared_repair_commit": "37ac6365476fae5d98fe6d13e823e0b59d152ade",
+    "source_files": [
+      {
+        "file": ".github/workflows/pianino-t34-authority-strict.yml",
+        "bytes": 7251,
+        "sha256": "b46c9875e8b7a64012f9cb780ca28d0f564fe9d70b1cf32da57609331ea3516f",
+        "unchanged_from_repair": false
+      },
+      {
+        "file": ".github/scripts/unified_r2_package.py",
+        "bytes": 17423,
+        "sha256": "c06846fbf0a17015f3155b6f75ccdd62abc287c78ef2c532929fafff8a612076",
+        "unchanged_from_repair": false
+      },
+      {
+        "file": ".github/scripts/unified_r2_download.js",
+        "bytes": 3954,
+        "sha256": "98969033d2a67a09aa2d7670a66675e6f1f11afe070571bd33c08391a237f664",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": ".github/scripts/c9_retained_inputs.py",
+        "bytes": 4675,
+        "sha256": "6abbb07321898edde6eb266c754ed7657ba9570278ebd974b1b44b91c4e953de",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/unified-r2-assets.json",
+        "bytes": 942,
+        "sha256": "f92dc3aaa2d8b0410e5d41ddeda0c200c8b03d09345fd5f78139eab60b9c1c6f",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+        "bytes": 10070,
+        "sha256": "0c3dc475f4494c80b4415f9c0ca638a073675e415b6a19461d50494b328bf57a",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+        "bytes": 13419,
+        "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/test_diagnostic_cycle_receipt.py",
+        "bytes": 3351,
+        "sha256": "874c587def8ce5a3403de8bd854b9c83744f388e71e05d237ab88ea17619b397",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/portable_mixed_soak.py",
+        "bytes": 12870,
+        "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_handle_types.py",
+        "bytes": 5373,
+        "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_window.py",
+        "bytes": 21852,
+        "sha256": "dcea91da07cc518fb1e5ecd6d86752b05e048f6187505ee7b46d814b8e7159ad",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_receipt.py",
+        "bytes": 26853,
+        "sha256": "b6ac5ec08207035ffe528fa5c83bf850cbb68efdbb2efa692c0f6f0b5768a9c1",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility.rs",
+        "bytes": 40605,
+        "sha256": "1da93e4a212df78fa935aa2c5d819cdd51dd7f602d385ac777f9765bea406cb6",
+        "unchanged_from_repair": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+        "bytes": 45015,
+        "sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e",
+        "unchanged_from_repair": true
+      }
+    ],
+    "short": {
+      "cycles": 50,
+      "studio_processes": 1,
+      "uia_clients": 2,
+      "per_client_cycles": 25,
+      "scenario_bound_seconds": 180,
+      "command_limit_per_client": 256,
+      "guard_checks": 5,
+      "stale_close_checks": 5
+    },
+    "steady": {
+      "cycles": 1000,
+      "studio_processes": 1,
+      "uia_clients": 1,
+      "scenario_bound_seconds": 1200,
+      "command_limit_per_client": 8192,
+      "guard_checks": 100,
+      "stale_close_checks": 100
+    },
+    "unchanged_strict_screen": {
+      "warmup_cycles": 3,
+      "baseline_indices": [
+        4,
+        5,
+        6
+      ],
+      "final_indices": "last three cycles",
+      "private_bytes_median_growth_limit": 0.1,
+      "handles_median_increase_allowed": 0,
+      "gdi_median_increase_allowed": 0,
+      "user_objects_median_increase_allowed": 0,
+      "sample_settle_seconds": 0.15
+    },
+    "full_t34": false,
+    "physical_acceptance": false
+  },
+  "scenarios": [
+    {
+      "mode": "short",
+      "archive": {
+        "file": "c10-t34-short-51990670964.zip",
+        "bytes": 93667346,
+        "sha256": "69d12031d790929ec35e60e2e0f409b5cbd6a225ce9cf552b13cf5844b410a8a"
+      },
+      "archive_entries": 38,
+      "extracted_root": "c10-t34-short-51990670964/proof",
+      "inputs_native": {
+        "file": "c10-t34-short-51990670964/proof/inputs-native.json",
+        "bytes": 681,
+        "sha256": "3b3c68bb34d7a398ade1f18de5b7ef6d4b4c625c07ef98cf5cae0d092f06d592"
+      },
+      "inputs_raw": {
+        "file": "c10-t34-short-51990670964/proof/inputs.json",
+        "bytes": 1935,
+        "sha256": "267870959c6009665427a60854987e0f9e94e78b312b413f0b078cf73ae0a40d"
+      },
+      "local_input_readback": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/short-inputs-local.stdout",
+          "bytes": 611,
+          "sha256": "ff877c5c480c06a8aba51011c9ac6689cd6180bddf8712795b0d099dc58eff72"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/short-inputs-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "assets_sha256": "bc0c91efe0554ae6d71b4efdcaa203dca65445f86fb84015e08fafab818677ff",
+          "commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+          "current_binaries": true,
+          "full_m0_verified": false,
+          "network_inputs": false,
+          "passed": true,
+          "portable": {
+            "inventory_sha256": "09a75a68de85675a6ea21a29e6888bd7112b948986e00bbb606a40b5bb41848e",
+            "portable_bytes": 30712443,
+            "portable_schema": "pianino-rust-portable-15-v1",
+            "portable_sha256": "6e93e87db5e7c202367ab0e43763caf15d8f2043828846fabf59f1c8f4512236",
+            "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d"
+          },
+          "production_acceptance": false,
+          "schema": "pianino.c9-retained-inputs.v1"
+        }
+      },
+      "native_and_local_input_reports_byte_identical": true,
+      "portable": {
+        "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+        "portable_sha256": "6e93e87db5e7c202367ab0e43763caf15d8f2043828846fabf59f1c8f4512236",
+        "portable_bytes": 30712443,
+        "portable_schema": "pianino-rust-portable-15-v1",
+        "inventory_sha256": "09a75a68de85675a6ea21a29e6888bd7112b948986e00bbb606a40b5bb41848e"
+      },
+      "measured_executable": {
+        "file": "c10-t34-short-51990670964/proof/bin/pianino-neon.exe",
+        "bytes": 13750272,
+        "sha256": "5ebd51537becba50a50c5cd0350cbd8c8d471578656f343aef2b8dc420157e3d"
+      },
+      "original_cycles": {
+        "file": "c10-t34-short-51990670964/proof/window/diagnostic-export/cycles.json",
+        "bytes": 173544,
+        "sha256": "4f129ecf1ba245bd9f73a8ce15ce673eb75c2c2bac23019dc919ff38d354c184"
+      },
+      "progress": null,
+      "cycle_source_files_match_frozen_checkout": true,
+      "process": null,
+      "requested_cycles": 50,
+      "actual_cycles": 0,
+      "actual_studio_pids": [],
+      "actual_owner_hwnds": [],
+      "actual_uia_pids": [],
+      "clean_exits": {
+        "process_exit": null,
+        "studio_exit_before_cleanup": null,
+        "client_exit": null
+      },
+      "guard_checks": 0,
+      "stale_checks": 0,
+      "resources": null,
+      "baseline_cycle_indices": [],
+      "final_cycle_indices": [],
+      "completed_resource_workload": false,
+      "failure_phase": "ordinary Studio Home before any measured cycle",
+      "resource_growth_assessable": false,
+      "native_passed": false,
+      "native_error": "AssertionError: Window exited: ordinary Studio home",
+      "independent_local_diagnose": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/short-diagnose-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/short-diagnose-local.stderr",
+          "bytes": 613,
+          "sha256": "ccd7c61ef369f74218aa2d75adbf244c40d01f88451929f3365bbab1d530d02c"
+        },
+        "error_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 110, in verify",
+          "    e[\"cycle_schema\"] == schema and e[\"requested_cycles\"] == count",
+          "    ~^^^^^^^^^^^^^^^^",
+          "KeyError: 'cycle_schema'"
+        ]
+      },
+      "independent_local_strict": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/short-strict-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/short-strict-local.stderr",
+          "bytes": 613,
+          "sha256": "ccd7c61ef369f74218aa2d75adbf244c40d01f88451929f3365bbab1d530d02c"
+        },
+        "error_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 110, in verify",
+          "    e[\"cycle_schema\"] == schema and e[\"requested_cycles\"] == count",
+          "    ~^^^^^^^^^^^^^^^^",
+          "KeyError: 'cycle_schema'"
+        ]
+      },
+      "no_pe_executed_in_local_readback": true,
+      "native_job": 160748060145,
+      "linux_job": 160750657850,
+      "original_evidence_schema": "pianino.diagnostic-export.native.v1",
+      "source_files_verified": 931,
+      "raw_error": "AssertionError: Window exited: ordinary Studio home",
+      "input_binding_passed_on_windows_linux_and_local": true,
+      "windows_linux_and_local_inputs_identical": true,
+      "scoped_native_rust_results": [
+        "2026-12-26T18:41:35.4225307Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1359 filtered out; finished in 0.00s",
+        "2026-12-26T18:41:35.6605260Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1359 filtered out; finished in 0.00s"
+      ],
+      "independent_linux_diagnose_failure": "KeyError: 'cycle_schema'",
+      "independent_linux_strict_failure": "KeyError: 'cycle_schema'",
+      "original_readback_copy": {
+        "file": "c10-validation/feature-t34-51990670964/short-artifact-readback.json",
+        "bytes": 173375,
+        "sha256": "28e00edfa6ff543608f7723d3cd9891b868026734e24168208c47a3b6e1ec3c9"
+      }
+    },
+    {
+      "mode": "steady",
+      "archive": {
+        "file": "c10-t34-steady-51990670964.zip",
+        "bytes": 93667346,
+        "sha256": "713df1340037d4af4f46fa9ca78b5d5f88002016f1ed19c20e71fa94bcd088df"
+      },
+      "archive_entries": 38,
+      "extracted_root": "c10-t34-steady-51990670964/proof",
+      "inputs_native": {
+        "file": "c10-t34-steady-51990670964/proof/inputs-native.json",
+        "bytes": 681,
+        "sha256": "3b3c68bb34d7a398ade1f18de5b7ef6d4b4c625c07ef98cf5cae0d092f06d592"
+      },
+      "inputs_raw": {
+        "file": "c10-t34-steady-51990670964/proof/inputs.json",
+        "bytes": 1935,
+        "sha256": "267870959c6009665427a60854987e0f9e94e78b312b413f0b078cf73ae0a40d"
+      },
+      "local_input_readback": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/steady-inputs-local.stdout",
+          "bytes": 611,
+          "sha256": "ff877c5c480c06a8aba51011c9ac6689cd6180bddf8712795b0d099dc58eff72"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/steady-inputs-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "assets_sha256": "bc0c91efe0554ae6d71b4efdcaa203dca65445f86fb84015e08fafab818677ff",
+          "commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+          "current_binaries": true,
+          "full_m0_verified": false,
+          "network_inputs": false,
+          "passed": true,
+          "portable": {
+            "inventory_sha256": "09a75a68de85675a6ea21a29e6888bd7112b948986e00bbb606a40b5bb41848e",
+            "portable_bytes": 30712443,
+            "portable_schema": "pianino-rust-portable-15-v1",
+            "portable_sha256": "6e93e87db5e7c202367ab0e43763caf15d8f2043828846fabf59f1c8f4512236",
+            "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d"
+          },
+          "production_acceptance": false,
+          "schema": "pianino.c9-retained-inputs.v1"
+        }
+      },
+      "native_and_local_input_reports_byte_identical": true,
+      "portable": {
+        "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+        "portable_sha256": "6e93e87db5e7c202367ab0e43763caf15d8f2043828846fabf59f1c8f4512236",
+        "portable_bytes": 30712443,
+        "portable_schema": "pianino-rust-portable-15-v1",
+        "inventory_sha256": "09a75a68de85675a6ea21a29e6888bd7112b948986e00bbb606a40b5bb41848e"
+      },
+      "measured_executable": {
+        "file": "c10-t34-steady-51990670964/proof/bin/pianino-neon.exe",
+        "bytes": 13750272,
+        "sha256": "5ebd51537becba50a50c5cd0350cbd8c8d471578656f343aef2b8dc420157e3d"
+      },
+      "original_cycles": {
+        "file": "c10-t34-steady-51990670964/proof/window/diagnostic-export/cycles.json",
+        "bytes": 173544,
+        "sha256": "4f129ecf1ba245bd9f73a8ce15ce673eb75c2c2bac23019dc919ff38d354c184"
+      },
+      "progress": null,
+      "cycle_source_files_match_frozen_checkout": true,
+      "process": null,
+      "requested_cycles": 1000,
+      "actual_cycles": 0,
+      "actual_studio_pids": [],
+      "actual_owner_hwnds": [],
+      "actual_uia_pids": [],
+      "clean_exits": {
+        "process_exit": null,
+        "studio_exit_before_cleanup": null,
+        "client_exit": null
+      },
+      "guard_checks": 0,
+      "stale_checks": 0,
+      "resources": null,
+      "baseline_cycle_indices": [],
+      "final_cycle_indices": [],
+      "completed_resource_workload": false,
+      "failure_phase": "ordinary Studio Home before any measured cycle",
+      "resource_growth_assessable": false,
+      "native_passed": false,
+      "native_error": "AssertionError: Window exited: ordinary Studio home",
+      "independent_local_diagnose": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/steady-diagnose-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/steady-diagnose-local.stderr",
+          "bytes": 613,
+          "sha256": "ccd7c61ef369f74218aa2d75adbf244c40d01f88451929f3365bbab1d530d02c"
+        },
+        "error_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 110, in verify",
+          "    e[\"cycle_schema\"] == schema and e[\"requested_cycles\"] == count",
+          "    ~^^^^^^^^^^^^^^^^",
+          "KeyError: 'cycle_schema'"
+        ]
+      },
+      "independent_local_strict": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/feature-t34-51990670964/steady-strict-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/feature-t34-51990670964/steady-strict-local.stderr",
+          "bytes": 613,
+          "sha256": "ccd7c61ef369f74218aa2d75adbf244c40d01f88451929f3365bbab1d530d02c"
+        },
+        "error_tail": [
+          "Traceback (most recent call last):",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-ea98efd/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 110, in verify",
+          "    e[\"cycle_schema\"] == schema and e[\"requested_cycles\"] == count",
+          "    ~^^^^^^^^^^^^^^^^",
+          "KeyError: 'cycle_schema'"
+        ]
+      },
+      "no_pe_executed_in_local_readback": true,
+      "native_job": 160748060103,
+      "linux_job": 160750657749,
+      "original_evidence_schema": "pianino.diagnostic-export.native.v1",
+      "source_files_verified": 931,
+      "raw_error": "AssertionError: Window exited: ordinary Studio home",
+      "input_binding_passed_on_windows_linux_and_local": true,
+      "windows_linux_and_local_inputs_identical": true,
+      "scoped_native_rust_results": [
+        "2026-12-26T18:40:41.0281346Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1359 filtered out; finished in 0.00s",
+        "2026-12-26T18:40:41.2781800Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1359 filtered out; finished in 0.00s"
+      ],
+      "independent_linux_diagnose_failure": "KeyError: 'cycle_schema'",
+      "independent_linux_strict_failure": "KeyError: 'cycle_schema'",
+      "original_readback_copy": {
+        "file": "c10-validation/feature-t34-51990670964/steady-artifact-readback.json",
+        "bytes": 173390,
+        "sha256": "b6b9328e3bdb44b38c4e401f7430ec1948261cc24ded9b58b77ce991bf1a204b"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160747921790,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964/job/160747921790",
+      "started_at": "2026-12-26T18:34:41Z",
+      "completed_at": "2026-12-26T18:35:00Z",
+      "runner_name": "GitHub Actions 1000010564",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T18:34:42Z",
+          "completed_at": "2026-12-26T18:34:42Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T18:34:42Z",
+          "completed_at": "2026-12-26T18:34:48Z"
+        },
+        {
+          "name": "Exact format and original independent reader controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T18:34:48Z",
+          "completed_at": "2026-12-26T18:34:58Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T18:34:58Z",
+          "completed_at": "2026-12-26T18:34:58Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T18:34:58Z",
+          "completed_at": "2026-12-26T18:34:58Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/feature-t34-51990670964/job-160747921790.log",
+        "bytes": 13126,
+        "sha256": "67f5f0d15a468087e78a25f30ddd36fae1ef32e18bb8bd5a75f8f25339953e7e"
+      }
+    },
+    {
+      "id": 160748060103,
+      "name": "native (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964/job/160748060103",
+      "started_at": "2026-12-26T18:35:03Z",
+      "completed_at": "2026-12-26T18:40:50Z",
+      "runner_name": "GitHub Actions 1000010571",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "windows-2022"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T18:35:05Z",
+          "completed_at": "2026-12-26T18:35:06Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T18:35:06Z",
+          "completed_at": "2026-12-26T18:35:18Z"
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T18:35:18Z",
+          "completed_at": "2026-12-26T18:35:22Z"
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T18:35:22Z",
+          "completed_at": "2026-12-26T18:38:19Z"
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T18:38:19Z",
+          "completed_at": "2026-12-26T18:40:41Z"
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T18:40:41Z",
+          "completed_at": "2026-12-26T18:40:42Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T18:40:42Z",
+          "completed_at": "2026-12-26T18:40:47Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T18:40:47Z",
+          "completed_at": "2026-12-26T18:40:48Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T18:40:48Z",
+          "completed_at": "2026-12-26T18:40:49Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/feature-t34-51990670964/job-160748060103.log",
+        "bytes": 109735,
+        "sha256": "93361ff913fb118476cb78fa412bec8aec876b4298ef174d7829828090827909"
+      }
+    },
+    {
+      "id": 160748060145,
+      "name": "native (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964/job/160748060145",
+      "started_at": "2026-12-26T18:35:03Z",
+      "completed_at": "2026-12-26T18:41:46Z",
+      "runner_name": "GitHub Actions 1000010572",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "windows-2022"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T18:35:04Z",
+          "completed_at": "2026-12-26T18:35:06Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T18:35:06Z",
+          "completed_at": "2026-12-26T18:35:19Z"
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T18:35:19Z",
+          "completed_at": "2026-12-26T18:35:23Z"
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T18:35:23Z",
+          "completed_at": "2026-12-26T18:38:53Z"
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T18:38:53Z",
+          "completed_at": "2026-12-26T18:41:35Z"
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T18:41:35Z",
+          "completed_at": "2026-12-26T18:41:37Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T18:41:37Z",
+          "completed_at": "2026-12-26T18:41:43Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T18:41:43Z",
+          "completed_at": "2026-12-26T18:41:44Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T18:41:44Z",
+          "completed_at": "2026-12-26T18:41:44Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/feature-t34-51990670964/job-160748060145.log",
+        "bytes": 110109,
+        "sha256": "9d0720af3c2480243b42863093bec4db835d4cffecd94157089fe2c511749c38"
+      }
+    },
+    {
+      "id": 160750657749,
+      "name": "readback (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964/job/160750657749",
+      "started_at": "2026-12-26T18:41:48Z",
+      "completed_at": "2026-12-26T18:42:01Z",
+      "runner_name": "GitHub Actions 1000010579",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T18:41:49Z",
+          "completed_at": "2026-12-26T18:41:50Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T18:41:50Z",
+          "completed_at": "2026-12-26T18:41:57Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T18:41:57Z",
+          "completed_at": "2026-12-26T18:41:59Z"
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T18:41:59Z",
+          "completed_at": "2026-12-26T18:41:59Z"
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5,
+          "started_at": "2026-12-26T18:41:59Z",
+          "completed_at": "2026-12-26T18:41:59Z"
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T18:41:59Z",
+          "completed_at": "2026-12-26T18:42:00Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T18:42:00Z",
+          "completed_at": "2026-12-26T18:42:00Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T18:42:00Z",
+          "completed_at": "2026-12-26T18:42:00Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/feature-t34-51990670964/job-160750657749.log",
+        "bytes": 19029,
+        "sha256": "53dad855e8871f819b09b6f6e0df706f4273ebc23c44cc4ceae14a928cd379b2"
+      }
+    },
+    {
+      "id": 160750657850,
+      "name": "readback (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51990670964/job/160750657850",
+      "started_at": "2026-12-26T18:41:49Z",
+      "completed_at": "2026-12-26T18:42:05Z",
+      "runner_name": "GitHub Actions 1000010580",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T18:41:49Z",
+          "completed_at": "2026-12-26T18:41:51Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T18:41:51Z",
+          "completed_at": "2026-12-26T18:41:56Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T18:41:56Z",
+          "completed_at": "2026-12-26T18:42:01Z"
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T18:42:01Z",
+          "completed_at": "2026-12-26T18:42:02Z"
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5,
+          "started_at": "2026-12-26T18:42:02Z",
+          "completed_at": "2026-12-26T18:42:03Z"
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T18:42:03Z",
+          "completed_at": "2026-12-26T18:42:03Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T18:42:03Z",
+          "completed_at": "2026-12-26T18:42:03Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T18:42:03Z",
+          "completed_at": "2026-12-26T18:42:03Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/feature-t34-51990670964/job-160750657850.log",
+        "bytes": 18701,
+        "sha256": "e890451a95aaed8ce3d416b1c9026a344ebbc08ce2d41517f0506c28e12f48fc"
+      }
+    }
+  ],
+  "retained_artifacts": [
+    {
+      "id": 17929151087,
+      "name": "authority-strict-short-51990670964-1",
+      "size_in_bytes": 93667346,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17929151087",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17929151087/zip",
+      "expired": false,
+      "created_at": "2026-12-26T18:41:42Z",
+      "expires_at": "2027-01-09T18:41:37Z",
+      "updated_at": "2026-12-26T18:41:42Z",
+      "digest": "sha256:69d12031d790929ec35e60e2e0f409b5cbd6a225ce9cf552b13cf5844b410a8a",
+      "workflow_run": {
+        "id": 51990670964,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "ea98efd96971069be11a4d3de778830fdf5f9a6d"
+      },
+      "downloaded_archive": {
+        "file": "c10-t34-short-51990670964.zip",
+        "bytes": 93667346,
+        "sha256": "69d12031d790929ec35e60e2e0f409b5cbd6a225ce9cf552b13cf5844b410a8a"
+      },
+      "downloaded_bytes_match_api": true
+    },
+    {
+      "id": 17928917857,
+      "name": "authority-strict-steady-51990670964-1",
+      "size_in_bytes": 93667346,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17928917857",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17928917857/zip",
+      "expired": false,
+      "created_at": "2026-12-26T18:40:47Z",
+      "expires_at": "2027-01-09T18:40:43Z",
+      "updated_at": "2026-12-26T18:40:47Z",
+      "digest": "sha256:713df1340037d4af4f46fa9ca78b5d5f88002016f1ed19c20e71fa94bcd088df",
+      "workflow_run": {
+        "id": 51990670964,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "ea98efd96971069be11a4d3de778830fdf5f9a6d"
+      },
+      "downloaded_archive": {
+        "file": "c10-t34-steady-51990670964.zip",
+        "bytes": 93667346,
+        "sha256": "713df1340037d4af4f46fa9ca78b5d5f88002016f1ed19c20e71fa94bcd088df"
+      },
+      "downloaded_bytes_match_api": true
+    }
+  ],
+  "same_binary_stack_failure": {
+    "main_ci_run": 51990670918,
+    "main_native_job": 160748916447,
+    "main_executable": {
+      "file": "c10-feature-native-local-51990670918/bin/pianino-neon.exe",
+      "bytes": 13750272,
+      "sha256": "5ebd51537becba50a50c5cd0350cbd8c8d471578656f343aef2b8dc420157e3d"
+    },
+    "byte_identical_to_both_t34_executables": true,
+    "pe_stack_reserve_bytes": 1048576,
+    "pe_stack_commit_bytes": 4096,
+    "corroborating_observations": [
+      {
+        "scenario": "personal-assist",
+        "evidence": {
+          "file": "c10-feature-native-local-51990670918/personal-assist/check.json",
+          "bytes": 21898,
+          "sha256": "f97c60ff008ed84c6e2a8b005bf66d5987f82d7ce9034230f64707ea7dedce7e"
+        },
+        "stderr": {
+          "file": "c10-feature-native-local-51990670918/personal-assist/first-stderr.log",
+          "bytes": 40,
+          "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262"
+        },
+        "exit_code": 3221225725,
+        "exit_hex": "0xC00000FD"
+      },
+      {
+        "scenario": "settings",
+        "evidence": {
+          "file": "c10-feature-native-local-51990670918/settings/check.json",
+          "bytes": 26673,
+          "sha256": "743d3fda8c8dfdca0864ed5c5862b9b93fb25c4f1f3238ffd42582fce5592ed5"
+        },
+        "stderr": {
+          "file": "c10-feature-native-local-51990670918/settings/settings-stderr.log",
+          "bytes": 40,
+          "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262"
+        },
+        "exit_code": 3221225725,
+        "exit_hex": "0xC00000FD"
+      },
+      {
+        "scenario": "import",
+        "evidence": {
+          "file": "c10-feature-native-local-51990670918/import/check.json",
+          "bytes": 26135,
+          "sha256": "58a87e03391d67d74ce40f16b9c5aff4d0f205dd73459bffe9952b4de1e14ff9"
+        },
+        "stderr": {
+          "file": "c10-feature-native-local-51990670918/import/import-stderr.log",
+          "bytes": 40,
+          "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262"
+        },
+        "exit_code": 3221225725,
+        "exit_hex": "0xC00000FD"
+      }
+    ],
+    "root_repair_report": {
+      "file": "c10-validation/feature-t34-51990670964/same-binary-stack-root-report.json",
+      "bytes": 2650,
+      "sha256": "45bd733657fa820f38bb6055cf48fdf609f0ab7977e6012374af903e1eb5157b"
+    },
+    "root_repair_report_repository_origin": "rust/progress/studio-3187-20261226-c10/stack-fix-local.json",
+    "inference": "The byte-identical executable overflowed its main-thread stack in three separately retained ordinary startup paths. The T34 artifacts themselves retain only the pre-Home exit error, not an OS exit-code observation."
+  },
+  "followup": {
+    "source_commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+    "source_tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+    "t34_run": 51991498369,
+    "result": "Recorded separately after completion; no success inferred from publication."
+  },
+  "metadata_evidence": [
+    {
+      "file": "c10-validation/feature-t34-51990670964/api-run-final.json",
+      "bytes": 14797,
+      "sha256": "fb5865031cb0fa978a1b5155a439b9ea7d4a3c16b43893271d4efa9b5691efd7"
+    },
+    {
+      "file": "c10-validation/feature-t34-51990670964/api-jobs-full.json",
+      "bytes": 17070,
+      "sha256": "40ad34812ce6aae5ef2d8af3fa4884f325e6026dffade83e40c23907bdb0ed77"
+    },
+    {
+      "file": "c10-validation/feature-t34-51990670964/api-artifacts-final.json",
+      "bytes": 1775,
+      "sha256": "37d35fcb24656282cc1dbc9bb03515fcafea9a99a64875dc86209848b2d79f8f"
+    }
+  ],
+  "scope": {
+    "full_t34": false,
+    "physical_acceptance": false,
+    "full_tz": false,
+    "production_release": false
+  }
+}

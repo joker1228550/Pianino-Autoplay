@@ -1,0 +1,496 @@
+{
+  "schema": "pianino.c10.cycle-progress.v2",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "branch": "implementation/autonomous-cycle-20261226-c10",
+  "status": "development_and_native_verification_in_progress",
+  "base_commit": "99650383f6398ea2ac13f7b2e8feb3db281ad5e1",
+  "latest_published_source": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+  "latest_published_tree": "7368772b6e2ddd94be2e12125d4537d129e8130d",
+  "source_history": [
+    {
+      "commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+      "scope": "R2 input ownership and exact local Assist owner",
+      "main_run": 51985167116,
+      "result": "failure"
+    },
+    {
+      "commit": "be23d23fb4603fac34cf964f9438a2c773153769",
+      "scope": "rustfmt correction"
+    },
+    {
+      "commit": "37ac6365476fae5d98fe6d13e823e0b59d152ade",
+      "scope": "Learning admission/return and retained T34 current-binary binding",
+      "main_run": 51987399885,
+      "result": "failure"
+    },
+    {
+      "commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+      "scope": "fragment retention, reversible G01 mode owner, native positive/refusal source separation",
+      "main_run": 51990670918,
+      "main_result": "cancelled_with_four_completed_failed_jobs",
+      "t34_run": 51990670964,
+      "t34_result": "startup_failure_zero_measured_cycles"
+    },
+    {
+      "commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+      "scope": "Box optional retained game visit; preserve stock main-thread stack",
+      "main_run": 51991498393,
+      "main_result": "failure_11_success_2_failure_no_cancellation",
+      "t34_run": 51991498369,
+      "t34_result": "strict_failure_after_complete_50_and_1000_cycles",
+      "native_local": "passed_personal_settings_import_with_seven_clean_exits_and_independent_readbacks",
+      "portable": "not_executed_due_to_native_test_compilation_step_timeout",
+      "workspace": {
+        "linux_debug_release_each": {
+          "passed": 3258,
+          "failed": 0,
+          "ignored": 86
+        },
+        "windows_debug_release_each": {
+          "passed": 3684,
+          "failed": 0,
+          "ignored": 126
+        }
+      }
+    },
+    {
+      "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+      "scope": "Approved U03 navigation preference and separate bounded native test compilation",
+      "main_run": 51993883290,
+      "main_result": "failure",
+      "t34_run": 51993883294,
+      "t34_result": "failure",
+      "main_jobs": {
+        "success": 11,
+        "failure": 2,
+        "cancelled": 0
+      },
+      "u03_native": "pass",
+      "g01_native": "failure_at_first_manual_boundary",
+      "positive_game_native": "not_started"
+    },
+    {
+      "commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+      "scope": "L05 owned queue accessibility, acknowledged pause requests, optional T34 owned-window sidecar, actual G01 Manual cursor reader regression",
+      "main_run": 51996446513,
+      "main_result": "failure",
+      "t34_run": 51996446540,
+      "t34_result": "failure",
+      "focused_run": 51996446491,
+      "focused_result": "success",
+      "main_jobs": {
+        "success": 11,
+        "failure": 3,
+        "cancelled": 0
+      },
+      "t34_jobs": {
+        "success": 2,
+        "failure": 5
+      },
+      "focused_jobs": {
+        "success": 2,
+        "failure": 0
+      },
+      "linux_debug_release_passed_each": 3270,
+      "windows_debug_release_passed_each": 3703,
+      "queue_native": "pass",
+      "queue_detached_content": "pass; original byte comparison failed on CRLF vs LF",
+      "unified_native": "pass; original full reader failed on unaccounted exact empty P09 lease",
+      "t34_owned_windows": "54 complete observations; no settled HWND growth; resource owner remains unassigned"
+    },
+    {
+      "commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+      "scope": "U03.F002 decorative motion preference; live UIA RangeValue without rebuilding; strict empty lease and canonical LF readback corrections",
+      "main_run": 51999963930,
+      "main_result": "failure",
+      "t34_run": 51999963938,
+      "t34_result": "failure",
+      "local_linux": {
+        "passed": 3276,
+        "failed": 0,
+        "ignored": 86
+      },
+      "strict_msvc_cross": "pass",
+      "python_distinct_controls": 128,
+      "main_jobs": {
+        "success": 13,
+        "failure": 2,
+        "cancelled": 0
+      },
+      "t34_jobs": {
+        "success": 2,
+        "failure": 5,
+        "cancelled": 0
+      },
+      "linux_debug_release_passed_each": 3276,
+      "windows_debug_release_passed_each": 3713,
+      "native_local": "five routes and detached readbacks pass",
+      "unified_native": "initial Studio NRE; compact route and later bundle/migration pass separately",
+      "t34_short": "preflight failed before baseline",
+      "t34_steady": "1000 completed; handles264to275 USER14to15; strict failure",
+      "t34_owned": "50 completed; USER14to16; 54 complete observations with stable settled HWNDs"
+    },
+    {
+      "commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+      "scope": "K01 explicit rehearsal navigation and exact editor return; bounded UIA source/focus preflight; independent retained3c USER trace",
+      "main_run": 52002903798,
+      "main_result": "failure_12_success_4_failure_no_cancellation",
+      "t34_run": 52002903703,
+      "t34_result": "strict_failure_after_complete_50_and_1000_cycles",
+      "focused_run": 52002903969,
+      "focused_result": "in_progress",
+      "local_linux": {
+        "passed": 3280,
+        "failed": 0,
+        "ignored": 86
+      },
+      "strict_msvc_cross": "pass",
+      "k01_controls": 9,
+      "user_trace_controls": 36,
+      "main_jobs": {
+        "success": 12,
+        "failure": 4,
+        "cancelled": 0
+      },
+      "workspace": {
+        "linux_debug_release_each": {
+          "passed": 3280,
+          "failed": 0,
+          "ignored": 86
+        },
+        "windows_debug_release_each": {
+          "passed": 3720,
+          "failed": 0,
+          "ignored": 126
+        }
+      },
+      "native_local": "six_completed_producers_five_passed_readers_K01_original_png_reader_failure",
+      "unified": "five_processes_completed_and_native_reader_returned_before_Assist_Gap_refusal",
+      "focused_portable": "two_jobs_passed"
+    },
+    {
+      "commit": "90fca42ae05c1855efc2b8b675d1d0fcf07c6c27",
+      "scope": "N01 unread/read confirmation and S01 unprepared Auto fragment entry; exact K01 PNG fix; retained CDB protocol repairs",
+      "tree": "6ebab9c5a1645bf258d013a4a4683095070541b9",
+      "main_run": 52005303352,
+      "main_result": "in_progress",
+      "t34_run": 52005303374,
+      "t34_result": "in_progress",
+      "local_validation": "notifications-fragment-local-validation.json"
+    },
+    {
+      "source": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+      "tree": "7368772b6e2ddd94be2e12125d4537d129e8130d",
+      "main": 52007951525,
+      "t34": 52007951476,
+      "focused": 52007951440,
+      "main_success": 16,
+      "main_failure": 2,
+      "note": "E06 original focus baseline failure retained; Portable jobs passed"
+    }
+  ],
+  "unpublished_block": {
+    "scope": [
+      "L07 preserved data accessible controls and original writer",
+      "E06 exact normal Invoke entry focus baseline",
+      "5ed3 bounded inactive return breakpoint observation"
+    ],
+    "state": "Rust3299 PASS/0 FAIL/86ignored;fmt+strictMSVC PASS;13 L07+12 E06controls PASS; new-source native pending"
+  },
+  "reports": {
+    "feature-ci.json": {
+      "bytes": 67225,
+      "sha256": "1b1c888d30c9b74e9d3e185c858cecf4f3cc31e4bedf36bad5f53ecb311b2752"
+    },
+    "feature-local-validation.json": {
+      "bytes": 3131,
+      "sha256": "d9c5c03341d7a545771248473cb4e72a86feac221742d6c753297102a95019b0"
+    },
+    "feature-t34.json": {
+      "bytes": 41787,
+      "sha256": "589eb3979b829c517b339d3eb1e7f5ca929cfb300b99730792df6bb7e8a94b25"
+    },
+    "g01-lease-reader-correction-local.json": {
+      "bytes": 2329,
+      "sha256": "007a8a7a7daa4705b1e1667a54bed834a1415443cd1f8fd9042e89576806490a"
+    },
+    "g01-reader-correction-local.json": {
+      "bytes": 3492,
+      "sha256": "fb10f87d2120f8b638f90d2c7d094f7066a777d3d94905e5af22729c2404c82f"
+    },
+    "initial-ci.json": {
+      "bytes": 76698,
+      "sha256": "7d4750055a9ac892c3b339f639726390a6a135760bbf91b9b982e0bf47281607"
+    },
+    "initial-local-validation.json": {
+      "bytes": 4966,
+      "sha256": "471b3c754ecdc35fc92a93f57eac34cc42dd50457aaa66bbdd09b0d22c6bf102"
+    },
+    "legacy-accessibility-local-validation.json": {
+      "bytes": 6274,
+      "sha256": "d7473e195b69f155b25f263a0e915dbab3f4d2de30cfd02ef05d33cfbf72a192"
+    },
+    "motion-cursor-local-validation.json": {
+      "bytes": 3324,
+      "sha256": "534d3093aad275d88d7c5281f244386bc8020869655bf95d82e22d695accb07b"
+    },
+    "motion-local-validation.json": {
+      "bytes": 2792,
+      "sha256": "33bec1ab7494356cfce0df40935a42dcfb816e886a8e8b4fdbf0cc1fec6cee14"
+    },
+    "motion-native-ci.json": {
+      "bytes": 83997,
+      "sha256": "d089235dd6862030fe450835a7dfb6c9d63d8e43083932fe270a7c83132d44f9"
+    },
+    "motion-t34.json": {
+      "bytes": 616833,
+      "sha256": "9153c5220749a75a1b4ae050a7f935840dc7f461c64e53927c5f26ba2d896496"
+    },
+    "navigation-ci.json": {
+      "bytes": 129613,
+      "sha256": "d5c7871d6d80c24b505a3e906b6626f144956274f52bc10dd042def48d2efd84"
+    },
+    "navigation-local-validation.json": {
+      "bytes": 3181,
+      "sha256": "6ba6e5deda51926a1b694b22fe3b7c3f94d7d9353e94b3505a2caa05cd056b0b"
+    },
+    "navigation-root-visual-review.json": {
+      "bytes": 1230,
+      "sha256": "9af494f4e9399edc590e354ccd2ab4ea91d8381e469e97e336effdd21e66adff"
+    },
+    "navigation-t34.json": {
+      "bytes": 165299,
+      "sha256": "d1f1f0e73abb337b525fd162035441d81adcb20aa2ac3e135d5e2ee33f733878"
+    },
+    "notifications-fragment-local-validation.json": {
+      "bytes": 9084,
+      "sha256": "4b87993438132896baf72f8d1aaa07a1465b68a96c59ef1fa329ce8830577cfc"
+    },
+    "notifications-native-ci.json": {
+      "bytes": 588943,
+      "sha256": "25c46832dcd2fc6594b46a440e32089092f55071b453931380f78f0345ffe80d"
+    },
+    "notifications-root-visual-review.json": {
+      "bytes": 1816,
+      "sha256": "c6a4f9b09dd3009e7193e61a3120a1e082f76dd8d32828b5d48018ee4a8abbd5"
+    },
+    "notifications-t34.json": {
+      "bytes": 636652,
+      "sha256": "859e82cf21cf07df4278906153d359e0b3cfc8f624b159cacb61edbf75fb5a72"
+    },
+    "owned-window-observer-local.json": {
+      "bytes": 1070,
+      "sha256": "4bf6a2cb3c9b77145bdab78e85407cb32507e5a2f42964100e518caa9cf76704"
+    },
+    "owned-window-t34.json": {
+      "bytes": 242055,
+      "sha256": "eeb83219242f9619c97d649edb4bc20a3a9e6e3e892cf0d709ab51935e29df18"
+    },
+    "playlist-ci.json": {
+      "bytes": 186076,
+      "sha256": "ffe8291f1fe6e68756c7d973e9ade1f5bc258fbc6b1f73a1b14ffeedddcb0833"
+    },
+    "playlist-local-validation.json": {
+      "bytes": 3098,
+      "sha256": "1b08503da12e1e189eac7cd73639d452f509c8438690fcb1b8f01f070713c770"
+    },
+    "playlist-readback-repair-local.json": {
+      "bytes": 1138,
+      "sha256": "33147e2f36b8f187cc2586752b2d229eadf6aa6a57461b3aa98a15b77df81278"
+    },
+    "playlist-root-visual-review.json": {
+      "bytes": 1358,
+      "sha256": "327bb3c09c136d4329c9e6d7a02dc9e76e185340476fc2648cac7a3a62a162b8"
+    },
+    "repair-ci.json": {
+      "bytes": 124050,
+      "sha256": "256470c6c6641d5ec8a8d0f23d841e1409fe0a84ddc997ac082dce2b067c199e"
+    },
+    "repair-personal-failure.json": {
+      "bytes": 3334,
+      "sha256": "0fb957ead18bca99f50d2962ef88eb8d537c0559aebc38fa1ad2e9f0cd1f050d"
+    },
+    "search-main-ci.json": {
+      "bytes": 50591,
+      "sha256": "34bb5f815e5f48a8b0f851226f50a2d0c59cc24a298f6e72c028cdf4d680158e"
+    },
+    "search-rehearsal-local-validation.json": {
+      "bytes": 7511,
+      "sha256": "5a48d17a5c46e5f0100ed2cacc3dce7d3eacfad90e94d27b60d73901d29830ee"
+    },
+    "search-rehearsal-native-ci.json": {
+      "bytes": 244814,
+      "sha256": "92b18e0697bfb3ec5056f6792748c08e4dabc8d4168d2f911000cbc06309f83a"
+    },
+    "search-t34.json": {
+      "bytes": 664050,
+      "sha256": "ddf4ded7da008d0087a866f89a34c3cdef9088a9c90f2d425d8d13df08189a6a"
+    },
+    "stack-fix-ci.json": {
+      "bytes": 107923,
+      "sha256": "df06e129cc4e62300635074c099487f994c630ce8a6659c5f1d05161e99dbd7d"
+    },
+    "stack-fix-local.json": {
+      "bytes": 2650,
+      "sha256": "45bd733657fa820f38bb6055cf48fdf609f0ab7977e6012374af903e1eb5157b"
+    },
+    "stack-fix-t34.json": {
+      "bytes": 165214,
+      "sha256": "d8e296076a6c430f930970f670fa64ca310a684522fc4f130853de0cca2c0b03"
+    },
+    "uia-startup-race-corrections.json": {
+      "bytes": 2926,
+      "sha256": "3bb0cbcd7fb649d2fc5dfd9e0b65e2149084c5f31b80c88bfabe9b6d02e90a36"
+    },
+    "user-trace-2ee4eca-ci.json": {
+      "bytes": 12029,
+      "sha256": "6878f44a7a189e77820e81c306e09e9dea260c5367417d0c12bcb6fa4afb827f"
+    },
+    "user-trace-5142b63-ci.json": {
+      "bytes": 5805,
+      "sha256": "eec7c49bcc76c66a7d52c127939d67270220d3cf34f9374c584a4df8d45b72dd"
+    },
+    "user-trace-5ed3c71-ci.json": {
+      "bytes": 6394,
+      "sha256": "be168ff174d57e8b79fc5e022e0187e6a0056054439a46031427898cebaa8128"
+    },
+    "user-trace-803a8a7-ci.json": {
+      "bytes": 2454,
+      "sha256": "dae731e5c7c49c7e681f3541f6b0d86775d3bf65d0b3e505b926be4fb5c4f2c4"
+    },
+    "user-trace-cb23b3e-ci.json": {
+      "bytes": 10756,
+      "sha256": "12348bd9d805108b19403d199f56b976ea3adece36d53b1b35c0d7bd2be60658"
+    },
+    "user-trace-cfe8d48-ci.json": {
+      "bytes": 12447,
+      "sha256": "ae645991f0cc13fe79eed145d162560fe16e85f6940a16afb484ef98455b9613"
+    },
+    "user-trace-f187f10-ci.json": {
+      "bytes": 5698,
+      "sha256": "f668193ebbcd9fd579f06cdb45a90b6611e8c022701174af5745ef0a19d1b763"
+    },
+    "versions-assist-main-terminal-jobs.json": {
+      "bytes": 3117,
+      "sha256": "2390c9957dc2351a55511bd72cadb3e219fab58fbf33f6f017623551799b2004"
+    },
+    "versions-resume-assist-local-validation.json": {
+      "bytes": 8705,
+      "sha256": "b1df39e6e4038d13e7feabb20ffbed2d76d459c0d6d1eeb7fa36aa39334951b5"
+    },
+    "versions-resume-focus-correction.json": {
+      "bytes": 1273,
+      "sha256": "f9c336e2dfb2707945b754090ebd2f11561dba18945d266dc83df9ab11db00a5"
+    },
+    "versions-resume-root-visual-review.json": {
+      "bytes": 2316,
+      "sha256": "fbe27fed4ec8da15455909436636befd90df41f92df4ef26b735c446d879d07a"
+    }
+  },
+  "acceptance": {
+    "full_tz": false,
+    "t18": false,
+    "t34": false,
+    "continuous_21000s": false,
+    "physical_windows_midi_audio_vac_game": false,
+    "owner_historical_profiles": false,
+    "narrator_ime_monitors": false,
+    "production_signed_release": false
+  },
+  "verification_rule": "Only actual execution at the stated source commits is evidence. Earlier pass counts, cancelled steps, cross-compilation, synthetic controls and zero-cycle failures are not transferred to another source or hardware acceptance.",
+  "further_work": [
+    "Publish and execute L07 plus E06 focus-corrected proof on next exact source",
+    "Complete raw90e Portable/T34 artifact audit without relabelling E06 FAIL",
+    "Continue app-owned USER lifetime inventory; keep T34 strict failures",
+    "Continue next concrete full-spec product gap in parallel"
+  ],
+  "historical_document_locations": [
+    {
+      "report": "owned-window-t34.json",
+      "field": "attribution.source_map",
+      "original_path": "Pianino-Autoplay/rust/progress/studio-3187-20261226-c10/OWNED_WINDOW_MAP.md",
+      "retained_path": "OWNED_WINDOW_MAP-a059-source.md",
+      "bytes": 8979,
+      "sha256": "62f39d883c413e406c75fcf3cc4972c7bf5b3fc206d00f2a6336026b4e1009d9",
+      "note": "The report pins the original pre-result source map. Current map adds actual observations; original report and its byte identity are unchanged."
+    }
+  ],
+  "diagnostic_run": {
+    "run": 52008575533,
+    "driver_commit": "5ed3c71579c86b9008331a6ceb95ce1cd122fd0f",
+    "product_commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "branch": "verification/t34-user-trace-b445f1e6",
+    "state": "helper_failed_before_Studio",
+    "scope": "bounded original helper;11E/R+1inactiveI;missing entry/return;original strict results unchanged"
+  },
+  "current_native": {
+    "source_commit": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+    "main_run_id": 52007951525,
+    "t34_run_id": 52007951476,
+    "focused_run_id": 52007951440,
+    "status": "completed",
+    "main_jobs": {
+      "success": 16,
+      "failure": 2,
+      "total": 18
+    },
+    "e06_native_accepted": false,
+    "e06_failure": "normal Invoke focus baseline differs",
+    "native_local_readbacks_passed": 7,
+    "portable_native_job": "success",
+    "portable_detached_readback": "success",
+    "focused_passed": 2,
+    "t34_status": "completed_failure",
+    "detailed_artifact_audit": "in_progress"
+  },
+  "next_product_block": {
+    "scope": "L07 accessible preserved trash/queue with exact scoped prepare/confirm; E06 focus proof correction",
+    "status": "integrated and locally gated",
+    "source_published": false
+  },
+  "observer_gap_work": {
+    "source_failure": "b445f1e6",
+    "run_id": 52002903798,
+    "scope": "preserve first loop-versus-packet gap evidence and structured failed native case",
+    "status": "published90e;fullPortablejobsPASS;independent raw audit inprogress;prior gap cause not established",
+    "threshold_unchanged_ms": 50,
+    "root_cause_established": false
+  },
+  "user_diagnostic": {
+    "product_commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "latest_driver": "5ed3c71579c86b9008331a6ceb95ce1cd122fd0f",
+    "latest_run": 52008575533,
+    "status": "I-hit proves correct inactive-pair rejection after missing entry; helper FAIL before Studio; app-owned lifetime inventory next",
+    "prior_runs": [
+      {
+        "run": 52003135159,
+        "result": "failure_at_lazy_export_warning"
+      },
+      {
+        "run": 52004678623,
+        "result": "failure_at_consecutive_prompt_ack"
+      },
+      {
+        "run": 52005231868,
+        "result": "failure_at_unfinished_shared_return"
+      },
+      {
+        "run": 52005884259,
+        "result": "balanced_events_but_helper_oracle_detected_missing_DestroyMenu"
+      },
+      {
+        "run": 52006844834,
+        "result": "strict_top_frame_refused_missing_DestroyMenu_return"
+      },
+      {
+        "run": 52007580522,
+        "result": "persistent-return-PC experiment still missing actual return"
+      }
+    ],
+    "product_t34_accepted": false,
+    "root_cause_established": false
+  },
+  "full_tz_accepted": false,
+  "production_acceptance": false
+}

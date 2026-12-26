@@ -1,0 +1,40 @@
+{
+  "schema": "pianino.notifications.root-visual-review.v1",
+  "source_commit": "90fca42ae05c1855efc2b8b675d1d0fcf07c6c27",
+  "source_tree": "6ebab9c5a1645bf258d013a4a4683095070541b9",
+  "run_id": 52005303352,
+  "artifact_id": 17933299481,
+  "archive_sha256": "2834921604681f16578d41b5a61282be2c69a47741df60903724d05c912a4940",
+  "images": [
+    {
+      "file": "notifications/notifications-center-compact.png",
+      "bytes": 23441,
+      "sha256": "1fc5492b256a49fef71fbcb4a3ebe6cb01c03699ff07f69791222a102e223e37",
+      "width": 560,
+      "height": 490,
+      "visually_inspected_by_root": true,
+      "observed": "Compact unread filter, query, selected error and explicit read are visible without overlap; selected unread count is one."
+    },
+    {
+      "file": "notifications/notifications-center-confirm-compact.png",
+      "bytes": 27190,
+      "sha256": "c44b86ae9527891ad671aeaf6eff0081bb019ade1424d9f4b2e0abbbc4503a62",
+      "width": 560,
+      "height": 490,
+      "visually_inspected_by_root": true,
+      "observed": "Confirmation replaces the existing details area; Cancel is visibly focused, underlying controls are dimmed and the Update row stays visible."
+    },
+    {
+      "file": "notifications/notifications-center-bounded.png",
+      "bytes": 31672,
+      "sha256": "736d23f1072f8c5519dd49cbb468b995c202e3eccec790960fc0e578eae24069",
+      "width": 800,
+      "height": 620,
+      "visually_inspected_by_root": true,
+      "observed": "Bounded list and separate details area remain within the window; 100 unread entries and the clear result are visible without footer overlap."
+    }
+  ],
+  "scope": "Three retained actual Windows client captures inspected individually; no physical-device or full specification acceptance",
+  "full_tz_accepted": false,
+  "production_acceptance": false
+}

@@ -23,7 +23,7 @@ def versions(selected=3, focused=2, first=7):
         scroll=dict(horizontal_scrollable=False, vertical_scrollable=True,
             vertical_percent=first * 100 / 7, vertical_view_size=5 * 100 / COUNT))}
     visible = set(range(COUNT - first, COUNT - first - 5, -1))
-    for serial in visible | {selected, focused}:
+    for serial in visible | {selected} | ({focused} if type(focused) is int else set()):
         nodes[item_id(serial)] = dict(control_type=50007, patterns=[10000, 10010, 10017],
             parent="versions.list", selection_container="versions.list", name=title(serial), enabled=True,
             offscreen=serial not in visible, selected=serial == selected, focused=serial == focused,
@@ -31,6 +31,7 @@ def versions(selected=3, focused=2, first=7):
     for action in ("back", "name", "refresh", "restore", "resume"):
         nodes["versions.action." + action] = button("Возврат к работе" if action == "resume" else action,
                                                     action != "name")
+        nodes["versions.action." + action]["focused"] = focused == action
     return nodes
 
 
@@ -105,7 +106,7 @@ class VersionsResumeControls(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError): owned_surface(bad, owner)
 
     def test_versions_selection_focus_and_scroll_are_independent_real_patterns(self):
-        for selected, focused, first in ((12, 12, 0), (12, 12, 7), (3, 3, 5), (3, 3, 7), (3, 2, 7)):
+        for selected, focused, first in ((12, 12, 0), (12, 12, 7), (3, 3, 5), (3, 3, 7), (3, 2, 7), (3, "resume", 7)):
             version_surface(versions(selected, focused, first), selected, focused, first)
         baseline = versions()
         for identity, key, value in (("versions.list", "selection", [item_id(2)]),
@@ -124,6 +125,32 @@ class VersionsResumeControls(unittest.TestCase):
             with self.assertRaises(ValueError): same_version_return(before, after)
         after = deepcopy(before); after[item_id(3)]["name"] = "Заменённая запись"
         with self.assertRaises(ValueError): same_version_return(before, after)
+
+    def test_entry_baseline_includes_the_normal_invoke_target_focus(self):
+        # The original 90e native run retained row focus before Invoke, while
+        # its actual Back returned the normally focused Resume entry. Keep
+        # the row-focus check, then capture the explicit entry state separately.
+        row_focus, entry = versions(3, 2, 7), versions(3, "resume", 7)
+        version_surface(row_focus, 3, 2, 7)
+        version_surface(entry, 3, "resume", 7)
+        self.assertEqual(row_focus["versions.list"], entry["versions.list"])
+        with self.assertRaises(ValueError): same_version_return(row_focus, entry)
+        same_version_return(entry, deepcopy(entry))
+        for after in (row_focus, versions(2, "resume", 7), versions(3, "resume", 5)):
+            with self.subTest(after=after), self.assertRaises(ValueError): same_version_return(entry, after)
+        for identity in (item_id(2), "versions.action.refresh", "versions.action.resume"):
+            bad = deepcopy(entry); bad[identity]["focused"] = not bad[identity]["focused"]
+            with self.subTest(identity=identity), self.assertRaises(ValueError): version_surface(bad, 3, "resume", 7)
+        commands, rows = ordered()
+        command_contract(commands)
+        observation_order(rows, commands)
+        changed = deepcopy(commands)
+        next(row for row in changed if row["label"] == "focus-resume-entry")["request"]["id"] = item_id(2)
+        with self.assertRaises(ValueError): command_contract(changed)
+        changed_rows = deepcopy(rows)
+        entry_row = next(row for row in changed_rows if row["step"] == "versions-entry-focused")
+        entry_row["command"] = next(row for row in changed_rows if row["step"] == "versions-focused")["command"]
+        with self.assertRaises(ValueError): observation_order(changed_rows, commands)
 
     def test_resume_identifies_versions_origin_and_does_not_expose_covered_controls(self):
         nodes = resume()

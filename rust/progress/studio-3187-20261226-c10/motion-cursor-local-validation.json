@@ -1,0 +1,98 @@
+{
+  "schema": "pianino.c10.motion-cursor-local-validation.v1",
+  "source_parent": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "source_commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "rust_snapshot": {
+    "path": "/workspace/scratch/50d4dc963582/c10-validation/motion-cursor-rust-inputs.json",
+    "bytes": 192347,
+    "sha256": "6a31a0cbcea56fdd36c634bf29010b07c6a4afbe5a81f7444a0ca7dd01c8b3d3"
+  },
+  "rust_files_verified": 1178,
+  "commands": [
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-cursor-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "elapsed_seconds": 5.511
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-cursor-linux-debug.log",
+      "bytes": 363643,
+      "sha256": "1d2c18cbdddaeee29891bee31a015d2aaffa06ee4455abb550642538c552b1c4",
+      "exit": 0,
+      "elapsed_seconds": 138.81
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-cursor-windows-cross-clippy.log",
+      "bytes": 12996,
+      "sha256": "1011299284e292d99e7f454710bc6d18f7f2a307764bdd1a875d6c565e6ece52",
+      "exit": 0,
+      "elapsed_seconds": 43.678
+    }
+  ],
+  "linux_all_targets": {
+    "passed": 3276,
+    "failed": 0,
+    "ignored": 86
+  },
+  "summary_count": 49,
+  "strict_msvc_cross": "pass; compile-only, not actual Windows execution",
+  "python": {
+    "unified": {
+      "tests": 97,
+      "log": {
+        "path": "/workspace/scratch/50d4dc963582/c10-validation/motion-final-unified-controls.log",
+        "bytes": 18455,
+        "sha256": "219f99e2734bf5495c3eb39e4692e65cefb99f536caffe098a1f7e6610dce20f"
+      }
+    },
+    "combined": {
+      "tests": 89,
+      "log": {
+        "path": "/workspace/scratch/50d4dc963582/c10-validation/motion-final-python-controls.log",
+        "bytes": 17404,
+        "sha256": "eae02500fe035524e090aa0f9dab38fd3f2cad9f91c1bc276835d61405452638"
+      },
+      "overlap": "58 Unified cases overlap; total distinct controls 128"
+    }
+  },
+  "native_motion": "pending source publication and actual Windows route",
+  "native_full_r2": "pending exact empty lease reader rerun",
+  "native_queue_readback": "pending canonical LF serialization rerun",
+  "independent_reviews": [
+    "r2_geometry final product/proof",
+    "assist_runtime final product/proof; third raw cursor sample closes pending-full-publication false-pass"
+  ],
+  "physical_audio_video_dpi": false,
+  "t34_accepted": false,
+  "full_tz_accepted": false,
+  "source_tree": "4a7c07e947f47a3203c325549e88f2acf2252f43"
+}

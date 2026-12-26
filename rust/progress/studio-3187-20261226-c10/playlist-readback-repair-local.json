@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c10.queue-canonical-readback-repair.v1",
+  "original_commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "run_id": 51996446513,
+  "native_job_id": 160767683704,
+  "failed_detached_job_id": 160768473362,
+  "original_comparison": "failure",
+  "native_route": "pass",
+  "detached_reader": "pass",
+  "windows_original": {
+    "path": "/workspace/scratch/50d4dc963582/c10-l05-native-local-51996446513/playlist-readback.json",
+    "bytes": 509,
+    "sha256": "2dc3790d7e7568b5a92717873b3144de4b10188ca1aabbe2b306a0cd865a6fb3"
+  },
+  "linux_original": {
+    "path": "/workspace/scratch/50d4dc963582/c10-l05-playlist-readback-51996446513/result-linux.json",
+    "bytes": 494,
+    "sha256": "0e1db21b3913cba2ec1e021ac41a8dd905adbd856f8db65a092a0003234e5fc9"
+  },
+  "windows_crlf_count": 15,
+  "linux_crlf_count": 0,
+  "parsed_json_equal": true,
+  "only_difference": "15 platform-dependent CRLF versus LF line endings",
+  "repair": "write_text with explicit newline LF; strict cmp unchanged",
+  "new_native_comparison": "pending",
+  "source_commit": null,
+  "physical_audio_narrator": false,
+  "full_tz_accepted": false
+}

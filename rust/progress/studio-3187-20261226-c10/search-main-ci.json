@@ -1,0 +1,1645 @@
+{
+  "schema": "pianino.c10.search-main-ci.v1",
+  "source_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+  "source_tree": "68a35d717068e7809a0703d3a55a06d09f51ac1e",
+  "main_run_id": 52002903798,
+  "result": "failure",
+  "job_counts": {
+    "success": 12,
+    "failure": 4,
+    "cancelled": 0
+  },
+  "jobs": [
+    {
+      "id": 160787094521,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Queue accessibility retained-action and source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Motion preference publication and functional cursor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Search-to-rehearsal refusal and retained editor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33
+        }
+      ]
+    },
+    {
+      "id": 160787094718,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 160787094734,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 160787094753,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Build one exact release Studio, companion and owned Assist/MIDI probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Share these exact executable bytes between both native routes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 160787094820,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify isolated-result refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Run every C8 owned close and shutdown case in an isolated native process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build exact native tests and their own companion",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Exercise each forced window transition in its own process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify exact source and executable evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        }
+      ]
+    },
+    {
+      "id": 160787094862,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Queue accessibility retained-action and source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Motion preference publication and functional cursor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Search-to-rehearsal refusal and retained editor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33
+        }
+      ]
+    },
+    {
+      "id": 160788194158,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check focused readback refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Download and verify immutable C4 assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Compile native regression targets before the execution budget",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify native ownership, terminal faults and compact navigation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Assemble strict fifteen-file R2 Portable and extract it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Exercise Assist and MIDI lifecycle on owned native target windows",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 10
+        },
+        {
+          "name": "Exercise actual extracted R2 Home, modes, learning and saved review",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Preserve compact library filter across actual deferred Open",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Read exact native output independently",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 13
+        },
+        {
+          "name": "Exercise current Full wrapper, preview, cancel, real copy and collision",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Import owned local exercises from both profile formats and reopen relocated copy",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Inspect every rejected migration page and preserve the source without activation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Retain actual package and evidence, including failures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35
+        }
+      ]
+    },
+    {
+      "id": 160788194199,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Bind local synthetic bank, exercise, binaries and pinned fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Exercise ordinary native navigation, profile refusal and durable choice",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Exercise Settings categories, retained input and ordinary close",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Exercise Import choices, owned file dialogs and retained source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Exercise ordinary queue accessibility and retained selection",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Exercise motion preferences and the retained functional cursor",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Exercise search-to-rehearsal navigation and exact editor return",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 10
+        },
+        {
+          "name": "Retain owned window screenshots, raw UIA and exact inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        }
+      ]
+    },
+    {
+      "id": 160789225580,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789225590,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789225601,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789225618,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789225620,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789225674,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    },
+    {
+      "id": 160789723891,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read Windows evidence without executing its binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Read all C8 isolated cases and exact native bytes on Linux",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ]
+    },
+    {
+      "id": 160791530524,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 52002903798,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Detached byte and UIA readback without running the Windows binary",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4
+        },
+        {
+          "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Read current bundle copy and collision without executing Windows binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Read local music-profile source preservation and relocation independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Read blocked migration diagnostics and unchanged source independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    }
+  ],
+  "retained_workspace_logs": [
+    {
+      "file": "job-160787094862.log",
+      "bytes": 1149007,
+      "sha256": "f201ec2687217cb269e909c4158c1dc8e432571e948eff56ed58f1f8963d501c",
+      "profiles": {
+        "debug": {
+          "summaries": 54,
+          "passed": 3720,
+          "failed": 0,
+          "ignored": 126
+        },
+        "release": {
+          "summaries": 54,
+          "passed": 3720,
+          "failed": 0,
+          "ignored": 126
+        }
+      }
+    },
+    {
+      "file": "job-160787094521.log",
+      "bytes": 998578,
+      "sha256": "f1b90104da417920cb2f0a4b6b9a21570f5cd7c55570d021b4945d141ae34219",
+      "profiles": {
+        "debug": {
+          "summaries": 54,
+          "passed": 3280,
+          "failed": 0,
+          "ignored": 86
+        },
+        "release": {
+          "summaries": 54,
+          "passed": 3280,
+          "failed": 0,
+          "ignored": 86
+        }
+      }
+    },
+    {
+      "file": "jobs-final.json",
+      "bytes": 32210,
+      "sha256": "133f54e66cf139d78534a6d61376e50239bf5d35450abeaf8dbf7ed47a5fdebd"
+    },
+    {
+      "file": "focused-jobs-final.json",
+      "bytes": 3608,
+      "sha256": "2fe6758db9e45e262bcc835b9f0ba1be3635a9bb6e5070f55a1486e3842ff9e1"
+    }
+  ],
+  "focused_run_id": 52002903969,
+  "focused_jobs": [
+    {
+      "id": 160787094756,
+      "name": "focused",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903969,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify posted UIA transition barriers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Recover pinned piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build exact Studio and companion",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Check bounded production contract and copy authority",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Bind binaries and run actual wrapper and copy window",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Import actual music from both sources and reopen moved edited copy",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Retain exact focused current bundle proof",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ]
+    },
+    {
+      "id": 160790727238,
+      "name": "readback",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52002903969,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained source copy and UIA without executing Windows binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Retain independent current bundle readback",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    }
+  ],
+  "portable": {
+    "schema": "pianino.c10.portable.scoped-review.v1",
+    "source_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+    "source_tree": "68a35d717068e7809a0703d3a55a06d09f51ac1e",
+    "run_id": 52002903798,
+    "native_portable_job_id": 160788194158,
+    "portable_readback_job_id": 160791530524,
+    "artifact": {
+      "artifact_id": 17933846421,
+      "archive": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798.zip",
+      "extracted": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798",
+      "expected_bytes": 101520182,
+      "expected_sha256": "7845d3c918f6aad685d686a9f41cd70415c4e6876ef31ee40d5bdf4966c87c0e",
+      "archive_sha256": "7845d3c918f6aad685d686a9f41cd70415c4e6876ef31ee40d5bdf4966c87c0e",
+      "entries": 367
+    },
+    "scope": "Existing actual Windows Unified/compact evidence and actual detached Linux readback; no native rerun or source mutation.",
+    "main_unified": {
+      "execution_completed": true,
+      "duration_ms": 105985,
+      "observations": 170,
+      "commands": 364,
+      "captures": 42,
+      "clean_exits": 5,
+      "processes": [
+        {
+          "label": "r2",
+          "pid": 2904,
+          "hwnd": 262392
+        },
+        {
+          "label": "r2-restart",
+          "pid": 6948,
+          "hwnd": 393750
+        },
+        {
+          "label": "r2-offer",
+          "pid": 7104,
+          "hwnd": 328136
+        },
+        {
+          "label": "r2-g01",
+          "pid": 3748,
+          "hwnd": 458822
+        },
+        {
+          "label": "r2-game-positive",
+          "pid": 4480,
+          "hwnd": 852454
+        }
+      ],
+      "process_exits": [
+        {
+          "label": "r2",
+          "pid": 2904,
+          "code": 0
+        },
+        {
+          "label": "r2-restart",
+          "pid": 6948,
+          "code": 0
+        },
+        {
+          "label": "r2-offer",
+          "pid": 7104,
+          "code": 0
+        },
+        {
+          "label": "r2-g01",
+          "pid": 3748,
+          "code": 0
+        },
+        {
+          "label": "r2-game-positive",
+          "pid": 4480,
+          "code": 0
+        }
+      ],
+      "cleanup_errors": [],
+      "client_exit": 0,
+      "launcher_exit": {
+        "code": 0,
+        "elapsed_ms": 106312
+      },
+      "strict_reader": "PASSED in actual detached Linux job, inferred from exact sequential verifier and subsequent Assist stack frame",
+      "inference_basis": {
+        "native_call": ".github/scripts/unified_r2_package.py:231",
+        "next_call": ".github/scripts/unified_r2_package.py:232",
+        "failure_log_lines": [
+          302,
+          318
+        ],
+        "later_branch": "assist_verify raises after native_verify returned; no exception swallowing between calls"
+      },
+      "source_and_g01_interpretation": "Native verifier includes source preservation, nonzero mode-switch cursor and nested Manual return. The parked automatic Player metric during Manual is not the displayed Manual cursor; no cursor-loss inference is made."
+    },
+    "compact_library": {
+      "producer_passed": true,
+      "scope": "compact-library-only",
+      "observations": 5,
+      "captures": 2,
+      "clean_exits": 1,
+      "launcher_exit": {
+        "code": 0,
+        "elapsed_ms": 3328
+      },
+      "independent_reader": "NOT REACHED by aggregate verifier because Assist failed first; no separate scoped rerun performed",
+      "subsequent_scoped_readback": {
+        "result": {
+          "captures": 2,
+          "checks": [
+            "filtered-deferred-open",
+            "explicit-filter-clear",
+            "saved-library-bytes",
+            "owned-uia",
+            "normal-exit",
+            "display-restored"
+          ],
+          "clean_exits": 1,
+          "full_tz_accepted": false,
+          "library_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+          "passed": true,
+          "physical_game": false,
+          "physical_input": false,
+          "physical_sound": false,
+          "portable_sha256": "3d385b0329d915412fe9d19c745d97589a136aa9873ce650f94f48739ec4b2e5",
+          "production_acceptance": false,
+          "schema": "pianino.compact-library.readback.v1",
+          "scope": "compact-library-only",
+          "source_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+          "ui_commands": 45
+        },
+        "bytes": 712,
+        "sha256": "39cc3693f3c909f1894efc93553378994324b1ef86ebf56b3687a2ff5a6f4e91",
+        "source_worktree": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+        "aggregate_failure_preserved": true
+      }
+    },
+    "aggregate": {
+      "passed": false,
+      "windows_result": {
+        "schema": "pianino.unified-r2.readback.v1",
+        "passed": false,
+        "source_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+        "failure": {
+          "type": "ValueError",
+          "message": "Assist native probe failed or timed out"
+        },
+        "full_m0_verified": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "physical_game": false,
+        "full_tz_accepted": false,
+        "production_acceptance": false
+      },
+      "linux_failure": {
+        "type": "ValueError",
+        "message": "Assist native probe failed or timed out",
+        "raised_by": "unified_r2_assist_probe.verify_invocation",
+        "line": 261
+      },
+      "assist_diagnosis_owner": "/root; deliberately not duplicated here"
+    },
+    "read_only_transients": [
+      {
+        "ordinal": 8,
+        "label": "header-sound-snapshot-0",
+        "error": "System.Windows.Automation.ElementNotAvailableException",
+        "hresult": -2147220991,
+        "native_read": {
+          "process_id": 2904,
+          "automation_id": "workspace.sound",
+          "stage": "properties"
+        },
+        "successful_retry_ordinal": 9,
+        "successful_retry_label": "header-sound-snapshot-1"
+      },
+      {
+        "ordinal": 183,
+        "label": "restart-studio-snapshot-0",
+        "error": "System.Windows.Automation.ElementNotAvailableException",
+        "hresult": -2147220991,
+        "native_read": {
+          "process_id": 6948,
+          "automation_id": "workspace.notifications",
+          "stage": "properties"
+        },
+        "successful_retry_ordinal": 184,
+        "successful_retry_label": "restart-studio-snapshot-1"
+      },
+      {
+        "ordinal": 202,
+        "label": "offer-studio-snapshot-0",
+        "error": "System.Windows.Automation.ElementNotAvailableException",
+        "hresult": -2147220991,
+        "native_read": null,
+        "successful_retry_ordinal": 203,
+        "successful_retry_label": "offer-studio-snapshot-1"
+      },
+      {
+        "ordinal": 251,
+        "label": "g01-studio-snapshot-0",
+        "error": "System.Windows.Automation.ElementNotAvailableException",
+        "hresult": -2147220991,
+        "native_read": {
+          "process_id": 3748,
+          "automation_id": "workspace.notifications",
+          "stage": "properties"
+        },
+        "successful_retry_ordinal": 252,
+        "successful_retry_label": "g01-studio-snapshot-1"
+      },
+      {
+        "ordinal": 318,
+        "label": "positive-studio-snapshot-0",
+        "error": "System.Windows.Automation.ElementNotAvailableException",
+        "hresult": -2147220991,
+        "native_read": {
+          "process_id": 4480,
+          "automation_id": "workspace.controls",
+          "stage": "properties"
+        },
+        "successful_retry_ordinal": 319,
+        "successful_retry_label": "positive-studio-snapshot-1"
+      }
+    ],
+    "source_pins": [
+      {
+        "file": ".github/scripts/unified_r2_package.py",
+        "bytes": 17550,
+        "sha256": "b8c28f96f14a15353028a361e96a32f967d13376ae263878161b054d3e2be73f",
+        "matched_artifact_source_binding": true
+      },
+      {
+        "file": "rust/baseline/tools/unified_r2_receipt.py",
+        "bytes": 126222,
+        "sha256": "6f470c653ea3db310bd114a237a94e8fb0ad7cfdcf5f443a74e25eced8ec0c05",
+        "matched_artifact_source_binding": true
+      },
+      {
+        "file": "rust/baseline/tools/unified_r2_compact_receipt.py",
+        "bytes": 12418,
+        "sha256": "7f435cdd9eaf20fed6fa8b669119de89eeba9deef766dbd04e32f1b357104867",
+        "matched_artifact_source_binding": true
+      },
+      {
+        "file": "rust/baseline/tools/unified_r2_assist_probe.py",
+        "bytes": 15068,
+        "sha256": "f7c2af39396b708726fb1985be8a0b4af944762a77d690e330efb21577a46a62",
+        "matched_artifact_source_binding": true
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_client.cs",
+        "bytes": 43029,
+        "sha256": "a5c63338473c0ffc19187ceb9045853cece079f45a9c1189b71f46a7fb1fb04e",
+        "matched_artifact_source_binding": true
+      }
+    ],
+    "evidence": [
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/native/check.json",
+        "bytes": 649098,
+        "sha256": "29501ec535da3a4b953921d0bb3b3ddda888ceeb2f084edd6dde70f065c03779"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/native/accessibility-client-transcript.jsonl",
+        "bytes": 2699249,
+        "sha256": "f800d089086337b49c8b73f6e2a5bdba06f238641e3e0ab64827429009f01dcf"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/native/accessibility-client-stderr.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/stdout.log",
+        "bytes": 70,
+        "sha256": "e49c2fb896787a524c42c7df7c923e10844f9f1c59258fef14426e0762388da6"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/exit.json",
+        "bytes": 40,
+        "sha256": "9c8e9de1fe6c1c705c46ea0073df5efcf1acf5e22678ee61892056a6e3cabacc"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/result-native.json",
+        "bytes": 406,
+        "sha256": "391af0ac3244546a17ad5e41e62c5884018df03d4be187a164a589919c0a5768"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/compact-library/check.json",
+        "bytes": 44723,
+        "sha256": "f83d46e121415aecf1bdf94eb6031c4c21a895ef991d3b6a3383cf76a128e9af"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/compact-exit.json",
+        "bytes": 38,
+        "sha256": "730b2ea4e578c1da668b2f948ad61eb1668a62b44b51f45164be5c5d79174e77"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798/source-binding.json",
+        "bytes": 11363,
+        "sha256": "48d7a676af07c64a1815f305ec124652c8bc6d301a279dab1232dc79835d42d0"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798-review/portable-readback-160791530524.log",
+        "bytes": 51148,
+        "sha256": "3d40ad83977329256856cf3f157ffebfd976af42268d7208c1562a07026c187b"
+      },
+      {
+        "path": "/workspace/scratch/50d4dc963582/c10-k01-native-portable-52002903798-review/package-verifier-order.txt",
+        "bytes": 1609,
+        "sha256": "dbd4bed633ecde3166828eed4f84e4cbebff18f061b1deac9ef42df6ea8ea717"
+      }
+    ],
+    "acceptance": {
+      "full_portable": false,
+      "full_tz": false,
+      "hardware": false,
+      "actual_narrator": false,
+      "source_fixed_in_this_review": false,
+      "new_native_execution": false
+    },
+    "assist_observer_gap": {
+      "bytes": 7295,
+      "sha256": "b07f947a917ff4ad54d67c45e41ee83912e874ec9d86129df08708b571155c5c",
+      "observer_passed": true,
+      "completed_cases": [
+        "adaptive-pause-complete",
+        "fixed-complete"
+      ],
+      "failure": "no held automatic key: {\"phase\":\"Closed\",\"frame\":14507,\"duration\":127890,\"origin_frame\":13230,\"assigned_total\":1,\"committed_phrases\":1,\"scheduled_edges\":0,\"hits\":0,\"misses\":0,\"wrong\":0,\"points\":0,\"completed\":false,\"cleanup_confirmed\":true,\"helper_keys_clean\":true,\"helper_final_ack\":true,\"observer_started\":true,\"observer_stopped\":true,\"error\":\"Наблюдение клавиатуры задержалось; непрерывность Assist потеряна.\"} Err(\"Наблюдение клавиатуры задержалось; непрерывность Assist потеряна.\")",
+      "failed_stage": "stop-owned-key_before_first_scheduled_edge",
+      "following_cases_and_midi_not_executed": true,
+      "first_gap_source_not_distinguished": true
+    }
+  },
+  "native_local_report": "search-rehearsal-native-ci.json",
+  "t34_report": "search-t34.json",
+  "full_tz_accepted": false,
+  "production_acceptance": false,
+  "physical_input": false,
+  "physical_sound": false
+}

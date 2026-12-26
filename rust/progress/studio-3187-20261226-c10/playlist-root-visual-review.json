@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c10.queue-root-visual-review.v1",
+  "commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "run_id": 51996446513,
+  "job_id": 160767683704,
+  "artifact_id": 17930854110,
+  "captures": [
+    {
+      "file": "/workspace/scratch/50d4dc963582/c10-l05-native-local-51996446513/playlist/playlist-wide-1366x768.png",
+      "bytes": 48914,
+      "sha256": "7d24b51e08d8b0e88aaecde74be7035e3acb9cef22c6e49d97644b501765c35a"
+    },
+    {
+      "file": "/workspace/scratch/50d4dc963582/c10-l05-native-local-51996446513/playlist/playlist-compact-880x520.png",
+      "bytes": 35264,
+      "sha256": "68cf6b98d8a04f2e91f81e88e743ec00920ed331e8f035872a315678296cefc5"
+    }
+  ],
+  "reviewed_by": "root",
+  "observed": [
+    "Wide1366x768 and compact880x520 both retain the two queue rows and all transport commands without visible overlap",
+    "Current variant44 remains separately marked from the selected original43; selected speed105 is separate from current speed100",
+    "Wide snapshot displays Pause and compact reopened snapshot displays Saved with preserved nonzero cursor rounded to00:00"
+  ],
+  "followup": "Review wording of the reopened saved-position notice after choosing a different row; no playback defect inferred from screenshot alone",
+  "native_manual_narrator": false,
+  "physical_audio": false,
+  "full_tz_accepted": false
+}

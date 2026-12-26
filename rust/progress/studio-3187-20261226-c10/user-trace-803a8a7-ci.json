@@ -1,0 +1,71 @@
+{
+  "artifact": {
+    "bytes": 93759618,
+    "id": 17933317330,
+    "sha256": "9f39b89d3e73d07ade9536b197f1e67da690451c9800a1d798a45c2693899ffb"
+  },
+  "bootstrap": {
+    "bytes": 8126,
+    "sha256": "f2fac0452a76d6c9970af1903cb616b58ba9d5c5e665ee07474052624fb4f0d8"
+  },
+  "controls": "success",
+  "debugger": {
+    "bytes": 177704,
+    "candidates": [
+      {
+        "bytes": 177704,
+        "exists": true,
+        "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+        "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+        "stack_reserve": 524288
+      },
+      {
+        "exists": false,
+        "path": "C:\\Program Files\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe"
+      }
+    ],
+    "installation_performed": false,
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+    "platform": "win32",
+    "schema": "pianino.user-debugger-inventory.v1",
+    "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+    "status": "available",
+    "version": "cdb version 10.0.26100.4202\n"
+  },
+  "driver_commit": "803a8a77bc017559fc4b6385179fd7cf4b5ad9a7",
+  "earliest_error": "ValueError: debugger API symbol identity/order differs",
+  "helper_image": {
+    "bytes": 15360,
+    "sha256": "c43c5c55bfad738dbcf87f0e7534680a64109e0af0f2b8099379425ecd9cf650"
+  },
+  "helper_run_phase_started": false,
+  "logs": {
+    "controls-160787842723.log": {
+      "bytes": 18145,
+      "sha256": "c2d17ac32f50752aea0899801e61252f7de638d14296da3ea7a9beb496240671"
+    },
+    "native-160787927835.log": {
+      "bytes": 53384,
+      "sha256": "b4912cf22b253709c3cbb672d178db0b36c4331bda54077dc231014444e1de9c"
+    },
+    "readback-160788362045.log": {
+      "bytes": 29602,
+      "sha256": "f6b2aa66b689cae55f97ffc964addadd6fd2b3d38dbb14227ef59db8ba49bf0b"
+    }
+  },
+  "native": "failure",
+  "native_job_id": 160787927835,
+  "observed_api_events": 0,
+  "original_failed_bootstrap_preserved": true,
+  "product_commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "readback": "failure",
+  "readback_job_id": 160788362045,
+  "repair_local_controls": 41,
+  "repair_native_pending": true,
+  "root_cause_of_user_growth_proven": false,
+  "run_id": 52003135159,
+  "schema": "pianino.user-trace-initial-ci.v1",
+  "secondary_error": "TimeoutExpired while waiting for killed helper with attached CDB",
+  "strict_t34_accepted": false,
+  "studio_launched": false
+}

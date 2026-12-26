@@ -45,6 +45,15 @@ fn playlist_error(error: playlist::AccessError) -> i32 {
         playlist::AccessError::Unsupported => ffi::NOT_SUPPORTED,
     }
 }
+fn preserved_error(error: crate::legacy_access::Error) -> i32 {
+    use crate::legacy_access::Error;
+    match error {
+        Error::Unavailable => ffi::UNAVAILABLE,
+        Error::Disabled => ffi::NOT_ENABLED,
+        Error::InvalidSelection => ffi::INVALID_OPERATION,
+        Error::Unsupported => ffi::NOT_SUPPORTED,
+    }
+}
 fn import_permission(
     panel: Option<&import::Panel>,
     key: usize,
@@ -649,6 +658,19 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
                 return ffi::UNAVAILABLE;
             }
         }
+        (Command::Preserved(request), Operation::Invoke | Operation::Toggle) => {
+            if matches!(op, Operation::Toggle) != request.toggles() {
+                return ffi::NOT_SUPPORTED;
+            }
+            if let Err(error) = music::legacy::accessibility_invoke(hwnd, app, request) {
+                return preserved_error(error);
+            }
+        }
+        (Command::Preserved(request), Operation::Select(mode)) => {
+            if let Err(error) = music::legacy::accessibility_select(hwnd, app, request, *mode) {
+                return preserved_error(error);
+            }
+        }
         (Command::Playlist(request), Operation::Invoke | Operation::Toggle) => {
             if matches!(op, Operation::Toggle)
                 && request.button() != Some(playlist::Action::Shuffle)
@@ -1046,6 +1068,11 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
         Command::Song(id) => {
             if !music::accessibility_select(app, *id, 3) {
                 return ffi::UNAVAILABLE;
+            }
+        }
+        Command::Preserved(request) => {
+            if let Err(error) = music::legacy::accessibility_focus(hwnd, app, request) {
+                return preserved_error(error);
             }
         }
         Command::Playlist(request) => {

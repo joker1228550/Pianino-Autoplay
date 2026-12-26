@@ -1,0 +1,415 @@
+{
+  "aborted": false,
+  "artifact": {
+    "bytes": 93767428,
+    "extracted": "/workspace/scratch/50d4dc963582/c10-user-native-52005884259",
+    "id": 17933949184,
+    "path": "/workspace/scratch/50d4dc963582/c10-user-ci-52005884259/owned-user-api-52005884259-1.zip",
+    "sha256": "b782b1730a8523805f6995af029072655ed6bc6f60896c60ee909eaef5e0d860"
+  },
+  "calls": 15,
+  "conclusion": "failure",
+  "controller_cleanup_errors": [],
+  "controls_passed": 45,
+  "created_at": "2026-12-26T20:42:24Z",
+  "debugger": {
+    "bytes": 177704,
+    "candidates": [
+      {
+        "bytes": 177704,
+        "exists": true,
+        "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+        "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+        "stack_reserve": 524288
+      },
+      {
+        "exists": false,
+        "path": "C:\\Program Files\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe"
+      }
+    ],
+    "installation_performed": false,
+    "path": "C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\x64\\cdb.exe",
+    "platform": "win32",
+    "schema": "pianino.user-debugger-inventory.v1",
+    "sha256": "b4cf6696e73f586658c7e4cb22ee2f1546dd13c4066802d2a0d114bbb1a8a06b",
+    "status": "available",
+    "version": "cdb version 10.0.26100.4202\n"
+  },
+  "driver_commit": "cfe8d48ea2794d4c7610f29138dfbbe17cc1f68d",
+  "driver_tree": "1a7e763380351508a5bafdcc7146ca4bc28c9048",
+  "earliest_error": "helper menu actual create/destroy not observed",
+  "entry_return_events": 30,
+  "evidence": {
+    "helper/cleanup.json": {
+      "bytes": 28,
+      "sha256": "e9e9aad47f8038c1b2f8fba8d8d0b8221594986064eddba1a7655d4124ca01d4"
+    },
+    "helper/debugger/cdb.stdout.raw": {
+      "bytes": 23501,
+      "sha256": "7d1a57b247d0e6ec48d2f9ace1d0c698326d9a2752afa87f43dbdbc747096509"
+    },
+    "helper/debugger/commands.raw": {
+      "bytes": 7817,
+      "sha256": "2bc6585f5a47b59b4221dd75092374548735ae3008c8a767f6e87d20bf11d93b"
+    },
+    "helper/debugger/events.jsonl": {
+      "bytes": 3573,
+      "sha256": "6a7d97146d1f86133d7b5eb6dd3a0c896bbf7e446d5ba2f9d9bb86669f3fbd18"
+    },
+    "helper/debugger/initial.cdb": {
+      "bytes": 1862,
+      "sha256": "850b6d8e370be278b638d9383c782561b488c3479fac1a044eeb44fb817e3f98"
+    },
+    "helper/debugger/initial.raw": {
+      "bytes": 9408,
+      "sha256": "81c9b04da355ff7d5bf5dcc53d7d4cea62667c0ec1235e5677647af8647f84f6"
+    },
+    "helper/debugger/session.json": {
+      "bytes": 8051,
+      "sha256": "e40e45d5b42b324ef9183485e0a62cb846d90300ca115ef0be872db656ab1b01"
+    },
+    "helper/diagnostic_user_helper.exe": {
+      "bytes": 15360,
+      "sha256": "a21fc5844cd0ea889c216f3a53d7b4cc0042173284ff207fc776b0f759b2ccc1"
+    },
+    "helper/transcript.jsonl": {
+      "bytes": 371,
+      "sha256": "d16575eed54ff97291b87cc21cb89b6b0c9879abd8879afb0946653e57d2b903"
+    },
+    "origin.json": {
+      "bytes": 627,
+      "sha256": "792b238eec0a2e29c7aa34fc733838a8a407e66e37b03d8b4f37eddbec37a19a"
+    },
+    "original-short-cycles.json": {
+      "bytes": 175820,
+      "sha256": "b3f6ccb07ba035582bef4cf4e6c52bd3bf16a32f588c30031ea7c8d7d94be942"
+    },
+    "proof/bin/pianino-neon.exe": {
+      "bytes": 13747200,
+      "sha256": "25e2b1a97df3a825a4efa8ee39a6414ad70250a45f70b43bf5821555e43af78e"
+    }
+  },
+  "failure_stage": "independent native helper lifecycle oracle after successful raw pairing replay and clean exit",
+  "helper_contract_passed": false,
+  "helper_exit_code": 0,
+  "helper_payload": {
+    "caret_created": 1,
+    "caret_destroyed": 1,
+    "cursor": 327951,
+    "cursor_destroyed": 1,
+    "icon": 459219,
+    "icon_destroyed": 1,
+    "main_tid": 1928,
+    "menu_destroyed": [
+      1,
+      1
+    ],
+    "menus": [
+      197065,
+      262407
+    ],
+    "ok": true,
+    "pid": 2788,
+    "results": [
+      1101,
+      1102
+    ],
+    "shared_cursor": 65539,
+    "shared_icon": 65579,
+    "worker_tids": [
+      5180,
+      1828
+    ]
+  },
+  "helper_run_phase_started": true,
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 160796639456,
+      "logs_url": null,
+      "name": "controls",
+      "run_id": 52005884259,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Exact numeric correlation and refusal controls",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 160796719646,
+      "logs_url": null,
+      "name": "native",
+      "run_id": 52005884259,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Pin the existing exact Portable artifact authority",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Reuse the retained Portable without product compilation",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Bind original bytes and keep its actual failed startup evidence",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Compile only the isolated native correlation helper with installed MSVC",
+          "number": 7,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Prove helper correlation then observe owned USER around cycles twenty to thirty",
+          "number": 8,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Independently replay actual numeric trace and preserve the original resource outcome",
+          "number": 9,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 10,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 19,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 20,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 21,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "failure",
+      "id": 160797197111,
+      "logs_url": null,
+      "name": "readback",
+      "run_id": 52005884259,
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 2,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 3,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "number": 4,
+          "status": "completed"
+        },
+        {
+          "conclusion": "failure",
+          "name": "Detached source, product, helper, raw-command and USER-interval replay",
+          "number": 5,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "number": 6,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 11,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "number": 12,
+          "status": "completed"
+        },
+        {
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 13,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "logs": {
+    "controls-160796639456.log": {
+      "bytes": 21774,
+      "sha256": "752531de8d8470e326bc5f48a57b611e16123e8fff322bedf8bc14001d4a5733"
+    },
+    "native-160796719646.log": {
+      "bytes": 53793,
+      "sha256": "96f7432e06441d45c9475ea7778a3035a2689a8d9a002b04e2d68b28dd37dc1b"
+    },
+    "readback-160797197111.log": {
+      "bytes": 29413,
+      "sha256": "58f6f8af8efc5a24e1358247b568e87af77360b1a34cb3f62b665b87fce67768"
+    }
+  },
+  "max_thread_depth": 3,
+  "menu_calls": [
+    {
+      "argument": 0,
+      "caller_module": "diagnostic_user_helper",
+      "caller_offset": 4123,
+      "entry": 3,
+      "entry_rsp": 948543946008,
+      "group": 1,
+      "id": 3,
+      "parent": 2,
+      "rax": 197065,
+      "return_pc": 140699115524123,
+      "returned": 7,
+      "shared_tail_parent": null,
+      "tid": 5180
+    },
+    {
+      "argument": 0,
+      "caller_module": "diagnostic_user_helper",
+      "caller_offset": 4123,
+      "entry": 6,
+      "entry_rsp": 948544993784,
+      "group": 1,
+      "id": 6,
+      "parent": 5,
+      "rax": 262407,
+      "return_pc": 140699115524123,
+      "returned": 8,
+      "shared_tail_parent": null,
+      "tid": 1828
+    },
+    {
+      "argument": 262407,
+      "caller_module": "diagnostic_user_helper",
+      "caller_offset": 4232,
+      "entry": 9,
+      "entry_rsp": 948544993784,
+      "group": 2,
+      "id": 7,
+      "parent": 5,
+      "rax": 1,
+      "return_pc": 140699115524232,
+      "returned": 10,
+      "shared_tail_parent": null,
+      "tid": 1828
+    }
+  ],
+  "missing_observation": {
+    "api": "user32!DestroyMenu",
+    "argument": 197065,
+    "expected_bool_success": true,
+    "source": "actual helper transcript menu_destroyed[0]==1; no corresponding entry or return in raw output",
+    "tid": 5180
+  },
+  "normal_detach": true,
+  "original_failure_preserved": true,
+  "original_short_outcome": {
+    "cycles": 0,
+    "error": "ValueError: UIA query: {'ok': False, 'error': 'System.Windows.Automation.ElementNotAvailableException', 'message': 'Unrecognized error.', 'hresult': -2147220991, 'elapsed_ms': 76.76740000000001}",
+    "passed": false
+  },
+  "prior_failed_runs": [
+    52003135159,
+    52004678623,
+    52005231868
+  ],
+  "product_commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "product_rebuilt": false,
+  "raw_pairing_replay_passed": true,
+  "root_cause_of_missing_call_proven": false,
+  "root_cause_of_user_growth_proven": false,
+  "run_id": 52005884259,
+  "schema": "pianino.user-trace-repair-ci.v1",
+  "session_complete": true,
+  "session_elapsed_ms": 1015,
+  "simultaneous_threads": 2,
+  "status": "completed",
+  "strict_t34_accepted": false,
+  "studio_launched": false,
+  "updated_at": "2026-12-26T20:44:21Z",
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52005884259"
+}

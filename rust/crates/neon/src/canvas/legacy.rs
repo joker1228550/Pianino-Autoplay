@@ -1,6 +1,7 @@
 //! Preserved legacy identities stay visible and distinct while the user
 //! reviews a restoration or replacement of the current native queue.
 use super::*;
+use crate::accessibility::Bounds;
 use crate::win::music::legacy::{Action, Pane, Phase, Tab};
 
 const LEFT: i32 = 36;
@@ -14,9 +15,8 @@ impl Layout {
         ((self.h - TOP - 142) / STEP).max(1) as usize
     }
 
-    fn legacy_first(&self, pane: &Pane) -> usize {
-        let count = self.legacy_count();
-        pane.current.min(pane.rows.len().saturating_sub(1)) / count * count
+    pub(crate) fn legacy_first(&self, pane: &Pane) -> usize {
+        pane.view().first(self.legacy_count())
     }
 
     fn legacy_buttons(&self) -> [Button; 8] {
@@ -34,29 +34,8 @@ impl Layout {
         ]
     }
 
-    fn legacy_enabled(&self, pane: &Pane, action: Action) -> bool {
-        use Action::*;
-        if pane.phase == Phase::Writing {
-            return false;
-        }
-        if pane.busy() {
-            return action == Back;
-        }
-        if pane.confirming() {
-            return action == Back || action == Apply && pane.can_apply;
-        }
-        match action {
-            Prev => self.legacy_first(pane) > 0,
-            Next => self.legacy_first(pane) + self.legacy_count() < pane.rows.len(),
-            Mode if pane.tab == Tab::Trash => pane.rows.iter().any(|row| row.eligible),
-            Mode => !pane.rows.is_empty(),
-            Apply => pane.can_apply,
-            Row(index) => index < pane.rows.len(),
-            Mark(index) => {
-                pane.tab == Tab::Trash && pane.rows.get(index).is_some_and(|row| row.eligible)
-            }
-            _ => true,
-        }
+    pub(crate) fn legacy_enabled(&self, pane: &Pane, action: Action) -> bool {
+        pane.view().enabled(action, self.legacy_count())
     }
 
     /// A list has one tab stop; arrows move its current row. Pointer hits
@@ -92,6 +71,75 @@ impl Layout {
             Action::Row(index)
         };
         self.legacy_enabled(pane, action).then_some(action)
+    }
+
+    pub(crate) fn accessible_legacy_controls(&self, pane: &Pane) -> Vec<(Action, Bounds, String)> {
+        self.legacy_buttons()
+            .into_iter()
+            .map(|(action, x, y, width)| {
+                (
+                    action,
+                    self.accessible_rect(x, y - 18, width, 36),
+                    button_label(pane, action).into(),
+                )
+            })
+            .collect()
+    }
+    pub(crate) fn accessible_legacy_tabs(&self) -> Bounds {
+        self.accessible_rect(LEFT, 76, 392, 36)
+    }
+    pub(crate) fn accessible_legacy_list(&self) -> Bounds {
+        self.accessible_rect(
+            LEFT,
+            TOP,
+            self.w - 72,
+            self.legacy_count() as i32 * STEP - 2,
+        )
+    }
+    pub(crate) fn accessible_legacy_row(&self, pane: &Pane, index: usize, mark: bool) -> Bounds {
+        let first = self.legacy_first(pane);
+        if index < first || index >= (first + self.legacy_count()).min(pane.rows.len()) {
+            return Bounds::default();
+        }
+        let (x, width) = if mark { (LEFT, 44) } else { (80, self.w - 116) };
+        self.accessible_rect(x, TOP + (index - first) as i32 * STEP, width, STEP - 2)
+    }
+    pub(crate) fn accessible_legacy_text(
+        &self,
+        pane: &Pane,
+    ) -> [(&'static str, Bounds, String); 3] {
+        let first = self.legacy_first(pane);
+        let (line, second) = hint(pane);
+        [
+            (
+                "summary",
+                self.accessible_rect(LEFT, 122, self.w - 72, 20),
+                pane.summary.clone(),
+            ),
+            (
+                "page",
+                self.accessible_rect(self.w - 246, 22, 210, 20),
+                if pane.rows.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "{}–{} из {}",
+                        first + 1,
+                        (first + self.legacy_count()).min(pane.rows.len()),
+                        pane.rows.len()
+                    )
+                },
+            ),
+            (
+                "notice",
+                self.accessible_rect(LEFT, self.h - 139, self.w - 72, 40),
+                if second.is_empty() {
+                    line.into()
+                } else {
+                    format!("{line}\n{second}")
+                },
+            ),
+        ]
     }
 }
 
@@ -453,6 +501,77 @@ mod tests {
                 }
                 pane.can_apply = false;
                 assert_eq!(hit(&pane, layout.w - 168, layout.h - 48), None);
+            }
+        }
+    }
+
+    #[test]
+    fn accessible_preserved_targets_match_hit_testing_and_keep_marks_separate_at_each_size() {
+        for dpi in [96, 120, 144, 168, 192] {
+            for (width, height) in [
+                (880, 520),
+                (1024, 640),
+                (1366, 768),
+                (1920, 1080),
+                (3840, 2160),
+            ] {
+                let layout = Layout::new(width, height, dpi);
+                let center = |bounds: Bounds| {
+                    (
+                        (bounds.x + bounds.width / 2.) as i32,
+                        (bounds.y + bounds.height / 2.) as i32,
+                    )
+                };
+                for tab in [Tab::Trash, Tab::Queue] {
+                    let mut pane = fixture(tab, Phase::Ready);
+                    for phase in [
+                        Phase::Ready,
+                        Phase::Loading,
+                        Phase::Planning,
+                        Phase::Confirm,
+                        Phase::Writing,
+                    ] {
+                        pane.phase = phase;
+                        for (action, bounds, _) in layout.accessible_legacy_controls(&pane) {
+                            let (x, y) = center(bounds);
+                            assert_eq!(
+                                layout.legacy_hit(&pane, x, y),
+                                layout.legacy_enabled(&pane, action).then_some(action)
+                            );
+                        }
+                        let row = layout.accessible_legacy_row(&pane, 0, false);
+                        let mark = layout.accessible_legacy_row(&pane, 0, true);
+                        assert!(mark.x + mark.width <= row.x);
+                        assert!(row.width > 0. && row.height > 0.);
+                        let (x, y) = center(row);
+                        assert_eq!(
+                            layout.legacy_hit(&pane, x, y),
+                            layout
+                                .legacy_enabled(&pane, Action::Row(0))
+                                .then_some(Action::Row(0))
+                        );
+                        if tab == Tab::Trash {
+                            let (x, y) = center(mark);
+                            assert_eq!(
+                                layout.legacy_hit(&pane, x, y),
+                                layout
+                                    .legacy_enabled(&pane, Action::Mark(0))
+                                    .then_some(Action::Mark(0))
+                            );
+                        }
+                    }
+                    pane.phase = Phase::Ready;
+                    pane.current = pane.rows.len() - 1;
+                    if layout.legacy_first(&pane) > 0 {
+                        assert_eq!(layout.accessible_legacy_row(&pane, 0, false).width, 0.);
+                    }
+                    let current = layout.accessible_legacy_row(&pane, pane.current, false);
+                    let (x, y) = center(current);
+                    assert_eq!(
+                        layout.legacy_hit(&pane, x, y),
+                        Some(Action::Row(pane.current))
+                    );
+                }
             }
         }
     }

@@ -1,0 +1,26 @@
+{
+  "schema": "pianino.c10.owned-window-observer-local.v1",
+  "source_parent": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "source_commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "new_controls": 19,
+  "joint_original_and_new_controls": 23,
+  "controls": {
+    "file": "c10-validation/owned-window-observer-controls.log",
+    "bytes": 3527,
+    "sha256": "5bdffa160255d82596bd67f7aa63bb1ff8faf0340fcb83623fc22fe1ccf5afca"
+  },
+  "independent_joint_controls": {
+    "file": "c10-validation/diagnostic-joint-controls.log",
+    "bytes": 4141,
+    "sha256": "7240f4e2dc292725aa04f327e984953ec3dda4f1853b990a6a6abfa42d03705c"
+  },
+  "existing_native_readback_jobs_unchanged": true,
+  "same_run_portable_no_rebuild": true,
+  "native_observations": "pending",
+  "window_scope": "bounded observed owned HWND metadata, not atomic census and not all USER objects",
+  "original_workload_thresholds_unchanged": true,
+  "source_owner_fault_proven": false,
+  "t34_accepted": false,
+  "full_tz_accepted": false,
+  "published_tree": "b9be178224e7fbfeb927b293f81ed022d074010d"
+}

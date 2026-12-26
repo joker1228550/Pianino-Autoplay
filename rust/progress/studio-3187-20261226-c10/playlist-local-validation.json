@@ -1,0 +1,80 @@
+{
+  "schema": "pianino.c10.playlist-local-validation.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "source_parent": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "source_commit": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "scope": "L05 real queue UIA actions and source/visit identity; selected/current separation; guarded asynchronous Pause acknowledgement",
+  "original_snapshot": {
+    "rust_files": 1183,
+    "manifest": {
+      "file": "c10-validation/playlist-rust-inputs.json",
+      "bytes": 193072,
+      "sha256": "a7031b113b6c99a67a716e2fb0173e31c47b9c02131dcea432ebe2106cfdc9eb"
+    },
+    "linux_workspace_debug": {
+      "passed": 3269,
+      "failed": 0,
+      "ignored": 86,
+      "suite_summaries": 54,
+      "log": {
+        "file": "c10-validation/playlist-linux-debug.log",
+        "bytes": 363462,
+        "sha256": "dcd38167ab1f3caa6640abefbea653c1879e1fa8d3a57b0b85d31972827936ae"
+      }
+    },
+    "msvc_cross": {
+      "passed": false,
+      "reason": "unused self import in new accessibility/playlist.rs",
+      "log": {
+        "file": "c10-validation/playlist-windows-cross-clippy.log",
+        "bytes": 13371,
+        "sha256": "9b87dfef0cafcc8dafb268f8ea9d2973538598dcf223eff9970a8a7dcef79649"
+      }
+    }
+  },
+  "final_snapshot": {
+    "rust_files": 1183,
+    "manifest": {
+      "file": "c10-validation/playlist-final-rust-inputs.json",
+      "bytes": 193072,
+      "sha256": "5bc6c0387049513870eb490418b5a5eb3da201bbf7659898718967bd3db92bdb"
+    },
+    "changes_after_full_linux": [
+      "rust/crates/neon/src/win/accessibility/playlist.rs",
+      "rust/crates/neon/src/win/playlist.rs",
+      "rust/crates/neon/src/win/playlist/tests.rs"
+    ],
+    "targeted_queue_tests": {
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "log": {
+        "file": "c10-validation/playlist-final-targeted.log",
+        "bytes": 14612,
+        "sha256": "3eaa330936e741e87ece05825609d3487cb1853a3fc7307c55e7b7e599cd1ce3"
+      }
+    },
+    "strict_msvc_cross": {
+      "passed": true,
+      "native_execution": false,
+      "log": {
+        "file": "c10-validation/playlist-final-windows-cross-clippy.log",
+        "bytes": 12996,
+        "sha256": "bb06c2763a8fe392b2a712ae19f64068de60cf230f37be50e4fa8506999ebf71"
+      }
+    }
+  },
+  "review": {
+    "original_defects": [
+      "Retained Pause requests could toggle twice before the asynchronous Deck phase poll",
+      "Pause was exposed during Opening even though the Player cannot accept that command"
+    ],
+    "repair": "Immediately retire old pause request generation, disable another pending toggle, retain actual acknowledged phase, clear intent on focus supersession/terminal/halt/new track.",
+    "independent_review": "assist_runtime confirmed both concrete defects repaired; no additional blocker found in selected/current, bounded viewport, source identity or hidden drawer route"
+  },
+  "native_queue": "pending_committed_source_run",
+  "full_tz_accepted": false,
+  "physical_audio_narrator_accepted": false,
+  "published_tree": "b9be178224e7fbfeb927b293f81ed022d074010d"
+}

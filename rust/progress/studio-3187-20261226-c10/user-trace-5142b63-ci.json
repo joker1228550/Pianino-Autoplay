@@ -1,0 +1,183 @@
+{
+  "artifact": {
+    "bytes": 93765242,
+    "files": 53,
+    "id": 17935505596,
+    "name": "owned-user-api-52006844834-1",
+    "path": "/workspace/scratch/50d4dc963582/c10-user-native-52006844834",
+    "sha256": "e0dbfb43109cfc434ac4f05632e9994251bffcef7912a36204541e202f5a97fa"
+  },
+  "controls": {
+    "failed": 0,
+    "passed": 48
+  },
+  "diagnostic_source": [
+    {
+      "bytes": 9575,
+      "file": ".github/workflows/pianino-t34-user-trace.yml",
+      "sha256": "663e12bc77ac7c19454a9e212fc4399b775815ac11e84dd59d0704a0e1f8b673"
+    },
+    {
+      "bytes": 17497,
+      "file": "rust/baseline/tools/diagnostic_user_protocol.py",
+      "sha256": "af81fd91d497d46c1226e73cd0c45dca315384b799c8e6784c5573ebf38bee57"
+    },
+    {
+      "bytes": 23286,
+      "file": "rust/baseline/tools/diagnostic_user_controller.py",
+      "sha256": "8ca23c8e05ab416f9a1dbe2513670c6b403172d64a77ba4eef98c8647775eec3"
+    },
+    {
+      "bytes": 11441,
+      "file": "rust/baseline/tools/diagnostic_user_trace.py",
+      "sha256": "1ab664db0806736d36cd42dcb623cc6e1b06b38f39061a2df09fafcca2490ce8"
+    },
+    {
+      "bytes": 24283,
+      "file": "rust/baseline/tools/diagnostic_user_receipt.py",
+      "sha256": "220fd4546f518f79807576c76f36b171b55605dfbb97fe7f9a7ea73c8695fa25"
+    },
+    {
+      "bytes": 5581,
+      "file": "rust/baseline/tools/diagnostic_user_helper.c",
+      "sha256": "b153ae8529967b898d390c84f820e466a2ce079c30624aa988269b61d05fb2b8"
+    },
+    {
+      "bytes": 46951,
+      "file": "rust/baseline/tools/test_diagnostic_user_trace.py",
+      "sha256": "0c1d6a58b73450cf727f681ad3d01d5e229b1b6d42d3d793b460d4b24de8252e"
+    },
+    {
+      "bytes": 14526,
+      "file": "rust/baseline/tools/diagnostic_user_trace.md",
+      "sha256": "e291ee93063409547a80975c4fd89c41823b9d6600451be86d8ec8428c84e137"
+    }
+  ],
+  "driver": "5142b63a0de0b2dacb9d07ff63874174feaf52a6",
+  "evidence": {
+    "helper/cleanup.json": {
+      "bytes": 28,
+      "sha256": "57da4cd6a3926df486df7d4c07521a45ae8983a6edac7b786d425ec0da061793"
+    },
+    "helper/debugger/cdb.stdout.raw": {
+      "bytes": 13296,
+      "sha256": "dce57f03eeeca81276d2308ef0ed686b929ac55188553d44a7391c35ed125e7b"
+    },
+    "helper/debugger/commands.raw": {
+      "bytes": 4114,
+      "sha256": "eb1153be10db7bf92a0213f282f4a0efdce0160f1cab536e4ac0f2eaea1856ee"
+    },
+    "helper/debugger/events.jsonl": {
+      "bytes": 1175,
+      "sha256": "9440936e0984e61d580b4188d2ad77bf2a9fe96269350fe3f958df43c9cca187"
+    },
+    "helper/debugger/initial.cdb": {
+      "bytes": 1862,
+      "sha256": "cc3c2b9f6c2475fbe9be805cc89da960af92a4bf67c7f6c3b4c994fa12b056a9"
+    },
+    "helper/debugger/initial.raw": {
+      "bytes": 8806,
+      "sha256": "3485456290fe96b83eeaac83bbce11a0c2d66d2678182b335cfb18bb922b48b2"
+    },
+    "helper/debugger/session.json": {
+      "bytes": 5806,
+      "sha256": "97a88b47e3158d6fff778132958579217ce123a7d614ed3b69ec2331852b06ff"
+    },
+    "helper/diagnostic_user_helper.exe": {
+      "bytes": 15360,
+      "sha256": "86fb6906e4ab7ccc8930cfa55fee781c9c8e194229465c7968604916674799e1"
+    },
+    "helper/transcript.jsonl": {
+      "bytes": 61,
+      "sha256": "ac425ab48608880132726aa5747fbf7a2f899eb15901d017879a63bd0279f351"
+    },
+    "original-short-cycles.json": {
+      "bytes": 175820,
+      "sha256": "b3f6ccb07ba035582bef4cf4e6c52bd3bf16a32f588c30031ea7c8d7d94be942"
+    },
+    "proof/inputs-native.json": {
+      "bytes": 681,
+      "sha256": "d49be7104189087a45fd236c1e39e3ddcf8a59804b147f0aed6006fd6697614a"
+    }
+  },
+  "helper": {
+    "aborted": true,
+    "accepted_events": 9,
+    "cleanup_errors": [],
+    "complete": false,
+    "create_returns": [
+      {
+        "handle": 131521,
+        "tid": 3564
+      },
+      {
+        "handle": 131529,
+        "tid": 1268
+      }
+    ],
+    "elapsed_ms": 797,
+    "error": "ValueError: return does not match this thread's top TID/RSP/PC",
+    "exit_code": 1,
+    "last_transition": "bc 66 after second CreatePopupMenu return; bp66 at a new DestroyMenu return PC; next raw return is inner +0x10d3 instead",
+    "missing_return": {
+      "entry_pc": "0x7ff8a71545c0",
+      "expected_rsp": "0xaf445ffbf0",
+      "handle": 131529,
+      "return_pc": "0x7ff6c7a81088",
+      "tid": 1268
+    },
+    "normal_detach": false,
+    "pid": 1320,
+    "raw_events": 10,
+    "rejected": {
+      "error": "return does not match this thread's top TID/RSP/PC",
+      "event": {
+        "pc": 140697888362707,
+        "pid": 1320,
+        "rax": 102,
+        "rsp": 752766417968,
+        "tid": 1268,
+        "type": "R"
+      }
+    },
+    "stack_reserve": 1048576
+  },
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 160799697008,
+      "name": "controls"
+    },
+    {
+      "conclusion": "failure",
+      "id": 160799776257,
+      "name": "native"
+    },
+    {
+      "conclusion": "failure",
+      "id": 160800250191,
+      "name": "readback"
+    }
+  ],
+  "limits": {
+    "causal_attribution": false,
+    "helper_pass": false,
+    "original_product_short_outcome": "FAIL before baseline, 0 cycles",
+    "strict_t34_pass": false,
+    "studio_launched": false,
+    "trace_repair_verified": false,
+    "user_delta_observed": false
+  },
+  "native_outer": "native USER helper response bound",
+  "native_primary": "return does not match this thread's top TID/RSP/PC",
+  "product": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "readback": {
+    "linux": "FAIL: missing user-trace.json after helper refusal",
+    "retained_input_linux": "PASS before missing trace check",
+    "windows": "FAIL: missing user-trace.json after helper refusal"
+  },
+  "run": 52006844834,
+  "schema": "pianino.user-trace-native-observation.v1",
+  "tree": "b4e9971cc8ce5ccaa5ba0692a8a5479bd17c6af4",
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52006844834"
+}

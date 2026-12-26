@@ -1,0 +1,5474 @@
+{
+  "schema": "pianino.c10.navigation-t34-evidence.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "source_tree": "4dc3a72a093cec4f486febcf579b0b97d95a8c49",
+  "workflow": {
+    "id": 51993883294,
+    "name": "Pianino T34 strict current authority fifty and thousand cycles",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294",
+    "path": ".github/workflows/pianino-t34-authority-strict.yml",
+    "head_branch": "implementation/autonomous-cycle-20261226-c10",
+    "run_number": 22,
+    "run_attempt": 1,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-26T19:01:27Z",
+    "updated_at": "2026-12-26T19:11:29Z"
+  },
+  "conclusion": "Both original workloads executed fully: short 50 cycles FAIL, steady 1000 cycles FAIL. Strict resource results and original failures are preserved.",
+  "job_conclusions": {
+    "success": 1,
+    "failure": 4
+  },
+  "classification": {
+    "startup_failure": false,
+    "completed_resource_workload": true,
+    "resource_gate_evaluated": true,
+    "resource_growth_assessable": true,
+    "actual_cycles_short": 50,
+    "actual_cycles_steady": 1000,
+    "strict_screen_relaxed": false,
+    "provider_owner_fault_proven_by_cycle_evidence": false,
+    "measured_provider_counters_available": true
+  },
+  "successful_prerequisites": {
+    "format": true,
+    "independent_reader_controls": {
+      "passed": 4,
+      "failed": 0
+    },
+    "current_source_release_builds": 2,
+    "strict_portable_and_input_bindings": 2,
+    "scoped_provider_retirement_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "compact_property_variant_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "independent_linux_portable_bindings": 2,
+    "independent_local_portable_bindings": 2,
+    "independent_linux_diagnose_readbacks": 2,
+    "independent_local_diagnose_readbacks": 2
+  },
+  "unchanged_workload_contract": {
+    "schema": "pianino.c10.t34-source-contract.v1",
+    "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+    "tree": "4dc3a72a093cec4f486febcf579b0b97d95a8c49",
+    "source_files": [
+      {
+        "file": ".github/workflows/pianino-t34-authority-strict.yml",
+        "bytes": 7251,
+        "sha256": "b46c9875e8b7a64012f9cb780ca28d0f564fe9d70b1cf32da57609331ea3516f",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": ".github/scripts/unified_r2_package.py",
+        "bytes": 17423,
+        "sha256": "c06846fbf0a17015f3155b6f75ccdd62abc287c78ef2c532929fafff8a612076",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": ".github/scripts/unified_r2_download.js",
+        "bytes": 3954,
+        "sha256": "98969033d2a67a09aa2d7670a66675e6f1f11afe070571bd33c08391a237f664",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": ".github/scripts/c9_retained_inputs.py",
+        "bytes": 4675,
+        "sha256": "6abbb07321898edde6eb266c754ed7657ba9570278ebd974b1b44b91c4e953de",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/unified-r2-assets.json",
+        "bytes": 942,
+        "sha256": "f92dc3aaa2d8b0410e5d41ddeda0c200c8b03d09345fd5f78139eab60b9c1c6f",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+        "bytes": 10070,
+        "sha256": "0c3dc475f4494c80b4415f9c0ca638a073675e415b6a19461d50494b328bf57a",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+        "bytes": 13419,
+        "sha256": "2c674fe41b4a34eccf3fd65d3427aa5643cdc5d1587c45d0cb81261bf6961de4",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/test_diagnostic_cycle_receipt.py",
+        "bytes": 3351,
+        "sha256": "874c587def8ce5a3403de8bd854b9c83744f388e71e05d237ab88ea17619b397",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/portable_mixed_soak.py",
+        "bytes": 12870,
+        "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_handle_types.py",
+        "bytes": 5373,
+        "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_window.py",
+        "bytes": 21852,
+        "sha256": "dcea91da07cc518fb1e5ecd6d86752b05e048f6187505ee7b46d814b8e7159ad",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_receipt.py",
+        "bytes": 26853,
+        "sha256": "b6ac5ec08207035ffe528fa5c83bf850cbb68efdbb2efa692c0f6f0b5768a9c1",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility.rs",
+        "bytes": 40605,
+        "sha256": "1da93e4a212df78fa935aa2c5d819cdd51dd7f602d385ac777f9765bea406cb6",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+        "bytes": 45015,
+        "sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/game.rs",
+        "bytes": 43738,
+        "sha256": "dd4c77f8c6e36dc988b0c70e42c99be2f5a614bc3375d7dff7d15281477bed21",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": "rust/crates/neon/src/win/workspace/performance.rs",
+        "bytes": 7366,
+        "sha256": "902dfe80bd4a5d9f643baeb54c2d661872fa0cd0fcfbe03b01f61e1449ea2bdd",
+        "unchanged_from_previous_source": true
+      },
+      {
+        "file": ".github/workflows/pianino-c9.yml",
+        "bytes": 29322,
+        "sha256": "f8b8dc98e528c11a345c22dec6948fd1873366c27c9b43fc1be511545eb55817",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/baseline/tools/r2_settings_receipt.py",
+        "bytes": 37107,
+        "sha256": "d8007454844c2f900aa4f7a3a7ef18f91a85c6e01b9f65e447147623c22671af",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/baseline/tools/r2_settings_window.py",
+        "bytes": 21214,
+        "sha256": "4714a179efa44a65d135d6b785c495746043d524f23e90193c70d67832a56e8f",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/baseline/tools/test_r2_settings_receipt.py",
+        "bytes": 15506,
+        "sha256": "a7c8c95318b4f78f42c893b9a9e26c84356fa48eb25aa8c203676a4c3cc20d6b",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/appearance_settings.rs",
+        "bytes": 11439,
+        "sha256": "9400da07ab36d59a38f9ad749c4c1acfcf2e7cd4d7ad4626f6321f65556b542c",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/appearance_settings/tests.rs",
+        "bytes": 12798,
+        "sha256": "38f8871044da94646298e5839a5bd55caffb71ce7c463b7e5f1b038bcf1fa8bb",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/canvas/quick_music.rs",
+        "bytes": 18414,
+        "sha256": "ba1b451b1d400ebd99075b1d28fc93b055ba14134a0875c7cc53667cd380141d",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/canvas/text_scale.rs",
+        "bytes": 7113,
+        "sha256": "b406d11e62081b7c54aa3a8f2c900e601c8a3d4c63b57d9a7ceb52431839cb6f",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/canvas/workspace.rs",
+        "bytes": 29653,
+        "sha256": "1902cc25c36141ce858dfbb17401dfd19e89725823d7427fa45a3f8202095166",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+        "bytes": 49935,
+        "sha256": "858ce3ede0e4a0ed55e354f763073a9ffde642f4dc1a93a030d09056b188e348",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+        "bytes": 82841,
+        "sha256": "5720bb0deba66176194edcec6e2d278e866e3e87d1c3485fe2ef1ce96220cc9d",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/text_scale.rs",
+        "bytes": 3057,
+        "sha256": "891907575626a971530296ff47a204e6d6642bd3b178dcd2472742d35eb44c4b",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/win/appearance.rs",
+        "bytes": 6794,
+        "sha256": "1ee5893b4f4f16ae910d87aeb2d086d6841b75f9f1b360caf8013e94bd869aa4",
+        "unchanged_from_previous_source": false
+      },
+      {
+        "file": "rust/crates/neon/src/win/workspace.rs",
+        "bytes": 31099,
+        "sha256": "26e69141098c0a9332afd2f7ad637b6e842ab7fb1cfdfcbb8534ab87433a3282",
+        "unchanged_from_previous_source": false
+      }
+    ],
+    "short": {
+      "cycles": 50,
+      "studio_processes": 1,
+      "uia_clients": 2,
+      "per_client_cycles": 25,
+      "scenario_bound_seconds": 180,
+      "command_limit_per_client": 256,
+      "guard_checks": 5,
+      "stale_close_checks": 5
+    },
+    "steady": {
+      "cycles": 1000,
+      "studio_processes": 1,
+      "uia_clients": 1,
+      "scenario_bound_seconds": 1200,
+      "command_limit_per_client": 8192,
+      "guard_checks": 100,
+      "stale_close_checks": 100
+    },
+    "unchanged_strict_screen": {
+      "warmup_cycles": 3,
+      "baseline_indices": [
+        4,
+        5,
+        6
+      ],
+      "final_indices": "last three cycles",
+      "private_bytes_median_growth_limit": 0.1,
+      "handles_median_increase_allowed": 0,
+      "gdi_median_increase_allowed": 0,
+      "user_objects_median_increase_allowed": 0,
+      "sample_settle_seconds": 0.15
+    },
+    "full_t34": false,
+    "physical_acceptance": false,
+    "compared_source_commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+    "changed_paths_from_previous_source": [
+      ".github/workflows/pianino-c9.yml",
+      "rust/baseline/tools/r2_settings_receipt.py",
+      "rust/baseline/tools/r2_settings_window.py",
+      "rust/baseline/tools/test_r2_settings_receipt.py",
+      "rust/crates/neon/src/appearance_settings.rs",
+      "rust/crates/neon/src/appearance_settings/tests.rs",
+      "rust/crates/neon/src/canvas/quick_music.rs",
+      "rust/crates/neon/src/canvas/text_scale.rs",
+      "rust/crates/neon/src/canvas/workspace.rs",
+      "rust/crates/neon/src/win/accessibility/actions.rs",
+      "rust/crates/neon/src/win/accessibility/scene.rs",
+      "rust/crates/neon/src/win/accessibility/text_scale.rs",
+      "rust/crates/neon/src/win/appearance.rs",
+      "rust/crates/neon/src/win/workspace.rs"
+    ]
+  },
+  "scenarios": [
+    {
+      "mode": "short",
+      "archive": {
+        "file": "c10-t34-short-51993883294.zip",
+        "bytes": 93691096,
+        "sha256": "b6f8e7fb16dfe0568b6f8a728ca30a1878b71f51c1d90319cf9e5f2c0df6c728"
+      },
+      "archive_entries": 44,
+      "extracted_root": "c10-t34-short-51993883294/proof",
+      "inputs_native": {
+        "file": "c10-t34-short-51993883294/proof/inputs-native.json",
+        "bytes": 681,
+        "sha256": "d1f15ed401f1763cadc368b907e5b0a3a99ca2352f5fef33ee8afd73901f890d"
+      },
+      "inputs_raw": {
+        "file": "c10-t34-short-51993883294/proof/inputs.json",
+        "bytes": 1935,
+        "sha256": "1a1cb09f9325616f3a8cbf7922fdb9012e512ac3dbd3ae9559c6be7f2ba29987"
+      },
+      "local_input_readback": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/short-inputs-local.stdout",
+          "bytes": 611,
+          "sha256": "e24358f2587e54b4eefa0430b281627a55fd46f12557edb38d34cfd9e9aebaaa"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/short-inputs-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "assets_sha256": "bc0c91efe0554ae6d71b4efdcaa203dca65445f86fb84015e08fafab818677ff",
+          "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+          "current_binaries": true,
+          "full_m0_verified": false,
+          "network_inputs": false,
+          "passed": true,
+          "portable": {
+            "inventory_sha256": "374086123cc4a7c850fe7594cfe29e88e3a53798b175713865096561bb6c7f54",
+            "portable_bytes": 30710211,
+            "portable_schema": "pianino-rust-portable-15-v1",
+            "portable_sha256": "0161736140125141a5666a7a246c553cb6eec7308e5cf99106b2cd4c2411e3cb",
+            "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776"
+          },
+          "production_acceptance": false,
+          "schema": "pianino.c9-retained-inputs.v1"
+        }
+      },
+      "native_and_local_input_reports_byte_identical": true,
+      "portable": {
+        "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+        "portable_sha256": "0161736140125141a5666a7a246c553cb6eec7308e5cf99106b2cd4c2411e3cb",
+        "portable_bytes": 30710211,
+        "portable_schema": "pianino-rust-portable-15-v1",
+        "inventory_sha256": "374086123cc4a7c850fe7594cfe29e88e3a53798b175713865096561bb6c7f54"
+      },
+      "measured_executable": {
+        "file": "c10-t34-short-51993883294/proof/bin/pianino-neon.exe",
+        "bytes": 13694976,
+        "sha256": "8f1b9c2ee7129b21cb85ae6b1f3cea8b8488e440d1ab433cfb5732937217c05e"
+      },
+      "original_cycles": {
+        "file": "c10-t34-short-51993883294/proof/window/diagnostic-export/cycles.json",
+        "bytes": 342603,
+        "sha256": "7908d75db567d2e8022f868b1f42563718c24be1d47834d4d2f9440d18bbcbd4"
+      },
+      "progress": {
+        "file": "c10-t34-short-51993883294/proof/window/diagnostic-export/cycle-progress.jsonl",
+        "bytes": 37976,
+        "sha256": "5851e019063801ad418b3084cfc92b68d48f85f0962166b1458bd3501182a456"
+      },
+      "cycle_source_files_match_frozen_checkout": true,
+      "process": {
+        "pid": 2144,
+        "hwnd": 262526,
+        "ci": true,
+        "image_sha256": "8f1b9c2ee7129b21cb85ae6b1f3cea8b8488e440d1ab433cfb5732937217c05e"
+      },
+      "requested_cycles": 50,
+      "actual_cycles": 50,
+      "actual_studio_pids": [
+        2144
+      ],
+      "actual_owner_hwnds": [
+        262526
+      ],
+      "actual_uia_pids": [
+        7392,
+        7692
+      ],
+      "clean_exits": {
+        "process_exit": 0,
+        "studio_exit_before_cleanup": 0,
+        "client_exit": 0
+      },
+      "guard_checks": 5,
+      "stale_checks": 5,
+      "resources": {
+        "warmup_cycles": 3,
+        "baseline": {
+          "private_bytes": 54325248,
+          "working_set_bytes": 73445376,
+          "handles": 264,
+          "gdi": 51,
+          "user_objects": 14
+        },
+        "final": {
+          "private_bytes": 54874112,
+          "working_set_bytes": 73994240,
+          "handles": 276,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "private_growth": 0.010103294880494608,
+        "private_growth_within_10_percent": true,
+        "handle_medians_not_increased": false,
+        "measured_process_cpu_seconds": 3.59375
+      },
+      "baseline_cycle_indices": [
+        4,
+        5,
+        6
+      ],
+      "final_cycle_indices": [
+        48,
+        49,
+        50
+      ],
+      "completed_resource_workload": true,
+      "failure_phase": null,
+      "resource_growth_assessable": true,
+      "native_passed": false,
+      "native_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+      "independent_local_diagnose": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/short-diagnose-local.stdout",
+          "bytes": 4093,
+          "sha256": "9ea0ab9450875e1d34c06b4e18cbf1b76aa08690db9237de8ca743ff8160860f"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/short-diagnose-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "actual_elapsed_ms": 16672,
+          "client_transition": {
+            "after_exit": {
+              "cpu_100ns": 21562500,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 55,
+                  "19": 7,
+                  "21": 16,
+                  "22": 4,
+                  "23": 8,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 4,
+                  "37": 8,
+                  "38": 17,
+                  "39": 13,
+                  "44": 6,
+                  "46": 12,
+                  "48": 11,
+                  "51": 93,
+                  "8": 11
+                },
+                "count": 271,
+                "status": "observed"
+              },
+              "handles": 271,
+              "private_bytes": 54775808,
+              "providers": {
+                "created": 849,
+                "disconnect_failed": 0,
+                "disconnected": 832,
+                "dropped": 832,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 15,
+              "working_set_bytes": 73879552
+            },
+            "after_final_exit": {
+              "cpu_100ns": 40312500,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 56,
+                  "19": 7,
+                  "21": 16,
+                  "22": 4,
+                  "23": 8,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 4,
+                  "37": 8,
+                  "38": 17,
+                  "39": 13,
+                  "44": 6,
+                  "46": 12,
+                  "48": 11,
+                  "51": 93,
+                  "8": 11
+                },
+                "count": 272,
+                "status": "observed"
+              },
+              "handles": 272,
+              "private_bytes": 54874112,
+              "providers": {
+                "created": 1674,
+                "disconnect_failed": 0,
+                "disconnected": 1657,
+                "dropped": 1657,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 15,
+              "working_set_bytes": 73994240
+            },
+            "after_new_client": {
+              "cpu_100ns": 21562500,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 55,
+                  "19": 7,
+                  "21": 16,
+                  "22": 4,
+                  "23": 8,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 4,
+                  "37": 8,
+                  "38": 17,
+                  "39": 13,
+                  "44": 6,
+                  "46": 12,
+                  "48": 11,
+                  "51": 93,
+                  "8": 11
+                },
+                "count": 271,
+                "status": "observed"
+              },
+              "handles": 271,
+              "private_bytes": 54775808,
+              "providers": {
+                "created": 849,
+                "disconnect_failed": 0,
+                "disconnected": 832,
+                "dropped": 832,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 14,
+              "working_set_bytes": 73879552
+            },
+            "before_exit": {
+              "cpu_100ns": 21562500,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 54,
+                  "19": 8,
+                  "21": 16,
+                  "22": 4,
+                  "23": 6,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 3,
+                  "37": 6,
+                  "38": 15,
+                  "39": 14,
+                  "44": 6,
+                  "46": 12,
+                  "48": 11,
+                  "51": 93,
+                  "8": 10
+                },
+                "count": 264,
+                "status": "observed"
+              },
+              "handles": 264,
+              "private_bytes": 54505472,
+              "providers": {
+                "created": 849,
+                "disconnect_failed": 0,
+                "disconnected": 832,
+                "dropped": 832,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 14,
+              "working_set_bytes": 73625600
+            },
+            "before_final_exit": {
+              "cpu_100ns": 40312500,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 58,
+                  "19": 8,
+                  "21": 16,
+                  "22": 4,
+                  "23": 8,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 4,
+                  "37": 8,
+                  "38": 17,
+                  "39": 14,
+                  "44": 6,
+                  "46": 12,
+                  "48": 11,
+                  "51": 93,
+                  "8": 11
+                },
+                "count": 276,
+                "status": "observed"
+              },
+              "handles": 276,
+              "private_bytes": 54874112,
+              "providers": {
+                "created": 1674,
+                "disconnect_failed": 0,
+                "disconnected": 1657,
+                "dropped": 1657,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 15,
+              "working_set_bytes": 73994240
+            }
+          },
+          "close_ms_max": 141,
+          "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+          "cycles": 50,
+          "diagnosis": {
+            "changed_cycle_pairs": 2,
+            "client_exit_type_delta": {
+              "18": -2,
+              "19": -1,
+              "39": -1
+            },
+            "handle_decrease_pairs": 0,
+            "handle_increase_pairs": 2,
+            "largest_handle_increase": 11,
+            "live_providers_at_last": 17,
+            "provider_disconnect_failures": 0,
+            "registry_at_last": 17,
+            "retired_at_last": 0,
+            "root_cause_proven": false,
+            "settled_handle_type_delta": {
+              "18": 4,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "8": 1
+            }
+          },
+          "diagnostic_only": true,
+          "flush_work": {
+            "after": {
+              "batch": 291,
+              "deferred": 0,
+              "idle": 6554,
+              "listener": 291,
+              "wake_only": 52
+            },
+            "before": {
+              "batch": 9,
+              "deferred": 0,
+              "idle": 1111,
+              "listener": 9,
+              "wake_only": 2
+            },
+            "delta": {
+              "batch": 282,
+              "deferred": 0,
+              "idle": 5443,
+              "listener": 282,
+              "wake_only": 50
+            },
+            "diagnostic_only": true,
+            "resource_gate_unchanged": true
+          },
+          "full_t34": false,
+          "handle_medians_after": {
+            "gdi": 51,
+            "handles": 276,
+            "user_objects": 15
+          },
+          "handle_medians_before": {
+            "gdi": 51,
+            "handles": 264,
+            "user_objects": 14
+          },
+          "one_pid": true,
+          "one_uia_client": false,
+          "owner_guard_checks": 5,
+          "passed": false,
+          "physical_acceptance": false,
+          "private_growth": 0.010103294880494608,
+          "provider_lifetime": {
+            "created": 1674,
+            "disconnect_failed": 0,
+            "disconnected": 1657,
+            "dropped": 1657,
+            "last_error": 0,
+            "registry": 17,
+            "retired": 0
+          },
+          "schema": "pianino.diagnostic-cycles.v3",
+          "stale_close_checks": 5,
+          "strict_screen_passed": false
+        }
+      },
+      "independent_local_strict": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/short-strict-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/short-strict-local.stderr",
+          "bytes": 778,
+          "sha256": "69e547637ed7d39b395c4bf7ffbe73eb5f3e2b92b285718e57f777507f76cf9f"
+        },
+        "error_tail": [
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 218, in verify",
+          "    require(passed,\"recomputed settled resource limit failed\")",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 12, in require",
+          "    raise ValueError(message)",
+          "ValueError: recomputed settled resource limit failed"
+        ]
+      },
+      "no_pe_executed_in_local_readback": true,
+      "native_job": 160758302767,
+      "linux_job": 160761917908,
+      "original_evidence_schema": "pianino.diagnostic-export.native.v1",
+      "source_files_verified": 931,
+      "input_binding_passed_on_windows_linux_and_local": true,
+      "windows_linux_and_local_inputs_identical": true,
+      "scoped_native_rust_results": [
+        "2026-12-26T19:08:17.4838622Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1367 filtered out; finished in 0.00s",
+        "2026-12-26T19:08:17.7341319Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1367 filtered out; finished in 0.00s"
+      ],
+      "linux_diagnose_equals_independent_local_diagnose": true,
+      "independent_linux_strict_conclusion": "failure",
+      "original_readback_copy": {
+        "file": "c10-validation/navigation-t34-51993883294/short-artifact-readback.json",
+        "bytes": 181070,
+        "sha256": "11e69a9754249ffdef02dd93b5b818c66fa1ffc66dab6128d44a0ecd336fcfef"
+      },
+      "resource_observation_copy": {
+        "file": "c10-validation/navigation-t34-51993883294/short-resource-observations.json",
+        "bytes": 29054,
+        "sha256": "a154c80a46a5ef3fd724a2f33d8f5d39e7dbbadf949bb9f79a085f465700e3a1"
+      },
+      "resource_observations": {
+        "schema": "pianino.c10.t34-resource-observations.v1",
+        "mode": "short",
+        "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+        "run": 51993883294,
+        "original_trace": {
+          "file": "c10-t34-short-51993883294/proof/window/diagnostic-export/cycles.json",
+          "bytes": 342603,
+          "sha256": "7908d75db567d2e8022f868b1f42563718c24be1d47834d4d2f9440d18bbcbd4"
+        },
+        "source_gate_passed": false,
+        "source_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+        "strict_thresholds_unchanged": true,
+        "actual_cycles": 50,
+        "gate_resources": {
+          "warmup_cycles": 3,
+          "baseline": {
+            "private_bytes": 54325248,
+            "working_set_bytes": 73445376,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14
+          },
+          "final": {
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15
+          },
+          "private_growth": 0.010103294880494608,
+          "private_growth_within_10_percent": true,
+          "handle_medians_not_increased": false,
+          "measured_process_cpu_seconds": 3.59375
+        },
+        "median_baseline_indices": [
+          4,
+          5,
+          6
+        ],
+        "median_final_indices": [
+          48,
+          49,
+          50
+        ],
+        "gate_medians_independently_recomputed": true,
+        "raw_initial_panel_baseline": {
+          "private_bytes": 54288384,
+          "working_set_bytes": 75108352,
+          "handles": 262,
+          "gdi": 53,
+          "user_objects": 48,
+          "cpu_100ns": 3906250,
+          "handle_types": {
+            "status": "observed",
+            "count": 262,
+            "by_type": {
+              "3": 2,
+              "8": 10,
+              "11": 1,
+              "18": 53,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "raw_samples": [
+          {
+            "index": 1,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 131558,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 109,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 265,
+            "command": 8,
+            "private_bytes": 54284288,
+            "working_set_bytes": 73383936,
+            "handles": 263,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 4375000,
+            "handle_types": {
+              "status": "observed",
+              "count": 263,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 53,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 57,
+              "dropped": 40,
+              "disconnected": 40,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 2,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 197094,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 93,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 578,
+            "command": 14,
+            "private_bytes": 54304768,
+            "working_set_bytes": 73424896,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 5156250,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 90,
+              "dropped": 73,
+              "disconnected": 73,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 3,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 262630,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 94,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 890,
+            "command": 20,
+            "private_bytes": 54304768,
+            "working_set_bytes": 73424896,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 6093750,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 123,
+              "dropped": 106,
+              "disconnected": 106,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 4,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 328166,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 109,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 1234,
+            "command": 26,
+            "private_bytes": 54325248,
+            "working_set_bytes": 73437184,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 7187500,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 156,
+              "dropped": 139,
+              "disconnected": 139,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 5,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 393702,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 109,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 1562,
+            "command": 32,
+            "private_bytes": 54325248,
+            "working_set_bytes": 73445376,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 7968750,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 189,
+              "dropped": 172,
+              "disconnected": 172,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 6,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 459238,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 109,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 1890,
+            "command": 38,
+            "private_bytes": 54345728,
+            "working_set_bytes": 73469952,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 8437500,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 222,
+              "dropped": 205,
+              "disconnected": 205,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 25,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 1704422,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 94,
+            "session": 1,
+            "client_pid": 7692,
+            "elapsed_ms": 8078,
+            "command": 152,
+            "private_bytes": 54505472,
+            "working_set_bytes": 73625600,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 21562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 26,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 1769958,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 94,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 8859,
+            "command": 6,
+            "private_bytes": 54775808,
+            "working_set_bytes": 73891840,
+            "handles": 275,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 22187500,
+            "handle_types": {
+              "status": "observed",
+              "count": 275,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 57,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 882,
+              "dropped": 865,
+              "disconnected": 865,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 28,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 1901030,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 94,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 9500,
+            "command": 18,
+            "private_bytes": 54775808,
+            "working_set_bytes": 73891840,
+            "handles": 275,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 23437500,
+            "handle_types": {
+              "status": "observed",
+              "count": 275,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 57,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 948,
+              "dropped": 931,
+              "disconnected": 931,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 29,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 1966566,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 110,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 9828,
+            "command": 24,
+            "private_bytes": 54775808,
+            "working_set_bytes": 73891840,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 24218750,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 981,
+              "dropped": 964,
+              "disconnected": 964,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 48,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 3211750,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 94,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 16000,
+            "command": 138,
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 38593750,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1608,
+              "dropped": 1591,
+              "disconnected": 1591,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 49,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 3277286,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 141,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 16359,
+            "command": 144,
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 39218750,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1641,
+              "dropped": 1624,
+              "disconnected": 1624,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 50,
+            "pid": 2144,
+            "owner": 262526,
+            "panel": 3342822,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": true,
+            "stale_close_checked": true,
+            "close_ms": 93,
+            "session": 2,
+            "client_pid": 7392,
+            "elapsed_ms": 16672,
+            "command": 150,
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 40312500,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1674,
+              "dropped": 1657,
+              "disconnected": 1657,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        ],
+        "all_handle_histograms_match_observed_counts": true,
+        "raw_first_sample": {
+          "index": 1,
+          "pid": 2144,
+          "owner": 262526,
+          "panel": 131558,
+          "owner_enabled": true,
+          "panel_destroyed": true,
+          "owner_guard_checked": false,
+          "stale_close_checked": false,
+          "close_ms": 109,
+          "session": 1,
+          "client_pid": 7692,
+          "elapsed_ms": 265,
+          "command": 8,
+          "private_bytes": 54284288,
+          "working_set_bytes": 73383936,
+          "handles": 263,
+          "gdi": 51,
+          "user_objects": 14,
+          "cpu_100ns": 4375000,
+          "handle_types": {
+            "status": "observed",
+            "count": 263,
+            "by_type": {
+              "3": 2,
+              "8": 10,
+              "11": 1,
+              "18": 53,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "raw_last_sample": {
+          "index": 50,
+          "pid": 2144,
+          "owner": 262526,
+          "panel": 3342822,
+          "owner_enabled": true,
+          "panel_destroyed": true,
+          "owner_guard_checked": true,
+          "stale_close_checked": true,
+          "close_ms": 93,
+          "session": 2,
+          "client_pid": 7392,
+          "elapsed_ms": 16672,
+          "command": 150,
+          "private_bytes": 54874112,
+          "working_set_bytes": 73994240,
+          "handles": 276,
+          "gdi": 51,
+          "user_objects": 15,
+          "cpu_100ns": 40312500,
+          "handle_types": {
+            "status": "observed",
+            "count": 276,
+            "by_type": {
+              "3": 2,
+              "8": 11,
+              "11": 1,
+              "18": 58,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 8,
+              "26": 2,
+              "27": 1,
+              "32": 4,
+              "37": 8,
+              "38": 17,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 1674,
+            "dropped": 1657,
+            "disconnected": 1657,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "numeric_type_id_semantics": "Observed numeric NT type indices only; object names and owning code are not present in this trace.",
+        "settled_first_baseline_to_last_type_delta": {
+          "8": 1,
+          "18": 4,
+          "23": 2,
+          "32": 1,
+          "37": 2,
+          "38": 2
+        },
+        "every_resource_change_pair": [
+          {
+            "before_index": 1,
+            "after_index": 2,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 20480,
+              "working_set_bytes": 40960,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          },
+          {
+            "before_index": 25,
+            "after_index": 26,
+            "session_before": 1,
+            "session_after": 2,
+            "counters": {
+              "private_bytes": 270336,
+              "working_set_bytes": 266240,
+              "handles": 11,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 3,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2
+            }
+          },
+          {
+            "before_index": 28,
+            "after_index": 29,
+            "session_before": 2,
+            "session_after": 2,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          }
+        ],
+        "sessions": [
+          {
+            "session": 1,
+            "samples": 25,
+            "cycle_indices": [
+              1,
+              25
+            ],
+            "client_pids": [
+              7692
+            ],
+            "values": {
+              "handles": {
+                "263": 1,
+                "264": 24
+              },
+              "gdi": {
+                "51": 25
+              },
+              "user_objects": {
+                "14": 25
+              }
+            },
+            "first_to_last": {
+              "private_bytes": 221184,
+              "working_set_bytes": 241664,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            }
+          },
+          {
+            "session": 2,
+            "samples": 25,
+            "cycle_indices": [
+              26,
+              50
+            ],
+            "client_pids": [
+              7392
+            ],
+            "values": {
+              "handles": {
+                "275": 3,
+                "276": 22
+              },
+              "gdi": {
+                "51": 25
+              },
+              "user_objects": {
+                "15": 25
+              }
+            },
+            "first_to_last": {
+              "private_bytes": 98304,
+              "working_set_bytes": 102400,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            }
+          }
+        ],
+        "raw_client_transitions": {
+          "before_exit": {
+            "private_bytes": 54505472,
+            "working_set_bytes": 73625600,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 21562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_exit": {
+            "private_bytes": 54775808,
+            "working_set_bytes": 73879552,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 21562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 55,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_new_client": {
+            "private_bytes": 54775808,
+            "working_set_bytes": 73879552,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 21562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 55,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 849,
+              "dropped": 832,
+              "disconnected": 832,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "before_final_exit": {
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 40312500,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1674,
+              "dropped": 1657,
+              "disconnected": 1657,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_final_exit": {
+            "private_bytes": 54874112,
+            "working_set_bytes": 73994240,
+            "handles": 272,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 40312500,
+            "handle_types": {
+              "status": "observed",
+              "count": 272,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 56,
+                "19": 7,
+                "21": 16,
+                "22": 4,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 8,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1674,
+              "dropped": 1657,
+              "disconnected": 1657,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        },
+        "transition_deltas": {
+          "before_exit_to_after_exit": {
+            "counters": {
+              "private_bytes": 270336,
+              "working_set_bytes": 253952,
+              "handles": 7,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 1,
+              "19": -1,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "39": -1
+            }
+          },
+          "after_exit_to_after_new_client": {
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 0,
+              "gdi": 0,
+              "user_objects": -1
+            },
+            "numeric_handle_type_delta": {}
+          },
+          "after_new_client_to_before_final_exit": {
+            "counters": {
+              "private_bytes": 98304,
+              "working_set_bytes": 114688,
+              "handles": 5,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "18": 3,
+              "19": 1,
+              "39": 1
+            }
+          },
+          "before_final_exit_to_after_final_exit": {
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": -4,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": -2,
+              "19": -1,
+              "39": -1
+            }
+          }
+        },
+        "provider_balance": {
+          "examined_cycle_samples": 50,
+          "examined_transition_samples": 5,
+          "every_created_minus_dropped_equals_registry": true,
+          "every_disconnected_equals_dropped": true,
+          "every_retired_zero": true,
+          "every_disconnect_failed_and_last_error_zero": true,
+          "registry_values": [
+            17
+          ],
+          "first": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          },
+          "last": {
+            "created": 1674,
+            "dropped": 1657,
+            "disconnected": 1657,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "flush": {
+          "before": {
+            "idle": 1111,
+            "deferred": 0,
+            "wake_only": 2,
+            "batch": 9,
+            "listener": 9
+          },
+          "after": {
+            "idle": 6554,
+            "deferred": 0,
+            "wake_only": 52,
+            "batch": 291,
+            "listener": 291
+          },
+          "delta": {
+            "idle": 5443,
+            "deferred": 0,
+            "wake_only": 50,
+            "batch": 282,
+            "listener": 282
+          }
+        },
+        "source_owner_fault_proven": false,
+        "scope": "Observed phase localization and instrumented provider accounting; no unsupported handle owner or resource-leak root cause is inferred."
+      }
+    },
+    {
+      "mode": "steady",
+      "archive": {
+        "file": "c10-t34-steady-51993883294.zip",
+        "bytes": 94090642,
+        "sha256": "7e9a8814fa293457593fdaadbc8b178e21fdda0c17e450c7e60f9322a931786c"
+      },
+      "archive_entries": 42,
+      "extracted_root": "c10-t34-steady-51993883294/proof",
+      "inputs_native": {
+        "file": "c10-t34-steady-51993883294/proof/inputs-native.json",
+        "bytes": 681,
+        "sha256": "d1f15ed401f1763cadc368b907e5b0a3a99ca2352f5fef33ee8afd73901f890d"
+      },
+      "inputs_raw": {
+        "file": "c10-t34-steady-51993883294/proof/inputs.json",
+        "bytes": 1935,
+        "sha256": "1a1cb09f9325616f3a8cbf7922fdb9012e512ac3dbd3ae9559c6be7f2ba29987"
+      },
+      "local_input_readback": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-inputs-local.stdout",
+          "bytes": 611,
+          "sha256": "e24358f2587e54b4eefa0430b281627a55fd46f12557edb38d34cfd9e9aebaaa"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-inputs-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "assets_sha256": "bc0c91efe0554ae6d71b4efdcaa203dca65445f86fb84015e08fafab818677ff",
+          "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+          "current_binaries": true,
+          "full_m0_verified": false,
+          "network_inputs": false,
+          "passed": true,
+          "portable": {
+            "inventory_sha256": "374086123cc4a7c850fe7594cfe29e88e3a53798b175713865096561bb6c7f54",
+            "portable_bytes": 30710211,
+            "portable_schema": "pianino-rust-portable-15-v1",
+            "portable_sha256": "0161736140125141a5666a7a246c553cb6eec7308e5cf99106b2cd4c2411e3cb",
+            "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776"
+          },
+          "production_acceptance": false,
+          "schema": "pianino.c9-retained-inputs.v1"
+        }
+      },
+      "native_and_local_input_reports_byte_identical": true,
+      "portable": {
+        "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+        "portable_sha256": "0161736140125141a5666a7a246c553cb6eec7308e5cf99106b2cd4c2411e3cb",
+        "portable_bytes": 30710211,
+        "portable_schema": "pianino-rust-portable-15-v1",
+        "inventory_sha256": "374086123cc4a7c850fe7594cfe29e88e3a53798b175713865096561bb6c7f54"
+      },
+      "measured_executable": {
+        "file": "c10-t34-steady-51993883294/proof/bin/pianino-neon.exe",
+        "bytes": 13694976,
+        "sha256": "8f1b9c2ee7129b21cb85ae6b1f3cea8b8488e440d1ab433cfb5732937217c05e"
+      },
+      "original_cycles": {
+        "file": "c10-t34-steady-51993883294/proof/window/diagnostic-export/cycles.json",
+        "bytes": 3341002,
+        "sha256": "5b52184cbda852e804a3cca85f5bac49899180caf5760d4be2a05b278d6a58fc"
+      },
+      "progress": {
+        "file": "c10-t34-steady-51993883294/proof/window/diagnostic-export/cycle-progress.jsonl",
+        "bytes": 768430,
+        "sha256": "81abec5802a184d845c778132e4f83867fc005c900194cca3ff4ca97921814bd"
+      },
+      "cycle_source_files_match_frozen_checkout": true,
+      "process": {
+        "pid": 2296,
+        "hwnd": 196758,
+        "ci": true,
+        "image_sha256": "8f1b9c2ee7129b21cb85ae6b1f3cea8b8488e440d1ab433cfb5732937217c05e"
+      },
+      "requested_cycles": 1000,
+      "actual_cycles": 1000,
+      "actual_studio_pids": [
+        2296
+      ],
+      "actual_owner_hwnds": [
+        196758
+      ],
+      "actual_uia_pids": [
+        6148
+      ],
+      "clean_exits": {
+        "process_exit": 0,
+        "studio_exit_before_cleanup": 0,
+        "client_exit": 0
+      },
+      "guard_checks": 100,
+      "stale_checks": 100,
+      "resources": {
+        "warmup_cycles": 3,
+        "baseline": {
+          "private_bytes": 54312960,
+          "working_set_bytes": 73420800,
+          "handles": 262,
+          "gdi": 51,
+          "user_objects": 14
+        },
+        "final": {
+          "private_bytes": 58126336,
+          "working_set_bytes": 24014848,
+          "handles": 274,
+          "gdi": 51,
+          "user_objects": 15
+        },
+        "private_growth": 0.07021116138763198,
+        "private_growth_within_10_percent": true,
+        "handle_medians_not_increased": false,
+        "measured_process_cpu_seconds": 41.78125
+      },
+      "baseline_cycle_indices": [
+        4,
+        5,
+        6
+      ],
+      "final_cycle_indices": [
+        998,
+        999,
+        1000
+      ],
+      "completed_resource_workload": true,
+      "failure_phase": null,
+      "resource_growth_assessable": true,
+      "native_passed": false,
+      "native_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+      "independent_local_diagnose": {
+        "exit_code": 0,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-diagnose-local.stdout",
+          "bytes": 2594,
+          "sha256": "e25a5cd8e7ce066c94e3ed5c3bcb8c2fd236e183e79e09efcf3fa63947359194"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-diagnose-local.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "result": {
+          "actual_elapsed_ms": 267984,
+          "client_transition": {
+            "after_final_exit": {
+              "cpu_100ns": 421093750,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 62,
+                  "19": 7,
+                  "21": 16,
+                  "22": 5,
+                  "23": 8,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 4,
+                  "37": 9,
+                  "38": 17,
+                  "39": 13,
+                  "44": 6,
+                  "46": 12,
+                  "48": 10,
+                  "51": 93,
+                  "8": 12
+                },
+                "count": 280,
+                "status": "observed"
+              },
+              "handles": 280,
+              "private_bytes": 56799232,
+              "providers": {
+                "created": 33024,
+                "disconnect_failed": 0,
+                "disconnected": 33007,
+                "dropped": 33007,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 16,
+              "working_set_bytes": 22638592
+            },
+            "before_final_exit": {
+              "cpu_100ns": 421093750,
+              "gdi": 51,
+              "handle_types": {
+                "by_type": {
+                  "11": 1,
+                  "18": 62,
+                  "19": 8,
+                  "21": 16,
+                  "22": 5,
+                  "23": 6,
+                  "26": 2,
+                  "27": 1,
+                  "3": 2,
+                  "32": 3,
+                  "37": 7,
+                  "38": 15,
+                  "39": 14,
+                  "44": 6,
+                  "46": 12,
+                  "48": 10,
+                  "51": 93,
+                  "8": 11
+                },
+                "count": 274,
+                "status": "observed"
+              },
+              "handles": 274,
+              "private_bytes": 58126336,
+              "providers": {
+                "created": 33024,
+                "disconnect_failed": 0,
+                "disconnected": 33007,
+                "dropped": 33007,
+                "last_error": 0,
+                "registry": 17,
+                "retired": 0
+              },
+              "user_objects": 15,
+              "working_set_bytes": 24014848
+            }
+          },
+          "close_ms_max": 110,
+          "commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+          "cycles": 1000,
+          "diagnosis": {
+            "changed_cycle_pairs": 13,
+            "client_exit_type_delta": {
+              "19": -1,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "39": -1,
+              "8": 1
+            },
+            "handle_decrease_pairs": 4,
+            "handle_increase_pairs": 9,
+            "largest_handle_increase": 7,
+            "live_providers_at_last": 17,
+            "provider_disconnect_failures": 0,
+            "registry_at_last": 17,
+            "retired_at_last": 0,
+            "root_cause_proven": false,
+            "settled_handle_type_delta": {
+              "18": 10,
+              "22": 1,
+              "37": 1,
+              "48": -1,
+              "8": 1
+            }
+          },
+          "diagnostic_only": true,
+          "flush_work": {
+            "after": {
+              "batch": 5455,
+              "deferred": 0,
+              "idle": 110326,
+              "listener": 5455,
+              "wake_only": 1005
+            },
+            "before": {
+              "batch": 9,
+              "deferred": 0,
+              "idle": 1118,
+              "listener": 9,
+              "wake_only": 2
+            },
+            "delta": {
+              "batch": 5446,
+              "deferred": 0,
+              "idle": 109208,
+              "listener": 5446,
+              "wake_only": 1003
+            },
+            "diagnostic_only": true,
+            "resource_gate_unchanged": true
+          },
+          "full_t34": false,
+          "handle_medians_after": {
+            "gdi": 51,
+            "handles": 274,
+            "user_objects": 15
+          },
+          "handle_medians_before": {
+            "gdi": 51,
+            "handles": 262,
+            "user_objects": 14
+          },
+          "one_pid": true,
+          "one_uia_client": true,
+          "owner_guard_checks": 100,
+          "passed": false,
+          "physical_acceptance": false,
+          "private_growth": 0.07021116138763198,
+          "provider_lifetime": {
+            "created": 33024,
+            "disconnect_failed": 0,
+            "disconnected": 33007,
+            "dropped": 33007,
+            "last_error": 0,
+            "registry": 17,
+            "retired": 0
+          },
+          "schema": "pianino.diagnostic-cycles.steady.v1",
+          "stale_close_checks": 100,
+          "strict_screen_passed": false
+        }
+      },
+      "independent_local_strict": {
+        "exit_code": 1,
+        "stdout": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-strict-local.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "file": "c10-validation/navigation-t34-51993883294/steady-strict-local.stderr",
+          "bytes": 778,
+          "sha256": "69e547637ed7d39b395c4bf7ffbe73eb5f3e2b92b285718e57f777507f76cf9f"
+        },
+        "error_tail": [
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 228, in <module>",
+          "    print(json.dumps(verify(a.folder,a.commit,a.exe,steady=a.steady,diagnose=a.diagnose), sort_keys=True))",
+          "                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 218, in verify",
+          "    require(passed,\"recomputed settled resource limit failed\")",
+          "  File \"/workspace/scratch/50d4dc963582/c10-t34-source-84d8b50/rust/baseline/tools/diagnostic_cycle_receipt.py\", line 12, in require",
+          "    raise ValueError(message)",
+          "ValueError: recomputed settled resource limit failed"
+        ]
+      },
+      "no_pe_executed_in_local_readback": true,
+      "native_job": 160758302787,
+      "linux_job": 160761917905,
+      "original_evidence_schema": "pianino.diagnostic-export.native.v1",
+      "source_files_verified": 931,
+      "input_binding_passed_on_windows_linux_and_local": true,
+      "windows_linux_and_local_inputs_identical": true,
+      "scoped_native_rust_results": [
+        "2026-12-26T19:06:28.3454534Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1367 filtered out; finished in 0.00s",
+        "2026-12-26T19:06:28.6272941Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1367 filtered out; finished in 0.00s"
+      ],
+      "linux_diagnose_equals_independent_local_diagnose": true,
+      "independent_linux_strict_conclusion": "failure",
+      "original_readback_copy": {
+        "file": "c10-validation/navigation-t34-51993883294/steady-artifact-readback.json",
+        "bytes": 178095,
+        "sha256": "d7313136e19e60c132195e4f9594cc3880839932bab1d08ea1ae3cb92ad6aeb8"
+      },
+      "resource_observation_copy": {
+        "file": "c10-validation/navigation-t34-51993883294/steady-resource-observations.json",
+        "bytes": 53899,
+        "sha256": "6df93dd4fbce5924036a8ff2c6f2fce87768fd30764e20cbdbc7cb310a07cbda"
+      },
+      "resource_observations": {
+        "schema": "pianino.c10.t34-resource-observations.v1",
+        "mode": "steady",
+        "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+        "run": 51993883294,
+        "original_trace": {
+          "file": "c10-t34-steady-51993883294/proof/window/diagnostic-export/cycles.json",
+          "bytes": 3341002,
+          "sha256": "5b52184cbda852e804a3cca85f5bac49899180caf5760d4be2a05b278d6a58fc"
+        },
+        "source_gate_passed": false,
+        "source_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+        "strict_thresholds_unchanged": true,
+        "actual_cycles": 1000,
+        "gate_resources": {
+          "warmup_cycles": 3,
+          "baseline": {
+            "private_bytes": 54312960,
+            "working_set_bytes": 73420800,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14
+          },
+          "final": {
+            "private_bytes": 58126336,
+            "working_set_bytes": 24014848,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15
+          },
+          "private_growth": 0.07021116138763198,
+          "private_growth_within_10_percent": true,
+          "handle_medians_not_increased": false,
+          "measured_process_cpu_seconds": 41.78125
+        },
+        "median_baseline_indices": [
+          4,
+          5,
+          6
+        ],
+        "median_final_indices": [
+          998,
+          999,
+          1000
+        ],
+        "gate_medians_independently_recomputed": true,
+        "raw_initial_panel_baseline": {
+          "private_bytes": 54251520,
+          "working_set_bytes": 75063296,
+          "handles": 261,
+          "gdi": 52,
+          "user_objects": 48,
+          "cpu_100ns": 2968750,
+          "handle_types": {
+            "status": "observed",
+            "count": 261,
+            "by_type": {
+              "3": 2,
+              "8": 10,
+              "11": 1,
+              "18": 52,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 13,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "raw_samples": [
+          {
+            "index": 1,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 131224,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 234,
+            "command": 8,
+            "private_bytes": 54247424,
+            "working_set_bytes": 73326592,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 3281250,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 57,
+              "dropped": 40,
+              "disconnected": 40,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 3,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 262296,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 765,
+            "command": 20,
+            "private_bytes": 54288384,
+            "working_set_bytes": 73396224,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 4062500,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 123,
+              "dropped": 106,
+              "disconnected": 106,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 4,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 327832,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 1031,
+            "command": 26,
+            "private_bytes": 54312960,
+            "working_set_bytes": 73420800,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 4531250,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 156,
+              "dropped": 139,
+              "disconnected": 139,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 5,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 393368,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 1297,
+            "command": 32,
+            "private_bytes": 54312960,
+            "working_set_bytes": 73420800,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 5000000,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 189,
+              "dropped": 172,
+              "disconnected": 172,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 6,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 458904,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 79,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 1562,
+            "command": 38,
+            "private_bytes": 54333440,
+            "working_set_bytes": 73441280,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 5312500,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 222,
+              "dropped": 205,
+              "disconnected": 205,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 34,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 2293912,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 9062,
+            "command": 206,
+            "private_bytes": 54575104,
+            "working_set_bytes": 73687040,
+            "handles": 262,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 17500000,
+            "handle_types": {
+              "status": "observed",
+              "count": 262,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 52,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1146,
+              "dropped": 1129,
+              "disconnected": 1129,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 35,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 2359448,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 9359,
+            "command": 212,
+            "private_bytes": 54575104,
+            "working_set_bytes": 73687040,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 18281250,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 1179,
+              "dropped": 1162,
+              "disconnected": 1162,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 103,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 1179674,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 27547,
+            "command": 620,
+            "private_bytes": 54939648,
+            "working_set_bytes": 74088448,
+            "handles": 264,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 45312500,
+            "handle_types": {
+              "status": "observed",
+              "count": 264,
+              "by_type": {
+                "3": 2,
+                "8": 10,
+                "11": 1,
+                "18": 54,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3423,
+              "dropped": 3406,
+              "disconnected": 3406,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 104,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 1245210,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 27812,
+            "command": 626,
+            "private_bytes": 55230464,
+            "working_set_bytes": 74362880,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 45625000,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3456,
+              "dropped": 3439,
+              "disconnected": 3439,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 105,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 1310746,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 28093,
+            "command": 632,
+            "private_bytes": 55230464,
+            "working_set_bytes": 74362880,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 45937500,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 58,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3489,
+              "dropped": 3472,
+              "disconnected": 3472,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 106,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 1376282,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 28359,
+            "command": 638,
+            "private_bytes": 55230464,
+            "working_set_bytes": 74362880,
+            "handles": 272,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 46250000,
+            "handle_types": {
+              "status": "observed",
+              "count": 272,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 59,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3522,
+              "dropped": 3505,
+              "disconnected": 3505,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 119,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 2228250,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 31828,
+            "command": 716,
+            "private_bytes": 55324672,
+            "working_set_bytes": 74457088,
+            "handles": 272,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 50781250,
+            "handle_types": {
+              "status": "observed",
+              "count": 272,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 59,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3951,
+              "dropped": 3934,
+              "disconnected": 3934,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 120,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 2293786,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": true,
+            "stale_close_checked": true,
+            "close_ms": 47,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 32093,
+            "command": 722,
+            "private_bytes": 55328768,
+            "working_set_bytes": 74461184,
+            "handles": 273,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 51250000,
+            "handle_types": {
+              "status": "observed",
+              "count": 273,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 60,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 3984,
+              "dropped": 3967,
+              "disconnected": 3967,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 151,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 4325402,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 40375,
+            "command": 908,
+            "private_bytes": 55410688,
+            "working_set_bytes": 74547200,
+            "handles": 273,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 63906250,
+            "handle_types": {
+              "status": "observed",
+              "count": 273,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 60,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 5007,
+              "dropped": 4990,
+              "disconnected": 4990,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 152,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 4390938,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 40640,
+            "command": 914,
+            "private_bytes": 55410688,
+            "working_set_bytes": 74547200,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 64218750,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 61,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 5040,
+              "dropped": 5023,
+              "disconnected": 5023,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 168,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 5439514,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 44906,
+            "command": 1010,
+            "private_bytes": 55492608,
+            "working_set_bytes": 74620928,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 71250000,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 61,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 5568,
+              "dropped": 5551,
+              "disconnected": 5551,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 169,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 5505050,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 79,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 45187,
+            "command": 1016,
+            "private_bytes": 55492608,
+            "working_set_bytes": 74620928,
+            "handles": 275,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 71875000,
+            "handle_types": {
+              "status": "observed",
+              "count": 275,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 5601,
+              "dropped": 5584,
+              "disconnected": 5584,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 232,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 9633818,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 62109,
+            "command": 1394,
+            "private_bytes": 55652352,
+            "working_set_bytes": 74805248,
+            "handles": 275,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 96562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 275,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 7680,
+              "dropped": 7663,
+              "disconnected": 7663,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 233,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 9699354,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 62375,
+            "command": 1400,
+            "private_bytes": 55652352,
+            "working_set_bytes": 74805248,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 97187500,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 7713,
+              "dropped": 7696,
+              "disconnected": 7696,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 311,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 14811162,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 83234,
+            "command": 1868,
+            "private_bytes": 55980032,
+            "working_set_bytes": 75132928,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 129375000,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 10287,
+              "dropped": 10270,
+              "disconnected": 10270,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 312,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 14876698,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 83500,
+            "command": 1874,
+            "private_bytes": 55980032,
+            "working_set_bytes": 75132928,
+            "handles": 279,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 129531250,
+            "handle_types": {
+              "status": "observed",
+              "count": 279,
+              "by_type": {
+                "3": 2,
+                "8": 13,
+                "11": 1,
+                "18": 64,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 10320,
+              "dropped": 10303,
+              "disconnected": 10303,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 475,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 25559066,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 127265,
+            "command": 2852,
+            "private_bytes": 56573952,
+            "working_set_bytes": 58748928,
+            "handles": 279,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 195781250,
+            "handle_types": {
+              "status": "observed",
+              "count": 279,
+              "by_type": {
+                "3": 2,
+                "8": 13,
+                "11": 1,
+                "18": 64,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 15699,
+              "dropped": 15682,
+              "disconnected": 15682,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 476,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 25624602,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 127531,
+            "command": 2858,
+            "private_bytes": 56545280,
+            "working_set_bytes": 58126336,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 196562500,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 15732,
+              "dropped": 15715,
+              "disconnected": 15715,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 581,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 32505882,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 155593,
+            "command": 3488,
+            "private_bytes": 56750080,
+            "working_set_bytes": 49479680,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 240468750,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 19197,
+              "dropped": 19180,
+              "disconnected": 19180,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 582,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 32571418,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 155875,
+            "command": 3494,
+            "private_bytes": 56709120,
+            "working_set_bytes": 49459200,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 240937500,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 60,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 19230,
+              "dropped": 19213,
+              "disconnected": 19213,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 638,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 36241434,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 170859,
+            "command": 3830,
+            "private_bytes": 56709120,
+            "working_set_bytes": 43765760,
+            "handles": 271,
+            "gdi": 51,
+            "user_objects": 14,
+            "cpu_100ns": 264062500,
+            "handle_types": {
+              "status": "observed",
+              "count": 271,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 60,
+                "19": 8,
+                "21": 16,
+                "22": 4,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 6,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 21078,
+              "dropped": 21061,
+              "disconnected": 21061,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 639,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 36306970,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 171125,
+            "command": 3836,
+            "private_bytes": 56979456,
+            "working_set_bytes": 44023808,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 264375000,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 21111,
+              "dropped": 21094,
+              "disconnected": 21094,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 647,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 36831258,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 173328,
+            "command": 3884,
+            "private_bytes": 56979456,
+            "working_set_bytes": 43958272,
+            "handles": 277,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 267812500,
+            "handle_types": {
+              "status": "observed",
+              "count": 277,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 11,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 21375,
+              "dropped": 21358,
+              "disconnected": 21358,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 648,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 36896794,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 173593,
+            "command": 3890,
+            "private_bytes": 57249792,
+            "working_set_bytes": 44216320,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 268281250,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 21408,
+              "dropped": 21391,
+              "disconnected": 21391,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 975,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 13041818,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 261250,
+            "command": 5852,
+            "private_bytes": 58191872,
+            "working_set_bytes": 25165824,
+            "handles": 276,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 409687500,
+            "handle_types": {
+              "status": "observed",
+              "count": 276,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 63,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 32199,
+              "dropped": 32182,
+              "disconnected": 32182,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 976,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 13107354,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 78,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 261547,
+            "command": 5858,
+            "private_bytes": 58126336,
+            "working_set_bytes": 25133056,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 410156250,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 32232,
+              "dropped": 32215,
+              "disconnected": 32215,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 998,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 14549146,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 267453,
+            "command": 5990,
+            "private_bytes": 58126336,
+            "working_set_bytes": 24133632,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 420000000,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 32958,
+              "dropped": 32941,
+              "disconnected": 32941,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 999,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 14614682,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": false,
+            "stale_close_checked": false,
+            "close_ms": 62,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 267718,
+            "command": 5996,
+            "private_bytes": 58126336,
+            "working_set_bytes": 24014848,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 420625000,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 32991,
+              "dropped": 32974,
+              "disconnected": 32974,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          {
+            "index": 1000,
+            "pid": 2296,
+            "owner": 196758,
+            "panel": 14680218,
+            "owner_enabled": true,
+            "panel_destroyed": true,
+            "owner_guard_checked": true,
+            "stale_close_checked": true,
+            "close_ms": 63,
+            "session": 1,
+            "client_pid": 6148,
+            "elapsed_ms": 267984,
+            "command": 6002,
+            "private_bytes": 58126336,
+            "working_set_bytes": 24014848,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 421093750,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 33024,
+              "dropped": 33007,
+              "disconnected": 33007,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        ],
+        "all_handle_histograms_match_observed_counts": true,
+        "raw_first_sample": {
+          "index": 1,
+          "pid": 2296,
+          "owner": 196758,
+          "panel": 131224,
+          "owner_enabled": true,
+          "panel_destroyed": true,
+          "owner_guard_checked": false,
+          "stale_close_checked": false,
+          "close_ms": 78,
+          "session": 1,
+          "client_pid": 6148,
+          "elapsed_ms": 234,
+          "command": 8,
+          "private_bytes": 54247424,
+          "working_set_bytes": 73326592,
+          "handles": 262,
+          "gdi": 51,
+          "user_objects": 14,
+          "cpu_100ns": 3281250,
+          "handle_types": {
+            "status": "observed",
+            "count": 262,
+            "by_type": {
+              "3": 2,
+              "8": 10,
+              "11": 1,
+              "18": 52,
+              "19": 8,
+              "21": 16,
+              "22": 4,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "32": 3,
+              "37": 6,
+              "38": 15,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 11,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "raw_last_sample": {
+          "index": 1000,
+          "pid": 2296,
+          "owner": 196758,
+          "panel": 14680218,
+          "owner_enabled": true,
+          "panel_destroyed": true,
+          "owner_guard_checked": true,
+          "stale_close_checked": true,
+          "close_ms": 63,
+          "session": 1,
+          "client_pid": 6148,
+          "elapsed_ms": 267984,
+          "command": 6002,
+          "private_bytes": 58126336,
+          "working_set_bytes": 24014848,
+          "handles": 274,
+          "gdi": 51,
+          "user_objects": 15,
+          "cpu_100ns": 421093750,
+          "handle_types": {
+            "status": "observed",
+            "count": 274,
+            "by_type": {
+              "3": 2,
+              "8": 11,
+              "11": 1,
+              "18": 62,
+              "19": 8,
+              "21": 16,
+              "22": 5,
+              "23": 6,
+              "26": 2,
+              "27": 1,
+              "32": 3,
+              "37": 7,
+              "38": 15,
+              "39": 14,
+              "44": 6,
+              "46": 12,
+              "48": 10,
+              "51": 93
+            }
+          },
+          "providers": {
+            "created": 33024,
+            "dropped": 33007,
+            "disconnected": 33007,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "numeric_type_id_semantics": "Observed numeric NT type indices only; object names and owning code are not present in this trace.",
+        "settled_first_baseline_to_last_type_delta": {
+          "8": 1,
+          "18": 10,
+          "22": 1,
+          "37": 1,
+          "48": -1
+        },
+        "every_resource_change_pair": [
+          {
+            "before_index": 34,
+            "after_index": 35,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 2,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 2
+            }
+          },
+          {
+            "before_index": 103,
+            "after_index": 104,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 290816,
+              "working_set_bytes": 274432,
+              "handles": 7,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 4,
+              "22": 1,
+              "37": 1
+            }
+          },
+          {
+            "before_index": 105,
+            "after_index": 106,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          },
+          {
+            "before_index": 119,
+            "after_index": 120,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 4096,
+              "working_set_bytes": 4096,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          },
+          {
+            "before_index": 151,
+            "after_index": 152,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          },
+          {
+            "before_index": 168,
+            "after_index": 169,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "18": 1
+            }
+          },
+          {
+            "before_index": 232,
+            "after_index": 233,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 2,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 1
+            }
+          },
+          {
+            "before_index": 311,
+            "after_index": 312,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 0,
+              "working_set_bytes": 0,
+              "handles": 2,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 1
+            }
+          },
+          {
+            "before_index": 475,
+            "after_index": 476,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": -28672,
+              "working_set_bytes": -622592,
+              "handles": -2,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "8": -1,
+              "18": -1
+            }
+          },
+          {
+            "before_index": 581,
+            "after_index": 582,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": -40960,
+              "working_set_bytes": -20480,
+              "handles": -6,
+              "gdi": 0,
+              "user_objects": -1
+            },
+            "numeric_handle_type_delta": {
+              "8": -1,
+              "18": -3,
+              "22": -1,
+              "37": -1
+            }
+          },
+          {
+            "before_index": 638,
+            "after_index": 639,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 270336,
+              "working_set_bytes": 258048,
+              "handles": 6,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "18": 3,
+              "22": 1,
+              "37": 1
+            }
+          },
+          {
+            "before_index": 647,
+            "after_index": 648,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": 270336,
+              "working_set_bytes": 258048,
+              "handles": -1,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "48": -1
+            }
+          },
+          {
+            "before_index": 975,
+            "after_index": 976,
+            "session_before": 1,
+            "session_after": 1,
+            "counters": {
+              "private_bytes": -65536,
+              "working_set_bytes": -32768,
+              "handles": -2,
+              "gdi": 0,
+              "user_objects": 0
+            },
+            "numeric_handle_type_delta": {
+              "8": -1,
+              "18": -1
+            }
+          }
+        ],
+        "sessions": [
+          {
+            "session": 1,
+            "samples": 1000,
+            "cycle_indices": [
+              1,
+              1000
+            ],
+            "client_pids": [
+              6148
+            ],
+            "values": {
+              "handles": {
+                "262": 34,
+                "264": 69,
+                "271": 59,
+                "272": 14,
+                "273": 32,
+                "274": 42,
+                "275": 64,
+                "276": 328,
+                "277": 194,
+                "279": 164
+              },
+              "gdi": {
+                "51": 1000
+              },
+              "user_objects": {
+                "14": 160,
+                "15": 840
+              }
+            },
+            "first_to_last": {
+              "private_bytes": 3878912,
+              "working_set_bytes": -49311744,
+              "handles": 12,
+              "gdi": 0,
+              "user_objects": 1
+            }
+          }
+        ],
+        "raw_client_transitions": {
+          "before_final_exit": {
+            "private_bytes": 58126336,
+            "working_set_bytes": 24014848,
+            "handles": 274,
+            "gdi": 51,
+            "user_objects": 15,
+            "cpu_100ns": 421093750,
+            "handle_types": {
+              "status": "observed",
+              "count": 274,
+              "by_type": {
+                "3": 2,
+                "8": 11,
+                "11": 1,
+                "18": 62,
+                "19": 8,
+                "21": 16,
+                "22": 5,
+                "23": 6,
+                "26": 2,
+                "27": 1,
+                "32": 3,
+                "37": 7,
+                "38": 15,
+                "39": 14,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 33024,
+              "dropped": 33007,
+              "disconnected": 33007,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          },
+          "after_final_exit": {
+            "private_bytes": 56799232,
+            "working_set_bytes": 22638592,
+            "handles": 280,
+            "gdi": 51,
+            "user_objects": 16,
+            "cpu_100ns": 421093750,
+            "handle_types": {
+              "status": "observed",
+              "count": 280,
+              "by_type": {
+                "3": 2,
+                "8": 12,
+                "11": 1,
+                "18": 62,
+                "19": 7,
+                "21": 16,
+                "22": 5,
+                "23": 8,
+                "26": 2,
+                "27": 1,
+                "32": 4,
+                "37": 9,
+                "38": 17,
+                "39": 13,
+                "44": 6,
+                "46": 12,
+                "48": 10,
+                "51": 93
+              }
+            },
+            "providers": {
+              "created": 33024,
+              "dropped": 33007,
+              "disconnected": 33007,
+              "disconnect_failed": 0,
+              "registry": 17,
+              "retired": 0,
+              "last_error": 0
+            }
+          }
+        },
+        "transition_deltas": {
+          "before_final_exit_to_after_final_exit": {
+            "counters": {
+              "private_bytes": -1327104,
+              "working_set_bytes": -1376256,
+              "handles": 6,
+              "gdi": 0,
+              "user_objects": 1
+            },
+            "numeric_handle_type_delta": {
+              "8": 1,
+              "19": -1,
+              "23": 2,
+              "32": 1,
+              "37": 2,
+              "38": 2,
+              "39": -1
+            }
+          }
+        },
+        "provider_balance": {
+          "examined_cycle_samples": 1000,
+          "examined_transition_samples": 2,
+          "every_created_minus_dropped_equals_registry": true,
+          "every_disconnected_equals_dropped": true,
+          "every_retired_zero": true,
+          "every_disconnect_failed_and_last_error_zero": true,
+          "registry_values": [
+            17
+          ],
+          "first": {
+            "created": 57,
+            "dropped": 40,
+            "disconnected": 40,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          },
+          "last": {
+            "created": 33024,
+            "dropped": 33007,
+            "disconnected": 33007,
+            "disconnect_failed": 0,
+            "registry": 17,
+            "retired": 0,
+            "last_error": 0
+          }
+        },
+        "flush": {
+          "before": {
+            "idle": 1118,
+            "deferred": 0,
+            "wake_only": 2,
+            "batch": 9,
+            "listener": 9
+          },
+          "after": {
+            "idle": 110326,
+            "deferred": 0,
+            "wake_only": 1005,
+            "batch": 5455,
+            "listener": 5455
+          },
+          "delta": {
+            "idle": 109208,
+            "deferred": 0,
+            "wake_only": 1003,
+            "batch": 5446,
+            "listener": 5446
+          }
+        },
+        "source_owner_fault_proven": false,
+        "scope": "Observed phase localization and instrumented provider accounting; no unsupported handle owner or resource-leak root cause is inferred."
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "id": 160758153282,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294/job/160758153282",
+      "started_at": "2026-12-26T19:01:30Z",
+      "completed_at": "2026-12-26T19:01:50Z",
+      "runner_name": "GitHub Actions 1000010598",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:01:31Z",
+          "completed_at": "2026-12-26T19:01:31Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:01:31Z",
+          "completed_at": "2026-12-26T19:01:38Z"
+        },
+        {
+          "name": "Exact format and original independent reader controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:01:38Z",
+          "completed_at": "2026-12-26T19:01:48Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T19:01:48Z",
+          "completed_at": "2026-12-26T19:01:48Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:01:48Z",
+          "completed_at": "2026-12-26T19:01:48Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/navigation-t34-51993883294/job-160758153282.log",
+        "bytes": 13192,
+        "sha256": "6456050dfb284bada19ce58316b312ce8276961fe73bb9b094b2245b5538e24d"
+      }
+    },
+    {
+      "id": 160758302767,
+      "name": "native (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294/job/160758302767",
+      "started_at": "2026-12-26T19:01:53Z",
+      "completed_at": "2026-12-26T19:08:52Z",
+      "runner_name": "GitHub Actions 1000010605",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "windows-2022"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:01:54Z",
+          "completed_at": "2026-12-26T19:01:55Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:01:55Z",
+          "completed_at": "2026-12-26T19:02:06Z"
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:02:06Z",
+          "completed_at": "2026-12-26T19:02:10Z"
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:02:10Z",
+          "completed_at": "2026-12-26T19:05:37Z"
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:05:37Z",
+          "completed_at": "2026-12-26T19:08:17Z"
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T19:08:17Z",
+          "completed_at": "2026-12-26T19:08:43Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:08:43Z",
+          "completed_at": "2026-12-26T19:08:49Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T19:08:49Z",
+          "completed_at": "2026-12-26T19:08:51Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T19:08:51Z",
+          "completed_at": "2026-12-26T19:08:51Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/navigation-t34-51993883294/job-160758302767.log",
+        "bytes": 109321,
+        "sha256": "3d27e6b3926f9020cb8660a6b9af793ec0194b82fd6e39fd5262edaf51377761"
+      }
+    },
+    {
+      "id": 160758302787,
+      "name": "native (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294/job/160758302787",
+      "started_at": "2026-12-26T19:01:53Z",
+      "completed_at": "2026-12-26T19:11:11Z",
+      "runner_name": "GitHub Actions 1000010606",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "windows-2022"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:01:53Z",
+          "completed_at": "2026-12-26T19:01:54Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:01:54Z",
+          "completed_at": "2026-12-26T19:02:03Z"
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:02:03Z",
+          "completed_at": "2026-12-26T19:02:05Z"
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:02:05Z",
+          "completed_at": "2026-12-26T19:04:36Z"
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:04:36Z",
+          "completed_at": "2026-12-26T19:06:28Z"
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T19:06:28Z",
+          "completed_at": "2026-12-26T19:11:04Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:11:04Z",
+          "completed_at": "2026-12-26T19:11:08Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T19:11:08Z",
+          "completed_at": "2026-12-26T19:11:09Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T19:11:09Z",
+          "completed_at": "2026-12-26T19:11:09Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/navigation-t34-51993883294/job-160758302787.log",
+        "bytes": 108499,
+        "sha256": "90535f9fcad2e8acde2549bd590e0f74f4be7cbea3af3b0c3a4fe664b5514e80"
+      }
+    },
+    {
+      "id": 160761917905,
+      "name": "readback (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294/job/160761917905",
+      "started_at": "2026-12-26T19:11:13Z",
+      "completed_at": "2026-12-26T19:11:22Z",
+      "runner_name": "GitHub Actions 1000010614",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:11:14Z",
+          "completed_at": "2026-12-26T19:11:14Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:11:14Z",
+          "completed_at": "2026-12-26T19:11:18Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:11:18Z",
+          "completed_at": "2026-12-26T19:11:19Z"
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:11:19Z",
+          "completed_at": "2026-12-26T19:11:20Z"
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:11:20Z",
+          "completed_at": "2026-12-26T19:11:20Z"
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T19:11:20Z",
+          "completed_at": "2026-12-26T19:11:20Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T19:11:20Z",
+          "completed_at": "2026-12-26T19:11:21Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T19:11:21Z",
+          "completed_at": "2026-12-26T19:11:21Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/navigation-t34-51993883294/job-160761917905.log",
+        "bytes": 19651,
+        "sha256": "f36b3f8a0268c63ab24376efaabeaba5b8b2d743ec225dab0aca0551477073a7"
+      }
+    },
+    {
+      "id": 160761917908,
+      "name": "readback (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51993883294/job/160761917908",
+      "started_at": "2026-12-26T19:11:14Z",
+      "completed_at": "2026-12-26T19:11:28Z",
+      "runner_name": "GitHub Actions 1000010613",
+      "runner_group_name": "GitHub Actions",
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:11:14Z",
+          "completed_at": "2026-12-26T19:11:15Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:11:15Z",
+          "completed_at": "2026-12-26T19:11:22Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:11:22Z",
+          "completed_at": "2026-12-26T19:11:25Z"
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:11:25Z",
+          "completed_at": "2026-12-26T19:11:25Z"
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:11:25Z",
+          "completed_at": "2026-12-26T19:11:25Z"
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6,
+          "started_at": "2026-12-26T19:11:25Z",
+          "completed_at": "2026-12-26T19:11:26Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T19:11:26Z",
+          "completed_at": "2026-12-26T19:11:26Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T19:11:26Z",
+          "completed_at": "2026-12-26T19:11:26Z"
+        }
+      ],
+      "original_decoded_log": {
+        "file": "c10-validation/navigation-t34-51993883294/job-160761917908.log",
+        "bytes": 21336,
+        "sha256": "8ec4c354009a6559fa8523c6a2b2a508dcf69098e3dff4c67fef08926e6992a6"
+      }
+    }
+  ],
+  "retained_artifacts": [
+    {
+      "id": 17930705579,
+      "name": "authority-strict-steady-51993883294-1",
+      "size_in_bytes": 94090642,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17930705579",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17930705579/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:11:08Z",
+      "expires_at": "2027-01-09T19:11:04Z",
+      "updated_at": "2026-12-26T19:11:08Z",
+      "digest": "sha256:7e9a8814fa293457593fdaadbc8b178e21fdda0c17e450c7e60f9322a931786c",
+      "workflow_run": {
+        "id": 51993883294,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "84d8b5072b078e9869a4c93c097dd7559ea63776"
+      },
+      "downloaded_archive": {
+        "file": "c10-t34-steady-51993883294.zip",
+        "bytes": 94090642,
+        "sha256": "7e9a8814fa293457593fdaadbc8b178e21fdda0c17e450c7e60f9322a931786c"
+      },
+      "downloaded_bytes_match_api": true
+    },
+    {
+      "id": 17930266137,
+      "name": "authority-strict-short-51993883294-1",
+      "size_in_bytes": 93691096,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17930266137",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17930266137/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:08:49Z",
+      "expires_at": "2027-01-09T19:08:43Z",
+      "updated_at": "2026-12-26T19:08:49Z",
+      "digest": "sha256:b6f8e7fb16dfe0568b6f8a728ca30a1878b71f51c1d90319cf9e5f2c0df6c728",
+      "workflow_run": {
+        "id": 51993883294,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "84d8b5072b078e9869a4c93c097dd7559ea63776"
+      },
+      "downloaded_archive": {
+        "file": "c10-t34-short-51993883294.zip",
+        "bytes": 93691096,
+        "sha256": "b6f8e7fb16dfe0568b6f8a728ca30a1878b71f51c1d90319cf9e5f2c0df6c728"
+      },
+      "downloaded_bytes_match_api": true
+    }
+  ],
+  "startup_observation": {
+    "pe_stack_reserve_bytes": 1048576,
+    "pe_stack_commit_bytes": 4096,
+    "stack_reservation_unchanged": true,
+    "both_workloads_reached_ordinary_home_and_finished_requested_cycles": true,
+    "previous_completed_source_evidence": {
+      "file": "Pianino-Autoplay/rust/progress/studio-3187-20261226-c10/stack-fix-t34.json",
+      "bytes": 165214,
+      "sha256": "d8e296076a6c430f930970f670fa64ca310a684522fc4f130853de0cca2c0b03"
+    }
+  },
+  "interpretation_limits": [
+    "The exact resource gate remains authoritative even when own provider counts balance.",
+    "Numeric NT handle type indices are retained without inventing symbolic object names or code owners.",
+    "Observed resource changes localize phases; they do not alone establish a product resource-owner defect.",
+    "A bounded completed run does not establish full T34 or physical acceptance."
+  ],
+  "metadata_evidence": [
+    {
+      "file": "c10-validation/navigation-t34-51993883294/api-run-final.json",
+      "bytes": 14540,
+      "sha256": "ac3c3e0ef3cbc2f5b77dca5a328d9b8f360d3c8e0eb75ff2a23a5b05ee8b14e8"
+    },
+    {
+      "file": "c10-validation/navigation-t34-51993883294/api-jobs-full.json",
+      "bytes": 17070,
+      "sha256": "44c14a6bf3f33a8b4b4a6703c396d07ac6e96c60428987df1a04b1747a0dbcfd"
+    },
+    {
+      "file": "c10-validation/navigation-t34-51993883294/api-artifacts-final.json",
+      "bytes": 1775,
+      "sha256": "91fad7d43306f9473ef54efe49bd46ebf2f11a9e73afc4f8cba03f8c636fc769"
+    }
+  ],
+  "scope": {
+    "full_t34": false,
+    "physical_acceptance": false,
+    "full_tz": false,
+    "production_release": false
+  }
+}

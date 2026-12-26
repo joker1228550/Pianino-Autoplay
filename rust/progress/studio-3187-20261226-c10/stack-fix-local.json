@@ -1,0 +1,82 @@
+{
+  "schema": "pianino.c10.native-startup-stack-fix.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "failed_source": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+  "failed_run": 51990670918,
+  "failed_job": 160748916447,
+  "observed_exit_code": 3221225725,
+  "observed_exit_hex": "0xC00000FD",
+  "stderr": "thread main has overflowed its stack",
+  "native_paths": [
+    "personal-assist",
+    "settings",
+    "import"
+  ],
+  "retained_exe": {
+    "file": "c10-feature-native-local-51990670918/bin/pianino-neon.exe",
+    "bytes": 13750272,
+    "sha256": "5ebd51537becba50a50c5cd0350cbd8c8d471578656f343aef2b8dc420157e3d"
+  },
+  "retained_raw_artifact": {
+    "file": "c10-feature-native-local-51990670918.zip",
+    "bytes": 9072202,
+    "sha256": "89a407bf8fbc62a24205fc558f15255e40d882667d0c5d995fd4d5d2345617d6"
+  },
+  "repair_source": "ea867f645f9a26374de46ce97079546bcadc8245",
+  "repair_tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+  "repair_files": [
+    {
+      "path": "rust/crates/neon/src/win/game.rs",
+      "bytes": 43738,
+      "sha256": "dd4c77f8c6e36dc988b0c70e42c99be2f5a614bc3375d7dff7d15281477bed21"
+    },
+    {
+      "path": "rust/crates/neon/src/win/workspace/performance.rs",
+      "bytes": 7366,
+      "sha256": "902dfe80bd4a5d9f643baeb54c2d661872fa0cd0fcfbe03b01f61e1449ea2bdd"
+    }
+  ],
+  "repair": "Keep optional retained game performance Visit in Box; retain all source/manual/review ownership and original 1 MiB process stack.",
+  "compiler_target": "x86_64-pc-windows-msvc",
+  "compiler_type_sizes_bytes": {
+    "before": {
+      "win::App": 209824,
+      "win::game::Panel": 61696
+    },
+    "after": {
+      "win::App": 150784,
+      "win::game::Panel": 2656
+    }
+  },
+  "compiler_type_layout_logs": [
+    {
+      "file": "c10-validation/windows-type-sizes-before.log",
+      "bytes": 716547,
+      "sha256": "e38f6cf7074b0e8bbbbf6e89dc5d577618318b7a03d4ddd34d9f4f69e2586d8b"
+    },
+    {
+      "file": "c10-validation/windows-type-sizes-boxed.log",
+      "bytes": 399456,
+      "sha256": "e5584a7e89f3dcfd709fd167a28593aa3536c1e6a5bd9d2a6447b4b9a4b807e0"
+    }
+  ],
+  "strict_msvc_cross_clippy": {
+    "status": "passed",
+    "native_execution": false,
+    "log": {
+      "file": "c10-validation/windows-cross-clippy-stack-fix.log",
+      "bytes": 12996,
+      "sha256": "8bf47df6876d1abd0713d9fc0740631969f9dfdcdb61a712d0fabf0dff32d523"
+    }
+  },
+  "native_same_stack_startup_and_g01": "pending_on_repair_source",
+  "next_main_run": 51991498393,
+  "next_t34_run": 51991498369,
+  "acceptance": {
+    "full_tz": false,
+    "hardware": false,
+    "t34": false,
+    "production_release": false
+  }
+}

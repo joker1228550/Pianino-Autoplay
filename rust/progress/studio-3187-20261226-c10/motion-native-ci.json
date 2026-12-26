@@ -1,0 +1,2418 @@
+{
+  "schema": "pianino.c10.motion-native-ci.v1",
+  "commit": "3c561e2fd6fc40672778194826e55873c55a9edc",
+  "tree": "4a7c07e947f47a3203c325549e88f2acf2252f43",
+  "main_run": 51999963930,
+  "main_status": "completed",
+  "main_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930",
+  "jobs_snapshot": {
+    "file": "c10-motion-native-51999963930/jobs-final.json",
+    "bytes": 43420,
+    "sha256": "ab2c7180aa74b21fa1d4eac174117da2c39fc6118a91da76a962a9fe453c7127"
+  },
+  "jobs": [
+    {
+      "id": 160777626568,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777626568",
+      "started_at": "2026-12-26T19:52:22Z",
+      "completed_at": "2026-12-26T20:00:19Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:23Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:36Z"
+        },
+        {
+          "name": "Verify isolated-result refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:36Z",
+          "completed_at": "2026-12-26T19:52:38Z"
+        },
+        {
+          "name": "Run every C8 owned close and shutdown case in an isolated native process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:52:38Z",
+          "completed_at": "2026-12-26T19:55:36Z"
+        },
+        {
+          "name": "Build exact native tests and their own companion",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:55:36Z",
+          "completed_at": "2026-12-26T20:00:06Z"
+        },
+        {
+          "name": "Exercise each forced window transition in its own process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T20:00:06Z",
+          "completed_at": "2026-12-26T20:00:11Z"
+        },
+        {
+          "name": "Verify exact source and executable evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T20:00:11Z",
+          "completed_at": "2026-12-26T20:00:12Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T20:00:12Z",
+          "completed_at": "2026-12-26T20:00:16Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-26T20:00:16Z",
+          "completed_at": "2026-12-26T20:00:17Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-26T20:00:17Z",
+          "completed_at": "2026-12-26T20:00:17Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777626568.log",
+        "bytes": 34659,
+        "sha256": "f21e7ec33b55d0e64462f5fd06e388785bb2fdc19c8ed66dd62cacb4535cb4f3"
+      }
+    },
+    {
+      "id": 160777626677,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777626677",
+      "started_at": "2026-12-26T19:52:23Z",
+      "completed_at": "2026-12-26T20:12:14Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:24Z",
+          "completed_at": "2026-12-26T19:52:25Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:25Z",
+          "completed_at": "2026-12-26T19:52:37Z"
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:37Z",
+          "completed_at": "2026-12-26T19:59:40Z"
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:59:40Z",
+          "completed_at": "2026-12-26T20:11:57Z"
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T20:11:57Z",
+          "completed_at": "2026-12-26T20:12:00Z"
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T20:12:00Z",
+          "completed_at": "2026-12-26T20:12:01Z"
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T20:12:01Z",
+          "completed_at": "2026-12-26T20:12:01Z"
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T20:12:01Z",
+          "completed_at": "2026-12-26T20:12:02Z"
+        },
+        {
+          "name": "Queue accessibility retained-action and source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T20:12:02Z",
+          "completed_at": "2026-12-26T20:12:03Z"
+        },
+        {
+          "name": "Motion preference publication and functional cursor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T20:12:03Z",
+          "completed_at": "2026-12-26T20:12:03Z"
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T20:12:03Z",
+          "completed_at": "2026-12-26T20:12:08Z"
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T20:12:08Z",
+          "completed_at": "2026-12-26T20:12:09Z"
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T20:12:09Z",
+          "completed_at": "2026-12-26T20:12:09Z"
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T20:12:09Z",
+          "completed_at": "2026-12-26T20:12:10Z"
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T20:12:10Z",
+          "completed_at": "2026-12-26T20:12:11Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2026-12-26T20:12:11Z",
+          "completed_at": "2026-12-26T20:12:12Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2026-12-26T20:12:12Z",
+          "completed_at": "2026-12-26T20:12:12Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777626677.log",
+        "bytes": 1145932,
+        "sha256": "e62db51852fc9ad2a9723e3109b0b845d0f360ebb2580b90f5b58408a7fe24ba"
+      }
+    },
+    {
+      "id": 160777626714,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777626714",
+      "started_at": "2026-12-26T19:52:22Z",
+      "completed_at": "2026-12-26T19:54:10Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:23Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:37Z"
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:37Z",
+          "completed_at": "2026-12-26T19:52:56Z"
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:52:56Z",
+          "completed_at": "2026-12-26T19:54:07Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:54:07Z",
+          "completed_at": "2026-12-26T19:54:08Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:54:08Z",
+          "completed_at": "2026-12-26T19:54:08Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777626714.log",
+        "bytes": 45191,
+        "sha256": "7e276c6bc4e78066d82aa0afc0c0ef23165cdcd5d84dd940efcd457c4df692eb"
+      }
+    },
+    {
+      "id": 160777626746,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777626746",
+      "started_at": "2026-12-26T19:52:23Z",
+      "completed_at": "2026-12-26T19:55:13Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:24Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:24Z",
+          "completed_at": "2026-12-26T19:52:35Z"
+        },
+        {
+          "name": "Build one exact release Studio, companion and owned Assist/MIDI probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:35Z",
+          "completed_at": "2026-12-26T19:55:08Z"
+        },
+        {
+          "name": "Share these exact executable bytes between both native routes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:55:08Z",
+          "completed_at": "2026-12-26T19:55:11Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:55:11Z",
+          "completed_at": "2026-12-26T19:55:12Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:55:12Z",
+          "completed_at": "2026-12-26T19:55:12Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777626746.log",
+        "bytes": 47641,
+        "sha256": "0fd98912d89750fc0f4c336d90e4c0b3efc6515b56d50b97d940b5e3f0a74480"
+      }
+    },
+    {
+      "id": 160777626821,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777626821",
+      "started_at": "2026-12-26T19:52:22Z",
+      "completed_at": "2026-12-26T19:58:06Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:23Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:23Z",
+          "completed_at": "2026-12-26T19:52:30Z"
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:30Z",
+          "completed_at": "2026-12-26T19:54:50Z"
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:54:50Z",
+          "completed_at": "2026-12-26T19:58:00Z"
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:58:00Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Queue accessibility retained-action and source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Motion preference publication and functional cursor controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:01Z"
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:58:01Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2026-12-26T19:58:03Z",
+          "completed_at": "2026-12-26T19:58:03Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777626821.log",
+        "bytes": 996127,
+        "sha256": "d41cd6879d8607ad2ecabc06d6c0c4575bb923e2442bd74c225875376c5bc5ab"
+      }
+    },
+    {
+      "id": 160777627031,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160777627031",
+      "started_at": "2026-12-26T19:52:23Z",
+      "completed_at": "2026-12-26T19:53:12Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:52:24Z",
+          "completed_at": "2026-12-26T19:52:26Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:52:26Z",
+          "completed_at": "2026-12-26T19:52:34Z"
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:52:34Z",
+          "completed_at": "2026-12-26T19:52:45Z"
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:52:45Z",
+          "completed_at": "2026-12-26T19:53:09Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:53:09Z",
+          "completed_at": "2026-12-26T19:53:09Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:53:09Z",
+          "completed_at": "2026-12-26T19:53:09Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160777627031.log",
+        "bytes": 40728,
+        "sha256": "38a74ac45d258c799fb372a0ab2fa4295d85f1315261ebfba39ad6ff34f1ab01"
+      }
+    },
+    {
+      "id": 160778690908,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160778690908",
+      "started_at": "2026-12-26T19:55:17Z",
+      "completed_at": "2026-12-26T19:57:44Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:55:18Z",
+          "completed_at": "2026-12-26T19:55:19Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:55:19Z",
+          "completed_at": "2026-12-26T19:55:33Z"
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:55:33Z",
+          "completed_at": "2026-12-26T19:55:35Z"
+        },
+        {
+          "name": "Bind local synthetic bank, exercise, binaries and pinned fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:55:35Z",
+          "completed_at": "2026-12-26T19:55:37Z"
+        },
+        {
+          "name": "Exercise ordinary native navigation, profile refusal and durable choice",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:55:37Z",
+          "completed_at": "2026-12-26T19:56:18Z"
+        },
+        {
+          "name": "Exercise Settings categories, retained input and ordinary close",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T19:56:18Z",
+          "completed_at": "2026-12-26T19:56:44Z"
+        },
+        {
+          "name": "Exercise Import choices, owned file dialogs and retained source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:56:44Z",
+          "completed_at": "2026-12-26T19:57:02Z"
+        },
+        {
+          "name": "Exercise ordinary queue accessibility and retained selection",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:57:02Z",
+          "completed_at": "2026-12-26T19:57:19Z"
+        },
+        {
+          "name": "Exercise motion preferences and the retained functional cursor",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:57:19Z",
+          "completed_at": "2026-12-26T19:57:37Z"
+        },
+        {
+          "name": "Retain owned window screenshots, raw UIA and exact inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:57:37Z",
+          "completed_at": "2026-12-26T19:57:41Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2026-12-26T19:57:41Z",
+          "completed_at": "2026-12-26T19:57:42Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-12-26T19:57:42Z",
+          "completed_at": "2026-12-26T19:57:42Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160778690908.log",
+        "bytes": 41299,
+        "sha256": "a9bd65d9166410b37520f8103ce6d87d5004236985ba9d32bd3f2443504d0584"
+      }
+    },
+    {
+      "id": 160778690915,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160778690915",
+      "started_at": "2026-12-26T19:55:16Z",
+      "completed_at": "2026-12-26T20:00:30Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:55:16Z",
+          "completed_at": "2026-12-26T19:55:17Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:55:17Z",
+          "completed_at": "2026-12-26T19:55:25Z"
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:55:25Z",
+          "completed_at": "2026-12-26T19:55:26Z"
+        },
+        {
+          "name": "Check focused readback refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:55:26Z",
+          "completed_at": "2026-12-26T19:55:30Z"
+        },
+        {
+          "name": "Download and verify immutable C4 assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:55:30Z",
+          "completed_at": "2026-12-26T19:55:32Z"
+        },
+        {
+          "name": "Compile native regression targets before the execution budget",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T19:55:32Z",
+          "completed_at": "2026-12-26T19:58:32Z"
+        },
+        {
+          "name": "Verify native ownership, terminal faults and compact navigation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T19:58:32Z",
+          "completed_at": "2026-12-26T19:58:46Z"
+        },
+        {
+          "name": "Assemble strict fifteen-file R2 Portable and extract it",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T19:58:46Z",
+          "completed_at": "2026-12-26T19:58:52Z"
+        },
+        {
+          "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T19:58:52Z",
+          "completed_at": "2026-12-26T19:58:57Z"
+        },
+        {
+          "name": "Exercise Assist and MIDI lifecycle on owned native target windows",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:58:57Z",
+          "completed_at": "2026-12-26T19:59:15Z"
+        },
+        {
+          "name": "Exercise actual extracted R2 Home, modes, learning and saved review",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 11,
+          "started_at": "2026-12-26T19:59:15Z",
+          "completed_at": "2026-12-26T19:59:28Z"
+        },
+        {
+          "name": "Preserve compact library filter across actual deferred Open",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T19:59:28Z",
+          "completed_at": "2026-12-26T19:59:33Z"
+        },
+        {
+          "name": "Read exact native output independently",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 13,
+          "started_at": "2026-12-26T19:59:33Z",
+          "completed_at": "2026-12-26T19:59:36Z"
+        },
+        {
+          "name": "Exercise current Full wrapper, preview, cancel, real copy and collision",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-26T19:59:36Z",
+          "completed_at": "2026-12-26T20:00:03Z"
+        },
+        {
+          "name": "Import owned local exercises from both profile formats and reopen relocated copy",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-26T20:00:03Z",
+          "completed_at": "2026-12-26T20:00:14Z"
+        },
+        {
+          "name": "Inspect every rejected migration page and preserve the source without activation",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2026-12-26T20:00:14Z",
+          "completed_at": "2026-12-26T20:00:24Z"
+        },
+        {
+          "name": "Retain actual package and evidence, including failures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17,
+          "started_at": "2026-12-26T20:00:24Z",
+          "completed_at": "2026-12-26T20:00:28Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 34,
+          "started_at": "2026-12-26T20:00:28Z",
+          "completed_at": "2026-12-26T20:00:29Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 35,
+          "started_at": "2026-12-26T20:00:29Z",
+          "completed_at": "2026-12-26T20:00:29Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160778690915.log",
+        "bytes": 357220,
+        "sha256": "8f385d1fbe222092c7ac9186e2c86baa60c5c7bc2a1d1b7623ec1e5e5cff18e7"
+      }
+    },
+    {
+      "id": 160779604451,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160779604451",
+      "started_at": "2026-12-26T19:57:47Z",
+      "completed_at": "2026-12-26T19:58:00Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:57:47Z",
+          "completed_at": "2026-12-26T19:57:49Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:57:49Z",
+          "completed_at": "2026-12-26T19:57:54Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:57:54Z",
+          "completed_at": "2026-12-26T19:57:56Z"
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:57:56Z",
+          "completed_at": "2026-12-26T19:57:57Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:57:57Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:57:58Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:57:58Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160779604451.log",
+        "bytes": 20029,
+        "sha256": "8c591c2a0172f1f5aaf64e8f1d56ec0f3a63d77831f74c9ee659773d5ccb59c5"
+      }
+    },
+    {
+      "id": 160779604452,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160779604452",
+      "started_at": "2026-12-26T19:57:46Z",
+      "completed_at": "2026-12-26T19:58:00Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:57:47Z",
+          "completed_at": "2026-12-26T19:57:48Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:57:48Z",
+          "completed_at": "2026-12-26T19:57:56Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:57:56Z",
+          "completed_at": "2026-12-26T19:57:57Z"
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:57:57Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:57:58Z",
+          "completed_at": "2026-12-26T19:57:59Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:57:59Z",
+          "completed_at": "2026-12-26T19:57:59Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:57:59Z",
+          "completed_at": "2026-12-26T19:57:59Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160779604452.log",
+        "bytes": 23313,
+        "sha256": "e84953f88116a90a5d2e87d30788601a08e4d889f0bc036ac0e8b1a065f9fe0e"
+      }
+    },
+    {
+      "id": 160779604459,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160779604459",
+      "started_at": "2026-12-26T19:57:46Z",
+      "completed_at": "2026-12-26T19:57:59Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:57:47Z",
+          "completed_at": "2026-12-26T19:57:49Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:57:49Z",
+          "completed_at": "2026-12-26T19:57:55Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:57:55Z",
+          "completed_at": "2026-12-26T19:57:55Z"
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:57:55Z",
+          "completed_at": "2026-12-26T19:57:56Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:57:56Z",
+          "completed_at": "2026-12-26T19:57:57Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:57:57Z",
+          "completed_at": "2026-12-26T19:57:57Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:57:57Z",
+          "completed_at": "2026-12-26T19:57:57Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160779604459.log",
+        "bytes": 20814,
+        "sha256": "3ad4a70036d3e878d0b0e21e43189060d79e2aba93eef90b3f21114d8e685e31"
+      }
+    },
+    {
+      "id": 160779604462,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160779604462",
+      "started_at": "2026-12-26T19:57:46Z",
+      "completed_at": "2026-12-26T19:57:56Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:57:47Z",
+          "completed_at": "2026-12-26T19:57:48Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:57:48Z",
+          "completed_at": "2026-12-26T19:57:52Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:57:52Z",
+          "completed_at": "2026-12-26T19:57:53Z"
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:57:53Z",
+          "completed_at": "2026-12-26T19:57:53Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:57:53Z",
+          "completed_at": "2026-12-26T19:57:54Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:57:54Z",
+          "completed_at": "2026-12-26T19:57:54Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:57:54Z",
+          "completed_at": "2026-12-26T19:57:54Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160779604462.log",
+        "bytes": 20106,
+        "sha256": "97c8ba08d730998663677c3e8f4a51591d0e04ad926d482c95efe3512f53be9c"
+      }
+    },
+    {
+      "id": 160779604486,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160779604486",
+      "started_at": "2026-12-26T19:57:46Z",
+      "completed_at": "2026-12-26T19:58:02Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T19:57:47Z",
+          "completed_at": "2026-12-26T19:57:48Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T19:57:48Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T19:57:58Z",
+          "completed_at": "2026-12-26T19:57:58Z"
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T19:57:58Z",
+          "completed_at": "2026-12-26T19:57:59Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T19:57:59Z",
+          "completed_at": "2026-12-26T19:58:00Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-12-26T19:58:00Z",
+          "completed_at": "2026-12-26T19:58:00Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-12-26T19:58:00Z",
+          "completed_at": "2026-12-26T19:58:00Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160779604486.log",
+        "bytes": 21165,
+        "sha256": "6aa0b572e6e28428c4ba70086c6773a3062e7246706177f93349d15934be5ba2"
+      }
+    },
+    {
+      "id": 160780543369,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160780543369",
+      "started_at": "2026-12-26T20:00:22Z",
+      "completed_at": "2026-12-26T20:00:38Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T20:00:22Z",
+          "completed_at": "2026-12-26T20:00:24Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T20:00:24Z",
+          "completed_at": "2026-12-26T20:00:31Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T20:00:31Z",
+          "completed_at": "2026-12-26T20:00:32Z"
+        },
+        {
+          "name": "Read Windows evidence without executing its binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-26T20:00:32Z",
+          "completed_at": "2026-12-26T20:00:33Z"
+        },
+        {
+          "name": "Read all C8 isolated cases and exact native bytes on Linux",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T20:00:33Z",
+          "completed_at": "2026-12-26T20:00:36Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T20:00:36Z",
+          "completed_at": "2026-12-26T20:00:36Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2026-12-26T20:00:36Z",
+          "completed_at": "2026-12-26T20:00:37Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-26T20:00:37Z",
+          "completed_at": "2026-12-26T20:00:37Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160780543369.log",
+        "bytes": 24042,
+        "sha256": "bba6cff9b5329598def328d3669bb88ad4e132e1523cfae84c11b4c42d420f72"
+      }
+    },
+    {
+      "id": 160780619677,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930/job/160780619677",
+      "started_at": "2026-12-26T20:00:34Z",
+      "completed_at": "2026-12-26T20:01:17Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-26T20:00:35Z",
+          "completed_at": "2026-12-26T20:00:37Z"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-26T20:00:37Z",
+          "completed_at": "2026-12-26T20:00:44Z"
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-26T20:00:44Z",
+          "completed_at": "2026-12-26T20:01:00Z"
+        },
+        {
+          "name": "Detached byte and UIA readback without running the Windows binary",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4,
+          "started_at": "2026-12-26T20:01:00Z",
+          "completed_at": "2026-12-26T20:01:03Z"
+        },
+        {
+          "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-26T20:01:03Z",
+          "completed_at": "2026-12-26T20:01:04Z"
+        },
+        {
+          "name": "Read current bundle copy and collision without executing Windows binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-26T20:01:04Z",
+          "completed_at": "2026-12-26T20:01:09Z"
+        },
+        {
+          "name": "Read local music-profile source preservation and relocation independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-26T20:01:09Z",
+          "completed_at": "2026-12-26T20:01:10Z"
+        },
+        {
+          "name": "Read blocked migration diagnostics and unchanged source independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2026-12-26T20:01:10Z",
+          "completed_at": "2026-12-26T20:01:13Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-12-26T20:01:13Z",
+          "completed_at": "2026-12-26T20:01:15Z"
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18,
+          "started_at": "2026-12-26T20:01:15Z",
+          "completed_at": "2026-12-26T20:01:15Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2026-12-26T20:01:15Z",
+          "completed_at": "2026-12-26T20:01:15Z"
+        }
+      ],
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160780619677.log",
+        "bytes": 50727,
+        "sha256": "ab2c4c8da3674d1a9f4ca26b06aff8edd941a7bf4e9ad13d29498769c405ca8a"
+      }
+    }
+  ],
+  "linux": [
+    {
+      "profile": "debug",
+      "summaries": 54,
+      "passed": 3276,
+      "failed": 0,
+      "ignored": 86
+    },
+    {
+      "profile": "release",
+      "summaries": 54,
+      "passed": 3276,
+      "failed": 0,
+      "ignored": 86
+    }
+  ],
+  "artifact": {
+    "artifact_id": 17931948773,
+    "run_id": 51999963930,
+    "source": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "archive": "/workspace/scratch/50d4dc963582/c10-motion-native-local-51999963930.zip",
+    "bytes": 11211281,
+    "sha256": "54e9b042adb3806f19416fc0e2f85fe3cdc10c72b216537da4fc9cf63fcc3ec0",
+    "entries": 207
+  },
+  "native_local": {
+    "job_id": 160778690908,
+    "conclusion": "success",
+    "routes": [
+      "personal-assist",
+      "settings",
+      "import",
+      "playlist",
+      "motion"
+    ],
+    "detached_readbacks": "five success",
+    "route_results": [
+      {
+        "route": "personal-assist",
+        "native_execution_completed": true,
+        "native_check": {
+          "file": "c10-motion-native-local-51999963930/personal-assist/check.json",
+          "bytes": 165949,
+          "sha256": "e59fa3307229a31a7d7a51b5c50698f41f333d4e9053608c5e6d050fce335fd6"
+        },
+        "native_readback": {
+          "file": "c10-motion-native-local-51999963930/personal-assist-readback.json",
+          "bytes": 1107,
+          "sha256": "4e4a8471fe318372e9f9e9087bbb371d79030564d8973fea1a1bdd574e1560bc"
+        },
+        "native_readback_passed": true,
+        "detached_job": 160779604486,
+        "detached_conclusion": "success",
+        "clean_exits": 2,
+        "elapsed_ms": 39484,
+        "physical_acceptance": false
+      },
+      {
+        "route": "settings",
+        "native_execution_completed": true,
+        "native_check": {
+          "file": "c10-motion-native-local-51999963930/settings/check.json",
+          "bytes": 206620,
+          "sha256": "f79cd50a902d6db00e3c46685a36938615888642c5a9036e766e624d6c655f52"
+        },
+        "native_readback": {
+          "file": "c10-motion-native-local-51999963930/settings-readback.json",
+          "bytes": 859,
+          "sha256": "3e9c6d8c8a2794d973245096415c6489c259f1555848ce7b9172f7e3b0ae3623"
+        },
+        "native_readback_passed": true,
+        "detached_job": 160779604459,
+        "detached_conclusion": "success",
+        "clean_exits": 3,
+        "elapsed_ms": 24140,
+        "physical_acceptance": false
+      },
+      {
+        "route": "import",
+        "native_execution_completed": true,
+        "native_check": {
+          "file": "c10-motion-native-local-51999963930/import/check.json",
+          "bytes": 124237,
+          "sha256": "da7acdf04c4414ad1c17a8e656a218991deceb37a4f37195a26fd59eacc046d3"
+        },
+        "native_readback": {
+          "file": "c10-motion-native-local-51999963930/import-readback.json",
+          "bytes": 659,
+          "sha256": "93860d571c41d445fd7810b065ee03a3d2f692062eab32fe1e0c7dafefe4137b"
+        },
+        "native_readback_passed": true,
+        "detached_job": 160779604452,
+        "detached_conclusion": "success",
+        "clean_exits": 2,
+        "elapsed_ms": 16125,
+        "physical_acceptance": false
+      },
+      {
+        "route": "playlist",
+        "native_execution_completed": true,
+        "native_check": {
+          "file": "c10-motion-native-local-51999963930/playlist/check.json",
+          "bytes": 61850,
+          "sha256": "10b7ba39c35aed2ec87b6db6dad0947ee733e3e75ca5c2891d455b74b76c0fc9"
+        },
+        "native_readback": {
+          "file": "c10-motion-native-local-51999963930/playlist-readback.json",
+          "bytes": 494,
+          "sha256": "dc1112702b61524f9a0fedb2116d39c6a91e31f92c7564ae4f1ac8589a088271"
+        },
+        "native_readback_passed": true,
+        "detached_job": 160779604462,
+        "detached_conclusion": "success",
+        "clean_exits": 1,
+        "elapsed_ms": 14922,
+        "physical_acceptance": false
+      },
+      {
+        "route": "motion",
+        "native_execution_completed": true,
+        "native_check": {
+          "file": "c10-motion-native-local-51999963930/motion/check.json",
+          "bytes": 114339,
+          "sha256": "15b92427189f0d8498919c6e2d0fa54dd1d50dec2797b8f93d9ecaede8a44576"
+        },
+        "native_readback": {
+          "file": "c10-motion-native-local-51999963930/motion-readback.json",
+          "bytes": 580,
+          "sha256": "2fcfc9c2d0a7dadd15f772ad67351813531e5b832f8107cfb02c0d8bcf49a850"
+        },
+        "native_readback_passed": true,
+        "detached_job": 160779604451,
+        "detached_conclusion": "success",
+        "clean_exits": 3,
+        "elapsed_ms": 16141,
+        "physical_acceptance": false
+      }
+    ],
+    "complete_ordinary_routes": 5
+  },
+  "motion": {
+    "check": {
+      "file": "c10-motion-native-local-51999963930/motion/check.json",
+      "bytes": 114339,
+      "sha256": "15b92427189f0d8498919c6e2d0fa54dd1d50dec2797b8f93d9ecaede8a44576"
+    },
+    "transcript": {
+      "file": "c10-motion-native-local-51999963930/motion/accessibility-client-transcript.jsonl",
+      "bytes": 547310,
+      "sha256": "ee61752085cc683ff308d71093f87d8c533f378a52ab6d566b17166c90595632"
+    },
+    "source_files": 137,
+    "elapsed_ms": 16141,
+    "processes": [
+      {
+        "label": "motion",
+        "pid": 3104,
+        "hwnd": 262768,
+        "args": [
+          "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+          "--ci",
+          "--extended-keys",
+          "--layout",
+          "virtual",
+          "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+        ]
+      },
+      {
+        "label": "motion-restart",
+        "pid": 1856,
+        "hwnd": 328306,
+        "args": [
+          "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+          "--ci",
+          "--extended-keys",
+          "--layout",
+          "virtual",
+          "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+        ]
+      },
+      {
+        "label": "motion-canonical",
+        "pid": 7320,
+        "hwnd": 459374,
+        "args": [
+          "D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\target\\release\\pianino-neon.exe",
+          "--ci",
+          "--extended-keys",
+          "--layout",
+          "virtual",
+          "D:\\a\\_temp\\r2-personal-assist\\piano.bin"
+        ]
+      }
+    ],
+    "clean_exits": 3,
+    "commands": 75,
+    "observations": 37,
+    "bare_cursor_samples": [
+      {
+        "step": "cursor-first",
+        "process": "motion-restart",
+        "pid": 1856,
+        "hwnd": 328306,
+        "command": 53,
+        "size": [
+          1366,
+          768
+        ],
+        "phase": "Playing",
+        "frame": 99884,
+        "range": [
+          2.1399773242630387,
+          0,
+          5.3999773242630384,
+          5,
+          25
+        ],
+        "runtime_id": [
+          42,
+          328306,
+          4,
+          172
+        ]
+      },
+      {
+        "step": "cursor-second",
+        "process": "motion-restart",
+        "pid": 1856,
+        "hwnd": 328306,
+        "command": 54,
+        "size": [
+          1366,
+          768
+        ],
+        "phase": "Playing",
+        "frame": 118493,
+        "range": [
+          2.546190476190476,
+          0,
+          5.3999773242630384,
+          5,
+          25
+        ],
+        "runtime_id": [
+          42,
+          328306,
+          4,
+          172
+        ]
+      },
+      {
+        "step": "cursor-third",
+        "process": "motion-restart",
+        "pid": 1856,
+        "hwnd": 328306,
+        "command": 55,
+        "size": [
+          1366,
+          768
+        ],
+        "phase": "Playing",
+        "frame": 137137,
+        "range": [
+          2.9837641723356008,
+          0,
+          5.3999773242630384,
+          5,
+          25
+        ],
+        "runtime_id": [
+          42,
+          328306,
+          4,
+          172
+        ]
+      }
+    ],
+    "stable_os_observations": 37,
+    "observed_os_animation_values": [
+      0
+    ],
+    "same_runtime_id": true,
+    "native_hud_effect_video": false,
+    "system_enabled_animation_branch_natively_exercised": false
+  },
+  "queue": {
+    "check": {
+      "file": "c10-motion-native-local-51999963930/playlist/check.json",
+      "bytes": 61850,
+      "sha256": "10b7ba39c35aed2ec87b6db6dad0947ee733e3e75ca5c2891d455b74b76c0fc9"
+    },
+    "elapsed_ms": 14922,
+    "clean_exits": 1,
+    "canonical_lf_strict_cmp": "pass"
+  },
+  "comparisons": {
+    "motion": {
+      "native": {
+        "file": "c10-motion-native-local-51999963930/motion-readback.json",
+        "bytes": 580,
+        "sha256": "2fcfc9c2d0a7dadd15f772ad67351813531e5b832f8107cfb02c0d8bcf49a850"
+      },
+      "local": {
+        "file": "c10-motion-native-51999963930/motion-local-readback.json",
+        "bytes": 580,
+        "sha256": "2fcfc9c2d0a7dadd15f772ad67351813531e5b832f8107cfb02c0d8bcf49a850"
+      },
+      "byte_identical": true,
+      "crlf": 0
+    },
+    "playlist": {
+      "native": {
+        "file": "c10-motion-native-local-51999963930/playlist-readback.json",
+        "bytes": 494,
+        "sha256": "dc1112702b61524f9a0fedb2116d39c6a91e31f92c7564ae4f1ac8589a088271"
+      },
+      "local": {
+        "file": "c10-motion-native-51999963930/playlist-local-readback.json",
+        "bytes": 494,
+        "sha256": "dc1112702b61524f9a0fedb2116d39c6a91e31f92c7564ae4f1ac8589a088271"
+      },
+      "byte_identical": true,
+      "crlf": 0
+    }
+  },
+  "visual_review": {
+    "reviewer": "root",
+    "captures": [
+      {
+        "file": "c10-motion-native-local-51999963930/motion/motion-draft-880x520.png",
+        "bytes": 37959,
+        "sha256": "019092215b38217ff9ec829c15a4727fc722996140743045554206159b52bd37"
+      },
+      {
+        "file": "c10-motion-native-local-51999963930/motion/motion-playing-first-1366x768.png",
+        "bytes": 73368,
+        "sha256": "6d8cbdb669188080fc501c726d09d8c3e02f274ae839d35ce6a9bbb0b2377c99"
+      },
+      {
+        "file": "c10-motion-native-local-51999963930/motion/motion-playing-second-1366x768.png",
+        "bytes": 74085,
+        "sha256": "7f23fe3b23dc5c9cbcd507bac66f640dbe17af270616fb4405bb4548f5c526d7"
+      },
+      {
+        "file": "c10-motion-native-local-51999963930/playlist/playlist-compact-880x520.png",
+        "bytes": 35649,
+        "sha256": "9f5de3ef8f1c441cdb5bf648847df5d18c434ff89dc844934197a9c8760215a8"
+      }
+    ],
+    "findings": [
+      "All scale/navigation/motion and Save/Cancel controls fit the observed 880x520 client without overlap or clipping.",
+      "Ready/Playing source retains ordinary wide Studio and functional cursor position changes in the retained frames.",
+      "Compact queue shows selected/current entries separately and its revised saved-position notice is fully visible."
+    ],
+    "limits": [
+      "Observed DPI96 only; no physical monitor/Narrator acceptance.",
+      "Windows animation was disabled throughout; screenshots do not establish an enabled-OS decorative animation comparison."
+    ]
+  },
+  "t34_accepted": false,
+  "full_tz_accepted": false,
+  "main_conclusion": "failure",
+  "job_conclusions": {
+    "success": 13,
+    "failure": 2
+  },
+  "earlier_jobs_snapshot": {
+    "file": "c10-motion-native-51999963930/jobs-snapshot.json",
+    "bytes": 25462,
+    "sha256": "4c6ee015387bd72435ab55317caea878e4994da2679054fc7550bdce0b7a633f"
+  },
+  "run_snapshot": {
+    "file": "c10-motion-native-51999963930/run-final.json",
+    "bytes": 13568,
+    "sha256": "cd5b484674027900523d1d8131e23319fa625f9f60e814edfdae0c3e8457449b"
+  },
+  "workflow": {
+    "id": 51999963930,
+    "name": "Pianino C10 unified Studio, R2 routing and native ownership",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51999963930",
+    "path": ".github/workflows/pianino-c9.yml",
+    "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "head_branch": "implementation/autonomous-cycle-20261226-c10",
+    "run_number": 8,
+    "run_attempt": 1,
+    "event": "push",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-26T19:52:19Z",
+    "updated_at": "2026-12-26T20:12:15Z"
+  },
+  "windows": [
+    {
+      "profile": "debug",
+      "summaries": 54,
+      "passed": 3713,
+      "failed": 0,
+      "ignored": 126
+    },
+    {
+      "profile": "release",
+      "summaries": 54,
+      "passed": 3713,
+      "failed": 0,
+      "ignored": 126
+    }
+  ],
+  "rust_count_method": "Sum each actual Cargo test-result summary once inside the separate Debug and Release workflow steps; native filters and Python tests are not counted as workspace Rust tests.",
+  "windows_job_seconds": 1191.0,
+  "native_portable": {
+    "job_id": 160778690915,
+    "conclusion": "failure",
+    "artifact_root": "c10-motion-native-portable-51999963930",
+    "original_failure": {
+      "check": {
+        "file": "c10-motion-native-portable-51999963930/native/check.json",
+        "bytes": 183035,
+        "sha256": "06b53c23602c6139502b7866f2c793f7fe653fa26e4e094ffa7a34a9ac0ea828"
+      },
+      "transcript": {
+        "file": "c10-motion-native-portable-51999963930/native/accessibility-client-transcript.jsonl",
+        "bytes": 43736,
+        "sha256": "502bd89429a0c7b4bcf7780b677b5d4cda325a2ba03f1c2d18145e1e9bcea89f"
+      },
+      "producer_exit": {
+        "code": 1,
+        "elapsed_ms": 10125
+      },
+      "execution_completed": false,
+      "clean_exits": 0,
+      "processes": [
+        {
+          "label": "r2",
+          "pid": 764,
+          "hwnd": 262316,
+          "args": [
+            "D:\\a\\_temp\\unified-r2-proof\\App\\Pianino_Studio.exe",
+            "--ci",
+            "--extended-keys",
+            "--layout",
+            "studio",
+            "D:\\a\\_temp\\unified-r2-proof\\App\\bank.bin"
+          ],
+          "profile_environment": {
+            "LOCALAPPDATA": "D:\\a\\_temp\\unified-r2-proof\\native\\work\\r2\\Local",
+            "APPDATA": "D:\\a\\_temp\\unified-r2-proof\\native\\work\\r2\\Roaming",
+            "PIANINO_PRACTICE_DIR": "D:\\a\\_temp\\unified-r2-proof\\native\\work\\r2\\Practice",
+            "PIANINO_LIBRARY_DIR": "D:\\a\\_temp\\unified-r2-proof\\native\\work\\r2\\Music",
+            "PIANINO_ASSIST_PROFILE": "D:\\a\\_temp\\unified-r2-proof\\native\\profile\\assist-settings.v1"
+          }
+        }
+      ],
+      "duration_ms": 9875,
+      "completed_observations": [
+        "home",
+        "library"
+      ],
+      "failed_command": {
+        "ordinal": 6,
+        "label": "studio-snapshot-0",
+        "request": {
+          "op": "snapshot"
+        },
+        "response_bytes": 164,
+        "response_sha256": "491e8dc57b6150503d91b1ac1684189bb223270a35d0bb58629d5806932b4a89"
+      },
+      "failure_reply": {
+        "ok": false,
+        "error": "System.NullReferenceException",
+        "message": "Object reference not set to an instance of an object.",
+        "hresult": -2147467261,
+        "elapsed_ms": 183.2896
+      },
+      "failure_state": {
+        "step": "studio-snapshot-0",
+        "expected": {},
+        "child_exit": null,
+        "phase": "Ready",
+        "review": {
+          "0": -1,
+          "1": -1,
+          "2": -1,
+          "3": -1,
+          "4": -1,
+          "5": -1,
+          "6": -1,
+          "7": -1,
+          "8": -1,
+          "9": -1,
+          "10": -1,
+          "11": -1,
+          "12": -1,
+          "13": -1,
+          "14": -1,
+          "15": -1,
+          "16": -1,
+          "17": -1,
+          "18": 0,
+          "19": 0
+        },
+        "values": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "5": 0,
+          "7": 0,
+          "8": 0,
+          "12": 0,
+          "14": 0,
+          "15": 0,
+          "18": 0,
+          "20": 0,
+          "29": 0,
+          "43": 0,
+          "70": 9,
+          "315": 0,
+          "690": 0,
+          "695": 2,
+          "697": 1
+        },
+        "training_present": 0,
+        "game_runtime": {
+          "100": 0,
+          "101": 0,
+          "105": 0,
+          "106": 0,
+          "107": 0,
+          "108": 0,
+          "109": 0,
+          "110": 0,
+          "111": 9,
+          "119": 0,
+          "125": -1,
+          "126": 0,
+          "127": 0,
+          "129": -1,
+          "130": -1,
+          "131": -1,
+          "132": -1,
+          "134": -1,
+          "135": -1,
+          "136": -1,
+          "137": -1,
+          "138": -1,
+          "139": -1,
+          "140": -1,
+          "141": -1,
+          "142": -1,
+          "143": -1,
+          "144": -1,
+          "145": -1,
+          "146": -1,
+          "152": -1,
+          "153": -1,
+          "154": -1
+        }
+      },
+      "following_diagnostic_snapshot_succeeded": true,
+      "original_failure_preserved": true,
+      "source_cause_proven": false,
+      "attribution": "The original response provides no native or managed stack/element context. A later diagnostic snapshot succeeds. The independently identified double SelectionContainer GET race is a candidate repaired in later source, not proven to be the cause of this original NullReferenceException."
+    },
+    "compact": {
+      "check": {
+        "file": "c10-motion-native-portable-51999963930/compact-library/check.json",
+        "bytes": 44723,
+        "sha256": "7ad878dbbb10dc6aed4739da71fd1896fb3572e0f1a3c139f7c5e607e5882e52"
+      },
+      "producer_exit": {
+        "code": 0,
+        "elapsed_ms": 2625
+      },
+      "producer_passed": true,
+      "clean_exits": 1,
+      "filtered_deferred_open": {
+        "schema": "pianino.compact-library.filtered-deferred-open.v1",
+        "filter_query": "A",
+        "target_id": 1,
+        "original_loaded_id": 2,
+        "library_before_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+        "before_open": {
+          "row_count": 1,
+          "row_ids": [
+            1
+          ],
+          "selected_id": 1,
+          "loaded_id": 2,
+          "pending_or_import": 0,
+          "player_phase": 3,
+          "load_active": 0,
+          "decode_waiting": 0,
+          "load_cancellations": 0,
+          "editor_kind": 0,
+          "menu_open": 0,
+          "filter_query": "A",
+          "filter_help": "Фильтр по названию: A",
+          "command": 37
+        },
+        "during_decode": {
+          "row_count": 1,
+          "row_ids": [
+            1
+          ],
+          "selected_id": 1,
+          "loaded_id": 2,
+          "pending_or_import": 0,
+          "player_phase": 4,
+          "load_active": 1,
+          "decode_waiting": 1,
+          "load_cancellations": 0,
+          "editor_kind": 0,
+          "menu_open": 0,
+          "filter_query": "A",
+          "filter_help": "Фильтр по названию: A",
+          "command": 39
+        },
+        "after_open": {
+          "row_count": 1,
+          "row_ids": [
+            1
+          ],
+          "selected_id": 1,
+          "loaded_id": 1,
+          "pending_or_import": 0,
+          "player_phase": 0,
+          "load_active": 0,
+          "decode_waiting": 0,
+          "load_cancellations": 0,
+          "editor_kind": 0,
+          "menu_open": 0,
+          "filter_query": "A",
+          "filter_help": "Фильтр по названию: A",
+          "command": 40
+        },
+        "library_after_sha256": "bbda3aea23bf76fcd63fdd167f5858b060ab32ddfa375bfb0149925c339fa701",
+        "after_explicit_filter_clear": {
+          "row_count": 2,
+          "row_ids": [
+            1,
+            2
+          ],
+          "selected_id": 1,
+          "loaded_id": 1,
+          "pending_or_import": 0,
+          "player_phase": 0,
+          "load_active": 0,
+          "decode_waiting": 0,
+          "load_cancellations": 0,
+          "editor_kind": 0,
+          "menu_open": 0,
+          "filter_query": "",
+          "filter_help": "",
+          "command": 41
+        },
+        "restored": {
+          "row_count": 2,
+          "row_ids": [
+            1,
+            2
+          ],
+          "selected_id": 1,
+          "loaded_id": 2,
+          "pending_or_import": 0,
+          "player_phase": 0,
+          "load_active": 0,
+          "decode_waiting": 0,
+          "load_cancellations": 0,
+          "editor_kind": 0,
+          "menu_open": 0,
+          "filter_query": "",
+          "filter_help": "",
+          "command": 44
+        }
+      },
+      "native_job_step": "Preserve compact library filter across actual deferred Open",
+      "native_job_step_conclusion": "success",
+      "separate_independent_compact_receipt_available": false,
+      "full_route_failure_not_overridden": true
+    },
+    "full_native_readback": {
+      "file": {
+        "file": "c10-motion-native-portable-51999963930/result-native.json",
+        "bytes": 404,
+        "sha256": "704ade2065953aa06e4bf07a1a19c5df21dc7f955ff4229e6717af2c26378d7f"
+      },
+      "passed": false,
+      "failure": {
+        "type": "ValueError",
+        "message": "R2 native process failed or timed out"
+      }
+    },
+    "detached_readback": {
+      "job_id": 160780619677,
+      "conclusion": "failure",
+      "decoded_log": {
+        "file": "c10-motion-native-51999963930/job-160780619677.log",
+        "bytes": 50727,
+        "sha256": "ab2c4c8da3674d1a9f4ca26b06aff8edd941a7bf4e9ad13d29498769c405ca8a"
+      },
+      "error": "ValueError: R2 native process failed or timed out"
+    },
+    "successful_later_job_steps": [
+      {
+        "name": "Verify native ownership, terminal faults and compact navigation",
+        "conclusion": "success"
+      },
+      {
+        "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+        "conclusion": "success"
+      },
+      {
+        "name": "Preserve compact library filter across actual deferred Open",
+        "conclusion": "success"
+      },
+      {
+        "name": "Inspect every rejected migration page and preserve the source without activation",
+        "conclusion": "success"
+      },
+      {
+        "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+        "conclusion": "success"
+      },
+      {
+        "name": "Read current bundle copy and collision without executing Windows binaries",
+        "conclusion": "success"
+      },
+      {
+        "name": "Read local music-profile source preservation and relocation independently",
+        "conclusion": "success"
+      },
+      {
+        "name": "Read blocked migration diagnostics and unchanged source independently",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "available_artifacts_metadata": [
+    {
+      "id": 17933115545,
+      "name": "pianino-c9-portable-readback-51999963930-1",
+      "size_in_bytes": 2106,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17933115545",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17933115545/zip",
+      "expired": false,
+      "created_at": "2026-12-26T20:01:14Z",
+      "expires_at": "2027-01-09T20:01:13Z",
+      "updated_at": "2026-12-26T20:01:14Z",
+      "digest": "sha256:bbca3176018821e5ea3e1517e9bcbcb7277a0acb7758764a9da90e293d82e910",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17933090080,
+      "name": "pianino-c9-lifetimes-3c561e2fd6fc40672778194826e55873c55a9edc-51999963930-1",
+      "size_in_bytes": 28295330,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17933090080",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17933090080/zip",
+      "expired": false,
+      "created_at": "2026-12-26T20:00:16Z",
+      "expires_at": "2027-01-09T20:00:12Z",
+      "updated_at": "2026-12-26T20:00:16Z",
+      "digest": "sha256:22ee40a734dae1e13e60225512626560292e400f9d156921586a59648c821595",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932890842,
+      "name": "pianino-c9-lifetimes-readback-51999963930-1",
+      "size_in_bytes": 966,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932890842",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932890842/zip",
+      "expired": false,
+      "created_at": "2026-12-26T20:00:36Z",
+      "expires_at": "2027-01-09T20:00:36Z",
+      "updated_at": "2026-12-26T20:00:36Z",
+      "digest": "sha256:afa4c3f294d7376981a223db378676b7cd74aa5ec9bcb54b76ee2c012e4a850e",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932786553,
+      "name": "pianino-c9-playlist-readback-51999963930-1",
+      "size_in_bytes": 438,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932786553",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932786553/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:57:54Z",
+      "expires_at": "2027-01-09T19:57:53Z",
+      "updated_at": "2026-12-26T19:57:54Z",
+      "digest": "sha256:ff1139d33bc97e4ca0b0d1accb1633c6d1b99fd1595a7db1418b0ecd490fc8dd",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932641596,
+      "name": "pianino-c9-import-readback-51999963930-1",
+      "size_in_bytes": 493,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932641596",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932641596/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:57:58Z",
+      "expires_at": "2027-01-09T19:57:58Z",
+      "updated_at": "2026-12-26T19:57:58Z",
+      "digest": "sha256:4449a9a97510864f6286cd3d6835c5c629448bd96e5dc056caf5fca4ceff5499",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932621285,
+      "name": "pianino-c9-release-3c561e2fd6fc40672778194826e55873c55a9edc-51999963930-1",
+      "size_in_bytes": 9426631,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932621285",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932621285/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:55:10Z",
+      "expires_at": "2027-01-09T19:55:08Z",
+      "updated_at": "2026-12-26T19:55:10Z",
+      "digest": "sha256:634a5fa8804ff22ec7689dfaa4f3c982cedf7a68359f127ebbf542038e410e15",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932297470,
+      "name": "pianino-c9-motion-readback-51999963930-1",
+      "size_in_bytes": 471,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932297470",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932297470/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:57:58Z",
+      "expires_at": "2027-01-09T19:57:57Z",
+      "updated_at": "2026-12-26T19:57:58Z",
+      "digest": "sha256:21eb4a1db81e7b5e9fcf6317fb6ac67de4589411e3c8e5fbc8411fae2ee7e604",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17932089446,
+      "name": "pianino-c9-settings-readback-51999963930-1",
+      "size_in_bytes": 529,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932089446",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17932089446/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:57:57Z",
+      "expires_at": "2027-01-09T19:57:57Z",
+      "updated_at": "2026-12-26T19:57:57Z",
+      "digest": "sha256:242178e3fa1e3667617bcd7b88c73951fd64f8ee0b2909560aa914e4d303cc21",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17931993566,
+      "name": "pianino-c9-personal-assist-readback-51999963930-1",
+      "size_in_bytes": 588,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931993566",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931993566/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:58:00Z",
+      "expires_at": "2027-01-09T19:58:00Z",
+      "updated_at": "2026-12-26T19:58:00Z",
+      "digest": "sha256:c3e3a0f9bc9bfb945e315941df3e900ea817fe5f39ce57c01a1c0e4cc2b22e65",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17931948773,
+      "name": "pianino-c9-local-3c561e2fd6fc40672778194826e55873c55a9edc-51999963930-1",
+      "size_in_bytes": 11211281,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931948773",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931948773/zip",
+      "expired": false,
+      "created_at": "2026-12-26T19:57:41Z",
+      "expires_at": "2027-01-09T19:57:38Z",
+      "updated_at": "2026-12-26T19:57:41Z",
+      "digest": "sha256:54e9b042adb3806f19416fc0e2f85fe3cdc10c72b216537da4fc9cf63fcc3ec0",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    },
+    {
+      "id": 17931837825,
+      "name": "pianino-c9-portable-3c561e2fd6fc40672778194826e55873c55a9edc-51999963930-1",
+      "size_in_bytes": 98798335,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931837825",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17931837825/zip",
+      "expired": false,
+      "created_at": "2026-12-26T20:00:28Z",
+      "expires_at": "2027-01-09T20:00:24Z",
+      "updated_at": "2026-12-26T20:00:28Z",
+      "digest": "sha256:2017366eb5365cca9668a42814f3ff1db3d273c4c1dc69a3150fb8bbfdebb479",
+      "workflow_run": {
+        "id": 51999963930,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261226-c10",
+        "head_sha": "3c561e2fd6fc40672778194826e55873c55a9edc"
+      }
+    }
+  ],
+  "artifacts_snapshot": {
+    "file": "c10-motion-native-51999963930/artifacts-final.json",
+    "bytes": 10368,
+    "sha256": "e7dd542120dccb593b12dc9e32cbac70bffe7d0967a43d0adfd452ab7c0c0a27"
+  },
+  "portable_artifact": {
+    "artifact_id": 17931837825,
+    "run_id": 51999963930,
+    "source": "3c561e2fd6fc40672778194826e55873c55a9edc",
+    "archive": {
+      "file": "c10-motion-native-portable-51999963930.zip",
+      "bytes": 98798335,
+      "sha256": "2017366eb5365cca9668a42814f3ff1db3d273c4c1dc69a3150fb8bbfdebb479"
+    },
+    "entries": 272
+  },
+  "common_executable": {
+    "native_local": {
+      "file": "c10-motion-native-local-51999963930/bin/pianino-neon.exe",
+      "bytes": 13747200,
+      "sha256": "25e2b1a97df3a825a4efa8ee39a6414ad70250a45f70b43bf5821555e43af78e"
+    },
+    "portable": {
+      "file": "c10-motion-native-portable-51999963930/App/Pianino_Studio.exe",
+      "bytes": 13747200,
+      "sha256": "25e2b1a97df3a825a4efa8ee39a6414ad70250a45f70b43bf5821555e43af78e"
+    },
+    "byte_identical": true
+  },
+  "scope": {
+    "production_acceptance": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "native_manual_narrator": false,
+    "full_m0_verified": false,
+    "full_tz_accepted": false,
+    "t34_accepted": false
+  }
+}

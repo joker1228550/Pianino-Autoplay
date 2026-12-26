@@ -1,0 +1,2989 @@
+{
+  "schema": "pianino.c10.stack-fix-ci.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "scope": "Actual ordinary Windows startup recovered with the stock 1 MiB PE stack. Portable prerequisite timed out during cold binary-test compilation after six passing library groups; G01 and positive Game Assist were not executed in this run.",
+  "source_commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+  "source_tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+  "observed_at_utc": "2026-12-26T19:00:04Z",
+  "run": {
+    "id": 51991498393,
+    "attempt": 1,
+    "workflow_path": ".github/workflows/pianino-c9.yml",
+    "branch": "implementation/autonomous-cycle-20261226-c10",
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393",
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at_utc": "2026-12-26T18:41:30Z",
+    "metadata_updated_at_utc": "2026-12-26T18:59:35Z"
+  },
+  "job_totals": {
+    "total": 13,
+    "success": 11,
+    "failure": 2
+  },
+  "workspace_count_method": "Sum every Cargo summary between each debug/release command and the next phase. A complete passing phase additionally requires its workflow step to have conclusion success. Cancelled or missing phases are never treated as successful.",
+  "workspace": {
+    "linux": {
+      "job_id": 160750659960,
+      "job_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750659960",
+      "status": "completed",
+      "conclusion": "success",
+      "debug": {
+        "status": "completed",
+        "conclusion": "success",
+        "complete": true,
+        "result_rows": 54,
+        "passed": 3258,
+        "failed": 0,
+        "ignored": 86,
+        "summaries": [
+          {
+            "result": "ok",
+            "passed": 109,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:43:13.5842265Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.82s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.5972093Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.5994483Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.6137293Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.6706728Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.6738993Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:13.9144327Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.0054269Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.0084800Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.0129450Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 64,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.6746325Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.7399199Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.7863293Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          },
+          {
+            "result": "ok",
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.7938045Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:17.7961986Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.0576266Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.0601490Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.0708218Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.1625343Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.1699787Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.1724787Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.2456857Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.7298639Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.8851434Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.9611915Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:18.9633081Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:19.0019617Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:19.0046308Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:19.3272496Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s"
+          },
+          {
+            "result": "ok",
+            "passed": 714,
+            "failed": 0,
+            "ignored": 8,
+            "raw": "2026-12-26T18:43:23.6183400Z test result: ok. 714 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 4.29s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:43:23.6251878Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 988,
+            "failed": 0,
+            "ignored": 22,
+            "raw": "2026-12-26T18:43:41.8194735Z test result: ok. 988 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 18.19s"
+          },
+          {
+            "result": "ok",
+            "passed": 739,
+            "failed": 0,
+            "ignored": 20,
+            "raw": "2026-12-26T18:44:35.1767428Z test result: ok. 739 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 53.34s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:44:35.1841054Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:35.1934985Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:35.1949142Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 35,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:44:35.3317102Z test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.14s"
+          },
+          {
+            "result": "ok",
+            "passed": 29,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:44:47.0418219Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 11.71s"
+          },
+          {
+            "result": "ok",
+            "passed": 128,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:44:56.6287994Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.58s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:56.6350122Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:44:56.6371145Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:44:56.6384703Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 232,
+            "failed": 0,
+            "ignored": 25,
+            "raw": "2026-12-26T18:45:25.3702714Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 28.73s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:26.8948302Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.51s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:45:26.9055251Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:28.3928794Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s"
+          },
+          {
+            "result": "ok",
+            "passed": 15,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.0878393Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.0907406Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.1706536Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.2614438Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.5793447Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.6126001Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.6775278Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:30.9121845Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          }
+        ]
+      },
+      "release": {
+        "status": "completed",
+        "conclusion": "success",
+        "complete": true,
+        "result_rows": 54,
+        "passed": 3258,
+        "failed": 0,
+        "ignored": 86,
+        "summaries": [
+          {
+            "result": "ok",
+            "passed": 109,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:48:50.1659674Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.21s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.1747445Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.1763894Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.1798083Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.2186336Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.2208050Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.2417539Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.4468836Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.4491096Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.4507588Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 64,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.4958066Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5055166Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5103861Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5129078Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5147003Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5493857Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5515579Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5546195Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5574286Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5625498Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5644990Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.5744718Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6364034Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6483518Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6559907Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6573760Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6654999Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.6674644Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:50.7002081Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          },
+          {
+            "result": "ok",
+            "passed": 714,
+            "failed": 0,
+            "ignored": 8,
+            "raw": "2026-12-26T18:48:51.5535244Z test result: ok. 714 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.85s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:51.5600228Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 988,
+            "failed": 0,
+            "ignored": 22,
+            "raw": "2026-12-26T18:48:55.8280449Z test result: ok. 988 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 4.27s"
+          },
+          {
+            "result": "ok",
+            "passed": 739,
+            "failed": 0,
+            "ignored": 20,
+            "raw": "2026-12-26T18:49:06.7379191Z test result: ok. 739 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 10.90s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:49:06.7465535Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:06.7488092Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:06.7498769Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 35,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:49:06.7633431Z test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 29,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:49:10.9118354Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.15s"
+          },
+          {
+            "result": "ok",
+            "passed": 128,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:49:13.3442472Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.43s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:13.3476130Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:49:13.3492989Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:49:13.3502818Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 232,
+            "failed": 0,
+            "ignored": 25,
+            "raw": "2026-12-26T18:49:16.5377954Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 3.19s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:16.6622805Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:49:16.6717959Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.0380026Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s"
+          },
+          {
+            "result": "ok",
+            "passed": 15,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.1859075Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.1903038Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.2674042Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.3579186Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.6726140Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.7049840Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.7679546Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:49:17.9901355Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          }
+        ]
+      },
+      "raw_log": {
+        "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/workspace-linux-160750659960.log",
+        "bytes": 989684,
+        "sha256": "ff60c467db2f8151a01eadb52a6f66aa9838a65dec46299af652a3daa4aa06bf"
+      }
+    },
+    "windows": {
+      "job_id": 160750659675,
+      "job_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750659675",
+      "status": "completed",
+      "conclusion": "success",
+      "debug": {
+        "status": "completed",
+        "conclusion": "success",
+        "complete": true,
+        "result_rows": 54,
+        "passed": 3684,
+        "failed": 0,
+        "ignored": 126,
+        "summaries": [
+          {
+            "result": "ok",
+            "passed": 109,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:44:50.3630404Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.79s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.3810557Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.3914845Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.4164933Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.4726956Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.4852890Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:50.7642392Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:53.5604657Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:53.5745038Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:53.5879733Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 64,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.2071664Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.3053810Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.3651691Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          },
+          {
+            "result": "ok",
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.3838895Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.3954204Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.6981447Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.7096940Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.7409414Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.7708272Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.8673119Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:54.8799556Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.0245521Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.5018403Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.6719006Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.7833612Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.7935586Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.8991915Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:55.9119031Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:44:56.2374526Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s"
+          },
+          {
+            "result": "ok",
+            "passed": 819,
+            "failed": 0,
+            "ignored": 9,
+            "raw": "2026-12-26T18:45:09.8706876Z test result: ok. 819 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 13.62s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:45:09.8871697Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1301,
+            "failed": 0,
+            "ignored": 60,
+            "raw": "2026-12-26T18:45:40.6419687Z test result: ok. 1301 passed; 0 failed; 60 ignored; 0 measured; 0 filtered out; finished in 30.72s"
+          },
+          {
+            "result": "ok",
+            "passed": 729,
+            "failed": 0,
+            "ignored": 21,
+            "raw": "2026-12-26T18:47:20.5273488Z test result: ok. 729 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 99.86s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:47:20.5420272Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:47:20.9193678Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:47:21.4062184Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s"
+          },
+          {
+            "result": "ok",
+            "passed": 46,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:47:21.5629121Z test result: ok. 46 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+          },
+          {
+            "result": "ok",
+            "passed": 29,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:47:31.0350940Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.46s"
+          },
+          {
+            "result": "ok",
+            "passed": 128,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:47:40.4947109Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.45s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:47:40.5054154Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:47:40.5157409Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:47:40.5245755Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 232,
+            "failed": 0,
+            "ignored": 25,
+            "raw": "2026-12-26T18:48:10.2567300Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 29.72s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:11.6836859Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:48:11.7416166Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:13.2246283Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s"
+          },
+          {
+            "result": "ok",
+            "passed": 15,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:14.9834681Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:14.9949213Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:15.1269427Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:15.2689662Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:15.8136057Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:15.9023174Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:16.0116988Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:48:16.3187854Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          }
+        ]
+      },
+      "release": {
+        "status": "completed",
+        "conclusion": "success",
+        "complete": true,
+        "result_rows": 54,
+        "passed": 3684,
+        "failed": 0,
+        "ignored": 126,
+        "summaries": [
+          {
+            "result": "ok",
+            "passed": 109,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:57:05.0271920Z test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.28s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.0402623Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.0505759Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.0629452Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.1123336Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.1228308Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.1593125Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.4507612Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.4620912Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.4719636Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 64,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.5398607Z test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.6262308Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+          },
+          {
+            "result": "ok",
+            "passed": 11,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.6413525Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 10,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.6525104Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.6622239Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 16,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.7048752Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.7148540Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 8,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.7418981Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.7653048Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.8640226Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.8747546Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:05.9754356Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.0439727Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s"
+          },
+          {
+            "result": "ok",
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.0638520Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.1644751Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.1737153Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.2726139Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s"
+          },
+          {
+            "result": "ok",
+            "passed": 7,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.2835957Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:06.4699487Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s"
+          },
+          {
+            "result": "ok",
+            "passed": 819,
+            "failed": 0,
+            "ignored": 9,
+            "raw": "2026-12-26T18:57:19.2406006Z test result: ok. 819 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 12.76s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:57:19.2537487Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1301,
+            "failed": 0,
+            "ignored": 60,
+            "raw": "2026-12-26T18:57:44.1330889Z test result: ok. 1301 passed; 0 failed; 60 ignored; 0 measured; 0 filtered out; finished in 24.86s"
+          },
+          {
+            "result": "ok",
+            "passed": 729,
+            "failed": 0,
+            "ignored": 21,
+            "raw": "2026-12-26T18:59:09.3268012Z test result: ok. 729 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 85.18s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:59:09.3402766Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 5,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:09.5452848Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:09.8925532Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s"
+          },
+          {
+            "result": "ok",
+            "passed": 46,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:59:09.9294620Z test result: ok. 46 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+          },
+          {
+            "result": "ok",
+            "passed": 29,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:59:13.1178917Z test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.18s"
+          },
+          {
+            "result": "ok",
+            "passed": 128,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:59:15.2898776Z test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.16s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:15.3001036Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 2,
+            "raw": "2026-12-26T18:59:15.3095313Z test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:59:15.3182876Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 232,
+            "failed": 0,
+            "ignored": 25,
+            "raw": "2026-12-26T18:59:18.4544729Z test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 3.13s"
+          },
+          {
+            "result": "ok",
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:18.6134549Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+          },
+          {
+            "result": "ok",
+            "passed": 6,
+            "failed": 0,
+            "ignored": 1,
+            "raw": "2026-12-26T18:59:18.6693872Z test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s"
+          },
+          {
+            "result": "ok",
+            "passed": 9,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:19.1527370Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s"
+          },
+          {
+            "result": "ok",
+            "passed": 15,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:19.3541450Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s"
+          },
+          {
+            "result": "ok",
+            "passed": 3,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:19.3646510Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:19.4896230Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:19.6303975Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:20.1545423Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:20.2470595Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:20.3553779Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          },
+          {
+            "result": "ok",
+            "passed": 0,
+            "failed": 0,
+            "ignored": 0,
+            "raw": "2026-12-26T18:59:20.6674090Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+          }
+        ]
+      },
+      "raw_log": {
+        "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/workspace-windows-160750659675.log",
+        "bytes": 1134480,
+        "sha256": "b287b63e7f46a8fc0477aab0cf2c663fec8cb5ac55270ca8d5a910eb86cad523"
+      }
+    }
+  },
+  "jobs": [
+    {
+      "id": 160750659675,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750659675"
+    },
+    {
+      "id": 160750659960,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Workspace debug tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace release tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Strict retained-byte reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Require one actually executed native case per lifecycle process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Settings retained-state reader refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Import retained-state and native chooser refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Unified R2 readers and retained source controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Current bundle posted transition controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Retained Portable input mutation controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Native ownership log refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 26
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 27
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750659960"
+    },
+    {
+      "id": 160750660017,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Build one exact release Studio, companion and owned Assist/MIDI probe",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Share these exact executable bytes between both native routes",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750660017"
+    },
+    {
+      "id": 160750660078,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Verify isolated-result refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Run every C8 owned close and shutdown case in an isolated native process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Build exact native tests and their own companion",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Exercise each forced window transition in its own process",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify exact source and executable evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750660078"
+    },
+    {
+      "id": 160750660097,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750660097"
+    },
+    {
+      "id": 160750660141,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Format",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Workspace lint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160750660141"
+    },
+    {
+      "id": 160751881036,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Bind local synthetic bank, exercise, binaries and pinned fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Exercise ordinary native navigation, profile refusal and durable choice",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Exercise Settings categories, retained input and ordinary close",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Exercise Import choices, owned file dialogs and retained source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Retain owned window screenshots, raw UIA and exact inputs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160751881036"
+    },
+    {
+      "id": 160751881042,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read the common exact release executables from this run",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check focused readback refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Download and verify immutable C4 assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Verify native ownership, terminal faults and compact navigation",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6
+        },
+        {
+          "name": "Assemble strict fifteen-file R2 Portable and extract it",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Exercise Assist and MIDI lifecycle on owned native target windows",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9
+        },
+        {
+          "name": "Exercise actual extracted R2 Home, modes, learning and saved review",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10
+        },
+        {
+          "name": "Preserve compact library filter across actual deferred Open",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11
+        },
+        {
+          "name": "Read exact native output independently",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12
+        },
+        {
+          "name": "Exercise current Full wrapper, preview, cancel, real copy and collision",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 13
+        },
+        {
+          "name": "Import owned local exercises from both profile formats and reopen relocated copy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 14
+        },
+        {
+          "name": "Inspect every rejected migration page and preserve the source without activation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 15
+        },
+        {
+          "name": "Retain actual package and evidence, including failures",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 16
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160751881042"
+    },
+    {
+      "id": 160752451272,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160752451272"
+    },
+    {
+      "id": 160752451273,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160752451273"
+    },
+    {
+      "id": 160752451304,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160752451304"
+    },
+    {
+      "id": 160752843796,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Read Windows evidence without executing its binaries",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Read all C8 isolated cases and exact native bytes on Linux",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160752843796"
+    },
+    {
+      "id": 160754005457,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 51991498393,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 3
+        },
+        {
+          "name": "Detached byte and UIA readback without running the Windows binary",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 4
+        },
+        {
+          "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 5
+        },
+        {
+          "name": "Read current bundle copy and collision without executing Windows binaries",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 6
+        },
+        {
+          "name": "Read local music-profile source preservation and relocation independently",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 7
+        },
+        {
+          "name": "Read blocked migration diagnostics and unchanged source independently",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 9
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        }
+      ],
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51991498393/job/160754005457"
+    }
+  ],
+  "native_local": {
+    "job_id": 160751881036,
+    "conclusion": "success",
+    "artifact_id": 17928514375,
+    "artifact_zip": {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393.zip",
+      "bytes": 10364285,
+      "sha256": "d80ecc050b71c887f0db84b2ddfcc0a43a600abda542ff322444b2c992c30491"
+    },
+    "extraction_path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393",
+    "ordinary_processes": 7,
+    "executable": {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/bin/pianino-neon.exe",
+      "bytes": 13679104,
+      "sha256": "998b86dc8f4090895fabf1e04e48c708ede423063c1a1ff17b979abdf50f5e1d",
+      "profile": "release",
+      "pe": {
+        "machine": "0x8664",
+        "stack_reserve_bytes": 1048576,
+        "stack_commit_bytes": 4096
+      }
+    },
+    "routes": [
+      {
+        "route": "personal-assist",
+        "execution_completed": true,
+        "elapsed_ms": 32359,
+        "clean_exits": 2,
+        "process_exits": [
+          {
+            "label": "first",
+            "pid": 7052,
+            "code": 0
+          },
+          {
+            "label": "restart",
+            "pid": 5380,
+            "code": 0
+          }
+        ],
+        "processes": [
+          {
+            "label": "first",
+            "pid": 7052,
+            "hwnd": 786568
+          },
+          {
+            "label": "restart",
+            "pid": 5380,
+            "hwnd": 262592
+          }
+        ],
+        "cleanup_errors": [],
+        "check_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/personal-assist/check.json",
+          "bytes": 166458,
+          "sha256": "e7818b6520daa17ce6fac2956fed3bc2475c151df992d964b27b6db7ca319395"
+        },
+        "readback_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/personal-assist-readback.json",
+          "bytes": 1107,
+          "sha256": "281ffba3f98b0cb1a282765879d38562f7e93a623ba9bedada5058021610b5ec"
+        },
+        "readback": {
+          "schema": "pianino.r2-personal-assist.readback.v1",
+          "commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+          "tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+          "passed": true,
+          "native_choices": true,
+          "selected_profile_refusal": true,
+          "preference_restart": true,
+          "assist_library_switch": true,
+          "corrupt_library_refusal": true,
+          "visible_assessment_ready": true,
+          "assessment_start_after_cancel_focus": true,
+          "assessment_cancel_and_escape": true,
+          "learning_assist_start": true,
+          "learning_assist_cancel_preserved": true,
+          "captures": [
+            "home-880x520.png",
+            "assessment-ready-880x520.png",
+            "studio-1366x768.png",
+            "studio-880x520.png",
+            "learning-880x520.png",
+            "manual-stopped-880x520.png",
+            "fixed-stopped-880x520.png",
+            "adaptive-stopped-1366x768.png",
+            "personal-fixed-panel.png",
+            "personal-adaptive-panel.png",
+            "restarted-choice-panel.png",
+            "assist-library-switched-1366x768.png",
+            "assist-library-refused-1366x768.png"
+          ],
+          "full_tz_accepted": false,
+          "physical_input": false,
+          "physical_sound": false,
+          "physical_game": false
+        },
+        "detached_linux_readback_job": 160752451273,
+        "detached_linux_readback_passed_and_cmp_matched": true
+      },
+      {
+        "route": "settings",
+        "execution_completed": true,
+        "elapsed_ms": 11796,
+        "clean_exits": 3,
+        "process_exits": [
+          {
+            "label": "settings",
+            "pid": 3032,
+            "code": 0
+          },
+          {
+            "label": "close-settings",
+            "pid": 1112,
+            "code": 0
+          },
+          {
+            "label": "close-learning",
+            "pid": 2356,
+            "code": 0
+          }
+        ],
+        "processes": [
+          {
+            "label": "settings",
+            "pid": 3032,
+            "hwnd": 655490
+          },
+          {
+            "label": "close-settings",
+            "pid": 1112,
+            "hwnd": 393330
+          },
+          {
+            "label": "close-learning",
+            "pid": 2356,
+            "hwnd": 458880
+          }
+        ],
+        "cleanup_errors": [],
+        "check_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/settings/check.json",
+          "bytes": 154293,
+          "sha256": "a67940811b8ebb86d256004ea4377303ff0fc2d47901583685da78976749a188"
+        },
+        "readback_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/settings-readback.json",
+          "bytes": 613,
+          "sha256": "8d74ff999b542714eeeb6ccaf89d5a212ba2b658aac96871448817c836159955"
+        },
+        "readback": {
+          "schema": "pianino.r2-settings.readback.v1",
+          "commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+          "tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+          "passed": true,
+          "category_return": true,
+          "hidden_play_refused": true,
+          "keyboard_navigation": true,
+          "measured_assist_preserved": true,
+          "settings_learning_alt_f4": true,
+          "drawer_isolation": true,
+          "captures": [
+            "settings-home-880x520.png",
+            "settings-execution-880x520.png",
+            "settings-studio-1366x768.png",
+            "settings-assist-880x520.png"
+          ],
+          "physical_input": false,
+          "physical_sound": false,
+          "full_tz_accepted": false
+        },
+        "detached_linux_readback_job": 160752451304,
+        "detached_linux_readback_passed_and_cmp_matched": true
+      },
+      {
+        "route": "import",
+        "execution_completed": true,
+        "elapsed_ms": 11562,
+        "clean_exits": 2,
+        "process_exits": [
+          {
+            "label": "import",
+            "pid": 4436,
+            "code": 0
+          },
+          {
+            "label": "close-import",
+            "pid": 5472,
+            "code": 0
+          }
+        ],
+        "processes": [
+          {
+            "label": "import",
+            "pid": 4436,
+            "hwnd": 917634
+          },
+          {
+            "label": "close-import",
+            "pid": 5472,
+            "hwnd": 262624
+          }
+        ],
+        "cleanup_errors": [],
+        "check_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/import/check.json",
+          "bytes": 124490,
+          "sha256": "0d3785d128a4964c656941085747882677499cba33ae1a8905f3ee305277928b"
+        },
+        "readback_identity": {
+          "path": "/workspace/scratch/50d4dc963582/c10-stackfix-native-local-51991498393/import-readback.json",
+          "bytes": 659,
+          "sha256": "975e2c56443ef7653546fcf8c93ea50e6243c98f8ffa0fb4f8c8612b56dd21b8"
+        },
+        "readback": {
+          "schema": "pianino.r2-import.readback.v1",
+          "commit": "ea867f645f9a26374de46ce97079546bcadc8245",
+          "tree": "006855cde13d9e95b2e9e541b6c4b8cb2f182811",
+          "passed": true,
+          "native_file_dialog_verified": true,
+          "original_opened": true,
+          "failed_import_retained_source": true,
+          "category_cancel_return": true,
+          "measured_assist_preserved": true,
+          "interrupted_scrub_blocked": true,
+          "captures": [
+            "import-home-880x520.png",
+            "import-loaded-1366x768.png",
+            "import-assist-880x520.png",
+            "import-legacy-assist-880x520.png"
+          ],
+          "physical_input": false,
+          "physical_sound": false,
+          "network_inputs": false,
+          "full_tz_accepted": false
+        },
+        "detached_linux_readback_job": 160752451272,
+        "detached_linux_readback_passed_and_cmp_matched": true
+      }
+    ]
+  },
+  "native_lifetimes": {
+    "job_id": 160750660078,
+    "conclusion": "success",
+    "detached_readback_job_id": 160752843796,
+    "detached_readback_conclusion": "success",
+    "artifact_id": 17929655026
+  },
+  "native_portable": {
+    "job_id": 160751881042,
+    "conclusion": "failure",
+    "earliest_failed_step": 6,
+    "earliest_failed_step_name": "Verify native ownership, terminal faults and compact navigation",
+    "failure_kind": "five_minute_prerequisite_timeout_during_bin_test_compilation",
+    "execution_timeout_minutes": 5,
+    "partial_library_test_results": {
+      "result_rows": 6,
+      "passed": 135,
+      "failed": 0,
+      "ignored": 0,
+      "summaries": [
+        {
+          "result": "ok",
+          "passed": 39,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:56.6259655Z test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 789 filtered out; finished in 13.62s"
+        },
+        {
+          "result": "ok",
+          "passed": 9,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:56.7499285Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 819 filtered out; finished in 0.00s"
+        },
+        {
+          "result": "ok",
+          "passed": 31,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:56.8683953Z test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 797 filtered out; finished in 0.01s"
+        },
+        {
+          "result": "ok",
+          "passed": 16,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:57.0456192Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 812 filtered out; finished in 0.06s"
+        },
+        {
+          "result": "ok",
+          "passed": 23,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:57.1612125Z test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 805 filtered out; finished in 0.01s"
+        },
+        {
+          "result": "ok",
+          "passed": 17,
+          "failed": 0,
+          "ignored": 0,
+          "raw": "2026-12-26T18:47:57.2849620Z test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 811 filtered out; finished in 0.02s"
+        }
+      ]
+    },
+    "last_work_before_timeout": "2026-12-26T18:47:57.4009341Z Compiling pianino-neon for the first --bin pianino-neon quick_library::tests:: invocation; no binary test result was emitted.",
+    "errors": [
+      "2026-12-26T18:50:31.4828679Z ##[error]The action 'Verify native ownership, terminal faults and compact navigation' has timed out after 5 minutes.",
+      "2026-12-26T18:50:31.8853363Z ##[error]No files were found with the provided path: D:\\a\\_temp/unified-r2-proof/**. No artifacts will be uploaded."
+    ],
+    "portable_assembled": false,
+    "owned_assist_probe_executed": false,
+    "unified_r2_route_executed": false,
+    "g01_executed": false,
+    "positive_game_assist_executed": false,
+    "compact_route_executed": false,
+    "artifact_retained": false,
+    "full_wrapper_and_migration_executed": false,
+    "independent_readback_job_id": 160754005457,
+    "independent_readback_errors": [
+      "2026-12-26T18:50:50.6175901Z ##[error]Unable to download artifact(s): Artifact not found for name: pianino-c9-portable-ea867f645f9a26374de46ce97079546bcadc8245-51991498393-1",
+      "2026-12-26T18:50:50.7532888Z ##[error]No files were found with the provided path: result-linux.json"
+    ],
+    "independent_readback_executed": false
+  },
+  "retained_artifacts": [
+    {
+      "id": 17929755623,
+      "name": "pianino-c9-lifetimes-readback-51991498393-1",
+      "size_in_bytes": 964,
+      "digest": "sha256:a0109da96d60fbe587c74c3d75087906b7eadd2b47708135f7521b4bd18342ba",
+      "expired": false
+    },
+    {
+      "id": 17929655026,
+      "name": "pianino-c9-lifetimes-ea867f645f9a26374de46ce97079546bcadc8245-51991498393-1",
+      "size_in_bytes": 28097569,
+      "digest": "sha256:d85eba7c91f3edadaad35e557172ec6d6710e6c4a041457db18a13c2021894e1",
+      "expired": false
+    },
+    {
+      "id": 17929620910,
+      "name": "pianino-c9-settings-readback-51991498393-1",
+      "size_in_bytes": 467,
+      "digest": "sha256:fbe34f1435c95717f330b52b8ad7d2389f1baf276f35cb4fd94c8be66fe6881d",
+      "expired": false
+    },
+    {
+      "id": 17929386899,
+      "name": "pianino-c9-personal-assist-readback-51991498393-1",
+      "size_in_bytes": 588,
+      "digest": "sha256:2259c7049b83eb6aa4351b8a2c2ebdf5f8eec148fecfa6cce432b85c88585e27",
+      "expired": false
+    },
+    {
+      "id": 17929013382,
+      "name": "pianino-c9-release-ea867f645f9a26374de46ce97079546bcadc8245-51991498393-1",
+      "size_in_bytes": 9396315,
+      "digest": "sha256:02da5fb5c1b76580d4b597a691aed8b7c65c44755fca5d0363bd4f84278b26ad",
+      "expired": false
+    },
+    {
+      "id": 17928549086,
+      "name": "pianino-c9-import-readback-51991498393-1",
+      "size_in_bytes": 493,
+      "digest": "sha256:304805fc901d361b9f734804c57ecd543973387290a856f2705a1df911edb318",
+      "expired": false
+    },
+    {
+      "id": 17928514375,
+      "name": "pianino-c9-local-ea867f645f9a26374de46ce97079546bcadc8245-51991498393-1",
+      "size_in_bytes": 10364285,
+      "digest": "sha256:d80ecc050b71c887f0db84b2ddfcc0a43a600abda542ff322444b2c992c30491",
+      "expired": false
+    }
+  ],
+  "retained_job_logs": [
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/import-readback-160752451272.log",
+      "bytes": 20230,
+      "sha256": "2ed93393b215892016d75cb7d0a47611d7e63b4ccaa62912239a7a22737465f1"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/lifetime-readback-160752843796.log",
+      "bytes": 24214,
+      "sha256": "804df7a43ce440d4ce2e5e72832f6676327fdeb5e8eaf6077d6d7fee758b8e33"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/lint-linux-160750660141.log",
+      "bytes": 43504,
+      "sha256": "e21eade45ba93aef972d1de25e47a4bfd80c2c0f96df9a282494940961b35977"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/lint-windows-160750660097.log",
+      "bytes": 45594,
+      "sha256": "98039b5a22963bf3d752efdcd21dba85b80b76e05f5467cf65c165e69a815268"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/native-build-160750660017.log",
+      "bytes": 48448,
+      "sha256": "f9c7288b2fe26d6c06ea41e52a2065eb61f4d189b00576ed173650d30e5ad59e"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/native-lifetimes-160750660078.log",
+      "bytes": 33947,
+      "sha256": "2c226f92324fdd2e3b975b8f3bf469ff367a2014bd9819f76bdff7853e69159a"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/native-local-160751881036.log",
+      "bytes": 35565,
+      "sha256": "d9fe13dfed75ba9c5295b6fbe856bf2490b54833a53756ab034ad0ae2de9d288"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/native-portable-160751881042.log",
+      "bytes": 250450,
+      "sha256": "5ef68862e00453ca109936d9b807b1fbf6fb43675d3e214e8033ffa66d803196"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/personal-assist-readback-160752451273.log",
+      "bytes": 23953,
+      "sha256": "8219675a6320d2fad60cdca31dd30102b2a98853cef8434639cb5636226f8ff1"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/portable-readback-160754005457.log",
+      "bytes": 16249,
+      "sha256": "d9458d1b544d05083caa7dcf2515d4e21175eee210ae2dabced8a322d51c6720"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/settings-readback-160752451304.log",
+      "bytes": 20175,
+      "sha256": "1e4cf9c62fd40c3e9879c81d1f9fa287fa1724097a6fee45be453675a6f74e19"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/workspace-linux-160750659960.log",
+      "bytes": 989684,
+      "sha256": "ff60c467db2f8151a01eadb52a6f66aa9838a65dec46299af652a3daa4aa06bf"
+    },
+    {
+      "path": "/workspace/scratch/50d4dc963582/c10-stackfix-ci-51991498393/workspace-windows-160750659675.log",
+      "bytes": 1134480,
+      "sha256": "b287b63e7f46a8fc0477aab0cf2c663fec8cb5ac55270ca8d5a910eb86cad523"
+    }
+  ],
+  "prior_failed_feature_run": {
+    "run_id": 51990670918,
+    "report": "rust/progress/studio-3187-20261226-c10/feature-ci.json",
+    "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+    "native_startup_exit_code": 3221225725,
+    "native_startup_exit_hex": "0xC00000FD",
+    "native_stderr": "thread 'main' has overflowed its stack",
+    "original_failure_preserved": true
+  },
+  "next_workflow_repair": {
+    "compilation": "Separate bounded 15-minute --no-run compilation of the same lib and pianino-neon bin test targets.",
+    "executable_identity": "SHA256 comparison before/after compilation must preserve the three downloaded release executables.",
+    "execution": "All nine existing test invocations, filters and 5-minute execution bound remain unchanged.",
+    "native_route_timeout_ms": 300000,
+    "validated_in_this_run": false
+  },
+  "acceptance": {
+    "entire_main_ci_passed": false,
+    "ordinary_native_startup_verified": true,
+    "stock_one_mib_main_stack_verified": true,
+    "local_personal_settings_import_verified": true,
+    "local_detached_linux_readbacks_verified": true,
+    "g01_native_verified": false,
+    "positive_game_assist_native_verified": false,
+    "u03_native_verified": false,
+    "full_tz_accepted": false,
+    "production_release_accepted": false,
+    "physical_input_verified": false,
+    "physical_sound_verified": false,
+    "physical_game_verified": false
+  },
+  "constraints": [
+    "Original failed feature ZIP, receipts and logs remain unchanged.",
+    "No executable stack-reserve increase was used.",
+    "The 135 passing prerequisite results do not establish Portable, G01 or positive Game Assist acceptance.",
+    "Raw decoded job logs and artifact ZIP are retained outside the repository; the report contains hashes, metadata and compact original Cargo summary lines.",
+    "The frozen ea867 Settings evidence does not include the later U03 navigation extension.",
+    "No protected music or external legacy playlist was fetched."
+  ]
+}

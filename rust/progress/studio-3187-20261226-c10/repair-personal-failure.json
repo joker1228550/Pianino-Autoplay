@@ -1,0 +1,74 @@
+{
+  "schema": "pianino.c10.repair-personal-failure.v1",
+  "commit": "37ac6365476fae5d98fe6d13e823e0b59d152ade",
+  "tree": "bcfd6e7a2515e29b5f14b9e489b7e3a177714be1",
+  "run_id": 51987399885,
+  "artifact_id": 17928195165,
+  "artifact": {
+    "file": "c10-repair-native-local-51987399885.zip",
+    "bytes": 10000306,
+    "sha256": "63cfb604c8e8994c41037add5e3a50767fd6faea1f75434966c090e36881e3a6"
+  },
+  "execution_completed": false,
+  "failure": {
+    "type": "AssertionError",
+    "message": "timeout: Assist native choices",
+    "waiting_for": "Assist native choices",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 470, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 406, in run\n    self.open_assist(\"stale\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 228, in open_assist\n    self.bind_panel(label + \"-panel-bind\")\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\assist_owner_window.py\", line 142, in bind_panel\n    self.wait(lambda: len(self.ui.find(self.process, PANEL_CLASS)) == 1, \"Assist native choices\", 20)\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\desktop_settings_window.py\", line 68, in wait\n    raise AssertionError(f\"timeout: {why}\")\nAssertionError: timeout: Assist native choices\n",
+    "child_exit": null
+  },
+  "check": {
+    "file": "check.json",
+    "bytes": 116262,
+    "sha256": "f461caf14090252216d70c5a82542177ad5988fcdd8e08d630893570e1a8b04c"
+  },
+  "transcript": {
+    "file": "accessibility-client-transcript.jsonl",
+    "bytes": 522472,
+    "sha256": "36508d638bbf1339d7b4a40546f30ba877e5e40e00d166ce3820678d79379ff8"
+  },
+  "observed_studio": {
+    "command": 104,
+    "step": "learning-retained-studio",
+    "phase": "Stopped",
+    "nodes": [
+      {
+        "automation_id": "studio.mode.semi",
+        "name": "Полуавтоматически · выбран",
+        "enabled": true,
+        "offscreen": false,
+        "selected": true,
+        "patterns": [
+          10000,
+          10010
+        ]
+      },
+      {
+        "automation_id": "studio.skill.setup",
+        "name": "Профиль",
+        "enabled": true,
+        "offscreen": false,
+        "selected": null,
+        "patterns": [
+          10000
+        ]
+      }
+    ]
+  },
+  "subsequent_command": {
+    "ordinal": 105,
+    "label": "stale-open-assist",
+    "request": {
+      "op": "invoke",
+      "id": "studio.mode.semi",
+      "text": "",
+      "number": 0
+    },
+    "response_bytes": 59,
+    "response_sha256": "28d42c8923b374a7663349bd5b466cf6fcbd02a1e6ecdcdb7ba82ef561c20965"
+  },
+  "cause": "Native proof invoked the already selected Semi mode, which is intentionally idempotent. The visible enabled Profile action is the correct edit entry.",
+  "repair": "Observe current Studio mode immediately before Invoke; invoke studio.skill.setup for selected Semi and studio.mode.semi only when not selected. Reader binds exact observed action and refuses mode reselection as a substitute.",
+  "original_failure_retained": true,
+  "native_repair_verified": false
+}

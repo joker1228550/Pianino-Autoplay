@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c10.visual-review.v1",
+  "source_commit": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+  "run": 52007951525,
+  "files": [
+    {
+      "file": "/workspace/scratch/50d4dc963582/c10-e06-native-local-52007951525/versions-resume/versions-list-880x520.png",
+      "bytes": 45503,
+      "sha256": "f9edbf0a2e0ad39db0ce6ecc3f25600092069a7b45ee11efe6758b6109756b17",
+      "width": 880,
+      "height": 520,
+      "step": "versions-focused",
+      "observed": [
+        "Resume entry fits above the list",
+        "selected Version003 distinct from focused Version002",
+        "visible page8to12 and footer fit within the owned compact window"
+      ]
+    }
+  ],
+  "original_execution_completed": false,
+  "original_failure": {
+    "type": "ValueError",
+    "message": "R2 native visible state did not settle: versions-returned",
+    "waiting_for": "versions-returned-snapshot-19",
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\versions_resume_window.py\", line 159, in main\n    proof.run()\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\versions_resume_window.py\", line 125, in run\n    same_version_return(before, self.versions_view(\"versions-returned\", 3, 2, 7))\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\versions_resume_window.py\", line 69, in versions_view\n    return self.observe(step, predicate=lambda nodes: version_surface(nodes, selected, focused, first),\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\versions_resume_window.py\", line 56, in observe\n    self.nodes = super().observe(step, phase=\"Ready\", check=ready)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\a\\Pianino-Autoplay\\Pianino-Autoplay\\rust\\baseline\\tools\\r2_personal_assist_window.py\", line 122, in observe\n    raise ValueError(\"R2 native visible state did not settle: \" + step)\nValueError: R2 native visible state did not settle: versions-returned\n",
+    "child_exit": null
+  },
+  "native_passed": false
+}

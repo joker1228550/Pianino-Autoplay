@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c10.u03.root-visual-review.v1",
+  "source_commit": "84d8b5072b078e9869a4c93c097dd7559ea63776",
+  "run_id": 51993883290,
+  "artifact_id": 17930332025,
+  "reviewer": "root",
+  "frames": [
+    {
+      "file": "settings/settings-navigation-draft-1366x768.png",
+      "bytes": 49841,
+      "sha256": "b4dbd94b4153830d33c5b208841333efb81201350c4fb45d31c85bcee045acbd",
+      "reviewed": true
+    },
+    {
+      "file": "settings/settings-navigation-compact-1366x768.png",
+      "bytes": 85689,
+      "sha256": "588c6562cce1f08bfb36187437781268d361882271a2c8b43abbdcfa35124a79",
+      "reviewed": true
+    }
+  ],
+  "findings": [
+    "Draft shows 125% and Compact choices while labelled navigation remains applied; Save/Cancel/Reset are visible and separate.",
+    "Saved Compact Studio shows source, three modes, score, keyboard, transport and right library in the same wide window; no blocking overlap in the two inspected frames."
+  ],
+  "limits": [
+    "Two retained ordinary Windows frames only; not all states, system DPI, Narrator or physical hardware acceptance.",
+    "Existing abbreviated score tabs and clipped long library titles remain; this review does not claim every string is fully visible."
+  ]
+}

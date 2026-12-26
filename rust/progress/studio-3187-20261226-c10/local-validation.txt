@@ -1,0 +1,100 @@
+C10 local validation excerpt; not a native Windows receipt.
+Date: 2026-12-26 Europe/Moscow
+Candidate: bff1294af49a6808272bf432059c8970d7a53c76
+Full logs remain in c10-validation; their lengths and SHA-256 are in evidence.json.
+
+[linux-debug-final.log: exact suite result lines]
+test result: ok. 109 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 3.28s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 711 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 4.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 981 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 14.05s
+test result: ok. 739 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 50.06s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 29 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 13.79s
+test result: ok. 128 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.95s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 232 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 26.38s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Parsed totals: {"failed": 0, "filtered_out": 0, "ignored": 86, "measured": 0, "passed": 3248, "suite_summaries": 54}
+
+[python-r2-final.log: complete original short log]
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 0.054s
+
+OK
+
+[python-unified-final.log: complete original short log]
+...............................................................................
+----------------------------------------------------------------------
+Ran 79 tests in 3.102s
+
+OK
+
+[python-historical-final.log: complete original short log]
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.006s
+
+OK
+
+[windows-cross-clippy-final.log: exact project-check and completion lines]
+    Checking pianino-neon v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/neon)
+    Checking pianino-output v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/output)
+    Checking pianino-recognition v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/recognition)
+    Checking pianino-preview v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/preview)
+    Checking pianino-assist v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/assist)
+    Checking pianino-midi v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/midi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 59s
+
+[windows-cross-clippy-candidate.log: exact project-check and completion lines]
+    Checking pianino-neon v3.18.7 (/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust/crates/neon)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.33s
+
+[source-input snapshot]
+995 of 995 recorded source-input SHA-256 values match candidate bff1294af49a6808272bf432059c8970d7a53c76.
+Local post-candidate differences: rust/crates/neon/src/win.rs, rust/crates/neon/src/win/workspace.rs.
+Final Windows/native/Portable outcomes: pending coordinator update.

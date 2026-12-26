@@ -109,7 +109,10 @@ def replay_output(raw, nonce, initial, checkpoints):
         event = parse_event((line+"\n").encode(), nonce)
         if event is not None:
             require(first_ack, "event before breakpoint installation acknowledgement")
-            if event["type"] in ("E", "R"):
+            if event["type"] == "I":
+                require(pending is None and not stopped, "inactive hit outside an acknowledged running state")
+                model.inactive(event)
+            elif event["type"] in ("E", "R"):
                 require(pending is None and not stopped, "repeated or unresumed API event")
                 pending = event
             else:
@@ -165,7 +168,7 @@ def replay_session(folder, image, *, helper=False):
     session = parse(checked(folder, "session.json"))
     require(set(session) == {"schema", "nonce", "pid", "creation_filetime", "image", "helper", "bounds",
         "complete", "error", "normal_detach", "elapsed_ms", "initial", "calls", "events", "checkpoints",
-        "interrupts", "pending_interrupt", "command_bytes", "files", "aborted", "cleanup_errors"},
+        "interrupts", "pending_interrupt", "command_bytes", "files", "aborted", "cleanup_errors", "inactive_hits"},
         "USER session fields differ")
     require(session["schema"] == "pianino.user-debugger-session.v1" and session["helper"] is helper
             and session["bounds"] == BOUNDS and session["complete"] is True
@@ -203,7 +206,8 @@ def replay_session(folder, image, *, helper=False):
             "executed debugger command sequence differs from raw events")
     require([parse(line) for line in files["events.jsonl"].splitlines()] == model.events
             and session["calls"] == model.calls and session["events"] == len(model.events)
-            and session["interrupts"] == interrupts, "broker report differs from independent replay")
+            and session["interrupts"] == interrupts and session["inactive_hits"] == model.inactive_hits,
+            "broker report differs from independent replay")
     require(points[0]["event"] == 0 and points[-1]["event"] == points[-2]["event"] == len(model.events),
             "attach/detach event closure differs")
     return session, model

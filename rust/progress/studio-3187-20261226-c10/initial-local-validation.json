@@ -1,0 +1,151 @@
+{
+  "schema": "pianino.c10.progress-draft.v1",
+  "date": "2026-12-26",
+  "timezone": "Europe/Moscow",
+  "status": "draft_pending_final_source_windows_and_portable",
+  "base_commit": "99650383f6398ea2ac13f7b2e8feb3db281ad5e1",
+  "candidate_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+  "candidate_tree": "42474e30b581400e26db3b873c3064da78801863",
+  "committed_change": {
+    "files": 28,
+    "insertions": 873,
+    "deletions": 67
+  },
+  "source_input_snapshot": {
+    "record": {
+      "file": "c10-validation/final-rust-inputs.json",
+      "bytes": 117692,
+      "sha256": "6bd410cf354de54916d8df508df2094f471713679c09b3228d7aee7962cd2efd"
+    },
+    "files": 995,
+    "all_match_candidate_commit": true,
+    "current_difference_paths": [
+      "rust/crates/neon/src/win.rs",
+      "rust/crates/neon/src/win/workspace.rs"
+    ],
+    "current_difference_kind": "local rustfmt line wrapping; not a final-source CI result"
+  },
+  "local_validation": {
+    "linux_debug": {
+      "status": "passed",
+      "suite_summaries": 54,
+      "passed": 3248,
+      "failed": 0,
+      "ignored": 86,
+      "measured": 0,
+      "filtered_out": 0,
+      "log": {
+        "file": "c10-validation/linux-debug-final.log",
+        "bytes": 361457,
+        "sha256": "2d356a6be1e3a55cccd39de497524c88c6773ddd861fccb11826a10dadca32c5"
+      }
+    },
+    "python": {
+      "status": "passed",
+      "passed": 142,
+      "groups": [
+        {
+          "group": "R2 readers",
+          "passed": 53,
+          "failed": 0,
+          "log": {
+            "file": "c10-validation/python-r2-final.log",
+            "bytes": 152,
+            "sha256": "3b0066de2948c4689aa456f1d0e85e39122c03874afc960af15ff128a134a779"
+          }
+        },
+        {
+          "group": "Unified R2 controls",
+          "passed": 79,
+          "failed": 0,
+          "log": {
+            "file": "c10-validation/python-unified-final.log",
+            "bytes": 178,
+            "sha256": "54d5f4b6d3d7d29a27474a576f3a60069562639198a2bb157648a5092c833c8d"
+          }
+        },
+        {
+          "group": "Historical reader controls",
+          "passed": 10,
+          "failed": 0,
+          "log": {
+            "file": "c10-validation/python-historical-final.log",
+            "bytes": 109,
+            "sha256": "40e6a3053d86436d6aa245501343227a2e81436f4f14da71a21257468605aff6"
+          }
+        }
+      ]
+    },
+    "strict_msvc_cross_clippy": {
+      "status": "passed",
+      "target": "x86_64-pc-windows-msvc",
+      "native_execution": false,
+      "records": [
+        {
+          "log": {
+            "file": "c10-validation/windows-cross-clippy-final.log",
+            "bytes": 13534,
+            "sha256": "83e9f26e80132ae7ba77f154cc241471a13df9d4118f49b9418d4ac4a2bca80e"
+          },
+          "completion": "Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 59s"
+        },
+        {
+          "log": {
+            "file": "c10-validation/windows-cross-clippy-candidate.log",
+            "bytes": 12996,
+            "sha256": "ba15deeafd9221332d1dd47b57b4734bae4ddc568fd9d1510afaa22a141a8b27"
+          },
+          "completion": "Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.33s"
+        }
+      ]
+    },
+    "compact_log_excerpt": "local-validation.txt"
+  },
+  "first_ci": {
+    "run_id": 51985167116,
+    "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51985167116",
+    "source_commit": "bff1294af49a6808272bf432059c8970d7a53c76",
+    "known_format_step": "failure",
+    "format_fix": "prepared_locally",
+    "format_fix_files": [
+      "rust/crates/neon/src/win.rs",
+      "rust/crates/neon/src/win/workspace.rs"
+    ],
+    "other_job_results": "not_consolidated_in_this_draft",
+    "evidence_source": "coordinator-observed Format failure and inspected local rustfmt diff"
+  },
+  "final_source_ci": {
+    "source_commit": null,
+    "run_id": null,
+    "windows_debug": "pending",
+    "windows_release": "pending",
+    "strict_lint": "pending",
+    "native_personal_assist": "pending",
+    "native_settings": "pending",
+    "native_import": "pending",
+    "native_r2_compact": "pending",
+    "native_lifecycles": "pending",
+    "independent_readback": "pending",
+    "portable": "pending",
+    "current_bundle": "pending"
+  },
+  "retained_t34": {
+    "source": "../studio-3187-20261226-c4-manual/Resources_Repeat_C4.json",
+    "run_id": 51854192755,
+    "product_commit": "7aa6df9a2e019d92c2da4829b996759d257d6737",
+    "strict_status": "failure",
+    "root_cause_proven": false,
+    "c10_resource_result": "not_measured_in_this_draft"
+  },
+  "acceptance": {
+    "t18_accepted": false,
+    "t34_accepted": false,
+    "continuous_21000s_verified": false,
+    "hardware_verified": false,
+    "owner_historical_profiles_verified": false,
+    "physical_windows_midi_audio_vac_game_verified": false,
+    "narrator_ime_monitors_verified": false,
+    "full_tz_accepted": false,
+    "production_release_accepted": false
+  }
+}

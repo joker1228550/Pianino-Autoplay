@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 mod catalog_scene;
 #[path = "import.rs"]
 mod import_scene;
+#[path = "legacy.rs"]
+mod legacy_scene;
 #[path = "lesson.rs"]
 mod lesson_scene;
 #[path = "piano_edit.rs"]
@@ -67,6 +69,7 @@ pub(super) enum Command {
     MusicScroll,
     Playlist(playlist::Access),
     PlaylistScroll(u64),
+    Preserved(crate::legacy_access::Access),
     Resume(music::resume::Access),
     Source(usize),
     SourceScroll,
@@ -1629,6 +1632,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "data"
     } else if app.catalog.is_some() {
         "catalog"
+    } else if music::legacy::accessibility_visible(app) {
+        "preserved"
     } else if playlist::accessibility_visible(app) {
         "playlist"
     } else if app.music.is_some() {
@@ -1706,6 +1711,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         && let Some(panel) = &app.music
     {
         identity.push_str(&format!(":{}", panel.deck.accessibility_owner()));
+    }
+    if context == "preserved"
+        && let Some(pane) = app.music.as_ref().and_then(|panel| panel.legacy.as_ref())
+    {
+        identity.push_str(&format!(":{:?}", pane.scope()));
     }
     if context == "studio" && layout.quick_count(app) != 0 {
         if let Some(kind) = app.quick_music.edit_kind() {
@@ -1835,6 +1845,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         }
         "music" => b.music(),
         "playlist" => b.playlist(),
+        "preserved" => b.preserved(),
         "catalog" => b.catalog(),
         "source" => b.source(),
         "sound" => b.sound(),

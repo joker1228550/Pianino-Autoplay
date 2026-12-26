@@ -1,0 +1,203 @@
+{
+  "schema": "pianino.c10.legacy-accessibility.local.v1",
+  "base": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+  "source_publication": "pending",
+  "source_files": [
+    {
+      "file": ".github/workflows/pianino-c9.yml",
+      "bytes": 36313,
+      "sha256": "5c77b7cbebf1932f17ede5136b08a562f6be5f68ed6db90302143da857e73af2"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/legacy.rs",
+      "bytes": 27791,
+      "sha256": "c509b4026112ac39ad7cc4adb307ba44cc78cf7b7e23416267d21834b300ccb6"
+    },
+    {
+      "file": "rust/crates/neon/src/main.rs",
+      "bytes": 5717,
+      "sha256": "f197e285243e696865ab0b6a290481fe928c12b9d02c3cb0f1a4514db85107de"
+    },
+    {
+      "file": "rust/crates/neon/src/legacy_access.rs",
+      "bytes": 13492,
+      "sha256": "b20d89610c40a871ffe23a6d205d44becd266d92071c29f5647766dd0aa3bbce"
+    },
+    {
+      "file": "rust/crates/neon/src/win/music/legacy.rs",
+      "bytes": 39019,
+      "sha256": "098794d2d3259fc32ecf9dda59265ca6829b8a0600c6bb4ac0d63ab9796ce746"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/legacy.rs",
+      "bytes": 16934,
+      "sha256": "2fea9a34fa18bf1651d7aef25907af9fab211d2b1f4f60efe3b7664bf78d2265"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+      "bytes": 87002,
+      "sha256": "983bb3b4b03948f47cb0428c3ed502e530e27c0bd30fced7799d1a09d3d106ea"
+    },
+    {
+      "file": "rust/crates/neon/src/win/accessibility/actions.rs",
+      "bytes": 54376,
+      "sha256": "46cba13e53b74c6a988c19f3e92543ef66b8dadeb32657235073717f5832139d"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_accessibility_window.py",
+      "bytes": 9861,
+      "sha256": "0f32f86b161f333d9e353ac1e9a7473baa00f110d9db90eecfc45ae90ff78218"
+    },
+    {
+      "file": "rust/baseline/tools/legacy_accessibility_receipt.py",
+      "bytes": 30110,
+      "sha256": "be46716d0e4234f65fbed98ec92cecdbafab9a6fe4a469df8e6e40b3403dfe66"
+    },
+    {
+      "file": "rust/baseline/tools/test_legacy_accessibility_receipt.py",
+      "bytes": 10750,
+      "sha256": "5babe2d38008f3b78f37597ecf80b6442f31c00d6dcd83837cb1515f10c8ab7e"
+    },
+    {
+      "file": "rust/baseline/tools/versions_resume_window.py",
+      "bytes": 9219,
+      "sha256": "02c242740bb47c874d7443555940a223a801bed4c23ddb1de9717da94dd0f94a"
+    },
+    {
+      "file": "rust/baseline/tools/versions_resume_receipt.py",
+      "bytes": 28616,
+      "sha256": "65f3807687070798ccaa3861f8d46b754a3b1a36c022635f8c6c206927e23ec0"
+    },
+    {
+      "file": "rust/baseline/tools/test_versions_resume_receipt.py",
+      "bytes": 15559,
+      "sha256": "53d68cff5b048897d286a41f1d2fe752145de7874f2ac08a25e37693a308ae25"
+    }
+  ],
+  "rust_input_inventory": {
+    "file": "/workspace/scratch/50d4dc963582/c10-validation/legacy-rust-inputs.json",
+    "bytes": 196630,
+    "sha256": "b53f3a684c06077b531f897a8ff57db32a7827713244006e4c579d84ef804ee6"
+  },
+  "rust_inputs_count": 1119,
+  "rust_inputs_unchanged_after_gates": true,
+  "gates": [
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/legacy-fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "elapsed_seconds": 5.559
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/legacy-linux-debug.log",
+      "bytes": 366056,
+      "sha256": "c15adc07f8879ddde1089435370aafeb1e078f3ec7ffe6955303131fef23d92c",
+      "exit": 0,
+      "elapsed_seconds": 161.77,
+      "summaries": {
+        "count": 49,
+        "passed": 3299,
+        "failed": 0,
+        "ignored": 86
+      }
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/legacy-windows-cross-clippy.log",
+      "bytes": 12996,
+      "sha256": "7238ff34f0fc48c1e710bf1e03a873bc470d59b6535a66c1b0816ed9cc09d2a3",
+      "exit": 0,
+      "elapsed_seconds": 77.365
+    }
+  ],
+  "python": {
+    "ast_files": 6,
+    "tests": [
+      {
+        "command": [
+          "python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rust/baseline/tools",
+          "-p",
+          "test_legacy_accessibility_receipt.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log": "/workspace/scratch/50d4dc963582/c10-validation/legacy-reader-controls.log",
+        "bytes": 2502,
+        "sha256": "cff46eea21e679ee7d2a8879491a4bc504bdbcee1f825ace96d05f55f94a08fc",
+        "elapsed_seconds": 0.184
+      },
+      {
+        "command": [
+          "python",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "rust/baseline/tools",
+          "-p",
+          "test_versions_resume_receipt.py",
+          "-v"
+        ],
+        "exit": 0,
+        "log": "/workspace/scratch/50d4dc963582/c10-validation/e06-focus-controls.log",
+        "bytes": 2469,
+        "sha256": "89a67559d4abfa18e2692b7cb8362712c0fe8d0ae990975760604eb161d18fdb",
+        "elapsed_seconds": 0.334
+      }
+    ]
+  },
+  "independent_reviews": {
+    "rust": "no concrete blockers",
+    "producer_and_reader": "two contract mismatches fixed before freezing; no further concrete blockers"
+  },
+  "scope": {
+    "legacy_native_actions": 25,
+    "legacy_observations": 21,
+    "legacy_expected_captures": 3,
+    "legacy_migration_commands": 6,
+    "legacy_retained_stages": 8,
+    "e06_actions": 19,
+    "e06_observations": 16,
+    "e06_expected_captures": 2
+  },
+  "native_executed": false,
+  "full_tz_accepted": false
+}

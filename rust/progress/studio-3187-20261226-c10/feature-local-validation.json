@@ -1,0 +1,89 @@
+{
+  "schema": "pianino.c10.feature-local-validation.v1",
+  "source_commit": "ea98efd96971069be11a4d3de778830fdf5f9a6d",
+  "source_tree": "9c024833cbd3bf2049958646aa115730c3028782",
+  "all_rust_snapshot": {
+    "files": 1182,
+    "record": {
+      "file": "c10-validation/feature-final-rust-inputs.json",
+      "bytes": 219042,
+      "sha256": "78fe2d23e2a8465bd444cc92c2d9e0267fc67a036e26f0d77ac2dfc561ff6976"
+    },
+    "all_match_committed_bytes": true
+  },
+  "linux_workspace_debug": {
+    "passed": 3257,
+    "failed": 0,
+    "ignored": 86,
+    "summaries": 54,
+    "log": {
+      "file": "c10-validation/linux-debug-feature.log",
+      "bytes": 362125,
+      "sha256": "6ee6b67d5eacf5aa059661c850ee492bbeaa99956756506b605b32568ec99d5e"
+    },
+    "snapshot": {
+      "file": "c10-validation/feature-rust-inputs.json",
+      "bytes": 163176,
+      "sha256": "7376d673cc5b4d2772540433f853291e4cec68944f44eb599959ebc7bcae41ee"
+    },
+    "final_difference_paths": [
+      "rust/crates/neon/src/desk.rs",
+      "rust/crates/neon/src/training/game_setup/tests.rs",
+      "rust/crates/neon/src/win/game/assist.rs"
+    ],
+    "scope": "Full local Linux run preceded the exact short-source test, invalid-range test spelling fix and Windows-only error caption; subsequent targeted tests and strict Windows cross-lint checked those changes. Fresh native full CI remains separate."
+  },
+  "targeted": {
+    "short_source_local_and_game": {
+      "file": "c10-validation/game-short-bass-local-and-game.log",
+      "bytes": 13309,
+      "sha256": "7794aac78be530656ee203658e7498bdce42bf6944a05c2f15e6e4f5b36ac1ce"
+    },
+    "fragment_invalid": {
+      "file": "c10-validation/fragment-invalid-final.log",
+      "bytes": 13294,
+      "sha256": "89571e4a9f1422b0d16d6927a18d700ffdf00063f929fce82021700af90f4c42"
+    },
+    "fragment_full": {
+      "file": "c10-validation/fragment-targeted-corrected.log",
+      "bytes": 13900,
+      "sha256": "8ae482de54e87905e23069329f9d25d485e32577cce6b38d5149de7ea91e03b5"
+    }
+  },
+  "strict_windows_cross_clippy": {
+    "log": {
+      "file": "c10-validation/windows-cross-clippy-publish.log",
+      "bytes": 12996,
+      "sha256": "d22a7f19e1e941617b943f9c26ad36caec82eb8d5f54cd6110e82143b80c57dd"
+    },
+    "target": "x86_64-pc-windows-msvc",
+    "all_targets": true,
+    "deny_warnings": true,
+    "native_execution": false,
+    "status": "passed"
+  },
+  "python": {
+    "scope": "Final producer/reader integration independently tested by ci_audit after the G01 range and fifth-process additions",
+    "passed": 162,
+    "failed": 0,
+    "native_execution": false
+  },
+  "preserved_failed_logs": [
+    {
+      "file": "c10-validation/windows-cross-clippy-feature.log",
+      "bytes": 14640,
+      "sha256": "28b1bd4b48e9dd5e4360796672586107a32b669f07e7bb32bfa0854d5f2a94d8"
+    },
+    {
+      "file": "c10-validation/game-short-bass-targeted.log",
+      "bytes": 13953,
+      "sha256": "eda3bb59d75ff47a024ef4370882579005f460936650481824a2b806c6481596"
+    }
+  ],
+  "native_runs": {
+    "main": 51990670918,
+    "t34": 51990670964,
+    "status": "in_progress"
+  },
+  "full_tz_accepted": false
+}

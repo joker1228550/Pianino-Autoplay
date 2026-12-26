@@ -2,48 +2,13 @@
 //! confirmation starts a writer; while it commits, the pane cannot be closed.
 use super::*;
 use crate::{
+    legacy_access::{Access, Error as AccessError, Scope, View},
     legacy_restore::{self as saved, LinkStatus, QueueMode, Snapshot, Status},
     notes::loading::Task,
     queue::{Queue as NativeQueue, Store},
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tab {
-    Trash,
-    Queue,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Phase {
-    Loading,
-    Ready,
-    Planning,
-    Confirm,
-    Writing,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Action {
-    Back,
-    Trash,
-    Queue,
-    Refresh,
-    Prev,
-    Next,
-    Mode,
-    Apply,
-    Row(usize),
-    Mark(usize),
-}
-pub struct Row {
-    pub id: String,
-    pub title: String,
-    pub status: String,
-    pub detail: String,
-    pub eligible: bool,
-    pub marked: bool,
-    pub native_id: u64,
-    pub state: usize,
-    pub segment: usize,
-}
+pub use crate::legacy_access::{Action, Phase, Row, Tab};
 enum Plan {
     Restore(saved::RestorePlan),
     Queue(saved::QueuePlan, bool),
@@ -89,6 +54,7 @@ struct Written {
     restore: bool,
 }
 pub struct Pane {
+    scope: Scope,
     pub tab: Tab,
     pub phase: Phase,
     pub rows: Vec<Row>,
@@ -110,6 +76,7 @@ pub struct Pane {
 impl Pane {
     fn new() -> Self {
         Self {
+            scope: Scope::new(),
             tab: Tab::Trash,
             phase: Phase::Ready,
             rows: Vec::new(),
@@ -145,11 +112,31 @@ impl Pane {
     pub fn confirming(&self) -> bool {
         self.phase == Phase::Confirm
     }
+    pub(crate) fn scope(&self) -> Scope {
+        self.scope
+    }
+    pub(crate) fn view(&self) -> View<'_> {
+        View {
+            scope: self.scope,
+            tab: self.tab,
+            phase: self.phase,
+            rows: &self.rows,
+            current: self.current,
+            available_only: self.available_only,
+            can_apply: self.can_apply,
+        }
+    }
+    pub(crate) fn access(&self, action: Action) -> Option<Access> {
+        self.view().access(action)
+    }
     fn notice(&mut self, text: impl Into<String>, error: bool) {
         self.message = text.into();
         self.error = error;
     }
     fn ready(&mut self) {
+        if self.phase != Phase::Ready || self.plan.is_some() {
+            self.scope.advance();
+        }
         self.phase = Phase::Ready;
         self.plan = None;
         self.can_apply = self.snapshot.as_ref().is_some_and(|s| s.writable)
@@ -159,6 +146,7 @@ impl Pane {
             };
     }
     fn rebuild(&mut self, queued: usize) {
+        self.scope.advance();
         self.rows.clear();
         if let Some(s) = &self.snapshot {
             match self.tab {
@@ -302,6 +290,7 @@ fn refresh(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     let pane = p.legacy.as_mut().unwrap();
     match task {
         Ok(task) => {
+            pane.scope.advance();
             pane.reader = Some(task);
             pane.snapshot = None;
             pane.plan = None;
@@ -374,6 +363,7 @@ fn prepare(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     });
     match task {
         Ok(task) => {
+            pane.scope.advance();
             pane.reader = Some(task);
             pane.phase = Phase::Planning;
             pane.can_apply = false;
@@ -389,6 +379,7 @@ fn prepare(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
 fn write(hwnd: Handle, p: &mut Panel) -> Result<(), String> {
     watch(hwnd)?;
     let pane = p.legacy.as_mut().unwrap();
+    pane.scope.advance();
     let plan = pane.plan.take().ok_or("Сначала подготовьте изменение.")?;
     let old_library = p.lib.clone();
     let job = std::thread::Builder::new().name("legacy-write".into()).spawn(move || {
@@ -521,6 +512,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
                     plan.omitted.len()
                 ),
             };
+            pane.scope.advance();
             pane.plan = Some(plan);
             pane.phase = Phase::Confirm;
             pane.can_apply = true;
@@ -532,7 +524,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
 }
 fn act(hwnd: Handle, p: &mut Panel, action: Action, page: usize) -> Result<(), String> {
     let pane = p.legacy.as_mut().unwrap();
-    if pane.phase == Phase::Writing {
+    if !pane.view().enabled(action, page) {
         return Ok(());
     }
     if action == Action::Back {
@@ -583,10 +575,12 @@ fn act(hwnd: Handle, p: &mut Panel, action: Action, page: usize) -> Result<(), S
                 && let Some(row) = pane.rows.get_mut(i).filter(|r| r.eligible)
             {
                 row.marked = !row.marked;
+                pane.scope.advance();
             }
             pane.ready();
         }
         Action::Mode => {
+            pane.scope.advance();
             if pane.tab == Tab::Trash {
                 let mark = pane.rows.iter().any(|r| r.eligible && !r.marked);
                 for row in &mut pane.rows {
@@ -603,6 +597,128 @@ fn act(hwnd: Handle, p: &mut Panel, action: Action, page: usize) -> Result<(), S
         Action::Apply if pane.can_apply => prepare(hwnd, p)?,
         _ => {}
     }
+    Ok(())
+}
+
+pub(crate) fn accessibility_visible(app: &App) -> bool {
+    app.data.is_none()
+        && app.catalog.is_none()
+        && app.music.as_ref().is_some_and(|panel| {
+            panel.legacy.is_some()
+                && !panel.accessibility_writing()
+                && !panel.busy()
+                && !panel.deck.open
+                && panel.art.editor.is_none()
+                && panel.resume.is_none()
+                && panel.audit.is_none()
+                && panel.transfer.is_none()
+                && panel.picker.is_none()
+                && panel.card.is_none()
+        })
+}
+
+fn accessibility_resolve(hwnd: Handle, app: &App, request: &Access) -> Result<Action, AccessError> {
+    let layout = app_layout(hwnd, app);
+    if !accessibility_visible(app) || layout.workspace_drawer_open(app) {
+        return Err(AccessError::Unavailable);
+    }
+    if app.loading.active() {
+        return Err(AccessError::Disabled);
+    }
+    app.music
+        .as_ref()
+        .unwrap()
+        .legacy
+        .as_ref()
+        .unwrap()
+        .view()
+        .resolve(request, layout.legacy_count())
+}
+
+fn accessibility_input(app: &mut App) {
+    app.workspace.focus = None;
+    app.workspace.hover = None;
+    app.focus = None;
+    app.hover = None;
+}
+
+fn invoke_request(
+    hwnd: Handle,
+    panel: &mut Panel,
+    request: &Access,
+    count: usize,
+) -> Result<(), AccessError> {
+    let action = panel
+        .legacy
+        .as_ref()
+        .ok_or(AccessError::Unavailable)?
+        .view()
+        .resolve(request, count)?;
+    if let Err(why) = act(hwnd, panel, action, count)
+        && let Some(pane) = &mut panel.legacy
+    {
+        pane.notice(why, true);
+    }
+    Ok(())
+}
+
+pub(crate) fn accessibility_invoke(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+) -> Result<(), AccessError> {
+    accessibility_resolve(hwnd, app, request)?;
+    let count = app_layout(hwnd, app).legacy_count();
+    accessibility_input(app);
+    invoke_request(hwnd, app.music.as_mut().unwrap(), request, count)?;
+    invalidate(hwnd);
+    Ok(())
+}
+
+pub(crate) fn accessibility_select(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+    mode: u8,
+) -> Result<(), AccessError> {
+    let action = accessibility_resolve(hwnd, app, request)?;
+    app.music
+        .as_ref()
+        .unwrap()
+        .legacy
+        .as_ref()
+        .unwrap()
+        .view()
+        .selection(action, mode)?;
+    if mode == 1
+        || app
+            .music
+            .as_ref()
+            .unwrap()
+            .legacy
+            .as_ref()
+            .unwrap()
+            .view()
+            .selected(action)
+            == Some(true)
+    {
+        return Ok(());
+    }
+    accessibility_invoke(hwnd, app, request)
+}
+
+pub(crate) fn accessibility_focus(
+    hwnd: Handle,
+    app: &mut App,
+    request: &Access,
+) -> Result<(), AccessError> {
+    let action = accessibility_resolve(hwnd, app, request)?;
+    accessibility_input(app);
+    let pane = app.music.as_mut().unwrap().legacy.as_mut().unwrap();
+    if let Action::Row(index) | Action::Mark(index) = action {
+        pane.current = index;
+    }
+    pane.focus = action;
     Ok(())
 }
 pub(super) fn route(
@@ -638,9 +754,13 @@ pub(super) fn route(
                     pane.focus = actions[(i + step) % actions.len()];
                     None
                 }
-                13 => actions.contains(&pane.focus).then_some(pane.focus),
+                13 => (actions.contains(&pane.focus)
+                    || matches!(pane.focus, Action::Mark(_)) && l.legacy_enabled(pane, pane.focus))
+                .then_some(pane.focus),
                 _ if pane.busy() || pane.confirming() => None,
-                32 if pane.tab == Tab::Trash && matches!(pane.focus, Action::Row(_)) => {
+                32 if pane.tab == Tab::Trash
+                    && matches!(pane.focus, Action::Row(_) | Action::Mark(_)) =>
+                {
                     Some(Action::Mark(pane.current))
                 }
                 0x24 => Some(Action::Row(0)),
@@ -724,6 +844,179 @@ mod tests {
         sync::mpsc,
         time::{Duration, Instant},
     };
+
+    struct PaneFixture {
+        directory: PathBuf,
+        panel: Panel,
+    }
+    impl PaneFixture {
+        fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let directory = std::env::temp_dir().join(format!(
+                "pianino-preserved-dispatch-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&directory).unwrap();
+            let mut lib = Library::open(directory.clone()).unwrap();
+            // Existing original fixture; this test only describes its library
+            // identity and never opens an output, player, or MIDI input.
+            let source =
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/neon-etude.mid");
+            let digest = pianino_midi::project_file::sha256(&fs::read(&source).unwrap());
+            lib.add(vec![(source, digest)]).unwrap();
+            let mut deck = playlist::Deck::new(Some(directory.clone()));
+            deck.add(&lib.songs().iter().collect::<Vec<_>>(), false)
+                .unwrap();
+            let mut pane = Pane::fixture(Tab::Trash, Phase::Ready);
+            pane.rows = (0..3)
+                .map(|index| Row {
+                    id: format!("{index:032x}"),
+                    title: "Сохранённая запись".into(),
+                    status: "В старой корзине".into(),
+                    detail: String::new(),
+                    eligible: index != 2,
+                    marked: false,
+                    native_id: 0,
+                    state: 1,
+                    segment: 0,
+                })
+                .collect();
+            pane.can_apply = true;
+            let mut panel = Panel {
+                art: covers::Art::default(),
+                resume: None,
+                legacy: Some(pane),
+                writer: None,
+                performance_after_save: false,
+                saves: 0,
+                audit: None,
+                audit_lane: pianino_neon::queue_work::Lane::new("preserved-test-audit"),
+                arranging: true,
+                transfer: None,
+                picker: None,
+                card: None,
+                lib,
+                deck,
+                view: crate::collection::View::default(),
+                focus: super::super::Action::Preserved,
+                name: None,
+                message: String::new(),
+                error: false,
+                favorite_count: 0,
+                confirm: None,
+                surrogate: None,
+                composing: false,
+                scan: None,
+            };
+            panel.rebuild(None);
+            Self { directory, panel }
+        }
+        fn request(&self, action: Action) -> Access {
+            self.panel.legacy.as_ref().unwrap().access(action).unwrap()
+        }
+    }
+    impl Drop for PaneFixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.directory);
+        }
+    }
+
+    #[test]
+    fn preserved_dispatch_selects_without_marking_and_rejects_replayed_toggle_before_capture() {
+        let mut fixture = PaneFixture::new();
+        let library_before = fs::read(fixture.directory.join("music.pnlib")).unwrap();
+        let queue_before = fs::read(fixture.directory.join("queue.pnq")).unwrap();
+        let mark = fixture.request(Action::Mark(0));
+        invoke_request(0, &mut fixture.panel, &mark, 4).unwrap();
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &mark, 4),
+            Err(AccessError::Unavailable)
+        );
+        let row = fixture.request(Action::Row(1));
+        invoke_request(0, &mut fixture.panel, &row, 4).unwrap();
+        let pane = fixture.panel.legacy.as_ref().unwrap();
+        assert_eq!(pane.current, 1);
+        assert!(pane.rows[0].marked);
+        assert!(!pane.rows[1].marked);
+        let unavailable = fixture.request(Action::Mark(2));
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &unavailable, 4),
+            Err(AccessError::Disabled)
+        );
+        assert!(!fixture.panel.deck.open);
+        assert_eq!(
+            fs::read(fixture.directory.join("music.pnlib")).unwrap(),
+            library_before
+        );
+        assert_eq!(
+            fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+            queue_before
+        );
+    }
+
+    #[test]
+    fn preserved_dispatch_cancel_and_reopen_cannot_reuse_a_preparation_or_confirmation() {
+        let mut fixture = PaneFixture::new();
+        let library_before = fs::read(fixture.directory.join("music.pnlib")).unwrap();
+        let queue_before = fs::read(fixture.directory.join("queue.pnq")).unwrap();
+        let prepare = fixture.request(Action::Apply);
+        assert_eq!(
+            fixture
+                .panel
+                .legacy
+                .as_ref()
+                .unwrap()
+                .view()
+                .resolve(&prepare, 4),
+            Ok(Action::Apply)
+        );
+        {
+            let pane = fixture.panel.legacy.as_mut().unwrap();
+            pane.phase = Phase::Confirm;
+            pane.can_apply = true;
+            pane.rows[1].marked = true;
+            pane.current = 1;
+            pane.scope.advance();
+        }
+        let confirm = fixture.request(Action::Apply);
+        let cancel = fixture.request(Action::Back);
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &prepare, 4),
+            Err(AccessError::Unavailable)
+        );
+        invoke_request(0, &mut fixture.panel, &cancel, 4).unwrap();
+        let pane = fixture.panel.legacy.as_ref().unwrap();
+        assert_eq!(pane.phase, Phase::Ready);
+        assert_eq!(pane.current, 1);
+        assert!(pane.rows[1].marked);
+        assert!(pane.plan.is_none() && pane.writer.is_none());
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &confirm, 4),
+            Err(AccessError::Unavailable)
+        );
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &cancel, 4),
+            Err(AccessError::Unavailable)
+        );
+        let back = fixture.request(Action::Back);
+        invoke_request(0, &mut fixture.panel, &back, 4).unwrap();
+        assert!(fixture.panel.legacy.is_none());
+        assert_eq!(fixture.panel.focus, super::super::Action::Preserved);
+        fixture.panel.legacy = Some(Pane::fixture(Tab::Trash, Phase::Ready));
+        assert_eq!(
+            invoke_request(0, &mut fixture.panel, &back, 4),
+            Err(AccessError::Unavailable)
+        );
+        assert_eq!(
+            fs::read(fixture.directory.join("music.pnlib")).unwrap(),
+            library_before
+        );
+        assert_eq!(
+            fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+            queue_before
+        );
+    }
 
     #[test]
     fn cancelling_a_view_cannot_accumulate_archive_readers() {

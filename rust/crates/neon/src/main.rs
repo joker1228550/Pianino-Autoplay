@@ -69,6 +69,9 @@ mod help;
 #[cfg(any(windows, test))]
 mod hud;
 #[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod legacy_access;
+#[cfg(any(windows, test))]
 mod model_selection_store;
 #[cfg(any(windows, test))]
 use pianino_neon::keys;

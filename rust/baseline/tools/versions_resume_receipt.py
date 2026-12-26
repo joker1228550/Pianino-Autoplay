@@ -49,12 +49,13 @@ EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
         "win/music/resume.rs", "win/versions.rs", "win/versions/tests.rs", "notes/loading/selection.rs"))
 
 STEPS = ("home", "versions-initial", "versions-bottom", "versions-selected", "versions-selected-bottom",
-    "versions-focused", "resume-first", "resume-refreshed", "stale-continue-refused", "versions-returned",
+    "versions-focused", "versions-entry-focused", "resume-first", "resume-refreshed", "stale-continue-refused", "versions-returned",
     "resume-second", "versions-returned-second", "resume-third", "stale-back-refused", "resumed")
 ACTIONS = (
     (PROCESS + "-bind", "bind", None), ("open-versions", "invoke", "home.versions"),
     ("scroll-bottom", "scroll-percent", "versions.list"), ("select-version", "select", item_id(SELECTED)),
     ("scroll-selected-bottom", "scroll-percent", "versions.list"), ("focus-version", "focus", item_id(FOCUSED)),
+    ("focus-resume-entry", "focus", "versions.action.resume"),
     ("open-resume", "invoke", "versions.action.resume"), ("keep-continue", "keep", "session.continue"),
     ("refresh-resume", "invoke", "session.refresh"), ("stale-continue", "retained-invoke", None),
     ("back-after-refresh", "invoke", "session.back"), ("reopen-second", "invoke", "versions.action.resume"),
@@ -63,11 +64,12 @@ ACTIONS = (
     ("continue-captured", "invoke", "session.continue"), ("client_quit", "quit", None),
 )
 BOUNDARIES = dict(zip(STEPS, (PROCESS + "-bind", "open-versions", "scroll-bottom", "select-version",
-    "scroll-selected-bottom", "focus-version", "open-resume", "refresh-resume", "stale-continue",
+    "scroll-selected-bottom", "focus-version", "focus-resume-entry", "open-resume", "refresh-resume", "stale-continue",
     "back-after-refresh", "reopen-second", "back-second", "reopen-third", "stale-back", "continue-captured"), strict=True))
 VERSION_STATES = {"versions-initial": (12, 12, 0), "versions-bottom": (12, 12, 7),
     "versions-selected": (3, 3, 5), "versions-selected-bottom": (3, 3, 7),
-    **{step: (3, 2, 7) for step in ("versions-focused", "versions-returned", "versions-returned-second")}}
+    "versions-focused": (3, 2, 7),
+    **{step: (3, "resume", 7) for step in ("versions-entry-focused", "versions-returned", "versions-returned-second")}}
 RESUME_STEPS = ("resume-first", "resume-refreshed", "stale-continue-refused", "resume-second",
                 "resume-third", "stale-back-refused")
 
@@ -140,6 +142,8 @@ def button(nodes, identity, enabled=True):
 
 
 def version_surface(nodes, selected, focused, first):
+    require(type(focused) is int and 1 <= focused <= COUNT or focused == "resume",
+            "E06 unexpected Versions focus target")
     listing = nodes.get("versions.list", {})
     require(listing.get("control_type") == 50008 and {10001, 10004} <= set(listing.get("patterns", []))
             and listing.get("enabled") is True and listing.get("offscreen") is False
@@ -168,7 +172,8 @@ def version_surface(nodes, selected, focused, first):
             {"versions.action." + key for key in ("back", "name", "refresh", "restore", "resume")},
             "E06 ordinary Versions actions differ")
     for action in ("back", "name", "refresh", "restore", "resume"):
-        button(nodes, "versions.action." + action, action != "name")
+        node = button(nodes, "versions.action." + action, action != "name")
+        require(node.get("focused") is (focused == action), "E06 actual Versions action focus differs")
     require(nodes["versions.action.resume"].get("name") == "Возврат к работе"
             and not any(key.startswith("session.") for key in nodes), "E06 Versions entry/context differs")
 
@@ -408,7 +413,7 @@ def verify(root, commit):
             require(all(state[str(key)] == 0 for key in (180, 281, 1190, 1191, 1192)), "E06 pane remained open outside its visit")
             if step == "home": button(nodes, "home.versions")
             else: resumed_surface(nodes)
-    baseline = snapshots[by_step["versions-focused"]["command"]]
+    baseline = snapshots[by_step["versions-entry-focused"]["command"]]
     for step in ("versions-returned", "versions-returned-second"):
         same_version_return(baseline, snapshots[by_step[step]["command"]])
     expected_names = sorted(fixture_metadata())

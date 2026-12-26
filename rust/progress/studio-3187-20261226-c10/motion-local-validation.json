@@ -1,0 +1,79 @@
+{
+  "schema": "pianino.c10.motion-local-validation.v1",
+  "source_parent": "a059fca959a9a61d6ad51449a8a319355d0b9dbf",
+  "source_commit": null,
+  "scope": "Approved U03.F002 System / Reduced decorative motion preference; ordinary source cursor preserved",
+  "rust_snapshot": {
+    "path": "/workspace/scratch/50d4dc963582/c10-validation/motion-rust-inputs.json",
+    "bytes": 192347,
+    "sha256": "0d77aa899ef11319882e159ef72a693efcde40a0cad51acd8be1e2bb5620edc6"
+  },
+  "commands": [
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "elapsed_seconds": 5.41
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-linux-debug.log",
+      "bytes": 363540,
+      "sha256": "068181da33176238dc2104409a9f4bed0d9a90a649fab3f41c86d62a036ac2d2",
+      "exit": 0,
+      "elapsed_seconds": 156.567
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/motion-windows-cross-clippy.log",
+      "bytes": 12996,
+      "sha256": "ffcdf981340f114428717fb970164d7b1809fb5acb3350194654c8b40a52c568",
+      "exit": 0,
+      "elapsed_seconds": 62.84
+    }
+  ],
+  "linux_all_targets": {
+    "passed": 3274,
+    "failed": 0,
+    "ignored": 86,
+    "summary_count": 49
+  },
+  "strict_msvc_cross": "pass; compiled Windows target without executing EXE",
+  "independent_product_review": "assist_runtime: no concrete blocker",
+  "later_rust_delta": "One queue notice wording correction after this snapshot; a separate live UIA cursor patch is in progress and will receive new validation",
+  "native_motion": "pending; bare cursor pair added after review found stale UIA RangeValue",
+  "python_controls": {
+    "path": "/workspace/scratch/50d4dc963582/c10-validation/motion-bare-cursor-controls.log",
+    "bytes": 2995,
+    "sha256": "549d43afc237c7d0f3d86551c99efc078ef4f7ccc543ae4b455190ba0f467a26"
+  },
+  "physical_audio_video_dpi": false,
+  "full_tz_accepted": false,
+  "python_tests": 16
+}

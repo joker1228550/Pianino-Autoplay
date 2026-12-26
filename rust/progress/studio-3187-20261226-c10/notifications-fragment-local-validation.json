@@ -1,0 +1,282 @@
+{
+  "schema": "pianino.notifications-fragment.local-validation.v1",
+  "source_commit": "90fca42ae05c1855efc2b8b675d1d0fcf07c6c27",
+  "source_tree": "6ebab9c5a1645bf258d013a4a4683095070541b9",
+  "parent_commit": "b445f1e6d8f4b7e188090fad9fd0db17db561c14",
+  "files": [
+    {
+      "file": ".github/workflows/pianino-c9.yml",
+      "bytes": 33921,
+      "sha256": "ea80485799ffc6b8491cc40f04744c1296203c384c33f80f794e7360f2ef579c"
+    },
+    {
+      "file": "rust/baseline/tools/check_window.ps1",
+      "bytes": 430793,
+      "sha256": "b0e997c655923aa8e0e28551f8a34d6af0060b212b68b4418aef06560a862f5e"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_user_controller.py",
+      "bytes": 23278,
+      "sha256": "f8f31360e5464fda37a5ebc3c38b39ee53fa975755f44cffe0c52074527eba1d"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_user_protocol.py",
+      "bytes": 17023,
+      "sha256": "7b241d998722074c428ab59245001908fd3c732adbbafab535cfe9887777645a"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_user_receipt.py",
+      "bytes": 24275,
+      "sha256": "c38c47e2870a4475c3f37cd6b5489cde7715a41ca4eff71f47945a1281c2d3cb"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_user_trace.md",
+      "bytes": 11343,
+      "sha256": "fa9c6acf0ce1f8bd54ea8d9022582936a591eeb3878a5493a64746488874b651"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_user_trace.py",
+      "bytes": 11441,
+      "sha256": "1ab664db0806736d36cd42dcb623cc6e1b06b38f39061a2df09fafcca2490ce8"
+    },
+    {
+      "file": "rust/baseline/tools/notifications_receipt.py",
+      "bytes": 26250,
+      "sha256": "9ce831b1ad45efe46babe6529a33c0e671529161bebf28bed1a7c5d2dbb0dfb0"
+    },
+    {
+      "file": "rust/baseline/tools/notifications_window.ps1",
+      "bytes": 20156,
+      "sha256": "ef5210b2449bba3a6789a1d30431feef6b171ea81b8694c20f4f13e1fa4210d8"
+    },
+    {
+      "file": "rust/baseline/tools/search_rehearsal_receipt.py",
+      "bytes": 28369,
+      "sha256": "f8679c9ad487d8ef212393e414ee3ea8cf4256476a46156ecc31ad7ff96ffe9e"
+    },
+    {
+      "file": "rust/baseline/tools/search_rehearsal_window.py",
+      "bytes": 9851,
+      "sha256": "32ef64811ab8ed22f35e070275e8d5a3d22238ed2c1fd6c82c3c9f22810f0dfe"
+    },
+    {
+      "file": "rust/baseline/tools/test_diagnostic_user_trace.py",
+      "bytes": 29468,
+      "sha256": "b4e0406c77cb7b2e62550510d430894c5ccc28a10f4820955072afcb887cb980"
+    },
+    {
+      "file": "rust/baseline/tools/test_notifications_receipt.py",
+      "bytes": 9554,
+      "sha256": "21bd0081129ae12919a31857ef44540f55b20623d9cfdfa18bb8f073351c763f"
+    },
+    {
+      "file": "rust/baseline/tools/test_search_rehearsal_receipt.py",
+      "bytes": 13785,
+      "sha256": "9ebb5bec760fdb1b53061773d2d57452079deee690c4998a0ede07823a503f46"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/notifications.rs",
+      "bytes": 35317,
+      "sha256": "f44af220635cff99e1adf2d6e11de713deae5a56a1f312f7bb2dfa13d1b8d14f"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/notifications/tests.rs",
+      "bytes": 13007,
+      "sha256": "3a0aeb9b3ca431cfad312945821de15d043c4279f4b45ce022e3431c5a667052"
+    },
+    {
+      "file": "rust/crates/neon/src/canvas/workspace/learning.rs",
+      "bytes": 29926,
+      "sha256": "0d4efe1469aa3256ec514572c841ca5071b4c8c996ca101b5c3776ea41858aaf"
+    },
+    {
+      "file": "rust/crates/neon/src/notifications/policy.rs",
+      "bytes": 15252,
+      "sha256": "112a92b04324b2049daf3131ad9d2462763cf16df60b75890263bdbf4f603e35"
+    },
+    {
+      "file": "rust/crates/neon/src/notifications/tests.rs",
+      "bytes": 24575,
+      "sha256": "b6a7bd68d48cb5193b64645333ade87bdd2c70dde0a89214cbe448458863ed5c"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notifications.rs",
+      "bytes": 33454,
+      "sha256": "c98f0bdd614f09a8e0ff9bb2853386a570b3a32f2e8379b5c80145e67b906213"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notifications/interaction.rs",
+      "bytes": 14145,
+      "sha256": "8d1944fabee23f49143ead0cc1df34b9e4aa7a9ff64fe1a8bcb2529d3d505922"
+    },
+    {
+      "file": "rust/crates/neon/src/win/notifications/tests.rs",
+      "bytes": 15013,
+      "sha256": "77350bade401aa113d2dd1dbf0b5d2fc3f27c064230afece9116fc0be05696b0"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace.rs",
+      "bytes": 31593,
+      "sha256": "b07e173afc4040726015ba5ba6af1c856154a46f617d499d42753ec31aee47c7"
+    },
+    {
+      "file": "rust/crates/neon/src/win/workspace/learning.rs",
+      "bytes": 20370,
+      "sha256": "26ac733fdb71fe2fe9a951e2e5318aaf17a1029b8f2aa27c9a564a4387fa5504"
+    }
+  ],
+  "rust_source_files_rechecked": 1183,
+  "rust": [
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "fmt",
+        "--all"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/notifications-fragment-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "elapsed_seconds": 6.051
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--all-targets"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/notifications-fragment-linux-debug.log",
+      "bytes": 364265,
+      "sha256": "dc198746e9f31279fd395906a68dfb2a2bd2247145799a85834160f71d847acd",
+      "exit": 0,
+      "elapsed_seconds": 142.624,
+      "summaries": {
+        "count": 49,
+        "passed": 3282,
+        "failed": 0,
+        "ignored": 86
+      }
+    },
+    {
+      "command": [
+        "/home/agent/.cargo/bin/cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "/workspace/scratch/50d4dc963582/Pianino-Autoplay/rust",
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/notifications-fragment-windows-cross-clippy.log",
+      "bytes": 12996,
+      "sha256": "842cebb083011dc9e6a671ca7a4f233523ee1955139d974dc051ed673699bde1",
+      "exit": 0,
+      "elapsed_seconds": 34.41
+    }
+  ],
+  "python": [
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_notifications_receipt.py",
+        "-v"
+      ],
+      "exit": 0,
+      "elapsed_seconds": 0.353,
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/notifications-final-controls.log",
+      "bytes": 2192,
+      "sha256": "b00d52f368ff6ad06cbe2bdc9d929c23e12255b861d07749eb94a2a9d439f62d",
+      "tests": 11
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "rust/baseline/tools/notifications_receipt.py"
+      ],
+      "exit": 0,
+      "elapsed_seconds": 0.102,
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/notifications-final-self-test-correct-cli.log",
+      "bytes": 37,
+      "sha256": "572e25698d7e453cf9eeac77200c049f554e884613284724193def60e9356b8f"
+    },
+    {
+      "command": [
+        "python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_search_rehearsal_receipt.py",
+        "-v"
+      ],
+      "exit": 0,
+      "elapsed_seconds": 0.163,
+      "log": "/workspace/scratch/50d4dc963582/c10-validation/search-fragment-final-controls.log",
+      "bytes": 2242,
+      "sha256": "4093824a10bb14e531992a6f5a6eea7490bf2236f9bf9252889d847bcced27c5",
+      "tests": 11
+    }
+  ],
+  "diagnostic_controls": {
+    "bytes": 6266,
+    "command": [
+      "python",
+      "-B",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "rust/baseline/tools",
+      "-p",
+      "test_diagnostic_user_trace.py",
+      "-v"
+    ],
+    "exit_code": 0,
+    "failed": 0,
+    "log": "/workspace/scratch/50d4dc963582/c10-user-ci-52004678623/repair-controls.log",
+    "passed": 43,
+    "sha256": "80cd2dc5552420835e09375db3379d5d8e24fec8188dcbbf4bd43103ea02473e"
+  },
+  "independent_review": {
+    "notification_policy_geometry_native_host": true,
+    "notification_reader": true,
+    "automatic_fragment_admission": true,
+    "fixture_provider_added_to_source_binding": true
+  },
+  "native": {
+    "source_commit": "90fca42ae05c1855efc2b8b675d1d0fcf07c6c27",
+    "main_run": 52005303352,
+    "main_jobs_success": 17,
+    "main_jobs_total": 17,
+    "native_notifications": true,
+    "native_fragment_entry": true,
+    "native_local_readbacks_passed": 7,
+    "portable_native_and_independent_reader": true,
+    "t34_run": 52005303374,
+    "t34_success": false,
+    "scope": "Own-source Windows execution and independent retained-byte readers; no physical or full specification acceptance"
+  },
+  "full_tz_accepted": false,
+  "production_acceptance": false,
+  "physical_input_verified": false,
+  "physical_audio_verified": false
+}

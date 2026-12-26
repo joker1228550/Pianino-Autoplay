@@ -1,0 +1,38 @@
+{
+  "base": "90e6870c47710a3d60e7a9740be29f872452a6c2",
+  "files": [
+    {
+      "file": "rust/baseline/tools/versions_resume_window.py",
+      "bytes": 9219,
+      "sha256": "02c242740bb47c874d7443555940a223a801bed4c23ddb1de9717da94dd0f94a"
+    },
+    {
+      "file": "rust/baseline/tools/versions_resume_receipt.py",
+      "bytes": 28616,
+      "sha256": "65f3807687070798ccaa3861f8d46b754a3b1a36c022635f8c6c206927e23ec0"
+    },
+    {
+      "file": "rust/baseline/tools/test_versions_resume_receipt.py",
+      "bytes": 15559,
+      "sha256": "53d68cff5b048897d286a41f1d2fe752145de7874f2ac08a25e37693a308ae25"
+    }
+  ],
+  "ast_files": 3,
+  "targeted_tests": 12,
+  "test_exit": 0,
+  "actions": 19,
+  "observations": 16,
+  "captures": 2,
+  "original_native_overall_passed": false,
+  "original_return_snapshots_match_resume_focus_only": 20,
+  "native_fresh_source_required": true,
+  "test_log": {
+    "bytes": 2469,
+    "sha256": "c6a947a4ea65a08e2639b0a6d1e77f682b21130ce45eb8ade723251f9487f748"
+  },
+  "patch": {
+    "bytes": 11341,
+    "sha256": "e01624e0caf427d3ce7a1f85c50c7b641fa5aeec587268bf080881ad616ff2bc"
+  },
+  "official_reference": "https://learn.microsoft.com/en-us/windows/win32/api/uiautomationclient/nf-uiautomationclient-iuiautomation2-get_autosetfocus"
+}
