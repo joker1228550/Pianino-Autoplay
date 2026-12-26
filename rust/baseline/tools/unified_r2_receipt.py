@@ -105,6 +105,23 @@ def actual_size(step, size):
     require(size == expected, "R2 actual client size differs: " + step)
 
 
+def review_ready(training, current_page, busy, requested_page=None):
+    """Require settled Training, or its documented absence before preparation.
+
+    The ordinary R2 Home/automatic/manual routes do not create a Training.
+    WM_APP 0x816a consequently returns -1 for its page and busy selectors.
+    That absence must not be confused with a busy/missing prepared Session.
+    """
+    if any(type(value) is not int for value in (training, current_page, busy)):
+        return False
+    if requested_page is not None and (type(requested_page) is not int or not 0 <= requested_page <= 4):
+        return False
+    if training == 0:
+        return requested_page is None and current_page == busy == -1
+    return (training == 1 and busy == 0 and 0 <= current_page <= 4
+            and (requested_page is None or current_page == requested_page))
+
+
 def prepared_preview(nodes, mode, ceiling, speed):
     # The R2 confirmation prepares only. First check its actual new caption;
     # reuse the unchanged C4 numeric/geometry oracle with that one known label
@@ -210,6 +227,9 @@ def verify(root, portable, commit):
             require(row.get("panel_hwnd") == hwnd and row.get("panel_owner") == owner["hwnd"]
                     and row.get("parent_enabled") is False, "R2 native panel is not modal to the observed owner")
         actual_size(name, row.get("size"))
+        require(review_ready(row.get("values", {}).get("981"),
+                             row.get("review", {}).get("0"), row.get("review", {}).get("1")),
+                "R2 observation has a missing, busy or inconsistent Training: " + name)
         geometry(nodes, row.get("size") if kind == "studio" else None)
         stages[name], states[name] = row, nodes
     for name in ("home", "learning", "learning-return", "studio-small-navigation"):

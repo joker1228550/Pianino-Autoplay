@@ -12,11 +12,13 @@ from pathlib import Path
 import subprocess
 import time
 
-from accessibility_receipt import parse_json, require
-from assist_owner_window import Proof as AssistProof
+from accessibility_receipt import parse_json, require, tree
+from assist_owner_receipt import METRICS, geometry, native_tree
+from assist_owner_window import Proof as AssistProof, is_enabled, window_owner
 from attempt_review_receipt import saved_action_ready
+from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, LEARNING, CAPTURES, HIT_TIMES,
-    navigation, main_screen, mode_screen, prepared_preview, skill_fixture, visible)
+    navigation, main_screen, mode_screen, prepared_preview, review_ready, skill_fixture, visible)
 
 
 class Proof(AssistProof):
@@ -29,10 +31,35 @@ class Proof(AssistProof):
         self.skill_path.parent.mkdir()
         self.skill_path.write_bytes(skill_fixture())
 
-    def observe(self, step, **options):
-        nodes = super().observe(step, **options)
-        self.evidence["observations"][-1]["skill"] = {str(k): self.metric(k) for k in (400, 401, 402, 403, 404, 405)}
-        self.evidence["observations"][-1]["values"]["57"] = self.metric(57)
+    def observe(self, step, *, page=None, check=None, phase=None):
+        # R2 creates Training only after explicit preparation. Preserve the
+        # real -1 sentinels while requiring idle Training once it exists; the
+        # inherited C4 observer incorrectly waited for busy == 0 on empty Home.
+        self.wait(lambda: review_ready(self.metric(981), self.review(0), self.review(1), page)
+                  and (phase is None or self.phase() == phase), step, 20)
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            self.owned()
+            response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
+            read = native_tree if self.kind == "panel" else tree
+            nodes = read(response["result"], self.process.pid) if snapshot_reply(response) else None
+            if nodes is not None and (check is None or check(nodes)):
+                geometry(nodes, self.size if self.kind == "studio" else None)
+                break
+            time.sleep(.025)
+        else:
+            raise ValueError("R2 visible state did not settle: " + step)
+        item = dict(step=step, process=self.label, pid=self.process.pid, hwnd=int(self.hwnd),
+            command=len(self.evidence["commands"]), kind=self.kind, size=list(self.size), phase=self.phase(),
+            values={str(key): self.metric(key) for key in (*METRICS, 57)},
+            review={str(key): self.review(key) for key in range(20)},
+            skill={str(key): self.metric(key) for key in (400, 401, 402, 403, 404, 405)})
+        require(review_ready(item["values"]["981"], item["review"]["0"], item["review"]["1"], page),
+                "R2 Training changed during observation: " + step)
+        if self.kind == "panel":
+            panel_geometry = self.panel.geometry()
+            item.update(panel_hwnd=int(self.panel.hwnd), panel_owner=int(window_owner(self.panel.hwnd, 4)),
+                        parent_enabled=bool(is_enabled(self.hwnd)), panel_size=panel_geometry["client"])
+        self.evidence["observations"].append(item)
         return nodes
 
     def shot(self, name):

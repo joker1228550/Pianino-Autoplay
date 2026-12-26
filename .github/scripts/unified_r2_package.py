@@ -201,7 +201,18 @@ def main():
         run(args.output.resolve(), args.commit)
     else:
         need(args.report is not None, "R2 readback report path required")
-        result = verify(args.output.resolve(), args.commit)
+        try:
+            result = verify(args.output.resolve(), args.commit)
+        except Exception as error:
+            # Preserve the independent refusal itself even if capture stopped
+            # before the first snapshot. The command still fails; a missing
+            # report must not obscure the actual native failure with another
+            # artifact-upload error on either OS.
+            retained.write(args.report, dict(schema="pianino.unified-r2.readback.v1", passed=False,
+                source_commit=args.commit, failure=dict(type=type(error).__name__, message=str(error)),
+                full_m0_verified=False, physical_input=False, physical_sound=False, physical_game=False,
+                full_tz_accepted=False, production_acceptance=False))
+            raise
         retained.write(args.report, result)
         print(json.dumps(dict(passed=True, commit=args.commit, portable_sha256=result["portable_sha256"])))
 

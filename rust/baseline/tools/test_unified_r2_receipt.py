@@ -37,6 +37,24 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_empty_home_is_ready_only_with_the_actual_absent_training_sentinels(self):
+        self.assertTrue(reader.review_ready(0, -1, -1))
+        for page, busy in ((0, 0), (-1, 0), (0, -1), (-1, 1)):
+            with self.subTest(page=page, busy=busy):
+                self.assertFalse(reader.review_ready(0, page, busy))
+        self.assertFalse(reader.review_ready(0, -1, -1, requested_page=0))
+
+    def test_prepared_training_must_exist_and_be_idle_on_the_requested_page(self):
+        for page in range(5):
+            self.assertTrue(reader.review_ready(1, page, 0))
+            self.assertTrue(reader.review_ready(1, page, 0, requested_page=page))
+            self.assertFalse(reader.review_ready(1, page, 1))
+            self.assertFalse(reader.review_ready(1, page, 0, requested_page=(page + 1) % 5))
+        for training, page, busy in ((1, -1, -1), (1, -1, 0), (1, 5, 0),
+                                     (2, 0, 0), (-1, -1, -1), (True, 0, 0), (0, -1, None)):
+            with self.subTest(training=training, page=page, busy=busy):
+                self.assertFalse(reader.review_ready(training, page, busy))
+
     def test_learning_cannot_be_hidden_or_replaced_by_settings(self):
         source = navigation_fixture()
         reader.navigation(source)
