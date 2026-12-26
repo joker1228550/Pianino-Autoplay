@@ -1,6 +1,7 @@
 """Portable parser, ownership and refusal controls; no native PASS claim."""
 from copy import deepcopy
 import ctypes as C
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -11,7 +12,7 @@ import diagnostic_object_census as census
 from diagnostic_object_census import (
     BOUNDS, CAPTURE_FLAGS, HandleEntry, MAX_CAPTURE_NS, MAX_HANDLES, MAX_RECORD_BYTES,
     PssHandle, PssThread, Refused, canonical, owned_native, parse_handle_buffer,
-    pss_rows, refusal, safe_name, thread_modules, type_correspondence,
+    pss_handle_metadata, pss_rows, refusal, safe_name, thread_modules, type_correspondence,
 )
 from diagnostic_object_census_receipt import (
     MAX_CHILD_WALL_NS, POSITION, SCHEMA, SCOPE, expected_phases, parse, pin,
@@ -29,7 +30,8 @@ def capture():
         pointer_bits=64, capture_ns=1000,
         before=dict(status="observed", rows=[dict(handle=4, type_index=7), dict(handle=8, type_index=8)]),
         after=dict(status="observed", rows=[dict(handle=4, type_index=7), dict(handle=8, type_index=8)]),
-        pss_handles=[dict(handle=4, type_name="Event"), dict(handle=8, type_name=None)],
+        pss_handles=[dict(handle=4, flags=9, object_type=4, type_name="Event"),
+                     dict(handle=8, flags=0, object_type=None, type_name=None)],
         threads=[dict(pid=77, tid=12, created_100ns=101, start_address=4100, terminated=False)],
         modules=dict(status="observed", rows=[dict(base=4096, size=512, name="UIAutomationCore.dll")]))
 
@@ -229,6 +231,49 @@ class CensusParserTests(unittest.TestCase):
     def test_native_capture_is_explicitly_unavailable_on_non_windows(self):
         with patch.object(census.sys, "platform", "linux"):
             self.assertEqual(census.capture(identity(), Path("not-read.exe")), refusal("unsupported-platform"))
+
+    def test_documented_type_does_not_dereference_optional_name_buffers(self):
+        row = PssHandle(handle=4, flags=9, object_type=4,
+                        type_length=65535, type_name=1, object_length=65535, object_name=1)
+        with patch.object(C, "string_at", side_effect=AssertionError("name pointer read")):
+            self.assertEqual(pss_handle_metadata(row),
+                dict(handle=4, flags=9, object_type=4, type_name="Event"))
+            row.flags, row.object_type = 0, 0xffffffff
+            self.assertEqual(pss_handle_metadata(row),
+                dict(handle=4, flags=0, object_type=None, type_name=None))
+            row.flags, row.object_type = 1, 0
+            self.assertIsNone(pss_handle_metadata(row)["type_name"])
+
+    def test_documented_type_provenance_cannot_be_forged(self):
+        for update in (dict(flags=0), dict(flags=16), dict(flags=True),
+                       dict(object_type=None), dict(object_type=True),
+                       dict(object_type=7), dict(type_name="Thread")):
+            with self.subTest(update=update):
+                value = capture()
+                value["pss_handles"][0].update(update)
+                with self.assertRaises(ValueError):
+                    validate_capture(value, identity())
+
+    @unittest.skipUnless(census.sys.platform == "win32", "native Windows collector control")
+    def test_native_unnamed_event_has_documented_object_type(self):
+        api = census.Native()
+        kernel = C.WinDLL("kernel32", use_last_error=True)
+        create = kernel.CreateEventW
+        create.restype = census.PTR
+        create.argtypes = (census.PTR, census.I32, census.I32, C.c_wchar_p)
+        event = create(None, True, False, None)
+        self.assertTrue(event, "owned unnamed event creation failed")
+        cleanup = []
+        try:
+            handles, threads = pss_rows(api, api.current(), os.getpid(), lambda: None, cleanup)
+            observed = next(row for row in handles if row["handle"] == event)
+            self.assertEqual(observed["object_type"], 4)
+            self.assertEqual(observed["type_name"], "Event")
+            self.assertEqual(observed["flags"] & 1, 1)
+            self.assertTrue(threads)
+        finally:
+            self.assertTrue(api.close(event), "owned event close failed")
+        self.assertEqual(cleanup, [], "PSS local resource cleanup failed")
 
     def test_child_timeout_terminates_only_the_spawned_observer(self):
         state = dict(killed=0, waited=0, command=None)

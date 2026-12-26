@@ -53,6 +53,11 @@ jobs:
           ref: 3749a5b3943d98d479a0bae825d34b231060470b
           path: product
           persist-credentials: false
+      - name: Verify native collector with an owned unnamed event before Studio
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s driver/rust/baseline/tools -p test_diagnostic_object_census.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native collector control failed' }
       - name: Pin the unchanged original Portable artifact authority
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:

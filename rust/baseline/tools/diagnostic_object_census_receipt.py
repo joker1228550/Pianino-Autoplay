@@ -17,11 +17,12 @@ import sys
 from diagnostic_object_census import (
     BOUNDS, CAPTURE_FLAGS, CHILD_TIMEOUT_SECONDS, MAX_CAPTURE_NS, MAX_HANDLES,
     MAX_MODULES, MAX_MODULE_UNITS, MAX_NAME_UNITS, MAX_RECORD_BYTES, MAX_THREADS,
-    REASONS, canonical, integer, require, safe_name, thread_modules, type_correspondence,
+    REASONS, PSS_HANDLE_HAVE_TYPE, PSS_OBJECT_TYPES, canonical, integer, require,
+    safe_name, thread_modules, type_correspondence,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
-SCHEMA = "pianino.owned-object-census.v1"
+SCHEMA = "pianino.owned-object-census.v2"
 POSITION = "after-existing-client-transition-resource-sample-before-next-workload-operation"
 SCOPE = "owned PSS metadata; adjacent handle correspondence and thread start module, not allocation ownership"
 PHASES = ("before_exit", "after_exit", "after_new_client", "before_final_exit", "after_final_exit")
@@ -139,9 +140,15 @@ def validate_capture(value, identity):
             and integer(value["capture_ns"], 1, MAX_CAPTURE_NS), "census scope, owner, flags or duration differs")
     before, after = handle_rows(value["before"]), handle_rows(value["after"])
     pss = value["pss_handles"]
-    sorted_rows(pss, MAX_HANDLES, "handle", {"handle", "type_name"}, "PSS handle")
-    require(all(row["type_name"] is None or safe_name(row["type_name"], MAX_NAME_UNITS) for row in pss),
-            "invalid PSS type name; object paths forbidden")
+    sorted_rows(pss, MAX_HANDLES, "handle", {"handle", "flags", "object_type", "type_name"}, "PSS handle")
+    for row in pss:
+        require(integer(row["flags"], 0, 0x0f), "unsupported PSS handle flags")
+        if row["flags"] & PSS_HANDLE_HAVE_TYPE:
+            require(integer(row["object_type"], 0, 6), "invalid documented PSS object type")
+        else:
+            require(row["object_type"] is None, "PSS object type has no validity flag")
+        require(row["type_name"] == PSS_OBJECT_TYPES.get(row["object_type"]),
+                "PSS type label does not match documented object type")
     names = type_correspondence(before, pss, after) if before is not None and after is not None else None
     threads = value["threads"]
     sorted_rows(threads, MAX_THREADS, "tid",
@@ -169,7 +176,7 @@ def validate_capture(value, identity):
     histogram = lambda rows: dict(sorted(Counter(str(row["type_index"]) for row in rows).items(),
                                         key=lambda item: int(item[0]))) if rows is not None else None
     return dict(status="observed", type_index_names=names,
-                type_mapping_basis="same handle value and index in adjacent NT snapshots; not atomic object identity",
+                type_mapping_basis="documented PSS ObjectType with HAVE_TYPE and same handle value/index in adjacent NT snapshots; not atomic object identity",
                 before_by_type=histogram(before), after_by_type=histogram(after),
                 pss_handles=len(pss), unnamed_pss_handles=sum(row["type_name"] is None for row in pss),
                 threads=mapped, module_status=modules["status"], root_cause_proven=False)

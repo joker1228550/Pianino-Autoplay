@@ -1,0 +1,34 @@
+{
+  "run_id": 52024061089,
+  "collector_commit": "76b22caf645bc226d32baa53d57c15c36f7d336f",
+  "workload_commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+  "artifact_id": 17941429221,
+  "artifact_name": "owned-object-census-short-52024061089-1",
+  "artifact_bytes": 94455828,
+  "artifact_sha256": "53163201e0d007ed7d908a977852dadd6b820160cd9df941abeded6118635455",
+  "archive_crc_verified": true,
+  "snapshots": 5,
+  "observed_snapshots": 0,
+  "refused_snapshots": 5,
+  "refusal_reason": "type-name",
+  "original_t34_passed": false,
+  "root_cause_proven": false,
+  "files": [
+    {
+      "file": "short-census.json",
+      "bytes": 4610,
+      "sha256": "ea4e1045483c3add5638432d31719a71fa83300f96d557678e1b1eb9bae5f014"
+    },
+    {
+      "file": "short-native.json",
+      "bytes": 919,
+      "sha256": "5f3497db5915583ffee558ad91fe1f100aee7cdb626a337adde799a23d7d599f"
+    }
+  ],
+  "retained_archive": {
+    "file": "short-native-original.zip",
+    "bytes": 2523,
+    "sha256": "aec1fb4fd16b8fe9744eb3016f4d371508d649e25d41638c81e774de0fd96d3b",
+    "contents_preserve_source_line_endings": true
+  }
+}

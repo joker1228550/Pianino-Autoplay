@@ -25,10 +25,14 @@ MAX_HANDLE_BYTES = 2 * 1024 * 1024
 MAX_RECORD_BYTES = 2 * 1024 * 1024
 MAX_CAPTURE_NS = 2_000_000_000
 CHILD_TIMEOUT_SECONDS = 5
-# Type-specific information asks PSS to identify supported types. Its union
-# is never read. HANDLE_NAME_INFORMATION, VA clone/space, contexts and traces
-# are deliberately absent. Missing TypeName remains unknown.
+# Type-specific information asks PSS to identify supported types. Only the
+# documented ObjectType enum is used, and only with PSS_HANDLE_HAVE_TYPE.
+# Optional TypeName/ObjectName pointers and the type-specific union are never
+# read. HANDLE_NAME_INFORMATION, VA clone/space, contexts and traces are absent.
 CAPTURE_FLAGS = 0x00000004 | 0x00000020 | 0x00000080
+PSS_HANDLE_HAVE_TYPE = 0x01
+PSS_OBJECT_TYPES = {0: None, 1: "Process", 2: "Thread", 3: "Mutant",
+                    4: "Event", 5: "Section", 6: "Semaphore"}
 BOUNDS = dict(handles=MAX_HANDLES, threads=MAX_THREADS, modules=MAX_MODULES,
               type_name_units=MAX_NAME_UNITS, module_name_units=MAX_MODULE_UNITS,
               handle_buffer_bytes=MAX_HANDLE_BYTES, record_bytes=MAX_RECORD_BYTES,
@@ -182,6 +186,23 @@ def thread_modules(threads, modules):
     return result
 
 
+def pss_handle_metadata(row):
+    """Read documented scalar metadata, never optional name buffers.
+
+    PSS_CAPTURE_HANDLE_NAME_INFORMATION is intentionally not requested. The
+    returned name fields are not our evidence of type, even when nonzero.
+    Unsupported objects remain unknown rather than being assigned an NT index
+    table or a name obtained from an unavailable buffer.
+    """
+    if not row.handle or row.flags & ~0x0f:
+        raise Refused("handle-layout")
+    object_type = row.object_type if row.flags & PSS_HANDLE_HAVE_TYPE else None
+    if object_type is not None and object_type not in PSS_OBJECT_TYPES:
+        raise Refused("handle-layout")
+    return dict(handle=row.handle, flags=row.flags, object_type=object_type,
+                type_name=PSS_OBJECT_TYPES.get(object_type))
+
+
 class Native:
     def __init__(self):
         if sys.platform != "win32" or C.sizeof(PTR) != 8:
@@ -317,21 +338,7 @@ def pss_rows(api, handle, pid, tick, cleanup):
                     if code or index == expected:
                         raise Refused("pss-count" if code == 259 or not code else "pss-walk", int(code))
                     if kind == 2:
-                        if not row.handle:
-                            raise Refused("handle-layout")
-                        name = None
-                        if row.type_length:
-                            if not row.type_name or row.type_length % 2 or row.type_length >= MAX_NAME_UNITS * 2:
-                                raise Refused("type-name")
-                            try:
-                                name = C.string_at(row.type_name, row.type_length).decode("utf-16-le")
-                            except UnicodeError as error:
-                                raise Refused("type-name") from error
-                            if not safe_name(name, MAX_NAME_UNITS):
-                                raise Refused("type-name")
-                        # ObjectName, its pointer, and TypeSpecificInformation
-                        # are neither dereferenced nor serialized.
-                        rows.append(dict(handle=row.handle, type_name=name))
+                        rows.append(pss_handle_metadata(row))
                     else:
                         if row.pid != pid or not row.tid:
                             raise Refused("foreign-thread")
