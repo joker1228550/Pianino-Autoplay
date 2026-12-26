@@ -135,7 +135,13 @@ impl Training {
         }
         let range = problem.start..problem.end;
         let plan = &detail.snapshot.plan;
-        let session = plan.exercise(&self.song, range.clone())?;
+        let session = plan.exercise_with_skill(
+            &self.song,
+            range.clone(),
+            (self.layout == crate::keys::Mapping::Virtual)
+                .then_some(self.skill.as_ref())
+                .flatten(),
+        )?;
         let desk = Desk::from_saved(&self.song, &session, plan, range.clone(), count)?;
         Ok(PreparedClip {
             guard: Guard {

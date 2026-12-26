@@ -40,6 +40,39 @@ impl Session {
         level: Level,
         speed: u8,
     ) -> Result<Self, &'static str> {
+        Self::exercise_with_skill(song, assigned, range, level, speed, None)
+    }
+
+    /// Derive a lesson from this immutable take, retaining the measured
+    /// keyboard limits instead of falling back to the generic single line.
+    pub fn exercise_from(
+        &self,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        if !self.source.matches_song(song) {
+            return Err("Фрагмент относится к другой исходной партии");
+        }
+        Self::exercise_with_skill(
+            song,
+            assigned,
+            range,
+            self.ceiling(),
+            speed,
+            self.source.measured.as_ref(),
+        )
+    }
+
+    pub(super) fn exercise_with_skill(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+        skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> Result<Self, &'static str> {
         let end = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -47,7 +80,10 @@ impl Session {
         if range.is_empty() || range.end > end || song.notes.len() != assigned.len() {
             return Err("Проверьте границы фрагмента и версию партии");
         }
-        let mut source = Source::read(song, preset())?;
+        let mut source = match skill {
+            Some(skill) => Source::read_measured(song, skill)?,
+            None => Source::read(song, preset())?,
+        };
         let mut human = vec![false; source.attacks.len()];
         for (&i, &wanted) in source.mapping.iter().zip(assigned) {
             if wanted && range.contains(&source.frames[i]) {
@@ -77,6 +113,9 @@ impl Fragment {
     pub(super) fn section(&self, source: &Source, speed: u8) -> Result<Section, &'static str> {
         if !matches!(speed, 50 | 70 | 85 | 100) || self.duration(speed) > u64::from(RATE) * 14_400 {
             return Err("Выберите допустимую скорость и отрезок до четырёх часов");
+        }
+        if let Some(skill) = &source.measured {
+            return self.measured_section(source, skill, speed);
         }
         let p = &source.profile;
         // Check physical limits in the same absolute microseconds as the
@@ -131,6 +170,46 @@ impl Fragment {
                 pitch: n.pitch,
                 time_ms: millis(frame),
             });
+        }
+        Ok(Section {
+            index: 0,
+            due_us: super::micros(self.duration(speed)),
+            rhythm: Rhythm::new(targets, 0.0).map_err(|_| super::INVALID)?,
+            exercise: Exercise::Phrase,
+        })
+    }
+
+    fn measured_section(
+        &self,
+        source: &Source,
+        skill: &pianino_assist::fixed::Skill,
+        speed: u8,
+    ) -> Result<Section, &'static str> {
+        let mut notes = Vec::with_capacity(self.count);
+        let mut targets = Vec::with_capacity(self.count);
+        for (i, original) in source.attacks.iter().enumerate() {
+            if !self.human[i] {
+                continue;
+            }
+            let end = source.ends[i].min(self.range.end);
+            if end <= source.frames[i] {
+                return Err("Проверьте длительности нот");
+            }
+            let mut note = *original;
+            note.end_us = note.end_us.min(super::micros(self.range.end));
+            notes.push(note);
+            targets.push(Attack {
+                id: note.id,
+                pitch: note.pitch,
+                time_ms: millis(scaled_frame(source.frames[i] - self.range.start, speed)),
+            });
+        }
+        if !pianino_assist::LocalPlan::measured_part_playable(&notes, skill, u16::from(speed))
+            .map_err(|_| "Не удалось сверить фрагмент с профилем навыка")?
+        {
+            return Err(
+                "Фрагмент превышает измеренные навыки. Уменьшите темп или выберите другую партию",
+            );
         }
         Ok(Section {
             index: 0,

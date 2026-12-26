@@ -138,6 +138,8 @@ fn variant(
     profile: &PartProfile,
     cap: Capacity,
     upper: Option<&[Owner]>,
+    measured: Option<&crate::fixed::Skill>,
+    retain_backing: bool,
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
         .iter()
@@ -203,6 +205,16 @@ fn variant(
             }) {
                 continue;
             }
+            if selected.is_empty()
+                && let (Some(skill), Some((prior, _))) = (measured, previous)
+            {
+                let distance = crate::fixed::Skill::key_position(prior.key)
+                    .zip(crate::fixed::Skill::key_position(input.key))
+                    .map(|(a, b)| a.abs_diff(b));
+                if distance.is_none_or(|distance| distance > skill.max_travel()) {
+                    continue;
+                }
+            }
             if held
                 .iter()
                 .any(|(p, _)| p.key == input.key || p.shift != input.shift)
@@ -212,7 +224,11 @@ fn variant(
             let mask = held
                 .iter()
                 .fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
-            if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
+            let chord_allowed = measured.map_or_else(
+                || profile.chords.iter().any(|&c| mask & c == mask),
+                |skill| skill.covers_mask(input.shift, mask),
+            );
+            if !held.is_empty() && !chord_allowed {
                 continue;
             }
             owners[idx] = Owner::Human;
@@ -228,7 +244,7 @@ fn variant(
         starts.extend(selected.iter().copied());
     }
     // Keep both participants for a sparse joint performance when possible.
-    if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
+    if retain_backing && owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
         if let Some(index) = notes
             .iter()
             .rposition(|n| n.piano_supported && !n.melody)
@@ -309,6 +325,54 @@ impl LocalPlan {
         speed_percent: u16,
         selected: Option<Level>,
     ) -> Result<Self, Error> {
+        Self::prepare_inner(source, profile, speed_percent, selected, None, true)
+    }
+
+    /// Build all five nested variants from one immutable measured piano61-v1
+    /// record. Shift-specific rollover and maximum physical travel apply to
+    /// every future variant, not merely the initial fixed chart.
+    pub fn prepare_measured(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        Self::prepare_inner(
+            source,
+            &skill.part_profile(),
+            speed_percent,
+            selected,
+            Some(skill),
+            true,
+        )
+    }
+
+    /// Validate an exact exercise without redistributing or scoring it.
+    /// No artificial accompaniment is required for a one-hand lesson.
+    pub fn measured_part_playable(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+    ) -> Result<bool, Error> {
+        let plan = Self::prepare_inner(
+            source,
+            &skill.part_profile(),
+            speed_percent,
+            Some(Level::Expert),
+            Some(skill),
+            false,
+        )?;
+        Ok(plan.owners.iter().all(|&owner| owner == Owner::Human))
+    }
+
+    fn prepare_inner(
+        source: &[PartNote],
+        profile: &PartProfile,
+        speed_percent: u16,
+        selected: Option<Level>,
+        measured: Option<&crate::fixed::Skill>,
+        retain_backing: bool,
+    ) -> Result<Self, Error> {
         if source.is_empty() || source.len() > 250_000 {
             return Err(Error::InvalidNote);
         }
@@ -341,6 +405,7 @@ impl LocalPlan {
             }
             if n.pitch > 127
                 || n.input.is_some_and(|k| k.key > 127)
+                || (measured.is_some() && n.input != crate::fixed::Skill::fingering(n.pitch))
                 || !ids.insert(n.id)
                 || simultaneous & (1u128 << n.pitch) != 0
             {
@@ -359,7 +424,7 @@ impl LocalPlan {
                 profile.repeat_ms,
             )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
-            fixed[level as usize] = variant(&notes, profile, cap, upper);
+            fixed[level as usize] = variant(&notes, profile, cap, upper, measured, retain_backing);
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();

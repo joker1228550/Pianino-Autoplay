@@ -24,8 +24,23 @@ impl Options {
         duration: u64,
         project: &Project,
     ) -> Result<Training, &'static str> {
-        let mut training =
-            Training::new(song, chart, duration, &self.level, self.speed, self.hints)?;
+        let mut training = match (self.keyboard, self.skill.as_ref()) {
+            (keys::Mapping::Studio, Some(_)) => {
+                return Err(
+                    "Профиль навыков Virtual Piano относится к раскладке piano61-v1. Выберите Virtual Piano или отключите этот профиль",
+                );
+            }
+            (keys::Mapping::Virtual, Some(skill)) => Training::new_with_skill(
+                song,
+                chart,
+                duration,
+                &self.level,
+                self.speed,
+                self.hints,
+                skill,
+            )?,
+            (_, None) => Training::new(song, chart, duration, &self.level, self.speed, self.hints)?,
+        };
         training.sheet_clock = crate::virtual_score::sheet_clock(project);
         training.bind_review_project(project)?;
         training.layout = self.keyboard;

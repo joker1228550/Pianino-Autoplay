@@ -138,12 +138,32 @@ impl ReviewPlan {
     /// Prepare a *new* fragment from the saved assignments. Historical
     /// attacks, score and progress never enter this new Session.
     pub fn exercise(&self, song: &Song, range: Range<u64>) -> Result<Session, &'static str> {
+        self.exercise_with_skill(song, range, None)
+    }
+
+    /// The caller must first match the saved input context to the explicitly
+    /// selected profile. Historical score and assignments remain immutable.
+    pub fn exercise_with_skill(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+        skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> Result<Session, &'static str> {
         self.validate_song(song)?;
         if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
             return Err(BAD);
         }
-        let mut session =
-            Session::exercise(song, &self.assigned(), range, self.ceiling, self.speed)?;
+        if skill.is_some() && !self.virtual_keys {
+            return Err("Профиль навыков Virtual Piano не относится к сохранённой раскладке");
+        }
+        let mut session = Session::exercise_with_skill(
+            song,
+            &self.assigned(),
+            range,
+            self.ceiling,
+            self.speed,
+            skill,
+        )?;
         session.stage_exercise_timing(self.offset_ms, self.timing_identity)?;
         session.set_hints(self.hints);
         Ok(session)
@@ -171,7 +191,6 @@ impl ReviewPlan {
             || !self.offset_ms.is_finite()
             || self.offset_ms.abs() > 250.0
             || (self.mode != ReviewMode::Fragment && self.range != (0..self.source_duration))
-            || (self.virtual_keys && self.mode != ReviewMode::Fixed)
         {
             return Err(BAD);
         }
@@ -194,6 +213,7 @@ impl ReviewPlan {
                 || target.start > target.end
                 || target.end > self.source_duration
                 || (target.human && !self.range.contains(&target.start))
+                || (target.human && self.virtual_keys && !(36..=96).contains(&target.pitch))
             {
                 return Err(BAD);
             }

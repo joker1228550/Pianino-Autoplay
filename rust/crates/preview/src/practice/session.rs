@@ -150,7 +150,7 @@ impl Take {
         Ok(Self {
             total,
             assigned,
-            virtual_keys: false,
+            virtual_keys: source.measured.is_some(),
             journal: Journal::new(total),
             timing: None,
             changed_from: source.mapping.len(),
@@ -264,6 +264,21 @@ impl Session {
         Self::prepare(Source::read(song, preset())?, level(name)?, speed)
     }
 
+    /// The profile and its physical piano61-v1 fingering are frozen for this
+    /// series. Restart, adaptation and derived exercises reuse these inputs.
+    pub fn with_skill(
+        song: &Song,
+        name: &str,
+        speed: u8,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        Self::prepare(Source::read_measured(song, skill)?, level(name)?, speed)
+    }
+
+    pub fn measured_skill(&self) -> Option<&pianino_assist::fixed::Skill> {
+        self.source.measured.as_ref()
+    }
+
     fn prepare(source: Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
         let take = Take::new(&source, ceiling, speed)?;
         Ok(Self {
@@ -316,7 +331,10 @@ impl Session {
     /// Original skill files use fractional milliseconds. Do not quantize
     /// before either scoring or constructing the fixed-local identity.
     pub fn stage_skill(&mut self, offset_ms: f64) -> Result<(), &'static str> {
-        if !self.fixed_song() || !self.take.virtual_keys || !(-250.0..=250.0).contains(&offset_ms) {
+        if (!self.fixed_song() && self.source.measured.is_none())
+            || !self.take.virtual_keys
+            || !(-250.0..=250.0).contains(&offset_ms)
+        {
             return Err(INVALID);
         }
         self.pending = Timing {

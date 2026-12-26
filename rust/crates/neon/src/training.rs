@@ -134,7 +134,37 @@ impl Training {
         speed: u8,
         hints: bool,
     ) -> Result<Self, &'static str> {
-        let mut session = Session::new(song, name, speed)?;
+        Self::from_session(song, chart, length, hints, Session::new(song, name, speed)?)
+    }
+
+    pub fn new_with_skill(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        name: &str,
+        speed: u8,
+        hints: bool,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        let mut training = Self::from_session(
+            song,
+            chart,
+            length,
+            hints,
+            Session::with_skill(song, name, speed, skill)?,
+        )?;
+        training.layout = keys::Mapping::Virtual;
+        training.skill = Some(skill.clone());
+        Ok(training)
+    }
+
+    fn from_session(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        hints: bool,
+        mut session: Session,
+    ) -> Result<Self, &'static str> {
         session.set_hints(hints);
         Ok(Self {
             normal_controls: false,
@@ -395,6 +425,10 @@ impl Training {
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
+                    } else if let Some(offset) =
+                        self.session.measured_skill().map(|skill| skill.offset_ms())
+                    {
+                        self.session.stage_skill(offset)?;
                     } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                         && (self.session.fixed_song()

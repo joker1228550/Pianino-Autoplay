@@ -161,6 +161,57 @@ impl Skill {
         self.offset
     }
 
+    pub fn repeat_gap_ms(&self) -> f64 {
+        self.gap
+    }
+
+    pub fn max_travel(&self) -> u8 {
+        self.travel as u8
+    }
+
+    /// The measured record belongs exclusively to piano61-v1. MIDI pitch
+    /// numbers and scan codes must never be mistaken for its physical keys.
+    pub fn fingering(pitch: u8) -> Option<crate::Fingering> {
+        if !(36..=96).contains(&pitch) {
+            return None;
+        }
+        let relative = usize::from(pitch - 36);
+        let position = relative / 12 * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][relative % 12];
+        Some(crate::Fingering {
+            key: b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM"[position],
+            shift: matches!(pitch % 12, 1 | 3 | 6 | 8 | 10),
+        })
+    }
+
+    pub(crate) fn key_position(key: u8) -> Option<u8> {
+        b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM"
+            .iter()
+            .position(|&value| value == key)
+            .map(|position| position as u8)
+    }
+
+    pub fn part_profile(&self) -> crate::PartProfile {
+        crate::PartProfile {
+            notes_per_second: self.rate,
+            held_keys: self.chord,
+            repeat_ms: self.gap,
+            lowest: 36,
+            highest: 96,
+            travel_us: 0,
+            shift_us: 0,
+            // The adaptive planner checks these masks with their Shift mode.
+            chords: Vec::new(),
+        }
+    }
+
+    pub(crate) fn covers_mask(&self, shifted: bool, mask: u128) -> bool {
+        mask.count_ones() <= 1
+            || self
+                .verified
+                .iter()
+                .any(|&(mode, keys)| mode == i32::from(shifted) && keys & mask == mask)
+    }
+
     pub(super) fn covers(&self, n: &Assignment, notes: &[Assignment], held: &[usize]) -> bool {
         if held.is_empty() {
             return true;
