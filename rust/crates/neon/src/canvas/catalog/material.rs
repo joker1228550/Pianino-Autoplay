@@ -190,15 +190,21 @@ impl Canvas<'_> {
         let w = self.layout.w;
         let h = self.layout.h;
         self.label((300, 32, w - 464), "Материал каталога", 17, 700, WHITE, 0);
+        let title = s.item.as_ref().map_or("Подготовка композиции", |item| {
+            item.title.as_str()
+        });
+        let title = if self.layout.workspace {
+            format!("Материал каталога · {title}")
+        } else {
+            title.to_owned()
+        };
         self.label(
             (
                 PAD,
                 88,
                 w - 2 * PAD - if self.layout.workspace { 124 } else { 0 },
             ),
-            s.item.as_ref().map_or("Подготовка композиции", |item| {
-                item.title.as_str()
-            }),
+            &title,
             17,
             700,
             WHITE,

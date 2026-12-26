@@ -319,6 +319,10 @@ fn packet(key: PhysicalKey, edge: Edge) -> Result<Input, String> {
 }
 
 impl InputBackend for WindowInput {
+    fn target_identity(&self) -> Option<super::TargetIdentity> {
+        super::TargetIdentity::new(self.window_id() as u64, self.thread, self.pid)
+    }
+
     fn target_current(&self) -> bool {
         // SAFETY: no blocking wait or window activation. The retained
         // process handle cannot silently become a different process.

@@ -163,7 +163,12 @@ impl Canvas<'_> {
             Mode::Auto => "Обложка не выбрана",
         };
         self.label((48, 374, 238), mode, 14, 600, CYAN, 1);
-        self.label((326, 119, w - 390), e.title(), 21, 700, WHITE, 0);
+        let title = if self.layout.workspace {
+            format!("Обложка · {}", e.title())
+        } else {
+            e.title().to_owned()
+        };
+        self.label((326, 119, w - 390), &title, 21, 700, WHITE, 0);
         self.label(
             (326, 146, w - 390),
             "PNG, JPEG, GIF или BMP   ·   до 16 МиБ",

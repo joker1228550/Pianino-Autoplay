@@ -119,15 +119,37 @@ impl Canvas<'_> {
         let list = p.lib.sets();
         let selected = list.get(sets.current);
         let active = list.iter().find(|s| Some(s.id) == p.view.set);
-        self.label((298, 32, 159), "Подборки", 18, 700, WHITE, 0);
-        self.label(
-            (460, 32, w - 496),
-            &format!("Выделено  {marked}     ·     Показано  {shown}"),
-            14,
-            600,
-            CYAN,
-            2,
-        );
+        if !self.layout.workspace || sets.editing.is_some() || list.is_empty() {
+            let heading_y = if self.layout.workspace {
+                if sets.editing.is_some() { 94 } else { 130 }
+            } else {
+                32
+            };
+            self.label(
+                (if self.layout.workspace { 36 } else { 298 }, heading_y, 159),
+                "Подборки",
+                18,
+                700,
+                WHITE,
+                0,
+            );
+            self.label(
+                (
+                    if self.layout.workspace { 215 } else { 460 },
+                    heading_y,
+                    if self.layout.workspace {
+                        w - 251
+                    } else {
+                        w - 496
+                    },
+                ),
+                &format!("Выделено  {marked}     ·     Показано  {shown}"),
+                14,
+                600,
+                CYAN,
+                2,
+            );
+        }
         if let Some(op) = sets.editing {
             let name = p.name.as_deref().unwrap_or_default();
             let (title, hint) = match op {
@@ -205,7 +227,15 @@ impl Canvas<'_> {
             self.label((51, 131, 60), "№", 13, 600, MUTED, 0);
             self.label(
                 (116, 131, w - 407),
-                &format!("Название    {}–{} из {}", first + 1, end, list.len()),
+                &if self.layout.workspace {
+                    format!(
+                        "Подборки {}–{end}/{} · выделено {marked} · показано {shown}",
+                        first + 1,
+                        list.len()
+                    )
+                } else {
+                    format!("Название    {}–{} из {}", first + 1, end, list.len())
+                },
                 13,
                 600,
                 MUTED,

@@ -45,6 +45,35 @@ HEADER_STAGES = dict.fromkeys((
 ), True)
 HEADER_STAGES.update(dict.fromkeys(("playing", "inline-playing", "offer-1-playing", "offer-2-playing"), False))
 HEADER_PRESERVED_KEYS = ("0", "1", "2", "3", "5", "7", "8", "20", "29", "43", "57", "70", "286", "981")
+GAME_STAGES = {
+    "game-before": "studio", "game-menu": "menu", "game-direct-settings": "settings",
+    "game-review": "review", "game-settings": "settings", "game-review-returned": "review",
+    "game-studio-returned": "studio",
+}
+GAME_ACTIONS = (
+    ("game-open-menu", "workspace.more", "game-menu"),
+    ("game-open-settings", "studio.performance", "game-direct-settings"),
+    ("game-direct-back", "p09.back", "game-review"),
+    ("game-reopen-settings", "game.acapella", "game-settings"),
+    ("game-settings-back", "p09.back", "game-review-returned"),
+    ("game-return-studio", "game.back", "game-studio-returned"),
+)
+GAME_METRICS = (100, 101, 105, 106, 107, 108, 109, 110, 111, 119, 125, 126, 127,
+                129, 130, 131, 132, 134, 135, 136, 137, 138, 139, 140, 141, 142,
+                143, 144, 145, 146, 152, 153, 154)
+GAME_PROFILE_KEYS = ("134", "135", "136", "137", "143", "152")
+GAME_PROFILE_FILES = ("desktop-settings.v1", "shortcuts.v1", "preparation-settings.v1", "keyboard-timing-settings.v1")
+ASSISTANCE_STAGES = dict.fromkeys((
+    "home", "studio", "studio-small", "manual-selected", "automatic-selected", "automatic-restored",
+    "learning", "learning-small", "learning-wide", "retake-automatic", "offer-home", "offer-studio",
+), (None, False))
+ASSISTANCE_STAGES.update(dict.fromkeys(("semi-selected", "settings-cancelled"), (3, False)))
+ASSISTANCE_STAGES.update(dict.fromkeys((
+    "semi-restored", "playing", "finished", "studio-returned", "retake-restored", "retake-prepared",
+    "inline-returned", "restart-prepared", "offer-ready", "offer-1-playing", "offer-1-finished",
+    "offer-1-returned", "offer-2-playing", "offer-2-finished", "offer-2-returned", "earned-offer-cancelled",
+), (3, True)))
+ASSISTANCE_STAGES["earned-offer-prepared"] = (4, True)
 LEARNING = ("learning.assess", "learning.assist", "learning.review", "learning.input",
             "learning.song", "learning.keyboard")
 LEARNING_TABS = {
@@ -59,6 +88,7 @@ LEARNING_REASONS = {
 }
 CAPTURES = (
     "r2-home-1280.png", "r2-studio-1280.png", "r2-header-sound-1280.png", "r2-header-controls-1280.png",
+    "r2-game-review-1280.png", "r2-game-settings-1280.png",
     "r2-studio-880.png", "r2-navigation-880.png",
     "r2-manual-unmapped-1280.png", "r2-manual-1280.png", "r2-automatic-1280.png",
     "r2-assist-options.png", "r2-semi-1280.png", "r2-learning-1280.png", "r2-learning-wide.png", "r2-learning-880.png",
@@ -74,7 +104,7 @@ FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_acc
                "production_acceptance", "forced_completion")
 STEPS = (
     "home", "library", "studio", "header-sound", "header-sound-returned", "header-controls", "header-controls-returned",
-    "header-notifications", "header-notifications-returned", "studio-small", "studio-small-navigation",
+    "header-notifications", "header-notifications-returned", *GAME_STAGES, "studio-small", "studio-small-navigation",
     "manual-unmapped", "manual-layout-learning", "manual-layout-virtual", "manual-layout-studio",
     "manual-selected", "automatic-selected", "restore-layout-learning", "restore-layout-studio", "automatic-restored",
     "assist-choices", "assist-adaptive-ready", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
@@ -163,6 +193,114 @@ def header_notification_visit(visit, owner):
             and visit.get("close_message") == "WM_CLOSE" and visit.get("close_result") == 0
             and visit.get("visible_after") is False and visit.get("remaining_windows") == [],
             "R2 bell did not open and close the same visible owned notifications center")
+
+
+def game_navigation_screen(nodes, *, pane):
+    require(pane in ("studio", "menu", "settings", "review"), "Unknown R2 game navigation page")
+    if pane in ("studio", "menu"):
+        mode_screen(nodes, MODES[0])
+        require(not any(key.startswith(("game.", "p09.")) for key in nodes),
+                "R2 game navigation did not return to the ordinary source Studio")
+    if pane == "studio":
+        return
+    controls = ({"studio.performance": "Подготовка к игре"} if pane == "menu" else
+                {"game.acapella": "Настроить игру и акапеллу", "game.inspect": "Что изменилось",
+                 "game.back": "Назад в Студию"} if pane == "review" else
+                {"p09.calibration": "Калибровка", "p09.live": "Запуск в игре", "p09.back": "Назад или отмена"})
+    visible(nodes, ("pianino.studio", *controls))
+    root = nodes["pianino.studio"].get("bounds")
+    require(isinstance(root, list) and len(root) == 4, "R2 game page lacks actual client bounds")
+    for identity, label in controls.items():
+        node, rect = nodes[identity], nodes[identity].get("bounds")
+        require(node.get("name") == label and node.get("control_type") == 50000
+                and node.get("enabled") is True and 10000 in node.get("patterns", [])
+                and isinstance(rect, list) and len(rect) == 4
+                and all(type(value) in (int, float) for value in rect) and rect[2] > 0 and rect[3] > 0
+                and root[0] <= rect[0] and root[1] + 64 <= rect[1]
+                and rect[0] + rect[2] <= root[0] + root[2] and rect[1] + rect[3] <= root[1] + root[3],
+                "R2 game action is hidden, disabled, above the content or outside the client: " + identity)
+    if pane in ("review", "settings"):
+        other = "p09." if pane == "review" else "game."
+        require(not any(key.startswith(other) for key in nodes),
+                "R2 game review and P09 settings exposed controls from another page")
+
+
+def game_navigation_state(before, stage, *, pane):
+    require(pane in ("studio", "menu", "settings", "review"), "Unknown R2 game navigation state")
+    header_preserves_ready(before, stage, sound_open=0)
+    original, values = before.get("values", {}), stage.get("values", {})
+    runtime = stage.get("game_runtime", {})
+    require(original.get("70") == 9 and original.get("286") == 43 and original.get("981") == 0
+            and stage.get("keyboard_virtual") == before.get("keyboard_virtual") == 0
+            and isinstance(before.get("skill"), dict) and stage.get("skill") == before["skill"]
+            and isinstance(runtime, dict) and set(runtime) == {str(key) for key in GAME_METRICS}
+            and all(type(value) is int for value in runtime.values()),
+            "R2 game navigation changed its source, mapping, Training or selected Skill")
+    expected = dict.fromkeys(("105", "106", "107", "108", "109", "110", "119", "126", "127"), 0)
+    expected.update({"100": int(pane in ("settings", "review")), "101": int(pane in ("settings", "review")),
+                     "111": 9, "125": -1})
+    p09_keys = tuple(str(key) for key in GAME_METRICS if key >= 129)
+    if pane == "settings":
+        expected.update(dict.fromkeys(("129", "130", "131", "138", "140", "141", "142", "144", "145", "153", "154"), 0))
+        # Fresh defaults differ from saved None before any user edit. This is
+        # not a stored-profile mutation; both visits retain the same defaults.
+        expected.update({"132": -1, "134": 0, "136": 20, "139": 1, "146": -1})
+        require(all(runtime[key] >= 0 for key in GAME_PROFILE_KEYS), "R2 P09 default profile is unavailable")
+    else:
+        expected.update(dict.fromkeys(p09_keys, -1))
+    require(all(runtime.get(key) == value for key, value in expected.items()) and values.get("43") == 0,
+            "R2 game navigation applied a draft, changed pages, armed a target or started input/audio")
+
+
+def game_navigation_storage(report):
+    require(isinstance(report, dict) and set(report) == {"before", "after"}
+            and isinstance(report["before"], dict) and report["before"] == report["after"],
+            "R2 game navigation changed source, library or persistent profiles")
+    original = report["before"]
+    require(set(original) == {"settings", "assist", "p09_files", "source", "library"}
+            and isinstance(original["settings"], dict) and set(original["settings"]) == set(GAME_PROFILE_FILES)
+            and original["assist"] is None and original["p09_files"] == {},
+            "R2 no-input game visit requires its original empty isolated Assist/P09 profiles")
+    for row in (*original["settings"].values(), original["source"], original["library"]):
+        require(row is None or (isinstance(row, dict) and set(row) == {"bytes", "sha256"}
+                and type(row["bytes"]) is int and 0 < row["bytes"] <= 1024 * 1024
+                and type(row["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None),
+                "R2 game profile/source byte identity is missing")
+    require(original["source"] == dict(bytes=len(fixture_bytes()), sha256=sha256(fixture_bytes()).hexdigest())
+            and isinstance(original["library"], dict), "R2 game navigation changed the original synthetic source")
+
+
+def game_navigation_order(commands, stages):
+    first, last = stages["game-before"]["command"], stages["game-studio-returned"]["command"]
+    route = [command for command in commands if first < command["ordinal"] < last
+             and command["request"].get("op") != "snapshot"]
+    require([(command.get("label"), command["request"].get("op"), command["request"].get("id"))
+             for command in route] == [(label, "invoke", identity) for label, identity, _ in GAME_ACTIONS],
+            "R2 game visit used a target, binding, arm, device, save or nonordinary action")
+    previous = first
+    for command, (_, _, step) in zip(route, GAME_ACTIONS):
+        ordinal, observed = command["ordinal"], stages[step]["command"]
+        require(previous < ordinal < observed, "R2 game action was not followed by its actual owned destination")
+        previous = observed
+
+
+def studio_assistance(nodes, *, level, measured):
+    found = {key for key in nodes if key.startswith("studio.assistance.")}
+    if level is None:
+        require(not found, "R2 current Assist caption leaked into another mode or learning page")
+        return
+    require(level in (3, 4) and type(measured) is bool, "Unknown R2 assistance caption expectation")
+    identities = ("studio.assistance.current", "studio.assistance.next-profile")
+    visible(nodes, identities)
+    selected_mode(nodes, MODES[1])
+    name = "Сложный" if level == 3 else "Эксперт"
+    labels = (f"Сейчас: по моему уровню · предел «{name}» · 100%",
+              "Следующий профиль: измерен · 1.0 нот/с · аккорд 3" if measured else
+              "Следующий профиль: базовый · без оценки")
+    require(found == set(identities)
+            and all(nodes[key].get("name") == label and nodes[key].get("control_type") == 50020
+                    and nodes[key].get("patterns") == [] for key, label in zip(identities, labels)),
+            "R2 current retained Assist and the next saved profile were relabelled or combined")
 
 
 def navigation(nodes):
@@ -595,6 +733,12 @@ def verify(root, portable, commit):
     for name, interactive in HEADER_STAGES.items():
         if name in stages:
             workspace_header(states[name], interactive=interactive)
+    for name, (level, measured) in ASSISTANCE_STAGES.items():
+        if name in stages:
+            studio_assistance(states[name], level=level, measured=measured)
+            if level is not None:
+                require(stages[name]["values"].get("9") == level and stages[name]["values"].get("5") == 100,
+                        "R2 assistance caption differs from the retained Session difficulty/speed")
     for pane in ("sound", "controls"):
         header_pane(states["header-" + pane], pane)
     for name in ("header-sound", "header-sound-returned", "header-controls", "header-controls-returned",
@@ -611,6 +755,13 @@ def verify(root, portable, commit):
                 and 0 <= profile["bytes"] <= 1024 * 1024 and type(profile.get("sha256")) is str
                 and re.fullmatch(r"[0-9a-f]{64}", profile["sha256"]) is not None),
                 "R2 header settings snapshot lacks the original byte identity")
+    for name, pane in GAME_STAGES.items():
+        game_navigation_screen(states[name], pane=pane)
+        game_navigation_state(stages["studio"], stages[name], pane=pane)
+    require(stages["game-direct-settings"]["game_runtime"] == stages["game-settings"]["game_runtime"],
+            "R2 ordinary P09 Back/reopen changed the unsaved default profile or admitted a target")
+    game_navigation_storage(report.get("game_navigation_storage"))
+    game_navigation_order(report["commands"], stages)
     for name in ("home", "learning", "learning-return", "studio-small-navigation"):
         navigation(states[name])
     visible(states["home"], ("home.music",))
@@ -780,6 +931,7 @@ def verify(root, portable, commit):
         ("header-sound-open", "workspace.sound"), ("header-sound-cancel", "sound.cancel"),
         ("header-controls-open", "workspace.controls"), ("header-controls-cancel", "controls.cancel"),
         ("header-notifications-open", "workspace.notifications"),
+        *((label, identity) for label, identity, _ in GAME_ACTIONS),
         ("open-compact-navigation", "navigation.menu"), ("close-compact-navigation", "navigation.menu"),
         ("try-unmapped-manual", MODES[2]), ("manual-layout-learning", "navigation.learning"),
         ("manual-layout-virtual", "learning.keyboard"), ("manual-layout-studio", "navigation.studio"),
@@ -918,6 +1070,8 @@ def verify(root, portable, commit):
     return dict(schema="pianino.unified-r2.native-readback.v1", passed=True, commit=commit,
                 ordinary_start=True, navigation_destinations=8, modes_visible=3, learning_entry=True,
                 common_header_controls_checked=True,
+                current_assistance_caption_checked=True,
+                game_preparation_navigation_checked=True,
                 manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
                 wide_learning_caption_checked=wide, wide_learning_scope=report["wide_learning"]["reason"],

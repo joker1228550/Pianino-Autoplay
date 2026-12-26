@@ -107,8 +107,18 @@ impl Canvas<'_> {
     pub(super) fn playlist(&mut self, p: &Panel) {
         let d = &p.deck;
         let (w, h) = (self.layout.w, self.layout.h);
-        self.label((298, 32, 170), "Очередь", 18, 700, WHITE, 0);
         let count = d.queue.items.len();
+        let heading_y = if self.layout.workspace { 130 } else { 32 };
+        if !self.layout.workspace || count == 0 {
+            self.label(
+                (if self.layout.workspace { 36 } else { 298 }, heading_y, 170),
+                "Очередь",
+                18,
+                700,
+                WHITE,
+                0,
+            );
+        }
         let available = d.times.as_ref().map_or(0, |ts| ts.len());
         let mut summary = if d.measuring() {
             "Считаем длительность…".to_owned()
@@ -121,7 +131,24 @@ impl Canvas<'_> {
         if d.times.is_none() && !d.measuring() {
             summary = "Длительность неизвестна".into()
         }
-        self.label((460, 32, w - 496), &summary, 14, 600, CYAN, 2);
+        if !self.layout.workspace || count == 0 {
+            self.label(
+                (
+                    if self.layout.workspace { 216 } else { 460 },
+                    heading_y,
+                    if self.layout.workspace {
+                        w - 252
+                    } else {
+                        w - 496
+                    },
+                ),
+                &summary,
+                14,
+                600,
+                CYAN,
+                2,
+            );
+        }
         self.label(
             (438, 94, 84),
             &format!("{} %", d.speed()),
@@ -180,19 +207,41 @@ impl Canvas<'_> {
                 1,
             );
         } else {
-            self.label((49, 131, 74), "№", 13, 600, MUTED, 0);
-            self.label(
-                (115, 131, w - 479),
-                &format!(
-                    "Композиции    {}–{} из {count}",
-                    first + 1,
-                    (first + n).min(count)
-                ),
-                13,
-                600,
-                MUTED,
-                0,
-            );
+            if self.layout.workspace {
+                // Keep the aggregate visible for a populated queue, too.
+                // Its range uses the existing number column; no row, control
+                // or per-item time column moves at the minimum window size.
+                self.label(
+                    (36, 131, 80),
+                    &format!("{}–{}", first + 1, (first + n).min(count)),
+                    12,
+                    600,
+                    MUTED,
+                    0,
+                );
+                self.label(
+                    (124, 131, w - 488),
+                    &format!("Очередь · {summary}"),
+                    13,
+                    600,
+                    MUTED,
+                    0,
+                );
+            } else {
+                self.label((49, 131, 74), "№", 13, 600, MUTED, 0);
+                self.label(
+                    (115, 131, w - 479),
+                    &format!(
+                        "Композиции    {}–{} из {count}",
+                        first + 1,
+                        (first + n).min(count)
+                    ),
+                    13,
+                    600,
+                    MUTED,
+                    0,
+                );
+            }
             self.label((w - 349, 131, 161), "Темп", 13, 600, MUTED, 2);
             self.label((w - 183, 131, 125), "Время", 13, 600, MUTED, 2);
             for i in first..(first + n).min(count) {

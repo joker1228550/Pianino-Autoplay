@@ -40,8 +40,11 @@ impl Region {
 #[derive(Clone, Copy, Debug)]
 enum Slot {
     SettingsTitle,
+    SettingsSong,
     Title,
     Song,
+    PickerTitle,
+    PickerCount,
     TrackHeading,
     RouteHeading,
     Volume,
@@ -83,17 +86,27 @@ impl Layout {
         let col = (w - 84) / 2;
         let cell = (w - 96) / 5;
         let (x, y, width, size) = match slot {
+            SettingsTitle if self.workspace => (34, 77, 142, 16),
             SettingsTitle => (298, 32, w - 682, 17),
+            SettingsSong if self.workspace => (184, 77, w - 570, 15),
+            Title if self.workspace => (34, 86, 310, 17),
             Title => (298, 32, w - 332, 17),
-            Song => (34, 86, w - 68, 18),
+            Song if self.workspace => (354, 86, w - 388, 16),
+            SettingsSong | Song => (34, 86, w - 68, 18),
+            PickerTitle if self.workspace => (48, 86, w - 352, 18),
+            PickerTitle => (298, 32, w - 332, 18),
+            PickerCount if self.workspace => (w - 280, 86, 232, 16),
+            PickerCount => (48, 86, w - 96, 16),
             TrackHeading => (46, 118, col - 24, 13),
             RouteHeading => (62 + col, 118, col - 24, 13),
             Volume => (104, 245, col - 140, 15),
+            ModeHint if self.workspace => (34, 95, w - 420, 12),
             ModeHint => (34, 62, w - 68, 12),
             WaveDuration => (2 * col - 26, 341, 58, 11),
             WaveEmpty => (174 + col + 3, 341, col - 142, 12),
             SettingsStatus => (34, h - 67, w - 68, 13),
             LocalStatus => (570, h - 36, w - 604, 13),
+            Route if self.workspace => (354, 86, w - 580, 13),
             Route => (34, 86, w - 260, 15),
             CalName(y) => (48, y + 1, w - 364, 15),
             CalHint(y) => (48, y + 24, w - 364, 12),
@@ -190,6 +203,7 @@ impl Layout {
         let r = 50 + col;
         let inner = col - 24;
         let third = (inner - 20) / 3;
+        let nav_top = if self.workspace { 70 } else { 15 };
         [
             Button(p09::ATTACH, l + 12, 132, inner - 190, 34),
             Button(p09::RELOCATE, l + 12 + inner - 180, 132, 85, 34),
@@ -240,8 +254,8 @@ impl Layout {
             Button(p09::PREVIEW_STOP, 330, h - 54, 82, 36),
             Button(p09::SEEK_BACK, 422, h - 54, 64, 36),
             Button(p09::SEEK_FORWARD, 496, h - 54, 64, 36),
-            Button(p09::SHOW_CALIBRATION, w - 374, 15, 150, 34),
-            Button(p09::SHOW_LIVE, w - 214, 15, 180, 34),
+            Button(p09::SHOW_CALIBRATION, w - 374, nav_top, 150, 34),
+            Button(p09::SHOW_LIVE, w - 214, nav_top, 180, 34),
         ]
     }
 
@@ -308,11 +322,13 @@ impl Layout {
     }
 
     pub(crate) fn accessible_picker_heading(&self) -> crate::accessibility::Bounds {
-        self.accessible_rect(298, 20, self.w - 332, 24)
+        let Region(x, y, w, h) = self.p09_slot(Slot::PickerTitle).2;
+        self.accessible_rect(x, y, w, h)
     }
 
     pub(crate) fn accessible_picker_count(&self) -> crate::accessibility::Bounds {
-        self.accessible_rect(48, 75, self.w - 96, 22)
+        let Region(x, y, w, h) = self.p09_slot(Slot::PickerCount).2;
+        self.accessible_rect(x, y, w, h)
     }
 
     pub(crate) fn accessible_p09_current_buttons(
@@ -435,8 +451,14 @@ impl Canvas<'_> {
     fn acapella_picker(&mut self, p: &p09::Panel, picker: &p09::picker::Picker) {
         let w = self.layout.w;
         let h = self.layout.h;
-        self.label((298, 32, w - 332), picker.kind.title(), 18, 700, WHITE, 0);
-        self.label((48, 86, w - 96), &picker.count_label(), 16, 700, CYAN, 0);
+        self.p09_label(Slot::PickerTitle, picker.kind.title(), 700, WHITE, 0);
+        self.p09_label(
+            Slot::PickerCount,
+            &picker.count_label(),
+            700,
+            CYAN,
+            if self.layout.workspace { 2 } else { 0 },
+        );
         self.round(34, 110, w - 68, h - 190, 12, 0x171932);
         for button in self.layout.p09_picker_buttons(picker) {
             if let Some(label) = picker.label(button.0) {
@@ -472,8 +494,15 @@ impl Canvas<'_> {
         let w = self.layout.w;
         let col = (w - 84) / 2;
         self.p09_label(Slot::SettingsTitle, "Игра / MP3", 700, WHITE, 0);
-        self.p09_label(Slot::ModeHint, p.mode_hint(), 600, MUTED, 0);
-        self.p09_label(Slot::Song, &p.title, 700, WHITE, 0);
+        let mode_hint = if self.layout.workspace
+            && p.profile.mode == pianino_neon::acapella::profile::Mode::Automatic
+        {
+            "Авто: Pianino играет MIDI; вокал выбирается перед запуском."
+        } else {
+            p.mode_hint()
+        };
+        self.p09_label(Slot::ModeHint, mode_hint, 600, MUTED, 0);
+        self.p09_label(Slot::SettingsSong, &p.title, 700, WHITE, 0);
         self.round(34, 104, col, 318, 12, 0x171932);
         self.round(50 + col, 104, col, 318, 12, 0x171932);
         self.p09_label(Slot::TrackHeading, "1. Вокальная дорожка", 700, CYAN, 0);
@@ -1375,124 +1404,154 @@ mod tests {
             (2560, 1440),
         ] {
             for dpi in [96, 120, 144, 168, 192, 240] {
-                let layout = Layout::new(width, height, dpi);
-                for (page, buttons, slots, graphics) in [
-                    (
-                        Page::Settings,
-                        layout.acapella_buttons().to_vec(),
-                        vec![
-                            SettingsTitle,
-                            Song,
-                            TrackHeading,
-                            RouteHeading,
-                            Volume,
-                            ModeHint,
-                            WaveDuration,
-                            SettingsStatus,
-                            LocalStatus,
-                        ],
-                        vec![layout.p09_wave_plot()],
-                    ),
-                    (
-                        Page::Settings,
-                        layout.acapella_buttons().to_vec(),
-                        vec![
-                            SettingsTitle,
-                            Song,
-                            TrackHeading,
-                            RouteHeading,
-                            Volume,
-                            ModeHint,
-                            WaveEmpty,
-                            SettingsStatus,
-                            LocalStatus,
-                        ],
-                        vec![],
-                    ),
-                    (
-                        Page::Calibration,
-                        layout.calibration_buttons().to_vec(),
-                        vec![
-                            Title,
-                            Route,
-                            CalName(140),
-                            CalHint(140),
-                            CalName(214),
-                            CalHint(214),
-                            CalName(288),
-                            CalHint(288),
-                            Seating,
-                            Lateness,
-                            CalSummary,
-                            Status,
-                        ],
-                        vec![],
-                    ),
-                    (
-                        Page::Tracks,
-                        layout.p09_track_buttons().to_vec(),
-                        vec![
-                            Title,
-                            Song,
-                            TracksHeading,
-                            TracksCount,
-                            TracksName,
-                            TracksFolder,
-                            TracksCheck,
-                            TracksHint,
-                            Status,
-                        ],
-                        vec![],
-                    ),
-                    (
-                        Page::Live,
-                        layout.live_buttons().to_vec(),
-                        vec![
-                            Title,
-                            Song,
-                            TargetHeading,
-                            TargetHint,
-                            Phase,
-                            Stats,
-                            CellLabel(0),
-                            CellLabel(1),
-                            CellLabel(2),
-                            CellLabel(3),
-                            CellLabel(4),
-                            CellValue(0),
-                            CellValue(1),
-                            CellValue(2),
-                            CellValue(3),
-                            CellValue(4),
-                            Time,
-                            Chord,
-                            LiveKeys,
-                            LiveHint,
-                            LiveTiming,
-                            Status,
-                        ],
-                        vec![layout.p09_meter(), layout.p09_progress()],
-                    ),
-                ] {
-                    let mut regions: Vec<_> =
-                        buttons.iter().map(|&b| Region::button(b, 3)).collect();
-                    regions.extend(slots.iter().map(|&slot| layout.p09_slot(slot).2));
-                    regions.extend(graphics);
-                    check_regions(&layout, &regions);
-                    let mut painted: Vec<_> = buttons.iter().map(|b| b.0).collect();
-                    let mut focus = page.focus_order().to_vec();
-                    painted.sort_unstable();
-                    focus.sort_unstable();
-                    assert_eq!(painted, focus);
-                    for &b in &buttons {
-                        let Region(x, y, w, h) = Region::button(b, 0).pixels(&layout);
-                        for (px, py) in [(x, y), (x + w - 1, y + h - 1), (x + w / 2, y + h / 2)] {
-                            assert_eq!(layout.acapella_hit(page, px, py), Some(b.0));
+                for workspace in [false, true] {
+                    let mut layout = Layout::new(width, height, dpi);
+                    layout.workspace = workspace;
+                    if workspace && layout.w >= 1160 && layout.h >= 680 {
+                        layout.offset = 184;
+                        layout.w -= layout.offset;
+                    }
+                    for (page, buttons, slots, graphics) in [
+                        (
+                            Page::Settings,
+                            layout.acapella_buttons().to_vec(),
+                            vec![
+                                SettingsTitle,
+                                SettingsSong,
+                                TrackHeading,
+                                RouteHeading,
+                                Volume,
+                                ModeHint,
+                                WaveDuration,
+                                SettingsStatus,
+                                LocalStatus,
+                            ],
+                            vec![layout.p09_wave_plot()],
+                        ),
+                        (
+                            Page::Settings,
+                            layout.acapella_buttons().to_vec(),
+                            vec![
+                                SettingsTitle,
+                                SettingsSong,
+                                TrackHeading,
+                                RouteHeading,
+                                Volume,
+                                ModeHint,
+                                WaveEmpty,
+                                SettingsStatus,
+                                LocalStatus,
+                            ],
+                            vec![],
+                        ),
+                        (
+                            Page::Calibration,
+                            layout.calibration_buttons().to_vec(),
+                            vec![
+                                Title,
+                                Route,
+                                CalName(140),
+                                CalHint(140),
+                                CalName(214),
+                                CalHint(214),
+                                CalName(288),
+                                CalHint(288),
+                                Seating,
+                                Lateness,
+                                CalSummary,
+                                Status,
+                            ],
+                            vec![],
+                        ),
+                        (
+                            Page::Tracks,
+                            layout.p09_track_buttons().to_vec(),
+                            vec![
+                                Title,
+                                Song,
+                                TracksHeading,
+                                TracksCount,
+                                TracksName,
+                                TracksFolder,
+                                TracksCheck,
+                                TracksHint,
+                                Status,
+                            ],
+                            vec![],
+                        ),
+                        (
+                            Page::Live,
+                            layout.live_buttons().to_vec(),
+                            vec![
+                                Title,
+                                Song,
+                                TargetHeading,
+                                TargetHint,
+                                Phase,
+                                Stats,
+                                CellLabel(0),
+                                CellLabel(1),
+                                CellLabel(2),
+                                CellLabel(3),
+                                CellLabel(4),
+                                CellValue(0),
+                                CellValue(1),
+                                CellValue(2),
+                                CellValue(3),
+                                CellValue(4),
+                                Time,
+                                Chord,
+                                LiveKeys,
+                                LiveHint,
+                                LiveTiming,
+                                Status,
+                            ],
+                            vec![layout.p09_meter(), layout.p09_progress()],
+                        ),
+                    ] {
+                        let mut regions: Vec<_> =
+                            buttons.iter().map(|&b| Region::button(b, 3)).collect();
+                        regions.extend(slots.iter().map(|&slot| layout.p09_slot(slot).2));
+                        regions.extend(graphics);
+                        check_regions(&layout, &regions);
+                        if workspace {
+                            assert!(regions.iter().all(|region| region.1 >= 64));
                         }
-                        for (px, py) in [(x - 1, y), (x + w, y), (x, y - 1), (x, y + h)] {
-                            assert_ne!(layout.acapella_hit(page, px, py), Some(b.0));
+                        let mut painted: Vec<_> = buttons.iter().map(|b| b.0).collect();
+                        let mut focus = page.focus_order().to_vec();
+                        painted.sort_unstable();
+                        focus.sort_unstable();
+                        assert_eq!(painted, focus);
+                        for &b in &buttons {
+                            let Region(x, y, w, h) = Region::button(b, 0).pixels(&layout);
+                            for (px, py) in [(x, y), (x + w - 1, y + h - 1), (x + w / 2, y + h / 2)]
+                            {
+                                assert_eq!(layout.acapella_hit(page, px, py), Some(b.0));
+                            }
+                            for (px, py) in [(x - 1, y), (x + w, y), (x, y - 1), (x, y + h)] {
+                                assert_ne!(layout.acapella_hit(page, px, py), Some(b.0));
+                            }
                         }
                     }
+                    let picker_slots = [
+                        layout.p09_slot(PickerTitle).2,
+                        layout.p09_slot(PickerCount).2,
+                    ];
+                    check_regions(&layout, &picker_slots);
+                    if workspace {
+                        assert!(picker_slots.iter().all(|region| region.1 >= 64));
+                        assert!(picker_slots.iter().all(|region| region.1 + region.3 < 110));
+                    }
+                    let Region(x, y, w, h) = picker_slots[0];
+                    assert_eq!(
+                        layout.accessible_picker_heading(),
+                        layout.accessible_rect(x, y, w, h)
+                    );
+                    let Region(x, y, w, h) = picker_slots[1];
+                    assert_eq!(
+                        layout.accessible_picker_count(),
+                        layout.accessible_rect(x, y, w, h)
+                    );
                 }
             }
         }

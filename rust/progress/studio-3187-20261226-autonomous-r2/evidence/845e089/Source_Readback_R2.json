@@ -1,0 +1,12 @@
+{
+  "schema": "pianino.source-archive.git-readback.v1",
+  "passed": true,
+  "commit": "845e089031533551d99cb971bab8d17f596cb47a",
+  "files": 13194,
+  "source_bytes": 286461679,
+  "filename": "Pianino_Studio_3.18.7_R2_Source.zip",
+  "bytes": 117302722,
+  "sha256": "c2c5cfc3f56802deecf46ce584f8ab7365d9b80123db4e2a52070332fa9f296b",
+  "exact_git_blobs": true,
+  "crc_verified": true
+}

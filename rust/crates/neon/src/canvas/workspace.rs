@@ -7,6 +7,45 @@ mod learning;
 
 const RAIL: i32 = 184;
 
+struct AssistanceGeometry {
+    current: Rect,
+    next: Option<Rect>,
+    panel: Option<Rect>,
+    controls_y: i32,
+    legend_y: i32,
+}
+impl AssistanceGeometry {
+    fn score_top(y: i32, compact: bool) -> i32 {
+        y + if compact { 70 } else { 146 }
+    }
+    fn new(y: i32, right: i32, compact: bool) -> Self {
+        if compact {
+            Self {
+                current: Rect::new(36, y + 44, right - 36, 22),
+                next: None,
+                panel: None,
+                controls_y: y + 78,
+                legend_y: 0,
+            }
+        } else {
+            Self {
+                current: Rect::new(48, y + 52, right - 60, 20),
+                next: Some(Rect::new(48, y + 74, right - 248, 20)),
+                panel: Some(Rect::new(36, y + 47, right - 36, 89)),
+                controls_y: y + 98,
+                legend_y: y + 84,
+            }
+        }
+    }
+}
+
+struct AssistanceCaption {
+    id: &'static str,
+    rect: Rect,
+    text: String,
+    size: i32,
+}
+
 impl Layout {
     pub(crate) fn workspace_header_actions(&self) -> Vec<(Action, Rect, String)> {
         if !self.workspace {
@@ -78,14 +117,63 @@ impl Layout {
         if !self.workspace {
             return if self.h < 680 { 149 } else { 170 };
         }
-        self.workspace_mode_y()
-            + if self.compact_workspace() {
-                46
-            } else if app.practice.is_some() {
-                124
-            } else {
-                57
-            }
+        if app.practice.is_some() {
+            return AssistanceGeometry::score_top(
+                self.workspace_mode_y(),
+                self.compact_workspace(),
+            );
+        }
+        self.workspace_mode_y() + if self.compact_workspace() { 46 } else { 57 }
+    }
+    fn studio_assistance_captions(&self, app: &App) -> Vec<AssistanceCaption> {
+        if !self.workspace
+            || !workspace::primary(app)
+            || app.book.is_home()
+            || workspace::learning_visible(app)
+            || app.manual.is_some()
+            || (self.compact_workspace() && app.workspace.drawer)
+        {
+            return Vec::new();
+        }
+        let Some(training) = app.practice.as_ref() else {
+            return Vec::new();
+        };
+        let g = AssistanceGeometry::new(
+            self.workspace_mode_y(),
+            self.quick_score_right(app) - 46,
+            self.compact_workspace(),
+        );
+        let mut captions = vec![AssistanceCaption {
+            id: "studio.assistance.current",
+            rect: g.current,
+            text: crate::studio_assistance::current(training),
+            size: 14,
+        }];
+        if let Some(rect) = g.next {
+            captions.push(AssistanceCaption {
+                id: "studio.assistance.next-profile",
+                rect,
+                text: crate::studio_assistance::next_profile(app.assist_preferences.settings()),
+                size: 12,
+            });
+        }
+        captions
+    }
+    pub(crate) fn accessible_studio_assistance(
+        &self,
+        app: &App,
+    ) -> Vec<(&'static str, crate::accessibility::Bounds, String)> {
+        self.studio_assistance_captions(app)
+            .into_iter()
+            .map(|caption| {
+                let r = caption.rect;
+                (
+                    caption.id,
+                    self.accessible_rect(r.x, r.y, r.width, r.height),
+                    caption.text,
+                )
+            })
+            .collect()
     }
     pub(crate) fn workspace_actions(&self, app: &App) -> Vec<(Action, Rect, String)> {
         if !self.workspace {
@@ -219,6 +307,7 @@ impl Layout {
                 }
                 if !compact && app.practice.is_some() {
                     let third = (width - 24) / 3;
+                    let controls_y = AssistanceGeometry::new(y, right, false).controls_y;
                     for (i, a, label) in [
                         (0, Action::Setup, "Профиль и помощь"),
                         (1, Action::Assess, "Оценить уровень"),
@@ -226,7 +315,7 @@ impl Layout {
                     ] {
                         out.push((
                             a,
-                            Rect::new(44 + i * (third + 4), y + 76, third, 30),
+                            Rect::new(44 + i * (third + 4), controls_y, third, 30),
                             label.into(),
                         ));
                     }
@@ -273,6 +362,8 @@ pub(crate) fn profile_label(app: &App) -> String {
         format!(
             "Профиль измерен · {rate:.1} нот/с · аккорд {chord} · подтверждено {verified} аккордов"
         )
+    } else if app.keyboard != crate::keys::Mapping::Virtual {
+        "Для оценки выберите Virtual Piano в «Раскладке клавиш»".into()
     } else {
         "Профиль не оценён · пройдите оценку своей игры".into()
     }
@@ -455,19 +546,36 @@ impl Canvas<'_> {
             self.layout.quick_score_right(app) - 46
         };
         if !self.layout.compact_workspace() && app.practice.is_some() && app.manual.is_none() {
-            self.panel(36, y + 47, right - 36, 67, CYAN);
+            let g = AssistanceGeometry::new(y, right, false);
+            if let Some(r) = g.panel {
+                self.panel(r.x, r.y, r.width, r.height, CYAN);
+            }
+            self.circle(right - 190, g.legend_y, 4, CYAN);
             self.label(
-                (48, y + 62, right - 248),
-                &profile_label(app),
-                12,
+                (right - 180, g.legend_y, 83),
+                "Вы играете",
+                11,
                 600,
-                MUTED,
+                CYAN,
                 0,
             );
-            self.circle(right - 190, y + 62, 4, CYAN);
-            self.label((right - 180, y + 62, 83), "Вы играете", 11, 600, CYAN, 0);
-            self.circle(right - 94, y + 62, 4, PURPLE);
-            self.label((right - 84, y + 62, 80), "Помощь", 11, 600, PURPLE, 0);
+            self.circle(right - 94, g.legend_y, 4, PURPLE);
+            self.label((right - 84, g.legend_y, 80), "Помощь", 11, 600, PURPLE, 0);
+        }
+        for caption in self.layout.studio_assistance_captions(app) {
+            let r = caption.rect;
+            self.label(
+                (r.x, r.y + r.height / 2, r.width),
+                &caption.text,
+                caption.size,
+                600,
+                if caption.id == "studio.assistance.current" {
+                    WHITE
+                } else {
+                    MUTED
+                },
+                0,
+            );
         }
         for (a, r, name) in self.layout.workspace_actions(app) {
             if !matches!(
@@ -511,6 +619,50 @@ impl Canvas<'_> {
 #[cfg(test)]
 mod header_tests {
     use super::*;
+
+    #[test]
+    fn current_assistance_and_next_profile_have_separate_space_above_the_roll() {
+        for (width, height, dpi) in [
+            (850, 500, 96),
+            (880, 520, 96),
+            (1160, 680, 96),
+            (1280, 720, 96),
+            (1584, 821, 96),
+            (1920, 1080, 144),
+            (2560, 1440, 192),
+        ] {
+            let mut l = Layout::new(width, height, dpi);
+            l.workspace = true;
+            l.offset = if l.w < 1160 || l.h < 680 { 0 } else { RAIL };
+            l.w -= l.offset;
+            let compact = l.compact_workspace();
+            // The visible quick-library panel has its actual 210/242px width.
+            let right = if compact {
+                l.w - 46
+            } else {
+                l.w - 35 - if l.w < 1050 { 210 } else { 242 }
+            };
+            let y = l.workspace_mode_y();
+            let g = AssistanceGeometry::new(y, right, compact);
+            let score_top = AssistanceGeometry::score_top(y, compact);
+            assert!(g.current.y >= y + 38 + 4);
+            assert!(g.current.x >= 36 && g.current.right() <= right);
+            assert!(g.current.bottom() + 4 <= score_top);
+            let roll_bottom = l.workspace_score_bottom() - if l.h < 680 { 95 } else { 115 };
+            assert!(roll_bottom - (score_top + 62) >= 31);
+            if let Some(next) = g.next {
+                assert!(g.current.bottom() <= next.y);
+                assert!(next.bottom() <= g.controls_y);
+                assert!(next.right() + 6 <= right - 194);
+                let panel = g.panel.unwrap();
+                assert!(panel.y <= g.current.y && panel.bottom() >= g.controls_y + 30);
+                assert!(panel.bottom() + 10 <= score_top);
+                assert!(next.width >= 483);
+            } else {
+                assert!(compact && g.panel.is_none());
+            }
+        }
+    }
 
     #[test]
     fn common_header_is_disjoint_and_legacy_header_targets_are_absent() {

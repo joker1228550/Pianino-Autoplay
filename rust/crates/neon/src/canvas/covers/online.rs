@@ -359,7 +359,11 @@ impl Canvas<'_> {
             .as_ref()
             .map_or(&[][..], |r| r.candidates.as_slice());
         self.label(
-            (298, 32, w - 334),
+            if self.layout.workspace {
+                (36, 80, w - 436)
+            } else {
+                (298, 32, w - 334)
+            },
             if o.from_page {
                 "Изображение страницы"
             } else if o.direct {
@@ -374,7 +378,7 @@ impl Canvas<'_> {
         );
         if !o.direct {
             self.label(
-                (w - 360, 32, 324),
+                (w - 360, if self.layout.workspace { 80 } else { 32 }, 324),
                 "MusicBrainz   ·   Cover Art Archive",
                 14,
                 500,

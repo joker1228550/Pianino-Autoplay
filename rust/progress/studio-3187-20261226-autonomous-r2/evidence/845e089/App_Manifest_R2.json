@@ -1,0 +1,86 @@
+{
+  "schema": "pianino.manual-r2.app-files.v1",
+  "product": {
+    "commit": "845e089031533551d99cb971bab8d17f596cb47a",
+    "tree": "fd5b257eacfca1a09a72b899dee039d8746ac008"
+  },
+  "portable_sha256": "fd2523da183054d688f6fac716af86a58e827f99b4e4f130eeca1740dd9dbf25",
+  "inventory_sha256": "324f3d4eb0d9815248b5994bd7f9000e80c46603e497964ed3dccfc24ba3be73",
+  "files": [
+    {
+      "path": "Pianino_Studio.exe",
+      "bytes": 12835328,
+      "sha256": "b34c8d7ae08031481b0d3ee9501185a12768b1b581a8b00a3c60a61e015354bb"
+    },
+    {
+      "path": "README_RU.txt",
+      "bytes": 1469,
+      "sha256": "157bc595304b05bb94dc53b2677f0cfdfd8cae0f700209ff4a9e85f9dabfb368"
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 1216,
+      "sha256": "ff81301575e1dc9996d4fc28c2dd0910ebcc8451fb292055f87fe601e3a2efcc"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.txt",
+      "bytes": 49292,
+      "sha256": "34888067d8da4c6174ce5f99213b81ff8cd69b29d1ecfda99c0bc45d19bfac21"
+    },
+    {
+      "path": "WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "aab9cedc175f7c4173a864e4d8b5708ccde7a2bd5fd07ea7365e85944e6aaff3"
+    },
+    {
+      "path": "bank.bin",
+      "bytes": 28681288,
+      "sha256": "32935e764759bd96e85131883f61376fcb4e6964cfe8bd72d6b8d1cc51cacdb6"
+    },
+    {
+      "path": "build.json",
+      "bytes": 1981,
+      "sha256": "0dede010ed9b338e6e66f03fa4beab41747a18f7dc3838a1098594eaff711bd6"
+    },
+    {
+      "path": "fonts/Manrope-Bold.ttf",
+      "bytes": 146104,
+      "sha256": "484d10f0683e9e9f588de978f70cd3ad17cb3522bc0ca6efc4491c83429d323c"
+    },
+    {
+      "path": "fonts/Manrope-OFL.txt",
+      "bytes": 4387,
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    },
+    {
+      "path": "fonts/Manrope-Regular.ttf",
+      "bytes": 143112,
+      "sha256": "d23d6eedf51dd495138aa1a83588027d4a63549cdfcc2fa5e0d8e84e09cf4cb1"
+    },
+    {
+      "path": "fonts/Manrope-SemiBold.ttf",
+      "bytes": 145104,
+      "sha256": "f43edb46a08e1538413ea2383ef01ed93cdab191a2c57d2489d9590985858cf7"
+    },
+    {
+      "path": "fonts/Unbounded-Medium.ttf",
+      "bytes": 344508,
+      "sha256": "8ace04d59ab94e4dee1013a7ff336c1fc50bf14eaa0dac6dc4517ff591a56831"
+    },
+    {
+      "path": "fonts/Unbounded-OFL.txt",
+      "bytes": 4383,
+      "sha256": "37a475d6c62e6a536d5bd1f617f975368e47a1469da28a13f069f9774fa2cb23"
+    },
+    {
+      "path": "fonts/font-provenance.json",
+      "bytes": 2750,
+      "sha256": "6951f45b67c4566bb9fbdd24facdb90d6ba8dde50bfa2f017af497b520b3840a"
+    },
+    {
+      "path": "pianino-profile.exe",
+      "bytes": 7399936,
+      "sha256": "2e5bf18dff4842509c6f40648b36ee6e0be15ddb80e049b84a0b79df059f5d9a"
+    }
+  ]
+}

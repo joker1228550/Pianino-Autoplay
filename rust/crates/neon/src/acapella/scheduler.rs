@@ -8,6 +8,8 @@ use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
 use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod game;
+
 fn check(stop: &AtomicBool) -> Result<(), &'static str> {
     if stop.load(Ordering::Acquire) {
         Err("Подготовка музыкальной партии отменена.")
@@ -42,6 +44,9 @@ pub struct KeyPlan {
     // State before each complete block of SEEK_BLOCK edges.
     // An exact seek decodes at most SEEK_BLOCK - 1 additional edges.
     seek_masks: Vec<u64>,
+    // Existing P09 plans retain zero. Game Assist reserves a physical
+    // modifier tail after the acknowledged last note release.
+    modifier_tail_ms: u16,
 }
 
 /// An exact reviewed musical plan in source PCM frames, before placing
@@ -84,6 +89,7 @@ impl UnplacedPlan {
             timing: self.timing,
             events: self.events,
             seek_masks: self.seek_masks,
+            modifier_tail_ms: 0,
         })
     }
 }
@@ -295,6 +301,7 @@ impl KeyPlan {
             restore_frame: 0,
             shift_at: None,
             last_attack: None,
+            last_music_up: None,
             paused: false,
             failed: false,
             delivered: 0,
@@ -332,6 +339,7 @@ pub struct Driver {
     restore_frame: u64,
     shift_at: Option<u64>,
     last_attack: Option<(u64, u64)>,
+    last_music_up: Option<u64>,
     paused: bool,
     failed: bool,
     delivered: usize,
@@ -341,11 +349,52 @@ pub struct Driver {
     deadline_failed: bool,
 }
 
+/// Physical ACK times survive an adaptive phrase boundary. Source rests
+/// do not erase delivery latency observed by the preceding driver.
+pub(super) struct DispatchHistory {
+    down_at: [Option<u64>; 64],
+    up_at: [Option<u64>; 64],
+    shift_at: Option<u64>,
+    last_attack: Option<(u64, u64)>,
+    last_music_up: Option<u64>,
+    last_frame: u64,
+}
+
 fn elapsed(now: u64, since: Option<u64>, minimum: u16) -> bool {
     since.is_none_or(|at| now.checked_sub(at).is_some_and(|n| n >= u64::from(minimum)))
 }
 
 impl Driver {
+    pub(super) fn dispatch_history(&self) -> Result<DispatchHistory, &'static str> {
+        if !self.finished() {
+            return Err(INVALID);
+        }
+        Ok(DispatchHistory {
+            down_at: self.down_at,
+            up_at: self.up_at,
+            shift_at: self.shift_at,
+            last_attack: self.last_attack,
+            last_music_up: self.last_music_up,
+            last_frame: self.last_frame,
+        })
+    }
+
+    pub(super) fn inherit_dispatch_history(
+        &mut self,
+        history: DispatchHistory,
+    ) -> Result<(), &'static str> {
+        if self.next != 0 || self.held != 0 || self.failed || self.paused {
+            return Err(INVALID);
+        }
+        self.down_at = history.down_at;
+        self.up_at = history.up_at;
+        self.shift_at = history.shift_at;
+        self.last_attack = history.last_attack;
+        self.last_music_up = history.last_music_up;
+        self.last_frame = history.last_frame;
+        Ok(())
+    }
+
     pub fn duration(&self) -> u64 {
         self.plan.timeline.duration()
     }
@@ -382,6 +431,8 @@ impl Driver {
             self.up_at[i] = Some(now_ms);
             if i == SHIFT as usize {
                 self.shift_at = Some(now_ms);
+            } else {
+                self.last_music_up = Some(now_ms);
             }
             self.held &= self.held - 1;
         }
@@ -436,7 +487,10 @@ impl Driver {
         let i = e.code as usize;
         let t = self.plan.timing;
         if e.code == SHIFT {
-            return self.held & !(1u64 << SHIFT) == 0;
+            return self.held & !(1u64 << SHIFT) == 0
+                && (self.plan.modifier_tail_ms == 0
+                    || e.down
+                    || elapsed(now, self.last_music_up, self.plan.modifier_tail_ms));
         }
         let held = self.held & (1u64 << e.code) != 0;
         if !e.down {
@@ -472,6 +526,9 @@ impl Driver {
         } else {
             self.held &= !(1u64 << e.code);
             self.up_at[i] = Some(at);
+            if e.code != SHIFT {
+                self.last_music_up = Some(at);
+            }
         }
         if e.code == SHIFT {
             self.shift_at = Some(at);

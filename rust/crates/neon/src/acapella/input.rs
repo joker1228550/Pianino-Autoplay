@@ -16,6 +16,24 @@ pub enum Edge {
     Up,
 }
 
+/// Exact retained target identity. A title or a rediscovered process name
+/// cannot stand in for this window/thread/process tuple.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TargetIdentity {
+    window: u64,
+    thread: u32,
+    process: u32,
+}
+impl TargetIdentity {
+    pub fn new(window: u64, thread: u32, process: u32) -> Option<Self> {
+        (window != 0 && thread != 0 && process != 0).then_some(Self {
+            window,
+            thread,
+            process,
+        })
+    }
+}
+
 /// Down must check the selected foreground target again at delivery.
 /// Up is only used for previously acknowledged owned keys, including
 /// cleanup after focus loss. Errors must not pretend an edge was accepted.
@@ -23,6 +41,14 @@ pub trait InputBackend {
     fn target_current(&self) -> bool;
     fn already_down(&self, key: PhysicalKey) -> Result<bool, String>;
     fn send(&mut self, key: PhysicalKey, edge: Edge) -> Result<(), String>;
+    fn target_identity(&self) -> Option<TargetIdentity> {
+        None
+    }
+    /// Independent owner's positive empty-key receipt, not a local ledger
+    /// count. Only the supervised backend may affirm this after cleanup.
+    fn confirmed_keys_clean(&self) -> bool {
+        false
+    }
     /// Only the owned native sender supplies delivery observations. Test and
     /// non-sending backends remain unobserved by default.
     fn diagnostic_observed(&self) -> bool {
@@ -51,7 +77,7 @@ pub enum Phase {
     Stopped,
 }
 
-fn slot(key: PhysicalKey) -> Option<usize> {
+pub(super) fn slot(key: PhysicalKey) -> Option<usize> {
     match key.0 {
         1..=0x7f => Some(key.0 as usize),
         0xe001..=0xe07f => Some((key.0 & 0x7f) as usize + 128),
@@ -230,6 +256,14 @@ impl<B: InputBackend> Ledger<B> {
 
     pub fn target_current(&self) -> bool {
         self.backend.target_current()
+    }
+
+    pub fn owned_music(&self, key: PhysicalKey) -> bool {
+        slot(key).is_some_and(|index| self.held[index] == Some(Owner::Music))
+    }
+
+    pub fn confirmed_keys_clean(&self) -> bool {
+        self.backend.confirmed_keys_clean()
     }
 
     fn check_session(&self, session: u64) -> Result<(), String> {

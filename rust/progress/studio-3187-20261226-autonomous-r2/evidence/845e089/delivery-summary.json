@@ -1,0 +1,14 @@
+{
+  "source_commit": "845e089031533551d99cb971bab8d17f596cb47a",
+  "manual_kit": {
+    "filename": "Pianino_Studio_3.18.7_R2_Manual_Test.zip",
+    "bytes": 30393788,
+    "sha256": "d7b9bca8c5b7f595c1e92aabeaaa8040a78710ccd9f3e40d1d2e89ff06e9b157"
+  },
+  "native_linux_same_bytes": true,
+  "manual_kit_library_saved": true,
+  "source_library_saved": true,
+  "manual_smoke": "not_run",
+  "production_acceptance": false,
+  "full_tz_accepted": false
+}

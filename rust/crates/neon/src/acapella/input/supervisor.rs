@@ -301,6 +301,14 @@ impl BrokerInput {
 }
 
 impl InputBackend for BrokerInput {
+    fn confirmed_keys_clean(&self) -> bool {
+        self.client.shared.keys_clean()
+    }
+
+    fn target_identity(&self) -> Option<super::TargetIdentity> {
+        self.target.target_identity()
+    }
+
     fn target_current(&self) -> bool {
         self.helper_available() && self.target.target_current()
     }

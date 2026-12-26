@@ -611,7 +611,12 @@ impl Canvas<'_> {
             2,
         );
         self.panel(36, 84, w - 72, 121, PURPLE);
-        self.label((58, 111, w - 312), &first.title, 19, 700, WHITE, 0);
+        let title = if self.layout.workspace {
+            format!("Сведения · {}", first.title)
+        } else {
+            first.title.clone()
+        };
+        self.label((58, 111, w - 312), &title, 19, 700, WHITE, 0);
         let status = if single {
             if c.all_checked {
                 "Проверено"

@@ -47,6 +47,7 @@ pub(super) struct Journal {
     last: Option<ReviewEvent>,
     limit: usize,
     complete: bool,
+    origin_frame: u64,
 }
 
 impl Journal {
@@ -60,6 +61,7 @@ impl Journal {
             last: None,
             limit: limit.min(super::MAX_REVIEW_EVENTS),
             complete: true,
+            origin_frame: 0,
         };
         // Grow on demand rather than reserving millions of entries up front.
         if journal
@@ -69,6 +71,12 @@ impl Journal {
         {
             journal.abandon_details();
         }
+        journal
+    }
+
+    pub(super) fn with_origin(total: usize, origin_frame: u64) -> Self {
+        let mut journal = Self::new(total);
+        journal.origin_frame = origin_frame;
         journal
     }
 
@@ -130,7 +138,7 @@ impl Journal {
             let origin = source.fixed.as_ref().map_or(0, |clip| clip.range.start);
             (
                 source.attacks[i].pitch,
-                scaled_frame(source.frames[i] - origin, speed),
+                scaled_frame(source.frames[i] - origin, speed) + self.origin_frame,
             )
         });
         self.push(ReviewEvent {

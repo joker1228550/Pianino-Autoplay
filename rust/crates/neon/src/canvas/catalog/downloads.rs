@@ -49,13 +49,18 @@ impl Canvas<'_> {
         let w = self.layout.w;
         self.label((300, 32, w - 464), "Добавить в очередь", 17, 700, WHITE, 0);
         self.round(PAD, 78, w - 2 * PAD, 108, 10, SURFACE);
+        let title = if self.layout.workspace {
+            format!("Добавить в очередь · {}", draft.item.title)
+        } else {
+            draft.item.title.clone()
+        };
         self.label(
             (
                 PAD + 12,
                 103,
                 w - 2 * PAD - 24 - if self.layout.workspace { 124 } else { 0 },
             ),
-            &draft.item.title,
+            &title,
             17,
             700,
             WHITE,

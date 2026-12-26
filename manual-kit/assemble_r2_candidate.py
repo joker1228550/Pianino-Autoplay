@@ -36,7 +36,8 @@ READBACK_FLAGS = ("full_m0_verified", "physical_input", "physical_sound", "physi
 NATIVE_TRUE = ("ordinary_start", "learning_entry", "assessment_entry", "synthetic_skill_selection_applied",
                "assist_explicit_start", "saved_review_repeat_return", "persisted_choices_and_skill",
                "restart_without_playback", "inline_learning_start_stop_return", "no_unearned_level_offer",
-               "earned_level_preview_cancel_prepare", "common_header_controls_checked")
+               "earned_level_preview_cancel_prepare", "common_header_controls_checked",
+               "current_assistance_caption_checked", "game_preparation_navigation_checked")
 EARNED_SOURCE_SHA = "37b4ec9ff223e18410e75f4b526302ba3f5be7bc23826e830b410d3bad1bfe9a"
 
 

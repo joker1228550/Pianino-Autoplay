@@ -144,6 +144,9 @@ mod shortcuts;
 mod skill_test;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod studio_assistance;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod text_commands;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

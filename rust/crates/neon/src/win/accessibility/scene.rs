@@ -174,6 +174,9 @@ impl Builder<'_> {
                 workspace::Action::Mode(_) => {
                     "Выбор режима готовит партию; для исполнения нажмите «Начать»."
                 }
+                workspace::Action::Assess if self.app.keyboard != crate::keys::Mapping::Virtual => {
+                    "Для оценки откройте Обучение → Раскладка клавиш и выберите Virtual Piano. Текущая партия не изменяется автоматически."
+                }
                 workspace::Action::Assess => {
                     "Короткая оценка собственной игры; используется раскладка Virtual Piano."
                 }
@@ -220,6 +223,9 @@ impl Builder<'_> {
             // Retained transport and list commands must not leak through.
             self.compact();
             return;
+        }
+        for (id, bounds, text) in self.layout.accessible_studio_assistance(self.app) {
+            self.add(Node::new(id, text, Role::Text, bounds), None);
         }
         if self.layout.legacy_workspace() {
             let mut sound = Node::button(

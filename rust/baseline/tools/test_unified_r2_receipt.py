@@ -48,6 +48,131 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_game_and_p09_navigation_actions_must_be_visible_below_the_header(self):
+        for pane, labels in (
+            ("review", {"game.acapella": "Настроить игру и акапеллу", "game.inspect": "Что изменилось",
+                        "game.back": "Назад в Студию"}),
+            ("settings", {"p09.calibration": "Калибровка", "p09.live": "Запуск в игре",
+                          "p09.back": "Назад или отмена"}),
+        ):
+            nodes = {"pianino.studio": dict(offscreen=False, bounds_empty=False, bounds=[28, 51, 1280, 720])}
+            for index, (identity, label) in enumerate(labels.items()):
+                nodes[identity] = dict(name=label, control_type=50000, patterns=[10000], enabled=True,
+                                       offscreen=False, bounds_empty=False, bounds=[60 + 250 * index, 129, 180, 34])
+            reader.game_navigation_screen(nodes, pane=pane)
+            for identity in labels:
+                missing = copy.deepcopy(nodes)
+                del missing[identity]
+                with self.subTest(pane=pane, missing=identity), self.assertRaises(ValueError):
+                    reader.game_navigation_screen(missing, pane=pane)
+                for field, value in (("offscreen", True), ("bounds_empty", True), ("enabled", False),
+                                     ("name", "Другая команда"), ("patterns", []), ("control_type", 50020),
+                                     ("bounds", [60, 66, 180, 34]), ("bounds", [1200, 129, 180, 34])):
+                    invalid = copy.deepcopy(nodes)
+                    invalid[identity][field] = value
+                    with self.subTest(pane=pane, identity=identity, field=field), self.assertRaises(ValueError):
+                        reader.game_navigation_screen(invalid, pane=pane)
+            foreign = copy.deepcopy(nodes)
+            foreign["p09.live" if pane == "review" else "game.acapella"] = dict(nodes[next(iter(labels))])
+            with self.assertRaises(ValueError):
+                reader.game_navigation_screen(foreign, pane=pane)
+
+    def test_game_navigation_keeps_source_ready_and_refuses_input_audio_or_arming(self):
+        values = dict.fromkeys(reader.HEADER_PRESERVED_KEYS, 0)
+        values.update({"70": 9, "286": 43})
+        before = dict(phase="Ready", values=values, keyboard_virtual=0, skill={"400": -1, "401": 0},
+                      header_runtime=dict(sound_open=0, sound_phase=0, volume=65, remembered_output=0))
+        settings = copy.deepcopy(before)
+        runtime = dict.fromkeys((str(key) for key in reader.GAME_METRICS), 0)
+        runtime.update({"100": 1, "101": 1, "111": 9, "125": -1, "132": -1, "135": 100,
+                        "136": 20, "137": 63, "139": 1, "143": 18, "146": -1, "152": 56})
+        settings["game_runtime"] = runtime
+        reader.game_navigation_state(before, settings, pane="settings")
+        returned = copy.deepcopy(settings)
+        returned["game_runtime"].update({"100": 0, "101": 0})
+        returned["game_runtime"].update({str(key): -1 for key in reader.GAME_METRICS if key >= 129})
+        reader.game_navigation_state(before, returned, pane="studio")
+        for group, key, value in ((None, "phase", "Playing"), (None, "keyboard_virtual", 1),
+                                  ("values", "0", 1), ("values", "43", 1), ("values", "981", 1),
+                                  ("values", "70", 8), ("values", "286", 44), ("skill", "400", 3),
+                                  ("header_runtime", "sound_phase", 2), ("header_runtime", "remembered_output", 1),
+                                  ("game_runtime", "106", 1), ("game_runtime", "108", 2),
+                                  ("game_runtime", "110", 1), ("game_runtime", "129", 2),
+                                  ("game_runtime", "130", 1), ("game_runtime", "132", 1),
+                                  ("game_runtime", "140", 1), ("game_runtime", "141", 1),
+                                  ("game_runtime", "146", 0), ("game_runtime", "153", 1)):
+            invalid = copy.deepcopy(settings)
+            (invalid if group is None else invalid[group])[key] = value
+            with self.subTest(group=group, key=key), self.assertRaises(ValueError):
+                reader.game_navigation_state(before, invalid, pane="settings")
+
+    def test_game_navigation_preserves_profile_library_and_original_source_bytes(self):
+        original = dict(settings=dict.fromkeys(reader.GAME_PROFILE_FILES), assist=None, p09_files={},
+                        source=dict(bytes=len(reader.fixture_bytes()), sha256=sha256(reader.fixture_bytes()).hexdigest()),
+                        library=dict(bytes=20, sha256="5" * 64))
+        report = dict(before=original, after=copy.deepcopy(original))
+        reader.game_navigation_storage(report)
+        for key, value in (("assist", dict(bytes=30, sha256="1" * 64)),
+                           ("p09_files", {"acapella.v1": dict(bytes=30, sha256="2" * 64)}),
+                           ("source", dict(bytes=10, sha256="3" * 64)),
+                           ("library", dict(bytes=20, sha256="4" * 64))):
+            invalid = copy.deepcopy(report)
+            invalid["after"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                reader.game_navigation_storage(invalid)
+        invalid = copy.deepcopy(report)
+        invalid["after"]["settings"]["preparation-settings.v1"] = dict(bytes=20, sha256="6" * 64)
+        with self.assertRaises(ValueError):
+            reader.game_navigation_storage(invalid)
+
+    def test_game_navigation_allows_only_the_six_ordinary_actions_in_observed_order(self):
+        commands, stages = [], {"game-before": dict(command=1)}
+        for index, (label, identity, step) in enumerate(reader.GAME_ACTIONS):
+            ordinal = 2 + 2 * index
+            commands.append(dict(label=label, ordinal=ordinal, request=dict(op="invoke", id=identity)))
+            commands.append(dict(label=step + "-snapshot", ordinal=ordinal + 1, request=dict(op="snapshot")))
+            stages[step] = dict(command=ordinal + 1)
+        reader.game_navigation_order(commands, stages)
+        for identity in ("p09.target", "p09.arm", "p09.arm-midi", "p09.arm-manual", "p09.preview",
+                         "p09.cable-test", "p09.save-profile", "p09.attach", "game.apply", "game.save"):
+            invalid = copy.deepcopy(commands)
+            invalid[2]["request"]["id"] = identity
+            with self.subTest(identity=identity), self.assertRaises(ValueError):
+                reader.game_navigation_order(invalid, stages)
+        missing = commands[:2] + commands[3:]
+        with self.assertRaises(ValueError):
+            reader.game_navigation_order(missing, stages)
+        wrong_order = copy.deepcopy(stages)
+        wrong_order["game-direct-settings"]["command"] = stages["game-review"]["command"] + 1
+        with self.assertRaises(ValueError):
+            reader.game_navigation_order(commands, wrong_order)
+
+    def test_current_assistance_is_retained_hard_until_an_explicit_expert_preparation(self):
+        nodes = {identity: dict(selected=identity == reader.MODES[1]) for identity in reader.MODES}
+        current, profile = "studio.assistance.current", "studio.assistance.next-profile"
+        for identity, label in ((current, "Сейчас: по моему уровню · предел «Сложный» · 100%"),
+                                 (profile, "Следующий профиль: базовый · без оценки")):
+            nodes[identity] = dict(name=label, control_type=50020, patterns=[], offscreen=False, bounds_empty=False)
+        reader.studio_assistance(nodes, level=3, measured=False)
+        nodes[profile]["name"] = "Следующий профиль: измерен · 1.0 нот/с · аккорд 3"
+        reader.studio_assistance(nodes, level=3, measured=True)
+        with self.assertRaises(ValueError):
+            reader.studio_assistance(nodes, level=4, measured=True)
+        for identity, key, value in ((current, "name", "Сейчас: по моему уровню · предел «Эксперт» · 100%"),
+                                     (current, "name", "Сейчас: по моему уровню · предел «Сложный» · 70%"),
+                                     (current, "offscreen", True), (current, "control_type", 50000),
+                                     (current, "patterns", [10000]),
+                                     (profile, "name", "Сейчас: по моему уровню · предел «Сложный» · 100%")):
+            invalid = copy.deepcopy(nodes)
+            invalid[identity][key] = value
+            with self.subTest(identity=identity, key=key), self.assertRaises(ValueError):
+                reader.studio_assistance(invalid, level=3, measured=True)
+        nodes[current]["name"] = "Сейчас: по моему уровню · предел «Эксперт» · 100%"
+        reader.studio_assistance(nodes, level=4, measured=True)
+        with self.assertRaises(ValueError):
+            reader.studio_assistance(nodes, level=None, measured=False)
+        reader.studio_assistance({}, level=None, measured=False)
+
     def test_header_cancel_preserves_ready_source_and_never_auditions_or_changes_output(self):
         values = dict.fromkeys(reader.HEADER_PRESERVED_KEYS, 0)
         values.update({"70": 9, "286": 43})

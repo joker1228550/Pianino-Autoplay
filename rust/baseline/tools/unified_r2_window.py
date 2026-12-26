@@ -25,7 +25,10 @@ from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from unified_r2_display import DisplayScope
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
-    OFFER_HIT_TIMES, HEADER_STAGES, workspace_header, header_pane, navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
+    OFFER_HIT_TIMES, HEADER_STAGES, ASSISTANCE_STAGES, GAME_STAGES, GAME_ACTIONS, GAME_METRICS,
+    GAME_PROFILE_FILES, workspace_header, header_pane, studio_assistance, game_navigation_screen,
+    game_navigation_state, game_navigation_storage,
+    navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
     offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
 
 
@@ -103,6 +106,11 @@ class Proof(AssistProof):
         # inherited C4 observer incorrectly waited for busy == 0 on empty Home.
         self.wait(lambda: review_ready(self.metric(981), self.review(0), self.review(1), page)
                   and (phase is None or self.phase() == phase), step, 20)
+        if step in GAME_STAGES:
+            pane = GAME_STAGES[step]
+            # Only observe the settled destination of the single UIA action.
+            # Preparing the nine-note adaptation is a real ordinary worker.
+            self.wait(lambda: self.game_page_ready(pane), step + " ordinary game page", 20)
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()
             response = self.call(f"{step}-snapshot-{attempt}", "snapshot", allow_error=True)
@@ -111,6 +119,17 @@ class Proof(AssistProof):
             if nodes is not None and step in HEADER_STAGES:
                 try:
                     workspace_header(nodes, interactive=HEADER_STAGES[step])
+                except ValueError:
+                    nodes = None
+            if nodes is not None and step in ASSISTANCE_STAGES:
+                level, measured = ASSISTANCE_STAGES[step]
+                try:
+                    studio_assistance(nodes, level=level, measured=measured)
+                except ValueError:
+                    nodes = None
+            if nodes is not None and step in GAME_STAGES:
+                try:
+                    game_navigation_screen(nodes, pane=GAME_STAGES[step])
                 except ValueError:
                     nodes = None
             if nodes is not None and (check is None or check(nodes)):
@@ -131,10 +150,15 @@ class Proof(AssistProof):
             panel_geometry = self.panel.geometry()
             item.update(panel_hwnd=int(self.panel.hwnd), panel_owner=int(window_owner(self.panel.hwnd, 4)),
                         parent_enabled=bool(is_enabled(self.hwnd)), panel_size=panel_geometry["client"])
-        if step == "studio" or step.startswith("header-"):
+        if step == "studio" or step.startswith("header-") or step in GAME_STAGES:
             item["header_runtime"] = dict(sound_open=self.sound(80), sound_phase=self.sound(85),
                                            volume=self.metric(717), remembered_output=self.metric(718))
+        if step in GAME_STAGES:
+            item["game_runtime"] = self.game_metrics()
         self.evidence["observations"].append(item)
+        if step in GAME_STAGES:
+            baseline = next(row for row in self.evidence["observations"] if row["step"] == "studio")
+            game_navigation_state(baseline, item, pane=GAME_STAGES[step])
         return nodes
 
     def shot(self, name):
@@ -239,6 +263,46 @@ class Proof(AssistProof):
     def choices(self, step, mode, ceiling, speed, *, measured=False):
         return self.observe(step, phase="Ready",
             check=self.checked(prepared_preview, mode=mode, ceiling=ceiling, speed=speed, measured=measured))
+
+    def game_metrics(self):
+        self.owned()
+        return {str(key): int(self.ui.message(self.hwnd, 0x8153, key)) for key in GAME_METRICS}
+
+    def game_page_ready(self, pane):
+        self.owned()
+        expected = {100: int(pane in ("settings", "review")), 101: int(pane in ("settings", "review")),
+                    129: 0 if pane == "settings" else -1, 140: 0 if pane == "settings" else -1}
+        return all(self.ui.message(self.hwnd, 0x8153, key) == value for key, value in expected.items())
+
+    def game_storage(self):
+        def identity(path):
+            if not path.exists():
+                return None
+            require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 1024 * 1024,
+                    "R2 game profile/source storage is not a bounded ordinary file")
+            data = path.read_bytes()
+            return dict(bytes=len(data), sha256=sha256(data).hexdigest())
+        local = self.work / "Local" / "PianinoStudio" / "NeonPreview"
+        p09 = self.work / "Music" / "P09"
+        files = sorted(p09.rglob("*")) if p09.exists() else []
+        require(len(files) <= 64 and not any(path.is_symlink() for path in files),
+                "R2 game isolated profile inventory exceeded its bound")
+        return dict(settings={name: identity(local / name) for name in GAME_PROFILE_FILES},
+                    assist=identity(self.assist_path),
+                    p09_files={path.relative_to(p09).as_posix(): identity(path) for path in files if path.is_file()},
+                    source=identity(self.midi), library=identity(self.work / "Music" / "music.pnlib"))
+
+    def visit_game_preparation(self):
+        storage = dict(before=self.game_storage())
+        self.evidence["game_navigation_storage"] = storage
+        self.observe("game-before", phase="Ready")
+        for label, identity, step in GAME_ACTIONS:
+            self.invoke(label, identity)
+            self.observe(step, phase="Ready")
+            if step in ("game-review", "game-settings"):
+                self.shot("r2-" + step + "-1280.png")
+        storage["after"] = self.game_storage()
+        game_navigation_storage(storage)
 
     def wide_learning(self):
         self.display_scope = DisplayScope(self.ui, self.hwnd)
@@ -388,6 +452,7 @@ $result | ConvertTo-Json -Compress
         self.observe("studio", phase="Ready", check=self.checked(main_screen))
         self.shot("r2-studio-1280.png")
         self.visit_header()
+        self.visit_game_preparation()
         self.resize(880, 520)
         self.observe("studio-small", phase="Ready", check=self.checked(main_screen, compact=True))
         self.shot("r2-studio-880.png")
@@ -573,6 +638,7 @@ def main():
         if proof.process is not None and proof.process.poll() is None and proof.hwnd:
             try:
                 proof.evidence["failure_state"]["training_present"] = proof.metric(981)
+                proof.evidence["failure_state"]["game_runtime"] = proof.game_metrics()
                 if proof.client is not None:
                     proof.call("failure-diagnostic-snapshot", "snapshot", allow_error=True)
                     proof.evidence["failure_snapshot_command"] = len(proof.evidence["commands"])
