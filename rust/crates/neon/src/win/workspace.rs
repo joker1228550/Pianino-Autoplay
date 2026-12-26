@@ -80,6 +80,7 @@ pub enum Action {
     Mode(Mode),
     Assess,
     Setup,
+    Offer,
     Review,
     Learn,
     Input,
@@ -120,6 +121,7 @@ impl Action {
                 "studio.skill.setup"
             }
             .into(),
+            Self::Offer => "studio.assist.next-level".into(),
             Self::Review => if learning {
                 "learning.review"
             } else {
@@ -183,6 +185,9 @@ pub fn mode(app: &App) -> Mode {
     } else {
         Mode::Automatic
     }
+}
+pub(crate) fn offer(app: &App) -> Option<crate::training::setup::Offer> {
+    assist_settings::earned_offer(app)
 }
 pub fn primary(app: &App) -> bool {
     primary_without_lesson(app) && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
@@ -268,6 +273,7 @@ pub fn enabled(app: &App, a: Action) -> bool {
                 && app.keyboard == keys::Mapping::Virtual
         }
         Action::Setup => assist_settings::available(app),
+        Action::Offer => primary(app) && assist_settings::available(app) && offer(app).is_some(),
         Action::Review | Action::Learn => {
             !app.state.busy() && app.practice.is_some() && (primary(app) || learning_visible(app))
         }
@@ -554,6 +560,11 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
                 return;
             }
             configure(hwnd, app)
+        }
+        Action::Offer => {
+            if let Err(reason) = assist_settings::open_offer(hwnd, app) {
+                error(hwnd, app, reason);
+            }
         }
         Action::Review | Action::Learn => {
             if a == Action::Review && learning_visible(app) {

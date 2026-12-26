@@ -9,6 +9,8 @@ import argparse
 import json
 import os
 from pathlib import Path
+from hashlib import sha256
+import struct
 import subprocess
 import time
 
@@ -18,8 +20,10 @@ from assist_owner_window import Proof as AssistProof, is_enabled, window_owner
 from attempt_review_receipt import saved_action_ready
 from browser_window import MAIN_CLASS
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
+from unified_r2_display import DisplayScope
 from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT_TIMES,
-    navigation, main_screen, mode_screen, manual_unmapped, learning_screen, prepared_preview, review_ready, skill_fixture)
+    OFFER_HIT_TIMES, navigation, main_screen, mode_screen, manual_unmapped, learning_screen,
+    offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
 
 
 class Proof(AssistProof):
@@ -27,6 +31,8 @@ class Proof(AssistProof):
         super().__init__(exe, bank, output, commit)
         self.evidence["schema"] = SCHEMA
         self.evidence["skill_fixture"] = SKILL_ORIGIN
+        self.evidence["offer_strikes"] = []
+        self.display_scope = None
         self.assist_path = self.output / "profile" / "assist-settings.v1"
         self.assist_path.parent.mkdir()
         self.extra_environment = {"PIANINO_SKILL_NATIVE": "1", "PIANINO_ASSIST_PROFILE": str(self.assist_path)}
@@ -43,12 +49,12 @@ class Proof(AssistProof):
         super().launch(label)
         self.evidence["processes"][-1]["profile_environment"] = self.profile_environment()
 
-    def relaunch(self):
+    def relaunch(self, label="r2-restart"):
         # Reuse the actual first process's isolated roots. Never reinstall the
         # MIDI index, profile, rankings or reviews across this ordinary restart.
         require(self.process is None and self.hwnd is None and self.assist_path.is_file(),
                 "R2 restart requires the closed first process and its saved profile")
-        self.label = "r2-restart"
+        self.label = label
         env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
         env.update(self.profile_environment(), PIANINO_RECOVERY_DIR=str(self.work / "Versions"),
                    PIANINO_OFFLINE_METADATA="1", PIANINO_DIRECT_CLIENT_FRAME=str(self.work / "direct.bgra"),
@@ -69,6 +75,25 @@ class Proof(AssistProof):
         self.call(self.label + "-bind", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
         self.kind, self.panel = "studio", None
 
+    def launch_offer(self):
+        # A separate indexed synthetic source earns its own real recommendation.
+        # The original short take and both restart profiles have already closed.
+        self.work = self.output / "work" / "r2-offer"
+        self.practice = self.work / "Practice"
+        music = self.work / "Music"
+        music.mkdir(parents=True)
+        self.practice.mkdir()
+        self.midi = music / "Original measured next-level exercise.mid"
+        raw = offer_fixture()
+        self.midi.write_bytes(raw)
+        index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 45, 1, 0))
+        index.extend(struct.pack("<QB", 44, 0) + sha256(raw).digest())
+        for value in ("Original measured next-level exercise", str(self.midi)):
+            data = value.encode("utf-8")
+            index.extend(struct.pack("<I", len(data)) + data)
+        (music / "music.pnlib").write_bytes(index + sha256(index).digest())
+        self.relaunch("r2-offer")
+
     def observe(self, step, *, page=None, check=None, phase=None):
         # R2 creates Training only after explicit preparation. Preserve the
         # real -1 sentinels while requiring idle Training once it exists; the
@@ -88,7 +113,7 @@ class Proof(AssistProof):
             raise ValueError("R2 visible state did not settle: " + step)
         item = dict(step=step, process=self.label, pid=self.process.pid, hwnd=int(self.hwnd),
             command=len(self.evidence["commands"]), kind=self.kind, size=list(self.size), phase=self.phase(),
-            values={str(key): self.metric(key) for key in (*METRICS, 57)},
+            values={str(key): self.metric(key) for key in (*METRICS, 10, 57)},
             review={str(key): self.review(key) for key in range(20)},
             keyboard_virtual=int(self.ui.message(self.hwnd, 0x8153, 127)),
             skill={str(key): self.metric(key) for key in (400, 401, 402, 403, 404, 405)})
@@ -133,6 +158,22 @@ class Proof(AssistProof):
         return self.observe(step, phase="Ready",
             check=self.checked(prepared_preview, mode=mode, ceiling=ceiling, speed=speed, measured=measured))
 
+    def wide_learning(self):
+        self.display_scope = DisplayScope(self.ui, self.hwnd)
+        try:
+            scope = self.display_scope.prepare()
+            self.evidence["wide_learning"] = scope
+            if scope["supported"]:
+                self.size = tuple(scope["client"])
+                self.ui.foreground(self.hwnd)
+                self.observe("learning-wide", phase="Ready", check=self.checked(learning_reasons, present=True))
+                self.shot("r2-learning-wide.png")
+        finally:
+            restored = self.display_scope.restore()
+            self.evidence["wide_learning_restore"] = restored
+            require(restored["ok"], "R2 original display/window could not be restored")
+            self.size = (1280, 720)
+
     def select_skill(self):
         self.ui.message(self.hwnd, 7)
         self.invoke("open-profile", "calibration.profile.choose")
@@ -163,7 +204,7 @@ $result | ConvertTo-Json -Compress
                 "R2 system Skill picker did not select the owned fixture")
         self.retain(target, "skill-picker.json")
 
-    def strike(self, milliseconds):
+    def strike(self, milliseconds, *, offer_take=None):
         # The route explicitly switches Studio -> Virtual Piano. C4 is then
         # physical-position T (scan20); this is the same Mapping::Virtual
         # definition exercised by the production Rust tests, not character IO.
@@ -177,9 +218,77 @@ $result | ConvertTo-Json -Compress
         up = down | (1 << 30) | (1 << 31)
         self.ui.message(self.hwnd, 0x100, 0x54, down)
         self.ui.message(self.hwnd, 0x101, 0x54, up)
-        self.evidence["strikes"].append(dict(pid=self.process.pid, hwnd=int(self.hwnd), key=0x54,
+        record = dict(pid=self.process.pid, hwnd=int(self.hwnd), key=0x54,
             planned_ms=milliseconds, before_frame=before, after_frame=self.metric(0), physical=False,
-            scan=20, keydown_lparam=down, keyup_lparam=up, message="WM_KEYDOWN/WM_KEYUP"))
+            scan=20, keydown_lparam=down, keyup_lparam=up, message="WM_KEYDOWN/WM_KEYUP")
+        if offer_take is not None:
+            record["take"] = offer_take
+        self.evidence["strikes" if offer_take is None else "offer_strikes"].append(record)
+
+    def save_offer_take(self, take):
+        prefix = f"offer-{take}"
+        before = set((self.practice / "AttemptReviews").glob("*.pnreview"))
+        self.invoke(prefix + "-analysis", "studio.skill.review")
+        live = self.observe(prefix + "-analysis", phase="Finished", check=lambda nodes: "review.save" in nodes)
+        self.invoke(prefix + "-save", "review.save")
+        self.wait(lambda: self.review(1) == 0
+                  and len(set((self.practice / "AttemptReviews").glob("*.pnreview")) - before) == 1,
+                  prefix + " actual saved details", 20)
+        self.observe(prefix + "-saved", phase="Finished", check=lambda nodes: saved_action_ready(nodes, live))
+        detail, = set((self.practice / "AttemptReviews").glob("*.pnreview")) - before
+        self.retain(detail, prefix + ".pnreview")
+        self.invoke(prefix + "-studio", "navigation.studio")
+        self.observe(prefix + "-returned", phase="Finished", check=self.mode(MODES[1]))
+        return detail
+
+    def earned_offer(self, original_detail, original_midi):
+        self.launch_offer()
+        self.retain(self.midi, "offer-original.mid")
+        self.retain(self.assist_path, "offer-assist-before.v1")
+        self.observe("offer-home", phase="Ready", check=self.checked(navigation))
+        self.invoke("offer-library", "home.music")
+        self.observe("offer-library", phase="Ready", check=lambda nodes: "library.song.44" in nodes)
+        self.invoke("offer-song", "library.song.44")
+        self.observe("offer-studio", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("offer-learning", "navigation.learning")
+        self.observe("offer-learning", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("offer-virtual-keyboard", "learning.keyboard")
+        self.observe("offer-virtual-keyboard", phase="Ready", check=self.checked(learning_screen))
+        self.invoke("offer-studio", "navigation.studio")
+        self.observe("offer-studio-return", phase="Ready", check=self.mode(MODES[0]))
+        self.invoke("offer-semi", MODES[1])
+        self.bind_panel("offer-panel-bind")
+        self.choices("offer-choices", 5, 3, 3, measured=True)
+        self.panel_close("offer-prepare", 1006)
+        self.observe("offer-ready", phase="Ready", check=self.mode(MODES[1]))
+        for take in (1, 2):
+            self.ui.message(self.hwnd, 7)
+            self.invoke(f"offer-{take}-start", "studio.play")
+            self.observe(f"offer-{take}-playing", phase="Playing", check=lambda _: self.metric(57) == 20125)
+            for milliseconds in OFFER_HIT_TIMES:
+                self.strike(milliseconds, offer_take=take)
+            self.observe(f"offer-{take}-finished", phase="Finished")
+            detail = self.save_offer_take(take)
+        self.shot("r2-earned-offer-1280.png")
+        self.invoke("earned-offer-open", "studio.assist.next-level")
+        self.bind_panel("earned-offer-panel-bind")
+        self.observe("earned-offer-preview", phase="Finished", check=self.checked(offered_preview))
+        self.shot("r2-earned-offer-preview.png")
+        self.panel_close("earned-offer-cancel", 1007)
+        self.observe("earned-offer-cancelled", phase="Finished", check=self.mode(MODES[1]))
+        self.retain(self.assist_path, "offer-assist-cancelled.v1")
+        self.invoke("earned-offer-reopen", "studio.assist.next-level")
+        self.bind_panel("earned-offer-rebind")
+        self.observe("earned-offer-reopened", phase="Finished", check=self.checked(offered_preview))
+        self.panel_close("earned-offer-prepare", 1006)
+        self.observe("earned-offer-prepared", phase="Ready", check=self.mode(MODES[1]))
+        self.shot("r2-earned-offer-prepared-1280.png")
+        self.retain(self.assist_path, "offer-assist-prepared.v1")
+        self.retain(detail, "offer-2-after.pnreview")
+        self.retain(self.midi, "offer-source-after.mid")
+        self.retain(original_detail, "after-offer-original-detail.pnreview")
+        self.retain(original_midi, "after-offer-original.mid")
+        self.close()
 
     def run(self):
         self.launch("r2")
@@ -230,6 +339,7 @@ $result | ConvertTo-Json -Compress
         self.bind_panel("semi-panel-bind")
         self.choices("assist-choices", 2, 2, 3)
         self.choose("choose-adaptive", 1001, 5)
+        self.choices("assist-adaptive-ready", 5, 2, 3)
         self.choose("choose-hard-ceiling", 1002, 3)
         self.choose("choose-full-speed", 1003, 3)
         self.choices("assist-selected", 5, 3, 3)
@@ -247,6 +357,7 @@ $result | ConvertTo-Json -Compress
         self.invoke("open-learning", "navigation.learning")
         self.observe("learning", phase="Ready", check=self.checked(learning_screen))
         self.shot("r2-learning-1280.png")
+        self.wide_learning()
         self.resize(880, 520)
         self.observe("learning-small", phase="Ready", check=self.checked(learning_screen, compact=True))
         self.shot("r2-learning-880.png")
@@ -354,7 +465,9 @@ $result | ConvertTo-Json -Compress
         self.shot("r2-restart-prepared-1280.png")
         self.retain(self.assist_path, "assist-after-restart.v1")
         self.retain(self.detail_path(), "restart-detail.pnreview")
+        original_detail, original_midi = self.detail_path(), self.midi
         self.close()
+        self.earned_offer(original_detail, original_midi)
         self.client.finish()
         self.client = None
         self.evidence["execution_completed"] = True
@@ -386,6 +499,14 @@ def main():
                 proof.evidence["failure_diagnostic_error"] = f"{type(diagnostic_error).__name__}: {diagnostic_error}"
         raise
     finally:
+        if proof.display_scope is not None:
+            try:
+                restored = proof.display_scope.restore()
+                proof.evidence["wide_learning_restore"] = restored
+                if not restored["ok"]:
+                    proof.evidence["cleanup_errors"].append("wide display restoration failed")
+            except Exception as error:
+                proof.evidence["cleanup_errors"].append(f"display: {type(error).__name__}: {error}")
         if proof.client is not None:
             try:
                 proof.client.cleanup()

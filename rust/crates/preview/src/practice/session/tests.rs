@@ -187,6 +187,40 @@ fn live_scenarios() {
 }
 
 #[test]
+fn declined_offer_admission_preserves_the_finished_take() {
+    let mut session = Session::new(&phrases(6), "easy", 100).unwrap();
+    play(&mut session, &[8; 6]);
+    assert_eq!(session.offer(), Some(Level::Medium));
+    let mask = session.assigned().to_vec();
+    let score = session.score();
+    let events = session.events().to_vec();
+    let timing = session.applied_timing();
+    let result = session.accept_offer_with(|next| {
+        assert_ne!(next, mask);
+        Err::<(), _>("Playback admission refused")
+    });
+    assert_eq!(result, Err("Playback admission refused"));
+    assert_eq!(session.ceiling(), Level::Easy);
+    assert_eq!(session.assigned(), mask);
+    assert_eq!(session.score(), score);
+    assert_eq!(session.events(), events);
+    assert_eq!(session.applied_timing(), timing);
+    assert_eq!(session.offer(), Some(Level::Medium));
+    session
+        .accept_offer_with(|next| {
+            assert_ne!(next, mask);
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(session.ceiling(), Level::Medium);
+    assert_eq!(session.speed(), 100);
+    assert_eq!(session.score(), Score::default());
+    assert!(session.events().is_empty());
+    assert_eq!(session.applied_timing(), None);
+    assert_eq!(session.offer(), None);
+}
+
+#[test]
 fn pause_cancel_restart_unison_and_backing() {
     let song = song([(0, 36), (100, 60), (100, 60), (800, 64)]);
     let mut t = Session::new(&song, "easy", 100).unwrap();

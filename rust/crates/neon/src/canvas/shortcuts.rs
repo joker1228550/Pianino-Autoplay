@@ -146,11 +146,11 @@ impl Layout {
         if app.practice.is_none() {
             add(sc::CATALOG, 140, "Источники нот".into());
         }
-        if let Some(t) = &app.practice {
+        if app.practice.is_some() {
             add(0x22, 40, "−".into());
             add(0x21, 40, "+".into());
-            if t.session.offer().is_some() && t.hints && app.state == Phase::Finished {
-                add(0x4e, 162, "Принять темп".into());
+            if let Some(offer) = crate::win::workspace::offer(app) {
+                add(0x4e, 162, offer.label());
             }
         }
         items

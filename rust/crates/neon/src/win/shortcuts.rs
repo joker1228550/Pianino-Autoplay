@@ -283,7 +283,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
     invalidate(hwnd);
 }
 pub(super) fn quick_action(hwnd: Handle, app: &mut App, k: usize) {
-    if matches!(k, 0x50 | sc::CATALOG) {
+    if matches!(k, 0x50 | 0x4e | sc::CATALOG) {
         let Some(panel) = app.preferences.as_mut() else {
             return;
         };
@@ -308,9 +308,13 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
             sync_layer(hwnd, app);
             invalidate(hwnd);
         }
-        0x21 | 0x22 | 0x4e
-            if !app.state.busy() && !lesson::running(app) && app.pending.is_none() =>
-        {
+        0x4e => {
+            if let Err(error) = assist_settings::open_offer(hwnd, app) {
+                app.hud_error = Some(error);
+                invalidate(hwnd);
+            }
+        }
+        0x21 | 0x22 if !app.state.busy() && !lesson::running(app) && app.pending.is_none() => {
             if let Some(t) = &app.practice {
                 let speed = t.session.speed();
                 let setup = match k {
@@ -324,12 +328,6 @@ pub(super) fn tool(hwnd: Handle, app: &mut App, k: usize) {
                         85 => 70,
                         _ => 50,
                     }),
-                    0x4e if t.hints
-                        && t.session.offer().is_some()
-                        && app.state == Phase::Finished =>
-                    {
-                        Setup::Accept
-                    }
                     _ => return,
                 };
                 if prepare(hwnd, app, setup) {

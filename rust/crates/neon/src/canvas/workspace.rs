@@ -148,10 +148,15 @@ impl Layout {
                         "Композиции".into(),
                     ));
                 }
+                let next = workspace::offer(app);
                 out.push((
-                    Action::Learn,
+                    if next.is_some() {
+                        Action::Offer
+                    } else {
+                        Action::Learn
+                    },
                     Rect::new(right - 190, top + 8, 158, 32),
-                    "Учить фрагмент".into(),
+                    next.map_or_else(|| "Учить фрагмент".into(), |offer| offer.label()),
                 ));
                 out.push((
                     Action::More,

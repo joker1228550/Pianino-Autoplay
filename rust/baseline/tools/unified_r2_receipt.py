@@ -22,6 +22,9 @@ SKILL_ORIGIN = dict(kind="synthetic_profile_fixture", source_commit="706fba1d903
     physical_measurement=False)
 HIT_TIMES = (496, 1696, 2896)
 HUMAN_IDS = (1, 3, 5, 7)
+OFFER_FILE = "rust/fixtures/assist-next-level.hex"
+OFFER_SHA256 = "37b4ec9ff223e18410e75f4b526302ba3f5be7bc23826e830b410d3bad1bfe9a"
+OFFER_HIT_TIMES = (496, 2616, 4736, 6856)
 NAVIGATION = {
     "navigation.studio": "Студия", "navigation.learning": "Обучение",
     "navigation.midi_catalog": "Каталог MIDI", "navigation.note_catalog": "Каталог нот",
@@ -35,16 +38,23 @@ LEARNING_TABS = {
     "learning.tab.profile": "Мой профиль", "learning.tab.exercises": "Упражнения",
     "learning.tab.review": "Разбор", "learning.tab.history": "История и рекорды",
 }
+LEARNING_REASONS = {
+    "learning.reason.title": "Почему этот фрагмент",
+    "learning.reason.line.0": "Фрагмент выбран вами.",
+    "learning.reason.line.1": "После исполнения появятся ошибки.",
+    "learning.reason.line.2": "Два успешных повтора повышают темп.",
+}
 CAPTURES = (
     "r2-home-1280.png", "r2-studio-1280.png", "r2-studio-880.png", "r2-navigation-880.png",
     "r2-manual-unmapped-1280.png", "r2-manual-1280.png", "r2-automatic-1280.png",
-    "r2-assist-options.png", "r2-semi-1280.png", "r2-learning-1280.png", "r2-learning-880.png",
+    "r2-assist-options.png", "r2-semi-1280.png", "r2-learning-1280.png", "r2-learning-wide.png", "r2-learning-880.png",
     "r2-learning-profile-1280.png", "r2-learning-review-1280.png", "r2-learning-history-1280.png",
     "r2-assessment-1280.png",
     "r2-profile-choice-1280.png", "r2-profile-applied-1280.png",
     "r2-finished-1280.png", "r2-saved-review-1280.png", "r2-exercise-1280.png",
     "r2-inline-playing-1280.png", "r2-inline-stopped-1280.png",
     "r2-restart-assist-options.png", "r2-restart-prepared-1280.png",
+    "r2-earned-offer-1280.png", "r2-earned-offer-preview.png", "r2-earned-offer-prepared-1280.png",
 )
 FALSE_FLAGS = ("physical_input", "physical_sound", "physical_game", "full_tz_accepted",
                "production_acceptance", "forced_completion")
@@ -52,8 +62,8 @@ STEPS = (
     "home", "library", "studio", "studio-small", "studio-small-navigation",
     "manual-unmapped", "manual-layout-learning", "manual-layout-virtual", "manual-layout-studio",
     "manual-selected", "automatic-selected", "restore-layout-learning", "restore-layout-studio", "automatic-restored",
-    "assist-choices", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
-    "learning", "learning-small", "learning-profile", "learning-review", "learning-history", "learning-exercises",
+    "assist-choices", "assist-adaptive-ready", "assist-selected", "semi-selected", "settings-reopened", "settings-cancelled",
+    "learning", "learning-wide", "learning-small", "learning-profile", "learning-review", "learning-history", "learning-exercises",
     "virtual-keyboard", "assessment", "profile-choice", "profile-confirmed", "learning-return", "semi-restored",
     "playing", "finished", "analysis", "analysis-saved", "saved-list", "saved-detail",
     "exercise-ready", "exercise-finished", "exercise-returned", "studio-returned",
@@ -61,6 +71,11 @@ STEPS = (
     "inline-learning", "inline-ready", "inline-playing", "inline-stopped", "inline-returned",
     "restart-home", "restart-library", "restart-studio", "restart-learning", "restart-virtual-keyboard",
     "restart-studio-return", "restart-choices", "restart-prepared",
+    "offer-home", "offer-library", "offer-studio", "offer-learning", "offer-virtual-keyboard",
+    "offer-studio-return", "offer-choices", "offer-ready",
+    "offer-1-playing", "offer-1-finished", "offer-1-analysis", "offer-1-saved", "offer-1-returned",
+    "offer-2-playing", "offer-2-finished", "offer-2-analysis", "offer-2-saved", "offer-2-returned",
+    "earned-offer-preview", "earned-offer-cancelled", "earned-offer-reopened", "earned-offer-prepared",
 )
 
 
@@ -131,6 +146,21 @@ def manual_refusal_preserves_source(before, after):
             "R2 unmapped Manual refusal replaced, edited or started the original source")
 
 
+def settled_native_choice(result):
+    require(result.get("focused_before_expand") is True and result.get("after_collapse") is True
+            and type(result.get("selection_reads")) is int and 2 <= result["selection_reads"] <= 202
+            and type(result.get("selection_elapsed_ms")) is int and 0 <= result["selection_elapsed_ms"] <= 10000
+            and result.get("before_collapse") == result.get("after")
+            and isinstance(result.get("after"), list) and len(result["after"]) == 1,
+            "R2 native choice lacks focused selection and fresh readback after Collapse")
+
+
+def no_unearned_level_offer(nodes, stage):
+    require(stage.get("phase") == "Finished" and stage.get("values", {}).get("10") == -1
+            and "studio.assist.next-level" not in nodes,
+            "R2 weak short attempt incorrectly offered a higher difficulty")
+
+
 def learning_screen(nodes, tab="exercises", *, compact=False):
     if compact:
         visible(nodes, ("navigation.menu",))
@@ -150,6 +180,83 @@ def learning_screen(nodes, tab="exercises", *, compact=False):
         visible(nodes, ("learning.history.open",))
 
 
+def learning_reasons(nodes, *, present):
+    found = {key for key in nodes if key.startswith("learning.reason.")}
+    if not present:
+        require(not found, "R2 narrow layout exposed an undrawn side caption")
+        return
+    learning_screen(nodes)
+    visible(nodes, LEARNING_REASONS)
+    require(found == set(LEARNING_REASONS)
+            and all(nodes[key].get("name") == text for key, text in LEARNING_REASONS.items()),
+            "R2 wide learning reasons differ from the actual selected-fragment caption")
+
+
+def display_mode(row):
+    require(isinstance(row, dict) and type(row.get("public_bytes_hex")) is str
+            and re.fullmatch(r"[0-9a-f]{440}", row["public_bytes_hex"]) is not None,
+            "R2 display mode lacks its exact public Win32 bytes")
+    raw = bytes.fromhex(row["public_bytes_hex"])
+    require(struct.unpack_from("<HH", raw, 68) == (220, 0), "R2 display mode ABI/private data differs")
+    values = dict(zip(("bpp", "width", "height", "display_flags", "frequency"), struct.unpack_from("<5I", raw, 168)))
+    values.update(orientation=struct.unpack_from("<I", raw, 84)[0], fixed_output=struct.unpack_from("<I", raw, 88)[0],
+                  position=list(struct.unpack_from("<ii", raw, 76)))
+    require(all(row.get(key) == value for key, value in values.items()) and 0 < values["width"] <= 16384
+            and 0 < values["height"] <= 16384, "R2 display mode labels differ from native bytes")
+    return tuple(values[key] for key in ("width", "height", "bpp", "frequency", "orientation", "fixed_output", "display_flags")) + tuple(values["position"])
+
+
+def wide_scope(report, owner):
+    scope, restored = report.get("wide_learning"), report.get("wide_learning_restore")
+    require(isinstance(scope, dict) and scope.get("schema") == "pianino-r2-display-v1"
+            and type(scope.get("supported")) is bool and type(scope.get("changed")) is bool
+            and type(scope.get("reason")) is str and 0 < len(scope["reason"]) <= 1000
+            and isinstance(restored, dict) and restored.get("ok") is True and restored.get("errors") == [],
+            "R2 wide desktop scope/restoration is missing or failed")
+    modes, tests = scope.get("modes"), scope.get("test_results")
+    require(isinstance(modes, list) and len(modes) <= 512 and isinstance(tests, list) and len(tests) <= 8,
+            "R2 display enumeration/testing exceeded its bound")
+    for index, mode in enumerate(modes):
+        require(mode.get("index") == index, "R2 enumerated display indices differ")
+        display_mode(mode)
+    for attempt in tests:
+        require(type(attempt.get("index")) is int and 0 <= attempt["index"] < len(modes)
+                and type(attempt.get("result")) is int, "R2 display test is not a retained enumerated mode")
+    original = scope.get("original")
+    if original is not None:
+        require(isinstance(original, dict) and original.get("window", {}).get("pid") == owner["pid"]
+                and original["window"].get("hwnd") == owner["hwnd"]
+                and original["window"].get("client") == [1280, 720]
+                and restored.get("display_matches_original") is True
+                and display_mode(original["mode"]) == display_mode(restored.get("actual_mode")),
+                "R2 display visit did not restore the actual original owned display")
+    if not scope["supported"]:
+        return False
+    require(original is not None and scope.get("dpi") == 96 and restored.get("window_restored") is True,
+            "R2 wide desktop is not a restored actual 96-DPI visit")
+    actual_size("learning-wide", scope.get("client"))
+    work, window = scope.get("work_area"), scope.get("window_outer")
+    require(isinstance(work, list) and isinstance(window, list) and len(work) == len(window) == 4
+            and all(type(value) is int for value in work + window)
+            and work[0] <= window[0] < window[2] <= work[2] and work[1] <= window[1] < window[3] <= work[3],
+            "R2 wide capture extends outside its actual monitor work area")
+    actual = display_mode(scope.get("actual_mode"))
+    if scope["changed"]:
+        selected = scope.get("selected_mode")
+        require(scope.get("change_authorized") is True and scope.get("enumeration_exhausted") is True
+                and scope.get("change_result") == 0 and isinstance(selected, dict)
+                and type(selected.get("index")) is int and 0 <= selected["index"] < len(modes)
+                and selected == modes[selected["index"]]
+                and any(test == dict(index=selected["index"], result=0) for test in tests)
+                and actual == display_mode(selected) and selected["width"] <= 1920 and selected["height"] <= 1080
+                and all(selected[key] == original["mode"][key] for key in ("bpp", "orientation", "fixed_output", "display_flags", "position")),
+                "R2 wide display was not a tested, bounded supported temporary mode")
+    else:
+        require(actual == display_mode(original["mode"]) and scope.get("selected_mode") is None,
+                "R2 wide display changed without a retained mode transition")
+    return True
+
+
 def acceptance_flags(report):
     require(report.get("schema") == SCHEMA and report.get("execution_completed") is True
             and all(report.get(key) is False for key in FALSE_FLAGS),
@@ -157,6 +264,10 @@ def acceptance_flags(report):
 
 
 def actual_size(step, size):
+    if step == "learning-wide":
+        require(isinstance(size, list) and len(size) == 2 and all(type(value) is int for value in size)
+                and 1464 <= size[0] <= 1600 and 680 <= size[1] <= 900, "R2 actual wide client size differs")
+        return
     expected = [880, 520] if step.startswith(("studio-small", "learning-small")) else [1280, 720]
     require(size == expected, "R2 actual client size differs: " + step)
 
@@ -206,10 +317,22 @@ def prepared_preview(nodes, mode, ceiling, speed, *, measured=False):
     return dict(human=human, total=total, accompaniment=automatic)
 
 
-def persisted_preferences(raw):
+def offered_preview(nodes):
+    visible(nodes, tuple(str(value) for value in (1001, 1002, 1003, 1004, 1005, 1006, 1007)))
+    for control, text in (("1001", "Адаптивный"), ("1002", "Эксперт"), ("1003", "100%")):
+        require(nodes[control].get("enabled") is False and nodes[control].get("selection_names") == [text],
+                "R2 earned preview is not the locked exact proposed choice: " + control)
+    require(nodes["1004"].get("name") == "На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."
+            and nodes["1006"].get("enabled") is True and nodes["1006"].get("name") == "Подготовить"
+            and nodes["1007"].get("enabled") is True and nodes["1007"].get("name") == "Отмена",
+            "R2 earned preview did not show the real larger party and separate Prepare/Cancel")
+    geometry(nodes)
+
+
+def persisted_preferences(raw, level=3):
     profile = skill_fixture()
     require(len(raw) == 16 + len(profile) and raw[:8] == b"PNASST1\0"
-            and raw[8:12] == bytes((3, 0, 100, 1))
+            and level in (3, 4) and raw[8:12] == bytes((level, 0, 100, 1))
             and struct.unpack_from("<I", raw, 12)[0] == len(profile) and raw[16:] == profile,
             "R2 persisted Assist choices or confirmed Skill bytes differ")
 
@@ -217,6 +340,13 @@ def persisted_preferences(raw):
 def skill_fixture():
     raw = (ROOT / SKILL_FILE).read_bytes()
     require(sha256(raw).hexdigest() == SKILL_SHA256, "R2 synthetic Skill fixture changed")
+    return raw
+
+
+def offer_fixture():
+    raw = bytes.fromhex((ROOT / OFFER_FILE).read_text(encoding="ascii"))
+    require(len(raw) == 136 and sha256(raw).hexdigest() == OFFER_SHA256,
+            "R2 original measured next-level fixture changed")
     return raw
 
 
@@ -279,6 +409,34 @@ def short_attempt(detail, strikes, owner):
                 "R2 saved attack time differs from the actual owned input")
 
 
+def earned_attempt(detail, strikes, owner, take):
+    snapshot, profile = detail["snapshot"], parse_json(skill_fixture())
+    plan, events = snapshot["plan"], snapshot["events"]
+    duration = 8020 * 441 // 10
+    targets = [dict(id=0, pitch=36, start=0, end=duration, human=False)]
+    targets.extend(dict(id=index + 1, pitch=60, start=(500 + 1060 * index) * 441 // 10,
+                        end=(600 + 1060 * index) * 441 // 10, human=index + 1 in HUMAN_IDS) for index in range(8))
+    require(detail["context"]["source"] == bytes.fromhex(OFFER_SHA256)
+            and detail["context"]["input"] == skill_input_digest(profile)
+            and all(plan.get(key) == value for key, value in dict(source_duration=duration, start=0, end=duration,
+                speed=100, ceiling=3, level=3, mode=1, virtual_keys=False, hints=True,
+                offset_ms=20.125, timing_identity=0, targets=targets, mapping=list(range(9))).items())
+            and snapshot["outcome"] == 1 and len(events) == 4
+            and [event["attack_id"] for event in events] == list(HUMAN_IDS)
+            and all(event["grade"] == 0 and event["actual_pitch"] == event["expected_pitch"] == 60 for event in events),
+            "R2 earned recommendation did not follow a real clean measured Hard attempt")
+    require(len(strikes) == 4, "R2 earned attempt owned input count differs")
+    for event, strike, planned in zip(events, strikes, OFFER_HIT_TIMES):
+        require(strike.get("take") == take and strike.get("pid") == owner["pid"] and strike.get("hwnd") == owner["hwnd"]
+                and strike.get("physical") is False and strike.get("planned_ms") == planned
+                and strike.get("message") == "WM_KEYDOWN/WM_KEYUP" and strike.get("key") == 0x54 and strike.get("scan") == 20
+                and strike.get("keydown_lparam") == 1 | (20 << 16)
+                and strike.get("keyup_lparam") == 1 | (20 << 16) | (1 << 30) | (1 << 31)
+                and type(strike.get("before_frame")) is int and type(strike.get("after_frame")) is int
+                and 0 <= strike["before_frame"] <= event["actual_frame"] <= strike["after_frame"],
+                "R2 earned attempt was not made by the recorded owned input")
+
+
 def verify(root, portable, commit):
     root = Path(root)
     report = parse_json((root / "check.json").read_bytes())
@@ -287,11 +445,12 @@ def verify(root, portable, commit):
             and report.get("exe_sha256") == sha256(portable.files["Pianino_Studio.exe"]).hexdigest()
             and report.get("bank_sha256") == sha256(portable.files["bank.bin"]).hexdigest(),
             "R2 observed executable/source differs from delivered Portable")
-    require(report.get("cleanup_errors") == [] and report.get("clean_exits") == 2
+    require(report.get("cleanup_errors") == [] and report.get("clean_exits") == 3
             and type(report.get("duration_ms")) is int and 0 < report["duration_ms"] <= 300000,
             "R2 process cleanup or execution bound failed")
     processes = report.get("processes", [])
-    require([p.get("label") for p in processes] == ["r2", "r2-restart"], "R2 needs the original and restarted ordinary process")
+    require([p.get("label") for p in processes] == ["r2", "r2-restart", "r2-offer"],
+            "R2 needs the original, restarted and separate earned-offer ordinary processes")
     for process in processes:
         launch_contract(process, "Pianino_Studio.exe", "bank.bin")
     environment = processes[0].get("profile_environment")
@@ -301,11 +460,23 @@ def verify(root, portable, commit):
             and PureWindowsPath(environment["PIANINO_ASSIST_PROFILE"]).name == "assist-settings.v1"
             and processes[1].get("profile_environment") == environment,
             "R2 restart used different or implicit profile roots")
+    offer_environment = processes[2].get("profile_environment")
+    require(isinstance(offer_environment, dict) and set(offer_environment) == set(environment)
+            and all(type(value) is str and PureWindowsPath(value).is_absolute() for value in offer_environment.values())
+            and offer_environment["PIANINO_ASSIST_PROFILE"] == environment["PIANINO_ASSIST_PROFILE"]
+            and all(offer_environment[key] != environment[key] for key in ("LOCALAPPDATA", "APPDATA", "PIANINO_PRACTICE_DIR", "PIANINO_LIBRARY_DIR")),
+            "R2 earned offer did not use the confirmed profile and separate ordinary source/history roots")
     require(report.get("process_exits") == [dict(label=p["label"], pid=p["pid"], code=0) for p in processes],
             "R2 normal process exit missing")
+    wide = wide_scope(report, processes[0])
     snapshots, actions = transcript(root, report)
+    replies = (parse_json(line) for line in checked(root, report["transcript"]).splitlines()[1:])
+    for command, response in zip(report["commands"], replies):
+        if command["request"].get("op") == "select-index":
+            settled_native_choice(response["result"])
     observations = report.get("observations", [])
-    require(tuple(row.get("step") for row in observations) == STEPS, "R2 route is incomplete or reordered")
+    expected_steps = tuple(step for step in STEPS if wide or step != "learning-wide")
+    require(tuple(row.get("step") for row in observations) == expected_steps, "R2 route is incomplete or reordered")
     stages, states = {}, {}
     for row in observations:
         name = row["step"]
@@ -350,6 +521,15 @@ def verify(root, portable, commit):
                  "manual-layout-learning", "manual-layout-virtual", "restore-layout-learning", "restore-layout-studio"):
         learning_screen(states[name])
     learning_screen(states["learning-small"], compact=True)
+    learning_reasons(states["learning"], present=False)
+    learning_reasons(states["learning-small"], present=False)
+    if wide:
+        learning_reasons(states["learning-wide"], present=True)
+        require(stages["learning-wide"]["size"] == report["wide_learning"]["client"], "R2 wide frame lost its measured client identity")
+        left, top, width, height = states["learning-wide"]["pianino.studio"]["bounds"]
+        outer = report["wide_learning"]["window_outer"]
+        require(outer[0] <= left and outer[1] <= top and left + width <= outer[2] and top + height <= outer[3],
+                "R2 wide UIA client differs from the window retained inside its monitor")
     for tab in ("profile", "review", "history"):
         learning_screen(states["learning-" + tab], tab)
     visible(states["assessment"], ("calibration.back", "calibration.profile.choose"))
@@ -363,10 +543,11 @@ def verify(root, portable, commit):
             and stages["semi-restored"]["skill"].get("404") == 20125,
             "R2 selected Skill was auto-applied, not confirmed, or lost on return")
     # Opening the document, choosing a mode or entering learning must not play.
-    for name in STEPS[:STEPS.index("playing")]:
+    for name in expected_steps[:expected_steps.index("playing")]:
         require(stages[name]["values"].get("0") == 0 and stages[name]["values"].get("43") == 0
                 and stages[name]["phase"] != "Playing", "R2 navigation started audio: " + name)
     prepared_preview(states["assist-choices"], 2, 2, 3)
+    prepared_preview(states["assist-adaptive-ready"], 5, 2, 3)
     prepared_preview(states["assist-selected"], 5, 3, 3)
     prepared_preview(states["settings-reopened"], 5, 3, 3)
     for name in ("retake-choices", "restart-choices"):
@@ -380,7 +561,7 @@ def verify(root, portable, commit):
     for name in ("retake-prepared", "restart-prepared"):
         mode_screen(states[name], MODES[1])
         require(stages[name]["values"].get("0") == 0 and stages[name]["values"].get("43") == 0
-                and stages[name]["values"].get("57") == 20125 and stages[name]["values"].get("8") == 4
+                and stages[name]["values"].get("57") == -(1 << 63) and stages[name]["values"].get("8") == 4
                 and stages[name]["values"].get("20") == 0
                 and stages[name]["skill"].get("404") == 20125 and stages[name]["phase"] == "Ready",
                 "R2 next preparation lost the stored measured profile or started playback: " + name)
@@ -404,7 +585,7 @@ def verify(root, portable, commit):
             and all(stages["inline-returned"]["values"].get(key) == stages["retake-prepared"]["values"].get(key)
                     for key in ("0", "1", "2", "3", "7", "8", "20", "43", "57")),
             "R2 inline exercise replaced or relabelled the source session on return")
-    for name in STEPS[STEPS.index("restart-home"):]:
+    for name in expected_steps[expected_steps.index("restart-home"):expected_steps.index("offer-home")]:
         require(stages[name]["values"].get("0") == 0 and stages[name]["values"].get("43") == 0
                 and stages[name]["phase"] == "Ready", "R2 profile restart started playback: " + name)
     require(stages["playing"]["phase"] == "Playing" and stages["finished"]["phase"] == "Finished",
@@ -415,6 +596,56 @@ def verify(root, portable, commit):
     require(all(stages["finished"]["values"].get(key) == value
                 for key, value in {"1": 3, "2": 0, "7": 1, "20": 4, "29": 0}.items()),
             "R2 actual Assist counters differ from the short owned exercise")
+    # This exact short take has 3/4 hits, below the earned-offer threshold.
+    # It must not pretend to prove a positive recommendation or new plan.
+    no_unearned_level_offer(states["finished"], stages["finished"])
+    visible(states["offer-home"], ("home.music",))
+    visible(states["offer-library"], ("library.song.44",))
+    for name in ("offer-studio", "offer-studio-return"):
+        mode_screen(states[name], MODES[0])
+    for name in ("offer-learning", "offer-virtual-keyboard"):
+        learning_screen(states[name])
+    prepared_preview(states["offer-choices"], 5, 3, 3, measured=True)
+    for name in expected_steps[expected_steps.index("offer-home"):expected_steps.index("offer-1-playing")]:
+        require(stages[name]["phase"] == "Ready" and stages[name]["values"].get("0") == 0
+                and stages[name]["values"].get("43") == 0, "R2 earned-offer source preparation started playback: " + name)
+    require(stages["offer-ready"]["values"].get("8") == 4
+            and stages["offer-ready"]["values"].get("20") == 0 and stages["offer-ready"]["values"].get("57") == -(1 << 63)
+            and stages["offer-ready"]["skill"].get("404") == 20125,
+            "R2 earned-offer source did not start with the same measured Hard party")
+    for take in (1, 2):
+        require(stages[f"offer-{take}-playing"]["phase"] == "Playing", "R2 strong repeat never started")
+        for suffix in ("finished", "returned"):
+            stage = stages[f"offer-{take}-{suffix}"]
+            require(stage["phase"] == "Finished" and stage.get("keyboard_virtual") == 1
+                    and all(stage["values"].get(key) == value for key, value in
+                            {"1": 4, "2": 0, "7": 0, "8": 4, "9": 3, "11": 3, "20": 4,
+                             "29": 0, "43": 0, "57": 20125, "70": 9, "286": 44}.items())
+                    and stage["skill"].get("404") == 20125,
+                    "R2 higher level was not earned by a complete clean repeat of the measured source")
+    no_unearned_level_offer(states["offer-1-finished"], stages["offer-1-finished"])
+    for name in ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled"):
+        visible(states[name], ("studio.assist.next-level",))
+        require(states[name]["studio.assist.next-level"].get("enabled") is True
+                and states[name]["studio.assist.next-level"].get("name") == "Показать «Эксперт»"
+                and stages[name]["values"].get("10") == 4, "R2 earned Expert offer is unavailable")
+    for name in ("earned-offer-preview", "earned-offer-reopened"):
+        offered_preview(states[name])
+    old = stages["offer-2-finished"]
+    for name in ("earned-offer-preview", "earned-offer-cancelled", "earned-offer-reopened"):
+        stage = stages[name]
+        require(stage["phase"] == "Finished"
+                and all(stage["values"].get(key) == old["values"].get(key)
+                        for key in ("0", "1", "2", "3", "5", "7", "8", "9", "10", "11", "20", "29", "43", "57", "70", "286"))
+                and all(stage["review"].get(key) == old["review"].get(key) == 0 for key in ("18", "19")),
+                "R2 earned preview or Cancel replaced/relabelled the completed attempt")
+    mode_screen(states["earned-offer-prepared"], MODES[1])
+    require(stages["earned-offer-prepared"]["phase"] == "Ready"
+            and stages["earned-offer-prepared"]["skill"].get("404") == 20125
+            and all(stages["earned-offer-prepared"]["values"].get(key) == value for key, value in
+                    {"0": 0, "1": 0, "2": 0, "3": 0, "5": 100, "7": 0, "8": 8, "9": 4, "11": 4,
+                     "20": 0, "43": 0, "57": -(1 << 63), "70": 9, "286": 44}.items()),
+            "R2 explicit earned Prepare did not create a stopped, unscored larger Expert party")
     require(stages["exercise-ready"]["phase"] == "Ready"
             and stages["exercise-ready"]["review"].get("0") == 4
             and stages["exercise-ready"]["values"].get("0") == 0
@@ -456,6 +687,14 @@ def verify(root, portable, commit):
         ("restart-library", "home.music"), ("restart-song", "library.song.43"),
         ("restart-learning", "navigation.learning"), ("restart-virtual-keyboard", "learning.keyboard"),
         ("restart-studio", "navigation.studio"), ("restart-semi", MODES[1]), ("restart-prepare", "1006"),
+        ("offer-library", "home.music"), ("offer-song", "library.song.44"),
+        ("offer-learning", "navigation.learning"), ("offer-virtual-keyboard", "learning.keyboard"),
+        ("offer-studio", "navigation.studio"), ("offer-semi", MODES[1]), ("offer-prepare", "1006"),
+        ("offer-1-start", "studio.play"), ("offer-2-start", "studio.play"),
+        ("offer-1-analysis", "studio.skill.review"), ("offer-1-save", "review.save"), ("offer-1-studio", "navigation.studio"),
+        ("offer-2-analysis", "studio.skill.review"), ("offer-2-save", "review.save"), ("offer-2-studio", "navigation.studio"),
+        ("earned-offer-open", "studio.assist.next-level"), ("earned-offer-cancel", "1007"),
+        ("earned-offer-reopen", "studio.assist.next-level"), ("earned-offer-prepare", "1006"),
     )
     require(all((label, "invoke", identity) in actions for label, identity in needed_actions),
             "R2 ordinary user-action route is incomplete")
@@ -464,6 +703,21 @@ def verify(root, portable, commit):
                       "restore-layout-return", "choose-semi")
     layout_order = [next(i for i, action in enumerate(actions) if action[0] == label) for label in layout_actions]
     require(layout_order == sorted(set(layout_order)), "R2 keyboard selection bypassed the ordinary Manual refusal route")
+    choices = (("choose-adaptive", "1001"), ("choose-hard-ceiling", "1002"), ("choose-full-speed", "1003"))
+    require(all((label, "select-index", control) in actions for label, control in choices),
+            "R2 Assist choices were not selected through ordinary native list items")
+    ordinals = {command["label"]: command["ordinal"] for command in report["commands"]}
+    require(ordinals["choose-adaptive"] < stages["assist-adaptive-ready"]["command"]
+            < ordinals["choose-hard-ceiling"] < ordinals["choose-full-speed"] < stages["assist-selected"]["command"],
+            "R2 adaptive level was selected before its real control/preview settled")
+    require(stages["offer-1-finished"]["command"] < ordinals["offer-2-start"] < stages["offer-2-playing"]["command"]
+            and not any(command["request"].get("id") == "1006" for command in report["commands"]
+                        if stages["offer-1-finished"]["command"] < command["ordinal"] < ordinals["offer-2-start"])
+            and stages["offer-2-returned"]["command"] < ordinals["earned-offer-open"]
+            < stages["earned-offer-preview"]["command"] < ordinals["earned-offer-cancel"]
+            < stages["earned-offer-cancelled"]["command"] < ordinals["earned-offer-reopen"]
+            < stages["earned-offer-reopened"]["command"] < ordinals["earned-offer-prepare"]
+            < stages["earned-offer-prepared"]["command"], "R2 earned recommendation bypassed ordinary Repeat, Preview, Cancel or Prepare")
     confirmed = actions.index(("confirm-profile", "invoke", "calibration.profile.confirm"))
     started = actions.index(("assist-start", "invoke", "studio.play"))
     require(confirmed < started and not any(identity in ("studio.skill.setup", "1006")
@@ -474,7 +728,10 @@ def verify(root, portable, commit):
     require(len(files) == len(file_rows)
             and set(files) == {"original.mid", "source-after.mid", "saved-detail.pnreview", "returned-detail.pnreview",
                               "skill-profile.json", "skill-profile-after.json", "skill-picker.json",
-                              "assist-before-restart.v1", "assist-after-restart.v1", "restart-detail.pnreview"},
+                              "assist-before-restart.v1", "assist-after-restart.v1", "restart-detail.pnreview",
+                              "offer-original.mid", "offer-source-after.mid", "offer-1.pnreview", "offer-2.pnreview", "offer-2-after.pnreview",
+                              "offer-assist-before.v1", "offer-assist-cancelled.v1", "offer-assist-prepared.v1",
+                              "after-offer-original-detail.pnreview", "after-offer-original.mid"},
             "R2 retained source/review inventory differs")
     require(report.get("skill_fixture") == SKILL_ORIGIN
             and files["skill-profile.json"] == files["skill-profile-after.json"] == skill_fixture(),
@@ -486,17 +743,31 @@ def verify(root, portable, commit):
             and picker.get("file_count") == 1 and picker.get("command") == 1
             and type(picker.get("elapsed_ms")) is int and 0 < picker["elapsed_ms"] <= 35000,
             "R2 profile was not chosen through the actual owned system picker")
-    require(files.get("original.mid") == fixture_bytes() == files.get("source-after.mid"),
+    require(files.get("original.mid") == fixture_bytes() == files.get("source-after.mid") == files["after-offer-original.mid"],
             "R2 changed its original fixture")
     detail = files.get("saved-detail.pnreview")
-    require(detail and detail == files.get("returned-detail.pnreview") == files.get("restart-detail.pnreview"),
+    require(detail and detail == files.get("returned-detail.pnreview") == files.get("restart-detail.pnreview")
+            == files["after-offer-original-detail.pnreview"],
             "R2 changed saved details while preparing a repeat or a new session")
     require(files["assist-before-restart.v1"] == files["assist-after-restart.v1"],
             "R2 restart changed the persisted Assist profile")
     persisted_preferences(files["assist-before-restart.v1"])
     short_attempt(decode_detail(detail), report.get("strikes", []), processes[0])
+    require(files["offer-original.mid"] == offer_fixture() == files["offer-source-after.mid"]
+            and files["offer-assist-before.v1"] == files["offer-assist-cancelled.v1"] == files["assist-after-restart.v1"]
+            and files["offer-2.pnreview"] == files["offer-2-after.pnreview"],
+            "R2 earned preview changed its source, confirmed profile or retained attempt")
+    persisted_preferences(files["offer-assist-prepared.v1"], level=4)
+    offer_strikes = report.get("offer_strikes", [])
+    require(len(offer_strikes) == 8 and [strike.get("take") for strike in offer_strikes] == [1] * 4 + [2] * 4,
+            "R2 earned recommendation lacks two real owned four-hit repetitions")
+    first, second = (decode_detail(files[f"offer-{take}.pnreview"]) for take in (1, 2))
+    require(first["id"] != second["id"], "R2 earned recommendation reused one saved attempt twice")
+    earned_attempt(first, offer_strikes[:4], processes[2], 1)
+    earned_attempt(second, offer_strikes[4:], processes[2], 2)
     captures = report.get("captures", [])
-    require(tuple(row.get("file") for row in captures) == CAPTURES, "R2 actual frame inventory differs")
+    expected_captures = tuple(name for name in CAPTURES if wide or name != "r2-learning-wide.png")
+    require(tuple(row.get("file") for row in captures) == expected_captures, "R2 actual frame inventory differs")
     for row in captures:
         raw = checked(root, row)
         size = row.get("width"), row.get("height")
@@ -513,9 +784,14 @@ def verify(root, portable, commit):
                 ordinary_start=True, navigation_destinations=8, modes_visible=3, learning_entry=True,
                 manual_layout_refusal_preserves_source=True, compatible_manual_layout_selected=True,
                 learning_tabs=4, compact_learning_client=[880, 520],
+                wide_learning_caption_checked=wide, wide_learning_scope=report["wide_learning"]["reason"],
                 assessment_entry=True, synthetic_skill_selection_applied=True, physical_skill_assessment=False,
                 skill_fixture_sha256=SKILL_SHA256, human_note_ids=list(HUMAN_IDS), accompaniment_note_ids=[0, 2, 4, 6, 8],
                 assist_explicit_start=True, saved_review_repeat_return=True,
+                no_unearned_level_offer=True,
+                earned_level_preview_cancel_prepare=True, earned_level_live_repeats=2,
+                earned_level_source_sha256=OFFER_SHA256,
+                earned_level_before_human_note_ids=list(HUMAN_IDS), earned_level_after_human_note_ids=list(range(1, 9)),
                 persisted_choices_and_skill=True, restart_without_playback=True,
                 inline_learning_start_stop_return=True,
-                native_captures=len(captures), actual_processes=2, **dict.fromkeys(FALSE_FLAGS, False))
+                native_captures=len(captures), actual_processes=3, **dict.fromkeys(FALSE_FLAGS, False))

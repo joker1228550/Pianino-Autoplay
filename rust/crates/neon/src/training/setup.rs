@@ -99,6 +99,95 @@ impl Choice {
     }
 }
 
+/// An earned next-level preview is bound to this finished take. It is data
+/// only: drawing, opening and cancelling it cannot accept or start a take.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Offer {
+    pub choice: Choice,
+    pub previous_human: usize,
+    owner: u64,
+    generation: u64,
+    current: Choice,
+    next_total: usize,
+    context: super::ReviewContext,
+}
+
+impl Offer {
+    pub fn capture(
+        training: &Training,
+        phase: crate::runtime::Phase,
+        keyboard: keys::Mapping,
+        selected_skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> Option<Self> {
+        if phase != crate::runtime::Phase::Finished
+            || training.active
+            || training.session.fixed_song()
+            || training.layout != keyboard
+            || training.skill_changed()
+            || training.is_saved_clip_active()
+            || training
+                .desk
+                .as_ref()
+                .is_some_and(|desk| desk.backup.is_some())
+            || selected_skill.map(|skill| skill.identity_bytes())
+                != training
+                    .session
+                    .measured_skill()
+                    .map(|skill| skill.identity_bytes())
+        {
+            return None;
+        }
+        let current = Choice::current(training);
+        let next = training.session.offer()?;
+        if next as u8 != current.level as u8 + 1 {
+            return None;
+        }
+        let context = training.review_context();
+        if training
+            .review_binding
+            .as_ref()
+            .is_some_and(|binding| binding.context() != context)
+        {
+            return None;
+        }
+        Some(Self {
+            choice: Choice {
+                level: next,
+                ..current
+            },
+            previous_human: training.raw_human_count_for_offer(),
+            owner: training.reviews.owner,
+            generation: training.preparation_generation,
+            current,
+            next_total: training.session.offer_total()?,
+            context,
+        })
+    }
+
+    pub fn matches(
+        &self,
+        training: &Training,
+        phase: crate::runtime::Phase,
+        keyboard: keys::Mapping,
+        selected_skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> bool {
+        Self::capture(training, phase, keyboard, selected_skill).as_ref() == Some(self)
+    }
+
+    pub fn label(&self) -> String {
+        format!("Показать «{}»", self.choice.level.label())
+    }
+
+    pub fn preview_label(&self, human: usize, accompaniment: usize) -> String {
+        format!(
+            "«{}»: ваша партия {} → {human} нот. {}",
+            self.choice.level.label(),
+            self.previous_human,
+            preview_label(human, accompaniment),
+        )
+    }
+}
+
 pub(crate) fn preview_label(human: usize, accompaniment: usize) -> String {
     let total = human.saturating_add(accompaniment);
     if total == 0 {
@@ -156,6 +245,380 @@ mod tests {
         }
         .prepare(song, &Chart::new(song), duration, project)
         .unwrap()
+    }
+
+    fn offer_project() -> Project {
+        fn delta(mut value: u64, bytes: &mut Vec<u8>) {
+            let mut encoded = [0; 10];
+            let mut index = encoded.len() - 1;
+            encoded[index] = (value & 127) as u8;
+            value >>= 7;
+            while value != 0 {
+                index -= 1;
+                encoded[index] = (value & 127) as u8 | 128;
+                value >>= 7;
+            }
+            bytes.extend(&encoded[index..]);
+        }
+        // Six synthetic five-pitch exercises. At 120 BPM and PPQ500 a tick
+        // is one millisecond; the long rests are real safe phrase boundaries.
+        let mut body = vec![0, 255, 81, 3, 7, 161, 32];
+        let mut previous = 0;
+        for phrase in 0..6 {
+            for note in 0..16 {
+                let at = phrase * 10_000 + note * 300;
+                let pitch = 60 + (note % 5) as u8;
+                delta(at - previous, &mut body);
+                body.extend([144, pitch, 80, 100, 128, pitch, 0]);
+                previous = at + 100;
+            }
+        }
+        body.extend([0, 255, 47, 0]);
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\x01\xf4MTrk".to_vec();
+        bytes.extend((body.len() as u32).to_be_bytes());
+        bytes.extend(body);
+        Project::new(&bytes).unwrap()
+    }
+
+    fn play_finished(training: &mut Training) {
+        if let Some(offset) = training
+            .session
+            .measured_skill()
+            .map(|skill| skill.offset_ms())
+        {
+            training.session.stage_skill(offset).unwrap();
+        }
+        for i in 0..training.original.len() {
+            let frame =
+                pianino_preview::scaled_frame(training.original[i].0, training.session.speed());
+            training.session.advance(frame, frame + 2048).unwrap();
+            if training.session.assigned()[i] {
+                training
+                    .session
+                    .press(training.song.notes[i].pitch, frame)
+                    .unwrap();
+            }
+        }
+        let frame = pianino_preview::scaled_frame(training.length, training.session.speed())
+            + u64::from(pianino_preview::RATE) / 2;
+        training.session.advance(frame, frame + 2048).unwrap();
+        training.session.finish().unwrap();
+        training.capture_review(true);
+        assert!(
+            training.review_candidate.is_some(),
+            "{}",
+            training.reviews.status
+        );
+    }
+
+    fn finished_offer() -> (Project, Training, crate::runtime::Player, Chart) {
+        let project = offer_project();
+        let mut training = prepared(
+            &project,
+            Choice {
+                level: Level::Easy,
+                fixed: false,
+                speed: 100,
+            },
+            keys::Mapping::Studio,
+        );
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        training.title = "Synthetic offer exercise".into();
+        let mut chart = Chart::new(project.song());
+        let mut player = crate::runtime::training_player_fixture(
+            training.length,
+            training.session.assigned().to_vec(),
+        );
+        training.apply(&mut chart, &mut player).unwrap();
+        play_finished(&mut training);
+        assert_eq!(training.session.offer(), Some(Level::Medium));
+        (project, training, player, chart)
+    }
+
+    #[test]
+    fn earned_offer_remains_available_when_feedback_hints_are_disabled() {
+        use crate::runtime::Phase;
+        let (_, mut training, _, _) = finished_offer();
+        let score = training.session.score();
+        let mask = training.session.assigned().to_vec();
+        training.hints = false;
+        training.session.set_hints(false);
+        assert_eq!(training.session.message(), None);
+        let offer = Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None)
+            .expect("quiet feedback does not disable the earned result action");
+        assert_eq!(offer.choice.level, Level::Medium);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.assigned(), mask);
+        assert!(!training.active);
+    }
+
+    #[test]
+    fn earned_offer_raw_count_is_cached_only_for_the_finished_preparation() {
+        use crate::runtime::Phase;
+        let (_, mut training, mut player, mut chart) = finished_offer();
+        assert_eq!(training.offer_human_count.get(), None);
+        assert_eq!(training.offer_count_passes.get(), 0);
+        assert!(Offer::capture(&training, Phase::Playing, keys::Mapping::Studio, None).is_none());
+        assert_eq!(training.offer_count_passes.get(), 0);
+        let first =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        assert_eq!(first.previous_human, 48);
+        for _ in 0..8 {
+            assert_eq!(
+                Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None),
+                Some(first.clone())
+            );
+            assert!(first.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        }
+        assert_eq!(
+            training.offer_count_passes.get(),
+            1,
+            "paint/hit/UIA reuse one raw-mask count"
+        );
+        let generation = training.preparation_generation;
+        training.session.accept_offer().unwrap();
+        training.apply(&mut chart, &mut player).unwrap();
+        assert_ne!(training.preparation_generation, generation);
+        assert_eq!(training.offer_human_count.get(), None);
+        assert!(Offer::capture(&training, Phase::Ready, keys::Mapping::Studio, None).is_none());
+        assert_eq!(training.offer_count_passes.get(), 1);
+        play_finished(&mut training);
+        let second =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        assert_eq!(second.previous_human, 72);
+        assert_ne!(second.previous_human, first.previous_human);
+        assert_eq!(training.offer_count_passes.get(), 2);
+        assert!(!first.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        assert_eq!(training.offer_count_passes.get(), 2);
+    }
+
+    #[test]
+    fn earned_offer_preview_cancel_and_refusal_leave_the_finished_result_immutable() {
+        use crate::runtime::Phase;
+        let (project, training, _, _) = finished_offer();
+        let offer =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        let score = training.session.score();
+        let mask = training.session.assigned().to_vec();
+        let events = training.session.events().to_vec();
+        let archive = training
+            .review_candidate
+            .as_ref()
+            .unwrap()
+            .encode()
+            .unwrap();
+        assert_eq!(
+            offer.choice,
+            Choice {
+                level: Level::Medium,
+                fixed: false,
+                speed: 100
+            }
+        );
+        assert_eq!(
+            offer.previous_human,
+            mask.iter().filter(|&&human| human).count()
+        );
+        assert_eq!(offer.label(), "Показать «Средний»");
+        for accept in [false, true] {
+            let mut next = prepared(&project, offer.choice, keys::Mapping::Studio);
+            let human = next
+                .session
+                .assigned()
+                .iter()
+                .filter(|&&human| human)
+                .count();
+            let label = offer.preview_label(human, next.session.assigned().len() - human);
+            assert!(label.contains("Средний"));
+            assert!(label.contains(&format!("{} → {human}", offer.previous_human)));
+            assert!(label.contains('%'));
+            assert!(!next.active);
+            if accept {
+                // Exact production Player::configure refusal. A candidate's
+                // rejected mask must never consume the completed take.
+                let mut refused = crate::runtime::training_player_fixture(next.length, vec![]);
+                assert!(
+                    next.apply(&mut Chart::new(project.song()), &mut refused)
+                        .is_err()
+                );
+                assert_eq!(refused.read().0, Phase::Ready);
+            }
+            drop(next);
+            assert_eq!(training.session.score(), score);
+            assert_eq!(training.session.assigned(), mask);
+            assert_eq!(training.session.events(), events);
+            assert_eq!(
+                training
+                    .review_candidate
+                    .as_ref()
+                    .unwrap()
+                    .encode()
+                    .unwrap(),
+                archive
+            );
+            assert!(offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        }
+        let mut next = prepared(&project, offer.choice, keys::Mapping::Studio);
+        let mut player =
+            crate::runtime::training_player_fixture(next.length, next.session.assigned().to_vec());
+        next.apply(&mut Chart::new(project.song()), &mut player)
+            .unwrap();
+        assert_eq!(Choice::current(&next), offer.choice);
+        assert_eq!(player.read().0, Phase::Ready);
+        assert!(!next.active);
+        assert_eq!(next.session.applied_timing(), None);
+        assert!(next.session.events().is_empty());
+        assert_eq!(training.session.score(), score);
+    }
+
+    #[test]
+    fn earned_offer_rejects_stale_result_layout_profile_and_source() {
+        use crate::runtime::Phase;
+        let (project, mut training, mut player, mut chart) = finished_offer();
+        let offer =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        for phase in [
+            Phase::Ready,
+            Phase::Stopped,
+            Phase::Error,
+            Phase::Paused,
+            Phase::Playing,
+        ] {
+            assert!(Offer::capture(&training, phase, keys::Mapping::Studio, None).is_none());
+        }
+        assert!(!offer.matches(&training, Phase::Finished, keys::Mapping::Virtual, None));
+        training.layout = keys::Mapping::Virtual;
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Virtual, None).is_none());
+        training.layout = keys::Mapping::Studio;
+        training.calibrate(125, 7);
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_none());
+        training.calibrate(0, 0);
+        let skill = synthetic_skill(1, 1000);
+        assert!(
+            Offer::capture(
+                &training,
+                Phase::Finished,
+                keys::Mapping::Studio,
+                Some(&skill)
+            )
+            .is_none()
+        );
+        training.skill = Some(skill);
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_none());
+        training.skill = None;
+        training.hints = false;
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_some());
+        training.hints = true;
+        training.review_project = Some([7; 32]);
+        assert!(!offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        training.bind_review_project(&project).unwrap();
+        assert!(offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        training.restart(keys::Mapping::Studio, 100).unwrap();
+        training.apply(&mut chart, &mut player).unwrap();
+        assert_eq!(
+            training.session.ceiling(),
+            Level::Easy,
+            "Repeat does not accept the offer"
+        );
+        assert_eq!(player.read().0, Phase::Ready);
+        assert!(!offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        play_finished(&mut training);
+        assert_eq!(training.session.offer(), Some(Level::Medium));
+        assert!(
+            !offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None),
+            "a later identical result has a different preview owner generation"
+        );
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_some());
+        training.session.cancel();
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_none());
+    }
+
+    #[test]
+    fn earned_offer_native_fixture_requires_two_real_measured_clean_repeats() {
+        use crate::runtime::Phase;
+        let project = from_hex(include_str!("../../../../fixtures/assist-next-level.hex"));
+        let song = project.song();
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let skill = synthetic_skill(1, 1000);
+        let options = |level| Options {
+            level,
+            speed: 100,
+            hints: true,
+            fixed: false,
+            keyboard: keys::Mapping::Virtual,
+            skill: Some(skill.clone()),
+        };
+        let mut chart = Chart::new(song);
+        let mut training = options("hard".into())
+            .prepare(song, &chart, duration, &project)
+            .unwrap();
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        training.title = "Synthetic measured offer".into();
+        let mask = [false, true, false, true, false, true, false, true, false];
+        assert_eq!(training.session.assigned(), mask);
+        assert_eq!(
+            song.notes
+                .iter()
+                .map(|note| note.start_us / 1000)
+                .collect::<Vec<_>>(),
+            [0, 500, 1560, 2620, 3680, 4740, 5800, 6860, 7920]
+        );
+        let mut player = crate::runtime::training_player_fixture(duration, mask.to_vec());
+        training.apply(&mut chart, &mut player).unwrap();
+        play_finished(&mut training);
+        assert_eq!(training.session.score().results.perfect, 4);
+        assert_eq!(training.session.score().results.miss, 0);
+        assert_eq!(training.session.score().results.wrong, 0);
+        assert_eq!(
+            training.session.offer(),
+            None,
+            "one short result cannot offer a level"
+        );
+        training.restart(keys::Mapping::Virtual, 100).unwrap();
+        training.apply(&mut chart, &mut player).unwrap();
+        assert_eq!(training.session.ceiling(), Level::Hard);
+        assert_eq!(training.session.assigned(), mask);
+        play_finished(&mut training);
+        assert_eq!(training.session.score().results.perfect, 4);
+        assert_eq!(training.session.offer(), Some(Level::Expert));
+        assert_eq!(training.session.offer_total(), Some(8));
+        let offer = Offer::capture(
+            &training,
+            Phase::Finished,
+            keys::Mapping::Virtual,
+            Some(&skill),
+        )
+        .unwrap();
+        assert_eq!(
+            offer.choice,
+            Choice {
+                level: Level::Expert,
+                fixed: false,
+                speed: 100
+            }
+        );
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let next = options(offer.choice.name().into())
+            .prepare(song, &chart, duration, &project)
+            .unwrap();
+        assert_eq!(
+            next.session.assigned(),
+            [false, true, true, true, true, true, true, true, true]
+        );
+        assert_eq!(next.session.total(), 8);
+        assert_eq!(next.session.ceiling(), Level::Expert);
+        assert_eq!(next.session.speed(), 100);
+        assert_eq!(next.session.score(), Default::default());
+        assert_eq!(next.session.applied_timing(), None);
+        assert!(!next.active);
+        drop(next);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.offer(), Some(Level::Expert));
     }
 
     #[test]

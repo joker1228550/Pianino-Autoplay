@@ -102,7 +102,71 @@ struct Caption {
     rect: Rect,
     text: String,
     size: i32,
+    weight: i32,
     ink: u32,
+}
+
+fn side_captions(
+    side: Option<Rect>,
+    problem: Option<&pianino_preview::practice::Problem>,
+    progress: &str,
+) -> Vec<Caption> {
+    let Some(side) = side else { return Vec::new() };
+    let mut rows = vec![Caption {
+        id: "learning.reason.title",
+        rect: Rect::new(side.x + 16, side.y + 12, side.width - 32, 24),
+        text: "Почему этот фрагмент".into(),
+        size: 17,
+        weight: 700,
+        ink: WHITE,
+    }];
+    let lines = if let Some(problem) = problem {
+        [
+            format!("Пропуски: {}", problem.results.miss),
+            format!("Лишние атаки: {}", problem.results.wrong),
+            "Участок выбран по измеренным ошибкам.".into(),
+        ]
+    } else {
+        [
+            "Фрагмент выбран вами.".into(),
+            "После исполнения появятся ошибки.".into(),
+            "Два успешных повтора повышают темп.".into(),
+        ]
+    };
+    for (index, (id, text)) in [
+        "learning.reason.line.0",
+        "learning.reason.line.1",
+        "learning.reason.line.2",
+    ]
+    .into_iter()
+    .zip(lines)
+    .enumerate()
+    {
+        rows.push(Caption {
+            id,
+            rect: Rect::new(
+                side.x + 16,
+                side.y + 54 + index as i32 * 30,
+                side.width - 32,
+                24,
+            ),
+            text,
+            size: 13,
+            weight: 600,
+            ink: MUTED,
+        });
+    }
+    if !progress.is_empty() {
+        rows.push(Caption {
+            id: "learning.reason.progress",
+            rect: Rect::new(side.x + 16, side.y + 172, side.width - 32, 24),
+            text: progress.into(),
+            size: 13,
+            weight: 600,
+            ink: CYAN,
+        });
+    }
+    rows
 }
 
 /// The painted captions are also the complete semantic text for this tab.
@@ -115,6 +179,7 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
             rect,
             text,
             size,
+            weight: 600,
             ink,
         })
     };
@@ -233,6 +298,12 @@ fn captions(app: &App, g: Geometry) -> Vec<Caption> {
             );
         }
     }
+    let desk = app.practice.as_ref().and_then(|t| t.desk.as_ref());
+    out.extend(side_captions(
+        g.side,
+        desk.and_then(|d| d.problems.get(d.selected)),
+        desk.map_or("", |d| d.ladder.message.as_str()),
+    ));
     out
 }
 
@@ -460,6 +531,9 @@ impl Canvas<'_> {
             CYAN,
         );
         self.panel(g.card.x, g.card.y, g.card.width, g.card.height, BORDER);
+        if let Some(side) = g.side {
+            self.panel(side.x, side.y, side.width, side.height, BORDER);
+        }
         if app.workspace.learning_tab == Tab::Exercises {
             self.learning_score(app, g);
         }
@@ -468,67 +542,10 @@ impl Canvas<'_> {
                 (row.rect.x, row.rect.y + row.rect.height / 2, row.rect.width),
                 &row.text,
                 row.size,
-                600,
+                row.weight,
                 row.ink,
                 0,
             );
-        }
-        if let Some(side) = g.side {
-            self.panel(side.x, side.y, side.width, side.height, BORDER);
-            self.label(
-                (side.x + 16, side.y + 24, side.width - 32),
-                "Почему этот фрагмент",
-                17,
-                700,
-                WHITE,
-                0,
-            );
-            let info = app
-                .practice
-                .as_ref()
-                .and_then(|t| t.desk.as_ref())
-                .and_then(|d| d.problems.get(d.selected));
-            for (index, line) in if let Some(p) = info {
-                vec![
-                    format!("Пропуски: {}", p.results.miss),
-                    format!("Лишние атаки: {}", p.results.wrong),
-                    "Участок выбран по измеренным ошибкам.".into(),
-                ]
-            } else {
-                vec![
-                    "Фрагмент выбран вами.".into(),
-                    "После исполнения появятся ошибки.".into(),
-                    "Два успешных повтора повышают темп.".into(),
-                ]
-            }
-            .iter()
-            .enumerate()
-            {
-                self.label(
-                    (
-                        side.x + 16,
-                        side.y + 66 + index as i32 * 30,
-                        side.width - 32,
-                    ),
-                    line,
-                    13,
-                    600,
-                    MUTED,
-                    0,
-                );
-            }
-            if let Some(t) = &app.practice {
-                if let Some(d) = &t.desk {
-                    self.label(
-                        (side.x + 16, side.y + 184, side.width - 32),
-                        &d.ladder.message,
-                        13,
-                        600,
-                        CYAN,
-                        0,
-                    );
-                }
-            }
         }
         for (a, r, name) in self.layout.learning_actions(app) {
             if a != Action::Notifications {
@@ -677,5 +694,48 @@ mod tests {
             assert!(g.roll().height >= 16 && g.piano().width >= 600);
             assert!(g.roll().y + g.roll().height < g.piano().y);
         }
+    }
+
+    #[test]
+    fn explanation_captions_are_visible_owned_data_or_absent_with_the_panel() {
+        let problem = pianino_preview::practice::Problem {
+            bar: Some(2),
+            start: 1,
+            end: 2,
+            results: pianino_preview::practice::Results::new(0, 0, 0, 4, 2),
+            events: Vec::new(),
+        };
+        let progress = "Повтор 2 · без пропусков и лишних нот";
+        for (width, height) in [(1096, 720), (880, 520)] {
+            let g = Geometry::new(width, height);
+            assert!(side_captions(g.side, Some(&problem), progress).is_empty());
+        }
+        let g = Geometry::new(1920 - 184, 1080);
+        let side = g.side.unwrap();
+        let rows = side_captions(g.side, Some(&problem), progress);
+        let text = |id| {
+            rows.iter()
+                .find(|row| row.id == id)
+                .map(|row| row.text.as_str())
+        };
+        assert_eq!(text("learning.reason.line.0"), Some("Пропуски: 4"));
+        assert_eq!(text("learning.reason.line.1"), Some("Лишние атаки: 2"));
+        assert_eq!(text("learning.reason.progress"), Some(progress));
+        for (i, row) in rows.iter().enumerate() {
+            let r = row.rect;
+            assert!(
+                r.x >= side.x
+                    && r.y >= side.y
+                    && r.x + r.width <= side.x + side.width
+                    && r.y + r.height <= side.y + side.height
+            );
+            assert!(!overlaps(r, g.card));
+            assert!(rows[i + 1..].iter().all(|next| next.id != row.id));
+        }
+        assert!(
+            side_captions(g.side, None, "")
+                .iter()
+                .all(|row| !row.text.is_empty() && row.id != "learning.reason.progress")
+        );
     }
 }

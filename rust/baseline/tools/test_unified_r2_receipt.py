@@ -16,6 +16,16 @@ def navigation_fixture():
             for identity, label in reader.NAVIGATION.items()}
 
 
+def learning_fixture():
+    nodes = navigation_fixture()
+    for identity in (*reader.LEARNING, *reader.LEARNING_TABS,
+                     "learning.exercise.choose", "learning.exercise.start", "learning.exercise.pause",
+                     "learning.exercise.stop", "learning.exercise.hand", "learning.exercise.speed",
+                     "learning.exercise.target", "learning.exercise.count"):
+        nodes[identity] = dict(offscreen=False, bounds_empty=False, selected=identity == "learning.tab.exercises")
+    return nodes
+
+
 def short_take_fixture():
     # Refusal-control data only. Native proof never imports this test module.
     plan = reader.fixture_plan()
@@ -38,6 +48,57 @@ def short_take_fixture():
 
 
 class ReadbackRefusals(unittest.TestCase):
+    def test_wide_reason_captions_are_actual_and_absent_from_narrow_layout(self):
+        nodes = learning_fixture()
+        reader.learning_reasons(nodes, present=False)
+        with self.assertRaises(ValueError):
+            reader.learning_reasons(nodes, present=True)
+        for identity, name in reader.LEARNING_REASONS.items():
+            nodes[identity] = dict(name=name, offscreen=False, bounds_empty=False)
+        reader.learning_reasons(nodes, present=True)
+        with self.assertRaises(ValueError):
+            reader.learning_reasons(nodes, present=False)
+        nodes["learning.reason.line.0"]["name"] = "Вы сделали ошибку"
+        with self.assertRaises(ValueError):
+            reader.learning_reasons(nodes, present=True)
+
+    def test_earned_preview_requires_locked_expert_choice_and_actual_larger_party(self):
+        nodes = assist_panel(mode=5, ceiling=4, speed=3)
+        nodes["1006"]["name"] = "Подготовить"
+        for node in nodes.values():
+            node["bounds_empty"] = False
+        for control in ("1001", "1002", "1003"):
+            nodes[control]["enabled"] = False
+        reader.offered_preview(nodes)
+        for control, field, value in (("1002", "enabled", True), ("1002", "selection_names", ["Сложный"]),
+                                      ("1004", "name", "На старте: ваша партия 4 из 9 нот (44.4%); сопровождение 5 (55.6%)."),
+                                      ("1006", "name", "Начать")):
+            bad = copy.deepcopy(nodes)
+            bad[control][field] = value
+            with self.assertRaises(ValueError):
+                reader.offered_preview(bad)
+
+    def test_weak_short_take_cannot_create_an_unearned_level_offer(self):
+        stage = dict(phase="Finished", values={"10": -1})
+        reader.no_unearned_level_offer({}, stage)
+        with self.assertRaises(ValueError):
+            reader.no_unearned_level_offer({"studio.assist.next-level": {}}, stage)
+        for value in (0, 4, None):
+            with self.assertRaises(ValueError):
+                reader.no_unearned_level_offer({}, dict(phase="Finished", values={"10": value}))
+
+    def test_native_selection_requires_the_exact_name_after_collapse(self):
+        result = dict(focused_before_expand=True, after_collapse=True, selection_reads=2,
+                      selection_elapsed_ms=100, before_collapse=["Сложный"], after=["Сложный"])
+        reader.settled_native_choice(result)
+        for key, value in (("focused_before_expand", False), ("after_collapse", False),
+                           ("after", ["Новичок"]), ("selection_reads", 1), ("selection_reads", True),
+                           ("selection_elapsed_ms", 10001)):
+            bad = dict(result)
+            bad[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                reader.settled_native_choice(bad)
+
     def test_unmapped_manual_cannot_silently_change_mode_or_hide_its_reason(self):
         nodes = navigation_fixture()
         for identity in (*reader.MODES, "studio.learn.fragment", "studio.play", "studio.pause", "studio.stop", "screen.status"):
@@ -90,6 +151,10 @@ class ReadbackRefusals(unittest.TestCase):
                 reader.persisted_preferences(bad)
         with self.assertRaises(ValueError):
             reader.persisted_preferences(raw + b" ")
+        expert = raw[:8] + bytes((4,)) + raw[9:]
+        reader.persisted_preferences(expert, level=4)
+        with self.assertRaises(ValueError):
+            reader.persisted_preferences(expert)
 
     def test_empty_home_is_ready_only_with_the_actual_absent_training_sentinels(self):
         self.assertTrue(reader.review_ready(0, -1, -1))
@@ -164,6 +229,10 @@ class ReadbackRefusals(unittest.TestCase):
         reader.actual_size("studio-small", [880, 520])
         reader.actual_size("learning-small", [880, 520])
         reader.actual_size("studio", [1280, 720])
+        reader.actual_size("learning-wide", [1600, 900])
+        for size in ([1440, 900], [1600, 520], [1920, 1080]):
+            with self.assertRaises(ValueError):
+                reader.actual_size("learning-wide", size)
         for size in ([1034, 680], [1280, 720], [880, 680]):
             with self.assertRaises(ValueError):
                 reader.actual_size("studio-small", size)
@@ -171,13 +240,7 @@ class ReadbackRefusals(unittest.TestCase):
                 reader.actual_size("learning-small", size)
 
     def test_learning_tabs_need_selected_state_and_actual_exercise_controls(self):
-        nodes = navigation_fixture()
-        for identity in (*reader.LEARNING, *reader.LEARNING_TABS,
-                         "learning.exercise.choose", "learning.exercise.start", "learning.exercise.pause",
-                         "learning.exercise.stop", "learning.exercise.hand", "learning.exercise.speed",
-                         "learning.exercise.target", "learning.exercise.count"):
-            nodes[identity] = dict(offscreen=False, bounds_empty=False,
-                                  selected=identity == "learning.tab.exercises")
+        nodes = learning_fixture()
         reader.learning_screen(nodes)
         for identity in ("learning.tab.exercises", "learning.exercise.choose", "learning.exercise.start"):
             incomplete = copy.deepcopy(nodes)

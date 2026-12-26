@@ -1035,7 +1035,6 @@ enum Setup {
     Play,
     SwitchMode,
     Speed(u8),
-    Accept,
 }
 
 fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
@@ -1050,7 +1049,6 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
         Setup::Play => t.restart(app.keyboard, t.session.speed()),
         Setup::Speed(speed) => t.restart(app.keyboard, speed),
-        Setup::Accept => t.session.accept_offer(),
     }
     .and_then(|()| t.apply(&mut app.chart, &mut app.player));
     match result {

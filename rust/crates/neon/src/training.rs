@@ -12,7 +12,7 @@ use pianino_preview::{
     practice::{Grade, Session},
     scaled_frame,
 };
-use std::time::Instant;
+use std::{cell::Cell, time::Instant};
 
 mod review_binding;
 pub(crate) mod reviews;
@@ -98,6 +98,10 @@ pub struct Training {
     pub(crate) combo_event: Option<(u64, ComboEvent)>,
     pub(crate) score_event: Option<(u64, i64)>,
     pub active: bool,
+    preparation_generation: u64,
+    offer_human_count: Cell<Option<(u64, usize)>>,
+    #[cfg(test)]
+    offer_count_passes: Cell<u64>,
     pub song: Song,
     pub desk: Option<Desk>,
     pub restored: bool,
@@ -181,6 +185,10 @@ impl Training {
             combo_event: None,
             score_event: None,
             active: false,
+            preparation_generation: 0,
+            offer_human_count: Cell::new(None),
+            #[cfg(test)]
+            offer_count_passes: Cell::new(0),
             song: song.clone(),
             desk: None,
             restored: false,
@@ -330,6 +338,8 @@ impl Training {
         Ok(self.reset_chart(chart, 0..self.length))
     }
     fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
+        self.preparation_generation = self.preparation_generation.wrapping_add(1);
+        self.offer_human_count.set(None);
         let speed = self.session.speed();
         let duration = scaled_frame(range.end - range.start, speed);
         chart.channels = [false; 16];
@@ -347,6 +357,30 @@ impl Training {
         self.session.set_hints(self.hints);
         self.freeze_attempt(range);
         duration
+    }
+
+    /// The caller has already established a completed, earned offer. Its
+    /// assignment is immutable until another preparation changes generation.
+    /// Count original MIDI notes once, including folded unisons; Session's
+    /// scoring total instead counts unique attacks and cannot replace this.
+    fn raw_human_count_for_offer(&self) -> usize {
+        if let Some((generation, count)) = self.offer_human_count.get()
+            && generation == self.preparation_generation
+        {
+            return count;
+        }
+        let count = self
+            .session
+            .assigned()
+            .iter()
+            .filter(|&&human| human)
+            .count();
+        #[cfg(test)]
+        self.offer_count_passes
+            .set(self.offer_count_passes.get() + 1);
+        self.offer_human_count
+            .set(Some((self.preparation_generation, count)));
+        count
     }
 
     fn freeze_attempt(&mut self, range: std::ops::Range<u64>) {

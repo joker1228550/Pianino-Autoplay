@@ -482,8 +482,19 @@ impl Session {
     }
 
     pub fn accept_offer(&mut self) -> Result<(), &'static str> {
+        self.accept_offer_with(|_| Ok(()))
+    }
+
+    /// Admit the exact next mask before consuming a completed result.
+    /// A refused player or preview keeps its score, timing and earned offer.
+    pub fn accept_offer_with(
+        &mut self,
+        admit: impl FnOnce(&[bool]) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         let next = self.offer().ok_or("Нет предложения сменить уровень")?;
-        self.take = Take::new(&self.source, next, self.speed())?;
+        let take = Take::new(&self.source, next, self.speed())?;
+        admit(&take.assigned)?;
+        self.take = take;
         self.series = Series::default();
         Ok(())
     }

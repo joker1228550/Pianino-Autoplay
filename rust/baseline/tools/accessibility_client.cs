@@ -572,6 +572,39 @@ public static class PianinoUiaClient
         }
     }
 
+    static AutomationElement OwnedAssistChoice(string id, int handle)
+    {
+        AutomationElement element = Find(id);
+        if (!nativeSettings || root.Current.ClassName != "Pianino.Neon.Assist.Settings" ||
+            root.Current.ProcessId != process || new IntPtr(root.Current.NativeWindowHandle) != ownerWindow ||
+            element.Current.ProcessId != process || element.Current.ControlType != ControlType.ComboBox ||
+            element.Current.NativeWindowHandle != handle || element.Current.IsOffscreen)
+            throw new InvalidOperationException("The Assist choice lost its owned native identity.");
+        if (!element.Current.IsEnabled) throw new ElementNotEnabledException();
+        return element;
+    }
+
+    static string[] ReadAssistSelection(string id, int handle)
+    {
+        var selection = (SelectionPattern)OwnedAssistChoice(id, handle).GetCurrentPattern(SelectionPattern.Pattern);
+        return Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
+    }
+
+    static string[] AwaitAssistSelection(string id, int handle, string expected, Dictionary<string, object> evidence)
+    {
+        Stopwatch timer = Stopwatch.StartNew();
+        string[] names;
+        do
+        {
+            names = ReadAssistSelection(id, handle);
+            evidence["after"] = names;
+            evidence["selection_reads"] = (int)evidence["selection_reads"] + 1;
+            if (names.Length == 1 && names[0] == expected) return names;
+            System.Threading.Thread.Sleep(20);
+        } while (timer.ElapsedMilliseconds < 2000);
+        throw new InvalidOperationException("Assist choice did not settle on the requested item.");
+    }
+
     // Select only a real item of the three native Assist comboboxes. The
     // normal system patterns perform the interaction; no application state or
     // CB_SETCURSEL/WM_COMMAND shortcut is used. Retain actual selected names.
@@ -586,12 +619,43 @@ public static class PianinoUiaClient
             number < 0 || number > 5)
             throw new ArgumentOutOfRangeException("number");
         if (!element.Current.IsEnabled) throw new ElementNotEnabledException();
-        var selection = (SelectionPattern)element.GetCurrentPattern(SelectionPattern.Pattern);
-        string[] before = Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
-        var dropdown = (ExpandCollapsePattern)element.GetCurrentPattern(ExpandCollapsePattern.Pattern);
-        dropdown.Expand();
+        int handle = element.Current.NativeWindowHandle;
+        Dictionary<string, object> result = Map();
+        result["api"] = "ExpandCollapsePattern/SelectionItemPattern";
+        result["process_id"] = process;
+        result["automation_id"] = id;
+        result["index"] = (int)number;
+        result["selection_reads"] = 0;
+        result["focused_before_expand"] = false;
+        result["after_collapse"] = false;
+        Stopwatch elapsed = Stopwatch.StartNew();
+        ExpandCollapsePattern dropdown = null;
+        bool collapseRequested = false;
         try
         {
+            // Focus the actual owned control before opening its list. Read
+            // readiness only; no Select or Expand action is ever replayed.
+            element = OwnedAssistChoice(id, handle);
+            element.SetFocus();
+            Stopwatch focus = Stopwatch.StartNew();
+            while (!OwnedAssistChoice(id, handle).Current.HasKeyboardFocus)
+            {
+                if (focus.ElapsedMilliseconds >= 2000)
+                    throw new InvalidOperationException("Assist choice did not receive keyboard focus.");
+                System.Threading.Thread.Sleep(20);
+            }
+            result["focused_before_expand"] = true;
+            result["before"] = ReadAssistSelection(id, handle);
+            dropdown = (ExpandCollapsePattern)element.GetCurrentPattern(ExpandCollapsePattern.Pattern);
+            dropdown.Expand();
+            Stopwatch expanded = Stopwatch.StartNew();
+            while (dropdown.Current.ExpandCollapseState != ExpandCollapseState.Expanded)
+            {
+                OwnedAssistChoice(id, handle);
+                if (expanded.ElapsedMilliseconds >= 2000)
+                    throw new InvalidOperationException("Assist choice list did not expand.");
+                System.Threading.Thread.Sleep(20);
+            }
             AutomationElementCollection items = element.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
             if (items.Count < 1 || items.Count > 6 || number >= items.Count)
@@ -603,21 +667,41 @@ public static class PianinoUiaClient
                     throw new InvalidOperationException("Assist choice escaped its owned process.");
                 names[i] = items[i].Current.Name;
             }
-            ((SelectionItemPattern)items[(int)number].GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
-            string[] after = Array.ConvertAll(selection.Current.GetSelection(), e => e.Current.Name);
-            if (after.Length != 1 || after[0] != names[(int)number])
-                throw new InvalidOperationException("Assist choice did not select the requested item.");
-            Dictionary<string, object> result = Map();
-            result["api"] = "ExpandCollapsePattern/SelectionItemPattern";
-            result["process_id"] = process;
-            result["automation_id"] = id;
-            result["index"] = (int)number;
             result["items"] = names;
-            result["before"] = before;
-            result["after"] = after;
+            ((SelectionItemPattern)items[(int)number].GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+            result["before_collapse"] = AwaitAssistSelection(id, handle, names[(int)number], result);
+            collapseRequested = true;
+            dropdown.Collapse();
+            Stopwatch closed = Stopwatch.StartNew();
+            while (dropdown.Current.ExpandCollapseState != ExpandCollapseState.Collapsed)
+            {
+                OwnedAssistChoice(id, handle);
+                if (closed.ElapsedMilliseconds >= 2000)
+                    throw new InvalidOperationException("Assist choice list did not collapse.");
+                System.Threading.Thread.Sleep(20);
+            }
+            // A native list can restore its old selection when it collapses.
+            // Only the fresh selected name after that boundary is evidence.
+            result["after"] = AwaitAssistSelection(id, handle, names[(int)number], result);
+            result["after_collapse"] = true;
+            result["selection_elapsed_ms"] = elapsed.ElapsedMilliseconds;
             return result;
         }
-        finally { dropdown.Collapse(); }
+        catch (Exception error)
+        {
+            result["selection_elapsed_ms"] = elapsed.ElapsedMilliseconds;
+            error.Data["pianino_uia_selection"] = result;
+            throw;
+        }
+        finally
+        {
+            if (dropdown != null && !collapseRequested)
+            {
+                // Diagnostic cleanup must not replace the original failure.
+                try { dropdown.Collapse(); }
+                catch (Exception cleanup) { result["collapse_cleanup_error"] = cleanup.GetType().FullName + ": " + cleanup.Message; }
+            }
+        }
     }
 
     public static object Action(string operation, string id, string text, double number)

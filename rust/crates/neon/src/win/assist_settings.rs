@@ -1,9 +1,9 @@
 //! Ordinary local Assist preparation. The current take stays intact until an
-//! explicit Start publishes the exact previewed choice on the outer UI pump.
+//! explicit confirmation publishes the previewed choice on the outer UI pump.
 //! Native lists retain Windows keyboard navigation and accessibility roles.
 use super::playback_settings::theme;
 use super::*;
-use crate::training::setup::{Choice, preview_label};
+use crate::training::setup::{Choice, Offer, preview_label};
 use pianino_midi::{Project, project_file};
 use pianino_preview::practice::Level;
 use std::{cell::Cell, sync::Arc};
@@ -89,6 +89,8 @@ struct Input {
     training_owner: Option<u64>,
     preferences: crate::assist_preferences::Settings,
     preferences_generation: u64,
+    offer: Option<Offer>,
+    calibration: Option<(i64, u64)>,
 }
 
 fn project_digest(project: &Project) -> Result<[u8; 32], &'static str> {
@@ -112,6 +114,8 @@ impl Input {
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
             preferences,
             preferences_generation: app.assist_preferences.generation(),
+            offer: None,
+            calibration: selected_calibration(app),
         })
     }
 
@@ -122,9 +126,31 @@ impl Input {
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
             && self.preferences_generation == app.assist_preferences.generation()
+            && self.offer.as_ref().is_none_or(|offer| {
+                self.calibration == selected_calibration(app)
+                    && app.practice.as_ref().is_some_and(|training| {
+                        offer.matches(
+                            training,
+                            app.state,
+                            app.keyboard,
+                            app.assist_preferences
+                                .settings()
+                                .profile
+                                .as_ref()
+                                .map(|p| p.skill()),
+                        )
+                    })
+            })
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
+        if self
+            .offer
+            .as_ref()
+            .is_some_and(|offer| offer.choice != choice)
+        {
+            return Err("Предложение относится к показанному уровню и прежнему темпу.");
+        }
         let mut preferences = self.preferences.clone();
         preferences.choice = choice;
         source::PreparedDocument::with_training(
@@ -134,6 +160,26 @@ impl Input {
             Some(preferences.options(self.keyboard)),
         )
     }
+}
+
+fn selected_calibration(app: &App) -> Option<(i64, u64)> {
+    app.calibration
+        .saved
+        .as_ref()
+        .map(|saved| (saved.offset_us(), saved.identity()))
+}
+
+pub(super) fn earned_offer(app: &App) -> Option<Offer> {
+    Offer::capture(
+        app.practice.as_ref()?,
+        app.state,
+        app.keyboard,
+        app.assist_preferences
+            .settings()
+            .profile
+            .as_ref()
+            .map(|p| p.skill()),
+    )
 }
 
 struct Panel {
@@ -222,7 +268,12 @@ impl Panel {
             PREVIEW,
             &counts.map_or_else(
                 || "На старте: партия пока недоступна.".into(),
-                |(human, accompaniment)| preview_label(human, accompaniment),
+                |(human, accompaniment)| {
+                    self.input.offer.as_ref().map_or_else(
+                        || preview_label(human, accompaniment),
+                        |offer| offer.preview_label(human, accompaniment),
+                    )
+                },
             ),
         );
         let status = if let Err(reason) = &self.preview {
@@ -242,7 +293,18 @@ impl Panel {
                 child(self.hwnd, LEVEL_LABEL),
                 if self.choice.fixed { 0 } else { 5 },
             );
-            EnableWindow(child(self.hwnd, LEVEL), i32::from(!self.choice.fixed));
+            EnableWindow(
+                child(self.hwnd, DIFFICULTY),
+                i32::from(self.input.offer.is_none()),
+            );
+            EnableWindow(
+                child(self.hwnd, LEVEL),
+                i32::from(!self.choice.fixed && self.input.offer.is_none()),
+            );
+            EnableWindow(
+                child(self.hwnd, SPEED),
+                i32::from(self.input.offer.is_none()),
+            );
             EnableWindow(child(self.hwnd, START), i32::from(self.preview.is_ok()));
         }
         invalidate(self.hwnd);
@@ -261,6 +323,9 @@ impl Panel {
             return false;
         }
         if matches!(id, DIFFICULTY | LEVEL | SPEED) && notification == 1 {
+            if self.input.offer.is_some() {
+                return false;
+            }
             let choice = selection(self.hwnd, DIFFICULTY)
                 .zip(selection(self.hwnd, LEVEL))
                 .zip(selection(self.hwnd, SPEED))
@@ -544,6 +609,14 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
 }
 
 pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
+    open_with(owner, app, false)
+}
+
+pub(super) fn open_offer(owner: Handle, app: &mut App) -> Result<(), String> {
+    open_with(owner, app, true)
+}
+
+fn open_with(owner: Handle, app: &mut App, next_level: bool) -> Result<(), String> {
     let existing = WINDOW.get();
     if existing != 0 {
         unsafe { SetForegroundWindow(existing) };
@@ -553,11 +626,20 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
         return Err("Остановите исполнение и закройте другое окно перед выбором сложности.".into());
     }
     app.assist_preferences.retry_read()?;
-    let input = Input::capture(app).map_err(str::to_owned)?;
-    let choice = app
-        .practice
-        .as_ref()
-        .map_or(app.assist_preferences.settings().choice, Choice::current);
+    let mut input = Input::capture(app).map_err(str::to_owned)?;
+    let choice = if next_level {
+        let offer = earned_offer(app)
+            .ok_or("Предложение устарело. Завершите попытку с текущей партией и профилем.")?;
+        let choice = offer.choice;
+        input.offer = Some(offer);
+        input.prepare_only = true;
+        choice
+    } else {
+        app.practice
+            .as_ref()
+            .map_or(app.assist_preferences.settings().choice, Choice::current)
+    };
+    let prepare_only = input.prepare_only;
     let preview = input.prepare(choice);
     let class = wide("Pianino.Neon.Assist.Settings");
     let module = unsafe { GetModuleHandleW(null()) };
@@ -619,9 +701,13 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
             CreateWindowExW(
                 0,
                 wide(control.class).as_ptr(),
-                wide(if app.workspace.prepare_only && control.id == START {
+                wide(if prepare_only && control.id == START {
                     "Подготовить"
-                } else if app.workspace.prepare_only && control.id == 202 {
+                } else if next_level && control.id == 201 {
+                    "Assist · Следующий уровень"
+                } else if next_level && control.id == 202 {
+                    "Предпросмотр следующего уровня. Темп прежний; отмена сохранит завершённую попытку."
+                } else if prepare_only && control.id == 202 {
                     "Выберите помощь и темп. Исполнение начнётся после отдельного нажатия «Начать»."
                 } else {
                     control.text
@@ -705,7 +791,7 @@ pub(super) fn open(owner: Handle, app: &mut App) -> Result<(), String> {
         EnableWindow(owner, 0);
         ShowWindow(hwnd, 5);
         SetForegroundWindow(hwnd);
-        SetFocus(child(hwnd, DIFFICULTY));
+        SetFocus(child(hwnd, if next_level { START } else { DIFFICULTY }));
     }
     Ok(())
 }

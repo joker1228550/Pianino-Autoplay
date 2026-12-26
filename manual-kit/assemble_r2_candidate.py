@@ -35,7 +35,9 @@ READBACK_FLAGS = ("full_m0_verified", "physical_input", "physical_sound", "physi
                   "full_tz_accepted", "production_acceptance")
 NATIVE_TRUE = ("ordinary_start", "learning_entry", "assessment_entry", "synthetic_skill_selection_applied",
                "assist_explicit_start", "saved_review_repeat_return", "persisted_choices_and_skill",
-               "restart_without_playback", "inline_learning_start_stop_return")
+               "restart_without_playback", "inline_learning_start_stop_return", "no_unearned_level_offer",
+               "earned_level_preview_cancel_prepare")
+EARNED_SOURCE_SHA = "37b4ec9ff223e18410e75f4b526302ba3f5be7bc23826e830b410d3bad1bfe9a"
 
 
 def need(value, message):
@@ -207,10 +209,14 @@ def verify_readbacks(native_raw, linux_raw, fresh_raw, product):
          and native.get("passed") is True and native.get("commit") == product["commit"]
          and all(native.get(key) is True for key in NATIVE_TRUE)
          and native.get("navigation_destinations") == 8 and native.get("modes_visible") == 3
-         and native.get("learning_tabs") == 4 and native.get("actual_processes") == 2
+         and native.get("learning_tabs") == 4 and native.get("actual_processes") == 3
+         and native.get("earned_level_live_repeats") == 2
+         and native.get("earned_level_source_sha256") == EARNED_SOURCE_SHA
+         and native.get("earned_level_before_human_note_ids") == [1, 3, 5, 7]
+         and native.get("earned_level_after_human_note_ids") == [1, 2, 3, 4, 5, 6, 7, 8]
          and all(native.get(key) is False for key in ("physical_input", "physical_sound", "physical_game",
                     "physical_skill_assessment", "full_tz_accepted", "production_acceptance", "forced_completion")),
-         "R2 actual ordinary modes, learning, immutable review and restart proof is incomplete")
+         "R2 actual modes, learning, immutable review, restart and earned-level preview proof is incomplete")
     return report
 
 

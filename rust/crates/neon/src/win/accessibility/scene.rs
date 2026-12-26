@@ -1446,6 +1446,7 @@ impl Builder<'_> {
                 let id = match key {
                     0x50 => "studio.hud-settings",
                     0x4d => "studio.count-in",
+                    0x4e => "studio.assist.next-level",
                     sc::CATALOG => "studio.catalog",
                     _ => continue,
                 };

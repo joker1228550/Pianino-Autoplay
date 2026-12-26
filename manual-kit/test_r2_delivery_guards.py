@@ -120,7 +120,11 @@ class ReadbackGuards(Fixture):
     def report(self):
         native = dict(schema="pianino.unified-r2.native-readback.v1", passed=True,
             commit=self.product["commit"], navigation_destinations=8, modes_visible=3, learning_tabs=4,
-            actual_processes=2, **dict.fromkeys(delivery.NATIVE_TRUE, True),
+            actual_processes=3, earned_level_live_repeats=2,
+            earned_level_source_sha256=delivery.EARNED_SOURCE_SHA,
+            earned_level_before_human_note_ids=[1, 3, 5, 7],
+            earned_level_after_human_note_ids=[1, 2, 3, 4, 5, 6, 7, 8],
+            **dict.fromkeys(delivery.NATIVE_TRUE, True),
             **dict.fromkeys(("physical_input", "physical_sound", "physical_game", "physical_skill_assessment",
                             "full_tz_accepted", "production_acceptance", "forced_completion"), False))
         return dict(schema="pianino.unified-r2.readback.v1", passed=True, source_commit=self.product["commit"],
@@ -145,10 +149,26 @@ class ReadbackGuards(Fixture):
                     delivery.verify_readbacks(raw, raw, raw, self.product)
         for field, value in (("persisted_choices_and_skill", False), ("restart_without_playback", False),
                              ("inline_learning_start_stop_return", False), ("actual_processes", 1),
+                             ("actual_processes", 2), ("no_unearned_level_offer", False),
+                             ("earned_level_preview_cancel_prepare", False), ("earned_level_live_repeats", 1),
+                             ("earned_level_source_sha256", "5" * 64),
+                             ("earned_level_before_human_note_ids", [1, 3, 5]),
+                             ("earned_level_after_human_note_ids", [1, 3, 5, 7]),
                              ("forced_completion", True), ("physical_skill_assessment", True)):
             with self.subTest(field=field):
                 report = self.report()
                 report["native"][field] = value
+                raw = delivery.encoded(report)
+                with self.assertRaises(ValueError):
+                    delivery.verify_readbacks(raw, raw, raw, self.product)
+
+    def test_missing_earned_offer_evidence_is_not_an_older_compatible_receipt(self):
+        for field in ("no_unearned_level_offer", "earned_level_preview_cancel_prepare",
+                      "earned_level_live_repeats", "earned_level_source_sha256",
+                      "earned_level_before_human_note_ids", "earned_level_after_human_note_ids"):
+            with self.subTest(field=field):
+                report = self.report()
+                del report["native"][field]
                 raw = delivery.encoded(report)
                 with self.assertRaises(ValueError):
                     delivery.verify_readbacks(raw, raw, raw, self.product)

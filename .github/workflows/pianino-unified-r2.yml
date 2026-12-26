@@ -11,8 +11,10 @@ on:
       - rust/crates/**
       - rust/baseline/unified-r2-assets.json
       - rust/baseline/fixtures/unified-r2-skill.json
+      - rust/fixtures/assist-next-level.hex
       - rust/baseline/tools/library_dialog.ps1
       - rust/baseline/tools/unified_r2_*
+      - rust/baseline/tools/test_unified_r2_*
       - rust/baseline/tools/accessibility_*
       - rust/baseline/tools/assist_owner_*
       - rust/baseline/tools/attempt_review_*
@@ -54,7 +56,7 @@ jobs:
           persist-credentials: false
       - name: Check focused readback refusal controls
         run: |
-          python -B -m unittest discover -s rust/baseline/tools -p test_unified_r2_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'R2 readback refusal controls failed' }
       - name: Download and verify immutable C4 assets
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea9
@@ -116,7 +118,7 @@ jobs:
           path: proof
       - name: Detached byte and UIA readback without running the Windows binary
         run: |
-          python -B -m unittest discover -s rust/baseline/tools -p test_unified_r2_receipt.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_unified_r2_*.py' -v
           python -B .github/scripts/unified_r2_package.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
           cmp proof/result-native.json result-linux.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
