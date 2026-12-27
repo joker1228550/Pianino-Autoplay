@@ -1,0 +1,61 @@
+name: Pianino GameAssist non-injected input boundary
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-input-*']
+    paths:
+      - 'rust/crates/neon/src/acapella.rs'
+      - 'rust/crates/neon/src/acapella/assist_input.rs'
+      - 'rust/crates/neon/src/acapella/assist_input/**'
+      - 'rust/crates/neon/src/acapella/input/**'
+      - 'rust/crates/neon/src/keys.rs'
+      - 'rust/crates/assist/src/score.rs'
+      - 'rust/rust-toolchain.toml'
+      - 'rust/Cargo.lock'
+      - '.github/scripts/game_assist_input.py'
+      - '.github/workflows/pianino-game-assist-input.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-game-assist-input-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  input:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify filter, queue and capture watermark on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 -B .github/scripts/game_assist_input.py --output "$RUNNER_TEMP/game-assist-input" --commit "$GITHUB_SHA" --rust-only
+      - name: Observe real injected events only in owned Windows receivers
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python -B .github/scripts/game_assist_input.py --output "$RUNNER_TEMP/game-assist-input" --commit "$GITHUB_SHA"
+      - name: Retain test execution and exact source evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: game-assist-input-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/game-assist-input/**
