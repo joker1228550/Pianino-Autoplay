@@ -145,5 +145,5 @@ The PID-only ETW route leaves that product behavior intact.
 [documented tool defect](https://learn.microsoft.com/en-us/troubleshoot/windows/win32/umdh-windows-11-sdk-not-work-fine).
 
 No native execution is claimed by local parser tests or cross-target compilation.
-The workflow is explicit on `implementation/autonomous-cycle-20261227-c24` or
+The workflow is explicit on `implementation/autonomous-cycle-20261227-c24-heap` or
 manual dispatch; preparing these files does not launch it.

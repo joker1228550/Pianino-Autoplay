@@ -98,8 +98,8 @@ mod native {
     }
 
     fn calibration() -> io::Result<()> {
-        let retained = extent(retained_allocation as usize)?;
-        let released = extent(released_allocation as usize)?;
+        let retained = extent(retained_allocation as *const () as usize)?;
+        let released = extent(released_allocation as *const () as usize)?;
         if retained.0 < released.1 && released.0 < retained.1 {
             return Err(io::Error::other("calibration functions were folded"));
         }
