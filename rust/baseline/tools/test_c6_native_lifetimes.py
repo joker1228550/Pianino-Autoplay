@@ -50,13 +50,20 @@ class NativeResultTests(unittest.TestCase):
                 ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
                 ("win/versions", "tests", "win/versions/tests.rs"),
                 ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),
-                ("midi_in", "tests", "midi_in.rs")):
+                ("midi_in", "tests", "midi_in.rs"),
+                ("win/calibrate", "lifetime_tests", "win/calibrate/lifetime_tests.rs"),
+                ("win/catalog", "lifetime_tests", "win/catalog/lifetime_tests.rs"),
+                ("win/catalog/material", "lifetime_tests", "win/catalog/material_lifetime_tests.rs"),
+                ("runtime", "shutdown_tests", "runtime/shutdown_tests.rs")):
             prefix = module.replace("/", "::") + "::" + tests + "::"
             source = ROOT / "rust/crates/neon/src" / filename
             selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix)]
-            functions = re.findall(r"#\[test\]\s*fn\s+(\w+)\s*\(", source.read_text("utf-8"))
-            self.assertTrue(functions, "no ordinary owner tests discovered: " + module)
-            self.assertEqual(selected, [(prefix + name, False) for name in functions])
+            functions = re.findall(r"#\[test\]((?:\s*#\[[^\]]*\])*)\s*fn\s+(\w+)\s*\(",
+                                   source.read_text("utf-8"))
+            self.assertTrue(functions, "no owner tests discovered: " + module)
+            expected = [(prefix + name, bool(re.search(r"#\[ignore(?:\s*=|\])", attributes)))
+                        for attributes, name in functions]
+            self.assertEqual(selected, expected)
 
     def test_detached_reader_requires_every_exact_case_and_original_bytes(self):
         # Deliberately synthetic small files exercise the refusal reader only.

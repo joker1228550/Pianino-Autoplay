@@ -1,5 +1,5 @@
 use super::*;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 
 struct Recording {
     channels: usize,
@@ -110,7 +110,10 @@ fn cancellation_and_sink_failures_cannot_report_a_started_cue() {
 
     let cancel = Arc::new(AtomicBool::new(false));
     stream.cancel_on_submit = Some(cancel.clone());
-    assert_eq!(click(&mut stream, 65, &cancel), Err("Тест отменён".into()));
+    assert_eq!(
+        click(&mut stream, 65, &cancel),
+        Err(OperationError::Cancelled)
+    );
     assert_eq!(stream.calls, ["reset", "submit"]);
     for (failure, expected) in [
         ("reset", vec!["reset"]),
@@ -121,7 +124,7 @@ fn cancellation_and_sink_failures_cannot_report_a_started_cue() {
         stream.failure = Some(failure);
         assert_eq!(
             click(&mut stream, 65, &AtomicBool::new(false)),
-            Err(format!("failed {failure}"))
+            Err(OperationError::Fault(format!("failed {failure}")))
         );
         assert_eq!(stream.calls, expected);
     }

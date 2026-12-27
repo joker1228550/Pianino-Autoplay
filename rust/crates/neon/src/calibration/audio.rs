@@ -1,11 +1,8 @@
 //! The reaction cue uses the same stereo source format as Studio playback.
 //! Its timestamp describes stream start, never physical loudspeaker latency.
-use pianino_output::Sink;
+use pianino_output::{OperationError, Sink};
 use pianino_preview::RATE;
-use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::Instant,
-};
+use std::{sync::atomic::AtomicBool, time::Instant};
 
 const CHANNELS: usize = 2;
 const FRAMES: usize = RATE as usize / 50;
@@ -16,10 +13,8 @@ pub(crate) fn click(
     stream: &mut impl Sink,
     volume: u8,
     cancelled: &AtomicBool,
-) -> Result<Instant, String> {
-    if cancelled.load(Ordering::Acquire) {
-        return Err("Тест отменён".into());
-    }
+) -> Result<Instant, OperationError> {
+    OperationError::check_stop(cancelled)?;
     if stream.channels() != CHANNELS || stream.capacity() == 0 {
         return Err("Неверный стереоформат калибровки".into());
     }
@@ -36,9 +31,7 @@ pub(crate) fn click(
     }
     stream.reset()?;
     stream.submit(&pcm[..frames * CHANNELS])?;
-    if cancelled.load(Ordering::Acquire) {
-        return Err("Тест отменён".into());
-    }
+    OperationError::check_stop(cancelled)?;
     stream.start()?;
     Ok(Instant::now())
 }

@@ -137,6 +137,7 @@ pub(super) fn enabled(app: &App, key: usize) -> bool {
         || app.sound.open
         || app.midi.step != 0
         || app.calibration.active()
+        || app.calibration.busy()
     {
         return false;
     }
@@ -167,6 +168,9 @@ pub(super) fn running(app: &App) -> bool {
         .is_some_and(|d| d.page == Page::Playing)
 }
 pub(super) fn start(app: &mut App) -> bool {
+    if app.calibration.busy() {
+        return false;
+    }
     super::calibrate::snapshot(app);
     let Some(t) = &mut app.practice else {
         return false;

@@ -1,0 +1,168 @@
+{
+  "base_commit": "d26e901e4a99dd277c7d7b2fb206f68ca4ab2519",
+  "source_changes": [
+    {
+      "path": "rust/crates/neon/src/calibration/audio.rs",
+      "sha256": "eb425df004b1df399e4058dd40b2867bdd85b3a4e32262da0c664f72daebc00a"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio/tests.rs",
+      "sha256": "8b39eebc824edef3b70cd1cc077dcad1517e7011c939c9837b2831342444313c"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/calibrate.rs",
+      "sha256": "20ec9b12cc06a849d7b38537055b7abc5c9a4c9ee9b3a61faf915282402171eb"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/catalog.rs",
+      "sha256": "c1a3bdc0aba060ce0c165e83a42a6c397c765989375f3f1e5667b7e773ac9d8f"
+    },
+    {
+      "path": "rust/crates/neon/src/diagnostics_faults.rs",
+      "sha256": "dbd224e0349bec69e473595c0711e21b92b4d206cab09bd04ac078ac5e1b00cd"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "sha256": "f74bf758356600f80498d51a2ae314b7b2fc62976b0e133f5d303bd2e68c5831"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/shutdown_tests.rs",
+      "sha256": "c51fb094374cf3c058ccd36c1fa8951f9f4a510c389a4bf3d673bb2efde237f2"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "sha256": "3effb2a665c419f455087d04a87eab1f895ad995a55dea66c515920119e00863"
+    },
+    {
+      "path": "rust/crates/neon/src/win/assist_settings.rs",
+      "sha256": "e09f034bd49c2b5cd123ffaf763e355ef536e82f47c2eaa8754194cfc66b0bd4"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "sha256": "836df3ef8a0259be4d6679624704ece20e0e4811ad67ab703149ce1dea8ebbd9"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "sha256": "e3251edcd8614d50c5b6289028670b50743a3cbe2b8ee6f702dcaecc3f5f267a"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "sha256": "feea4fd3299fc837df0ca4a831fe9b437e04b26d7e1c3be7d5e6bf2b8e785014"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/lifetime_tests.rs",
+      "sha256": "2d14f9ee723e9d4838127b80aea568c4e85f4e906ca37c9c98473a1b4d0e36fb"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "9512bf80348a5ecbf4ecc61dca5bb13882104f2319d50837b82788c3358321ff"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/lifetime_tests.rs",
+      "sha256": "28137bc1ffca6d82e23a6a62e1165059dcd9cc25bf095dfe042c45bc3d1f70e5"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/material.rs",
+      "sha256": "985ac3647d133877d9d78a88ecd13c04c8fb59b505671b9352ecd452c203c328"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/material_lifetime_tests.rs",
+      "sha256": "b348fc6d8131dc78ee09dd4a4594c1008c28dcb25f63d6632f6ef50ace32e9ee"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/worker.rs",
+      "sha256": "55fd0153ef3b64af11adaffc161c6e839525ae0c00093283392294c4233b36f1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/lesson.rs",
+      "sha256": "daa2427fbd1bdff284caa5e01bda5ba9082968e32e646969f7456fb732688a9f"
+    },
+    {
+      "path": "rust/crates/neon/src/win/source.rs",
+      "sha256": "45f6c4932fce3414ae44284af491f7521cd91107857fe1ca441beff1e5a4868c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/workspace/learning.rs",
+      "sha256": "20d13053f39c82d262776c18a145c72fc2ef888e2a32379ee5ed0945b4fa0d80"
+    }
+  ],
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 4.011,
+      "log": "format.log.gz",
+      "original_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "linux-workspace",
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "seconds": 79.332,
+      "log": "linux-workspace.log.gz",
+      "original_bytes": 386085,
+      "sha256": "1599e956e610d58bbe0ac3ddc724805313555693e1acde5f78b00c78a2808c6c",
+      "test_groups": 49,
+      "passed": 3485,
+      "failed": 0,
+      "ignored": 86
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--frozen",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 24.573,
+      "log": "linux-clippy.log.gz",
+      "original_bytes": 13947,
+      "sha256": "d57bf1348683b75a46b8aad3b1837a059ee22b9299fb5273c6fd9e64377df98c"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--frozen",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 15.543,
+      "log": "msvc-clippy.log.gz",
+      "original_bytes": 13534,
+      "sha256": "0083627da2fa3af21b6d085246ba8ed485cf03fc8f6f769c1fdaaea7e635bb6e"
+    }
+  ],
+  "native_windows_executed": false,
+  "full_tz_accepted": false
+}

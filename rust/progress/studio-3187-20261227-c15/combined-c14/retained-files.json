@@ -1,0 +1,25 @@
+{
+  "artifact_id": 17948574769,
+  "run_id": 52041075720,
+  "attempt": 1,
+  "files": [
+    {
+      "original": "journal-smoke/result.json",
+      "file": "journal-result.json.gz",
+      "bytes": 30291,
+      "sha256": "d0d996ba5f50c1c7998019fc4fcb67eaad87ec3606072e042c5d5ea1270f4a50"
+    },
+    {
+      "original": "journal-smoke/samples.jsonl",
+      "file": "journal-samples.jsonl.gz",
+      "bytes": 2965,
+      "sha256": "7905174a2961a07cf9e93736d5543dd371381d5477eb9007ce88f74554b1b4cb"
+    },
+    {
+      "original": "journal-smoke/accessibility-client-transcript.jsonl",
+      "file": "journal-accessibility-client-transcript.jsonl.gz",
+      "bytes": 145881,
+      "sha256": "d0774b4a7f14096079603e3ec7d48084f504573e39572d921c539eb83247d061"
+    }
+  ]
+}

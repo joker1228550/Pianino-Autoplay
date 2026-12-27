@@ -304,17 +304,26 @@ pub fn enabled(app: &App, control: Control) -> bool {
     match control {
         Control::Tab(tab) => !busy || tab == app.workspace.learning_tab,
         Control::Quieter | Control::Louder => true,
-        Control::Pause => matches!(
-            app.state,
-            Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
-        ),
+        Control::Pause => {
+            !app.calibration.blocks_transport(1, app.player.read().0)
+                && matches!(
+                    app.state,
+                    Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+                )
+        }
         Control::Stop => busy && app.state != Phase::Stopping,
         Control::Back => !busy,
         Control::ReturnReview => {
             !busy && review::has_parent(app) && app.practice.as_ref().is_some_and(|t| !t.active)
         }
         Control::Choose => !busy && app.practice.is_some(),
-        Control::Start => !busy && prepared && app.state != Phase::Error && !external_visit(app),
+        Control::Start => {
+            !busy
+                && !app.calibration.busy()
+                && prepared
+                && app.state != Phase::Error
+                && !external_visit(app)
+        }
         Control::Review(action) => {
             review::available(app)
                 && review::desk(app)

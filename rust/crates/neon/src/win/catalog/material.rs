@@ -11,6 +11,10 @@ use pianino_midi::project_file;
 use pianino_neon::{catalog::SourceId, catalog_sequence};
 use pianino_preview::{Preview, bank::Bank};
 
+#[cfg(test)]
+#[path = "material_lifetime_tests.rs"]
+mod lifetime_tests;
+
 pub struct Ready {
     pub original: Arc<[u8]>,
     pub digest: [u8; 32],
@@ -32,6 +36,29 @@ pub(super) struct TransferSource {
 struct Completed {
     data: Ready,
     library: Result<Library, String>,
+    library_attempted: bool,
+}
+impl Completed {
+    fn with_library(data: Ready, directory: Option<PathBuf>) -> Self {
+        let library_attempted = directory.is_some();
+        let library = directory
+            .ok_or_else(|| "Папка «Моя музыка» недоступна.".into())
+            .and_then(Library::open);
+        Self {
+            data,
+            library,
+            library_attempted,
+        }
+    }
+    fn failure(&self) -> Option<&str> {
+        self.data.issue.as_deref().or_else(|| {
+            if self.library_attempted {
+                self.library.as_ref().err().map(String::as_str)
+            } else {
+                None
+            }
+        })
+    }
 }
 #[derive(Clone)]
 struct Request {
@@ -44,7 +71,38 @@ struct Request {
 struct Work {
     request: Request,
     cancel: Arc<AtomicBool>,
-    handle: JoinHandle<Result<Completed, String>>,
+    handle: JoinHandle<Result<Completed, PreparationError>>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum PreparationError {
+    Cancelled,
+    Fault(String),
+}
+
+impl PreparationError {
+    // The legacy preparation adapters expose closed cancellation messages.
+    // Match only those exact outcomes, never a token read after an error.
+    fn from_message(message: String) -> Self {
+        if matches!(
+            message.as_str(),
+            "Поиск отменён."
+                | "Подготовка Virtual Piano отменена."
+                | "Подготовка композиции отменена."
+                | "Подготовка нот Virtual Piano отменена."
+        ) {
+            Self::Cancelled
+        } else {
+            Self::Fault(message)
+        }
+    }
+    fn check(cancel: &AtomicBool) -> Result<(), Self> {
+        if cancel.load(Ordering::Acquire) {
+            Err(Self::Cancelled)
+        } else {
+            Ok(())
+        }
+    }
 }
 pub struct Listening {
     pub item: domain::Item,
@@ -73,12 +131,16 @@ pub struct State {
     pub saved: Option<Song>,
     pub saved_destination: String,
     pub listening: Option<Listening>,
+    retired_listening: Option<Listening>,
+    pending_listen_start: bool,
     pub scroll: usize,
     pub saves: usize,
     generation: u64,
     pending: Option<Request>,
     work: Option<Work>,
     writer: Option<JoinHandle<Result<Written, String>>>,
+    retiring: bool,
+    pub(super) failures: Vec<Fault>,
 }
 
 impl State {
@@ -86,11 +148,14 @@ impl State {
         self.generation
     }
     pub fn can_transfer(&self) -> bool {
-        self.open
+        !self.retiring
+            && self.open
             && self.provider() == Some(SourceId::VirtualPiano)
             && self.playable().is_some()
+            && self.work.is_none()
             && !self.loading()
             && !self.writing()
+            && self.retired_listening.is_none()
             && self
                 .listening
                 .as_ref()
@@ -133,10 +198,11 @@ impl State {
         self.pending.is_some()
             || self.work.is_some()
             || self.writing()
+            || self.retired_listening.is_some()
             || self
                 .listening
                 .as_ref()
-                .is_some_and(|p| p.player.needs_poll(p.player.read().0))
+                .is_some_and(|p| self.retiring || p.player.needs_poll(p.player.read().0))
     }
     pub fn playable(&self) -> Option<&catalog_project::Prepared> {
         self.data.as_ref()?.prepared.as_ref()
@@ -151,7 +217,12 @@ impl State {
             })
     }
     pub fn can_save(&self) -> bool {
-        !self.loading() && !self.writing() && self.playable().is_some() && self.library.is_some()
+        !self.retiring
+            && self.work.is_none()
+            && !self.loading()
+            && !self.writing()
+            && self.playable().is_some()
+            && self.library.is_some()
     }
     pub fn destination_name(&self) -> &str {
         match self.destination {
@@ -176,8 +247,38 @@ impl State {
         }
         self.pending = None;
     }
+    pub(super) fn retire_for_close(&mut self) {
+        self.retiring = true;
+        self.pending_listen_start = false;
+        self.retire();
+        if let Some(listening) = self.listening.as_mut() {
+            listening.player.request_shutdown();
+        }
+        if let Some(listening) = self.retired_listening.as_mut() {
+            listening.player.request_shutdown();
+        }
+    }
+    pub(super) fn drain(&mut self) {
+        self.retire_for_close();
+        self.finish_work(true);
+        self.finish_writer(true);
+        self.finish_listening(true);
+    }
+    pub(super) fn resume_after_drain(&mut self) {
+        if self.work.is_none()
+            && self.writer.is_none()
+            && self.listening.is_none()
+            && self.retired_listening.is_none()
+        {
+            self.retiring = false;
+        }
+    }
     pub fn cancel(&mut self) {
         self.retire();
+        self.finish_work(false);
+        if self.error {
+            return;
+        }
         self.message("Подготовка отменена. Текущая композиция сохранена.", false);
     }
     pub fn request(&mut self, item: domain::Item, directory: Option<PathBuf>, ci: bool) {
@@ -189,7 +290,7 @@ impl State {
         directory: Option<PathBuf>,
         ci: bool,
     ) -> Result<(), String> {
-        if self.writing() {
+        if self.retiring || self.writing() {
             return Err("Дождитесь завершения сохранения.".into());
         }
         let item =
@@ -204,7 +305,7 @@ impl State {
         ci: bool,
         captured: Option<crate::catalog_browser::Material>,
     ) {
-        if self.writing() {
+        if self.retiring || self.writing() {
             self.message("Дождитесь завершения сохранения.", false);
             return;
         }
@@ -241,7 +342,7 @@ impl State {
         self.tick();
     }
     pub fn retry(&mut self, directory: Option<PathBuf>, ci: bool) {
-        if self.writing() {
+        if self.retiring || self.writing() {
             self.message("Дождитесь завершения сохранения.", false);
             return;
         }
@@ -270,13 +371,25 @@ impl State {
         };
     }
     pub fn stop(&mut self) {
+        self.cancel_pending_listen_start();
         if let Some(p) = &mut self.listening {
             p.player.action(2);
         }
     }
     pub fn pause_for_focus(&mut self) {
+        // A replacement still waiting for the old output owner must not
+        // start automatically after the application has lost focus.
+        self.cancel_pending_listen_start();
         if let Some(p) = &mut self.listening {
             p.player.pause_for_focus();
+        }
+    }
+    fn cancel_pending_listen_start(&mut self) {
+        if std::mem::take(&mut self.pending_listen_start) && self.preview_matches() {
+            self.message(
+                "Прослушивание остановлено. Вы можете запустить его снова.",
+                false,
+            );
         }
     }
     pub fn listen(
@@ -287,6 +400,9 @@ impl State {
         ci: bool,
         studio_busy: bool,
     ) -> Result<(), String> {
+        if self.retiring || self.work.is_some() || self.retired_listening.is_some() {
+            return Err("Дождитесь завершения подготовки каталога.".into());
+        }
         let data = self
             .data
             .as_ref()
@@ -326,14 +442,33 @@ impl State {
             digest: data.digest,
             player,
         };
-        self.stop();
-        self.listening = Some(next);
-        self.listening.as_mut().unwrap().player.action(0);
-        self.message(
-            "Прослушивание клавиатурной партии. Открытый проект сохранён.",
-            false,
-        );
+        self.install_listening(next);
         Ok(())
+    }
+    fn install_listening(&mut self, next: Listening) {
+        debug_assert!(self.retired_listening.is_none());
+        if let Some(mut previous) = self.listening.take() {
+            previous.player.request_shutdown();
+            self.retired_listening = Some(previous);
+        }
+        self.listening = Some(next);
+        self.pending_listen_start = self.retired_listening.is_some();
+        if self.pending_listen_start {
+            self.message("Завершаем предыдущее прослушивание…", false);
+        } else {
+            self.start_listening();
+        }
+    }
+    fn start_listening(&mut self) {
+        self.listening.as_mut().unwrap().player.action(0);
+        // A selected card can change while the previous output owner drains.
+        // Its replacement message belongs only to this exact item and bytes.
+        if self.preview_matches() {
+            self.message(
+                "Прослушивание клавиатурной партии. Открытый проект сохранён.",
+                false,
+            );
+        }
     }
     pub fn save(&mut self) -> Result<(), String> {
         if !self.can_save() {
@@ -388,7 +523,7 @@ impl State {
         Ok(())
     }
     pub fn export_original(&mut self, path: PathBuf) -> Result<(), String> {
-        if self.loading() || self.writing() {
+        if self.retiring || self.work.is_some() || self.loading() || self.writing() {
             return Err("Дождитесь завершения текущего действия.".into());
         }
         let data = self.data.clone().ok_or("Исходный файл ещё не получен.")?;
@@ -407,38 +542,63 @@ impl State {
         self.message("Сохраняем точную копию исходника…", false);
         Ok(())
     }
+    fn finish_work(&mut self, blocking: bool) {
+        if self
+            .work
+            .as_ref()
+            .is_some_and(|w| blocking || w.handle.is_finished())
+        {
+            let work = self.work.take().unwrap();
+            let same_owner = work.request.generation == self.generation;
+            let publish = same_owner && !self.retiring && !work.cancel.load(Ordering::Acquire);
+            let joined = work.handle.join();
+            let reason = match &joined {
+                Err(_) => Some(FaultReason::WorkerPanic),
+                Ok(Err(PreparationError::Fault(_))) => Some(FaultReason::Preparation),
+                Ok(Ok(done)) if done.failure().is_some() => Some(FaultReason::Preparation),
+                _ => None,
+            };
+            if let Some(reason) = reason {
+                self.failures.push(Fault {
+                    operation: Operation::CatalogPreparation,
+                    reason,
+                });
+            }
+            let result = joined
+                .unwrap_or_else(|_| Err(PreparationError::Fault("Подготовка прервалась.".into())));
+            match result {
+                Ok(done) if publish => {
+                    let playable = done.data.prepared.is_some();
+                    let note = done.data.issue.clone().unwrap_or_else(|| {
+                        "Партия подготовлена. Можно прослушать её и добавить в библиотеку.".into()
+                    });
+                    self.data = Some(Arc::new(done.data));
+                    match done.library {
+                        Ok(library) => self.library = Some(library),
+                        Err(error) => self.library_error = error,
+                    }
+                    self.message(note, !playable);
+                }
+                Ok(done) if same_owner => {
+                    if let Some(issue) = done.failure() {
+                        self.message(issue, true);
+                    }
+                }
+                Err(PreparationError::Fault(error)) if same_owner => self.message(error, true),
+                // A different card owns the visible message. The failed
+                // retired operation still has its content-free diagnostic.
+                _ => {}
+            }
+        }
+    }
     pub fn tick(&mut self) {
         if let Some(p) = &mut self.listening {
             p.player.tick(Instant::now());
         }
-        if self.work.as_ref().is_some_and(|w| w.handle.is_finished()) {
-            let work = self.work.take().unwrap();
-            let current =
-                work.request.generation == self.generation && !work.cancel.load(Ordering::Acquire);
-            let result = work
-                .handle
-                .join()
-                .unwrap_or_else(|_| Err("Подготовка прервалась.".into()));
-            if current {
-                match result {
-                    Ok(done) => {
-                        let playable = done.data.prepared.is_some();
-                        let note = done.data.issue.clone().unwrap_or_else(|| {
-                            "Партия подготовлена. Можно прослушать её и добавить в библиотеку."
-                                .into()
-                        });
-                        self.data = Some(Arc::new(done.data));
-                        match done.library {
-                            Ok(library) => self.library = Some(library),
-                            Err(error) => self.library_error = error,
-                        }
-                        self.message(note, !playable);
-                    }
-                    Err(error) => self.message(error, true),
-                }
-            }
-        }
-        if self.work.is_none()
+        self.finish_listening(false);
+        self.finish_work(false);
+        if !self.retiring
+            && self.work.is_none()
             && let Some(request) = self.pending.take()
         {
             let cancel = Arc::new(AtomicBool::new(false));
@@ -455,10 +615,68 @@ impl State {
                         handle,
                     })
                 }
-                Err(_) => self.message("Не удалось начать подготовку.", true),
+                Err(_) => {
+                    self.failures.push(Fault {
+                        operation: Operation::CatalogPreparation,
+                        reason: FaultReason::Preparation,
+                    });
+                    self.message("Не удалось начать подготовку.", true);
+                }
             }
         }
-        if self.writer.as_ref().is_some_and(JoinHandle::is_finished) {
+        self.finish_writer(false);
+    }
+    fn finish_listening(&mut self, blocking: bool) {
+        if self
+            .retired_listening
+            .as_ref()
+            .is_some_and(|p| blocking || !p.player.shutdown_pending())
+        {
+            let listening = self.retired_listening.take().unwrap();
+            self.join_listening(listening, self.retiring);
+        }
+        if self.retiring
+            && self
+                .listening
+                .as_ref()
+                .is_some_and(|p| blocking || !p.player.shutdown_pending())
+        {
+            let listening = self.listening.take().unwrap();
+            self.join_listening(listening, true);
+        }
+        if !self.retiring
+            && self.retired_listening.is_none()
+            && std::mem::take(&mut self.pending_listen_start)
+        {
+            self.start_listening();
+        }
+    }
+    fn join_listening(&mut self, mut listening: Listening, visible: bool) {
+        let result = listening.player.finish_shutdown();
+        let (reason, message) = match result {
+            Ok(()) => return,
+            Err(crate::runtime::ShutdownError::Output(message)) => {
+                (FaultReason::OutputStream, message)
+            }
+            Err(crate::runtime::ShutdownError::WorkerPanic) => (
+                FaultReason::WorkerPanic,
+                "Прослушивание каталога аварийно завершилось.".into(),
+            ),
+        };
+        self.failures.push(Fault {
+            operation: Operation::CatalogAudition,
+            reason,
+        });
+        if visible {
+            self.message(message, true);
+        }
+    }
+    fn finish_writer(&mut self, blocking: bool) {
+        if self
+            .writer
+            .as_ref()
+            .is_some_and(|w| blocking || w.is_finished())
+        {
             match self.writer.take().unwrap().join() {
                 Ok(Ok(Written::Library {
                     library,
@@ -481,11 +699,23 @@ impl State {
                     format!("Исходник сохранён без изменений: {}", path.display()),
                     false,
                 ),
-                Ok(Err(error)) => self.message(error, true),
-                Err(_) => self.message(
-                    "Запись прервалась. Проверьте библиотеку перед повтором.",
-                    true,
-                ),
+                Ok(Err(error)) => {
+                    self.failures.push(Fault {
+                        operation: Operation::CatalogWrite,
+                        reason: FaultReason::Publication,
+                    });
+                    self.message(error, true);
+                }
+                Err(_) => {
+                    self.failures.push(Fault {
+                        operation: Operation::CatalogWrite,
+                        reason: FaultReason::WorkerPanic,
+                    });
+                    self.message(
+                        "Запись прервалась. Проверьте библиотеку перед повтором.",
+                        true,
+                    );
+                }
             }
         }
     }
@@ -493,12 +723,12 @@ impl State {
 
 impl Drop for State {
     fn drop(&mut self) {
-        self.retire();
-        self.stop();
+        self.drain();
     }
 }
 
-fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
+fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, PreparationError> {
+    PreparationError::check(cancel)?;
     let (original, prepared, duration_ms, issue, requested_url) = match item_provider(&request.item)
     {
         Some(SourceId::OnlineSequencer) => {
@@ -508,9 +738,16 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                 {
                     material
                 }
-                Some(_) => return Err("Переданная страница принадлежит другой композиции.".into()),
+                Some(_) => {
+                    return Err(PreparationError::Fault(
+                        "Переданная страница принадлежит другой композиции.".into(),
+                    ));
+                }
                 None => crate::catalog_material::fetch(&request.item.id, cancel, request.ci)
-                    .map_err(|error| error.label().to_owned())?,
+                    .map_err(|error| match error {
+                        domain::Failure::Cancelled => PreparationError::Cancelled,
+                        error => PreparationError::Fault(error.label()),
+                    })?,
             };
             let original = material.bytes;
             let decoded = catalog_sequence::decode(original.clone(), cancel);
@@ -518,8 +755,14 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                 Ok(sequence) => match catalog_project::prepare(&sequence, &request.item.id, cancel)
                 {
                     Ok(prepared) => (Some(prepared), Some(sequence.duration_ms), None),
-                    Err(error) => (None, Some(sequence.duration_ms), Some(error)),
+                    Err(error) => match PreparationError::from_message(error) {
+                        PreparationError::Cancelled => return Err(PreparationError::Cancelled),
+                        PreparationError::Fault(error) => {
+                            (None, Some(sequence.duration_ms), Some(error))
+                        }
+                    },
                 },
+                Err(catalog_sequence::Error::Cancelled) => return Err(PreparationError::Cancelled),
                 Err(error) => (None, None, Some(error.to_string())),
             };
             (
@@ -537,8 +780,13 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                 {
                     material
                 }
-                Some(_) => return Err("Переданная страница принадлежит другой композиции.".into()),
-                None => crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)?,
+                Some(_) => {
+                    return Err(PreparationError::Fault(
+                        "Переданная страница принадлежит другой композиции.".into(),
+                    ));
+                }
+                None => crate::catalog_virtual_fetch::fetch(&request.item.id, cancel, request.ci)
+                    .map_err(PreparationError::from_message)?,
             };
             let ready = catalog_project::prepare_virtual_piano(&material, cancel);
             let requested_url = material.requested_url.clone();
@@ -553,21 +801,28 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
                         requested_url,
                     )
                 }
-                Err(error) => (material.bytes, None, None, Some(error), requested_url),
+                Err(error) => match PreparationError::from_message(error) {
+                    PreparationError::Cancelled => return Err(PreparationError::Cancelled),
+                    PreparationError::Fault(error) => {
+                        (material.bytes, None, None, Some(error), requested_url)
+                    }
+                },
             }
         }
-        _ => return Err("Подготовка этого источника ещё не подключена.".into()),
+        _ => {
+            return Err(PreparationError::Fault(
+                "Подготовка этого источника ещё не подключена.".into(),
+            ));
+        }
     };
     let digest = project_file::sha256(&original);
     if cancel.load(Ordering::Acquire) {
-        return Err("Подготовка отменена.".into());
+        // An actual decoder/preparation failure was already observed. A
+        // later cancellation only revokes publication, never that failure.
+        return Err(issue.map_or(PreparationError::Cancelled, PreparationError::Fault));
     }
-    let library = request
-        .directory
-        .ok_or_else(|| "Папка «Моя музыка» недоступна.".into())
-        .and_then(Library::open);
-    Ok(Completed {
-        data: Ready {
+    Ok(Completed::with_library(
+        Ready {
             original,
             digest,
             requested_url,
@@ -575,8 +830,8 @@ fn prepare(request: Request, cancel: &AtomicBool) -> Result<Completed, String> {
             duration_ms,
             issue,
         },
-        library,
-    })
+        request.directory,
+    ))
 }
 
 pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
@@ -606,7 +861,7 @@ pub(super) fn activate(hwnd: Handle, app: &mut App, hit: Hit) {
             let bank = app.bank.clone();
             let tone = app.sound.applied;
             let volume = app.player.volume();
-            let busy = app.player.read().0.busy();
+            let busy = app.player.read().0.busy() || app.calibration.busy();
             let state = &mut app.catalog.as_mut().unwrap().material;
             if let Err(error) = state.listen(bank, tone, volume, ci, busy) {
                 state.message(error, true);

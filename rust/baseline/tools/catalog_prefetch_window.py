@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import struct
+import sys
 import tempfile
 import time
 
@@ -12,18 +13,27 @@ from browser_window import Win32
 from browser_receipt import png_pixels, require
 from desktop_settings_window import Proof as NativeProof
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / ".github/scripts"))
+from c15_catalog_inputs import CI_BANK_FIXTURE, fixture_environment  # noqa: E402
+
 SCHEMA = "pianino.catalog.prefetch.native.v1"
 KEYS = (1, 2, 3, 4, 5, 6, 10, 16, 18, 20, 39, 88, 89, 90, 91, 92, 93, 94, 95, 96)
 
 
 class Proof(NativeProof):
-    def __init__(self, exe, bank, midi, output, commit):
+    def __init__(self, exe, bank, midi, output, commit, ci_bank_fixture=None):
         self.exe, self.bank, self.midi = (Path(p).resolve(strict=True) for p in (exe, bank, midi))
+        # DesktopSettings' launcher drops inherited PIANINO_* variables.
+        # Forward only an explicit, byte-verified synthetic-bank permission.
+        self.bank_environment = fixture_environment(self.bank, ci_bank_fixture)
         self.output = Path(output).resolve(strict=True) / "prefetch"
         self.output.mkdir()
         self.ui, self.process, self.hwnd = Win32(), None, None
         self.waiting_for, self.expected = "startup", {}
         self.evidence = dict(schema=SCHEMA, commit=commit, exe_sha256=sha256(self.exe.read_bytes()).hexdigest(),
+                             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),
+                             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
+                             ci_bank_fixture=ci_bank_fixture,
                              captures=[], observations=[], clean_exits=0, physical_audio=False,
                              live_network=False, passed=False)
 
@@ -67,7 +77,7 @@ class Proof(NativeProof):
         profile = work / "catalog-profile"
         self.extra_environment = dict(PIANINO_CATALOG_FIXTURE=str(fixture),
                                       PIANINO_CATALOG_PAGED_FIXTURE="1",
-                                      PIANINO_CATALOG_PROFILE=str(profile))
+                                      PIANINO_CATALOG_PROFILE=str(profile), **self.bank_environment)
         self.launch(work, work/"desktop-settings.v1")
         initial = self.doc()
         initial_player = self.metric(43)
@@ -122,8 +132,9 @@ def main():
     for name in ("exe","bank","midi","output"):
         p.add_argument(name,type=Path)
     p.add_argument("commit")
+    p.add_argument("--ci-bank-fixture", choices=(CI_BANK_FIXTURE,))
     a=p.parse_args()
-    proof=Proof(a.exe,a.bank,a.midi,a.output,a.commit)
+    proof=Proof(a.exe,a.bank,a.midi,a.output,a.commit,a.ci_bank_fixture)
     try:
         with tempfile.TemporaryDirectory(prefix="pn-native-prefetch-") as tmp:
             try:

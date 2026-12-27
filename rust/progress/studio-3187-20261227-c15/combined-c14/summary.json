@@ -1,0 +1,1822 @@
+{
+  "schema": "pianino-c15-previous-run-v1",
+  "commit": "d26e901e4a99dd277c7d7b2fb206f68ca4ab2519",
+  "run_id": 52041075720,
+  "attempt": 1,
+  "total_count": 31,
+  "conclusions": {
+    "success": 29,
+    "failure": 2
+  },
+  "jobs": [
+    {
+      "id": 160909690489,
+      "name": "lint (windows-2022)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690489",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Format",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace lint",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160909690686,
+      "name": "workspace-tests (windows-2022)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690686",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Workspace debug tests",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace release tests",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Strict retained-byte reader refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Require one actually executed native case per lifecycle process",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Settings retained-state reader refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Import retained-state and native chooser refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Queue accessibility retained-action and source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Motion preference publication and functional cursor controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Search-to-rehearsal refusal and retained editor controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Notification revision, isolated scope and retained-byte controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Versions Resume origin, stale visit and exact source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Preserved legacy accessibility, explicit plans and exact migration controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Atomic metadata draft, cancellation and stale action controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Main score source-range and captured gesture controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Vocal library search, source preservation and explicit binding controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Vocal draft exit, separate save conflicts and explicit discard controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Cover editor return, separate save and retained metadata controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Per-note hand assignment and exact lesson owner controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Saved learning review, exact attempt ownership and repeat controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 22,
+          "name": "Fresh-profile HUD preferences and persistent explicit save controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 23,
+          "name": "Owned library transfer, cancellation and publication controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 24,
+          "name": "Exact own and accompaniment visibility controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 25,
+          "name": "Owned library context selection and navigation controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 26,
+          "name": "Duplicate group membership, criteria and unchanged source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 27,
+          "name": "Unified R2 readers and retained source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 28,
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 29,
+          "name": "Current bundle posted transition controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 30,
+          "name": "Retained Portable input mutation controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 31,
+          "name": "Journal-on soak, exact retained producer and discontinuity refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 32,
+          "name": "Native ownership log refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 64,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 65,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160909690738,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690738",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Workspace debug tests",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace release tests",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Strict retained-byte reader refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Require one actually executed native case per lifecycle process",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Settings retained-state reader refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Import retained-state and native chooser refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Queue accessibility retained-action and source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Motion preference publication and functional cursor controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Search-to-rehearsal refusal and retained editor controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Notification revision, isolated scope and retained-byte controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Versions Resume origin, stale visit and exact source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Preserved legacy accessibility, explicit plans and exact migration controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Atomic metadata draft, cancellation and stale action controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Main score source-range and captured gesture controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Vocal library search, source preservation and explicit binding controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Vocal draft exit, separate save conflicts and explicit discard controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Cover editor return, separate save and retained metadata controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Per-note hand assignment and exact lesson owner controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Saved learning review, exact attempt ownership and repeat controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 22,
+          "name": "Fresh-profile HUD preferences and persistent explicit save controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 23,
+          "name": "Owned library transfer, cancellation and publication controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 24,
+          "name": "Exact own and accompaniment visibility controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 25,
+          "name": "Owned library context selection and navigation controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 26,
+          "name": "Duplicate group membership, criteria and unchanged source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 27,
+          "name": "Unified R2 readers and retained source controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 28,
+          "name": "Compact deferred-source and posted UIA transition controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 29,
+          "name": "Current bundle posted transition controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 30,
+          "name": "Retained Portable input mutation controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 31,
+          "name": "Journal-on soak, exact retained producer and discontinuity refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 32,
+          "name": "Native ownership log refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 64,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 65,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160909690747,
+      "name": "native-lifetimes",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690747",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Verify isolated-result refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Run every C8 owned close and shutdown case in an isolated native process",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Build exact native tests and their own companion",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Exercise each forced window transition in its own process",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Verify exact source and executable evidence",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160909690751,
+      "name": "native-build",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690751",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Build one exact release Studio, companion and owned Assist/MIDI probe",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Share these exact executable bytes between both native routes",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160909690793,
+      "name": "lint (ubuntu-24.04)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160909690793",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Format",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Workspace lint",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160910927389,
+      "name": "native-portable",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160910927389",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Read the common exact release executables from this run",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Check focused readback refusal controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Download and verify immutable C4 assets",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Compile native regression targets before the execution budget",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Verify native ownership, terminal faults and compact navigation",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Verify C11 native drafts, cancellation and fresh-profile compatibility",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Assemble strict fifteen-file R2 Portable and extract it",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Exercise one minute of the real manual journal on this exact Portable",
+          "conclusion": "failure"
+        },
+        {
+          "number": 11,
+          "name": "Bind current bundle routes to these same Portable executables and immutable assets",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Exercise Assist and MIDI lifecycle on owned native target windows",
+          "conclusion": "skipped"
+        },
+        {
+          "number": 13,
+          "name": "Exercise actual extracted R2 Home, modes, learning and saved review",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Preserve compact library filter across actual deferred Open",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Read exact native output independently",
+          "conclusion": "failure"
+        },
+        {
+          "number": 16,
+          "name": "Exercise current Full wrapper, preview, cancel, real copy and collision",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Import owned local exercises from both profile formats and reopen relocated copy",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Inspect every rejected migration page and preserve the source without activation",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Retain actual package and evidence, including failures",
+          "conclusion": "success"
+        },
+        {
+          "number": 38,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 39,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160910927500,
+      "name": "native-local",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160910927500",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Read the common exact release executables from this run",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Bind local synthetic bank, exercise, binaries and pinned fonts",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Exercise ordinary native navigation, profile refusal and durable choice",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Exercise Settings categories, retained input and ordinary close",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Exercise Import choices, owned file dialogs and retained source",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Exercise ordinary queue accessibility and retained selection",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Exercise motion preferences and the retained functional cursor",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Exercise search-to-rehearsal navigation and exact editor return",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Exercise unread notification filtering and confirmed revision-scoped clear",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Exercise Versions Resume, retained selection and silent exact-position Continue",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Exercise preserved legacy tabs, selection, cancelled plans and explicit restoration",
+          "conclusion": "success"
+        },
+        {
+          "number": 14,
+          "name": "Exercise atomic metadata edits, full cancellation and exact library return",
+          "conclusion": "success"
+        },
+        {
+          "number": 15,
+          "name": "Exercise score selection, cancelled gestures and exact Learning handoff",
+          "conclusion": "success"
+        },
+        {
+          "number": 16,
+          "name": "Exercise vocal library search, native chooser cancellation and explicit Save",
+          "conclusion": "success"
+        },
+        {
+          "number": 17,
+          "name": "Exercise vocal draft exit, separate saves, explicit discard and restart",
+          "conclusion": "success"
+        },
+        {
+          "number": 18,
+          "name": "Exercise cover editor return, separate save and retained metadata controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 19,
+          "name": "Exercise per-note hand assignment and exact lesson owner controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Exercise saved learning review, problem fragments and exact attempt return",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Exercise fresh-profile hud preferences and persistent explicit save controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 22,
+          "name": "Exercise owned library transfer, cancellation and publication controls",
+          "conclusion": "success"
+        },
+        {
+          "number": 23,
+          "name": "Exercise exact own and accompaniment score visibility",
+          "conclusion": "success"
+        },
+        {
+          "number": 24,
+          "name": "Exercise owned library row and group context menus",
+          "conclusion": "success"
+        },
+        {
+          "number": 25,
+          "name": "Exercise whole-library duplicate groups and immutable member details",
+          "conclusion": "success"
+        },
+        {
+          "number": 26,
+          "name": "Retain owned window screenshots, raw UIA and exact inputs",
+          "conclusion": "success"
+        },
+        {
+          "number": 52,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 53,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160912562109,
+      "name": "lifetime-readback",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160912562109",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read Windows evidence without executing its binaries",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Read all C8 isolated cases and exact native bytes on Linux",
+          "conclusion": "success"
+        },
+        {
+          "number": 6,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 12,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 13,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160490,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160490",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160510,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160510",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160513,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160513",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160516,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160516",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160518,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160518",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160519,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160519",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160524,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160524",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160531,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160531",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160535,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160535",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160545,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160545",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160547,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160547",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160554,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160554",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160556,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160556",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160561,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160561",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160568,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160568",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160591,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160591",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160598,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160598",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160599,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160599",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160615,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160615",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160656,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160656",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160913160854,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160913160854",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Read retained native ownership, geometry and source bytes independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 5,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 11,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 160914732718,
+      "name": "portable-readback",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52041075720/job/160914732718",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "number": 2,
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 3,
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "conclusion": "success"
+        },
+        {
+          "number": 4,
+          "name": "Detached byte and UIA readback without running the Windows binary",
+          "conclusion": "failure"
+        },
+        {
+          "number": 5,
+          "name": "Independently read the exact one-minute journal smoke without promoting T24",
+          "conclusion": "failure"
+        },
+        {
+          "number": 6,
+          "name": "Verify current bundle inputs are byte-for-byte from the same Portable",
+          "conclusion": "success"
+        },
+        {
+          "number": 7,
+          "name": "Read current bundle copy and collision without executing Windows binaries",
+          "conclusion": "success"
+        },
+        {
+          "number": 8,
+          "name": "Read local music-profile source preservation and relocation independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 9,
+          "name": "Read blocked migration diagnostics and unchanged source independently",
+          "conclusion": "success"
+        },
+        {
+          "number": 10,
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "conclusion": "success"
+        },
+        {
+          "number": 20,
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "conclusion": "success"
+        },
+        {
+          "number": 21,
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "full_tz_accepted": false
+}

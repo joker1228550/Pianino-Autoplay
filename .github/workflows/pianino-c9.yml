@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9/C10/C11/C12/C13/C14 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9/C10/C11/C12/C13/C14/C15 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C14 unified Studio, persistence and MIDI ownership
+name: Pianino C15 unified Studio and background operation ownership
 'on':
   push:
     branches:
@@ -10,6 +10,7 @@ name: Pianino C14 unified Studio, persistence and MIDI ownership
     - implementation/autonomous-cycle-20261227-c12
     - implementation/autonomous-cycle-20261227-c13
     - implementation/autonomous-cycle-20261227-c14
+    - implementation/autonomous-cycle-20261227-c15
     paths:
     - .github/**
     - rust/crates/**
@@ -118,8 +119,12 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_current_bundle_barriers.py'
     - name: Retained Portable input mutation controls
       run: python -B -m unittest discover -s .github/scripts -p 'test_c9_retained_inputs.py'
+    - name: Catalog release, local fixture and detached prefetch binding controls
+      run: python -B -m unittest discover -s .github/scripts -p 'test_c15_catalog_inputs.py'
     - name: Journal-on soak, exact retained producer and discontinuity refusal controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py'
+    - name: Bounded journal handle-type attribution and fault-preserving reader controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable_journal_handles_receipt.py'
     - name: Native ownership log refusal controls
       run: python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'
   lint:
@@ -186,6 +191,8 @@ jobs:
         $bin = (Resolve-Path 'rust/target/release').Path
         python -B rust/baseline/tools/r2_personal_assist_inputs.py $root $bin $env:GITHUB_SHA
         if ($LASTEXITCODE -ne 0) { throw 'Exact native input binding failed' }
+        python -B .github/scripts/c15_catalog_inputs.py prepare --commit $env:GITHUB_SHA --proof "$root/proof" --exe "$bin/pianino-neon.exe" --bank "$root/piano.bin" --midi rust/fixtures/neon-etude.mid
+        if ($LASTEXITCODE -ne 0) { throw 'Exact catalog input binding failed' }
     - name: Exercise ordinary native navigation, profile refusal and durable choice
       shell: pwsh
       run: |
@@ -415,6 +422,50 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native duplicate-groups failed; inspect retained observations' }
         python -B rust/baseline/tools/duplicate_groups_receipt.py "$root/proof/duplicate-groups" $env:GITHUB_SHA --output "$root/proof/duplicate-groups-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent duplicate-groups retained-byte readback failed' }
+    - name: Exercise catalog preparation, private preview, cancellation and source preservation
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 5
+      env:
+        PIANINO_CI_BANK_FIXTURE: pianino-preview-bank-v1
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+        & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/catalog-material" -CatalogMaterialOnly
+        if ($LASTEXITCODE -ne 0) { throw 'Native catalog material lifecycle regression failed' }
+        python -B rust/baseline/tools/catalog_material_receipt.py --receipt "$root/proof/catalog-material/window-check.json" --allow-scoped
+        if ($LASTEXITCODE -ne 0) { throw 'Catalog material retained evidence refused' }
+    - name: Exercise catalog download publication, recovery and close on local fixtures
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 5
+      env:
+        PIANINO_CI_BANK_FIXTURE: pianino-preview-bank-v1
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        $midi = (Resolve-Path 'rust/fixtures/neon-etude.mid').Path
+        & pwsh -NoProfile -NonInteractive -File ./rust/baseline/tools/check_window.ps1 -Exe "$bin/pianino-neon.exe" -Bank "$root/piano.bin" -Midi $midi -OutputDir "$root/proof/catalog-download" -CatalogDownloadOnly
+        if ($LASTEXITCODE -ne 0) { throw 'Native catalog download lifecycle regression failed' }
+        python -B rust/baseline/tools/catalog_download_receipt.py "$root/proof/catalog-download/window-check.json" --allow-scoped
+        if ($LASTEXITCODE -ne 0) { throw 'Catalog download retained evidence refused' }
+    - name: Exercise passive prefetch and cancelled search without changing the studio document
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 3
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/catalog_prefetch_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof" $env:GITHUB_SHA --ci-bank-fixture pianino-preview-bank-v1
+        if ($LASTEXITCODE -ne 0) { throw 'Native catalog prefetch or cancelled search regression failed' }
+    - name: Bind all catalog observations to this release and retained local fixtures
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        python -B .github/scripts/c15_catalog_inputs.py verify --commit $env:GITHUB_SHA --proof "$root/proof" --report "$root/proof/catalog-readback-native.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Catalog exact input or retained observation verification failed' }
     - name: Retain owned window screenshots, raw UIA and exact inputs
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -494,6 +545,38 @@ jobs:
         name: pianino-c9-${{ matrix.scenario }}-readback-${{ github.run_id }}-${{ github.run_attempt }}
         path: result-linux.json
         if-no-files-found: error
+        retention-days: 14
+  catalog-readback:
+    needs: native-local
+    if: always() && needs.native-local.result != 'cancelled' && needs.native-local.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      id: proof
+      with:
+        name: pianino-c9-local-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: proof
+    - name: Independently bind all catalog routes and passive prefetch to this release
+      run: |
+        python -B .github/scripts/c15_catalog_inputs.py verify --commit "$GITHUB_SHA" --proof proof --report catalog-readback-linux.json
+        cmp proof/catalog-readback-native.json catalog-readback-linux.json
+    - name: Read actual catalog material output and original source independently
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: python -B rust/baseline/tools/catalog_material_receipt.py --receipt proof/catalog-material/window-check.json --allow-scoped
+    - name: Read actual catalog publication and recovery independently
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: python -B rust/baseline/tools/catalog_download_receipt.py proof/catalog-download/window-check.json --allow-scoped
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: pianino-c15-catalog-readback-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        path: catalog-readback-linux.json
+        if-no-files-found: warn
         retention-days: 14
   native-portable:
     runs-on: windows-2022
@@ -617,6 +700,7 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'C9 current routes are not bound to the exact Portable' }
     - name: Exercise Assist and MIDI lifecycle on owned native target windows
       id: assist
+      if: '!cancelled() && steps.package.outcome == ''success'''
       timeout-minutes: 3
       run: |
         python -B .github/scripts/unified_r2_package.py run-probe --commit $env:GITHUB_SHA `
@@ -689,6 +773,17 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Blocked migration native viewer failed' }
         python -B rust/baseline/tools/migration_diagnostics_receipt.py "$root/window/migration-diagnostics" "$bin/pianino-neon.exe" "$bin/piano.bin" $env:GITHUB_SHA --negative-controls --output "$root/migration-native.json"
         if ($LASTEXITCODE -ne 0) { throw 'Blocked migration retained native readback failed' }
+    - name: Observe handle types on a separate diagnostic journal session
+      id: journal_handles
+      if: '!cancelled() && steps.package.outcome == ''success'''
+      timeout-minutes: 5
+      run: |
+        $root = "$env:RUNNER_TEMP/unified-r2-proof"
+        $pin = Get-Content -Raw -LiteralPath "$root/package.json" | ConvertFrom-Json
+        python -B rust/baseline/tools/portable_journal_handles.py `
+          --archive "$root/Pianino_Studio_3.18.7_R2_Portable.zip" --commit $env:GITHUB_SHA `
+          --portable-sha256 $pin.portable_sha256 --output "$root/journal-handles"
+        if ($LASTEXITCODE -ne 0) { throw 'Diagnostic journal resource screen failed; retain original failure and observed types' }
     - name: Retain actual package and evidence, including failures
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -740,6 +835,14 @@ jobs:
       run: |
         python -B .github/scripts/c9_retained_inputs.py verify --commit "$GITHUB_SHA" --portable proof --output proof/current --report current-inputs-linux.json
         cmp proof/current-inputs-native.json current-inputs-linux.json
+    - name: Independently read diagnostic handle types without replacing the ordinary screen
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: |
+        pin=$(python -c 'import json; print(json.load(open("proof/package.json"))["portable_sha256"])')
+        python -B rust/baseline/tools/portable_journal_handles_receipt.py \
+          --archive proof/Pianino_Studio_3.18.7_R2_Portable.zip --evidence proof/journal-handles \
+          --commit "$GITHUB_SHA" --portable-sha256 "$pin" --report journal-handles-linux.json
+        cmp proof/journal-handles/handle-readback-native.json journal-handles-linux.json
     - name: Read current bundle copy and collision without executing Windows binaries
       if: '!cancelled() && steps.current_inputs.outcome == ''success'''
       run: |
@@ -764,6 +867,7 @@ jobs:
         path: |-
           result-linux.json
           journal-smoke-linux.json
+          journal-handles-linux.json
           current-inputs-linux.json
           current-linux.json
           music-linux.json

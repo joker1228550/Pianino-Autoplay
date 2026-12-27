@@ -1,0 +1,128 @@
+{
+  "reason": "Final Windows-only configured-library failure preservation and regression; Linux-compiled sources unchanged.",
+  "checks": [
+    {
+      "name": "followup-format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 3.957,
+      "log": "followup-format.log.gz",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original_bytes": 0
+    },
+    {
+      "name": "followup-msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--frozen",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 21.574,
+      "log": "followup-msvc-clippy.log.gz",
+      "sha256": "7cf55e1d019f650f3c0b100dd07355fb34477a127a25996029460fbc914a7444",
+      "original_bytes": 12996
+    }
+  ],
+  "native_windows_executed": false,
+  "source_changes": [
+    {
+      "path": "rust/crates/neon/src/calibration/audio.rs",
+      "sha256": "eb425df004b1df399e4058dd40b2867bdd85b3a4e32262da0c664f72daebc00a"
+    },
+    {
+      "path": "rust/crates/neon/src/calibration/audio/tests.rs",
+      "sha256": "8b39eebc824edef3b70cd1cc077dcad1517e7011c939c9837b2831342444313c"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/calibrate.rs",
+      "sha256": "20ec9b12cc06a849d7b38537055b7abc5c9a4c9ee9b3a61faf915282402171eb"
+    },
+    {
+      "path": "rust/crates/neon/src/canvas/catalog.rs",
+      "sha256": "c1a3bdc0aba060ce0c165e83a42a6c397c765989375f3f1e5667b7e773ac9d8f"
+    },
+    {
+      "path": "rust/crates/neon/src/diagnostics_faults.rs",
+      "sha256": "dbd224e0349bec69e473595c0711e21b92b4d206cab09bd04ac078ac5e1b00cd"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime.rs",
+      "sha256": "f74bf758356600f80498d51a2ae314b7b2fc62976b0e133f5d303bd2e68c5831"
+    },
+    {
+      "path": "rust/crates/neon/src/runtime/shutdown_tests.rs",
+      "sha256": "c51fb094374cf3c058ccd36c1fa8951f9f4a510c389a4bf3d673bb2efde237f2"
+    },
+    {
+      "path": "rust/crates/neon/src/win.rs",
+      "sha256": "3effb2a665c419f455087d04a87eab1f895ad995a55dea66c515920119e00863"
+    },
+    {
+      "path": "rust/crates/neon/src/win/assist_settings.rs",
+      "sha256": "e09f034bd49c2b5cd123ffaf763e355ef536e82f47c2eaa8754194cfc66b0bd4"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate.rs",
+      "sha256": "836df3ef8a0259be4d6679624704ece20e0e4811ad67ab703149ce1dea8ebbd9"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/calibration_route_tests.rs",
+      "sha256": "e3251edcd8614d50c5b6289028670b50743a3cbe2b8ee6f702dcaecc3f5f267a"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/exercise.rs",
+      "sha256": "feea4fd3299fc837df0ca4a831fe9b437e04b26d7e1c3be7d5e6bf2b8e785014"
+    },
+    {
+      "path": "rust/crates/neon/src/win/calibrate/lifetime_tests.rs",
+      "sha256": "2d14f9ee723e9d4838127b80aea568c4e85f4e906ca37c9c98473a1b4d0e36fb"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog.rs",
+      "sha256": "9512bf80348a5ecbf4ecc61dca5bb13882104f2319d50837b82788c3358321ff"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/lifetime_tests.rs",
+      "sha256": "28137bc1ffca6d82e23a6a62e1165059dcd9cc25bf095dfe042c45bc3d1f70e5"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/material.rs",
+      "sha256": "4d4525c201612fa453e0ca42991f3bf42fd12b268e9915789d9f0b23babb9389"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/material_lifetime_tests.rs",
+      "sha256": "43670217c0368c3b1b0195317888bf5ce8c396a65465e3e72f1224fdf60a6cad"
+    },
+    {
+      "path": "rust/crates/neon/src/win/catalog/worker.rs",
+      "sha256": "55fd0153ef3b64af11adaffc161c6e839525ae0c00093283392294c4233b36f1"
+    },
+    {
+      "path": "rust/crates/neon/src/win/lesson.rs",
+      "sha256": "daa2427fbd1bdff284caa5e01bda5ba9082968e32e646969f7456fb732688a9f"
+    },
+    {
+      "path": "rust/crates/neon/src/win/source.rs",
+      "sha256": "45f6c4932fce3414ae44284af491f7521cd91107857fe1ca441beff1e5a4868c"
+    },
+    {
+      "path": "rust/crates/neon/src/win/workspace/learning.rs",
+      "sha256": "20d13053f39c82d262776c18a145c72fc2ef888e2a32379ee5ed0945b4fa0d80"
+    }
+  ]
+}

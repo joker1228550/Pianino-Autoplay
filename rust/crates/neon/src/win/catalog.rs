@@ -1,6 +1,8 @@
 //! Catalog browsing owns no musical document, transport or input target.
 //! Results are accepted only by the request generation that created them.
 pub(crate) mod downloads;
+#[cfg(test)]
+mod lifetime_tests;
 pub(crate) mod material;
 #[cfg(test)]
 mod tests;
@@ -11,6 +13,7 @@ use super::*;
 use crate::catalog::{self as domain, Format, Query, Session, SourceId};
 use crate::catalog_download::{Stage, View};
 use crate::catalog_queue::Job;
+use crate::diagnostics::faults::{Fault, Operation, Reason as FaultReason};
 use std::{
     sync::{
         Arc,
@@ -106,6 +109,11 @@ pub struct Panel {
     prefetch_admitted: usize,
     prefetch_promoted: usize,
     link: Option<Link>,
+    closing: bool,
+    close_panel: bool,
+    open_local_after_close: bool,
+    close_after_drain: bool,
+    failures: Vec<Fault>,
 }
 
 impl Panel {
@@ -170,6 +178,11 @@ impl Panel {
             prefetch_admitted: 0,
             prefetch_promoted: 0,
             link: None,
+            closing: false,
+            close_panel: false,
+            open_local_after_close: false,
+            close_after_drain: false,
+            failures: Vec::new(),
         }
     }
 
@@ -195,9 +208,75 @@ impl Panel {
             || self.pending.is_some()
             || self.prefetch_due.is_some()
             || self.material.polls()
+            || (self.closing && self.writing())
+    }
+    pub(crate) fn closing(&self) -> bool {
+        self.closing
+    }
+    fn draining(&self) -> bool {
+        self.job.is_some() || self.material.polls() || self.writing()
+    }
+    fn retire(&mut self) {
+        self.closing = true;
+        self.cancel();
+        self.link = None;
+        self.material.retire_for_close();
+        self.pressed = None;
+        self.surrogate = None;
+        self.composing = false;
+    }
+    fn request_window_close(&mut self, ordinary: bool) -> bool {
+        if !self.draining() {
+            if ordinary {
+                // A later explicit WM_CLOSE may arrive after the last join
+                // and already fulfills the stored intent. Do not replay it
+                // again and show a second unsaved-document prompt.
+                self.close_after_drain = false;
+                self.close_panel = false;
+                self.open_local_after_close = false;
+                self.closing = false;
+                self.material.resume_after_drain();
+            }
+            return false;
+        }
+        // Refusal of an updater close creates no later user close. An
+        // already owned user close survives a temporary updater visit.
+        self.close_after_drain |= ordinary;
+        if ordinary {
+            self.close_panel = false;
+            self.open_local_after_close = false;
+            self.retire();
+        }
+        true
+    }
+    fn take_window_close(&mut self) -> bool {
+        if self.draining() || !std::mem::take(&mut self.close_after_drain) {
+            return false;
+        }
+        // The replay may be refused by another guard (for example a dirty
+        // document). Restore an idle catalog rather than trapping its UI.
+        self.closing = false;
+        self.material.resume_after_drain();
+        true
+    }
+    fn drain(&mut self) {
+        self.retire();
+        self.finish_search(true);
+        self.material.drain();
+        self.close_after_drain = false;
+    }
+    fn poll_owned_work(&mut self, allow_panel_close: bool) -> Option<bool> {
+        self.tick();
+        self.material.tick();
+        if !allow_panel_close || !self.close_panel || self.close_after_drain || self.draining() {
+            return None;
+        }
+        self.close_panel = false;
+        Some(std::mem::take(&mut self.open_local_after_close))
     }
     pub fn can_prepare(&self) -> bool {
-        self.tab == 1
+        !self.closing
+            && self.tab == 1
             && matches!(
                 self.session.view().query.source,
                 SourceId::OnlineSequencer | SourceId::VirtualPiano
@@ -229,7 +308,8 @@ impl Panel {
         }
     }
     pub fn can_queue(&self) -> bool {
-        self.downloads.available
+        !self.closing
+            && self.downloads.available
             && self.downloads.library_available
             && !self.queue_busy()
             && !self.material.writing()
@@ -279,7 +359,7 @@ impl Panel {
         }
     }
     pub fn can_search(&self) -> bool {
-        self.query.source.supports_search()
+        !self.closing && self.query.source.supports_search()
     }
     pub fn input_label(&self, width: i32) -> String {
         let text = self.input();
@@ -533,7 +613,10 @@ impl Panel {
 
 impl Drop for Panel {
     fn drop(&mut self) {
-        self.cancel();
+        // Normal panel closure has already polled every join. The post-pump
+        // application drain captures faults before Logger finishes. This
+        // fallback also retains workers if an early teardown bypasses it.
+        self.drain();
     }
 }
 
@@ -579,6 +662,7 @@ fn open_mode(hwnd: Handle, app: &mut App, from_text: bool) {
         || app.sound.open
         || app.midi.step != 0
         || app.calibration.active()
+        || app.calibration.busy()
         || (app.book.open && !from_text)
         || app.pending.is_some()
         || app.practice.is_some()
@@ -605,11 +689,19 @@ fn open_mode(hwnd: Handle, app: &mut App, from_text: bool) {
     invalidate(hwnd);
 }
 
-pub(super) fn close(hwnd: Handle, app: &mut App) {
+pub(super) fn close(hwnd: Handle, app: &mut App) -> bool {
     if let Some(panel) = &mut app.catalog {
-        if panel.writing() {
-            panel.message("Дождитесь завершения сохранения…", false);
-            return;
+        panel.retire();
+        panel.close_panel = true;
+        panel.tick();
+        panel.material.tick();
+        if panel.draining() {
+            if !panel.error {
+                panel.message("Завершаем действия каталога…", false);
+            }
+            arm(hwnd, app);
+            invalidate(hwnd);
+            return false;
         }
         panel.save_history();
         if panel.error && panel.history_store.is_some() {
@@ -617,7 +709,11 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
             // leave; Escape may always leave without overwriting a conflict.
             app.hud_error = Some(panel.note.clone());
         }
+        if panel.material.error {
+            app.hud_error = Some(panel.material.note.clone());
+        }
     }
+    retain_failures(app);
     app.catalog = None;
     unsafe {
         KillTimer(hwnd, TIMER);
@@ -626,6 +722,47 @@ pub(super) fn close(hwnd: Handle, app: &mut App) {
     app.focus = None;
     app.hover = None;
     invalidate(hwnd);
+    true
+}
+
+fn finish_panel_close(hwnd: Handle, app: &mut App, request: Option<bool>) -> bool {
+    let Some(open_local) = request else {
+        return false;
+    };
+    if close(hwnd, app) {
+        if open_local {
+            document::request(hwnd, app, None);
+        }
+    } else if let Some(panel) = app.catalog.as_mut() {
+        panel.open_local_after_close |= open_local;
+    }
+    true
+}
+
+fn retain_failures(app: &mut App) {
+    let Some(panel) = app.catalog.as_mut() else {
+        return;
+    };
+    panel.failures.append(&mut panel.material.failures);
+    for fault in panel.failures.drain(..) {
+        if let Some(logger) = app.diagnostic.as_mut() {
+            logger.record_failure(fault);
+        }
+    }
+}
+
+/// Called only outside all message and UIA borrows, before replaying the
+/// complete ordinary WM_CLOSE route and its dirty-document guards.
+pub(super) fn window_close_ready(app: &mut App) -> bool {
+    app.catalog.as_mut().is_some_and(Panel::take_window_close)
+}
+
+/// The final application owner calls this after the native pump has ended.
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    if let Some(panel) = app.catalog.as_mut() {
+        panel.drain();
+    }
+    retain_failures(app);
 }
 
 pub(super) fn accept_browser(
@@ -641,7 +778,7 @@ pub(super) fn accept_browser(
         .catalog
         .as_mut()
         .ok_or("Закройте текущую панель и откройте каталог для передачи страницы.")?;
-    if panel.material.writing() || !panel.queue_idle() {
+    if panel.closing || panel.material.writing() || !panel.queue_idle() {
         return Err(
             "Дождитесь завершения записи или действия очереди перед передачей страницы.".into(),
         );
@@ -663,7 +800,8 @@ pub(super) fn accessibility_value(hwnd: Handle, app: &mut App, value: &str) -> b
     let Some(panel) = app.catalog.as_mut() else {
         return false;
     };
-    if panel.material.open
+    if panel.closing
+        || panel.material.open
         || panel.queue_draft.is_some()
         || panel.tab > 1
         || value.encode_utf16().count() > 200
@@ -689,6 +827,9 @@ pub(super) fn accessibility_value(hwnd: Handle, app: &mut App, value: &str) -> b
 }
 
 fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
+    if hit != Hit::Stop && app.catalog.as_ref().is_some_and(|panel| panel.closing) {
+        return;
+    }
     if app.catalog.as_ref().is_none_or(|panel| {
         !layout
             .catalog_controls(panel)
@@ -752,8 +893,12 @@ fn activate(hwnd: Handle, app: &mut App, layout: &canvas::Layout, hit: Hit) {
         if app.catalog.as_ref().is_some_and(Panel::writing) {
             return;
         }
-        close(hwnd, app);
-        document::request(hwnd, app, None);
+        if let Some(panel) = app.catalog.as_mut() {
+            panel.open_local_after_close = true;
+        }
+        if close(hwnd, app) {
+            document::request(hwnd, app, None);
+        }
         return;
     }
     let Some(panel) = app.catalog.as_mut() else {
@@ -1074,15 +1219,22 @@ pub(super) fn route(
             _ => -1,
         });
     }
+    // Every ordinary message uses the same completion boundary as the owned
+    // timer. Failed or stopped timers must not leave a finished panel locked.
+    // A whole-window WM_CLOSE keeps its own guards and supersedes local import.
+    let visible_work = app
+        .catalog
+        .as_ref()
+        .is_some_and(|panel| panel.busy() || panel.material.polls());
+    let panel_close = app
+        .catalog
+        .as_mut()
+        .and_then(|panel| panel.poll_owned_work(msg != 0x10));
+    retain_failures(app);
+    if finish_panel_close(hwnd, app, panel_close) {
+        return Some(0);
+    }
     if msg == 0x113 && wp == TIMER {
-        let visible_work = app
-            .catalog
-            .as_ref()
-            .is_some_and(|panel| panel.busy() || panel.material.polls());
-        if let Some(panel) = app.catalog.as_mut() {
-            panel.tick();
-            panel.material.tick();
-        }
         if app.catalog.as_ref().is_none_or(|p| !p.polls()) {
             unsafe {
                 KillTimer(hwnd, TIMER);
@@ -1094,6 +1246,35 @@ pub(super) fn route(
         return Some(0);
     }
     let panel = app.catalog.as_mut()?;
+    if panel.closing && matches!(msg, 0x100 | 0x102 | 0x104 | 0x200..=0x202 | 0x20a) {
+        // Stopping current playback remains useful while reads drain. Every
+        // replacement, navigation, write and text edit stays disabled.
+        let stop = match msg {
+            0x201 => {
+                layout.catalog_hit(panel, lp as i16 as i32, (lp >> 16) as i16 as i32)
+                    == Some(Hit::Stop)
+            }
+            0x100 | 0x104 if wp <= 255 && lp & (1 << 30) == 0 => {
+                let (ctrl, shift, alt) = unsafe {
+                    (
+                        GetKeyState(17) < 0,
+                        GetKeyState(16) < 0,
+                        GetKeyState(18) < 0 || GetKeyState(91) < 0 || GetKeyState(92) < 0,
+                    )
+                };
+                let key = wp as u16 | if ctrl { sc::CTRL } else { 0 };
+                !alt && !shift && app.keys.0[2] != 0 && key == app.keys.0[2]
+            }
+            _ => false,
+        };
+        if stop {
+            panel.material.stop();
+            action(hwnd, app, 2);
+            arm(hwnd, app);
+            invalidate(hwnd);
+        }
+        return Some(0);
+    }
     match msg {
         0x102 | 0x200..=0x202 | 0x20a if panel.composing => return Some(0),
         0x100 | 0x104 => {
@@ -1322,12 +1503,17 @@ pub(super) fn route(
             panel.surrogate = None;
             panel.composing = false;
         }
-        0x10 if panel.writing() => {
-            panel.message("Дождитесь завершения сохранения…", false);
-            invalidate(hwnd);
-            return Some(0);
+        0x10 => {
+            if panel.request_window_close(!update_owner::closing()) {
+                if !panel.error {
+                    panel.message("Завершаем действия каталога…", false);
+                }
+                arm(hwnd, app);
+                invalidate(hwnd);
+                return Some(0);
+            }
+            panel.save_history();
         }
-        0x10 => panel.save_history(),
         0x233 => {
             document::discard_drop(wp as Handle);
             let text = "Для открытия файла вернитесь в список и нажмите «Открыть локальный файл».";

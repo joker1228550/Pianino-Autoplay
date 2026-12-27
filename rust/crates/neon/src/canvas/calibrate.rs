@@ -91,10 +91,11 @@ impl Layout {
                 Page::Playing(..) => {}
             }
         } else {
-            if matches!(app.calibration.step, Step::Error | Step::Review) {
+            if matches!(app.calibration.step, Step::Error | Step::Review) && !app.calibration.busy()
+            {
                 add(0x52, "calibration.repeat", "Повторить калибровку", 208, 170);
             }
-            if app.calibration.step == Step::Review {
+            if app.calibration.step == Step::Review && !app.calibration.busy() {
                 add(
                     13,
                     "calibration.apply",
@@ -103,8 +104,7 @@ impl Layout {
                     222,
                 );
             }
-            if matches!(app.calibration.step, Step::Screen | Step::Error)
-                && exercise::available(app)
+            if matches!(app.calibration.step, Step::Screen | Step::Error) && exercise::can_open(app)
             {
                 add(
                     9,
@@ -138,17 +138,25 @@ impl Layout {
         }
         if (h - 78..h - 34).contains(&y) {
             if matches!(step, Step::Screen | Step::Error)
-                && exercise::available(app)
+                && exercise::can_open(app)
                 && (w - 258..w - 36).contains(&x)
             {
                 return Some(9);
             }
             return match x {
                 36..=193 => Some(27),
-                _ if matches!(step, Step::Error | Step::Review) && (208..378).contains(&x) => {
+                _ if matches!(step, Step::Error | Step::Review)
+                    && !app.calibration.busy()
+                    && (208..378).contains(&x) =>
+                {
                     Some(0x52)
                 }
-                _ if step == Step::Review && (w - 258..w - 36).contains(&x) => Some(13),
+                _ if step == Step::Review
+                    && !app.calibration.busy()
+                    && (w - 258..w - 36).contains(&x) =>
+                {
+                    Some(13)
+                }
                 _ => None,
             };
         }
@@ -369,7 +377,16 @@ impl Canvas<'_> {
                     self.label((left, h - 196, right), &info, 15, 600, MUTED, 0);
                 }
                 let delta = ms(d.offset_us() - saved);
-                self.label((36,h-120,w-72),&format!("Было {}     /     Изменение {delta}     /     Выберите одну поправку стрелками ← →",ms(saved)),15,600,WHITE,0);
+                let footer = if p.busy() {
+                    "Завершаем проверку аудиовыхода. Применение будет доступно после завершения."
+                        .into()
+                } else {
+                    format!(
+                        "Было {}     /     Изменение {delta}     /     Выберите одну поправку стрелками ← →",
+                        ms(saved)
+                    )
+                };
+                self.label((36, h - 120, w - 72), &footer, 15, 600, WHITE, 0);
             }
             Step::Error => {
                 self.panel(36, TOP, w - 72, h - 155 - TOP, PURPLE);
@@ -402,12 +419,12 @@ impl Canvas<'_> {
                 &app.keys.caption(sc::CAL, 0x52, "Повторить"),
                 15,
                 700,
-                WHITE,
+                if p.busy() { MUTED } else { WHITE },
                 1,
             );
         }
         if p.step == Step::Review {
-            self.cta(w - 258, h - 78, 222, 44, true);
+            self.cta(w - 258, h - 78, 222, 44, !p.busy());
             self.label(
                 (w - 258, h - 56, 222),
                 if p.checking() {
@@ -417,10 +434,10 @@ impl Canvas<'_> {
                 },
                 15,
                 700,
-                BG,
+                if p.busy() { MUTED } else { BG },
                 1,
             );
-        } else if matches!(p.step, Step::Screen | Step::Error) && exercise::available(app) {
+        } else if matches!(p.step, Step::Screen | Step::Error) && exercise::can_open(app) {
             self.cta(w - 258, h - 78, 222, 44, false);
             self.label(
                 (w - 258, h - 56, 222),

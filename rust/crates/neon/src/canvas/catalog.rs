@@ -36,6 +36,16 @@ impl Layout {
     }
 
     pub(crate) fn catalog_controls(&self, p: &Panel) -> Vec<Control> {
+        let mut controls = self.catalog_panel_controls(p);
+        if p.closing() {
+            for control in &mut controls {
+                control.enabled = control.hit == Hit::Stop;
+            }
+        }
+        controls
+    }
+
+    fn catalog_panel_controls(&self, p: &Panel) -> Vec<Control> {
         if p.queue_draft.is_some() {
             return self.catalog_queue_draft_controls(p);
         }

@@ -14,7 +14,8 @@ impl Panel {
     // Only a successful explicitly displayed page schedules its successor.
     // Existing CI fixture routes do not contain independent page bodies.
     pub(super) fn schedule_prefetch(&mut self) {
-        self.prefetch_due = if (!self.ci || crate::catalog_fetch::paged_fixture_enabled())
+        self.prefetch_due = if !self.closing
+            && (!self.ci || crate::catalog_fetch::paged_fixture_enabled())
             && self.tab == 1
             && self.query == self.session.view().query
             && self.session.view().failure.is_none()
@@ -32,6 +33,9 @@ impl Panel {
     }
 
     fn launch_search(&mut self, request: Request, prefetch: bool) {
+        if self.closing || self.job.is_some() {
+            return;
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = cancel.clone();
         let query = request.query.clone();
@@ -72,10 +76,26 @@ impl Panel {
         }
     }
 
-    pub(super) fn tick(&mut self) {
-        if self.job.as_ref().is_some_and(|job| job.work.is_finished()) {
+    pub(super) fn finish_search(&mut self, blocking: bool) {
+        if self
+            .job
+            .as_ref()
+            .is_some_and(|job| blocking || job.work.is_finished())
+        {
             let job = self.job.take().expect("finished search owner");
-            let reply = job.work.join().unwrap_or(Err(Failure::InvalidRequest));
+            let joined = job.work.join();
+            let fault = match &joined {
+                Err(_) => Some(FaultReason::WorkerPanic),
+                Ok(Err(error)) if *error != Failure::Cancelled => Some(FaultReason::ReadOrDecode),
+                _ => None,
+            };
+            if let Some(reason) = fault {
+                self.failures.push(Fault {
+                    operation: Operation::CatalogSearch,
+                    reason,
+                });
+            }
+            let reply = joined.unwrap_or(Err(Failure::InvalidRequest));
             if job.prefetch {
                 if self
                     .session
@@ -111,6 +131,13 @@ impl Panel {
                     Err(error) => self.message(error, true),
                 }
             }
+        }
+    }
+
+    pub(super) fn tick(&mut self) {
+        self.finish_search(false);
+        if self.closing {
+            return;
         }
         if self.job.is_none()
             && let Some(request) = self.pending.take()

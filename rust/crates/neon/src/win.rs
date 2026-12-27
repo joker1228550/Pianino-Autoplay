@@ -746,6 +746,8 @@ fn finish_app_diagnostics(hwnd: Handle, app: &mut App, kind: crate::diagnostics:
     sound::drain_on_shutdown(app);
     versions::drain_on_shutdown(app);
     rehearsal::drain_on_shutdown(app);
+    calibrate::drain_on_shutdown(app);
+    catalog::drain_on_shutdown(app);
     let snapshot = diagnostic_snapshot(hwnd, app);
     if let Some(logger) = app.diagnostic.take() {
         let _ = logger.finish(kind, snapshot);
@@ -773,6 +775,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
         || app.staged()
         || app.pressed.is_some()
         || app.calibration.active()
+        || app.calibration.busy()
         || app.game.loading()
         || app
             .game
@@ -1106,6 +1109,14 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    // A hidden, cancelled calibration still owns its endpoint. Consult the
+    // actual player phase before any pending take, setup, or output starts;
+    // Stop and an ordinary pause remain available during this drain.
+    if app.calibration.blocks_transport(k, app.player.read().0) {
+        app.hud_error = Some("Дождитесь завершения проверки аудиовыхода перед запуском.".into());
+        invalidate(hwnd);
+        return;
+    }
     app.workspace.focus = None;
     app.workspace.more = false;
     if k == 2 {
@@ -1258,6 +1269,9 @@ fn app_layout(hwnd: Handle, app: &App) -> canvas::Layout {
     client_layout(hwnd).with_app(app)
 }
 fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<isize> {
+    if calibrate::poll_completed(hwnd, app) {
+        invalidate(hwnd);
+    }
     if rehearsal::poll_completed(app) {
         invalidate(hwnd);
     }
@@ -1280,6 +1294,9 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             .request_import_close(!update_owner::closing())
     {
         invalidate(hwnd);
+        return Some(0);
+    }
+    if msg == 0x10 && calibrate::guard_close(hwnd, app) {
         return Some(0);
     }
     if msg == 0x8169 {
@@ -2415,6 +2432,22 @@ extern "system" fn window_proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> 
     // Check all dispatched messages so a failed MIDI timer cannot consume
     // the next explicit user close or leave its completed intent stranded.
     if !update_owner::closing() {
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut()
+                .ok()
+                .is_some_and(|mut owner| owner.as_mut().is_some_and(catalog::window_close_ready))
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
+        let ready = APP.with(|slot| {
+            slot.try_borrow_mut()
+                .ok()
+                .is_some_and(|mut owner| owner.as_mut().is_some_and(calibrate::window_close_ready))
+        });
+        if ready {
+            return window_proc(hwnd, 0x10, 0, 0);
+        }
         let ready = APP.with(|slot| {
             slot.try_borrow_mut()
                 .ok()

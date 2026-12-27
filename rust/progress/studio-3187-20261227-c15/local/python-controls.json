@@ -1,0 +1,82 @@
+{
+  "checks": [
+    {
+      "name": "catalog-binding-controls",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c15_catalog_inputs.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.84,
+      "tests": 13,
+      "log": "catalog-binding-controls.log.gz",
+      "sha256": "2b5ce502f80f8006c9c64a39a06f612cd3f8d0e890332fa76abbde0d79b5c764",
+      "original_bytes": 112
+    },
+    {
+      "name": "handle-reader-controls",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable_journal_handles_receipt.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.156,
+      "tests": 11,
+      "log": "handle-reader-controls.log.gz",
+      "sha256": "08b3cad696a35c99eb5d4fcf04d5b257f2520d2b7d42499d4430a8b2bb191684",
+      "original_bytes": 110
+    },
+    {
+      "name": "existing-soak-controls",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable*soak*.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.908,
+      "tests": 43,
+      "log": "existing-soak-controls.log.gz",
+      "sha256": "71e5470a7c592e5a5ef726ac96eed81092335c0e08567e2fe6befda35cf43fd2",
+      "original_bytes": 142
+    },
+    {
+      "name": "native-inventory-controls",
+      "command": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/test_c6_native_lifetimes.py"
+      ],
+      "exit_code": 0,
+      "seconds": 0.129,
+      "tests": 5,
+      "log": "native-inventory-controls.log.gz",
+      "sha256": "d1aaab86fa02d87997171aeb3220b40f5e28046ec4d1674848f9ec5f589f297c",
+      "original_bytes": 103,
+      "native_inventory_cases": 86
+    }
+  ],
+  "total": 72,
+  "native_windows_executed": false,
+  "full_tz_accepted": false
+}

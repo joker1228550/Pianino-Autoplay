@@ -114,7 +114,7 @@ fn route_probes_emit_no_pcm_and_cues_publish_only_after_stereo_start() {
         };
         assert_eq!(key, ("same negotiated profile".into(), 333));
         if pulses {
-            worker.request.send(()).unwrap();
+            worker.cue().unwrap();
             assert!(matches!(
                 worker.result.recv_timeout(Duration::from_secs(2)).unwrap(),
                 Reply::Sound(_)

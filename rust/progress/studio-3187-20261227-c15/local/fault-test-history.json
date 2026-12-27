@@ -1,0 +1,24 @@
+{
+  "first_run": {
+    "passed": 10,
+    "failed": 1
+  },
+  "fixed_fixture_rerun": {
+    "passed": 11,
+    "failed": 0
+  },
+  "files": [
+    {
+      "file": "c15-fault-tests.log.gz",
+      "original_bytes": 15080,
+      "original_sha256": "dba59b7772d0bf9b70c05d75ff55aee7fbfde591a0bff7228267ae33a5dc2447",
+      "gzip_sha256": "86309dbef6978bbcc8f65978beebde5f09e7803236e5ee26c80365c86272b06b"
+    },
+    {
+      "file": "c15-fault-tests-rerun.log.gz",
+      "original_bytes": 14357,
+      "original_sha256": "3013375efbf9a604d2541c8152ce16794c785a0375c0cb22e02cd09caaff9c17",
+      "gzip_sha256": "037ebd77e9030dcf93d41b671e25713702eec2b83e194a112ebef2c39adf96af"
+    }
+  ]
+}

@@ -3,18 +3,22 @@
 pub(crate) mod exercise;
 use super::*;
 use crate::calibration::{Config, MIN_TRIALS, Method, Profile, audio::click, has_profiles};
-use pianino_output::Sink;
+use crate::diagnostics::faults::{Fault, Operation, Reason};
+use pianino_output::{OperationError, Sink};
 use pianino_preview::RATE;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 const PERIOD: Duration = Duration::from_millis(600);
 const WINDOW: Duration = Duration::from_millis(290);
 const TIMER: usize = 2;
+const CLOSING: &str =
+    "Завершаем предыдущий тест аудиовыхода. Дождитесь завершения и повторите действие.";
 type OutputKey = (String, u32);
 
 #[repr(C)]
@@ -121,15 +125,43 @@ enum Reply {
     Sound(Instant),
     Error(String),
 }
+#[derive(Debug, PartialEq, Eq)]
+enum Failure {
+    Open(String),
+    Output(String),
+    Panicked,
+}
+impl Failure {
+    fn message(&self) -> &str {
+        match self {
+            Self::Open(message) | Self::Output(message) => message,
+            Self::Panicked => "Проверка аудиовыхода аварийно прервалась.",
+        }
+    }
+    fn fault(&self) -> Fault {
+        Fault {
+            operation: Operation::Calibration,
+            reason: match self {
+                Self::Open(_) => Reason::OutputOpen,
+                Self::Output(_) => Reason::OutputStream,
+                Self::Panicked => Reason::WorkerPanic,
+            },
+        }
+    }
+}
 struct Worker {
     route: crate::runtime::Route,
-    request: Sender<()>,
+    pulses: bool,
+    request: Option<Sender<()>>,
     result: Receiver<Reply>,
     cancelled: Arc<AtomicBool>,
+    work: Option<JoinHandle<Result<(), Failure>>>,
 }
 impl Drop for Worker {
     fn drop(&mut self) {
-        self.cancelled.store(true, Ordering::Release);
+        // Final ownership fallback. UI transitions retain this object and
+        // only join a finished thread; application teardown runs post-pump.
+        let _ = self.finish();
     }
 }
 impl Worker {
@@ -154,39 +186,84 @@ impl Worker {
         let (request, rx) = mpsc::channel();
         let cancelled = Arc::new(AtomicBool::new(false));
         let guard = cancelled.clone();
-        std::thread::Builder::new()
+        let work = std::thread::Builder::new()
             .name("Neon calibration".into())
             .spawn(move || {
-                let run = || -> Result<(), String> {
-                    let (mut stream, key) = open(captured)?;
+                let run = || -> Result<(), Failure> {
+                    if guard.load(Ordering::Acquire) {
+                        return Ok(());
+                    }
+                    let (mut stream, key) = open(captured).map_err(Failure::Open)?;
+                    if guard.load(Ordering::Acquire) {
+                        return Ok(());
+                    }
                     if tx.send(Reply::Output(key)).is_err() || !pulses {
                         return Ok(());
                     }
                     while rx.recv().is_ok() {
-                        if tx
-                            .send(Reply::Sound(click(&mut stream, volume, &guard)?))
-                            .is_err()
-                        {
+                        let when = match click(&mut stream, volume, &guard) {
+                            Ok(when) => when,
+                            Err(OperationError::Cancelled) => break,
+                            Err(OperationError::Fault(message)) => {
+                                return Err(Failure::Output(message));
+                            }
+                        };
+                        if guard.load(Ordering::Acquire) || tx.send(Reply::Sound(when)).is_err() {
                             break;
                         }
                     }
                     Ok(())
                 };
-                if let Err(err) = run() {
-                    let _ = tx.send(Reply::Error(err));
+                let result = run();
+                if let Err(err) = &result {
+                    let _ = tx.send(Reply::Error(err.message().to_owned()));
                 }
+                result
             })
             .map_err(|e| e.to_string())?;
         Ok(Self {
             route,
-            request,
+            pulses,
+            request: Some(request),
             result,
             cancelled,
+            work: Some(work),
         })
     }
 
     fn is_current(&self) -> bool {
         self.route == crate::runtime::selected_route()
+    }
+    fn stop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        // Closing this lane wakes an idle receiver without another cue.
+        self.request = None;
+    }
+    fn stopping(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+    fn finished(&self) -> bool {
+        self.work.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+    fn cue(&self) -> Result<(), &'static str> {
+        self.request
+            .as_ref()
+            .ok_or("Аудиовыход закрывается")?
+            .send(())
+            .map_err(|_| "Аудиовыход закрылся")
+    }
+    fn finish(&mut self) -> Result<(), Failure> {
+        self.stop();
+        self.work
+            .take()
+            .map_or(Ok(()), |work| work.join().unwrap_or(Err(Failure::Panicked)))
+    }
+    fn finish_probe(&mut self) -> Result<OutputKey, Failure> {
+        self.finish()?;
+        match self.result.try_recv() {
+            Ok(Reply::Output(key)) => Ok(key),
+            _ => Err(Failure::Open("Аудиовыход не подтвердил параметры.".into())),
+        }
     }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
@@ -221,8 +298,84 @@ pub struct Panel {
     stale: bool,
     verify_run: bool,
     frozen: Option<Config>,
+    fault: Option<Fault>,
+    reload_after_worker: bool,
+    assessment_after_worker: bool,
+    close_after_worker: bool,
 }
 impl Panel {
+    pub(crate) fn busy(&self) -> bool {
+        self.worker.is_some()
+    }
+    pub(super) fn blocks_transport(&self, action: usize, phase: Phase) -> bool {
+        self.busy()
+            && (action == 0 || action == 1 && matches!(phase, Phase::Paused | Phase::CountPaused))
+    }
+    fn stop_worker(&mut self) {
+        if let Some(worker) = &mut self.worker {
+            worker.stop();
+        }
+    }
+    fn retire_completed(&mut self) -> bool {
+        if !self
+            .worker
+            .as_ref()
+            .is_some_and(|w| w.stopping() && w.finished())
+        {
+            return false;
+        }
+        self.finish_worker();
+        true
+    }
+    fn finish_worker(&mut self) {
+        if let Some(mut worker) = self.worker.take()
+            && let Err(error) = worker.finish()
+        {
+            self.worker_failed(error);
+        }
+    }
+    fn worker_failed(&mut self, error: Failure) {
+        self.fault = Some(error.fault());
+        self.message = error.message().to_owned();
+        self.reload_after_worker = false;
+        self.assessment_after_worker = false;
+        if self.active() {
+            self.fail(self.message.clone());
+        }
+    }
+    fn hide(&mut self) {
+        self.stop_worker();
+        self.step = Step::Closed;
+        self.exercise = exercise::Page::Ready;
+        self.draft = None;
+        self.samples.clear();
+        self.screen.clear();
+        self.flash = false;
+        self.pending = false;
+        self.checking = false;
+        self.tick = None;
+        self.next = None;
+        self.early = None;
+        self.tapped = false;
+        self.tries = 0;
+        self.verify_run = false;
+        self.frozen = None;
+        self.reload_after_worker = false;
+        self.assessment_after_worker = false;
+    }
+    fn request_window_close(&mut self, ordinary: bool) -> bool {
+        if !ordinary {
+            // An updater refusal is not an instruction to discard the
+            // unfinished calibration, cancel its stream, or exit later.
+            return self.active() || self.busy();
+        }
+        self.hide();
+        self.close_after_worker = self.busy();
+        self.busy()
+    }
+    fn take_window_close(&mut self) -> bool {
+        !self.busy() && std::mem::take(&mut self.close_after_worker)
+    }
     pub fn active(&self) -> bool {
         self.step != Step::Closed
     }
@@ -238,7 +391,7 @@ impl Panel {
         }
     }
     pub fn checking(&self) -> bool {
-        self.checking
+        self.checking || self.step == Step::Review && self.busy()
     }
     pub fn metric(&self, key: usize) -> isize {
         match key {
@@ -284,7 +437,7 @@ impl Panel {
                     &self.samples,
                     Method::Screen,
                 )?);
-                self.worker = None;
+                self.stop_worker();
                 self.step = Step::Review;
             }
         }
@@ -306,7 +459,7 @@ impl Panel {
         self.next = None;
         self.tick = None;
         self.pending = false;
-        self.worker = None;
+        self.stop_worker();
         self.checking = false;
     }
 }
@@ -321,6 +474,10 @@ fn schedule(hwnd: Handle, p: &mut Panel) {
         {
             if SetTimer(hwnd, TIMER, 15, 0) == 0 {
                 p.fail("Не удалось запустить таймер".to_owned());
+                p.fault = Some(Fault {
+                    operation: Operation::Calibration,
+                    reason: Reason::OwnerTimer,
+                });
             }
         } else {
             KillTimer(hwnd, TIMER);
@@ -340,14 +497,23 @@ pub(super) fn reload(hwnd: Handle, app: &mut App) {
     if p.active() {
         return;
     }
-    p.worker = None;
     p.saved = None;
     p.config = None;
     p.stale = has_profiles();
+    if p.busy() {
+        p.stop_worker();
+        p.reload_after_worker = true;
+        schedule(hwnd, p);
+        invalidate(hwnd);
+        return;
+    }
     if ci {
         restore(hwnd, app, ("timed-fixture".into(), 2048));
     } else if p.stale {
-        p.worker = Worker::new(false, 0).ok();
+        match Worker::new(false, 0) {
+            Ok(worker) => p.worker = Some(worker),
+            Err(message) => p.worker_failed(Failure::Open(message)),
+        }
     }
     schedule(hwnd, &mut app.calibration);
     invalidate(hwnd);
@@ -393,6 +559,11 @@ pub(super) fn validate(app: &mut App, phase: Phase) {
 }
 
 fn begin(hwnd: Handle, app: &mut App) {
+    poll_completed(hwnd, app);
+    if app.calibration.busy() || app.calibration.close_after_worker {
+        app.hud_error = Some(CLOSING.into());
+        return;
+    }
     if !source::available(app) || app.book.open || app.pressed.is_some() {
         return;
     }
@@ -412,7 +583,7 @@ fn begin(hwnd: Handle, app: &mut App) {
     } else {
         match Worker::new(true, volume) {
             Ok(worker) => p.worker = Some(worker),
-            Err(err) => p.fail(err),
+            Err(err) => p.worker_failed(Failure::Open(err)),
         }
     }
     app.calibration = p;
@@ -423,16 +594,10 @@ fn begin(hwnd: Handle, app: &mut App) {
 }
 
 fn close(hwnd: Handle, app: &mut App) {
-    let p = std::mem::take(&mut app.calibration);
-    if p.step == Step::Skill {
+    if app.calibration.step == Step::Skill {
         app.focus = None;
     }
-    app.calibration = Panel {
-        saved: p.saved,
-        config: p.config,
-        stale: p.stale,
-        ..Default::default()
-    };
+    app.calibration.hide();
     schedule(hwnd, &mut app.calibration);
     sync_layer(hwnd, app);
     invalidate(hwnd);
@@ -453,6 +618,7 @@ fn save(hwnd: Handle, app: &mut App, key: OutputKey) -> Result<(), String> {
 }
 
 pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
+    poll_completed(hwnd, app);
     if !app.calibration.active() {
         begin(hwnd, app);
         return;
@@ -483,6 +649,11 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
             }
         }
         Step::Review if key == 13 => {
+            if p.busy() {
+                p.message = CLOSING.into();
+                invalidate(hwnd);
+                return;
+            }
             if app.ci {
                 if let Err(msg) = save(hwnd, app, ("timed-fixture".into(), 2048)) {
                     app.calibration.fail(msg)
@@ -493,7 +664,7 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
                         p.worker = Some(worker);
                         p.checking = true;
                     }
-                    Err(err) => p.fail(err),
+                    Err(err) => p.worker_failed(Failure::Open(err)),
                 }
             }
         }
@@ -507,6 +678,11 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
             }
         }
         Step::Review | Step::Error if key == 0x52 => {
+            if p.busy() {
+                p.message = CLOSING.into();
+                invalidate(hwnd);
+                return;
+            }
             close(hwnd, app);
             begin(hwnd, app);
         }
@@ -533,15 +709,36 @@ pub(super) fn painted(hwnd: Handle, app: &mut App) {
 fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     let mut redraw = false;
     if let Some(w) = &app.calibration.worker {
+        if w.stopping() {
+            return Ok(false);
+        }
         if !w.is_current() {
             return Err("Изменился аудиовыход или профиль буфера. Пройдите тест ещё раз.".into());
         }
+        if !w.pulses {
+            // Opening the stream is not its terminal result. A late native
+            // teardown failure must refuse a profile Save or background
+            // restore even when Output was already queued successfully.
+            if !w.finished() {
+                return Ok(false);
+            }
+            let mut worker = app.calibration.worker.take().unwrap();
+            let key = match worker.finish_probe() {
+                Ok(key) => key,
+                Err(failure) => {
+                    app.calibration.fault = Some(failure.fault());
+                    return Err(failure.message().into());
+                }
+            };
+            if app.calibration.checking {
+                save(hwnd, app, key)?;
+            } else {
+                restore(hwnd, app, key);
+            }
+            return Ok(true);
+        }
         match w.result.try_recv() {
             Ok(Reply::Output(key)) => {
-                if app.calibration.checking {
-                    save(hwnd, app, key)?;
-                    return Ok(true);
-                }
                 restore(hwnd, app, key);
                 let p = &mut app.calibration;
                 if p.active() {
@@ -555,7 +752,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
                     }
                     p.next = Some(Instant::now() + PERIOD);
                 } else {
-                    p.worker = None;
+                    p.stop_worker();
                 }
                 redraw = true;
             }
@@ -592,7 +789,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
             p.flash = true;
             redraw = true;
         } else if let Some(w) = &p.worker {
-            w.request.send(()).map_err(|_| "Аудиовыход закрылся")?;
+            w.cue()?;
         } else if app.ci {
             p.delivered(now)?;
             redraw = true;
@@ -603,20 +800,93 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
     Ok(redraw)
 }
 pub(super) fn timer(hwnd: Handle, app: &mut App) {
+    let retired = poll_completed(hwnd, app);
     if app.calibration.step == Step::Skill {
         exercise::update(hwnd, app);
         return;
     }
     match poll(hwnd, app) {
         Err(msg) if app.calibration.active() => app.calibration.fail(msg),
-        Err(_) => app.calibration.worker = None,
-        Ok(false) => return,
+        Err(msg) => {
+            app.calibration.message = msg;
+            app.calibration.stop_worker();
+        }
+        Ok(false) if !retired => return,
+        Ok(false) => (),
         Ok(true) => (),
     }
     if app.calibration.next.is_none() {
         schedule(hwnd, &mut app.calibration);
     }
     invalidate(hwnd);
+}
+
+fn report_failure(app: &mut App) {
+    if let Some(fault) = app.calibration.fault.take() {
+        if let Some(logger) = app.diagnostic.as_mut() {
+            logger.record_failure(fault);
+        }
+        app.hud_error = Some(app.calibration.message.clone());
+    }
+}
+
+/// Ordinary owner messages also observe completion. Losing a timer cannot
+/// detach an output or strand an already completed ordinary close.
+pub(super) fn poll_completed(hwnd: Handle, app: &mut App) -> bool {
+    report_failure(app);
+    let retired = app.calibration.retire_completed();
+    report_failure(app);
+    if retired {
+        if std::mem::take(&mut app.calibration.assessment_after_worker)
+            && !app.calibration.close_after_worker
+        {
+            exercise::open(hwnd, app);
+        } else if std::mem::take(&mut app.calibration.reload_after_worker)
+            && !app.calibration.close_after_worker
+        {
+            reload(hwnd, app);
+        } else {
+            schedule(hwnd, &mut app.calibration);
+        }
+    }
+    retired
+}
+
+pub(super) fn guard_close(hwnd: Handle, app: &mut App) -> bool {
+    if !app.calibration.active() && !app.calibration.busy() {
+        if !update_owner::closing() {
+            // This explicit ordinary WM_CLOSE already performs the replay.
+            // Do not repeat a possible dirty-save dialog on the way out.
+            app.calibration.close_after_worker = false;
+        }
+        return false;
+    }
+    let pending = app
+        .calibration
+        .request_window_close(!update_owner::closing());
+    if update_owner::closing() {
+        return pending;
+    }
+    schedule(hwnd, &mut app.calibration);
+    sync_layer(hwnd, app);
+    if pending {
+        app.hud_error = Some(CLOSING.into());
+        invalidate(hwnd);
+    }
+    pending
+}
+
+pub(super) fn window_close_ready(app: &mut App) -> bool {
+    app.calibration.take_window_close()
+}
+
+/// May block only after the message loop unwinds. Every late output fault
+/// is recorded before the application appends its terminal journal entry.
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    report_failure(app);
+    app.calibration.hide();
+    app.calibration.finish_worker();
+    report_failure(app);
 }
 pub(super) fn changed(hwnd: Handle, app: &mut App) {
     if app.calibration.active() {
@@ -637,6 +907,9 @@ pub(super) fn moved(hwnd: Handle, app: &mut App) {
 
 #[cfg(test)]
 mod calibration_route_tests;
+
+#[cfg(test)]
+mod lifetime_tests;
 
 #[cfg(test)]
 mod tests {

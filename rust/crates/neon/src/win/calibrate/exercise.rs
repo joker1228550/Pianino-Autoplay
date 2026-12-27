@@ -196,8 +196,15 @@ pub fn description(app: &App) -> String {
 }
 
 pub fn available(app: &App) -> bool {
+    !app.calibration.busy() && can_open(app)
+}
+
+/// Only the explicit calibration-to-assessment handoff may wait for its
+/// retiring audio worker. Eligibility is checked before cancellation and
+/// again after the join; unavailable layouts or sources remain untouched.
+pub fn can_open(app: &App) -> bool {
     app.keyboard == Mapping::Virtual
-        && source::available_for_assessment(app)
+        && source::eligible_for_assessment(app)
         && !app.player.read().0.busy()
         && !app.book.open
         && app.pending.is_none()
@@ -236,7 +243,16 @@ pub fn metric(app: &App, index: usize) -> isize {
 }
 
 pub fn open(hwnd: Handle, app: &mut App) {
-    if !available(app) {
+    poll_completed(hwnd, app);
+    if !can_open(app) {
+        return;
+    }
+    if app.calibration.busy() {
+        close(hwnd, app);
+        // This is the explicit request to enter the key test, not a Start.
+        // Recheck its full availability only after the old stream is joined.
+        app.calibration.assessment_after_worker = true;
+        app.hud_error = Some(CLOSING.into());
         return;
     }
     // Retire a pending click or visual cue before starting the key test.

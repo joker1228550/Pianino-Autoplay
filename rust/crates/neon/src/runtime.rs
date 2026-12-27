@@ -245,6 +245,37 @@ pub struct Player {
     volume: Arc<AtomicU8>,
 }
 
+#[cfg(any(windows, test))]
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum ShutdownError {
+    Output(String),
+    WorkerPanic,
+}
+
+#[cfg(any(windows, test))]
+fn open_current_output<T>(
+    open: impl FnOnce() -> Result<T, String>,
+    run: &Run,
+    gate: &StartGate,
+) -> Result<Option<T>, String> {
+    // Opening may return a real device error after cancellation. Preserve
+    // that result; only a successfully opened obsolete stream is neutral.
+    let stream = open()?;
+    Ok(gate.is_current(run.id).then_some(stream))
+}
+
+fn complete_output(run: &Run, gate: &StartGate, result: Result<(), String>) {
+    // Final reset errors remain observable after cancellation. This runs
+    // on the output owner, before the owner thread can finish.
+    run.disarm();
+    if let Err(error) = result {
+        let _ = run.error.set(error);
+        run.publish(Phase::Error, 0);
+    } else if !gate.is_current(run.id) {
+        run.publish(Phase::Stopped, 0);
+    }
+}
+
 impl Player {
     pub fn new(
         song: Song,
@@ -361,11 +392,14 @@ impl Player {
                             } else {
                                 #[cfg(windows)]
                                 {
-                                    let opened = output_route::open_stereo(&route);
-                                    if !check.is_current(run.id) {
+                                    let Some(stream) = open_current_output(
+                                        || output_route::open_stereo(&route),
+                                        &run,
+                                        &check,
+                                    )?
+                                    else {
                                         return Ok(());
-                                    }
-                                    let stream = opened?;
+                                    };
                                     // Publish from the actual stream before Playing. A
                                     // different device never inherits an old correction.
                                     let _ = run.output.set(stream.profile_key());
@@ -379,15 +413,7 @@ impl Player {
                                 }
                             }
                         });
-                    // A failure to flush an active stream is observable even
-                    // after cancellation. A previous run never owns the new UI.
-                    run.disarm();
-                    if let Err(error) = result {
-                        let _ = run.error.set(error);
-                        run.publish(Phase::Error, 0);
-                    } else if !check.is_current(run.id) {
-                        run.publish(Phase::Stopped, 0);
-                    }
+                    complete_output(&run, &check, result);
                 }
             })
             .map_err(|e| e.to_string())?;
@@ -901,6 +927,9 @@ impl Player {
     // The transport owns the single count-in shared by studio and HUD.
     // The UI timer samples elapsed time, never adds it.
     pub fn tick(&mut self, now: Instant) -> u8 {
+        if self.mailbox.closing.load(Acquire) {
+            return 0;
+        }
         if let Some(c) = &self.count {
             let left = c.seconds(now);
             if left != 0 || c.paused() {
@@ -918,6 +947,9 @@ impl Player {
     }
 
     fn command(&mut self, key: usize, now: Instant) {
+        if self.mailbox.closing.load(Acquire) {
+            return;
+        }
         if self.duration == 0 && !self.manual && key != 2 {
             return;
         }
@@ -981,6 +1013,46 @@ impl Player {
     fn wake(&self) {
         if let Some(worker) = &self.worker {
             worker.thread().unpark();
+        }
+    }
+
+    /// Explicit owner retirement, used by the private catalog audition.
+    /// This never waits for a device, its final reset or the worker thread.
+    #[cfg(any(windows, test))]
+    pub(crate) fn request_shutdown(&mut self) {
+        self.gate.cancel();
+        if let Some(run) = &self.run {
+            run.disarm();
+        }
+        self.count = None;
+        self.input = None;
+        self.mailbox.closing.store(true, Release);
+        let _ = self.mailbox.take();
+        self.wake();
+    }
+
+    #[cfg(any(windows, test))]
+    pub(crate) fn shutdown_pending(&self) -> bool {
+        self.worker
+            .as_ref()
+            .is_some_and(|worker| !worker.is_finished())
+    }
+
+    /// The UI calls this only after shutdown_pending becomes false. Final
+    /// application teardown may call it after the message pump instead.
+    /// Consume the run with its terminal error once, after real thread exit.
+    #[cfg(any(windows, test))]
+    pub(crate) fn finish_shutdown(&mut self) -> Result<(), ShutdownError> {
+        self.request_shutdown();
+        let joined = self.worker.take().map(|worker| worker.join());
+        let error = self.run.take().and_then(|run| run.error.get().cloned());
+        self.idle = Phase::Stopped;
+        if joined.is_some_and(|result| result.is_err()) {
+            Err(ShutdownError::WorkerPanic)
+        } else if let Some(error) = error {
+            Err(ShutdownError::Output(error))
+        } else {
+            Ok(())
         }
     }
 }
@@ -1218,6 +1290,8 @@ impl Sink for TimedSink {
 
 #[cfg(test)]
 mod repeat_tests;
+#[cfg(test)]
+pub(crate) mod shutdown_tests;
 
 #[cfg(test)]
 pub(crate) fn idle_player_fixture() -> Player {

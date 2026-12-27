@@ -25,6 +25,11 @@ pub(crate) enum Operation {
     SoundExport = 9,
     Autosave = 10,
     MidiInput = 11,
+    Calibration = 12,
+    CatalogSearch = 13,
+    CatalogPreparation = 14,
+    CatalogWrite = 15,
+    CatalogAudition = 16,
 }
 
 impl Operation {
@@ -41,6 +46,11 @@ impl Operation {
             9 => Self::SoundExport,
             10 => Self::Autosave,
             11 => Self::MidiInput,
+            12 => Self::Calibration,
+            13 => Self::CatalogSearch,
+            14 => Self::CatalogPreparation,
+            15 => Self::CatalogWrite,
+            16 => Self::CatalogAudition,
             _ => return None,
         })
     }
@@ -58,6 +68,11 @@ impl Operation {
             Self::SoundExport => "sound-wav-export",
             Self::Autosave => "automatic-version",
             Self::MidiInput => "rehearsal-midi-input",
+            Self::Calibration => "calibration-output",
+            Self::CatalogSearch => "catalog-search",
+            Self::CatalogPreparation => "catalog-preparation",
+            Self::CatalogWrite => "catalog-save",
+            Self::CatalogAudition => "catalog-audition",
         }
     }
 
@@ -74,6 +89,11 @@ impl Operation {
             Self::SoundExport => "Сохранение WAV",
             Self::Autosave => "Автосохранение версии",
             Self::MidiInput => "Вход MIDI-репетиции",
+            Self::Calibration => "Калибровка аудиовыхода",
+            Self::CatalogSearch => "Поиск в каталоге",
+            Self::CatalogPreparation => "Подготовка выбранной композиции каталога",
+            Self::CatalogWrite => "Сохранение композиции из каталога",
+            Self::CatalogAudition => "Прослушивание каталога",
         }
     }
 }
@@ -91,6 +111,9 @@ pub(crate) enum Reason {
     VersionWrite = 7,
     SessionPublication = 8,
     InputStream = 9,
+    OutputOpen = 10,
+    OutputStream = 11,
+    OwnerTimer = 12,
 }
 
 impl Reason {
@@ -105,6 +128,9 @@ impl Reason {
             7 => Self::VersionWrite,
             8 => Self::SessionPublication,
             9 => Self::InputStream,
+            10 => Self::OutputOpen,
+            11 => Self::OutputStream,
+            12 => Self::OwnerTimer,
             _ => return None,
         })
     }
@@ -120,6 +146,9 @@ impl Reason {
             Self::VersionWrite => "version-write-failed",
             Self::SessionPublication => "session-publication-failed",
             Self::InputStream => "midi-input-failed",
+            Self::OutputOpen => "output-open-failed",
+            Self::OutputStream => "output-stream-failed",
+            Self::OwnerTimer => "owner-timer-failed",
         }
     }
 
@@ -136,6 +165,9 @@ impl Reason {
                 "Версия записана, но не удалось сохранить ссылку для продолжения сеанса."
             }
             Self::InputStream => "Не удалось открыть или завершить выбранный MIDI-вход.",
+            Self::OutputOpen => "Не удалось открыть выбранный аудиовыход.",
+            Self::OutputStream => "Не удалось воспроизвести сигнал калибровки.",
+            Self::OwnerTimer => "Не удалось запустить таймер калибровки.",
         }
     }
 }
@@ -170,6 +202,25 @@ impl Fault {
             ),
             Operation::MidiInput => {
                 matches!(self.reason, Reason::InputStream | Reason::WorkerPanic)
+            }
+            Operation::Calibration => matches!(
+                self.reason,
+                Reason::OutputOpen
+                    | Reason::OutputStream
+                    | Reason::OwnerTimer
+                    | Reason::WorkerPanic
+            ),
+            Operation::CatalogSearch => {
+                matches!(self.reason, Reason::ReadOrDecode | Reason::WorkerPanic)
+            }
+            Operation::CatalogPreparation => {
+                matches!(self.reason, Reason::Preparation | Reason::WorkerPanic)
+            }
+            Operation::CatalogWrite => {
+                matches!(self.reason, Reason::Publication | Reason::WorkerPanic)
+            }
+            Operation::CatalogAudition => {
+                matches!(self.reason, Reason::OutputStream | Reason::WorkerPanic)
             }
             _ => matches!(
                 self.reason,
@@ -207,6 +258,15 @@ impl Fault {
             }
             (Operation::Autosave, Reason::Preparation) => {
                 "Не удалось подготовить или запустить автосохранение версии."
+            }
+            (Operation::CatalogSearch, Reason::ReadOrDecode) => {
+                "Не удалось получить или разобрать страницу каталога."
+            }
+            (Operation::CatalogWrite, Reason::Publication) => {
+                "Не удалось сохранить выбранную композицию из каталога."
+            }
+            (Operation::CatalogAudition, Reason::OutputStream) => {
+                "Не удалось воспроизвести или завершить прослушивание композиции каталога."
             }
             _ => self.reason.explanation(),
         };
@@ -497,7 +557,20 @@ mod tests {
         let root = Fixture::new();
         let other = Fixture::new();
         let (journal, sidecar) = written(&root);
-        let (other_journal, _) = written(&other);
+        // Two identical immediate sessions may share the millisecond clock
+        // and every recorded byte. Give the other session a distinct real
+        // snapshot instead of relying on scheduler delay to distinguish it.
+        let other_state = Snapshot {
+            volume: 1,
+            ..Snapshot::default()
+        };
+        let mut other_logger = Logger::start(other.0.clone()).unwrap();
+        other_logger.observe(other_state);
+        assert!(other_logger.record_failure(fault()));
+        assert!(other_logger.finish(Kind::Closed, other_state));
+        let (other_journal_path, _) = other.paths();
+        let other_journal = fs::read(other_journal_path).unwrap();
+        assert_ne!(journal, other_journal);
         assert!(report(&sidecar, &[&other_journal]).is_err());
         for index in [PREFIX, PREFIX + 8, PREFIX + 8 + HASH, PREFIX + 9 + HASH] {
             let mut changed = sidecar.clone();
@@ -781,6 +854,95 @@ mod tests {
             (Operation::MidiInput, Reason::Preparation),
         ] {
             assert!(!Fault { operation, reason }.valid());
+        }
+    }
+
+    #[test]
+    fn calibration_and_catalog_faults_keep_their_stage_through_disk_and_restart() {
+        for (operation, reason) in [
+            (Operation::Calibration, Reason::OutputOpen),
+            (Operation::Calibration, Reason::OutputStream),
+            (Operation::Calibration, Reason::OwnerTimer),
+            (Operation::Calibration, Reason::WorkerPanic),
+            (Operation::CatalogSearch, Reason::ReadOrDecode),
+            (Operation::CatalogSearch, Reason::WorkerPanic),
+            (Operation::CatalogPreparation, Reason::Preparation),
+            (Operation::CatalogPreparation, Reason::WorkerPanic),
+            (Operation::CatalogWrite, Reason::Publication),
+            (Operation::CatalogWrite, Reason::WorkerPanic),
+            (Operation::CatalogAudition, Reason::OutputStream),
+            (Operation::CatalogAudition, Reason::WorkerPanic),
+        ] {
+            let root = Fixture::new();
+            let fault = Fault { operation, reason };
+            assert_eq!(Fault::from_code(fault.code()), Some(fault));
+            let mut logger = Logger::start(root.0.clone()).unwrap();
+            assert!(logger.record_failure(fault));
+            assert!(logger.finish(Kind::Closed, Snapshot::default()));
+            let (journal, sidecar) = root.paths();
+            let retained =
+                report(&fs::read(sidecar).unwrap(), &[&fs::read(journal).unwrap()]).unwrap();
+            assert_eq!(retained.last, Some(fault));
+            assert!(retained.text.contains(operation.label()));
+            assert!(retained.text.contains(reason.label()));
+            let mut restarted = Logger::start(root.0.clone()).unwrap();
+            wait(&restarted);
+            assert_eq!(restarted.take_recovered_failure(), Some(fault));
+            assert_eq!(restarted.take_recovered_failure(), None);
+            assert!(fault.restart_message().contains(operation.title()));
+            assert!(restarted.finish(Kind::Closed, Snapshot::default()));
+        }
+    }
+
+    #[test]
+    fn background_fault_stage_cannot_be_attributed_to_an_unrelated_operation() {
+        for (operation, allowed) in [
+            (
+                Operation::Calibration,
+                &[
+                    Reason::OutputOpen,
+                    Reason::OutputStream,
+                    Reason::OwnerTimer,
+                    Reason::WorkerPanic,
+                ][..],
+            ),
+            (
+                Operation::CatalogSearch,
+                &[Reason::ReadOrDecode, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::CatalogPreparation,
+                &[Reason::Preparation, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::CatalogWrite,
+                &[Reason::Publication, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::CatalogAudition,
+                &[Reason::OutputStream, Reason::WorkerPanic][..],
+            ),
+        ] {
+            for code in 0..=u8::MAX {
+                let actual = Fault::from_code(u16::from(operation as u8) << 8 | u16::from(code));
+                let expected = Reason::decode(code)
+                    .filter(|reason| allowed.contains(reason))
+                    .map(|reason| Fault { operation, reason });
+                assert_eq!(actual, expected);
+            }
+        }
+        for reason in [Reason::OutputOpen, Reason::OutputStream, Reason::OwnerTimer] {
+            for operation in [
+                Operation::Document,
+                Operation::Catalog,
+                Operation::SoundOutputs,
+                Operation::SoundPreparation,
+                Operation::SoundExport,
+                Operation::Autosave,
+                Operation::MidiInput,
+            ] {
+                assert_eq!(Fault::from_code(Fault { operation, reason }.code()), None);
+            }
         }
     }
 }
