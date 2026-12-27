@@ -596,16 +596,18 @@ impl Layout {
             ),
             "Оценить уровень".into(),
         ));
-        for ((action, label), rect) in [
-            (Action::Song, "Выбрать композицию"),
-            (Action::Keyboard, "Раскладка клавиш"),
-            (Action::Input, "MIDI-клавиатура"),
-            (Action::Review, "Разбор исполнения"),
-        ]
-        .into_iter()
-        .zip(g.row(g.tools, 30, 4))
-        {
-            items.push((action, rect, label.into()));
+        let mut tools = vec![
+            (Action::Song, "Выбрать композицию".into()),
+            (Action::Keyboard, "Раскладка клавиш".into()),
+            (Action::Input, "MIDI-клавиатура".into()),
+            (Action::Review, "Разбор исполнения".into()),
+        ];
+        if let Some(offer) = workspace::learning::offer(app) {
+            tools.push((Action::Learning(C::Offer), offer.label()));
+        }
+        let rects = g.row(g.tools, 30, tools.len());
+        for ((action, label), rect) in tools.into_iter().zip(rects) {
+            items.push((action, rect, label));
         }
         items
     }
@@ -851,23 +853,25 @@ mod tests {
                 width
             };
             let g = Geometry::new(width, height);
-            let mut controls = g.row(g.tabs, 36, 4);
-            controls.extend(g.row(g.tools, 30, 4));
-            controls.extend(g.settings());
-            controls.extend(g.range());
-            controls.extend(g.notes());
-            controls.extend(g.transport());
-            for (i, rect) in controls.iter().enumerate() {
-                assert!(rect.x >= 0 && rect.y >= 64 && rect.width > 0 && rect.height >= 30);
-                assert!(
-                    rect.x + rect.width <= width && rect.y + rect.height <= height,
-                    "control {i} outside {width}x{height}"
-                );
-                for (j, other) in controls.iter().enumerate().skip(i + 1) {
+            for tool_count in [4, 5] {
+                let mut controls = g.row(g.tabs, 36, 4);
+                controls.extend(g.row(g.tools, 30, tool_count));
+                controls.extend(g.settings());
+                controls.extend(g.range());
+                controls.extend(g.notes());
+                controls.extend(g.transport());
+                for (i, rect) in controls.iter().enumerate() {
+                    assert!(rect.x >= 0 && rect.y >= 64 && rect.width > 0 && rect.height >= 30);
                     assert!(
-                        !overlaps(*rect, *other),
-                        "controls {i}/{j} overlap at {width}x{height}"
+                        rect.x + rect.width <= width && rect.y + rect.height <= height,
+                        "control {i} outside {width}x{height}"
                     );
+                    for (j, other) in controls.iter().enumerate().skip(i + 1) {
+                        assert!(
+                            !overlaps(*rect, *other),
+                            "controls {i}/{j} overlap at {width}x{height} with {tool_count} tools"
+                        );
+                    }
                 }
             }
             assert!(g.roll().height >= 16 && g.piano().width >= 600);

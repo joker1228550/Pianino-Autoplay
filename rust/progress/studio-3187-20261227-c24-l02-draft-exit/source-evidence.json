@@ -1,0 +1,95 @@
+{
+  "schema": "pianino.c24.l02-draft-exit-diagnosis.v1",
+  "original_commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "platform": "Windows-2022Server-10.0.20348-SP0",
+  "original_completed": true,
+  "original_passed": false,
+  "original_case_count": 211,
+  "original_pass_count": 210,
+  "original_readback": {
+    "bytes": 408387,
+    "sha256": "6339658d7742ce0b96a12e4caf5b516a5249e86e616b1fa046474a82822c26d7"
+  },
+  "selected_cases": [
+    {
+      "name": "win::game::library_mode_tests::native_library_named_modes_open_exact_preparation_without_start_or_profile_write",
+      "ignored_selected": true,
+      "file": "case-20.log",
+      "seconds": 0.062,
+      "exit_code": 101,
+      "pid": 7808,
+      "bytes": 697,
+      "sha256": "328c5c488989a25bac83d06a92cea95a0d525fe4066bdcdd1d11cbe7dde5cf4c",
+      "passed": false,
+      "error": "native test process failed: win::game::library_mode_tests::native_library_named_modes_open_exact_preparation_without_start_or_profile_write",
+      "retained_log": {
+        "file": "case-20.log.gz",
+        "bytes": 342,
+        "sha256": "50d4d13c029efc454476556c18e2e4be343bb5513f37b46662df631aaa0a3669",
+        "encoding": "gzip",
+        "uncompressed_sha256": "328c5c488989a25bac83d06a92cea95a0d525fe4066bdcdd1d11cbe7dde5cf4c"
+      }
+    },
+    {
+      "name": "win::game::library_mode_tests::native_library_manual_choice_commits_only_on_explicit_save_and_returns_idle",
+      "ignored_selected": true,
+      "file": "case-21.log",
+      "seconds": 0.047,
+      "exit_code": 0,
+      "pid": 7772,
+      "bytes": 234,
+      "sha256": "47ed91b0fafb2dd2d143e82f070af694bae3309948fa84484ad0399a2c15ae63",
+      "passed": true,
+      "retained_log": {
+        "file": "case-21.log.gz",
+        "bytes": 180,
+        "sha256": "32d54f4e55bffea70a513c2aa1a4717e6284bf26e6c64529d74edc8371da960d",
+        "encoding": "gzip",
+        "uncompressed_sha256": "47ed91b0fafb2dd2d143e82f070af694bae3309948fa84484ad0399a2c15ae63"
+      }
+    },
+    {
+      "name": "win::game::library_mode_tests::native_library_mode_cancel_and_review_close_cannot_replay_into_a_later_open",
+      "ignored_selected": true,
+      "file": "case-22.log",
+      "seconds": 0.063,
+      "exit_code": 0,
+      "pid": 564,
+      "bytes": 234,
+      "sha256": "1b63873dbfa7ae09ad4dd810e7baf1fe75e93ebfdcbca972092e2fb291add1c2",
+      "passed": true,
+      "retained_log": {
+        "file": "case-22.log.gz",
+        "bytes": 178,
+        "sha256": "2036711a9482e5a34e0e5a70f1d56b62043a3a116714833aed8c4001c99b4503",
+        "encoding": "gzip",
+        "uncompressed_sha256": "1b63873dbfa7ae09ad4dd810e7baf1fe75e93ebfdcbca972092e2fb291add1c2"
+      }
+    }
+  ],
+  "exact_original_sources": [
+    {
+      "file": "rust/crates/neon/src/win/game/library_mode_tests.rs",
+      "bytes": 11190,
+      "sha256": "755643bb25469b71750ae54c5268553a9d1d10857e1bc5a22be98681ac015296"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game.rs",
+      "bytes": 45470,
+      "sha256": "960372e1f8963814cff3da660aba6117af9c902727386eff6aa361565895bc21"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella.rs",
+      "bytes": 110721,
+      "sha256": "9aa6e5037af6290dfeadca5c65c41d39499116f8316fe7a50aeed49d6b52ad65"
+    },
+    {
+      "file": "rust/crates/neon/src/win/game/acapella/draft_exit.rs",
+      "bytes": 17361,
+      "sha256": "dc46397618fe2e029d195c62d5c8a0435c3240a2af5d494139fc835d25b6430b"
+    }
+  ],
+  "product_runtime_changed": false,
+  "native_rerun_passed": false,
+  "diagnosis": "The test expected unconditional Back abandonment; the existing G02 dirty-profile exit requires explicit Keep or Discard."
+}

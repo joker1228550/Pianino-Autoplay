@@ -29,6 +29,7 @@ from piano_roll_receipt import (ROOT, SCHEMA, SUBDIR, CI, FLAGS, METRICS, ROLL_K
     FRAMES, fixture_bytes, sources, geometry, project, pending, expected_edits,
     expected_roll, verify, negative_controls, PITCH_ZOOM_STEPS, PITCH_VIEW_KEYS,
     PITCH_FRAMES, PITCH_REFUSALS)
+from score_fragment_receipt import button, owned_surface
 
 
 class Proof(NativeProof):
@@ -87,7 +88,12 @@ class Proof(NativeProof):
     def call(self,label,op,**args):
         self.waiting_for=label;return self.client.call(label,op,**args)
 
-    def invoke(self,label,identity):self.call(label,"invoke",id=identity)
+    def invoke(self,label,identity):
+        # R2 commands may live in an expanded menu. A successful posted
+        # transition is not evidence that its new action is already visible.
+        self.snapshot(label+"_ready",lambda nodes:button(nodes,identity))
+        self.owned()
+        self.call(label,"invoke",id=identity)
 
     def launch(self,work,label,*,restore=False):
         work.mkdir(parents=True,exist_ok=True);self.work,self.label=work,label
@@ -122,7 +128,11 @@ class Proof(NativeProof):
             self.roll(0)
             reply=self.call(f"{label}_snapshot_{attempt}","snapshot")
             nodes=tree(reply["result"],self.process.pid)
-            if predicate(nodes):return nodes
+            owned_surface(nodes,dict(pid=self.process.pid,hwnd=int(self.hwnd)))
+            try:
+                if predicate(nodes):return nodes
+            except ValueError:
+                pass
             time.sleep(.025)
         raise ValueError("roll visible state did not settle: "+label)
 
@@ -346,6 +356,7 @@ class Proof(NativeProof):
 
     def run(self,work):
         self.launch(work,"edit")
+        self.invoke("source_more","workspace.more")
         self.invoke("source_open","studio.source");self.wait(lambda:self.metric(30)==1,"source open")
         self.card("single");self.observe("single_card",{38:0,42:0})
         self.open_roll("single");self.observe("roll_open",{38:0,42:0,61:0})

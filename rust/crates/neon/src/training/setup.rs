@@ -263,6 +263,11 @@ pub(crate) fn preview_label(human: usize, accompaniment: usize) -> String {
     )
 }
 
+#[cfg(all(test, windows))]
+pub(crate) fn finished_offer_fixture() -> (Project, Training, crate::runtime::Player, Chart) {
+    tests::finished_offer()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -727,7 +732,7 @@ mod tests {
         );
     }
 
-    fn finished_offer() -> (Project, Training, crate::runtime::Player, Chart) {
+    pub(super) fn finished_offer() -> (Project, Training, crate::runtime::Player, Chart) {
         let project = offer_project();
         let mut training = prepared(
             &project,
@@ -749,6 +754,81 @@ mod tests {
         play_finished(&mut training);
         assert_eq!(training.session.offer(), Some(Level::Medium));
         (project, training, player, chart)
+    }
+
+    #[test]
+    fn earned_offer_and_preparation_owner_preserve_inline_review_navigation() {
+        use crate::{
+            desk::{Desk, review::Navigation},
+            runtime::Phase,
+        };
+        let (project, mut training, _, _) = finished_offer();
+        let owner = PreparedOwner::capture(&project, Some(&training), None);
+        let offer =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let archive = training
+            .review_candidate
+            .as_ref()
+            .unwrap()
+            .encode()
+            .unwrap();
+        let mut desk = Desk::new(&training.song, &training.session, true, false);
+        desk.prepare_review(&project, &training.song, &training.session)
+            .unwrap();
+        desk.navigate_review(&project, &training.session, Navigation::NextNote);
+        assert_eq!(desk.review_cursor, 1);
+        let range = desk.review_range(&project, &training.session).unwrap();
+        training.desk = Some(desk);
+        for _ in 0..2 {
+            assert!(owner.matches(&project, Some(&training), None));
+            assert!(offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+            let preview = prepared(&project, offer.choice, keys::Mapping::Studio);
+            assert_eq!(preview.session.ceiling(), Level::Medium);
+            assert!(!preview.active);
+        }
+        let desk = training.desk.as_ref().unwrap();
+        assert_eq!(desk.review_cursor, 1);
+        assert_eq!(desk.review_range(&project, &training.session), Some(range));
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(
+            training
+                .review_candidate
+                .as_ref()
+                .unwrap()
+                .encode()
+                .unwrap(),
+            archive
+        );
+    }
+
+    #[test]
+    fn earned_offer_waits_for_return_from_the_review_fragment() {
+        use crate::{desk::Desk, runtime::Phase};
+        let (project, mut training, mut player, mut chart) = finished_offer();
+        let offer =
+            Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).unwrap();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let mut desk = Desk::new(&training.song, &training.session, true, false);
+        desk.prepare_review(&project, &training.song, &training.session)
+            .unwrap();
+        training.desk = Some(desk);
+        training.start_clip(&mut chart, &mut player).unwrap();
+        assert!(training.desk.as_ref().unwrap().backup.is_some());
+        // Even a stale outer Finished phase must not offer the parked take's
+        // level while an exercise owns its source and original result.
+        assert!(Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None).is_none());
+        training.leave_clip(&mut chart, &mut player).unwrap();
+        assert!(!training.active);
+        let returned = Offer::capture(&training, Phase::Finished, keys::Mapping::Studio, None)
+            .expect("the returned original result still earns its next level");
+        assert_eq!(returned.choice, offer.choice);
+        assert!(!offer.matches(&training, Phase::Finished, keys::Mapping::Studio, None));
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
     }
 
     #[test]

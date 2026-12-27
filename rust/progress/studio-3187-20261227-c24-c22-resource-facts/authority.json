@@ -1,0 +1,496 @@
+{
+  "schema": "pianino.c22.resource-evidence-authority.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "run": {
+    "id": 52090916774,
+    "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+    "head_branch": "implementation/autonomous-cycle-20261227-c22",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "path": ".github/workflows/pianino-t34-authority-strict.yml",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774",
+    "created_at": "2026-12-27T09:53:05Z",
+    "updated_at": "2026-12-27T10:07:05Z"
+  },
+  "jobs": [
+    {
+      "id": 161069266624,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161069266624",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Exact format and original independent reader controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Separate bounded owned-window observer controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        }
+      ]
+    },
+    {
+      "id": 161069451298,
+      "name": "native (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161069451298",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        }
+      ]
+    },
+    {
+      "id": 161069451309,
+      "name": "native (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161069451309",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Recover exact retained repository piano and fonts",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Build current source and bind the retained Portable assets",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Verify real scoped provider retirement before original workload",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Original exact workload and strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        }
+      ]
+    },
+    {
+      "id": 161073794430,
+      "name": "readback (short)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161073794430",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ]
+    },
+    {
+      "id": 161073794432,
+      "name": "owned-window-trace",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161073794432",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Reuse the same-run original short Portable without rebuilding",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Verify original bytes and prepare an isolated diagnostic profile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Observe owned windows beside the original fifty-cycle workload",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 5
+        },
+        {
+          "name": "Independently read the separate window sidecar and original outcome",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        }
+      ]
+    },
+    {
+      "id": 161073794437,
+      "name": "readback (steady)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161073794437",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Independently bind measured binaries to the current Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Independently diagnose completed actual native measurements",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Independently enforce unchanged strict screen",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 6
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        }
+      ]
+    },
+    {
+      "id": 161074199712,
+      "name": "owned-window-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52090916774/job/161074199712",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Bind diagnostic bytes to the same original Portable",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Read only diagnostic metadata without promoting the resource result",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17969390430,
+      "name": "authority-strict-short-52090916774-1",
+      "size_in_bytes": 95393398,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969390430",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969390430/zip",
+      "expired": false,
+      "created_at": "2026-12-27T10:01:35Z",
+      "expires_at": "2027-01-10T10:01:29Z",
+      "updated_at": "2026-12-27T10:01:35Z",
+      "digest": "sha256:786cb39fa9780896a3099a32f00e505375bbc02da3153dab6e544b0474721e90",
+      "workflow_run": {
+        "id": 52090916774,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261227-c22",
+        "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620"
+      }
+    },
+    {
+      "id": 17969073539,
+      "name": "owned-window-trace-52090916774-1",
+      "size_in_bytes": 95405172,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969073539",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969073539/zip",
+      "expired": false,
+      "created_at": "2026-12-27T10:06:37Z",
+      "expires_at": "2027-01-10T10:06:32Z",
+      "updated_at": "2026-12-27T10:06:37Z",
+      "digest": "sha256:99f7d1c600ecbf4a37cd30b6f90a3ecdc007a9878b03d96ad38fc3616e0559ba",
+      "workflow_run": {
+        "id": 52090916774,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261227-c22",
+        "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620"
+      }
+    },
+    {
+      "id": 17968139507,
+      "name": "authority-strict-steady-52090916774-1",
+      "size_in_bytes": 95778785,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17968139507",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17968139507/zip",
+      "expired": false,
+      "created_at": "2026-12-27T10:05:32Z",
+      "expires_at": "2027-01-10T10:05:27Z",
+      "updated_at": "2026-12-27T10:05:32Z",
+      "digest": "sha256:06f6c1761076ac8abf4318e87deb0b364d5b907f93dabc0e03a1448e0e6e9ef6",
+      "workflow_run": {
+        "id": 52090916774,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261227-c22",
+        "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620"
+      }
+    }
+  ],
+  "artifact_archives_downloaded_for_this_record": false,
+  "full_t34": false,
+  "root_cause_proven": false,
+  "readback_sources": [
+    {
+      "file": "short-readback.json",
+      "job_id": 161073794430,
+      "origin": "JSON printed by the completed independent diagnostic readback step"
+    },
+    {
+      "file": "steady-readback.json",
+      "job_id": 161073794437,
+      "origin": "JSON printed by the completed independent diagnostic readback step"
+    },
+    {
+      "file": "owned-window-readback.json",
+      "job_id": 161074199712,
+      "origin": "JSON printed by the completed independent owned-window readback step"
+    }
+  ]
+}

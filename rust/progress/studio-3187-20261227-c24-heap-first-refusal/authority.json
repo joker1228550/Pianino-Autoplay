@@ -1,0 +1,10 @@
+{
+  "run": 52090916774,
+  "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "conclusion": "failure",
+  "artifact": 17969390430,
+  "bytes": 95393398,
+  "digest": "sha256:786cb39fa9780896a3099a32f00e505375bbc02da3153dab6e544b0474721e90",
+  "original_failure_preserved": true,
+  "full_t34": false
+}

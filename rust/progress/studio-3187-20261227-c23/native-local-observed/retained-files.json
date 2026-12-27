@@ -1,0 +1,757 @@
+{
+  "archive_members": [
+    {
+      "bytes": 731,
+      "file": "catalog-download/catalog-download-after-a.json",
+      "sha256": "f0e6756b39b1db5c64d87704c3a1fc5828491f2089235969603ee05a7c33cca4"
+    },
+    {
+      "bytes": 1430,
+      "file": "catalog-download/catalog-download-after-close.json",
+      "sha256": "6157276e288be543fff3b87a3f9bb2d0a26ea2dee3e082cfeb07ca31fd740223"
+    },
+    {
+      "bytes": 1430,
+      "file": "catalog-download/catalog-download-before-close.json",
+      "sha256": "6157276e288be543fff3b87a3f9bb2d0a26ea2dee3e082cfeb07ca31fd740223"
+    },
+    {
+      "bytes": 39552,
+      "file": "catalog-download/catalog-download-canceled.png",
+      "sha256": "7741f255863f3f1fd027a5bed287ed96fa7114fe1f01e25a7099c47790474d48"
+    },
+    {
+      "bytes": 31464,
+      "file": "catalog-download/catalog-download-draft.png",
+      "sha256": "21fed75c256287d24b0112c1439acf64d29aba5cb8bbf6b0b037826a187232c3"
+    },
+    {
+      "bytes": 1057,
+      "file": "catalog-download/catalog-download-duplicate-complete.json",
+      "sha256": "46a422f12058c86c6968a81d8fa62cd29cecb3fc02fd0854f4c21cff0ad3b979"
+    },
+    {
+      "bytes": 1445,
+      "file": "catalog-download/catalog-download-failed.json",
+      "sha256": "642c97e030366b0e0997b61ddbf7d453f3fa4338f47d656bbd69146986224c9c"
+    },
+    {
+      "bytes": 42823,
+      "file": "catalog-download/catalog-download-failed.png",
+      "sha256": "4081ed6515933dc82102d10a40a5c302987ec9d4aea30757b83445d87203b6f9"
+    },
+    {
+      "bytes": 716,
+      "file": "catalog-download/catalog-download-fetch-canceled.json",
+      "sha256": "505ec7c6ea2bcf1a096658435f0b9711df2acff0f3e4529bd4fc62a3563f7ed3"
+    },
+    {
+      "bytes": 1409,
+      "file": "catalog-download/catalog-download-final.json",
+      "sha256": "b109b43f09a050341780f6a19d5e6a690cd1d7441c42f92fc3a0b95fcd2abc3d"
+    },
+    {
+      "bytes": 225,
+      "file": "catalog-download/catalog-download-library-a.pnlib",
+      "sha256": "b409c8247ade2746ab32fcded1e806a36a193ef12cb0e6101aea6f7ad967f36f"
+    },
+    {
+      "bytes": 328,
+      "file": "catalog-download/catalog-download-library-b.pnlib",
+      "sha256": "378a894ea8bc2846554a8026695dab0036f2a247ebdac8daa6d0eed063ce8cb8"
+    },
+    {
+      "bytes": 104,
+      "file": "catalog-download/catalog-download-library-empty.pnlib",
+      "sha256": "e82c45351170af2a6e97ab8695de0540d856bd503d3eabed419fe9cf9818712f"
+    },
+    {
+      "bytes": 328,
+      "file": "catalog-download/catalog-download-library-final.pnlib",
+      "sha256": "378a894ea8bc2846554a8026695dab0036f2a247ebdac8daa6d0eed063ce8cb8"
+    },
+    {
+      "bytes": 46,
+      "file": "catalog-download/catalog-download-original.sequence",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "bytes": 43506,
+      "file": "catalog-download/catalog-download-paused.png",
+      "sha256": "4f78663518497501bc3e10ba32ce5b67dc759e311331cadb271d5a78cebebadf"
+    },
+    {
+      "bytes": 1932,
+      "file": "catalog-download/catalog-download-published-intent.bin",
+      "sha256": "27b4a0e44c23407c08434fb059017f93419ea81e6fde96d614df2a62c95e1e5c"
+    },
+    {
+      "bytes": 716,
+      "file": "catalog-download/catalog-download-receipt-complete.json",
+      "sha256": "ccc2472d3c6759be4b11686746cfeba1fb48f3e72f3ea4d4465c3f93381575f2"
+    },
+    {
+      "bytes": 737,
+      "file": "catalog-download/catalog-download-receipt-pending.json",
+      "sha256": "dcde24343a5386595d651c2a5825233494ed9bd70e3d385225491a815a316d3a"
+    },
+    {
+      "bytes": 49353,
+      "file": "catalog-download/catalog-download-receipt.png",
+      "sha256": "6dda5c8968d50b793c1f36af2799c9792a83e4d577d48e5fc2260b29fc44f07e"
+    },
+    {
+      "bytes": 1449,
+      "file": "catalog-download/catalog-download-recovered.json",
+      "sha256": "139f265585182b0a0d7e23ceb2afcc0ee35764563a59a36abe470e2c68fbd271"
+    },
+    {
+      "bytes": 44193,
+      "file": "catalog-download/catalog-download-recovered.png",
+      "sha256": "be4dc67b8af18cdcb621f8610ccbf9e6a17da52c2c37c51701d6c2baa053b8c2"
+    },
+    {
+      "bytes": 3,
+      "file": "catalog-download/catalog-download-rejected.sequence",
+      "sha256": "87ae0a0a69b20f1eee2dd7304ee52d219e0762fd11a23b5bddc6a0c2550fc3a4"
+    },
+    {
+      "bytes": 1260,
+      "file": "catalog-download/catalog-download-search.html",
+      "sha256": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e"
+    },
+    {
+      "bytes": 1537,
+      "file": "catalog-download/catalog-download-song-a.pianino",
+      "sha256": "7ee995a5bf2b06f8d83e095efe85b971832fe075975e723ebe14165ac6447832"
+    },
+    {
+      "bytes": 1537,
+      "file": "catalog-download/catalog-download-song-b.pianino",
+      "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+    },
+    {
+      "bytes": 210,
+      "file": "catalog-download/catalog-download-source-318701.html",
+      "sha256": "da58fb5d95461952f6a61723243d2ecc11cbcae4e7b0808821b9d4c69211e386"
+    },
+    {
+      "bytes": 206,
+      "file": "catalog-download/catalog-download-source-318702.html",
+      "sha256": "0f0351484e7111740d3ee42c9c3284597c4b507804dd4eea7200986ce6d645df"
+    },
+    {
+      "bytes": 716,
+      "file": "catalog-download/catalog-download-waiting-canceled.json",
+      "sha256": "f1ea1fcf0af6cb186626c43205f786d6a600b4ed9b12a5676d8c742c8dc53de0"
+    },
+    {
+      "bytes": 750,
+      "file": "catalog-download/catalog-download-waiting-retried.json",
+      "sha256": "e526e84ef5e9c84d335eb94ff33f553a101b5e8e863c601ab04fbbe88efbb3bb"
+    },
+    {
+      "bytes": 746,
+      "file": "catalog-download/catalog-download-waiting.json",
+      "sha256": "911deb3e5e65a5ef994ada1d841995e5dc912ddb3b1f8447c9050b55c410721a"
+    },
+    {
+      "bytes": 41282,
+      "file": "catalog-download/catalog-download-waiting.png",
+      "sha256": "1d56af5cd2114f855f10ede68563acc4460a1e724c1977f5bdfcc8ebb64c7ae5"
+    },
+    {
+      "bytes": 53378,
+      "file": "catalog-download/window-check.json",
+      "sha256": "6b34bced92db240c877055be38addfb604b6c549ee2e3a9d0603c47e71a65063"
+    },
+    {
+      "bytes": 983,
+      "file": "catalog-input.mid",
+      "sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403"
+    },
+    {
+      "bytes": 7499,
+      "file": "catalog-inputs.json",
+      "sha256": "a5d116711dc99522259da3cc8a336075d6712cae97d8846735458fec7ff909f9"
+    },
+    {
+      "bytes": 56563,
+      "file": "catalog-material/catalog-material-dirty-refused.png",
+      "sha256": "ef71491d8334a720de21191ca1fcdf75d9876b117e042b7529de3f5c96535d45"
+    },
+    {
+      "bytes": 60557,
+      "file": "catalog-material/catalog-material-independent.png",
+      "sha256": "8160eda90e1508d3c480592c50f0d65568569e57bbee0cb7ed2f6327edd2b294"
+    },
+    {
+      "bytes": 249,
+      "file": "catalog-material/catalog-material-library.pnlib",
+      "sha256": "2106a8e845e16bee9314178a534251f920a4eea5e2e147d6079c09574d0063bb"
+    },
+    {
+      "bytes": 46,
+      "file": "catalog-material/catalog-material-opened.sequence",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "bytes": 46,
+      "file": "catalog-material/catalog-material-original.sequence",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "bytes": 55106,
+      "file": "catalog-material/catalog-material-ready.png",
+      "sha256": "aa3f35c82168235242081f405ace0a9eae9892ea5e9441dabed78a080225126d"
+    },
+    {
+      "bytes": 48639,
+      "file": "catalog-material/catalog-material-rejected.png",
+      "sha256": "44cad88a65270ec32137e3c8540f61f1a17dba478c884b2419950bfc3736c05f"
+    },
+    {
+      "bytes": 3,
+      "file": "catalog-material/catalog-material-rejected.sequence",
+      "sha256": "87ae0a0a69b20f1eee2dd7304ee52d219e0762fd11a23b5bddc6a0c2550fc3a4"
+    },
+    {
+      "bytes": 59813,
+      "file": "catalog-material/catalog-material-reopened.png",
+      "sha256": "12420e2cd0979475c84a81565d0f3b81e86f94265c05eb90777a964863f8fd53"
+    },
+    {
+      "bytes": 46,
+      "file": "catalog-material/catalog-material-reopened.sequence",
+      "sha256": "6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9"
+    },
+    {
+      "bytes": 1537,
+      "file": "catalog-material/catalog-material-saved.pianino",
+      "sha256": "f7ee603524e69f38abb5ff25054cc208bdd6cdb42d428fb0db5b29efd071bd1a"
+    },
+    {
+      "bytes": 55801,
+      "file": "catalog-material/catalog-material-saved.png",
+      "sha256": "8ec3c53b726e0060cc71f468621d56d11abd3dfd85c5c7bf0feeff934c2e4b21"
+    },
+    {
+      "bytes": 1260,
+      "file": "catalog-material/catalog-material-search.html",
+      "sha256": "049ef356ceec3fbf5b6a35b6ca888e7c616dbb3ed9ede96eab7ca09c9abb688e"
+    },
+    {
+      "bytes": 210,
+      "file": "catalog-material/catalog-material-source-318701.html",
+      "sha256": "da58fb5d95461952f6a61723243d2ecc11cbcae4e7b0808821b9d4c69211e386"
+    },
+    {
+      "bytes": 206,
+      "file": "catalog-material/catalog-material-source-318702.html",
+      "sha256": "0f0351484e7111740d3ee42c9c3284597c4b507804dd4eea7200986ce6d645df"
+    },
+    {
+      "bytes": 54983,
+      "file": "catalog-material/catalog-material-studio.png",
+      "sha256": "fdb88a737cad66428f9f5a00fda2082839e73fe7017984e45d156dd9a5ae9998"
+    },
+    {
+      "bytes": 55425,
+      "file": "catalog-material/loading-catalog-held.png",
+      "sha256": "70ea376ce389e86bacdd728a6ac2c8e11d1a4cb461c832a05a4949a355a1945e"
+    },
+    {
+      "bytes": 56463,
+      "file": "catalog-material/loading-catalog-stale.png",
+      "sha256": "5f586cb5131390c2eb119863c75c53d77769757354527bfb4c3ce2861e307cf1"
+    },
+    {
+      "bytes": 0,
+      "file": "catalog-material/source-opened/accessibility-client-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 133933,
+      "file": "catalog-material/source-opened/accessibility-client-transcript.jsonl",
+      "sha256": "5fb3a0fad9d415c4e5a851ec5c6b5c46170f924125db619522a147bf62af7eb2"
+    },
+    {
+      "bytes": 8170,
+      "file": "catalog-material/source-opened/result.json",
+      "sha256": "eb968628e48ad1a04e6e907370f75c28bb352dff1a145b78a1b5eb673814f282"
+    },
+    {
+      "bytes": 0,
+      "file": "catalog-material/source-reopened/accessibility-client-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 134085,
+      "file": "catalog-material/source-reopened/accessibility-client-transcript.jsonl",
+      "sha256": "bc06e1b2adbb53241250ce3fd99b8fd5519023a5601f99639f4af3279ad522cd"
+    },
+    {
+      "bytes": 8170,
+      "file": "catalog-material/source-reopened/result.json",
+      "sha256": "f754ff16310a923d54fca74e9dab44c0fd17301653459242ec5cb21e9010ec73"
+    },
+    {
+      "bytes": 34914,
+      "file": "catalog-material/window-check.json",
+      "sha256": "1b6ac3f34ccbf1065b3b11f15b4ea6322e30348c913a39e41f46c8bde67550d3"
+    },
+    {
+      "bytes": 1601,
+      "file": "catalog-readback-native.json",
+      "sha256": "77bda8f3116448b163619b299318708566313bfe1194d5503dfb3c1ee837e708"
+    },
+    {
+      "bytes": 1942,
+      "file": "inputs.json",
+      "sha256": "213ef38c61052400637548c539576d03406cdb16210b4285b9dac763bc964194"
+    },
+    {
+      "bytes": 32093,
+      "file": "prefetch/catalog-page1.png",
+      "sha256": "ecd49138973e256d20af533ac5006c0685a74cbab0c4a3af28a8a9f9771c465e"
+    },
+    {
+      "bytes": 31474,
+      "file": "prefetch/catalog-page2.png",
+      "sha256": "ac9c17a4a688e10aef1f65811e0364ee62286300ccfad5eaafa0085562719a17"
+    },
+    {
+      "bytes": 30105,
+      "file": "prefetch/catalog-page3.png",
+      "sha256": "8f3a527728eceb841ff1add5956116de36eec53aefd48bf42def4de8d0361c3c"
+    },
+    {
+      "bytes": 6326,
+      "file": "prefetch/check.json",
+      "sha256": "66e7e0cba85623460e8a2f020129333a1c60a25ef5a630242fb917e74f390497"
+    },
+    {
+      "bytes": 243,
+      "file": "prefetch/online-sequencer-page-1.html",
+      "sha256": "4e7cb7a747c07e84dd66a7d2fe2422964557d2ba09ad7e2204316b6f23e6ea6a"
+    },
+    {
+      "bytes": 162,
+      "file": "prefetch/online-sequencer-page-2.html",
+      "sha256": "23aab05dda470208523208a0bb6d9d8441f00f620f55a27a1760614414f3ec74"
+    },
+    {
+      "bytes": 115,
+      "file": "prefetch/online-sequencer-page-3.html",
+      "sha256": "36604b7bcee9c95e26c3d1a864b0e2e82f488cfb1278f9a85bb59157537fd65d"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/accessibility-client-stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 1353060,
+      "file": "source-material/accessibility-client-transcript.jsonl",
+      "sha256": "a1881701281e04d7b4abc497502c6945d90c3ce2728705bdbae64f8c9a0b5a46"
+    },
+    {
+      "bytes": 815,
+      "file": "source-material/after-local-embedded.pianino",
+      "sha256": "a7f3269b9947b54720d9e814fb43043b3266ac787b7b85cf5fe424dae0209124"
+    },
+    {
+      "bytes": 72,
+      "file": "source-material/after-local-source.autoplay",
+      "sha256": "ec7d558af2f648ed287e9ce3ecf43abb0e5a57d74daf584887cdef28d34a70c4"
+    },
+    {
+      "bytes": 146,
+      "file": "source-material/after-local-source.txt",
+      "sha256": "3cdd16b5d5862bed74148634db7bc4589b95c655920d116d3d6e7275b9e6c8f1"
+    },
+    {
+      "bytes": 973,
+      "file": "source-material/after-local-streams.autoplay",
+      "sha256": "e1561dfa768ccd48a88c53f39f67d306e8787144245a382f80bc45cae6d9ccfd"
+    },
+    {
+      "bytes": 37727,
+      "file": "source-material/autoplay-existing-refused-880x520.png",
+      "sha256": "320418a2678ed03e1ce7b3277088ce213c5b1c4a0d7107bd764f25db25364e12"
+    },
+    {
+      "bytes": 572,
+      "file": "source-material/autoplay-library-after.pnlib",
+      "sha256": "791e716edc731aaa1e2822c362c9ebcd5233d63bccac32bbca223fa28964a473"
+    },
+    {
+      "bytes": 572,
+      "file": "source-material/autoplay-library-before.pnlib",
+      "sha256": "791e716edc731aaa1e2822c362c9ebcd5233d63bccac32bbca223fa28964a473"
+    },
+    {
+      "bytes": 43348,
+      "file": "source-material/autoplay-preview-880x520.png",
+      "sha256": "2f66480843aee407057eca614df394c5879221c6c5343d760107861d52c0e0f1"
+    },
+    {
+      "bytes": 40524,
+      "file": "source-material/autoplay-selected-880x520.png",
+      "sha256": "2ee6be4e27426213a5c22dee49167dc25f50077fd132890ea8b876e1f47f84e7"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/autoplay-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/autoplay-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 330737,
+      "file": "source-material/check.json",
+      "sha256": "8e9208293c1f1a48f6519ef191fe8b0688a56efccca699bcc2062f90ae56f9ea"
+    },
+    {
+      "bytes": 10,
+      "file": "source-material/corrupt-after.mid",
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "bytes": 10,
+      "file": "source-material/corrupt.mid",
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "bytes": 72,
+      "file": "source-material/export-source.autoplay",
+      "sha256": "ec7d558af2f648ed287e9ce3ecf43abb0e5a57d74daf584887cdef28d34a70c4"
+    },
+    {
+      "bytes": 115,
+      "file": "source-material/export-source.html",
+      "sha256": "7516200d29a6345857dc44c1757d2eb2a4e46ceb76689d20c64951270ff9747d"
+    },
+    {
+      "bytes": 146,
+      "file": "source-material/export-source.txt",
+      "sha256": "3cdd16b5d5862bed74148634db7bc4589b95c655920d116d3d6e7275b9e6c8f1"
+    },
+    {
+      "bytes": 1942,
+      "file": "source-material/focused-inputs.json",
+      "sha256": "213ef38c61052400637548c539576d03406cdb16210b4285b9dac763bc964194"
+    },
+    {
+      "bytes": 37544,
+      "file": "source-material/html-existing-refused-880x520.png",
+      "sha256": "4910bf1430963adcb5a795b84830bd74e68a3bc02eff58887a18d1609e288492"
+    },
+    {
+      "bytes": 569,
+      "file": "source-material/html-library-after.pnlib",
+      "sha256": "5300825d579da48cbfe73d340238d263a772a24856ae0e12635adead9fe48275"
+    },
+    {
+      "bytes": 569,
+      "file": "source-material/html-library-before.pnlib",
+      "sha256": "5300825d579da48cbfe73d340238d263a772a24856ae0e12635adead9fe48275"
+    },
+    {
+      "bytes": 43297,
+      "file": "source-material/html-preview-880x520.png",
+      "sha256": "eba81c4434b4a93af88160fdc1e2aa5eec2971f69efed952a492b2e76df1c7a2"
+    },
+    {
+      "bytes": 40392,
+      "file": "source-material/html-selected-880x520.png",
+      "sha256": "e00e5728ca26b1c7af46ab53d5c4b6085332b93c13e5d530c87cd2a32e7d71a9"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/html-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/html-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 815,
+      "file": "source-material/local-embedded.pianino",
+      "sha256": "a7f3269b9947b54720d9e814fb43043b3266ac787b7b85cf5fe424dae0209124"
+    },
+    {
+      "bytes": 72,
+      "file": "source-material/local-source.autoplay",
+      "sha256": "ec7d558af2f648ed287e9ce3ecf43abb0e5a57d74daf584887cdef28d34a70c4"
+    },
+    {
+      "bytes": 146,
+      "file": "source-material/local-source.txt",
+      "sha256": "3cdd16b5d5862bed74148634db7bc4589b95c655920d116d3d6e7275b9e6c8f1"
+    },
+    {
+      "bytes": 973,
+      "file": "source-material/local-streams.autoplay",
+      "sha256": "e1561dfa768ccd48a88c53f39f67d306e8787144245a382f80bc45cae6d9ccfd"
+    },
+    {
+      "bytes": 126,
+      "file": "source-material/original.mid",
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "bytes": 278,
+      "file": "source-material/skill-after.json",
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "bytes": 278,
+      "file": "source-material/skill-initial.json",
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "bytes": 570,
+      "file": "source-material/sound-library-after.pnlib",
+      "sha256": "183984ff8553a1b1c00e5d302779ad90a903a2f94a48d4cce2ee8a08c5fea1e8"
+    },
+    {
+      "bytes": 570,
+      "file": "source-material/sound-library-before.pnlib",
+      "sha256": "183984ff8553a1b1c00e5d302779ad90a903a2f94a48d4cce2ee8a08c5fea1e8"
+    },
+    {
+      "bytes": 43642,
+      "file": "source-material/sound-opened-880x520.png",
+      "sha256": "8a58f201303353100877669afcb72988de5e7f7384bb22b37c002e342ea9a66d"
+    },
+    {
+      "bytes": 41343,
+      "file": "source-material/sound-returned-880x520.png",
+      "sha256": "893fa3bb37b81d3d091b6856094ce9f4f250c74a0d68ddfc103719793bfb2d6b"
+    },
+    {
+      "bytes": 41437,
+      "file": "source-material/sound-selected-880x520.png",
+      "sha256": "764f2da396dfbc603531792458e567fad8b5e396f5b20c0845c448c5a09bd372"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/sound-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/sound-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 126,
+      "file": "source-material/source-after.mid",
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "bytes": 37193,
+      "file": "source-material/txt-existing-refused-880x520.png",
+      "sha256": "339643f603655d6c8184af2a93f30bcec41233f71271bb74c6bec6936e16826a"
+    },
+    {
+      "bytes": 562,
+      "file": "source-material/txt-library-after.pnlib",
+      "sha256": "17f0b253276373474e6d42a7c1df4d1f785f1fb0521ced7eafb108b03f536133"
+    },
+    {
+      "bytes": 562,
+      "file": "source-material/txt-library-before.pnlib",
+      "sha256": "17f0b253276373474e6d42a7c1df4d1f785f1fb0521ced7eafb108b03f536133"
+    },
+    {
+      "bytes": 42638,
+      "file": "source-material/txt-preview-880x520.png",
+      "sha256": "07d15f11b1bcd9d9e2b3d44935a15eab09a10b5ea5345140a6532813574caf63"
+    },
+    {
+      "bytes": 40346,
+      "file": "source-material/txt-selected-880x520.png",
+      "sha256": "ada428f365c019023f9ca0005b7ae6a9996a60cda9c6a21882e2a6c36d1e7881"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/txt-stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/txt-stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 128,
+      "file": "source-material/variant-after.mid",
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "bytes": 128,
+      "file": "source-material/variant.mid",
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "bytes": 126,
+      "file": "source-material/work/profile/Music/Original nine-note exercise.mid",
+      "sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59"
+    },
+    {
+      "bytes": 128,
+      "file": "source-material/work/profile/Music/Variant nine-note exercise.mid",
+      "sha256": "022c7d53ebfcd46143904bb911cf95d7b30db8b40be3a2f5d33d36e71bfc48aa"
+    },
+    {
+      "bytes": 10,
+      "file": "source-material/work/profile/Music/ZZ corrupt local fixture.mid",
+      "sha256": "018a4b8e7d2c7c2fe6140d610075058ee08cb28dc70c208175857ab44b411544"
+    },
+    {
+      "bytes": 815,
+      "file": "source-material/work/profile/Music/local-embedded.pianino",
+      "sha256": "a7f3269b9947b54720d9e814fb43043b3266ac787b7b85cf5fe424dae0209124"
+    },
+    {
+      "bytes": 72,
+      "file": "source-material/work/profile/Music/local-source.autoplay",
+      "sha256": "ec7d558af2f648ed287e9ce3ecf43abb0e5a57d74daf584887cdef28d34a70c4"
+    },
+    {
+      "bytes": 146,
+      "file": "source-material/work/profile/Music/local-source.txt",
+      "sha256": "3cdd16b5d5862bed74148634db7bc4589b95c655920d116d3d6e7275b9e6c8f1"
+    },
+    {
+      "bytes": 973,
+      "file": "source-material/work/profile/Music/local-streams.autoplay",
+      "sha256": "e1561dfa768ccd48a88c53f39f67d306e8787144245a382f80bc45cae6d9ccfd"
+    },
+    {
+      "bytes": 570,
+      "file": "source-material/work/profile/Music/music.pnlib",
+      "sha256": "183984ff8553a1b1c00e5d302779ad90a903a2f94a48d4cce2ee8a08c5fea1e8"
+    },
+    {
+      "bytes": 89,
+      "file": "source-material/work/profile/Music/studio.pns",
+      "sha256": "328631a355bcce21f621608ec811a49a306ad42b97a7b947d9a5ccce2775750c"
+    },
+    {
+      "bytes": 0,
+      "file": "source-material/work/profile/Music/studio.pns.lease",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 371,
+      "file": "source-material/work/profile/Versions/pn-000001a2b7050d4f.pnversion",
+      "sha256": "d72c2d09ae4ba84c0ac364f7995ffc6a2660e62e0377ff31f1c3d332db52b221"
+    },
+    {
+      "bytes": 307,
+      "file": "source-material/work/profile/Versions/pn-000001a2b7052dbe.pnversion",
+      "sha256": "2f3c8d32359f64ceaab64cf834a83b7f15654721b1f7cac0aac44b91ecbadd0f"
+    },
+    {
+      "bytes": 933,
+      "file": "source-material/work/profile/Versions/pn-000001a2b7054df7.pnversion",
+      "sha256": "3cce47e0c3b0a0b22aac9ab44cadf9df97f0718a642cc7f4ab24c6ec5e360eed"
+    },
+    {
+      "bytes": 1206,
+      "file": "source-material/work/profile/Versions/pn-000001a2b7056614.pnversion",
+      "sha256": "4fa0af24c8baa406d8457ea62d9bc3ba777234dc83891cde07a6eb4d119f1aa1"
+    },
+    {
+      "bytes": 1830400,
+      "file": "source-material/work/profile/direct.bgra",
+      "sha256": "8ba956bd97ea288dd692cbe499a689ab1b0e46d0e7bd375d48b6476f055ab7e6"
+    },
+    {
+      "bytes": 278,
+      "file": "source-material/work/profile/measured-skill.json",
+      "sha256": "a365d998a946952543e43f984fecaf946beaaa38e076400ef9d78ceba1003f0b"
+    },
+    {
+      "bytes": 1830400,
+      "file": "source-material/work/profile/submitted.bgra",
+      "sha256": "8ba956bd97ea288dd692cbe499a689ab1b0e46d0e7bd375d48b6476f055ab7e6"
+    },
+    {
+      "bytes": 1421,
+      "file": "source-material-readback.json",
+      "sha256": "e826c562c1662edb4de38232a2aad055081a5a52bd7c3838885bacc17013188c"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 3124,
+      "file": "README.md",
+      "sha256": "8c9343f4c49b38e6bb1b6b0f02049ab0557a59ddce87bf6c61c28135b3616584"
+    },
+    {
+      "bytes": 901,
+      "file": "c23-catalog-download-linux.stdout.log",
+      "sha256": "2d08463876a4eb68aff40df316187dda4cc1c6a356db42901c8a4c9c641b0b23"
+    },
+    {
+      "bytes": 693,
+      "file": "c23-catalog-material-linux.stdout.log",
+      "sha256": "1b9cb7549e080336000ecaed68f7aa6ca6a8d63d9fdecce7cc12fa9cf9217c7c"
+    },
+    {
+      "bytes": 1633,
+      "file": "c23-local-linux-results.json",
+      "sha256": "1f9fcdc4bed8f0e4a249d76f026f3634ded6f10760972948d81296fc325f262c"
+    },
+    {
+      "bytes": 1601,
+      "file": "catalog-readback-linux.json",
+      "sha256": "77bda8f3116448b163619b299318708566313bfe1194d5503dfb3c1ee837e708"
+    },
+    {
+      "bytes": 7108,
+      "file": "catalog-readback-original.log.gz",
+      "sha256": "b9aa9c16369e468965f2477064edcfa7986dffdad15d6d5c6e29ad0dd691736e"
+    },
+    {
+      "bytes": 2860,
+      "file": "github-observed.json.gz",
+      "sha256": "25eeb2867ba3258d2be1bf2fdd4f69eda8be7a24982fd380a930ddc3b726acb0"
+    },
+    {
+      "bytes": 26978,
+      "file": "native-local-original.log.gz",
+      "sha256": "ad8f2bfd2e723518e5b49ab04fca5237e2daef04206d14fff01f6c2b8090dd3f"
+    },
+    {
+      "bytes": 1504777,
+      "file": "protocol-original.tar.gz",
+      "sha256": "af3c823d7eb3dd7794881f32770c32f9f590659ced20eab4de31e0fe67eb245f"
+    },
+    {
+      "bytes": 1421,
+      "file": "source-material-readback-linux.json",
+      "sha256": "e826c562c1662edb4de38232a2aad055081a5a52bd7c3838885bacc17013188c"
+    },
+    {
+      "bytes": 5825,
+      "file": "source-material-readback-original.log.gz",
+      "sha256": "e72622cd77c6a05c3ea6ce13c69b259141fa19b090269c1caa767cafddf0131e"
+    },
+    {
+      "bytes": 9217,
+      "file": "summary.json",
+      "sha256": "f5e1fa8bc2ee6597f5d0f33edb0936f042dbc0e4f65503123d96eb91a4a3bbfa"
+    }
+  ],
+  "schema": "pianino.retained-native-local.files.v1"
+}

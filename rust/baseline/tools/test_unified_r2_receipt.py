@@ -104,6 +104,76 @@ def learning_fixture():
     return nodes
 
 
+def learning_offer_fixture():
+    """Synthetic reader fault controls, never a claim of Windows execution."""
+    duration = 8020 * 441 // 10
+    detail = dict(snapshot=dict(events=[dict(id=i, attack_id=attack, expected_frame=(500+1060*(attack-1))*441//10,
+        actual_frame=(496+1060*(attack-1))*441//10, expected_pitch=60, actual_pitch=60,
+        error_ms=-24.125, grade=0) for i, attack in enumerate(reader.HUMAN_IDS)]))
+    events = [[e[key] for key in ("id", "expected_frame", "actual_frame", "expected_pitch", "actual_pitch")]
+              + [-24125, 0] for e in detail["snapshot"]["events"]]
+    values = {"0": duration, "1": 4, "2": 0, "3": 0, "5": 100, "7": 0, "8": 4, "9": 3,
+              "10": 4, "11": 3, "20": 4, "29": 0, "43": 0, "57": 20125, "70": 9, "286": 44, "981": 1}
+    payload = dict(owner=7, active=0, selected=-2, cursor=-2, count=-2, range=[-2, -2], event=[-2]*4,
+        events=events, assigned=[int(i in reader.HUMAN_IDS) for i in range(9)], timing=[20125, 1, 0],
+        draft=[0]*6, source=reader.OFFER_SHA256)
+    baseline = dict(step="offer-2-finished", command=90, process="r2-offer", pid=101, hwnd=202,
+        phase="Finished", keyboard_virtual=1, values=values, review={"18": 0, "19": 0},
+        skill={"404": 20125}, learning_offer=payload)
+    stages = {"offer-2-finished": baseline, "earned-offer-cancelled": dict(command=100)}
+    states, commands = {}, []
+    boundaries = {
+        "earned-learning-enter": "earned-learning-exercises", "earned-learning-review": "earned-learning-review",
+        "earned-learning-note": "earned-learning-selected", "earned-learning-bind": "earned-learning-preview",
+        "earned-learning-cancel-rebind": "earned-learning-cancelled", "earned-offer-rebind": "earned-offer-reopened",
+        "earned-offer-prepare-rebind": "earned-learning-prepared", "earned-learning-studio": "earned-offer-prepared",
+    }
+    ordinal = 100
+    for label, op, identity in reader.LEARNING_OFFER_ACTIONS:
+        request = dict(op=op, id=identity, text="", number=0) if op == "invoke" else dict(op=op, pid=101, hwnd=202)
+        ordinal += 1
+        commands.append(dict(ordinal=ordinal, label=label, request=request))
+        step = boundaries.get(label)
+        if step is None:
+            continue
+        ordinal += 1
+        commands.append(dict(ordinal=ordinal, label=step+"-snapshot-0", request=dict(op="snapshot")))
+        row = copy.deepcopy(baseline)
+        row.update(step=step, command=ordinal)
+        data = row["learning_offer"]
+        nodes = learning_fixture()
+        nodes[reader.LEARNING_OFFER] = dict(name="Показать «Эксперт»", enabled=True, control_type=50000,
+            patterns=[10000], offscreen=False, bounds_empty=False, focused=True,
+            help="Отмена сохраняет текущий разбор. Применение готовит партию без запуска.")
+        if step not in ("earned-learning-exercises", "earned-learning-prepared", "earned-offer-prepared"):
+            cursor = 0 if step == "earned-learning-review" else 1
+            data.update(selected=-1, cursor=cursor, count=4, range=[0, duration],
+                event=[events[cursor][i] for i in (0, 1, 2, 5)], draft=[2, 0, 176400, 0, 100, 0])
+            for identity in reader.LEARNING_TABS:
+                nodes[identity]["selected"] = identity == "learning.tab.review"
+            nodes["learning.review.timeline"] = dict(offscreen=False, bounds_empty=False, control_type=50033,
+                enabled=True, focusable=True, patterns=[], help=f"Нота {cursor+1} из 4. Текущий разбор.")
+        if step in ("earned-learning-preview", "earned-offer-reopened"):
+            nodes = assist_panel(mode=5, ceiling=4, speed=3)
+            nodes["1006"]["name"] = "Подготовить"
+            nodes["1004"]["name"] = "«Эксперт»: ваша партия 4 → 8 нот. На старте: ваша партия 8 из 9 нот (88.9%); сопровождение 1 (11.1%)."
+            for node in nodes.values():
+                node["bounds_empty"] = False
+            for control in ("1001", "1002", "1003"):
+                nodes[control]["enabled"] = False
+        if step in ("earned-learning-prepared", "earned-offer-prepared"):
+            row["phase"] = "Ready"
+            row["values"] = {"0": 0, "1": 0, "2": 0, "3": 0, "5": 100, "7": 0, "8": 8, "9": 4,
+                "10": -1, "11": 4, "20": 0, "29": 0, "43": 0, "57": -(1 << 63), "70": 9, "286": 44, "981": 1}
+            data.update(owner=8, events=[], assigned=[0]+[1]*8, timing=[-(1 << 63), 1, -(1 << 63)],
+                draft=[2, 0, 176400, 0, 100, 0])
+            nodes.pop(reader.LEARNING_OFFER)
+            nodes["learning.exercise.start"].update(name="Начать упражнение", enabled=True, focused=True,
+                control_type=50000, patterns=[10000])
+        stages[step], states[step] = row, nodes
+    return dict(commands=commands, stages=stages, states=states, detail=detail)
+
+
 def fragment_fixture():
     before = dict(process="fragment", pid=42, hwnd=420, phase="Ready",
                   values={key: 0 for key in reader.FRAGMENT_PRESERVED_KEYS})
@@ -1257,6 +1327,77 @@ class ReadbackRefusals(unittest.TestCase):
             bad[control][field] = value
             with self.assertRaises(ValueError):
                 reader.offered_preview(bad)
+
+    def reject_learning_offer(self, change):
+        data = learning_offer_fixture()
+        change(data)
+        with self.assertRaises((ValueError, KeyError, TypeError)):
+            reader.learning_offer_route(**data)
+
+    def test_learning_offer_requires_measured_review_cancel_then_explicit_prepare(self):
+        reader.learning_offer_route(**learning_offer_fixture())
+
+    def test_learning_offer_rejects_hidden_disabled_or_wrong_level_action(self):
+        for change in (dict(enabled=False), dict(offscreen=True), dict(bounds_empty=True),
+                       dict(name="Показать «Сложный»"), dict(patterns=[]), dict(control_type=50020)):
+            with self.subTest(change=change):
+                self.reject_learning_offer(lambda d: d["states"]["earned-learning-selected"][reader.LEARNING_OFFER].update(change))
+
+    def test_learning_offer_rejects_wrong_review_cursor_or_cancel_focus(self):
+        self.reject_learning_offer(lambda d: d["states"]["earned-learning-cancelled"][reader.LEARNING_OFFER].update(focused=False))
+        self.reject_learning_offer(lambda d: d["states"]["earned-learning-cancelled"]["learning.review.timeline"].update(help="Нота 1 из 4."))
+        self.reject_learning_offer(lambda d: d["states"]["earned-learning-selected"]["learning.tab.review"].update(selected=False))
+
+    def test_learning_offer_cancel_cannot_change_live_desk_events_assignment_or_timing(self):
+        for key, value in (("owner", 8), ("cursor", 0), ("range", [0, 176400]),
+                           ("assigned", [0]+[1]*8), ("timing", [0, 1, 0]),
+                           ("draft", [2, 0, 176400, 0, 70, 0]), ("events", [])):
+            with self.subTest(key=key):
+                self.reject_learning_offer(lambda d: d["stages"]["earned-learning-cancelled"]["learning_offer"].update({key: value}))
+
+    def test_learning_offer_rejects_another_source_window_or_noninteger_observation(self):
+        for key, value in (("pid", 999), ("hwnd", 999), ("process", "r2")):
+            with self.subTest(key=key):
+                self.reject_learning_offer(lambda d: d["stages"]["earned-learning-preview"].update({key: value}))
+        self.reject_learning_offer(lambda d: d["stages"]["earned-learning-selected"]["learning_offer"].update(source="0"*64))
+        self.reject_learning_offer(lambda d: d["stages"]["earned-learning-selected"]["learning_offer"].update(active=False))
+        self.reject_learning_offer(lambda d: d["stages"]["earned-learning-selected"]["learning_offer"]["event"].__setitem__(0, 1.0))
+
+    def test_learning_offer_live_event_read_must_match_the_saved_second_real_attempt(self):
+        self.reject_learning_offer(lambda d: d["detail"]["snapshot"]["events"][1].update(actual_frame=999))
+        self.reject_learning_offer(lambda d: d["detail"]["snapshot"]["events"][1].update(error_ms=12.5))
+        self.reject_learning_offer(lambda d: d["stages"]["offer-2-finished"]["learning_offer"].update(owner=8))
+
+    def test_learning_offer_prepare_has_new_unscored_desk_and_separate_start(self):
+        for key, value in (("owner", 7), ("count", 4), ("assigned", [int(i in reader.HUMAN_IDS) for i in range(9)]),
+                           ("draft", [1, 0, 176400, 0, 100, 0]), ("timing", [20125, 1, 0])):
+            with self.subTest(key=key):
+                self.reject_learning_offer(lambda d: d["stages"]["earned-learning-prepared"]["learning_offer"].update({key: value}))
+        self.reject_learning_offer(lambda d: d["states"]["earned-learning-prepared"]["learning.exercise.start"].update(focused=False))
+        self.reject_learning_offer(lambda d: d["states"]["earned-learning-prepared"].update({reader.LEARNING_OFFER: {}}))
+
+    def test_learning_offer_rejects_playback_or_scoring_before_separate_start(self):
+        for step in ("earned-learning-prepared", "earned-offer-prepared"):
+            with self.subTest(step=step):
+                self.reject_learning_offer(lambda d: d["stages"][step].update(phase="Playing"))
+                for key in ("0", "1", "20", "43"):
+                    self.reject_learning_offer(lambda d: d["stages"][step]["values"].update({key: 1}))
+
+    def test_learning_offer_requires_the_exact_uia_cancel_apply_and_return_route(self):
+        def change(d, label, **request):
+            next(row for row in d["commands"] if row["label"] == label)["request"].update(request)
+        self.reject_learning_offer(lambda d: change(d, "earned-learning-open", id="studio.assist.next-level"))
+        self.reject_learning_offer(lambda d: change(d, "earned-learning-cancel", id="1006"))
+        self.reject_learning_offer(lambda d: change(d, "earned-offer-prepare", id="studio.play"))
+        self.reject_learning_offer(lambda d: change(d, "earned-learning-studio", id="navigation.studio"))
+        self.reject_learning_offer(lambda d: change(d, "earned-learning-open", number=False))
+        self.reject_learning_offer(lambda d: change(d, "earned-learning-open", text="changed"))
+        self.reject_learning_offer(lambda d: d["commands"].pop(next(i for i, row in enumerate(d["commands"])
+            if row["label"] == "earned-learning-cancel")))
+
+    def test_learning_offer_observations_cannot_precede_their_native_action(self):
+        self.reject_learning_offer(lambda d: d["stages"]["earned-learning-cancelled"].update(command=101))
+        self.reject_learning_offer(lambda d: d["stages"]["earned-learning-prepared"].update(command=101))
 
     def test_weak_short_take_cannot_create_an_unearned_level_offer(self):
         stage = dict(phase="Finished", values={"10": -1})

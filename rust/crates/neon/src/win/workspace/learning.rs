@@ -54,6 +54,7 @@ pub enum Control {
     ReturnReview,
     RepeatTake,
     Repeat,
+    Offer,
     Saved,
     Save,
     Export,
@@ -90,6 +91,7 @@ impl Control {
             Self::ReturnReview => "learning.review.return",
             Self::RepeatTake => "learning.review.repeat-take",
             Self::Repeat => "learning.exercise.repeat",
+            Self::Offer => "learning.assist.next-level",
             Self::Saved => "learning.history.open",
             Self::Save => "learning.review.save",
             Self::Export => "learning.history.export",
@@ -289,6 +291,33 @@ fn external_visit(app: &App) -> bool {
         })
 }
 
+/// The original completed take owns the recommendation. A fragment retry or
+/// saved review must return to that owner before it can replace its setup.
+pub fn offer(app: &App) -> Option<crate::training::setup::Offer> {
+    if !learning_visible(app)
+        || !matches!(app.workspace.learning_tab, Tab::Exercises | Tab::Review)
+        || app.workspace.learning_return.is_some()
+        || app.saved_review_visit.is_some()
+        || app.scrub_frame.is_some()
+        || !assist_settings::available(app)
+    {
+        return None;
+    }
+    super::offer(app)
+}
+
+/// Only the explicit native Apply reaches this handoff. The new level opens
+/// as a fresh setup; the following Start remains a separate user command.
+pub(in crate::win) fn offer_prepared(app: &mut App) {
+    app.state = app.player.read().0;
+    app.workspace.learning_tab = Tab::Exercises;
+    app.workspace.assess_after_setup = false;
+    app.workspace.learning_fragment = None;
+    app.workspace.learning_focus = None;
+    app.workspace.learning_preview = None;
+    app.workspace.focus = Some(Action::Learning(Control::Start));
+}
+
 /// A legacy/saved exercise already has an owner. Resolve its existing Return
 /// before R2 may capture a new visit; never nest a new owner around a clip.
 pub(super) fn enter(hwnd: Handle, app: &mut App) -> bool {
@@ -304,6 +333,7 @@ pub fn enabled(app: &App, control: Control) -> bool {
     match control {
         Control::Tab(tab) => !busy || tab == app.workspace.learning_tab,
         Control::Quieter | Control::Louder => true,
+        Control::Offer => offer(app).is_some(),
         Control::Pause => {
             !app.calibration.blocks_transport(1, app.player.read().0)
                 && !source::blocks_transport(app, 1, app.player.read().0)
@@ -658,6 +688,11 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
             remember_fragment(app);
         }
         Control::Start => start(hwnd, app),
+        Control::Offer => {
+            if let Err(reason) = assist_settings::open_offer(hwnd, app) {
+                error(hwnd, app, reason);
+            }
+        }
         Control::Review(action) => review::navigate(app, action),
         Control::ReviewSurface => {}
         Control::ReturnReview => review::return_original(hwnd, app),

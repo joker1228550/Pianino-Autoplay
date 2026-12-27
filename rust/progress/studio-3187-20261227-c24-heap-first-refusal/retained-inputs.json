@@ -1,0 +1,17 @@
+{
+  "schema": "pianino.c9-retained-inputs.v1",
+  "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "passed": true,
+  "portable": {
+    "source_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+    "portable_sha256": "ee417d8a05d43f9ca7cf3449889fbdbff2dc28b0d312c0f5bd1fc57e298c42c1",
+    "portable_bytes": 31269230,
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "16165fdfb5304bd6385cc23dc855b03e8e3db3f3888402cd43c578f2a9c5e03c"
+  },
+  "assets_sha256": "bc0c91efe0554ae6d71b4efdcaa203dca65445f86fb84015e08fafab818677ff",
+  "current_binaries": true,
+  "network_inputs": false,
+  "full_m0_verified": false,
+  "production_acceptance": false
+}

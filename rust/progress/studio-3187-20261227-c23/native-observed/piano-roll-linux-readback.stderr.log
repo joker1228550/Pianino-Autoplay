@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/e7a8b70817dc/Pianino-Native/rust/baseline/tools/piano_roll_receipt.py", line 652, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/workspace/scratch/e7a8b70817dc/Pianino-Native/rust/baseline/tools/piano_roll_receipt.py", line 647, in main
+    args=parser.parse_args();result=verify(args.path,args.exe,args.bank,args.commit,require_main_window=args.require_main_window)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/e7a8b70817dc/Pianino-Native/rust/baseline/tools/piano_roll_receipt.py", line 398, in verify
+    require(report.get("schema")==SCHEMA and report.get("passed") is True
+  File "/workspace/scratch/e7a8b70817dc/Pianino-Native/rust/baseline/tools/accessibility_receipt.py", line 93, in require
+    raise ValueError(reason)
+ValueError: roll source/status

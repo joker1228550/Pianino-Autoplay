@@ -37,6 +37,23 @@ NAVIGATION = {
 }
 MODES = ("studio.mode.automatic", "studio.mode.semi", "studio.mode.manual")
 EARNED_STUDIO_STAGES = ("offer-2-finished", "offer-2-returned", "earned-offer-cancelled")
+LEARNING_OFFER = "learning.assist.next-level"
+LEARNING_OFFER_STEPS = ("earned-learning-exercises", "earned-learning-review", "earned-learning-selected",
+    "earned-learning-preview", "earned-learning-cancelled", "earned-offer-reopened", "earned-learning-prepared")
+LEARNING_OFFER_ACTIONS = (
+    ("earned-learning-enter", "invoke", "navigation.learning"),
+    ("earned-learning-review", "invoke", "learning.tab.review"),
+    ("earned-learning-note", "invoke", "learning.review.note.next"),
+    ("earned-learning-open", "invoke", LEARNING_OFFER),
+    ("earned-learning-bind", "bind-native-settings", None),
+    ("earned-learning-cancel", "invoke", "1007"),
+    ("earned-learning-cancel-rebind", "bind", None),
+    ("earned-offer-reopen", "invoke", LEARNING_OFFER),
+    ("earned-offer-rebind", "bind-native-settings", None),
+    ("earned-offer-prepare", "invoke", "1006"),
+    ("earned-offer-prepare-rebind", "bind", None),
+    ("earned-learning-studio", "invoke", "learning.back"),
+)
 HEADER_CONTROLS = {
     "workspace.sound": "Звук", "workspace.controls": "Управление",
     "workspace.notifications": "Уведомления",
@@ -198,7 +215,8 @@ CAPTURES = (
     "r2-finished-1280.png", "r2-saved-review-1280.png", "r2-exercise-1280.png",
     "r2-inline-playing-1280.png", "r2-inline-stopped-1280.png",
     "r2-restart-assist-options.png", "r2-restart-prepared-1280.png",
-    "r2-earned-offer-1280.png", "r2-earned-offer-preview.png", "r2-earned-offer-prepared-1280.png",
+    "r2-earned-offer-1280.png", "r2-earned-offer-preview.png", "r2-earned-learning-review-1280.png",
+    "r2-earned-learning-prepared-1280.png", "r2-earned-offer-prepared-1280.png",
     "r2-g01-manual-1280.png", "r2-g01-automatic-1280.png", "r2-g01-review-returned-1280.png",
     "r2-game-positive-source-1280.png", "r2-game-positive-review-1280.png",
     "r2-game-positive-preparation.png", "r2-game-positive-adaptive.png",
@@ -226,7 +244,7 @@ STEPS = (
     "offer-studio-return", "offer-choices", "offer-ready",
     "offer-1-playing", "offer-1-finished", "offer-1-analysis", "offer-1-saved", "offer-1-returned",
     "offer-2-playing", "offer-2-finished", "offer-2-analysis", "offer-2-saved", "offer-2-returned",
-    "earned-offer-preview", "earned-offer-cancelled", "earned-offer-reopened", "earned-offer-prepared",
+    "earned-offer-preview", "earned-offer-cancelled", *LEARNING_OFFER_STEPS, "earned-offer-prepared",
     *G01_STEPS,
     *POSITIVE_STEPS,
 )
@@ -1169,6 +1187,134 @@ def learning_screen(nodes, tab="exercises", *, compact=False):
         visible(nodes, ("learning.history.open",))
 
 
+def learning_offer_screen(nodes, *, tab="review", cursor=None, prepared=False, returned=False):
+    learning_screen(nodes, tab)
+    require("studio.assist.next-level" not in nodes, "R2 Learning exposed the Studio offer behind its Desk")
+    if prepared:
+        require(tab == "exercises" and LEARNING_OFFER not in nodes,
+                "R2 accepted level did not leave the old proposal")
+        start = nodes.get("learning.exercise.start", {})
+        require(start.get("enabled") is True and start.get("focused") is True
+                and start.get("control_type") == 50000 and 10000 in start.get("patterns", [])
+                and start.get("name") == "Начать упражнение",
+                "R2 accepted level did not focus the separate visible Start")
+        return
+    visible(nodes, (LEARNING_OFFER,))
+    action = nodes[LEARNING_OFFER]
+    require(action.get("enabled") is True and action.get("control_type") == 50000
+            and 10000 in action.get("patterns", []) and action.get("name") == "Показать «Эксперт»"
+            and "Отмена сохраняет текущий разбор" in action.get("help", "")
+            and "без запуска" in action.get("help", "")
+            and (not returned or action.get("focused") is True),
+            "R2 earned learning proposal or its return focus is missing")
+    if tab == "review":
+        visible(nodes, ("learning.review.timeline",))
+        timeline = nodes["learning.review.timeline"]
+        require(timeline.get("control_type") == 50033 and timeline.get("focusable") is True
+                and timeline.get("enabled") is True and 10000 not in timeline.get("patterns", [])
+                and (cursor is None or timeline.get("help", "").startswith(f"Нота {cursor+1} из 4.")),
+                "R2 earned proposal did not preserve its current four-event inline review")
+
+
+def learning_offer_payload(row):
+    data = row.get("learning_offer")
+    fields = {"owner", "active", "selected", "cursor", "count", "range", "event", "events",
+              "assigned", "timing", "draft", "source"}
+    require(isinstance(data, dict) and set(data) == fields
+            and all(type(data[key]) is int for key in ("owner", "active", "selected", "cursor", "count"))
+            and data["owner"] > 0 and data["active"] == 0
+            and data["source"] == OFFER_SHA256, "R2 earned-learning source/owner payload")
+    for key, length in (("range", 2), ("event", 4), ("assigned", 9), ("timing", 3), ("draft", 6)):
+        require(isinstance(data[key], list) and len(data[key]) == length
+                and all(type(value) is int for value in data[key]), "R2 earned-learning vector: "+key)
+    require(isinstance(data["events"], list) and len(data["events"]) <= 16
+            and all(isinstance(event, list) and len(event) == 7
+                    and all(type(value) is int for value in event) for event in data["events"]),
+            "R2 earned-learning live event payload")
+    return data
+
+
+def learning_offer_route(commands, stages, states, detail):
+    """The existing two real earned repeats are the only source of this route."""
+    baseline = stages["offer-2-finished"]
+    old = learning_offer_payload(baseline)
+    events = []
+    for event in detail["snapshot"]["events"]:
+        error_us = event["error_ms"] * 1000
+        error_us = math.floor(error_us + .5) if error_us >= 0 else math.ceil(error_us - .5)
+        events.append([event[key] for key in ("id", "expected_frame", "actual_frame", "expected_pitch", "actual_pitch")]
+                      + [error_us, event["grade"]])
+    require(len(events) == 4 and old["events"] == events
+            and old["assigned"] == [int(i in HUMAN_IDS) for i in range(9)]
+            and old["timing"] == [20125, 1, 0], "R2 Learning has no exact second earned take")
+    same_values = ("0", "1", "2", "3", "5", "7", "8", "9", "10", "11", "20", "29", "43", "57", "70", "286", "981")
+    for name in LEARNING_OFFER_STEPS[:-1]:
+        row = stages[name]
+        data = learning_offer_payload(row)
+        require(row["phase"] == "Finished" and row["keyboard_virtual"] == 1
+                and all(row[key] == baseline[key] for key in ("process", "pid", "hwnd"))
+                and all(row["values"].get(key) == baseline["values"].get(key) for key in same_values)
+                and all(row["review"].get(key) == baseline["review"].get(key) == 0 for key in ("18", "19"))
+                and all(data[key] == old[key] for key in ("source", "owner", "events", "assigned", "timing")),
+                "R2 Learning preview/navigation changed the earned take: "+name)
+    learning_offer_screen(states["earned-learning-exercises"], tab="exercises")
+    for name, cursor in (("earned-learning-review", 0), ("earned-learning-selected", 1), ("earned-learning-cancelled", 1)):
+        learning_offer_screen(states[name], cursor=cursor, returned=name.endswith("cancelled"))
+        data = stages[name]["learning_offer"]
+        event = events[cursor]
+        require(data["selected"] == -1 and data["cursor"] == cursor and data["count"] == 4
+                and data["range"] == [0, 8020 * 441 // 10]
+                and data["event"] == [event[0], event[1], event[2], event[5]],
+                "R2 earned-learning selected note differs from its saved measured event")
+    selected = stages["earned-learning-selected"]["learning_offer"]
+    for name in ("earned-learning-preview", "earned-learning-cancelled", "earned-offer-reopened"):
+        require(stages[name]["learning_offer"] == selected,
+                "R2 earned-learning preview/Cancel lost its exact Desk or result")
+    offered_preview(states["earned-learning-preview"])
+    prepared = stages["earned-learning-prepared"]
+    learning_offer_screen(states["earned-learning-prepared"], tab="exercises", prepared=True)
+    ready_values = {"0": 0, "1": 0, "2": 0, "3": 0, "5": 100, "7": 0, "8": 8, "9": 4,
+                    "10": -1, "11": 4, "20": 0, "29": 0, "43": 0, "57": -(1 << 63), "70": 9, "286": 44, "981": 1}
+    for row in (prepared, stages["earned-offer-prepared"]):
+        require(row["phase"] == "Ready" and row["keyboard_virtual"] == 1
+                and all(row[key] == baseline[key] for key in ("process", "pid", "hwnd"))
+                and all(row["values"].get(key) == value for key, value in ready_values.items())
+                and all(row["review"].get(key) == 0 for key in ("18", "19"))
+                and row["skill"].get("404") == 20125, "R2 Learning Apply started or scored the new part")
+    data = learning_offer_payload(prepared)
+    require(data["owner"] != old["owner"] and data["events"] == [] and data["assigned"] == [0]+[1]*8
+            and data["timing"] == [-(1 << 63), 1, -(1 << 63)]
+            and all(data[key] == -2 for key in ("selected", "cursor", "count"))
+            and data["range"] == [-2, -2] and data["event"] == [-2]*4
+            and data["draft"][0] == 2 and data["draft"][1] == 0 and data["draft"][4] == 100,
+            "R2 Learning Apply reused a completed Desk or previous part")
+    first, last = stages["earned-offer-cancelled"]["command"], stages["earned-offer-prepared"]["command"]
+    route = [command for command in commands if first < command["ordinal"] < last
+             and command["request"]["op"] != "snapshot"]
+    require([(row["label"], row["request"]["op"], row["request"].get("id")) for row in route]
+            == list(LEARNING_OFFER_ACTIONS), "R2 Learning bypassed its exact preview/Cancel/Apply route")
+    for row in route:
+        request = row["request"]
+        if request["op"] == "invoke":
+            require(request == dict(op="invoke", id=request["id"], text="", number=0)
+                    and type(request.get("number")) is int, "R2 Learning Invoke wire fields differ")
+    ordinals = {command["label"]: command["ordinal"] for command in route}
+    boundaries = (
+        ("earned-learning-exercises", "earned-learning-enter"),
+        ("earned-learning-review", "earned-learning-review"),
+        ("earned-learning-selected", "earned-learning-note"),
+        ("earned-learning-preview", "earned-learning-bind"),
+        ("earned-learning-cancelled", "earned-learning-cancel-rebind"),
+        ("earned-offer-reopened", "earned-offer-rebind"),
+        ("earned-learning-prepared", "earned-offer-prepare-rebind"),
+        ("earned-offer-prepared", "earned-learning-studio"),
+    )
+    timeline = [first]
+    for step, action in boundaries:
+        timeline.extend((ordinals[action], stages[step]["command"]))
+    require(timeline == sorted(set(timeline)), "R2 Learning observations are detached from their native actions")
+
+
 def fragment_selection(before, stages, states):
     expected = before.get("values", {})
     require(all(key in expected for key in FRAGMENT_PRESERVED_KEYS),
@@ -1792,7 +1938,7 @@ def verify(root, portable, commit):
         ("offer-1-analysis", "studio.skill.review"), ("offer-1-save", "review.save"), ("offer-1-studio", "navigation.studio"),
         ("offer-2-analysis", "studio.skill.review"), ("offer-2-save", "review.save"), ("offer-2-studio", "navigation.studio"),
         ("earned-offer-open", "studio.assist.next-level"), ("earned-offer-cancel", "1007"),
-        ("earned-offer-reopen", "studio.assist.next-level"), ("earned-offer-prepare", "1006"),
+        ("earned-offer-reopen", LEARNING_OFFER), ("earned-offer-prepare", "1006"),
     )
     require(all((label, "invoke", identity) in actions for label, identity in needed_actions),
             "R2 ordinary user-action route is incomplete")
@@ -1844,7 +1990,8 @@ def verify(root, portable, commit):
                               "game-assist-before.v1", "game-assist-after.v1",
                               "assist-before-restart.v1", "assist-after-restart.v1", "restart-detail.pnreview",
                               "offer-original.mid", "offer-source-after.mid", "offer-1.pnreview", "offer-2.pnreview", "offer-2-after.pnreview",
-                              "offer-assist-before.v1", "offer-assist-cancelled.v1", "offer-assist-prepared.v1",
+                              "offer-assist-before.v1", "offer-assist-cancelled.v1", "offer-learning-assist-cancelled.v1",
+                              "offer-assist-prepared.v1",
                               "after-offer-original-detail.pnreview", "after-offer-original.mid", *G01_FILES, *POSITIVE_FILES},
             "R2 retained source/review inventory differs")
     g01_route(report["commands"], stages, states, files)
@@ -1874,7 +2021,8 @@ def verify(root, portable, commit):
     persisted_preferences(files["assist-before-restart.v1"])
     short_attempt(decode_detail(detail), report.get("strikes", []), processes[0])
     require(files["offer-original.mid"] == offer_fixture() == files["offer-source-after.mid"]
-            and files["offer-assist-before.v1"] == files["offer-assist-cancelled.v1"] == files["assist-after-restart.v1"]
+            and files["offer-assist-before.v1"] == files["offer-assist-cancelled.v1"]
+                == files["offer-learning-assist-cancelled.v1"] == files["assist-after-restart.v1"]
             and files["offer-2.pnreview"] == files["offer-2-after.pnreview"],
             "R2 earned preview changed its source, confirmed profile or retained attempt")
     persisted_preferences(files["offer-assist-prepared.v1"], level=4)
@@ -1885,6 +2033,7 @@ def verify(root, portable, commit):
     require(first["id"] != second["id"], "R2 earned recommendation reused one saved attempt twice")
     earned_attempt(first, offer_strikes[:4], processes[2], 1)
     earned_attempt(second, offer_strikes[4:], processes[2], 2)
+    learning_offer_route(report["commands"], stages, states, second)
     captures = report.get("captures", [])
     expected_captures = tuple(name for name in CAPTURES if wide or name != "r2-learning-wide.png")
     require(tuple(row.get("file") for row in captures) == expected_captures, "R2 actual frame inventory differs")
@@ -1926,6 +2075,8 @@ def verify(root, portable, commit):
                 assist_explicit_start=True, saved_review_repeat_return=True,
                 no_unearned_level_offer=True,
                 earned_level_preview_cancel_prepare=True, earned_level_live_repeats=2,
+                earned_level_learning_review_cancel_apply=True,
+                earned_level_learning_preserved_cursor=1, earned_level_learning_ready_without_start=True,
                 earned_level_source_sha256=OFFER_SHA256,
                 earned_level_before_human_note_ids=list(HUMAN_IDS), earned_level_after_human_note_ids=list(range(1, 9)),
                 persisted_choices_and_skill=True, restart_without_playback=True,

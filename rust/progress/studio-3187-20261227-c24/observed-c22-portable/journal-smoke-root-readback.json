@@ -1,0 +1,57 @@
+{
+  "schema": "pianino.portable.journal-soak.readback.v1",
+  "passed": true,
+  "profile": "native-smoke-60s",
+  "product_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "controller_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "portable_sha256": "ee417d8a05d43f9ca7cf3449889fbdbff2dc28b0d312c0f5bd1fc57e298c42c1",
+  "actual_seconds": 60.0,
+  "cycles": 12,
+  "continuous_21000_seconds": false,
+  "journal": {
+    "records": 61,
+    "segments": 1,
+    "start_sequence": 4,
+    "stop_sequence": 59,
+    "elapsed_ms": 61531,
+    "first_file": "session-000000000000000018f51413f8db71c0-00001a60-00.pndiag"
+  },
+  "resource_samples": 14,
+  "resources": {
+    "warmup_cycles": 3,
+    "baseline": {
+      "private_bytes": 52748288,
+      "working_set_bytes": 72843264,
+      "handles": 265,
+      "gdi": 84,
+      "user_objects": 15
+    },
+    "final": {
+      "private_bytes": 52690944,
+      "working_set_bytes": 72818688,
+      "handles": 265,
+      "gdi": 84,
+      "user_objects": 15
+    },
+    "private_growth": -0.0010871253300201895,
+    "private_growth_within_10_percent": true,
+    "handle_medians_not_increased": true,
+    "measured_process_cpu_seconds": 0.125
+  },
+  "limitations": {
+    "import_cancellations_100": false,
+    "device_cycles": false,
+    "physical_audio": false,
+    "physical_game": false,
+    "clean_windows_install": false,
+    "narrator_manual": false,
+    "full_T24_accepted": false,
+    "production_acceptance": false
+  },
+  "report_sha256": "eff66b608c0abbd2c2bb3f6ecf887fcd02dd68fbaf77af69a0682bd9468c70fc",
+  "samples_sha256": "d3f993dfac18cda24186427a28a55de872f92ef6090a5c4149835f598f555357",
+  "fixture_sha256": "3a14d5abc136001179d13a233920f6c2e47de050563a942b4ba6829f77dc1b29",
+  "real_journal_and_export": true,
+  "full_T24_accepted": false,
+  "rebuilt": false
+}

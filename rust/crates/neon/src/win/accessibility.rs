@@ -12,6 +12,8 @@ mod export_replace_tests;
 mod export_tests;
 mod ffi;
 #[cfg(test)]
+mod learning_offer_tests;
+#[cfg(test)]
 mod owner_metrics_tests;
 #[cfg(test)]
 mod piano_edit_tests;

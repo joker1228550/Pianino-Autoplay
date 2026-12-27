@@ -1,0 +1,20 @@
+{
+  "schema": "pianino.c23.portable.observed.v1",
+  "source_commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "source_tree": "4538c2a7a3618cbed253386dc7a46687d936b642",
+  "run": 52092959835,
+  "artifact": {
+    "id": 17970455996,
+    "bytes": 11024,
+    "sha256": "f7397fe066f6c92c348c59496911356651acc1278246c793ac1657d3c9c859a8"
+  },
+  "portable_sha256": "a0cf89f8464b416ba05cd26c82d18e63258b3dcfc2197fd6a10bad11b96b227b",
+  "independent_readback_executed_in_actions": true,
+  "root_reexecuted_large_portable_readback": false,
+  "original_passive_resource_screen_passed": false,
+  "handle_object_identity_proven": false,
+  "root_cause_proven": false,
+  "full_t24": false,
+  "full_t34": false,
+  "production_acceptance": false
+}

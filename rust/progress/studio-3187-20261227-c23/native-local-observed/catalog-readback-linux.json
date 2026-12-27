@@ -1,0 +1,40 @@
+{
+  "bank_sha256": "dd46415d0ac5782522590391a5bf584a2188db165ca88cd0c775529d7fc29eb2",
+  "binding_sha256": "a5d116711dc99522259da3cc8a336075d6712cae97d8846735458fec7ff909f9",
+  "catalog_headers": [
+    {
+      "file": "catalog-material/window-check.json",
+      "sha256": "1b6ac3f34ccbf1065b3b11f15b4ea6322e30348c913a39e41f46c8bde67550d3"
+    },
+    {
+      "file": "catalog-download/window-check.json",
+      "sha256": "6b34bced92db240c877055be38addfb604b6c549ee2e3a9d0603c47e71a65063"
+    }
+  ],
+  "commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "common_inputs_sha256": "213ef38c61052400637548c539576d03406cdb16210b4285b9dac763bc964194",
+  "download_protocol_verified_by_this_reader": false,
+  "exe_sha256": "a8b2243ae18923045c6bcfbf450b43aa544e169793b0ce95105bc20e051371d0",
+  "full_T16_accepted": false,
+  "live_network_verified": false,
+  "material_protocol_verified_by_this_reader": false,
+  "midi_sha256": "f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403",
+  "passed": true,
+  "physical_input": false,
+  "physical_sound": false,
+  "prefetch": {
+    "client_rasters": 3,
+    "file": "prefetch/check.json",
+    "fixture_pages": 3,
+    "live_network_verified": false,
+    "observations": 11,
+    "physical_audio_verified": false,
+    "private_preview_verified": false,
+    "production_acceptance": false,
+    "scoped_protocol_verified": true,
+    "sha256": "66e7e0cba85623460e8a2f020129333a1c60a25ef5a630242fb917e74f390497"
+  },
+  "production_acceptance": false,
+  "schema": "pianino.c15-catalog.inputs-readback.v1",
+  "tree": "4538c2a7a3618cbed253386dc7a46687d936b642"
+}

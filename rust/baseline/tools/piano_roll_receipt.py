@@ -17,6 +17,7 @@ from accessibility_versions_fixture import decode_version
 from appearance_receipt import ROOT, checked, digest, origin, sources as appearance_sources
 from browser_receipt import png_pixels
 from draft_recovery_receipt import session_pin
+from score_fragment_receipt import button, owned_surface
 
 SCHEMA = "pianino.piano-roll.native.v1"
 SUBDIR = "piano-roll"
@@ -96,7 +97,8 @@ def fixture_bytes():
 def sources():
     return tuple(dict.fromkeys((*appearance_sources(), *(
         "rust/baseline/tools/" + name for name in ("piano_roll_window.py", "piano_roll_receipt.py",
-        "accessibility_versions_fixture.py", "draft_recovery_receipt.py")),
+        "accessibility_versions_fixture.py", "draft_recovery_receipt.py", "score_fragment_receipt.py",
+        "test_piano_roll_entry.py", "test_piano_roll_pitch_zoom.py")),
         ".github/workflows/pianino-piano-roll-focused.yml")))
 
 
@@ -231,6 +233,12 @@ def startup_contract(value):
         "roll bounded UIA bootstrap")
 
 
+def is_invoke_request(request, identity):
+    return (isinstance(identity, str) and bool(identity)
+            and request == dict(op="invoke", id=identity, text="", number=0)
+            and type(request.get("number")) is int)
+
+
 def pitch_zoom_contract(rows, snapshots, commands, reference, following, owner):
     """Bind view-only zoom to live UIA commands while a real edit is pending."""
     require(isinstance(rows, list) and [row.get("step") for row in rows] ==
@@ -249,7 +257,7 @@ def pitch_zoom_contract(rows, snapshots, commands, reference, following, owner):
             preceding = [command for command in commands[previous:ordinal - 1]
                          if command["request"].get("op") != "snapshot"]
             require(preceding and preceding[-1]["label"] == step + "_action"
-                    and preceding[-1]["request"] == dict(op="invoke", id=action),
+                    and is_invoke_request(preceding[-1]["request"], action),
                     "pitch zoom action boundary")
         require(row.get("view") == list(expected) and
                 all(type(value) is int for value in row["view"]), "pitch zoom actual viewport")
@@ -302,6 +310,39 @@ def pitch_zoom_contract(rows, snapshots, commands, reference, following, owner):
             and result["pitch_time_return"]["roll.note.0.0"]["bounds"] == full,
             "time zoom changed pitch geometry or failed to return")
     return result
+
+
+def invoke_readiness(commands, snapshots, command_owner, owners):
+    """Every positive Invoke uses its immediately preceding owned visible tree."""
+    positive = []
+    for command in commands:
+        request = command["request"]
+        if request.get("op") != "invoke" or command["label"] in PITCH_REFUSALS:
+            continue
+        ordinal, label = command["ordinal"], command["label"]
+        require(ordinal - 1 in snapshots, "roll Invoke lacks its live target read")
+        prior_label, owner, nodes = snapshots[ordinal - 1]
+        require(owner == command_owner[ordinal] and
+                re.fullmatch(re.escape(label) + r"_ready_snapshot_[0-9]+", prior_label),
+                "roll Invoke reused another action or owner snapshot")
+        require(is_invoke_request(request, request.get("id")),
+                "roll Invoke wire fields differ")
+        owned_surface(nodes, owner)
+        geometry(nodes)
+        button(nodes, request.get("id"))
+        positive.append((command, owner, nodes))
+    require(len(owners) == 2 and len(positive) >= 3 and
+            [(row[0]["label"], row[0]["request"]["id"]) for row in positive[:2]] ==
+            [("source_more", "workspace.more"), ("source_open", "studio.source")],
+            "roll did not open the R2 editor through More")
+    require(all(row[1] == owners[0] for row in positive[:2]) and
+            "studio.source" not in positive[0][2] and "workspace.more" in positive[1][2],
+            "roll R2 editor menu ownership or visibility differs")
+    restart = [row for row in positive if row[1] == owners[1]]
+    require(restart and restart[0][0]["label"] == "recovery_music" and
+            restart[0][0]["request"]["id"] == "studio.music",
+            "roll recovery did not enter the visible composition library")
+    return len(positive)
 
 
 def pointer_stream(messages, owner, snapshots, observations):
@@ -441,7 +482,7 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
                     and replies[i].get("error")=="System.Windows.Automation.ElementNotAvailableException",
                     "pitch zoom retained Invoke refusal")
         elif row["label"] in PITCH_REFUSALS:
-            require(request==dict(op="invoke",id=PITCH_REFUSALS[row["label"]])
+            require(is_invoke_request(request,PITCH_REFUSALS[row["label"]])
                     and replies[i].get("ok") is False
                     and replies[i].get("error")=="System.Windows.Automation.ElementNotEnabledException",
                     "pitch zoom disabled boundary refusal")
@@ -453,10 +494,12 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         if op=="snapshot":
             require(owner is not None,"roll snapshot before binding")
             nodes=tree(replies[i]["result"],owner["pid"]);require(nodes,"roll owned snapshot")
+            owned_surface(nodes,owner)
             snapshots[i]=(row["label"],owner,nodes)
     require(binding==2 and commands[-1]["request"]["op"]=="quit"
         and {"stale_roll_apply","mode_change_refused","pitch_keep","pitch_stale",*PITCH_REFUSALS}<=labels,
         "roll lifecycle coverage")
+    ready_invokes=invoke_readiness(commands,snapshots,command_owner,owners)
     observations=report.get("observations",[]); frames=report.get("captures",[])
     require([r.get("step") for r in observations]==list(STEPS)
         and [r.get("step") for r in frames]==list(FRAMES),"roll stages/frame coverage")
@@ -580,6 +623,7 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         original_ids=[list(i) for i in IDS],snap_strengths=[0,50,100],
         one_undo=True,pending_recovery=True,pitch_zoom_observations=len(pitch_rows),
         pitch_zoom_frames=len(pitch_frames),pitch_zoom_stale_and_boundaries=True,
+        r2_editor_entry=True,owned_ready_invokes=ready_invokes,
         receipt_sha256=digest(path.read_bytes()))
 
 

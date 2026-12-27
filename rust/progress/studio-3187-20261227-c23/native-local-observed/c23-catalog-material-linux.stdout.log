@@ -1,0 +1,20 @@
+{
+  "native_ui_verified": true,
+  "native_checks": 119,
+  "rendered_windows": 7,
+  "exact_identity_observations": 10,
+  "fixture_preparation_verified": true,
+  "cancel_retry_verified": true,
+  "private_preview_ownership_verified": true,
+  "pinned_destination_verified": true,
+  "deduplicated_save_verified": true,
+  "dirty_open_refusal_verified": true,
+  "explicit_studio_open_verified": true,
+  "standalone_original_recovery_verified": true,
+  "async_saved_open_cancel_retry_verified": true,
+  "stale_library_open_refusal_verified": true,
+  "live_network_verified": false,
+  "download_queue_execution_verified": false,
+  "physical_input_verified": false,
+  "physical_sound_verified": false
+}

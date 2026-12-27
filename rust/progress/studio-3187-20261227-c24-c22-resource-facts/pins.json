@@ -1,0 +1,57 @@
+{
+  "schema": "pianino.c22.resource-facts-pins.v1",
+  "source_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 4811,
+      "sha256": "4580604e2bb06cb17c964d6eca178e51cbf300f972f6fd6a15b2de1a5e68f4b7"
+    },
+    {
+      "file": "authority.json",
+      "bytes": 15880,
+      "sha256": "82a7241400f9c8bb9afb688444c2d56e0ca1364e7571e04a5651f5b7ed93258e"
+    },
+    {
+      "file": "owned-window-readback.json",
+      "bytes": 14468,
+      "sha256": "8964d5f739947ab7f1c6d0bc8dff882e0d6a77cb335c96e49f7e6e0fbe8d1a0f"
+    },
+    {
+      "file": "short-readback.json",
+      "bytes": 6145,
+      "sha256": "755e7894fbd8e3d56195768fbf6e415cfcba9cc98c49252da568b3482c257274"
+    },
+    {
+      "file": "steady-readback.json",
+      "bytes": 3613,
+      "sha256": "e64fdc2a3540a53f9a481ab874496d4328bfe9e109f7be6dc345c40208dde956"
+    }
+  ],
+  "original_sources": [
+    {
+      "file": "rust/baseline/tools/diagnostic_close_cycles.py",
+      "bytes": 10286,
+      "sha256": "3cd99563f00ab4ab918c5d03c57e4499f805deaf13964d97861f79c06ba02bbf"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "bytes": 16489,
+      "sha256": "057d08b95ef3c16e71029e2433a671dfec3bfdc4493ff69fe09113d6c56b0bfa"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_owned_windows.py",
+      "bytes": 9211,
+      "sha256": "b497408dc90b9801b13812a9cb3c6d53733c66f802d082eb5645e029fc1321bf"
+    },
+    {
+      "file": "rust/baseline/tools/diagnostic_owned_windows_receipt.py",
+      "bytes": 14555,
+      "sha256": "63c2fe96f3c22a510afd7252650ae7eb67acf3aa0f22ee90f8ac94229459981f"
+    }
+  ],
+  "local_consistency_checks": true,
+  "new_native_execution": false,
+  "full_t34": false,
+  "root_cause_proven": false
+}

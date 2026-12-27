@@ -1,0 +1,32 @@
+{
+  "schema": "pianino.local-validation.v1",
+  "scope": "C24 L02 test contract correction",
+  "command": [
+    "cargo",
+    "+1.88.0",
+    "check",
+    "-p",
+    "pianino-neon",
+    "--tests",
+    "--target",
+    "x86_64-pc-windows-msvc",
+    "--frozen",
+    "--offline"
+  ],
+  "environment": {
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0"
+  },
+  "exit_code": 0,
+  "reported_elapsed_seconds": 22.01,
+  "host": "Linux",
+  "target": "x86_64-pc-windows-msvc",
+  "native_execution": false,
+  "original_c23_passed": false,
+  "source": {
+    "file": "rust/crates/neon/src/win/game/library_mode_tests.rs",
+    "bytes": 12490,
+    "sha256": "de3dbc88985c24f5fa79d7d72dda8a50bdfe9b7e80a28da98c2c2262eef24f20"
+  }
+}

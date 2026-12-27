@@ -1,0 +1,612 @@
+{
+  "actual_cycles": 50,
+  "all_snapshots_observed": true,
+  "atomic_with_resources": false,
+  "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "diagnostic_only": true,
+  "full_t34": false,
+  "observed": 54,
+  "original_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+  "original_independent_readback": {
+    "actual_elapsed_ms": 15860,
+    "client_transition": {
+      "after_exit": {
+        "cpu_100ns": 15937500,
+        "gdi": 51,
+        "handle_types": {
+          "by_type": {
+            "3": 2,
+            "8": 11,
+            "11": 1,
+            "18": 54,
+            "19": 7,
+            "21": 16,
+            "22": 4,
+            "23": 8,
+            "26": 2,
+            "27": 1,
+            "32": 4,
+            "37": 8,
+            "38": 17,
+            "39": 13,
+            "44": 6,
+            "46": 12,
+            "48": 11,
+            "51": 93
+          },
+          "count": 270,
+          "status": "observed"
+        },
+        "handles": 270,
+        "private_bytes": 53383168,
+        "providers": {
+          "created": 59,
+          "disconnect_failed": 0,
+          "disconnected": 38,
+          "dropped": 38,
+          "last_error": 0,
+          "registry": 21,
+          "retired": 0
+        },
+        "user_objects": 15,
+        "working_set_bytes": 72630272
+      },
+      "after_final_exit": {
+        "cpu_100ns": 25937500,
+        "gdi": 51,
+        "handle_types": {
+          "by_type": {
+            "3": 2,
+            "8": 11,
+            "11": 1,
+            "18": 54,
+            "19": 7,
+            "21": 16,
+            "22": 4,
+            "23": 8,
+            "26": 2,
+            "27": 1,
+            "32": 4,
+            "37": 8,
+            "38": 17,
+            "39": 13,
+            "44": 6,
+            "46": 12,
+            "48": 11,
+            "51": 93
+          },
+          "count": 270,
+          "status": "observed"
+        },
+        "handles": 270,
+        "private_bytes": 53428224,
+        "providers": {
+          "created": 59,
+          "disconnect_failed": 0,
+          "disconnected": 38,
+          "dropped": 38,
+          "last_error": 0,
+          "registry": 21,
+          "retired": 0
+        },
+        "user_objects": 15,
+        "working_set_bytes": 72679424
+      },
+      "after_new_client": {
+        "cpu_100ns": 16093750,
+        "gdi": 51,
+        "handle_types": {
+          "by_type": {
+            "3": 2,
+            "8": 11,
+            "11": 1,
+            "18": 54,
+            "19": 7,
+            "21": 16,
+            "22": 4,
+            "23": 8,
+            "26": 2,
+            "27": 1,
+            "32": 4,
+            "37": 8,
+            "38": 17,
+            "39": 13,
+            "44": 6,
+            "46": 12,
+            "48": 11,
+            "51": 93
+          },
+          "count": 270,
+          "status": "observed"
+        },
+        "handles": 270,
+        "private_bytes": 53383168,
+        "providers": {
+          "created": 59,
+          "disconnect_failed": 0,
+          "disconnected": 38,
+          "dropped": 38,
+          "last_error": 0,
+          "registry": 21,
+          "retired": 0
+        },
+        "user_objects": 14,
+        "working_set_bytes": 72630272
+      },
+      "before_exit": {
+        "cpu_100ns": 15937500,
+        "gdi": 51,
+        "handle_types": {
+          "by_type": {
+            "3": 2,
+            "8": 10,
+            "11": 1,
+            "18": 53,
+            "19": 8,
+            "21": 16,
+            "22": 4,
+            "23": 6,
+            "26": 2,
+            "27": 1,
+            "32": 3,
+            "37": 6,
+            "38": 15,
+            "39": 14,
+            "44": 6,
+            "46": 12,
+            "48": 11,
+            "51": 93
+          },
+          "count": 263,
+          "status": "observed"
+        },
+        "handles": 263,
+        "private_bytes": 53223424,
+        "providers": {
+          "created": 59,
+          "disconnect_failed": 0,
+          "disconnected": 38,
+          "dropped": 38,
+          "last_error": 0,
+          "registry": 21,
+          "retired": 0
+        },
+        "user_objects": 14,
+        "working_set_bytes": 72470528
+      },
+      "before_final_exit": {
+        "cpu_100ns": 25781250,
+        "gdi": 51,
+        "handle_types": {
+          "by_type": {
+            "3": 2,
+            "8": 11,
+            "11": 1,
+            "18": 56,
+            "19": 8,
+            "21": 16,
+            "22": 4,
+            "23": 8,
+            "26": 2,
+            "27": 1,
+            "32": 4,
+            "37": 8,
+            "38": 17,
+            "39": 14,
+            "44": 6,
+            "46": 12,
+            "48": 11,
+            "51": 93
+          },
+          "count": 274,
+          "status": "observed"
+        },
+        "handles": 274,
+        "private_bytes": 53420032,
+        "providers": {
+          "created": 59,
+          "disconnect_failed": 0,
+          "disconnected": 38,
+          "dropped": 38,
+          "last_error": 0,
+          "registry": 21,
+          "retired": 0
+        },
+        "user_objects": 15,
+        "working_set_bytes": 72671232
+      }
+    },
+    "close_ms_max": 125,
+    "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+    "cycles": 50,
+    "diagnosis": {
+      "changed_cycle_pairs": 1,
+      "client_exit_type_delta": {
+        "18": -2,
+        "19": -1,
+        "39": -1
+      },
+      "handle_decrease_pairs": 0,
+      "handle_increase_pairs": 1,
+      "largest_handle_increase": 11,
+      "live_providers_at_last": 21,
+      "provider_disconnect_failures": 0,
+      "registry_at_last": 21,
+      "retired_at_last": 0,
+      "root_cause_proven": false,
+      "settled_handle_type_delta": {
+        "8": 1,
+        "18": 3,
+        "23": 2,
+        "32": 1,
+        "37": 2,
+        "38": 2
+      }
+    },
+    "diagnostic_only": true,
+    "flush_work": {
+      "after": {
+        "batch": 155,
+        "deferred": 0,
+        "idle": 11203,
+        "listener": 155,
+        "wake_only": 51
+      },
+      "before": {
+        "batch": 8,
+        "deferred": 0,
+        "idle": 1270,
+        "listener": 8,
+        "wake_only": 2
+      },
+      "delta": {
+        "batch": 147,
+        "deferred": 0,
+        "idle": 9933,
+        "listener": 147,
+        "wake_only": 49
+      },
+      "diagnostic_only": true,
+      "resource_gate_unchanged": true
+    },
+    "full_t34": false,
+    "handle_medians_after": {
+      "gdi": 51,
+      "handles": 274,
+      "user_objects": 15
+    },
+    "handle_medians_before": {
+      "gdi": 51,
+      "handles": 263,
+      "user_objects": 14
+    },
+    "one_pid": true,
+    "one_uia_client": false,
+    "owner_guard_checks": 5,
+    "passed": false,
+    "physical_acceptance": false,
+    "private_growth": 0.007259808464627742,
+    "provider_lifetime": {
+      "created": 59,
+      "disconnect_failed": 0,
+      "disconnected": 38,
+      "dropped": 38,
+      "last_error": 0,
+      "registry": 21,
+      "retired": 0
+    },
+    "schema": "pianino.diagnostic-cycles.v3",
+    "stale_close_checks": 5,
+    "strict_screen_passed": false
+  },
+  "original_strict_screen_passed": false,
+  "physical_acceptance": false,
+  "refused": [],
+  "schema": "pianino.owned-window-readback.v1",
+  "scope": "bounded observable owned HWND metadata; not an atomic census or all USER objects",
+  "snapshots": 54,
+  "source_files_verified": 9,
+  "source_owner_fault_proven": false,
+  "window_deltas": [
+    {
+      "added": [],
+      "changed": [
+        {
+          "after": {
+            "class_name": "IME",
+            "hwnd": 327792,
+            "owner_hwnd": 197118,
+            "parent_hwnd": 65552,
+            "pid": 8080,
+            "tid": 7176,
+            "visible": false
+          },
+          "before": {
+            "class_name": "IME",
+            "hwnd": 327792,
+            "owner_hwnd": 262604,
+            "parent_hwnd": 65552,
+            "pid": 8080,
+            "tid": 7176,
+            "visible": false
+          }
+        }
+      ],
+      "ordinal": 2,
+      "preceding_cycle": 1,
+      "removed": [
+        {
+          "class_name": "Button",
+          "hwnd": 66092,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 66094,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66096,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66098,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66100,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66102,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 66104,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 66106,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131470,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 131472,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131474,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131478,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 131480,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131482,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131502,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131586,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131592,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 131618,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 196662,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 196710,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 196718,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 197004,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 197152,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 262348,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 262370,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 262430,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Pianino.Neon.Diagnostics",
+          "hwnd": 262604,
+          "owner_hwnd": 197118,
+          "parent_hwnd": 65552,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 262656,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 393288,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 393690,
+          "owner_hwnd": 0,
+          "parent_hwnd": 262604,
+          "pid": 8080,
+          "tid": 7176,
+          "visible": true
+        }
+      ],
+      "uia_pid": 5912
+    }
+  ]
+}

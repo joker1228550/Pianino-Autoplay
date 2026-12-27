@@ -101,6 +101,7 @@ struct Input {
     preferences: crate::assist_preferences::Settings,
     preferences_generation: u64,
     offer: Option<Offer>,
+    learning_origin: Option<workspace::LearningTab>,
     calibration: Option<(i64, u64)>,
 }
 
@@ -131,6 +132,7 @@ impl Input {
             preferences,
             preferences_generation: app.assist_preferences.generation(),
             offer: None,
+            learning_origin: None,
             calibration: selected_calibration(app),
         })
     }
@@ -145,6 +147,9 @@ impl Input {
             && Arc::ptr_eq(&self.bank, &app.bank)
             && self.preferences_generation == app.assist_preferences.generation()
             && app.assist_preferences.verify_current().is_ok()
+            && self.learning_origin.is_none_or(|tab| {
+                app.workspace.learning_tab == tab && workspace::learning::offer(app).is_some()
+            })
             && self.offer.as_ref().is_none_or(|offer| {
                 self.calibration == selected_calibration(app)
                     && app.practice.as_ref().is_some_and(|training| {
@@ -774,6 +779,8 @@ fn open_with(owner: Handle, app: &mut App, next_level: bool) -> Result<(), Strin
             .ok_or("Предложение устарело. Завершите попытку с текущей партией и профилем.")?;
         let choice = offer.choice;
         input.offer = Some(offer);
+        input.learning_origin =
+            workspace::learning_visible(app).then_some(app.workspace.learning_tab);
         input.prepare_only = true;
         choice
     } else {
@@ -1105,6 +1112,9 @@ pub(super) fn drain() {
                 if pending.input.prepare_only {
                     if let Some(training) = &mut app.practice {
                         training.active = false;
+                    }
+                    if pending.input.learning_origin.is_some() {
+                        workspace::learning::offer_prepared(app);
                     }
                     workspace::prepared(pending.owner, app);
                 } else {

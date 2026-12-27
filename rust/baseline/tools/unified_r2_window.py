@@ -35,7 +35,8 @@ from unified_r2_receipt import (ROOT, SCHEMA, SKILL_ORIGIN, MODES, CAPTURES, HIT
     GAME_ASSIST_CLASS, GAME_ASSIST_CHOICES, local_assist_tree, game_assist_tree, game_assist_preview, game_assist_refused, game_assist_state,
     game_assist_geometry, game_assist_review,
     navigation, main_screen, mode_screen, manual_unmapped, learning_screen, assessment_entry,
-    offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons)
+    offered_preview, prepared_preview, review_ready, skill_fixture, offer_fixture, learning_reasons,
+    LEARNING_OFFER, LEARNING_OFFER_STEPS, learning_offer_screen)
 
 
 class GameAssistPanel(AssistPanel):
@@ -201,6 +202,18 @@ class Proof(AssistProof):
         if step in GAME_ASSIST_CHOICES or step in POSITIVE_GAME_CHOICES:
             item["game_assist_runtime"] = {str(key): int(self.ui.message(self.panel.hwnd, 0x81e5, key))
                                             for key in range(1, 12)}
+        if step == "offer-2-finished" or step in LEARNING_OFFER_STEPS:
+            count = self.metric(20)
+            require(0 <= count <= 16, "R2 earned-learning event read bound")
+            item["learning_offer"] = dict(owner=self.review(27), active=self.review(17),
+                selected=self.review(30), cursor=self.review(31), count=self.review(32),
+                range=[self.review(33), self.review(34)], event=[self.review(i) for i in range(36, 40)],
+                events=[[self.ui.message(self.hwnd, 0x816a, i, j) for i in range(40, 47)] for j in range(count)],
+                assigned=[self.ui.message(self.hwnd, 0x816a, 26, j) for j in range(9)],
+                timing=[self.review(i) for i in range(47, 50)],
+                draft=[self.metric(i) for i in (12, 14, 15, 17, 18, 23)],
+                source=b"".join((self.ui.message(self.hwnd, 0x8165, key) & 0xffffffff).to_bytes(4, "little")
+                    for key in range(48, 56)).hex())
         self.evidence["observations"].append(item)
         if step in GAME_STAGES:
             baseline = next(row for row in self.evidence["observations"] if row["step"] == "studio")
@@ -683,10 +696,31 @@ $result | ConvertTo-Json -Compress
         self.observe("earned-offer-cancelled", phase="Finished",
                      check=self.mode(MODES[1], earned_step="earned-offer-cancelled"))
         self.retain(self.assist_path, "offer-assist-cancelled.v1")
-        self.invoke("earned-offer-reopen", "studio.assist.next-level")
+        self.invoke("earned-learning-enter", "navigation.learning")
+        self.observe("earned-learning-exercises", phase="Finished",
+                     check=self.checked(lambda nodes: learning_offer_screen(nodes, tab="exercises")))
+        self.invoke("earned-learning-review", "learning.tab.review")
+        self.observe("earned-learning-review", phase="Finished",
+                     check=self.checked(lambda nodes: learning_offer_screen(nodes, cursor=0)))
+        self.invoke("earned-learning-note", "learning.review.note.next")
+        self.observe("earned-learning-selected", phase="Finished",
+                     check=self.checked(lambda nodes: learning_offer_screen(nodes, cursor=1)))
+        self.invoke("earned-learning-open", LEARNING_OFFER)
+        self.bind_panel("earned-learning-bind")
+        self.observe("earned-learning-preview", phase="Finished", check=self.checked(offered_preview))
+        self.panel_close("earned-learning-cancel", 1007)
+        self.observe("earned-learning-cancelled", phase="Finished",
+                     check=self.checked(lambda nodes: learning_offer_screen(nodes, cursor=1, returned=True)))
+        self.shot("r2-earned-learning-review-1280.png")
+        self.retain(self.assist_path, "offer-learning-assist-cancelled.v1")
+        self.invoke("earned-offer-reopen", LEARNING_OFFER)
         self.bind_panel("earned-offer-rebind")
         self.observe("earned-offer-reopened", phase="Finished", check=self.checked(offered_preview))
         self.panel_close("earned-offer-prepare", 1006)
+        self.observe("earned-learning-prepared", phase="Ready",
+                     check=self.checked(lambda nodes: learning_offer_screen(nodes, tab="exercises", prepared=True)))
+        self.shot("r2-earned-learning-prepared-1280.png")
+        self.invoke("earned-learning-studio", "learning.back")
         self.observe("earned-offer-prepared", phase="Ready", check=self.mode(MODES[1]))
         self.shot("r2-earned-offer-prepared-1280.png")
         self.retain(self.assist_path, "offer-assist-prepared.v1")

@@ -1,0 +1,197 @@
+{
+  "schema": "pianino.c24.heap-first-refusal.v1",
+  "run": {
+    "id": 52095387303,
+    "head_sha": "77a6e8913c3aa2a30e638734eb7ba8986cc6d0e4",
+    "head_branch": "implementation/autonomous-cycle-20261227-c24-heap",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "path": ".github/workflows/pianino-t34-heap-trace.yml",
+    "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52095387303"
+  },
+  "jobs": [
+    {
+      "id": 161083658694,
+      "name": "controls",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 52095387303,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Allocation lifetime, ownership, scope and refusal controls",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        }
+      ]
+    },
+    {
+      "id": 161083741379,
+      "name": "owned-heap",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 52095387303,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Pin completed C22 strict failure and its exact retained artifact",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Verify original Portable without rebuilding or changing Studio",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Compile only standalone Rust calibration and ETL reader",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 7
+        },
+        {
+          "name": "Require real helper attribution before the original fifty-cycle route",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8
+        },
+        {
+          "name": "Independently replay exact sources, original commands and allocation lifetimes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17970137457,
+      "name": "owned-heap-raw-52095387303-1",
+      "size_in_bytes": 1137,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17970137457",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17970137457/zip",
+      "expired": false,
+      "created_at": "2026-12-27T10:33:03Z",
+      "expires_at": "2027-01-10T10:33:02Z",
+      "updated_at": "2026-12-27T10:33:03Z",
+      "digest": "sha256:0bdd56a9d3670439f230360972498c580781bfa5ec20566c6371ad24a0c89d7e",
+      "workflow_run": {
+        "id": 52095387303,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261227-c24-heap",
+        "head_sha": "77a6e8913c3aa2a30e638734eb7ba8986cc6d0e4"
+      }
+    },
+    {
+      "id": 17969818500,
+      "name": "owned-heap-summary-52095387303-1",
+      "size_in_bytes": 1137,
+      "url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969818500",
+      "archive_download_url": "https://api.github.com/repos/joker1228550/Pianino-Autoplay/actions/artifacts/17969818500/zip",
+      "expired": false,
+      "created_at": "2026-12-27T10:33:02Z",
+      "expires_at": "2027-01-10T10:33:01Z",
+      "updated_at": "2026-12-27T10:33:02Z",
+      "digest": "sha256:0b8b57f2fb50d5002be0a0aec5eb7177b0d88637808cdd2bf996ab3445d805db",
+      "workflow_run": {
+        "id": 52095387303,
+        "repository_id": 1306090009,
+        "head_repository_id": 1306090009,
+        "head_branch": "implementation/autonomous-cycle-20261227-c24-heap",
+        "head_sha": "77a6e8913c3aa2a30e638734eb7ba8986cc6d0e4"
+      }
+    }
+  ],
+  "original_failure_preserved": true,
+  "retained_studio_commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+  "native_helper_launched": false,
+  "heap_trace_started": false,
+  "studio_probe_launched": false,
+  "root_cause_proven": false,
+  "full_t34": false,
+  "diagnosis": "The installed rustc 1.100.1 rejects two direct function-item-to-usize casts under -Dwarnings. Explicit casts through *const () preserve address lookup without lowering the warning gate."
+}

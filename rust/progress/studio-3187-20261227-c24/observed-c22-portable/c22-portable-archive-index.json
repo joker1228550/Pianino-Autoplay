@@ -1,0 +1,2199 @@
+{
+  "run": 52090916796,
+  "artifact": 17969715216,
+  "zip_bytes": 103452692,
+  "zip_sha256": "4b523303aa6599157c1530d5b95b344860ba4e4edccaaa8f2ef830568d64d780",
+  "files": [
+    {
+      "path": "App/bank.bin",
+      "size": 28681288,
+      "crc32": "0cc5e64d"
+    },
+    {
+      "path": "App/fonts/font-provenance.json",
+      "size": 2750,
+      "crc32": "59ac5d82"
+    },
+    {
+      "path": "App/fonts/Manrope-Bold.ttf",
+      "size": 146104,
+      "crc32": "3b1b5a38"
+    },
+    {
+      "path": "App/build.json",
+      "size": 1981,
+      "crc32": "f50458a9"
+    },
+    {
+      "path": "App/fonts/Manrope-OFL.txt",
+      "size": 4387,
+      "crc32": "b2232baa"
+    },
+    {
+      "path": "App/fonts/Manrope-Regular.ttf",
+      "size": 143112,
+      "crc32": "2faa5e0a"
+    },
+    {
+      "path": "App/fonts/Manrope-SemiBold.ttf",
+      "size": 145104,
+      "crc32": "73394833"
+    },
+    {
+      "path": "App/fonts/Unbounded-Medium.ttf",
+      "size": 344508,
+      "crc32": "34ccdd0c"
+    },
+    {
+      "path": "App/fonts/Unbounded-OFL.txt",
+      "size": 4383,
+      "crc32": "2dd483b4"
+    },
+    {
+      "path": "App/pianino-profile.exe",
+      "size": 7470592,
+      "crc32": "ae2c33a0"
+    },
+    {
+      "path": "App/Pianino_Studio.exe",
+      "size": 14929408,
+      "crc32": "a5f0a7e3"
+    },
+    {
+      "path": "App/README_RU.txt",
+      "size": 1746,
+      "crc32": "c574bfe6"
+    },
+    {
+      "path": "App/SHA256SUMS.txt",
+      "size": 1216,
+      "crc32": "8b55faa9"
+    },
+    {
+      "path": "App/THIRD_PARTY_NOTICES.txt",
+      "size": 49292,
+      "crc32": "8d94dfce"
+    },
+    {
+      "path": "App/WebView2Loader.dll",
+      "size": 195424,
+      "crc32": "c496711a"
+    },
+    {
+      "path": "assist-probe/assist_native_probe.exe",
+      "size": 1875456,
+      "crc32": "f6197327"
+    },
+    {
+      "path": "assist-probe/exit.json",
+      "size": 39,
+      "crc32": "fb33ec02"
+    },
+    {
+      "path": "assist-probe/invocation.json",
+      "size": 310,
+      "crc32": "64201492"
+    },
+    {
+      "path": "assist-probe/native/adaptive-pause-complete/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/assist-native.json",
+      "size": 15120,
+      "crc32": "fa7c04b1"
+    },
+    {
+      "path": "assist-probe/native/drop-owned-key/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/fixed-complete/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/focus-loss/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi/drop-owned-key/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi/focus-loss/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi/pause-seek-complete/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi/stop-before-start/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi/stop-owned-key/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/native/midi-native.json",
+      "size": 10016,
+      "crc32": "15de0983"
+    },
+    {
+      "path": "assist-probe/native/stop-owned-key/active-session.p09",
+      "size": 9,
+      "crc32": "f789e3ae"
+    },
+    {
+      "path": "assist-probe/stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "assist-probe/stdout.log",
+      "size": 176,
+      "crc32": "9f2f51dd"
+    },
+    {
+      "path": "compact-library/check.json",
+      "size": 44723,
+      "crc32": "1364b63f"
+    },
+    {
+      "path": "compact-exit.json",
+      "size": 38,
+      "crc32": "1fa493d4"
+    },
+    {
+      "path": "compact-library/compact-after.pnlib",
+      "size": 358,
+      "crc32": "6339d08e"
+    },
+    {
+      "path": "compact-library/compact-before.pnlib",
+      "size": 358,
+      "crc32": "6339d08e"
+    },
+    {
+      "path": "compact-library/compact-filtered-ready.png",
+      "size": 93776,
+      "crc32": "dab59d11"
+    },
+    {
+      "path": "compact-library/compact-uia/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "compact-library/compact-library.png",
+      "size": 95148,
+      "crc32": "3dc2a2bb"
+    },
+    {
+      "path": "compact-library/compact-uia/accessibility-client-transcript.jsonl",
+      "size": 11303,
+      "crc32": "b9de0d91"
+    },
+    {
+      "path": "compact-stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/bin/fonts/font-provenance.json",
+      "size": 2750,
+      "crc32": "59ac5d82"
+    },
+    {
+      "path": "compact-stdout.log",
+      "size": 95,
+      "crc32": "61c91bed"
+    },
+    {
+      "path": "current/proof/bin/fonts/Manrope-Bold.ttf",
+      "size": 146104,
+      "crc32": "3b1b5a38"
+    },
+    {
+      "path": "current/proof/bin/fonts/Manrope-OFL.txt",
+      "size": 4387,
+      "crc32": "b2232baa"
+    },
+    {
+      "path": "current/proof/bin/fonts/Manrope-Regular.ttf",
+      "size": 143112,
+      "crc32": "2faa5e0a"
+    },
+    {
+      "path": "current/proof/bin/fonts/Manrope-SemiBold.ttf",
+      "size": 145104,
+      "crc32": "73394833"
+    },
+    {
+      "path": "current/proof/bin/fonts/Unbounded-Medium.ttf",
+      "size": 344508,
+      "crc32": "34ccdd0c"
+    },
+    {
+      "path": "current/proof/bin/fonts/Unbounded-OFL.txt",
+      "size": 4383,
+      "crc32": "2dd483b4"
+    },
+    {
+      "path": "current/proof/bin/pianino-profile.exe",
+      "size": 7470592,
+      "crc32": "ae2c33a0"
+    },
+    {
+      "path": "current/proof/bin/pianino-neon.exe",
+      "size": 14929408,
+      "crc32": "a5f0a7e3"
+    },
+    {
+      "path": "current/proof/bin/piano.bin",
+      "size": 28681288,
+      "crc32": "0cc5e64d"
+    },
+    {
+      "path": "current/proof/current-native.json",
+      "size": 471,
+      "crc32": "cab5515e"
+    },
+    {
+      "path": "current/proof/bin/WebView2Loader.dll",
+      "size": 195424,
+      "crc32": "c496711a"
+    },
+    {
+      "path": "current/proof/inputs.json",
+      "size": 1935,
+      "crc32": "0d1c964b"
+    },
+    {
+      "path": "current/proof/migration-native.json",
+      "size": 457,
+      "crc32": "24d724ac"
+    },
+    {
+      "path": "current/proof/music-native.json",
+      "size": 409,
+      "crc32": "dc683bd8"
+    },
+    {
+      "path": "current/proof/window/current-bundle/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/current-bundle/check.json",
+      "size": 240767,
+      "crc32": "3f46393c"
+    },
+    {
+      "path": "current/proof/window/current-bundle/accessibility-client-transcript.jsonl",
+      "size": 132376,
+      "crc32": "2a838147"
+    },
+    {
+      "path": "current/proof/window/current-bundle/collision.png",
+      "size": 35163,
+      "crc32": "b507f785"
+    },
+    {
+      "path": "current/proof/window/current-bundle/copied.png",
+      "size": 36656,
+      "crc32": "9bccf5d5"
+    },
+    {
+      "path": "current/proof/window/current-bundle/current_selected.png",
+      "size": 34468,
+      "crc32": "6dcfd8e8"
+    },
+    {
+      "path": "current/proof/window/current-bundle/destination/PianinoCurrent/current-bundle.json",
+      "size": 451,
+      "crc32": "2c113d6e"
+    },
+    {
+      "path": "current/proof/window/current-bundle/destination/PianinoCurrent/current.pianino.zip",
+      "size": 1901,
+      "crc32": "081eb3fc"
+    },
+    {
+      "path": "current/proof/window/current-bundle/focused-inputs.json",
+      "size": 1935,
+      "crc32": "0d1c964b"
+    },
+    {
+      "path": "current/proof/window/current-bundle/historical_default.png",
+      "size": 29708,
+      "crc32": "3c87e919"
+    },
+    {
+      "path": "current/proof/window/current-bundle/installed-build.json",
+      "size": 164,
+      "crc32": "e87abcc9"
+    },
+    {
+      "path": "current/proof/window/current-bundle/preview_copy.png",
+      "size": 36316,
+      "crc32": "ec907756"
+    },
+    {
+      "path": "current/proof/window/current-bundle/producer.stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/current-bundle/producer.stdout.log",
+      "size": 243,
+      "crc32": "c8af3405"
+    },
+    {
+      "path": "current/proof/window/current-bundle/profile/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 264,
+      "crc32": "e47475f4"
+    },
+    {
+      "path": "current/proof/window/current-bundle/profile/PianinoStudio/NeonPreview/Music/pn-import-1-1-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/current-bundle/profile/PianinoStudio/NeonPreview/shortcuts.v1",
+      "size": 146,
+      "crc32": "d8b7a364"
+    },
+    {
+      "path": "current/proof/window/current-bundle/profile/User-preserved/opaque-new-format.json",
+      "size": 51,
+      "crc32": "6a60022a"
+    },
+    {
+      "path": "current/proof/window/current-bundle/profile/User-preserved/original.txt",
+      "size": 88,
+      "crc32": "829ea5e5"
+    },
+    {
+      "path": "current/proof/window/current-bundle/readback.json",
+      "size": 526,
+      "crc32": "bd85e237"
+    },
+    {
+      "path": "current/proof/window/current-bundle/source/delivery.json",
+      "size": 365,
+      "crc32": "37508377"
+    },
+    {
+      "path": "current/proof/window/current-bundle/source/resources/current-bundle/current.pianino.zip",
+      "size": 1901,
+      "crc32": "081eb3fc"
+    },
+    {
+      "path": "current/proof/window/current-bundle/source/resources/current-bundle/current-bundle.json",
+      "size": 451,
+      "crc32": "2c113d6e"
+    },
+    {
+      "path": "current/proof/window/current-bundle/source/software.candidate.zip",
+      "size": 7480384,
+      "crc32": "8bab77b3"
+    },
+    {
+      "path": "current/proof/window/current-bundle/verifier.stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/current-bundle/verifier.stdout.log",
+      "size": 244,
+      "crc32": "44bc52fb"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/after/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/after/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "size": 8202,
+      "crc32": "16060bd8"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/after/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "size": 62,
+      "crc32": "1f71974c"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/accessibility-client-transcript.jsonl",
+      "size": 71022,
+      "crc32": "6b810d37"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/after/UserData/playlist/library.json",
+      "size": 855,
+      "crc32": "d51d39d2"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/after/UserData/settings.json",
+      "size": 113,
+      "crc32": "ce9c12b4"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/before/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/before/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "size": 8202,
+      "crc32": "16060bd8"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/before/UserData/playlist/library.json",
+      "size": 855,
+      "crc32": "d51d39d2"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/before/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "size": 62,
+      "crc32": "1f71974c"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/before/UserData/settings.json",
+      "size": 113,
+      "crc32": "ce9c12b4"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/blocked.png",
+      "size": 37685,
+      "crc32": "758d24a9"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/focused-inputs.json",
+      "size": 1935,
+      "crc32": "0d1c964b"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/check.json",
+      "size": 206444,
+      "crc32": "5c52ef0b"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/page1.png",
+      "size": 32975,
+      "crc32": "2933b8ab"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/page2.png",
+      "size": 25728,
+      "crc32": "1fa7df17"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/plan.stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/plan.stdout.log",
+      "size": 16974,
+      "crc32": "4eb0e99a"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/readback.json",
+      "size": 509,
+      "crc32": "c3f7c65e"
+    },
+    {
+      "path": "current/proof/window/migration-diagnostics/returned.png",
+      "size": 37685,
+      "crc32": "758d24a9"
+    },
+    {
+      "path": "current/proof/window/music-profile/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/accessibility-client-transcript.jsonl",
+      "size": 322038,
+      "crc32": "8d1b9a1c"
+    },
+    {
+      "path": "current/proof/window/music-profile/check.json",
+      "size": 238317,
+      "crc32": "7ecaa418"
+    },
+    {
+      "path": "current/proof/window/music-profile/export.stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/export.stdout.txt",
+      "size": 226,
+      "crc32": "177771db"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/playlist/00000000000000000000000000000001.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/playlist/00000000000000000000000000000002.autoplay",
+      "size": 8114,
+      "crc32": "b94b9192"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/playlist/00000000000000000000000000000003.autoplay",
+      "size": 8114,
+      "crc32": "b94b9192"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/playlist/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/playlist/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/workspace/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/workspace/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/App/UserData/workspace/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/fixture/Package/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/independent-readback.json",
+      "size": 452,
+      "crc32": "c0a93fd0"
+    },
+    {
+      "path": "current/proof/window/music-profile/music-profile-library.png",
+      "size": 40021,
+      "crc32": "5f43b77a"
+    },
+    {
+      "path": "current/proof/window/music-profile/music-profile-package.png",
+      "size": 38253,
+      "crc32": "205b2fc5"
+    },
+    {
+      "path": "current/proof/window/music-profile/music-profile-preview.png",
+      "size": 42098,
+      "crc32": "550bf8da"
+    },
+    {
+      "path": "current/proof/window/music-profile/music-profile-ready.png",
+      "size": 42058,
+      "crc32": "d8eca407"
+    },
+    {
+      "path": "current/proof/window/music-profile/music-profile-reopened.png",
+      "size": 39757,
+      "crc32": "fc7534e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/music-profile.manifest",
+      "size": 378,
+      "crc32": "e805d28e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/README_MUSIC_PROFILE.txt",
+      "size": 593,
+      "crc32": "4289c9b1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/session.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Source/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 234,
+      "crc32": "a8af947b"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "size": 672,
+      "crc32": "8b5fddf6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/music-transfer.initial.pnlib",
+      "size": 234,
+      "crc32": "48c14a59"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/music-transfer.mapping",
+      "size": 367,
+      "crc32": "46bd4274"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/music-transfer.receipt",
+      "size": 360,
+      "crc32": "46c1491e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_edited/Working/README_MUSIC.txt",
+      "size": 677,
+      "crc32": "8dbb8b6d"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/music-profile.manifest",
+      "size": 378,
+      "crc32": "e805d28e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/README_MUSIC_PROFILE.txt",
+      "size": 593,
+      "crc32": "4289c9b1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/session.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Source/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 234,
+      "crc32": "48c14a59"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "size": 672,
+      "crc32": "8b5fddf6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/music-transfer.initial.pnlib",
+      "size": 234,
+      "crc32": "48c14a59"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/music-transfer.mapping",
+      "size": 367,
+      "crc32": "46bd4274"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/music-transfer.receipt",
+      "size": 360,
+      "crc32": "46c1491e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/legacy_initial/Working/README_MUSIC.txt",
+      "size": 677,
+      "crc32": "8dbb8b6d"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/README_MUSIC_PROFILE.txt",
+      "size": 593,
+      "crc32": "4289c9b1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/music-profile.manifest",
+      "size": 377,
+      "crc32": "bf915820"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/session.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 235,
+      "crc32": "001919c4"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f51450eaf6d940-1d44-1/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/Music/pn-import-18f51450eaf6d940-1d44-1/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "size": 672,
+      "crc32": "8b5fddf6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/music-transfer.initial.pnlib",
+      "size": 235,
+      "crc32": "001919c4"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/music-transfer.mapping",
+      "size": 367,
+      "crc32": "46bd4274"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/music-transfer.receipt",
+      "size": 360,
+      "crc32": "c9c74596"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/package_initial/Working/README_MUSIC.txt",
+      "size": 677,
+      "crc32": "8dbb8b6d"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/music-profile.manifest",
+      "size": 378,
+      "crc32": "e805d28e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/README_MUSIC_PROFILE.txt",
+      "size": 593,
+      "crc32": "4289c9b1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/session.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Source/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 234,
+      "crc32": "a8af947b"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/Music/music.pnlib.lease",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.autoplay",
+      "size": 748,
+      "crc32": "1bdd12d7"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/music-transfer.mapping",
+      "size": 367,
+      "crc32": "46bd4274"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/Music/pn-import-18f514502b1a6a9c-52c-0/a34d4c949295740f8d11ca069ad85c9537260e267759bbfdbcdaa50b04e7cf15.info",
+      "size": 672,
+      "crc32": "8b5fddf6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/music-transfer.initial.pnlib",
+      "size": 234,
+      "crc32": "48c14a59"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/music-transfer.receipt",
+      "size": 360,
+      "crc32": "46c1491e"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/legacy-preservation.v1.zip",
+      "size": 19577,
+      "crc32": "cdc03ab1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/library.pianino.zip",
+      "size": 1712,
+      "crc32": "bdc9d0c6"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.manifest",
+      "size": 1194,
+      "crc32": "d4de7bfc"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/music-transfer.txt",
+      "size": 1864,
+      "crc32": "fe708b22"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/library.json",
+      "size": 1071,
+      "crc32": "235ba741"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/metadata/a3249fd0e3398c339121d3664368885cbfae414c1c9cc76c75f7470ab9cb8d93.json.bak",
+      "size": 267,
+      "crc32": "219750dd"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/original-midi/17075070151d1902ff79eefd74b0b7fbb113798e0bfa3c8cc084d35ab3f91421.mid",
+      "size": 514,
+      "crc32": "e31cacfb"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/PianinoStudio/NeonPreview/MusicTransferSource/source/workspace.json",
+      "size": 76,
+      "crc32": "66ad04e7"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/after/owner.txt",
+      "size": 33,
+      "crc32": "2abef7a1"
+    },
+    {
+      "path": "current/proof/window/music-profile/packages/reopened/Working/README_MUSIC.txt",
+      "size": 677,
+      "crc32": "8dbb8b6d"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/after/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 235,
+      "crc32": "0ab46ed6"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/after/PianinoStudio/NeonPreview/Music/pn-import-parent/f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403.mid",
+      "size": 983,
+      "crc32": "98005641"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/before/owner.txt",
+      "size": 33,
+      "crc32": "2abef7a1"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/before/PianinoStudio/NeonPreview/Music/music.pnlib",
+      "size": 235,
+      "crc32": "0ab46ed6"
+    },
+    {
+      "path": "current/proof/window/music-profile/parents/before/PianinoStudio/NeonPreview/Music/pn-import-parent/f1a54737b6b68650a7b27110043a0d8bf4c91d5274a5eea1c0ce07149c7fc403.mid",
+      "size": 983,
+      "crc32": "98005641"
+    },
+    {
+      "path": "current/proof/window/music-profile/preview.stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "current/proof/window/music-profile/preview.stdout.txt",
+      "size": 227,
+      "crc32": "0843e725"
+    },
+    {
+      "path": "current-inputs-native.json",
+      "size": 681,
+      "crc32": "e5307a11"
+    },
+    {
+      "path": "inventory-after.json",
+      "size": 2012,
+      "crc32": "bd158569"
+    },
+    {
+      "path": "exit.json",
+      "size": 40,
+      "crc32": "7ad5aaef"
+    },
+    {
+      "path": "inventory-before.json",
+      "size": 2012,
+      "crc32": "bd158569"
+    },
+    {
+      "path": "journal-handle-types/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handle-types/accessibility-client-transcript.jsonl",
+      "size": 136679,
+      "crc32": "ada5ec18"
+    },
+    {
+      "path": "journal-handle-types/failed-journal/session-000000000000000018f51466342f74b8-00001614-00.pndiag",
+      "size": 6409,
+      "crc32": "ec0722ff"
+    },
+    {
+      "path": "journal-handle-types/failed-journal/session-000000000000000018f51466342f74b8-00001614-00.pnresource",
+      "size": 1490,
+      "crc32": "ef22bf60"
+    },
+    {
+      "path": "journal-handle-types/fixture.mid",
+      "size": 140,
+      "crc32": "4bca1a66"
+    },
+    {
+      "path": "journal-handle-types/journal/session-000000000000000018f51466342f74b8-00001614-00.pndiag",
+      "size": 6409,
+      "crc32": "ec0722ff"
+    },
+    {
+      "path": "journal-handle-types/journal/session-000000000000000018f51466342f74b8-00001614-00.pnresource",
+      "size": 1490,
+      "crc32": "ef22bf60"
+    },
+    {
+      "path": "journal-handle-types/journal-check.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handle-types/journal-check.stdout",
+      "size": 80,
+      "crc32": "219f2fcd"
+    },
+    {
+      "path": "journal-handle-types/journal-export/diagnostics.manifest",
+      "size": 141,
+      "crc32": "b3d55498"
+    },
+    {
+      "path": "journal-handle-types/journal-export/diagnostics.zip",
+      "size": 21028,
+      "crc32": "92b91a7b"
+    },
+    {
+      "path": "journal-handle-types/journal-export.stdout",
+      "size": 163,
+      "crc32": "fe717719"
+    },
+    {
+      "path": "journal-handle-types/journal-export.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handle-types/journal-plan.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handle-types/journal-plan.stdout",
+      "size": 397,
+      "crc32": "af1acd56"
+    },
+    {
+      "path": "journal-handle-types/journal-profile/Diagnostics/runtime/session-000000000000000018f51466342f74b8-00001614-00.pndiag",
+      "size": 6409,
+      "crc32": "ec0722ff"
+    },
+    {
+      "path": "journal-handle-types/journal-profile/Diagnostics/runtime/session-000000000000000018f51466342f74b8-00001614-00.pnresource",
+      "size": 1490,
+      "crc32": "ef22bf60"
+    },
+    {
+      "path": "journal-handle-types/samples.jsonl",
+      "size": 2960,
+      "crc32": "8d009eb9"
+    },
+    {
+      "path": "journal-handle-types/soak-final.png",
+      "size": 41247,
+      "crc32": "e7fbec11"
+    },
+    {
+      "path": "journal-handle-types/type-observations.jsonl",
+      "size": 51965,
+      "crc32": "2a6c7b9b"
+    },
+    {
+      "path": "journal-handle-types/type-probe.json",
+      "size": 10525,
+      "crc32": "7ceb9ebe"
+    },
+    {
+      "path": "journal-handle-types/type-readback-native.json",
+      "size": 13176,
+      "crc32": "1eb38c24"
+    },
+    {
+      "path": "journal-handle-types/workload-result.json",
+      "size": 31299,
+      "crc32": "cb8ebe37"
+    },
+    {
+      "path": "journal-handles/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handles/accessibility-client-transcript.jsonl",
+      "size": 136666,
+      "crc32": "b6d9233e"
+    },
+    {
+      "path": "journal-handles/fixture.mid",
+      "size": 140,
+      "crc32": "4bca1a66"
+    },
+    {
+      "path": "journal-handles/handle-observations.jsonl",
+      "size": 104067,
+      "crc32": "4e73c106"
+    },
+    {
+      "path": "journal-handles/handle-probe.json",
+      "size": 9760,
+      "crc32": "bfaa0c38"
+    },
+    {
+      "path": "journal-handles/handle-readback-native.json",
+      "size": 106596,
+      "crc32": "595f60bd"
+    },
+    {
+      "path": "journal-handles/journal/session-000000000000000018f5145697462390-000006f0-00.pndiag",
+      "size": 6313,
+      "crc32": "32eb6d2c"
+    },
+    {
+      "path": "journal-handles/journal/session-000000000000000018f5145697462390-000006f0-00.pnresource",
+      "size": 1490,
+      "crc32": "e31db365"
+    },
+    {
+      "path": "journal-handles/journal-check.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handles/journal-check.stdout",
+      "size": 80,
+      "crc32": "219f2fcd"
+    },
+    {
+      "path": "journal-handles/journal-export/diagnostics.manifest",
+      "size": 141,
+      "crc32": "5457e353"
+    },
+    {
+      "path": "journal-handles/journal-export/diagnostics.zip",
+      "size": 20787,
+      "crc32": "ee112d18"
+    },
+    {
+      "path": "journal-handles/journal-export.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handles/journal-export.stdout",
+      "size": 163,
+      "crc32": "dc346640"
+    },
+    {
+      "path": "journal-handles/journal-plan.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handles/journal-plan.stdout",
+      "size": 397,
+      "crc32": "e28a097d"
+    },
+    {
+      "path": "journal-handles/journal-profile/Diagnostics/runtime/session-000000000000000018f5145697462390-000006f0-00.pndiag",
+      "size": 6313,
+      "crc32": "32eb6d2c"
+    },
+    {
+      "path": "journal-handles/journal-profile/Diagnostics/runtime/session-000000000000000018f5145697462390-000006f0-00.pnresource",
+      "size": 1490,
+      "crc32": "e31db365"
+    },
+    {
+      "path": "journal-handles/samples.jsonl",
+      "size": 2960,
+      "crc32": "00f98177"
+    },
+    {
+      "path": "journal-handles/soak-final.png",
+      "size": 41247,
+      "crc32": "e7fbec11"
+    },
+    {
+      "path": "journal-smoke/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-handles/workload-result.json",
+      "size": 33424,
+      "crc32": "e01c6bad"
+    },
+    {
+      "path": "journal-smoke/accessibility-client-transcript.jsonl",
+      "size": 136558,
+      "crc32": "ae555cf0"
+    },
+    {
+      "path": "journal-smoke/fixture.mid",
+      "size": 140,
+      "crc32": "4bca1a66"
+    },
+    {
+      "path": "journal-smoke/journal/session-000000000000000018f51413f8db71c0-00001a60-00.pndiag",
+      "size": 5929,
+      "crc32": "a43cdf12"
+    },
+    {
+      "path": "journal-smoke/journal-check.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-smoke/journal/session-000000000000000018f51413f8db71c0-00001a60-00.pnresource",
+      "size": 1490,
+      "crc32": "ae07119a"
+    },
+    {
+      "path": "journal-smoke/journal-check.stdout",
+      "size": 80,
+      "crc32": "219f2fcd"
+    },
+    {
+      "path": "journal-smoke/journal-export/diagnostics.manifest",
+      "size": 141,
+      "crc32": "7624c3c0"
+    },
+    {
+      "path": "journal-smoke/journal-export/diagnostics.zip",
+      "size": 19837,
+      "crc32": "10b9d57d"
+    },
+    {
+      "path": "journal-smoke/journal-export.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-smoke/journal-export.stdout",
+      "size": 163,
+      "crc32": "b0c09be6"
+    },
+    {
+      "path": "journal-smoke/journal-plan.stderr",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "journal-smoke/journal-plan.stdout",
+      "size": 397,
+      "crc32": "ed5bd92a"
+    },
+    {
+      "path": "journal-smoke/journal-profile/Diagnostics/runtime/session-000000000000000018f51413f8db71c0-00001a60-00.pndiag",
+      "size": 5929,
+      "crc32": "a43cdf12"
+    },
+    {
+      "path": "journal-smoke/journal-profile/Diagnostics/runtime/session-000000000000000018f51413f8db71c0-00001a60-00.pnresource",
+      "size": 1490,
+      "crc32": "ae07119a"
+    },
+    {
+      "path": "journal-smoke/readback-native.json",
+      "size": 1815,
+      "crc32": "964fedc1"
+    },
+    {
+      "path": "journal-smoke/result.json",
+      "size": 33421,
+      "crc32": "c190dbf2"
+    },
+    {
+      "path": "journal-smoke/samples.jsonl",
+      "size": 2967,
+      "crc32": "e6515f75"
+    },
+    {
+      "path": "journal-smoke/soak-final.png",
+      "size": 41247,
+      "crc32": "e7fbec11"
+    },
+    {
+      "path": "native/accessibility-client-stderr.txt",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "native/accessibility-client-transcript.jsonl",
+      "size": 2907907,
+      "crc32": "29b2bafc"
+    },
+    {
+      "path": "native/after-offer-original-detail.pnreview",
+      "size": 802,
+      "crc32": "b9bda8aa"
+    },
+    {
+      "path": "native/after-offer-original.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/after-positive-original-assist.v1",
+      "size": 415,
+      "crc32": "64f37e4a"
+    },
+    {
+      "path": "native/after-positive-original.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/assist-after-restart.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/assist-before-restart.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/check.json",
+      "size": 679550,
+      "crc32": "9c626756"
+    },
+    {
+      "path": "native/g01-automatic-profile.v1",
+      "size": 78,
+      "crc32": "0283f980"
+    },
+    {
+      "path": "native/g01-manual-profile.v1",
+      "size": 78,
+      "crc32": "0b7c1687"
+    },
+    {
+      "path": "native/g01-original.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/g01-source-after.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/game-assist-after.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/game-assist-before.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/offer-1.pnreview",
+      "size": 849,
+      "crc32": "b2ff4974"
+    },
+    {
+      "path": "native/offer-2-after.pnreview",
+      "size": 849,
+      "crc32": "c71d8289"
+    },
+    {
+      "path": "native/offer-2.pnreview",
+      "size": 849,
+      "crc32": "c71d8289"
+    },
+    {
+      "path": "native/offer-assist-before.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/offer-assist-cancelled.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/offer-assist-prepared.v1",
+      "size": 415,
+      "crc32": "64f37e4a"
+    },
+    {
+      "path": "native/offer-original.mid",
+      "size": 136,
+      "crc32": "1b894c4f"
+    },
+    {
+      "path": "native/offer-source-after.mid",
+      "size": 136,
+      "crc32": "1b894c4f"
+    },
+    {
+      "path": "native/original.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/positive-assist-after.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/positive-assist-before.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/positive-assist-seed.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/positive-original.mid",
+      "size": 126,
+      "crc32": "4087e49e"
+    },
+    {
+      "path": "native/positive-profile/assist-settings.v1",
+      "size": 415,
+      "crc32": "93dfeac6"
+    },
+    {
+      "path": "native/positive-source-after.mid",
+      "size": 126,
+      "crc32": "4087e49e"
+    },
+    {
+      "path": "native/profile/assist-settings.v1",
+      "size": 415,
+      "crc32": "64f37e4a"
+    },
+    {
+      "path": "native/r2-assessment-1280.png",
+      "size": 45391,
+      "crc32": "d4c36614"
+    },
+    {
+      "path": "native/r2-assist-options.png",
+      "size": 14886,
+      "crc32": "edd1f2e8"
+    },
+    {
+      "path": "native/r2-automatic-1280.png",
+      "size": 66021,
+      "crc32": "8d4f5a24"
+    },
+    {
+      "path": "native/r2-earned-offer-1280.png",
+      "size": 77454,
+      "crc32": "b2d23cc2"
+    },
+    {
+      "path": "native/r2-earned-offer-prepared-1280.png",
+      "size": 79738,
+      "crc32": "40f8f380"
+    },
+    {
+      "path": "native/r2-earned-offer-preview.png",
+      "size": 17330,
+      "crc32": "c8003c4f"
+    },
+    {
+      "path": "native/r2-exercise-1280.png",
+      "size": 54295,
+      "crc32": "e20e822c"
+    },
+    {
+      "path": "native/r2-finished-1280.png",
+      "size": 75521,
+      "crc32": "68a44378"
+    },
+    {
+      "path": "native/r2-g01-automatic-1280.png",
+      "size": 67126,
+      "crc32": "6efd55b7"
+    },
+    {
+      "path": "native/r2-g01-manual-1280.png",
+      "size": 60728,
+      "crc32": "2b947564"
+    },
+    {
+      "path": "native/r2-g01-review-returned-1280.png",
+      "size": 66519,
+      "crc32": "d0ecc506"
+    },
+    {
+      "path": "native/r2-game-assist-adaptive.png",
+      "size": 19000,
+      "crc32": "07b42b61"
+    },
+    {
+      "path": "native/r2-game-assist-preparation.png",
+      "size": 19080,
+      "crc32": "4bea1b31"
+    },
+    {
+      "path": "native/r2-game-assist-review-1280.png",
+      "size": 66962,
+      "crc32": "61d9edea"
+    },
+    {
+      "path": "native/r2-game-positive-adaptive.png",
+      "size": 19034,
+      "crc32": "d374026a"
+    },
+    {
+      "path": "native/r2-game-positive-review-1280.png",
+      "size": 66770,
+      "crc32": "e6614f3b"
+    },
+    {
+      "path": "native/r2-game-positive-preparation.png",
+      "size": 19114,
+      "crc32": "44e24f97"
+    },
+    {
+      "path": "native/r2-game-positive-source-1280.png",
+      "size": 79583,
+      "crc32": "9d683003"
+    },
+    {
+      "path": "native/r2-game-review-1280.png",
+      "size": 66529,
+      "crc32": "5198478a"
+    },
+    {
+      "path": "native/r2-game-settings-1280.png",
+      "size": 68571,
+      "crc32": "45208a06"
+    },
+    {
+      "path": "native/r2-header-controls-1280.png",
+      "size": 62472,
+      "crc32": "42625974"
+    },
+    {
+      "path": "native/r2-header-sound-1280.png",
+      "size": 57036,
+      "crc32": "2d702197"
+    },
+    {
+      "path": "native/r2-home-1280.png",
+      "size": 56615,
+      "crc32": "0b3b3e00"
+    },
+    {
+      "path": "native/r2-inline-playing-1280.png",
+      "size": 68849,
+      "crc32": "96bb936e"
+    },
+    {
+      "path": "native/r2-inline-stopped-1280.png",
+      "size": 70280,
+      "crc32": "6868e962"
+    },
+    {
+      "path": "native/r2-learning-1280.png",
+      "size": 70071,
+      "crc32": "063123f4"
+    },
+    {
+      "path": "native/r2-learning-880.png",
+      "size": 44084,
+      "crc32": "a5ebbce4"
+    },
+    {
+      "path": "native/r2-learning-history-1280.png",
+      "size": 65379,
+      "crc32": "12be4da9"
+    },
+    {
+      "path": "native/r2-learning-profile-1280.png",
+      "size": 69198,
+      "crc32": "12e3dd1b"
+    },
+    {
+      "path": "native/r2-learning-wide.png",
+      "size": 82526,
+      "crc32": "1246d2ed"
+    },
+    {
+      "path": "native/r2-manual-1280.png",
+      "size": 60058,
+      "crc32": "bc7cfd3d"
+    },
+    {
+      "path": "native/r2-manual-unmapped-1280.png",
+      "size": 66300,
+      "crc32": "19dd6478"
+    },
+    {
+      "path": "native/r2-learning-review-1280.png",
+      "size": 66065,
+      "crc32": "4fcd76ae"
+    },
+    {
+      "path": "native/r2-profile-applied-1280.png",
+      "size": 80114,
+      "crc32": "1862f0bb"
+    },
+    {
+      "path": "native/r2-navigation-880.png",
+      "size": 35197,
+      "crc32": "4f5cc25b"
+    },
+    {
+      "path": "native/r2-restart-assist-options.png",
+      "size": 16279,
+      "crc32": "340deec0"
+    },
+    {
+      "path": "native/r2-profile-choice-1280.png",
+      "size": 40337,
+      "crc32": "3dfef849"
+    },
+    {
+      "path": "native/r2-restart-prepared-1280.png",
+      "size": 78058,
+      "crc32": "d65050c2"
+    },
+    {
+      "path": "native/r2-saved-review-1280.png",
+      "size": 62357,
+      "crc32": "908b696f"
+    },
+    {
+      "path": "native/r2-semi-1280.png",
+      "size": 74806,
+      "crc32": "3ccc68d5"
+    },
+    {
+      "path": "native/r2-studio-1280.png",
+      "size": 65972,
+      "crc32": "ecf4743c"
+    },
+    {
+      "path": "native/r2-studio-880.png",
+      "size": 41690,
+      "crc32": "eee7b710"
+    },
+    {
+      "path": "native/restart-detail.pnreview",
+      "size": 802,
+      "crc32": "b9bda8aa"
+    },
+    {
+      "path": "native/returned-detail.pnreview",
+      "size": 802,
+      "crc32": "b9bda8aa"
+    },
+    {
+      "path": "native/skill-input/neon-performance3187.json",
+      "size": 399,
+      "crc32": "7caa720d"
+    },
+    {
+      "path": "native/saved-detail.pnreview",
+      "size": 802,
+      "crc32": "b9bda8aa"
+    },
+    {
+      "path": "native/skill-picker.json",
+      "size": 170,
+      "crc32": "1f990041"
+    },
+    {
+      "path": "native/skill-picker.stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "native/skill-profile-after.json",
+      "size": 399,
+      "crc32": "7caa720d"
+    },
+    {
+      "path": "native/skill-profile.json",
+      "size": 399,
+      "crc32": "7caa720d"
+    },
+    {
+      "path": "native/source-after.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/work/r2/direct.bgra",
+      "size": 3686400,
+      "crc32": "627dadd6"
+    },
+    {
+      "path": "native/work/r2/Music/music.pnlib",
+      "size": 212,
+      "crc32": "044bcfdb"
+    },
+    {
+      "path": "native/work/r2/Music/Original nine-note exercise.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/work/r2/Practice/AttemptReviews/000000000000000018f51433b73ac7f0.pnreview",
+      "size": 802,
+      "crc32": "b9bda8aa"
+    },
+    {
+      "path": "native/work/r2/Practice/practice.bak",
+      "size": 577,
+      "crc32": "c9db81db"
+    },
+    {
+      "path": "native/work/r2/Practice/practice.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "native/work/r2/Practice/practice.pnh",
+      "size": 829,
+      "crc32": "9becdddd"
+    },
+    {
+      "path": "native/work/r2/Practice/Records/neon-performance-results3187.json",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2/Practice/Records/neon-performance-results3187.json.bak",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2-g01/direct.bgra",
+      "size": 3686400,
+      "crc32": "9f90c95f"
+    },
+    {
+      "path": "native/work/r2/submitted.bgra",
+      "size": 3686400,
+      "crc32": "627dadd6"
+    },
+    {
+      "path": "native/work/r2-g01/Music/music.pnlib",
+      "size": 216,
+      "crc32": "38622197"
+    },
+    {
+      "path": "native/work/r2-g01/Music/Original nine-note exercise.mid",
+      "size": 126,
+      "crc32": "98e1b8fe"
+    },
+    {
+      "path": "native/work/r2-g01/Music/P09/acapella.v1",
+      "size": 78,
+      "crc32": "0283f980"
+    },
+    {
+      "path": "native/work/r2-g01/Music/studio.pns",
+      "size": 89,
+      "crc32": "3aade393"
+    },
+    {
+      "path": "native/work/r2-g01/Music/studio.pns.lease",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "native/work/r2-g01/Practice/Records/neon-performance-results3187.json",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2-g01/Practice/Records/neon-performance-results3187.json.bak",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2-g01/submitted.bgra",
+      "size": 3686400,
+      "crc32": "9f90c95f"
+    },
+    {
+      "path": "native/work/r2-game-positive/direct.bgra",
+      "size": 3686400,
+      "crc32": "7fad9a9f"
+    },
+    {
+      "path": "native/work/r2-game-positive/Music/music.pnlib",
+      "size": 238,
+      "crc32": "877fcdc4"
+    },
+    {
+      "path": "native/work/r2-game-positive/Music/Original short-bass game exercise.mid",
+      "size": 126,
+      "crc32": "4087e49e"
+    },
+    {
+      "path": "native/work/r2-g01/Versions/pn-000001a2b6f5d896.pnversion",
+      "size": 371,
+      "crc32": "51d8678e"
+    },
+    {
+      "path": "native/work/r2-game-positive/Practice/Records/neon-performance-results3187.json",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2-game-positive/submitted.bgra",
+      "size": 3686400,
+      "crc32": "7fad9a9f"
+    },
+    {
+      "path": "native/work/r2-offer/direct.bgra",
+      "size": 3686400,
+      "crc32": "d1e0cb08"
+    },
+    {
+      "path": "native/work/r2-game-positive/Practice/Records/neon-performance-results3187.json.bak",
+      "size": 1357,
+      "crc32": "ea122536"
+    },
+    {
+      "path": "native/work/r2-offer/Music/music.pnlib",
+      "size": 238,
+      "crc32": "87ee9c36"
+    },
+    {
+      "path": "native/work/r2-offer/Music/Original measured next-level exercise.mid",
+      "size": 136,
+      "crc32": "1b894c4f"
+    },
+    {
+      "path": "native/work/r2-offer/Practice/AttemptReviews/000000000000000018f5143a2a00c518.pnreview",
+      "size": 849,
+      "crc32": "b2ff4974"
+    },
+    {
+      "path": "native/work/r2-offer/Practice/AttemptReviews/000000000000000018f5143c7d459314.pnreview",
+      "size": 849,
+      "crc32": "c71d8289"
+    },
+    {
+      "path": "native/work/r2-offer/Practice/practice.bak",
+      "size": 328,
+      "crc32": "4c4d7d9f"
+    },
+    {
+      "path": "native/work/r2-offer/Practice/practice.lock",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "native/work/r2-offer/Practice/practice.pnh",
+      "size": 616,
+      "crc32": "5c68311b"
+    },
+    {
+      "path": "native/work/r2-offer/submitted.bgra",
+      "size": 3686400,
+      "crc32": "d1e0cb08"
+    },
+    {
+      "path": "package.json",
+      "size": 2981,
+      "crc32": "14b9d7ec"
+    },
+    {
+      "path": "Pianino_Studio_3.18.7_R2_Portable.zip",
+      "size": 31269230,
+      "crc32": "e40eecf2"
+    },
+    {
+      "path": "producer-api.json",
+      "size": 1853,
+      "crc32": "c0aece1c"
+    },
+    {
+      "path": "result-native.json",
+      "size": 5717,
+      "crc32": "12b50fd4"
+    },
+    {
+      "path": "source-binding.json",
+      "size": 11606,
+      "crc32": "17b0b8fd"
+    },
+    {
+      "path": "stderr.log",
+      "size": 0,
+      "crc32": "00000000"
+    },
+    {
+      "path": "stdout.log",
+      "size": 70,
+      "crc32": "3ff762e7"
+    }
+  ],
+  "local_zip_removed_after_verified_selective_extraction": true
+}

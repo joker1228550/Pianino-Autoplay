@@ -1,0 +1,189 @@
+{
+  "schema": "pianino.c23-native.observed.v1",
+  "commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "tree": "4538c2a7a3618cbed253386dc7a46687d936b642",
+  "main_run": 52092959835,
+  "piano_roll_run": 52092959788,
+  "artifacts": [
+    {
+      "id": 17970345073,
+      "name": "pianino-c9-lifetimes-daad5b5519fcecd2eadcc30958911ca19b3bba42-52092959835-1",
+      "bytes": 32238364,
+      "sha256": "035da23f9d984cebee56f0d6d8c6c0a9506746e3bf933ccd8e17f260a1fd7730"
+    },
+    {
+      "id": 17968949018,
+      "name": "pianino-piano-roll-52092959788-1",
+      "bytes": 32077326,
+      "sha256": "f5ace9206b63332ff33b080a67fefe0030eda6ae307b24a6da72904612852ffc"
+    }
+  ],
+  "c8": {
+    "completed": true,
+    "passed": false,
+    "cases": 211,
+    "passed_cases": 210,
+    "failures": [
+      {
+        "name": "win::game::library_mode_tests::native_library_named_modes_open_exact_preparation_without_start_or_profile_write",
+        "ignored_selected": true,
+        "file": "case-20.log",
+        "seconds": 0.062,
+        "exit_code": 101,
+        "pid": 7808,
+        "bytes": 697,
+        "sha256": "328c5c488989a25bac83d06a92cea95a0d525fe4066bdcdd1d11cbe7dde5cf4c",
+        "passed": false,
+        "error": "native test process failed: win::game::library_mode_tests::native_library_named_modes_open_exact_preparation_without_start_or_profile_write"
+      }
+    ],
+    "source_pins_verified": 1284,
+    "all_raw_case_logs_verified": true,
+    "retained_binary_hashes_verified": true,
+    "pitch_zoom_cases": [
+      {
+        "name": "win::accessibility::piano_edit_tests::native_pitch_zoom_preserves_pending_edit_cancel_and_single_undo_and_rejects_stale_provider",
+        "ignored_selected": true,
+        "file": "case-06.log",
+        "seconds": 0.031,
+        "exit_code": 0,
+        "pid": 4724,
+        "bytes": 256,
+        "sha256": "1dc83e69e70fe5cf6b0c116195bba02002d8ae0321ee7ecf03dc72d2ba4b022b",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::piano_edit_tests::native_pitch_zoom_uses_current_note_hit_and_delta_geometry_at_every_size_and_dpi",
+        "ignored_selected": true,
+        "file": "case-07.log",
+        "seconds": 0.016,
+        "exit_code": 0,
+        "pid": 6468,
+        "bytes": 246,
+        "sha256": "df017c4f298013ea192103f4be384b55a43b7db746147b338b0bfc61a781993f",
+        "passed": true
+      }
+    ],
+    "source_archive_cases": [
+      {
+        "name": "win::accessibility::source_archive_tests::native_archive_selection_rejects_old_tickets_and_preserves_the_source",
+        "ignored_selected": true,
+        "file": "case-173.log",
+        "seconds": 0.016,
+        "exit_code": 0,
+        "pid": 1528,
+        "bytes": 239,
+        "sha256": "474b3fc9cf4108ec33e13a413e2fb86013f873bf7ca9daef4f3f3a1d0fafc92b",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::native_archive_export_uses_shared_bounds_and_returns_to_the_same_view",
+        "ignored_selected": true,
+        "file": "case-174.log",
+        "seconds": 0.031,
+        "exit_code": 0,
+        "pid": 1120,
+        "bytes": 239,
+        "sha256": "28ef03870c4af9f20ffa80e4e00b0c575968a2f4bc2d7e257599f567d86b30fc",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::native_archive_edited_midi_preview_and_save_keep_metadata_and_original_bytes",
+        "ignored_selected": true,
+        "file": "case-175.log",
+        "seconds": 0.031,
+        "exit_code": 0,
+        "pid": 4496,
+        "bytes": 246,
+        "sha256": "32747c2bc9224e6670635bbac7acecd214b1f4988276d8e8967a80577c761e0b",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::material_tests::native_archive_exact_source_keeps_context_and_requires_new_file_review",
+        "ignored_selected": true,
+        "file": "case-176.log",
+        "seconds": 0.032,
+        "exit_code": 0,
+        "pid": 5760,
+        "bytes": 256,
+        "sha256": "87e10ddd77c7dc8232eb41adfeceb1fb9eec59c5bbf7399fcbf57188a77ebc35",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::material_tests::native_archive_sound_returns_only_to_retained_source_view",
+        "ignored_selected": true,
+        "file": "case-177.log",
+        "seconds": 0.031,
+        "exit_code": 0,
+        "pid": 3192,
+        "bytes": 243,
+        "sha256": "1e99f4d556c5f13a14a3ccc66f887db04cbb8eff134ec592644119855adf25f0",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::stream_tests::native_archive_selected_stream_uses_reviewed_d02_and_preserves_source_events",
+        "ignored_selected": true,
+        "file": "case-178.log",
+        "seconds": 0.047,
+        "exit_code": 0,
+        "pid": 1540,
+        "bytes": 260,
+        "sha256": "5c110edd2b82203bd055919791953bf730cec87c6232e9704778ca8c62d69a90",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::stream_tests::native_archive_selected_stream_refuses_stale_selection_and_joins_cancel",
+        "ignored_selected": true,
+        "file": "case-179.log",
+        "seconds": 0.031,
+        "exit_code": 0,
+        "pid": 7076,
+        "bytes": 255,
+        "sha256": "1e7cf7bdaea1613debb2f306b8fb89e7c32cc6c0752dbffd55f8cb1a651bb3fd",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::stream_tests::native_archive_absent_selected_stream_cannot_open_export",
+        "ignored_selected": true,
+        "file": "case-180.log",
+        "seconds": 0.016,
+        "exit_code": 0,
+        "pid": 3148,
+        "bytes": 240,
+        "sha256": "2f3928401bc9d32e7afa2a0a6e556d869639bfb5bf72546170d05d4b176e9a6e",
+        "passed": true
+      },
+      {
+        "name": "win::accessibility::source_archive_tests::stream_tests::native_archive_legacy_edits_open_reviewed_working_text_and_keep_original",
+        "ignored_selected": true,
+        "file": "case-181.log",
+        "seconds": 0.046,
+        "exit_code": 0,
+        "pid": 1700,
+        "bytes": 256,
+        "sha256": "de4a1f9b50cf61cd21a4b8f0389fc1c97c66754d94925a8d22537dd33bb36fc6",
+        "passed": true
+      }
+    ]
+  },
+  "recognition": {
+    "passed": true,
+    "native_cases": 10
+  },
+  "piano_roll": {
+    "passed": false,
+    "failed_stage": "source_open",
+    "failure": "ValueError: UIA source_open: {'message': 'Expected one live UIA element: studio.source / 0', 'error': 'System.InvalidOperationException', 'managed_stack': '   at PianinoUiaClient.Find(String id)\\r\\n   at PianinoUiaClient.Action(String operation, String id, String text, Double number)\\r\\n   at CallSite.Target(Closure , CallSite , Type , String , String , String , Double )', 'ok': False, 'elapsed_ms': 71.5314, 'hresult': -2146233079}",
+    "commands": 2,
+    "captures": 0,
+    "pitch_zoom_states": 0,
+    "pitch_zoom_frames": 0,
+    "source_pins_verified": 1032,
+    "retained_input_and_raw_transcript_hashes_verified": true,
+    "linux_reader_passed": false,
+    "linux_reader_failure": "roll source/status"
+  },
+  "physical_input": false,
+  "physical_sound": false,
+  "full_tz_accepted": false
+}

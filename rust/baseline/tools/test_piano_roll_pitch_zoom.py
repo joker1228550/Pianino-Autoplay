@@ -18,7 +18,7 @@ def fixture():
     for step, action, view in receipt.PITCH_ZOOM_STEPS:
         low, high, start, stop = view
         if action is not None:
-            commands.append(dict(label=step + "_action", request=dict(op="invoke", id=action)))
+            commands.append(dict(label=step + "_action", request=dict(op="invoke", id=action, text="", number=0)))
         label = step + "_snapshot_0"
         commands.append(dict(label=label, request=dict(op="snapshot")))
         ordinal = len(commands)
@@ -67,6 +67,17 @@ class PitchZoomReaderTests(unittest.TestCase):
     def test_missing_or_reordered_steps_are_rejected(self):
         self.reject(lambda data: data["rows"].pop())
         self.reject(lambda data: data["rows"].reverse())
+
+    def test_invoke_requires_the_actual_client_wire_fields(self):
+        def change(data, mutate):
+            command = next(row for row in data["commands"] if row["request"]["op"] == "invoke")
+            mutate(command["request"])
+        for mutate in (lambda row: row.pop("text"), lambda row: row.pop("number"),
+                       lambda row: row.update(text="another target"),
+                       lambda row: row.update(number=1), lambda row: row.update(number=False),
+                       lambda row: row.update(extra=True)):
+            with self.subTest(mutate=mutate):
+                self.reject(lambda data: change(data, mutate))
 
     def test_pending_note_changes_are_rejected(self):
         self.reject(lambda data: data["rows"][1]["roll"].__setitem__("12", 62))

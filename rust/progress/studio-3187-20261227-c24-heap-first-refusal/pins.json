@@ -1,0 +1,74 @@
+{
+  "schema": "pianino.c24.heap-first-refusal-pins.v1",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 3218,
+      "sha256": "c0b0b276a37566635eb64c65d6683c2cca4719c70fe098c2b3fcec29f2fe3099"
+    },
+    {
+      "file": "authority.json",
+      "bytes": 301,
+      "sha256": "e3aa6d2aff96f01dd0d36ee484e90e5e7cb0a4421c026e4d1a0d96dddeeeda95"
+    },
+    {
+      "file": "owned-heap-job.log.gz",
+      "bytes": 11282,
+      "sha256": "f938e62d05035dd6f1851a8f8bf57d590c9b2713c2a9ab82452ede7f69b54609"
+    },
+    {
+      "file": "result.json",
+      "bytes": 6650,
+      "sha256": "3b119b0c9ee075fc7bf96a4c16ea5635cb74fae4879c1e5940bc7a583de12bdc"
+    },
+    {
+      "file": "retained-inputs.json",
+      "bytes": 681,
+      "sha256": "6d9f0cdd10e27439bfd26090d5e0df0cade5587db27c7dfe72a726c7e663e157"
+    },
+    {
+      "file": "rustc-version.txt.gz",
+      "bytes": 173,
+      "sha256": "f0e53ffd1b70f7bda134643bc92f758c638b4f41e26c77517cd55efd1eec8164"
+    },
+    {
+      "file": "summary.zip",
+      "bytes": 1137,
+      "sha256": "0b8b57f2fb50d5002be0a0aec5eb7177b0d88637808cdd2bf996ab3445d805db"
+    }
+  ],
+  "decoded_original_log": {
+    "bytes": 52009,
+    "sha256": "bc3b9966af1967c3a9865628f02b5bfb103fc78065d2047cf3fdd1dfc99274ac"
+  },
+  "observed_rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\r\nbinary: rustc\r\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\r\ncommit-date: 2026-11-25\r\nhost: x86_64-pc-windows-msvc\r\nrelease: 1.100.1\r\nLLVM version: 23.1.5\r\n",
+  "current_sources": [
+    {
+      "file": "rust/baseline/tools/diagnostic_heap_helper.rs",
+      "bytes": 20316,
+      "sha256": "3c75b9cdf19804b4b66b26d4910994ee87d5d2a922037ff9937675011f730ed1"
+    },
+    {
+      "file": ".github/workflows/pianino-t34-heap-trace.yml",
+      "bytes": 7870,
+      "sha256": "e3814005ff37a1345099159838a061d3742cfd5e935245fe19424b0d14381173"
+    }
+  ],
+  "workflow_equal_to_published_77a6e891": true,
+  "local_validation": {
+    "command": [
+      "rustc",
+      "+1.88.0",
+      "--edition=2024",
+      "--target",
+      "x86_64-pc-windows-msvc",
+      "--emit=metadata",
+      "-Dwarnings",
+      "rust/baseline/tools/diagnostic_heap_helper.rs"
+    ],
+    "exit_code": 0,
+    "native_execution": false
+  },
+  "native_heap_attribution_proven": false,
+  "full_t34": false
+}

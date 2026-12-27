@@ -1,0 +1,48 @@
+{
+  "acknowledgement_required": true,
+  "captures": 12,
+  "closed_visit_save_refused": true,
+  "commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "covered_source_action_refused": true,
+  "embedded_html_preserved": true,
+  "exact_copies": {
+    "autoplay": {
+      "bytes": 72,
+      "sha256": "ec7d558af2f648ed287e9ce3ecf43abb0e5a57d74daf584887cdef28d34a70c4"
+    },
+    "html": {
+      "bytes": 115,
+      "sha256": "7516200d29a6345857dc44c1757d2eb2a4e46ceb76689d20c64951270ff9747d"
+    },
+    "txt": {
+      "bytes": 146,
+      "sha256": "3cdd16b5d5862bed74148634db7bc4589b95c655920d116d3d6e7275b9e6c8f1"
+    }
+  },
+  "existing_target_preserved": true,
+  "full_tz_accepted": false,
+  "measured_user_skill": false,
+  "model_weights": false,
+  "native_file_dialog_verified": false,
+  "network_inputs": false,
+  "passed": true,
+  "physical_game": false,
+  "physical_input": false,
+  "physical_sound": false,
+  "picker_environment_fixture": true,
+  "preview_did_not_write": true,
+  "processes": 4,
+  "production_acceptance": false,
+  "sampled_piano_quality": false,
+  "schema": "pianino.e07-source-material.native.v1",
+  "sound_return": {
+    "automatically_played": false,
+    "event": 2,
+    "focus": "source.archive.next",
+    "stream": "workspace"
+  },
+  "source_and_library_preserved": true,
+  "synthetic_bank": true,
+  "tree": "4538c2a7a3618cbed253386dc7a46687d936b642",
+  "utf16_bom_and_crlf_preserved": true
+}

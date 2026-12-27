@@ -1,0 +1,11 @@
+{
+  "scope": "standalone diagnostic collector only",
+  "exit_code": 0,
+  "tests": 15,
+  "native_executed": false,
+  "source_commit": "d7b83f1a3484cecf64fb320ff2104096a69168ec",
+  "source_files": {
+    "rust/baseline/tools/diagnostic_heap_receipt.py": "94cf8b78511fc88f1861117ff96c716abebc83c2c084c886635a2262b405191e",
+    "rust/baseline/tools/test_diagnostic_heap_trace.py": "5ff373297a028915a4405c1b2194e56f4cd2a63ae177b74018456d6f05f03e25"
+  }
+}

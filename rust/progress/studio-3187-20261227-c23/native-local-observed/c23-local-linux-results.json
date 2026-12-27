@@ -1,0 +1,59 @@
+{
+  "commit": "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+  "results": [
+    {
+      "label": "source-material",
+      "exit_code": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/source_material_receipt.py",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/c23-local/source-material",
+        "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+        "--output",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/source-material-readback-linux.json"
+      ],
+      "native_bytes_equal": true
+    },
+    {
+      "label": "catalog-binding",
+      "exit_code": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        ".github/scripts/c15_catalog_inputs.py",
+        "verify",
+        "--commit",
+        "daad5b5519fcecd2eadcc30958911ca19b3bba42",
+        "--proof",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/c23-local",
+        "--report",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/catalog-readback-linux.json"
+      ],
+      "native_bytes_equal": true
+    },
+    {
+      "label": "catalog-material",
+      "exit_code": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/catalog_material_receipt.py",
+        "--receipt",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/c23-local/catalog-material/window-check.json",
+        "--allow-scoped"
+      ]
+    },
+    {
+      "label": "catalog-download",
+      "exit_code": 0,
+      "cmd": [
+        "python3",
+        "-B",
+        "rust/baseline/tools/catalog_download_receipt.py",
+        "/workspace/scratch/e7a8b70817dc/c23-ci/c23-local/catalog-download/window-check.json",
+        "--allow-scoped"
+      ]
+    }
+  ]
+}

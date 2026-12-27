@@ -201,11 +201,38 @@ fn native_library_named_modes_open_exact_preparation_without_start_or_profile_wr
         assert_eq!(app.book.project.bytes(), SCORE);
         finish_review(&fixture, &mut app);
         idle_draft(&app, expected);
+        assert_eq!(
+            app.game.acapella.as_ref().unwrap().profile_changed(),
+            saved != expected,
+            "the named mode changes only the unsaved profile draft"
+        );
         assert_eq!(workspace::mode(&app), workspace::Mode::Automatic);
         fixture.unchanged();
-        // Back abandons the mode draft. Selecting a submenu item alone must
-        // neither write the profile nor commit a new Studio mode.
+        // G02 Back asks how to resolve a changed draft. Its default Keep
+        // must retain the named mode without writing it or changing Studio.
         command(fixture.hwnd, &mut app, acapella::BACK);
+        if saved != expected {
+            let panel = app
+                .game
+                .acapella
+                .as_ref()
+                .expect("changed draft is retained");
+            assert!(panel.exit_pending());
+            assert_eq!(panel.focused(), Some(acapella::EXIT_KEEP));
+            assert_eq!(panel.profile.mode, expected);
+            fixture.unchanged();
+            assert_eq!(workspace::mode(&app), workspace::Mode::Automatic);
+            command(fixture.hwnd, &mut app, 13);
+            assert!(!app.game.acapella.as_ref().unwrap().exit_pending());
+            idle_draft(&app, expected);
+            fixture.unchanged();
+            assert_eq!(workspace::mode(&app), workspace::Mode::Automatic);
+            command(fixture.hwnd, &mut app, acapella::BACK);
+            assert!(app.game.acapella.as_ref().unwrap().exit_pending());
+            // Only an explicit Discard abandons the changed mode. A saved
+            // Continuous mode selected through Manual needs no such prompt.
+            command(fixture.hwnd, &mut app, acapella::EXIT_DISCARD);
+        }
         assert!(app.game.acapella.is_none());
         assert_eq!(workspace::mode(&app), workspace::Mode::Automatic);
         assert!(!app.player.read().0.busy());

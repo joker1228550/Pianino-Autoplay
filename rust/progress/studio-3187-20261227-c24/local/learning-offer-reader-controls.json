@@ -1,0 +1,23 @@
+{
+  "source_commit": "e3f1cf083bb0b5623ebdb1da20b9609d94539e03",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "rust/baseline/tools",
+    "-p",
+    "test_unified_r2_*.py",
+    "-v"
+  ],
+  "exit_code": 0,
+  "tests": 116,
+  "replaces_local_check": "python-34",
+  "previous_tests": 106,
+  "updated_main_python_total": 691,
+  "separate_heap_controls": 15,
+  "native_windows_executed": false,
+  "log_sha256": "64bf998661744c0d6a2c496f1b48b48891bc2d186176d50a893aacde21d19953"
+}
