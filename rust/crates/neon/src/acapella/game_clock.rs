@@ -8,18 +8,22 @@
 //! the transport start. Supply the actual first, empty drain as readiness,
 //! then explicitly choose the transport start at or after that watermark.
 //!
-//! Negative source positions remain BeforeSource. Session and PNREVIEW1 use
-//! unsigned frames; this module neither claims early-input scoring support
-//! nor changes calibration to conceal the source lead. A future score owner
-//! must handle that limitation explicitly. On interruption it must preserve
-//! an Interrupted snapshot before Session::cancel clears the journal.
+//! Negative source positions remain BeforeSource. An admitted owner can
+//! pass them to Session::advance_game_pre_roll/press_game_pre_roll; signed
+//! review data uses PNREVIEW2 without changing old PNREVIEW1 bytes. This
+//! clock does not authorize that owner or add source lead to calibration.
+//! On interruption preserve an Interrupted snapshot before Session::cancel
+//! clears the journal.
 
 use super::{
     assist_input::{CapturedEdge, QUEUE_CAPACITY, Token, Watermark},
     audio::Timeline,
 };
 use pianino_assist::Owner;
-use pianino_preview::{RATE, practice::PreparedGameFixed};
+use pianino_preview::{
+    RATE,
+    practice::{MAX_REVIEW_PREROLL_FRAMES, PreparedGameFixed},
+};
 
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
 /// Inbox may return its one pending edge followed by a complete queue.
@@ -31,6 +35,7 @@ pub enum Error {
     InvalidTimeline,
     NonEmptyReadiness,
     StartBeforeReady,
+    PreRollTooLong,
     Overflow,
     StaleToken,
     BatchTooLarge,
@@ -49,6 +54,7 @@ impl std::fmt::Display for Error {
             }
             Self::NonEmptyReadiness => "До начала игровой партии уже получены новые нажатия.",
             Self::StartBeforeReady => "Игровая партия начинается раньше готовности наблюдения.",
+            Self::PreRollTooLong => "Ожидание старта превышает предел раннего игрового ввода.",
             Self::Overflow => "Время игровой партии выходит за допустимые пределы.",
             Self::StaleToken => "Игровое нажатие относится к другой сессии или прежнему этапу.",
             Self::BatchTooLarge => "Пакет игровых нажатий превышает размер очереди.",
@@ -234,7 +240,7 @@ impl GameClock {
                 .checked_add(late_source)
                 .ok_or(Error::Overflow)?,
         );
-        Ok(Self {
+        let clock = Self {
             token,
             start_at_ns,
             source_lead_frames: timeline.midi_start(),
@@ -244,7 +250,17 @@ impl GameClock {
             terminal_ns: absolute_ns(start_at_ns, terminal_frame)?,
             last_sequence: 0,
             watermark_ns: ready.through_ns(),
-        })
+        };
+        // Events may arrive at the first readiness watermark, including
+        // while the owner waits before transport start. Their full negative
+        // source position must fit Session and the saved review before this
+        // clock can admit any batch. Never hide excess wait by clamping it.
+        if let Position::BeforeSource(frame) = clock.position(ready.through_ns())?
+            && frame.unsigned_abs() > MAX_REVIEW_PREROLL_FRAMES
+        {
+            return Err(Error::PreRollTooLong);
+        }
+        Ok(clock)
     }
 
     pub fn token(&self) -> Token {

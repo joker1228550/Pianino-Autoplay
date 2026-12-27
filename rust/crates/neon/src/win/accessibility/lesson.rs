@@ -132,7 +132,9 @@ fn event_help(event: &pianino_preview::practice::ReviewEvent) -> String {
         event.id,
         number(event.attack_id),
         number(event.expected_frame),
-        number(event.actual_frame),
+        event
+            .actual_source_frame()
+            .map_or_else(|| "none".into(), |frame| frame.to_string()),
         number(event.expected_pitch.map(u64::from)),
         number(event.actual_pitch.map(u64::from)),
         event

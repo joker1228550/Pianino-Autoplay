@@ -502,7 +502,7 @@ pub fn event_label(event: &ReviewEvent) -> String {
         .map_or_else(String::new, |ms| format!(" · {ms:+.2} мс"));
     format!(
         "{} · {kind}{delta} · ожидалось {} · сыграно {}",
-        crate::desk::time(event.expected_frame.or(event.actual_frame).unwrap_or(0)),
+        crate::desk::review_event_time(event),
         pitch(event.expected_pitch),
         pitch(event.actual_pitch)
     )

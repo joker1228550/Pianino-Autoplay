@@ -42,6 +42,15 @@ pub fn time(frame: u64) -> String {
         ms / 100 % 10
     )
 }
+
+/// The graph keeps the target's original position. A pre-source input gets
+/// an explicit signed time in details instead of borrowing that zero frame.
+pub fn review_event_time(event: &pianino_preview::practice::ReviewEvent) -> String {
+    match event.actual_before_source {
+        Some(before) => format!("Ввод −{:.2} мс", before as f64 * 1000.0 / f64::from(RATE)),
+        None => time(event.expected_frame.or(event.actual_frame).unwrap_or(0)),
+    }
+}
 pub fn pitch(n: u8) -> String {
     format!(
         "{}{}",
@@ -96,7 +105,13 @@ impl Ladder {
             .iter()
             .filter_map(|e| match e.grade {
                 Grade::Miss => Some((0, e.attack_id?)),
-                Grade::Wrong => Some((1, e.actual_frame? / (u64::from(RATE) / 4))),
+                Grade::Wrong => {
+                    let frame = e.actual_source_frame()?;
+                    Some((
+                        if frame < 0 { 2 } else { 1 },
+                        frame.unsigned_abs() / (u64::from(RATE) / 4),
+                    ))
+                }
                 _ => None,
             })
             .collect::<BTreeSet<_>>();
@@ -395,6 +410,27 @@ impl Desk {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn review_labels_show_signed_physical_input_instead_of_a_fabricated_zero() {
+        let event = ReviewEvent {
+            id: 1,
+            attack_id: Some(0),
+            expected_frame: Some(0),
+            actual_frame: None,
+            actual_before_source: Some(1764),
+            expected_pitch: Some(36),
+            actual_pitch: Some(36),
+            error_ms: Some(-40.0),
+            grade: Grade::Perfect,
+        };
+        assert_eq!(review_event_time(&event), "Ввод −40.00 мс");
+        let label = crate::training::reviews::event_label(&event);
+        assert!(label.starts_with("Ввод −40.00 мс"));
+        assert!(label.contains("C2"));
+        assert_eq!(event.expected_frame, Some(0));
+    }
+
     fn take() -> (Song, Session, Vec<(u64, u64)>) {
         let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk\0\0\0\x4c".to_vec();
         bytes.extend([0, 255, 88, 4, 4, 2, 24, 8]);

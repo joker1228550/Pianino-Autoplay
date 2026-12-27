@@ -984,7 +984,7 @@ impl Canvas<'_> {
             );
             let data = format!(
                 "{}    /    Ожидалось  {}     ·     Сыграно  {}",
-                time(pos(e)),
+                crate::desk::review_event_time(e),
                 fmt(e.expected_pitch),
                 fmt(e.actual_pitch)
             );

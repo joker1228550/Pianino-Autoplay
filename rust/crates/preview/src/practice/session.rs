@@ -13,8 +13,9 @@ mod exercise;
 mod game;
 mod review;
 pub use archive::{
-    MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, ReviewMode,
-    ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow,
+    MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_PREROLL_FRAMES,
+    MAX_REVIEW_WINDOWS, ReviewMode, ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot,
+    ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
 pub use game::PreparedGameFixed;
@@ -32,6 +33,14 @@ fn micros(frame: u64) -> u64 {
 fn millis(frame: u64) -> f64 {
     const SCALE: f64 = (1 << 20) as f64;
     (frame as f64 * (1000.0 * SCALE) / f64::from(RATE)).round() / SCALE
+}
+
+fn signed_millis(frame: i64) -> f64 {
+    if frame < 0 {
+        -millis(frame.unsigned_abs())
+    } else {
+        millis(frame as u64)
+    }
 }
 
 struct Section {
@@ -89,6 +98,10 @@ impl Timing {
     fn score_ms(self, frame: u64) -> f64 {
         millis(frame) - f64::from_bits(self.offset_bits)
     }
+
+    fn score_signed_ms(self, frame: i64) -> f64 {
+        signed_millis(frame) - f64::from_bits(self.offset_bits)
+    }
 }
 
 struct Previous {
@@ -113,6 +126,13 @@ pub struct Session {
     hints: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ClockPhase {
+    Unstarted,
+    BeforeSource(i64),
+    Source,
+}
+
 struct Take {
     plan: Option<LocalPlan>,
     journal: Journal,
@@ -125,6 +145,7 @@ struct Take {
     total: usize,
     changed_from: usize,
     frame: u64,
+    clock: ClockPhase,
     frozen_us: u64,
     input_id: u64,
     score: Score,
@@ -161,6 +182,7 @@ impl Take {
             ceiling,
             speed,
             frame: 0,
+            clock: ClockPhase::Unstarted,
             frozen_us: 0,
             input_id: 0,
             score: Score::default(),
@@ -182,8 +204,13 @@ impl Take {
         if final_frame {
             rhythm.finish_recording(missed).map_err(|_| INVALID)?;
         } else {
+            let timing = self.timing.ok_or(INVALID)?;
+            let time = match self.clock {
+                ClockPhase::BeforeSource(frame) => timing.score_signed_ms(frame),
+                _ => timing.score_ms(self.frame),
+            };
             rhythm
-                .advance_recording(self.timing.ok_or(INVALID)?.score_ms(self.frame), missed)
+                .advance_recording(time, missed)
                 .map_err(|_| INVALID)?;
         }
         for _ in before..rhythm.snapshot().results.miss {
@@ -551,6 +578,7 @@ impl Session {
             }
         }
         t.frame = played_frame;
+        t.clock = ClockPhase::Source;
         if t.plan.is_none() {
             t.expire(&self.source, false)?;
             return Ok(false);
@@ -595,7 +623,7 @@ impl Session {
         if t.closed || t.paused {
             return Ok(None);
         }
-        if frame != t.frame || pitch > 127 {
+        if frame != t.frame || pitch > 127 || matches!(t.clock, ClockPhase::BeforeSource(_)) {
             return Err(INVALID);
         }
         let pitches = if t.virtual_keys {

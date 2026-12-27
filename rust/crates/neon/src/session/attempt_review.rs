@@ -19,6 +19,7 @@ use std::{
 };
 
 const MAGIC: &[u8; 9] = b"PNREVIEW1";
+const SIGNED_MAGIC: &[u8; 9] = b"PNREVIEW2";
 const PLAN_MAGIC: &[u8; 8] = b"PNRPLAN1";
 pub const MAX_BYTES: usize = 64 * 1024 * 1024;
 pub const MAX_DETAILS: usize = 500;
@@ -304,7 +305,15 @@ impl Detail {
 
     pub fn encode(&self) -> Result<Vec<u8>, &'static str> {
         self.validate()?;
-        let mut raw = MAGIC.to_vec();
+        let signed = self.snapshot.reached_before_source.is_some()
+            || self
+                .snapshot
+                .events
+                .iter()
+                .any(|event| event.actual_before_source.is_some());
+        // Existing nonnegative archives retain their exact PNREVIEW1 bytes.
+        // Version two is explicit and only used when signed data is present.
+        let mut raw = if signed { SIGNED_MAGIC } else { MAGIC }.to_vec();
         raw.extend(self.id.to_le_bytes());
         raw.extend(self.created_ms.to_le_bytes());
         raw.extend((self.title.len() as u16).to_le_bytes());
@@ -317,6 +326,14 @@ impl Detail {
         raw.extend(plan);
         raw.push(outcome(self.snapshot.outcome));
         raw.extend(self.snapshot.reached_frame.to_le_bytes());
+        if signed {
+            raw.extend(
+                self.snapshot
+                    .reached_before_source
+                    .unwrap_or(0)
+                    .to_le_bytes(),
+            );
+        }
         let score = self.snapshot.score;
         raw.extend(score.points.to_le_bytes());
         raw.extend(score.combo.to_le_bytes());
@@ -340,12 +357,16 @@ impl Detail {
                     | (u8::from(event.actual_frame.is_some()) << 2)
                     | (u8::from(event.expected_pitch.is_some()) << 3)
                     | (u8::from(event.actual_pitch.is_some()) << 4)
-                    | (u8::from(event.error_ms.is_some()) << 5),
+                    | (u8::from(event.error_ms.is_some()) << 5)
+                    | (u8::from(event.actual_before_source.is_some()) << 6),
             );
             for value in [event.attack_id, event.expected_frame, event.actual_frame]
                 .into_iter()
                 .flatten()
             {
+                raw.extend(value.to_le_bytes());
+            }
+            if let Some(value) = event.actual_before_source {
                 raw.extend(value.to_le_bytes());
             }
             if let Some(value) = event.expected_pitch {
@@ -374,9 +395,14 @@ impl Detail {
             return Err(BAD);
         }
         let mut r = Reader(payload);
-        if r.bytes(MAGIC.len())? != MAGIC {
+        let magic = r.bytes(MAGIC.len())?;
+        let signed = if magic == MAGIC {
+            false
+        } else if magic == SIGNED_MAGIC {
+            true
+        } else {
             return Err(BAD);
-        }
+        };
         let id = u128::from_le_bytes(r.array()?);
         let created_ms = r.u64()?;
         let title_length = r.u16()? as usize;
@@ -399,6 +425,12 @@ impl Detail {
             _ => return Err(BAD),
         };
         let reached_frame = r.u64()?;
+        let reached_before_source = if signed {
+            let before = r.u64()?;
+            (before != 0).then_some(before)
+        } else {
+            None
+        };
         let score = Score {
             points: i64::from_le_bytes(r.array()?),
             combo: r.u64()?,
@@ -418,12 +450,18 @@ impl Detail {
                 _ => return Err(BAD),
             };
             let flags = r.u8()?;
-            if flags & !63 != 0 {
+            let allowed_flags = if signed { 127 } else { 63 };
+            if flags & !allowed_flags != 0 {
                 return Err(BAD);
             }
             let attack_id = if flags & 1 != 0 { Some(r.u64()?) } else { None };
             let expected_frame = if flags & 2 != 0 { Some(r.u64()?) } else { None };
             let actual_frame = if flags & 4 != 0 { Some(r.u64()?) } else { None };
+            let actual_before_source = if flags & 64 != 0 {
+                Some(r.u64()?)
+            } else {
+                None
+            };
             let expected_pitch = if flags & 8 != 0 { Some(r.u8()?) } else { None };
             let actual_pitch = if flags & 16 != 0 { Some(r.u8()?) } else { None };
             let error_ms = if flags & 32 != 0 {
@@ -437,6 +475,7 @@ impl Detail {
                 attack_id,
                 expected_frame,
                 actual_frame,
+                actual_before_source,
                 expected_pitch,
                 actual_pitch,
                 error_ms,
@@ -456,8 +495,18 @@ impl Detail {
                 score,
                 outcome,
                 reached_frame,
+                reached_before_source,
             },
         };
+        let contains_signed = value.snapshot.reached_before_source.is_some()
+            || value
+                .snapshot
+                .events
+                .iter()
+                .any(|event| event.actual_before_source.is_some());
+        if signed != contains_signed {
+            return Err(BAD);
+        }
         value.validate()?;
         Ok(value)
     }

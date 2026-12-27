@@ -172,6 +172,56 @@ fn readiness_does_not_confuse_hook_origin_with_transport_start_or_drop_input() {
 }
 
 #[test]
+fn readiness_and_transport_wait_share_the_signed_session_limit_without_clamping() {
+    let (mut session, prepared) = fixture(0.0, true, 0, false);
+    let maximum = MAX_REVIEW_PREROLL_FRAMES;
+    let largest = timeline(&prepared, u16::MAX);
+    assert_eq!(largest.midi_start(), maximum);
+    let mut admitted = GameClock::new(&prepared, largest, watermark(READY), &[], READY).unwrap();
+    let batch = admitted
+        .admit(&[edge(1, READY, Some(36), true)], watermark(READY))
+        .unwrap();
+    let Position::BeforeSource(frame) = batch.attacks()[0].position() else {
+        panic!("the maximum lead must keep its negative position");
+    };
+    assert_eq!(frame.unsigned_abs(), maximum);
+    session.advance_game_pre_roll(frame).unwrap();
+    assert_eq!(
+        session
+            .press_game_pre_roll(36, frame)
+            .unwrap()
+            .unwrap()
+            .grade,
+        Grade::Wrong
+    );
+    assert_eq!(session.events()[0].actual_source_frame(), Some(frame));
+    assert_eq!(
+        GameClock::new(&prepared, largest, watermark(READY), &[], READY + 1),
+        Err(Error::PreRollTooLong)
+    );
+
+    let ordinary = timeline(&prepared, 400);
+    let slack = maximum - ordinary.midi_start();
+    let last_wait_ns = u64::try_from(u128::from(slack) * 1_000_000_000 / u128::from(RATE)).unwrap();
+    let last_start = READY + last_wait_ns;
+    let exact = GameClock::new(&prepared, ordinary, watermark(READY), &[], last_start).unwrap();
+    assert_eq!(
+        exact.position(READY).unwrap(),
+        Position::BeforeSource(-(maximum as i64))
+    );
+    assert_eq!(
+        GameClock::new(&prepared, ordinary, watermark(READY), &[], last_start + 1),
+        Err(Error::PreRollTooLong)
+    );
+    let oversized =
+        Timeline::midi_only_with_lead(prepared.source_duration_frames(), maximum + 1).unwrap();
+    assert_eq!(
+        GameClock::new(&prepared, oversized, watermark(READY), &[], READY),
+        Err(Error::PreRollTooLong)
+    );
+}
+
+#[test]
 fn source_duration_and_negative_shift_lead_are_checked_without_retiming() {
     let (_, prepared) = fixture(0.0, false, 1000, true);
     assert_eq!(prepared.plan().required_lead_us(), 8000);
@@ -226,6 +276,58 @@ fn negative_pre_source_positions_keep_their_sign_and_never_advance_frame_zero() 
         .unwrap();
     assert_eq!(zero_batch.attacks()[0].position(), Position::InSource(0));
     assert_eq!(zero_batch.advance_source_frame(), Some(0));
+}
+
+#[test]
+fn captured_negative_attack_reaches_signed_session_without_adding_lead_or_clamping_time() {
+    for offset in [0.0, -12.345_678_901] {
+        let (mut session, prepared) = fixture(offset, true, 0, false);
+        let assigned = session.assigned().to_vec();
+        let mut clock = clock(&prepared);
+        let zero = source_ns(&clock, 0);
+        let batch = clock
+            .admit(
+                &[
+                    edge(1, zero - 40_000_000, Some(36), true),
+                    edge(2, zero - 30_000_000, Some(36), false),
+                ],
+                watermark(zero - 20_000_000),
+            )
+            .unwrap();
+        assert_eq!(batch.attacks().len(), 1);
+        assert_eq!(batch.advance_source_frame(), None);
+        let attack = batch.attacks()[0];
+        let Position::BeforeSource(frame) = attack.position() else {
+            panic!("negative capture was clamped to source zero");
+        };
+        assert_eq!(frame, -1764);
+        session.advance_game_pre_roll(frame).unwrap();
+        let hit = session
+            .press_game_pre_roll(attack.pitch(), frame)
+            .unwrap()
+            .unwrap();
+        assert_eq!(hit.grade, Grade::Perfect);
+        assert_eq!(hit.error_ms.unwrap().to_bits(), (-40.0 - offset).to_bits());
+        let Position::BeforeSource(frontier) = batch.frontier() else {
+            panic!("negative watermark was clamped to source zero");
+        };
+        assert_eq!(frontier, -882);
+        session.advance_game_pre_roll(frontier).unwrap();
+        assert_eq!(session.applied_timing(), Some((offset, 0)));
+        assert_eq!(session.assigned(), assigned);
+        assert_eq!(session.events().len(), 1);
+        assert_eq!(session.events()[0].expected_frame, Some(0));
+        assert_eq!(session.events()[0].actual_frame, None);
+        assert_eq!(session.events()[0].actual_source_frame(), Some(-1764));
+        assert_eq!(session.score().results.miss, 0);
+
+        let opened = clock.admit(&[], watermark(zero)).unwrap();
+        let source_frame = opened.advance_source_frame().unwrap();
+        assert_eq!(source_frame, 0);
+        session.advance(source_frame, source_frame).unwrap();
+        assert!(session.advance_game_pre_roll(-1).is_err());
+        assert_eq!(session.events()[0].actual_source_frame(), Some(-1764));
+    }
 }
 
 #[test]

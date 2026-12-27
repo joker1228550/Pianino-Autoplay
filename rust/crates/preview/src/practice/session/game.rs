@@ -5,6 +5,8 @@ use super::{RATE, Session, Song, Timing, micros, scaled_frame};
 use pianino_assist::{GameFixedPlan, GameVirtualTiming, Owner, fixed::Skill, majestic::Layout};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod pre_roll;
+
 const CONTEXT: &str = "Игровая партия или её профиль изменились. Подготовьте её заново.";
 const SCOPE: &str =
     "Для этой игровой подготовки нужна новая целая фиксированная партия Virtual Piano.";

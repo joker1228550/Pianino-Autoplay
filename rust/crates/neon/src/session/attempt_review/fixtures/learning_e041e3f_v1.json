@@ -1,0 +1,8 @@
+{
+  "source_commit": "e041e3fccb9910ee31e17eb682df316f00249e8e",
+  "workflow_run": 52128581524,
+  "source": "learning/completed-detail.pnreview",
+  "bytes": 670,
+  "sha256": "a7b7cd2633459a64f9bf7f43fb9706e17c21225c915a98858fc173ed9f7022c5",
+  "purpose": "Immutable original native PNREVIEW1 technical fixture; V2 support must retain exact decode/re-encode bytes."
+}

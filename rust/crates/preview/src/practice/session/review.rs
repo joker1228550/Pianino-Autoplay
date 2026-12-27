@@ -12,6 +12,9 @@ pub struct ReviewEvent {
     pub attack_id: Option<u64>,
     pub expected_frame: Option<u64>,
     pub actual_frame: Option<u64>,
+    /// Magnitude of a strictly negative source position. Mutually exclusive
+    /// with actual_frame; retaining it never shifts the expected note clock.
+    pub actual_before_source: Option<u64>,
     pub expected_pitch: Option<u8>,
     pub actual_pitch: Option<u8>,
     pub error_ms: Option<f64>,
@@ -19,12 +22,25 @@ pub struct ReviewEvent {
 }
 
 impl ReviewEvent {
+    /// The exact signed input position, or None for a Miss/invalid pair.
+    /// Validators distinguish a missing input from a malformed pair before
+    /// displaying or applying any historical evidence.
+    pub fn actual_source_frame(&self) -> Option<i64> {
+        match (self.actual_frame, self.actual_before_source) {
+            (Some(frame), None) => i64::try_from(frame).ok(),
+            (None, Some(before)) if before != 0 => i64::try_from(before).ok()?.checked_neg(),
+            _ => None,
+        }
+    }
+
     /// A hit belongs to the expected bar even if the key was slightly early
     /// or late. Only an extra input is assigned by its actual frame.
     fn position(&self) -> u64 {
         self.expected_frame
             .or(self.actual_frame)
-            .expect("musical event")
+            // A pre-source extra belongs to the first review window. Its
+            // exact negative timestamp remains in actual_before_source.
+            .unwrap_or(0)
     }
 }
 
@@ -47,6 +63,12 @@ pub(super) struct Journal {
     last: Option<ReviewEvent>,
     limit: usize,
     complete: bool,
+}
+
+#[derive(Clone, Copy)]
+enum ActualTime {
+    At(u64),
+    Before(u64),
 }
 
 impl Journal {
@@ -121,10 +143,26 @@ impl Journal {
     }
 
     pub(super) fn press(&mut self, source: &Source, speed: u8, hit: Match, pitch: u8, frame: u64) {
-        self.record(source, speed, hit, Some((pitch, frame)));
+        self.record(source, speed, hit, Some((pitch, ActualTime::At(frame))));
     }
 
-    fn record(&mut self, source: &Source, speed: u8, hit: Match, actual: Option<(u8, u64)>) {
+    pub(super) fn press_before_source(
+        &mut self,
+        source: &Source,
+        speed: u8,
+        hit: Match,
+        pitch: u8,
+        before: u64,
+    ) {
+        self.record(
+            source,
+            speed,
+            hit,
+            Some((pitch, ActualTime::Before(before))),
+        );
+    }
+
+    fn record(&mut self, source: &Source, speed: u8, hit: Match, actual: Option<(u8, ActualTime)>) {
         let expected = hit.attack_id.map(|id| {
             let i = source.mapping[id as usize];
             let origin = source.fixed.as_ref().map_or(0, |clip| clip.range.start);
@@ -139,7 +177,14 @@ impl Journal {
             expected_pitch: expected.map(|n| n.0),
             expected_frame: expected.map(|n| n.1),
             actual_pitch: actual.map(|n| n.0),
-            actual_frame: actual.map(|n| n.1),
+            actual_frame: actual.and_then(|n| match n.1 {
+                ActualTime::At(frame) => Some(frame),
+                ActualTime::Before(_) => None,
+            }),
+            actual_before_source: actual.and_then(|n| match n.1 {
+                ActualTime::Before(before) => Some(before),
+                ActualTime::At(_) => None,
+            }),
             error_ms: hit.error_ms,
             grade: hit.grade,
         });

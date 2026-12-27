@@ -1,12 +1,17 @@
 //! Immutable P03 evidence. An archive is data for a historical view, never a
 //! Session, an input recorder, or permission to start another performance.
-use super::{Grade, Level, Problem, RATE, ReviewEvent, Score, Session, Song, millis, scaled_frame};
+use super::{
+    ClockPhase, Grade, Level, Problem, RATE, ReviewEvent, Score, Session, Song, millis,
+    scaled_frame, signed_millis,
+};
 use std::{collections::BTreeSet, ops::Range};
 
 pub const MAX_REVIEW_NOTES: usize = pianino_midi::MAX_NOTES;
 pub const MAX_REVIEW_EVENTS: usize = 2 * MAX_REVIEW_NOTES;
 pub const MAX_REVIEW_WINDOWS: usize = 65_536;
 pub const MAX_REVIEW_FRAMES: u64 = RATE as u64 * 60 * 60 * 4;
+/// The game scheduler's explicit source lead is a u16 number of milliseconds.
+pub const MAX_REVIEW_PREROLL_FRAMES: u64 = (u16::MAX as u64 * RATE as u64).div_ceil(1000);
 const BAD: &str = "Подробности не соответствуют сохранённой партии.";
 const LIMIT: &str = "Подробности превышают допустимый объём или длительность.";
 
@@ -327,9 +332,22 @@ pub struct ReviewSnapshot {
     pub score: Score,
     pub outcome: ReviewOutcome,
     pub reached_frame: u64,
+    /// A strictly negative reached position for an interrupted pre-roll.
+    /// Requires reached_frame == 0 and is never used for Completed evidence.
+    pub reached_before_source: Option<u64>,
 }
 
 impl ReviewSnapshot {
+    pub fn reached_source_frame(&self) -> Option<i64> {
+        match self.reached_before_source {
+            Some(before) if before != 0 && self.reached_frame == 0 => {
+                i64::try_from(before).ok()?.checked_neg()
+            }
+            None => i64::try_from(self.reached_frame).ok(),
+            _ => None,
+        }
+    }
+
     /// Validate relationships, not just the outer checksum. Grades belong to
     /// actual targets; each target resolves at most once; score is recomputed.
     pub fn validate(&self) -> Result<(), &'static str> {
@@ -340,6 +358,24 @@ impl ReviewSnapshot {
         {
             return Err(LIMIT);
         }
+        let reached = self.reached_source_frame().ok_or(BAD)?;
+        if let Some(before) = self.reached_before_source {
+            if before > MAX_REVIEW_PREROLL_FRAMES || self.outcome != ReviewOutcome::Interrupted {
+                return Err(BAD);
+            }
+        }
+        let signed = self.reached_before_source.is_some()
+            || self
+                .events
+                .iter()
+                .any(|event| event.actual_before_source.is_some());
+        if signed
+            && (self.plan.mode != ReviewMode::Fixed
+                || !self.plan.virtual_keys
+                || self.plan.range != (0..self.plan.source_duration))
+        {
+            return Err(BAD);
+        }
         let hit_windows = self.plan.hit_windows()?;
         let mut resolved = BTreeSet::new();
         let mut score = Score::default();
@@ -348,8 +384,14 @@ impl ReviewSnapshot {
             if event.id != index as u64 + 1 {
                 return Err(BAD);
             }
-            if let Some(frame) = event.actual_frame {
-                if frame > self.reached_frame || actual_frame.is_some_and(|old| frame < old) {
+            if event.actual_frame.is_some() || event.actual_before_source.is_some() {
+                let frame = event.actual_source_frame().ok_or(BAD)?;
+                if frame > reached
+                    || event
+                        .actual_before_source
+                        .is_some_and(|before| before > MAX_REVIEW_PREROLL_FRAMES)
+                    || actual_frame.is_some_and(|old| frame < old)
+                {
                     return Err(BAD);
                 }
                 actual_frame = Some(frame);
@@ -360,7 +402,7 @@ impl ReviewSnapshot {
                         || event.expected_frame.is_some()
                         || event.expected_pitch.is_some()
                         || event.error_ms.is_some()
-                        || event.actual_frame.is_none()
+                        || event.actual_source_frame().is_none()
                         || event.actual_pitch.is_none_or(|p| p > 127)
                     {
                         return Err(BAD);
@@ -386,20 +428,21 @@ impl ReviewSnapshot {
                     }
                     if grade == Grade::Miss {
                         if event.actual_frame.is_some()
+                            || event.actual_before_source.is_some()
                             || event.actual_pitch.is_some()
                             || event.error_ms.is_some()
                         {
                             return Err(BAD);
                         }
                         if self.outcome == ReviewOutcome::Interrupted
-                            && millis(self.reached_frame) - self.plan.offset_ms
+                            && signed_millis(reached) - self.plan.offset_ms
                                 <= millis(expected) + hit_windows[slot]
                         {
                             return Err(BAD);
                         }
                     } else {
-                        let frame = event.actual_frame.ok_or(BAD)?;
-                        let delta = millis(frame) - self.plan.offset_ms - millis(expected);
+                        let frame = event.actual_source_frame().ok_or(BAD)?;
+                        let delta = signed_millis(frame) - self.plan.offset_ms - millis(expected);
                         let error = event.error_ms.ok_or(BAD)?;
                         let classified = if delta.abs() <= 40.0 {
                             Grade::Perfect
@@ -576,6 +619,10 @@ impl Session {
             score: self.score(),
             outcome,
             reached_frame: self.take.frame,
+            reached_before_source: match self.take.clock {
+                ClockPhase::BeforeSource(frame) => Some(frame.unsigned_abs()),
+                _ => None,
+            },
         };
         snapshot.validate()?;
         Ok(snapshot)

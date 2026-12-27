@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "tests/signed.rs"]
+mod signed;
+
 fn frame(ms: u64) -> u64 {
     ms * u64::from(RATE) / 1000
 }
@@ -36,6 +39,7 @@ fn detail() -> Detail {
         attack_id: Some(attack_id),
         expected_frame: Some(frame(ms)),
         actual_frame: Some(frame(actual_ms)),
+        actual_before_source: None,
         expected_pitch: Some(pitch),
         actual_pitch: Some(pitch),
         error_ms: Some(actual_ms as f64 - offset_ms - ms as f64),
@@ -49,6 +53,7 @@ fn detail() -> Detail {
             attack_id: Some(5),
             expected_frame: Some(frame(1500)),
             actual_frame: None,
+            actual_before_source: None,
             expected_pitch: Some(64),
             actual_pitch: None,
             error_ms: None,
@@ -59,6 +64,7 @@ fn detail() -> Detail {
             attack_id: None,
             expected_frame: None,
             actual_frame: Some(frame(1800)),
+            actual_before_source: None,
             expected_pitch: None,
             actual_pitch: Some(67),
             error_ms: None,
@@ -115,6 +121,7 @@ fn detail() -> Detail {
             score,
             outcome: ReviewOutcome::Completed,
             reached_frame: frame(2700),
+            reached_before_source: None,
         },
     };
     value.validate().unwrap();
@@ -340,6 +347,7 @@ fn interrupted_events_and_fragment_origin_are_retained_without_fabricated_misses
         attack_id: Some(attack_id),
         expected_frame: Some(at),
         actual_frame: Some(at),
+        actual_before_source: None,
         expected_pitch: Some(pitch),
         actual_pitch: Some(pitch),
         error_ms: Some(
