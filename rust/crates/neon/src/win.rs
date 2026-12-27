@@ -749,6 +749,7 @@ fn finish_app_diagnostics(hwnd: Handle, app: &mut App, kind: crate::diagnostics:
     // product workers. AppOwner repeats this idempotently on an early exit.
     document::drain_on_shutdown(app);
     sound::drain_on_shutdown(app);
+    workspace::export::drain_on_shutdown(app);
     versions::drain_on_shutdown(app);
     rehearsal::drain_on_shutdown(app);
     calibrate::drain_on_shutdown(app);
@@ -801,6 +802,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
             .as_ref()
             .is_some_and(|panel| panel.blocks_update())
         || sound::busy(app)
+        || workspace::export::busy(app)
         || rehearsal::busy(app)
         || source::busy(app)
         || playlist::busy(app)
@@ -1137,6 +1139,13 @@ fn action(hwnd: Handle, app: &mut App, k: usize) {
         invalidate(hwnd);
         return;
     }
+    if app.workspace.export.is_some()
+        && (k == 0 || k == 1 && matches!(app.player.read().0, Phase::Paused | Phase::CountPaused))
+    {
+        app.hud_error = Some("Завершите экспорт перед запуском исполнения.".into());
+        invalidate(hwnd);
+        return;
+    }
     if k == 2 {
         source::stop(app);
     }
@@ -1318,6 +1327,10 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
             return Some(0);
         }
         playlist::cancel_for_window_close(hwnd, app);
+    }
+    workspace::export::poll_completed(hwnd, app);
+    if msg == 0x10 && workspace::export::guard_close(hwnd, app) {
+        return Some(0);
     }
     source::poll_completed(hwnd, app);
     if app.ci && msg == 0x8152 && (750..=753).contains(&wp) {

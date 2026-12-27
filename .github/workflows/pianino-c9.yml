@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C17 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C18 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C17 retained output owners and confirmed document clear
+name: Pianino C18 reviewed export and complete edited MIDI
 'on':
   push:
     branches:
@@ -13,6 +13,7 @@ name: Pianino C17 retained output owners and confirmed document clear
     - implementation/autonomous-cycle-20261227-c15
     - implementation/autonomous-cycle-20261227-c16
     - implementation/autonomous-cycle-20261227-c17
+    - implementation/autonomous-cycle-20261227-c18
     paths:
     - .github/**
     - rust/crates/**
@@ -87,6 +88,8 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_command_navigation_receipt.py'
     - name: Confirmed document clear owner, keyboard and recovery controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_clear_document_receipt.py'
+    - name: D02 export publication, stale Save and retained-byte refusal controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_export_receipt.py'
     - name: Notification revision, isolated scope and retained-byte controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_notifications_receipt.py'
     - name: Versions Resume origin, stale visit and exact source controls
@@ -428,6 +431,17 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native score-parts failed; inspect retained observations' }
         python -B rust/baseline/tools/score_parts_receipt.py "$root/proof/score-parts" $env:GITHUB_SHA --output "$root/proof/score-parts-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent score-parts retained-byte readback failed' }
+    - name: Export reviewed project, exact original MIDI and WAV through actual UIA
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 6
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/document_export_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/document-export" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native D02 export or explicit game refusal failed; inspect retained UIA and files' }
+        python -B rust/baseline/tools/document_export_receipt.py "$root/proof/document-export" $env:GITHUB_SHA --output "$root/proof/document-export-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent D02 retained-byte readback failed' }
     - name: Exercise owned library row and group context menus
       if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
       timeout-minutes: 4
@@ -526,6 +540,8 @@ jobs:
           reader: command_navigation_receipt.py
         - scenario: clear-document
           reader: clear_document_receipt.py
+        - scenario: document-export
+          reader: document_export_receipt.py
         - scenario: notifications
           reader: notifications_receipt.py
         - scenario: versions-resume

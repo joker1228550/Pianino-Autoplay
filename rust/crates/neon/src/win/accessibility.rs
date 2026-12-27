@@ -2,6 +2,8 @@
 //! semantic snapshots after App's mutable borrow ends. COM never owns App.
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
+#[cfg(test)]
+mod export_tests;
 mod ffi;
 mod provider;
 mod scene;

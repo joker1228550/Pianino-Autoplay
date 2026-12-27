@@ -83,7 +83,7 @@ impl<'a> Cursor<'a> {
 }
 
 pub(super) fn read(bytes: &[u8]) -> Result<Input, Error> {
-    scan::<true>(bytes, |_, _, _| Ok(()))
+    scan::<true>(bytes, |_, _, _| Ok(()), |_| Ok(()))
 }
 
 /// Observe the validated channel stream in file order, including messages
@@ -102,12 +102,37 @@ pub(super) fn inspect<'a>(
     bytes: &'a [u8],
     visit: impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
 ) -> Result<(), Error> {
-    scan::<false>(bytes, visit).map(drop)
+    scan::<false>(bytes, visit, |_| Ok(())).map(drop)
+}
+
+/// The full validated stream, including metadata, SysEx and track endings.
+/// Encoded bytes omit delta time; channel data also supplies resolved running
+/// status so an edited ordering never borrows a previous event's status.
+pub(super) struct RawEvent<'a> {
+    pub tick: u64,
+    pub id: NoteId,
+    pub port: u8,
+    pub bytes: &'a [u8],
+    pub message: RawMessage<'a>,
+}
+
+pub(super) enum RawMessage<'a> {
+    Channel([u8; 3]),
+    Meta(u8, &'a [u8]),
+    SysEx,
+}
+
+pub(super) fn inspect_raw<'a>(
+    bytes: &'a [u8],
+    visit: impl FnMut(RawEvent<'a>) -> Result<(), &'static str>,
+) -> Result<(), Error> {
+    scan::<false>(bytes, |_, _, _| Ok(()), visit).map(drop)
 }
 
 fn scan<'a, const COLLECT: bool>(
     bytes: &'a [u8],
     mut visit: impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
+    mut raw: impl FnMut(RawEvent<'a>) -> Result<(), &'static str>,
 ) -> Result<Input, Error> {
     if bytes.len() > MAX_FILE_BYTES {
         return Err(Error::at(0, "file size limit"));
@@ -158,7 +183,7 @@ fn scan<'a, const COLLECT: bool>(
         if track >= track_count {
             return Err(Error::at(offset, "excess MTrk chunk"));
         }
-        read_track::<COLLECT>(chunk, track, &mut input, &mut visit)?;
+        read_track::<COLLECT>(chunk, track, &mut input, &mut visit, &mut raw)?;
         track += 1;
     }
     if track != track_count {
@@ -172,6 +197,7 @@ fn read_track<'a, const COLLECT: bool>(
     track: u16,
     input: &mut Input,
     visit: &mut impl FnMut(u64, NoteId, Detail<'a>) -> Result<(), &'static str>,
+    raw: &mut impl FnMut(RawEvent<'a>) -> Result<(), &'static str>,
 ) -> Result<(), Error> {
     let mut tick = 0u64;
     let mut running = None;
@@ -192,19 +218,21 @@ fn read_track<'a, const COLLECT: bool>(
         tick = tick
             .checked_add(u64::from(c.vlq()?))
             .ok_or_else(|| Error::at(offset, "tick overflow"))?;
+        let body = c.rest;
+        let event_port = port;
         let first = c.byte()?;
-        let message = match first {
+        let (message, representation) = match first {
             0xff => {
                 running = None;
                 let kind = c.data()?;
                 let data = c.payload()?;
-                match kind {
+                let message = match kind {
                     0x2f => {
                         if !data.is_empty() || !c.rest.is_empty() {
                             return Err(Error::at(offset, "invalid or non-final End of Track"));
                         }
                         input.end_tick = input.end_tick.max(tick);
-                        return Ok(());
+                        None
                     }
                     0x51 => {
                         if data.len() != 3 {
@@ -218,39 +246,41 @@ fn read_track<'a, const COLLECT: bool>(
                         if input.tempos > MAX_TEMPO_EVENTS {
                             return Err(Error::at(offset, "tempo event limit"));
                         }
-                        Message::Tempo(value)
+                        Some(Message::Tempo(value))
                     }
                     0x58 => {
                         // Meter is optional. A broken or excessive map disables
                         // bar labels without preventing playback of valid notes.
                         input.meters += 1;
-                        let Some(signature) =
+                        if let Some(signature) =
                             Signature::read(data).filter(|_| input.meters <= MAX_METER_EVENTS)
-                        else {
+                        {
+                            Some(Message::Meter(signature))
+                        } else {
                             input.meters_valid = false;
-                            continue;
-                        };
-                        Message::Meter(signature)
+                            None
+                        }
                     }
                     0x21 => {
                         if data.len() != 1 || data[0] >= 128 {
                             return Err(Error::at(offset, "invalid MIDI port"));
                         }
                         port = data[0];
-                        continue;
+                        None
                     }
                     0x7f => {
                         visit(tick, id, Detail::Sequencer(data))
                             .map_err(|reason| Error::at(offset, reason))?;
-                        continue;
+                        None
                     }
-                    _ => continue,
-                }
+                    _ => None,
+                };
+                (message, RawMessage::Meta(kind, data))
             }
             0xf0 | 0xf7 => {
                 running = None;
                 c.payload()?;
-                continue;
+                (None, RawMessage::SysEx)
             }
             0xf1..=0xf6 | 0xf8..=0xfe => {
                 return Err(Error::at(offset, "unsupported system status"));
@@ -287,7 +317,7 @@ fn read_track<'a, const COLLECT: bool>(
                     pitch: data1,
                     port,
                 };
-                match kind {
+                let message = match kind {
                     0x90 if data2 != 0 => {
                         input.attacks += 1;
                         if input.attacks > MAX_NOTES {
@@ -315,11 +345,24 @@ fn read_track<'a, const COLLECT: bool>(
                         key.channel,
                         ControlMessage::PitchBend(u16::from(data1) | (u16::from(data2) << 7)),
                     ),
-                    _ => continue,
-                }
+                    _ => unreachable!("validated channel status"),
+                };
+                (Some(message), RawMessage::Channel([status, data1, data2]))
             }
         };
-        if COLLECT {
+        let end = matches!(representation, RawMessage::Meta(0x2f, _));
+        raw(RawEvent {
+            tick,
+            id,
+            port: event_port,
+            bytes: &body[..body.len() - c.rest.len()],
+            message: representation,
+        })
+        .map_err(|reason| Error::at(offset, reason))?;
+        if end {
+            return Ok(());
+        }
+        if COLLECT && let Some(message) = message {
             input.events.push(Event {
                 tick,
                 offset: offset as u32,

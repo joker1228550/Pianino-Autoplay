@@ -54,6 +54,8 @@ class NativeResultTests(unittest.TestCase):
                 ("win/sound", "lifetime_tests", "win/sound/lifetime_tests.rs"),
                 ("win/sound/output", "tests", "win/sound/output.rs"),
                 ("win/sound", "output_tests", "win/sound/output_tests.rs"),
+                ("win/workspace/export", "tests", "win/workspace/export/tests.rs"),
+                ("win/accessibility", "export_tests", "win/accessibility/export_tests.rs"),
                 ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
                 ("win/versions", "tests", "win/versions/tests.rs"),
                 ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),

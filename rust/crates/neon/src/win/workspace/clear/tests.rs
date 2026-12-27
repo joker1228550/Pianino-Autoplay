@@ -106,15 +106,18 @@ fn cancel_and_covered_input_keep_the_current_document_and_transport() {
             for (action, bounds, _) in menu {
                 rows += 1;
                 assert!(bounds.y >= 0. && bounds.y + bounds.height <= f64::from(height));
-                assert_eq!(
-                    layout.workspace_hit(
-                        &app,
-                        (bounds.x + bounds.width / 2.) as i32,
-                        (bounds.y + bounds.height / 2.) as i32,
-                    ),
-                    Some(*action),
-                    "a visible menu row must own its pointer hit at {width}x{height}/{dpi}"
-                );
+                // The upper edge of the first compact row overlaps the
+                // toolbar even when its centre lies below that toolbar.
+                for y in [
+                    bounds.y + 2. * f64::from(dpi) / 96.,
+                    bounds.y + bounds.height / 2.,
+                ] {
+                    assert_eq!(
+                        layout.workspace_hit(&app, (bounds.x + bounds.width / 2.) as i32, y as i32),
+                        Some(*action),
+                        "a visible menu row must own its pointer hit at {width}x{height}/{dpi}"
+                    );
+                }
             }
             assert!(rows >= 5);
             assert!(

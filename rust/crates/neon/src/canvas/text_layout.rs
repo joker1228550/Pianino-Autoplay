@@ -9,6 +9,11 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
         self.enable_workspace(app);
+        if app.workspace.export.is_some() {
+            self.text_scope = 6;
+            self.text_scale = app.appearance.applied.text_scale;
+            return self;
+        }
         if crate::win::navigation::hub_visible(app) {
             self.text_scope = if app.import_page { 5 } else { 4 };
             self.text_scale = app.appearance.applied.text_scale;

@@ -35,7 +35,7 @@ pub(crate) const BUILTIN_BANK: usize = 0x707;
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
 mod output;
-mod work;
+pub(in crate::win) mod work;
 
 #[cfg(test)]
 mod lifetime_tests;

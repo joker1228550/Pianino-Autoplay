@@ -1,4 +1,4 @@
-//! SMF 0/1 import, source provenance and reversible edits.
+//! SMF 0/1 import/export, source provenance and reversible edits.
 //!
 //! Use [parse] for lightweight playback, or [Project] to retain the source.
 //! Both use key durations before pedal tails, with percussion on channel 9.
@@ -17,6 +17,7 @@ pub mod legacy;
 pub mod legacy_export;
 pub mod legacy_stream;
 mod meter;
+pub mod midi_export;
 pub mod mix;
 pub mod notation;
 pub mod project_file;

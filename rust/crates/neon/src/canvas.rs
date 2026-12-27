@@ -761,6 +761,10 @@ impl Canvas<'_> {
             },
         );
         self.bar(276, 24, 1, 16, 0x42405c);
+        if app.workspace.export.is_some() {
+            self.export_screen(app);
+            return;
+        }
         if let Some(p) = &app.data {
             self.data(p);
             return;

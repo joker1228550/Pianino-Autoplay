@@ -83,6 +83,18 @@ enum Dialog {
     Open,
     Create,
     SaveAs,
+    StudioExport(&'static str),
+}
+
+pub(in crate::win) fn pick_export(
+    hwnd: Handle,
+    ci: bool,
+    extension: &'static str,
+) -> Result<Option<PathBuf>, String> {
+    if ci {
+        return Ok(std::env::var_os("PIANINO_EXPORT_TARGET").map(PathBuf::from));
+    }
+    pick(hwnd, Dialog::StudioExport(extension))
 }
 
 pub(super) fn pick_skill(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
@@ -242,6 +254,10 @@ fn pick(hwnd: Handle, mode: Dialog) -> Result<Option<PathBuf>, String> {
 }
 fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option<PathBuf>, String> {
     let (filter, title) = match mode {
+        Dialog::StudioExport(extension) => (
+            wide(&format!("Экспорт Pianino (.{extension})\0*.{extension}\0")),
+            wide("Экспорт · выберите новое имя файла"),
+        ),
         Dialog::Skill => (
             wide("Профиль навыков Virtual Piano\0*.json\0"),
             wide("Выберите профиль навыков"),
@@ -330,7 +346,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         Dialog::Html => "html",
         Dialog::ModelZipSave => "zip",
         Dialog::RecognitionModel => "onnx",
-        Dialog::RecognitionAudio(extension) => extension,
+        Dialog::RecognitionAudio(extension) | Dialog::StudioExport(extension) => extension,
         _ => "pianino",
     });
     let mut buf = vec![0u16; 32768];
@@ -373,6 +389,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
         | Dialog::Sequence
         | Dialog::Html
         | Dialog::RecognitionAudio(_)
+        | Dialog::StudioExport(_)
         | Dialog::ModelZipSave => {
             dialog.default_ext = extension.as_ptr();
             dialog.flags |= 0x10000; // OFN_NOTESTFILECREATE

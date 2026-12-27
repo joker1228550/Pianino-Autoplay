@@ -35,6 +35,7 @@ pub(crate) enum Operation {
     SoundAudition = 19,
     QueuePreparation = 20,
     QueueAudition = 21,
+    DocumentExport = 22,
 }
 
 impl Operation {
@@ -61,6 +62,7 @@ impl Operation {
             19 => Self::SoundAudition,
             20 => Self::QueuePreparation,
             21 => Self::QueueAudition,
+            22 => Self::DocumentExport,
             _ => return None,
         })
     }
@@ -88,6 +90,7 @@ impl Operation {
             Self::SoundAudition => "sound-audition-output",
             Self::QueuePreparation => "queue-preparation",
             Self::QueueAudition => "queue-audition-output",
+            Self::DocumentExport => "document-export",
         }
     }
 
@@ -114,6 +117,7 @@ impl Operation {
             Self::SoundAudition => "Прослушивание звучания A/B",
             Self::QueuePreparation => "Подготовка очереди прослушивания",
             Self::QueueAudition => "Аудиовывод очереди прослушивания",
+            Self::DocumentExport => "Экспорт композиции",
         }
     }
 }
@@ -201,6 +205,13 @@ pub(crate) struct Fault {
 impl Fault {
     pub(crate) fn valid(self) -> bool {
         match self.operation {
+            Operation::DocumentExport => matches!(
+                self.reason,
+                Reason::Preparation
+                    | Reason::Publication
+                    | Reason::OwnerTimer
+                    | Reason::WorkerPanic
+            ),
             Operation::SoundOutputs => {
                 matches!(self.reason, Reason::OutputEnumeration | Reason::WorkerPanic)
             }
@@ -293,6 +304,9 @@ impl Fault {
             }
             (Operation::SoundAudition, Reason::OutputStream) => {
                 "Не удалось воспроизвести или завершить прослушивание звучания A/B."
+            }
+            (Operation::DocumentExport, Reason::OwnerTimer) => {
+                "Не удалось наблюдать завершение экспорта. Проверьте выбранный файл перед повтором."
             }
             (Operation::SourceAudition, Reason::OutputStream) => {
                 "Не удалось воспроизвести или завершить прослушивание источника."
@@ -917,6 +931,10 @@ mod tests {
             (Operation::QueuePreparation, Reason::WorkerPanic),
             (Operation::QueueAudition, Reason::OutputStream),
             (Operation::QueueAudition, Reason::WorkerPanic),
+            (Operation::DocumentExport, Reason::Preparation),
+            (Operation::DocumentExport, Reason::Publication),
+            (Operation::DocumentExport, Reason::OwnerTimer),
+            (Operation::DocumentExport, Reason::WorkerPanic),
         ] {
             let root = Fixture::new();
             let fault = Fault { operation, reason };
@@ -992,6 +1010,15 @@ mod tests {
             (
                 Operation::QueueAudition,
                 &[Reason::OutputStream, Reason::WorkerPanic][..],
+            ),
+            (
+                Operation::DocumentExport,
+                &[
+                    Reason::Preparation,
+                    Reason::Publication,
+                    Reason::OwnerTimer,
+                    Reason::WorkerPanic,
+                ][..],
             ),
         ] {
             for code in 0..=u8::MAX {

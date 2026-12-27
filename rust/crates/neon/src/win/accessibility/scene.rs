@@ -235,6 +235,12 @@ impl Builder<'_> {
         let learning = workspace::learning_visible(self.app);
         for (action, bounds, label) in self.layout.accessible_workspace(self.app) {
             let selected = match action {
+                workspace::Action::ExportControl(control) => self
+                    .app
+                    .workspace
+                    .export
+                    .as_ref()
+                    .and_then(|panel| panel.selected(control)),
                 workspace::Action::Navigate(d) => Some(workspace::selected(self.app) == d),
                 workspace::Action::Mode(m) => Some(workspace::mode(self.app) == m),
                 workspace::Action::Learning(workspace::LearningControl::Tab(tab)) => {
@@ -251,6 +257,14 @@ impl Builder<'_> {
                 label
             };
             let mut node = Node::button(action.id(learning), name, bounds);
+            if let workspace::Action::ExportControl(_) = action
+                && let Some(panel) = &self.app.workspace.export
+            {
+                node.id = format!(
+                    "{}:visit:{}:revision:{}",
+                    node.id, panel.visit, panel.generation
+                );
+            }
             if let workspace::Action::Learning(control) = action {
                 use workspace::LearningControl as C;
                 match control {
@@ -305,6 +319,9 @@ impl Builder<'_> {
             }
             if let workspace::Action::ScorePart(part) = action {
                 node.help = workspace::parts::help(self.app, part);
+            }
+            if let workspace::Action::ExportControl(control) = action {
+                node.help = workspace::export::help(self.app, control);
             }
             if matches!(
                 action,
@@ -1852,6 +1869,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     }
     let context = if workspace::clear::opened(app) {
         "clear-document"
+    } else if app.workspace.export.is_some() {
+        "export"
     } else if layout.workspace_drawer_open(app) {
         // The drawn drawer is the current interaction surface, including when
         // a settings, import or editor page is retained underneath it.
@@ -1934,6 +1953,9 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     );
     if context == "clear-document" {
         identity.push_str(&format!(":{}", workspace::clear::serial(app).unwrap_or(0)));
+    }
+    if let Some(panel) = &app.workspace.export {
+        identity.push_str(&format!(":export:{}:{}", panel.visit, panel.generation));
     }
     if context == "assessment" {
         identity.push_str(&format!(":{}", app.calibration.exercise.stage().id()));
@@ -2035,6 +2057,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     match context {
         "clear-document" => {
             b.status(workspace::clear::description(app));
+        }
+        "export" => {
+            for (id, bounds, text) in b.layout.export_text(app) {
+                b.add(Node::new(id, text, Role::Text, bounds), None);
+            }
         }
         "navigation-drawer" => {}
         "import-hub" => b.status(

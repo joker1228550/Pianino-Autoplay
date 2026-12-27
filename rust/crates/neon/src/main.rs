@@ -69,6 +69,9 @@ mod desktop_settings;
 mod diagnostics;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod export_plan;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod help;
 #[cfg(any(windows, test))]
 mod hud;

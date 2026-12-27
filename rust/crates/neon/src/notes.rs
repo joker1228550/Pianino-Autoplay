@@ -148,6 +148,11 @@ impl Book {
     pub fn is_home(&self) -> bool {
         self.home
     }
+    /// Identity of the currently selected document destination. Exporting a
+    /// copy must not change this path or its saved revision.
+    pub(crate) fn document_path(&self) -> &Path {
+        &self.path
+    }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         Self::plain_mode(path, bytes, false)
     }

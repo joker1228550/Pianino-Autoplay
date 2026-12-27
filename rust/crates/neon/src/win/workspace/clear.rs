@@ -138,8 +138,10 @@ pub(crate) fn confirm(hwnd: Handle, app: &mut App, serial: u64) {
         }
     };
     let serial = app.workspace.clear_serial;
+    let export_serial = app.workspace.export_serial;
     app.workspace = State {
         clear_serial: serial,
+        export_serial,
         ..State::default()
     };
     shortcuts::navigation::depart(app);

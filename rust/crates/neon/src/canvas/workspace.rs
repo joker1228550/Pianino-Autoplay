@@ -3,6 +3,7 @@ use super::*;
 use crate::win::workspace::{self, Action, Destination, Mode};
 use reflow::Rect;
 
+mod export;
 mod learning;
 
 const RAIL: i32 = 184;
@@ -232,6 +233,9 @@ impl Layout {
                 ),
             ];
         }
+        if app.workspace.export.is_some() {
+            return self.export_actions(app);
+        }
         let mut out = self.workspace_header_actions();
         let compact = self.compact_workspace();
         let collapsed = self.compact_navigation();
@@ -348,6 +352,7 @@ impl Layout {
                             (Action::Adapt, "Адаптация"),
                             (Action::Notes, "Редактор"),
                             (Action::Versions, "Версии"),
+                            (Action::Export, "Экспорт / сохранить копию"),
                             (Action::New, "Новая партия"),
                             (Action::Clear, "Очистить открытую партию…"),
                         ]
@@ -356,6 +361,7 @@ impl Layout {
                             (Action::Game, game_label),
                             (Action::Library, "Вся библиотека"),
                             (Action::Versions, "Версии композиции"),
+                            (Action::Export, "Экспорт / сохранить копию"),
                             (Action::New, "Новая партия"),
                             (Action::Clear, "Очистить открытую партию…"),
                         ]

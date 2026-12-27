@@ -2,6 +2,7 @@
 //! opening a page or selecting a mode never starts playback.
 use super::*;
 pub(crate) mod clear;
+pub(crate) mod export;
 pub(crate) mod fragment;
 pub(crate) mod learning;
 pub(crate) mod parts;
@@ -86,6 +87,8 @@ pub enum Action {
     Clear,
     ClearConfirm(u64),
     ClearCancel(u64),
+    Export,
+    ExportControl(export::Control),
     Menu,
     Sound,
     Controls,
@@ -95,6 +98,8 @@ pub enum Action {
 impl Action {
     pub fn id(self, learning: bool) -> String {
         match self {
+            Self::Export => "studio.export".into(),
+            Self::ExportControl(control) => control.id(),
             Self::Learning(control) => control.id().into(),
             Self::Sound => "workspace.sound".into(),
             Self::Controls => "workspace.controls".into(),
@@ -145,6 +150,8 @@ impl Action {
 pub struct State {
     clear_document: Option<Box<clear::Confirmation>>,
     clear_serial: u64,
+    pub export: Option<export::Panel>,
+    export_serial: u64,
     pub learning: bool,
     pub learning_tab: LearningTab,
     pub focus: Option<Action>,
@@ -215,7 +222,8 @@ pub fn primary(app: &App) -> bool {
         && app.practice.as_ref().is_none_or(|t| t.panel().is_none())
 }
 fn primary_without_lesson(app: &App) -> bool {
-    !app.loading.active()
+    app.workspace.export.is_none()
+        && !app.loading.active()
         && app.settings_page.is_none()
         && !app.import_page
         && app.catalog.is_none()
@@ -305,6 +313,9 @@ pub fn enabled(app: &App, a: Action) -> bool {
     if clear::opened(app) {
         return clear::enabled(app, a);
     }
+    if app.workspace.export.is_some() {
+        return matches!(a, Action::ExportControl(control) if export::enabled(app, control));
+    }
     if app.loading.active() {
         return false;
     }
@@ -322,6 +333,16 @@ pub fn enabled(app: &App, a: Action) -> bool {
         return false;
     }
     match a {
+        Action::Export => {
+            !app.book.is_home()
+                && source::external_available(app)
+                && primary(app)
+                && !app.state.busy()
+                && !app.player.read().0.busy()
+                && app.manual.is_none()
+                && app.pressed.is_none()
+        }
+        Action::ExportControl(_) => false,
         Action::Fragment => fragment::available(app),
         Action::ScorePart(_) => parts::available(app),
         Action::Learning(control) => learning::enabled(app, control),
@@ -563,6 +584,8 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         app.workspace.more = false;
     }
     match a {
+        Action::Export => export::open(app),
+        Action::ExportControl(control) => export::activate(hwnd, app, control),
         Action::Fragment => app.focus = None,
         Action::ScorePart(part) => parts::toggle(app, part),
         Action::Learning(control) => learning::activate(hwnd, app, control),
@@ -737,7 +760,11 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
         }
     }
-    if !primary(app) && !learning_visible(app) && !clear::opened(app) {
+    if !primary(app)
+        && !learning_visible(app)
+        && !clear::opened(app)
+        && app.workspace.export.is_none()
+    {
         app.workspace.focus = None;
     }
     invalidate(hwnd);
@@ -751,6 +778,9 @@ pub fn route(
     lp: isize,
 ) -> bool {
     if clear::route(hwnd, app, l, msg, wp, lp) {
+        return true;
+    }
+    if export::route(hwnd, app, l, msg, wp, lp) {
         return true;
     }
     fragment::retire_replaced(app);
