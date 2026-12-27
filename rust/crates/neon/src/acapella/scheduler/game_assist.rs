@@ -5,6 +5,22 @@ use super::*;
 use pianino_assist::GameFixedPlan;
 
 impl KeyPlan {
+    /// Consume the exact Session assignment and its original end marker as
+    /// one value. A future owner must revalidate PreparedGameFixed::matches
+    /// and its own epoch/target immediately before committing a live start.
+    pub fn prepare_fixed_game_session(
+        prepared: &pianino_preview::practice::PreparedGameFixed,
+        source_origin_ms: u16,
+        stop: &AtomicBool,
+    ) -> Result<Self, &'static str> {
+        Self::prepare_game_assist_cancellable(
+            prepared.plan(),
+            prepared.source_duration_frames(),
+            source_origin_ms,
+            stop,
+        )
+    }
+
     /// Prepare only the program's edges from an immutable fixed Assist plan.
     /// `source_origin_ms` is an explicit lead on the shared transport clock;
     /// it must accommodate any negative Shift edge. Source position zero is
@@ -104,6 +120,87 @@ mod tests {
     use super::*;
     use crate::keys::Mapping;
     use pianino_assist::{Fingering, Level, LocalPlan, Owner, PartNote, PartProfile};
+
+    #[test]
+    fn fixed_session_bridge_uses_original_mask_clock_and_full_end_marker() {
+        let mut track = vec![0, 255, 81, 3, 7, 161, 33, 0, 144, 36, 70];
+        for _ in 0..8 {
+            track.extend([100, 144, 60, 80, 20, 128, 60, 0]);
+        }
+        track.extend([0, 128, 36, 0, 100, 255, 47, 0]);
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+        bytes.extend((track.len() as u32).to_be_bytes());
+        bytes.extend(track);
+        let song = pianino_midi::parse(&bytes).unwrap();
+        let rows: Vec<_> = song
+            .notes
+            .iter()
+            .enumerate()
+            .map(|(i, note)| pianino_assist::fixed::Assignment {
+                id: i as i64 + 1,
+                pitch: i32::from(note.pitch),
+                key: if note.pitch == 36 { 49 } else { 84 },
+                modifier: 0,
+                key_position: if note.pitch == 36 { 0 } else { 14 },
+                start_ms: note.start_us as f64 / 1000.,
+                duration_ms: (note.end_us - note.start_us) as f64 / 1000.,
+                owner: i32::from(note.pitch != 36),
+                auto_supported: true,
+            })
+            .collect();
+        for speed in [50, 70, 85, 100] {
+            let mut session =
+                pianino_preview::practice::Session::new(&song, "medium", speed).unwrap();
+            session.restart_virtual(speed, &rows).unwrap();
+            let prepared = session
+                .prepare_game_fixed_virtual(
+                    &song,
+                    &Mapping::Virtual.preparation(),
+                    (0., 0),
+                    &AtomicBool::new(false),
+                )
+                .unwrap();
+            let plan = KeyPlan::prepare_fixed_game_session(&prepared, 10, &AtomicBool::new(false))
+                .unwrap();
+            assert_eq!(
+                plan.timeline().midi_frames(),
+                prepared.source_duration_frames()
+            );
+            assert_eq!(plan.timeline().midi_start(), 441);
+            assert_eq!(plan.events().len(), 16);
+            let piano_code = Mapping::Virtual.preparation()[60].unwrap().code;
+            let human_code = Mapping::Virtual.preparation()[36].unwrap().code;
+            assert!(
+                plan.events()
+                    .iter()
+                    .all(|edge| edge.code == piano_code && edge.code != human_code)
+            );
+            let expected: Vec<_> = song
+                .notes
+                .iter()
+                .filter(|note| note.pitch == 60)
+                .flat_map(|note| [note.start_tick, note.end_tick])
+                .map(|tick| {
+                    441 + pianino_preview::scaled_frame(
+                        song.tempo_map.tick_to_frame(tick, RATE).unwrap(),
+                        speed,
+                    )
+                })
+                .collect();
+            assert_eq!(
+                plan.events()
+                    .iter()
+                    .map(|edge| edge.frame)
+                    .collect::<Vec<_>>(),
+                expected
+            );
+            assert!(prepared.matches(&session, &song, (0., 0)));
+            assert!(session.events().is_empty());
+            assert!(
+                KeyPlan::prepare_fixed_game_session(&prepared, 10, &AtomicBool::new(true)).is_err()
+            );
+        }
+    }
 
     fn fixture(shifted: bool) -> GameFixedPlan {
         fixture_with_tail(shifted, false)

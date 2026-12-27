@@ -14,7 +14,7 @@ import traceback
 
 from accessibility_receipt import require
 from assist_owner_window import Proof as AssistProof
-from attempt_review_receipt import summary
+from assist_owner_receipt import fixed_manual_record
 
 ROOT = Path(__file__).resolve().parents[3]
 STATE = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 286, 316, 740, 741, 981)
@@ -41,18 +41,37 @@ class Proof(AssistProof):
         self.evidence["states"].append(row)
         return row
 
-    def preserved(self, step):
-        paths = (("source", self.midi), ("summary", self.practice / "practice.pnh"),
+    def fixed_record(self):
+        paths = (("source", self.midi),
                  ("ranking", self.practice / "Records/neon-performance-results3187.json"),
                  ("ranking-backup", self.practice / "Records/neon-performance-results3187.json.bak"))
-        data, files = {}, {}
+        data = {}
         for label, path in paths:
             require(path.is_file() and not path.is_symlink(), "missing original data: " + label)
             data[label] = path.read_bytes()
+        absent = all(not path.exists() and not path.is_symlink()
+                     for path in (self.practice / "practice.pnh", self.practice / "practice.pnh.bak"))
+        record = fixed_manual_record(data["source"], data["ranking"], data["ranking-backup"],
+                                     summary_absent=absent)
+        return paths, data, record
+
+    def fixed_record_ready(self):
+        try:
+            self.fixed_record()
+        except (OSError, ValueError) as error:
+            self.expected = dict(fixed_record=f"{type(error).__name__}: {error}")
+            return False
+        self.expected = {}
+        return True
+
+    def preserved(self, step):
+        paths, data, record = self.fixed_record()
+        files = {}
+        for label, path in paths:
             self.retain(path, step + "-" + label + ".bin")
             files[label] = self.evidence["files"][-1]
-        require(len(summary(data["summary"])) == 1, "Manual transition duplicated an attempt")
-        self.evidence["preservation"].append(dict(step=step, files=files))
+        self.evidence["preservation"].append(dict(step=step, files=files,
+            adaptive_summary_absent=True, completed_fixed_record=record))
         return data
 
     def run(self):
@@ -64,7 +83,7 @@ class Proof(AssistProof):
         self.observe("actual-assist-playing", phase="Playing")
         self.observe("completed-assist", phase="Finished", check=lambda nodes:
             nodes.get("studio.mode.manual", {}).get("enabled") is True)
-        self.wait(lambda: (self.practice / "practice.pnh").is_file(), "completed history saved", 20)
+        self.wait(self.fixed_record_ready, "completed fixed ranking saved", 20)
         before = self.state("before-refused-manual")
         require(before["values"]["0"] > 0 and before["values"]["981"] == 1
                 and before["values"]["7"] == before["values"]["8"] == before["values"]["20"] == 8

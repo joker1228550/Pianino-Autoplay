@@ -10,12 +10,14 @@ use std::ops::Range;
 
 mod archive;
 mod exercise;
+mod game;
 mod review;
 pub use archive::{
     MAX_REVIEW_EVENTS, MAX_REVIEW_FRAMES, MAX_REVIEW_NOTES, MAX_REVIEW_WINDOWS, ReviewMode,
     ReviewOutcome, ReviewPhrase, ReviewPlan, ReviewSnapshot, ReviewTarget, ReviewWindow,
 };
 pub(super) use exercise::Fragment;
+pub use game::PreparedGameFixed;
 use review::Journal;
 pub use review::{Problem, ReviewEvent};
 

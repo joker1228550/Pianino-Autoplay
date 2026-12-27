@@ -31,7 +31,7 @@ fn at(ms: u64) -> u64 {
     ms * u64::from(RATE) / 1000
 }
 
-fn unmeasured_virtual_c2() -> (Song, Session) {
+pub(super) fn unmeasured_virtual_c2() -> (Song, Session) {
     // The native Learning fixture: one held C2 and eight short C4 attacks.
     // The fixed Virtual planner assigns C2 to the musician; the default
     // Studio exercise range must not replace that keyboard on Repeat.

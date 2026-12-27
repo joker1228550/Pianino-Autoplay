@@ -74,7 +74,9 @@ impl Skill {
 
     /// The measured record belongs exclusively to piano61-v1. Keep physical
     /// white-key positions separate from Windows character codes and pitches.
-    pub(crate) fn virtual_fingering(pitch: u8) -> Option<crate::Fingering> {
+    /// Canonical piano61-v1 position and Shift. The position is a calibrated
+    /// ordinal, not a Windows scan code or authorization to send a key.
+    pub fn virtual_fingering(pitch: u8) -> Option<crate::Fingering> {
         const WHITE: [u8; 7] = [0, 2, 4, 5, 7, 9, 11];
         let semitone = pitch.checked_sub(36).filter(|&n| n <= 60)?;
         let degree = semitone % 12;

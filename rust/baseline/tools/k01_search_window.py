@@ -17,6 +17,9 @@ from accessibility_window import Client
 from assist_owner_receipt import PANEL_CLASS
 from assist_owner_window import AssistPanel
 from attempt_review_receipt import fixture_bytes
+from browser_window import MAIN_CLASS
+from help_receipt import search_edit_ready
+from help_window import Proof as KeyboardProof
 from learning_entry_window import Proof as LearningProof
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -30,11 +33,21 @@ SOURCE_FILES = (
     "rust/baseline/tools/k01_search_window.py", "rust/baseline/tools/learning_entry_window.py",
     "rust/baseline/tools/studio_owner_workflow_window.py", "rust/baseline/tools/desktop_settings_window.py",
     "rust/baseline/tools/accessibility_window.py", "rust/baseline/tools/accessibility_client.cs",
+    "rust/baseline/tools/help_window.py", "rust/baseline/tools/help_receipt.py",
+    "rust/baseline/tools/browser_window.py", "rust/baseline/tools/recognition_window.py",
     "rust/baseline/tools/attempt_review_receipt.py", ".github/workflows/pianino-k01-search.yml",
 )
 
 
 class Proof(LearningProof):
+    def owned(self):
+        # The shared Help keyboard harness calls this before attaching its
+        # queue. This stage owns one foreground Studio and no native dialog.
+        require(self.process is not None and self.process.poll() is None
+                and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd]
+                and self.ui.get_foreground() == self.hwnd and self.ui.enabled(self.hwnd),
+                "K01 keyboard target is not the owned foreground Studio")
+
     def pin_sources(self):
         commit = self.evidence["commit"]
         require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip() == commit,
@@ -101,7 +114,8 @@ class Proof(LearningProof):
         self.evidence.update(schema="pianino.k01-search.native.v1",
             scope="typed navigation, refusal atomicity, source cue and focus, explicit completed review",
             physical_sound=False, physical_input=False, physical_game=False, full_acceptance=False,
-            native_ctrl_k_tested=False, ctrl_k_scope="logical precedence regression; UIA opens the visible search")
+            keyboard=[], native_ctrl_k_tested=False,
+            ctrl_k_scope="owned GUI modifier state and paired native key messages; physical input is not claimed")
         self.pin_sources()
         work = self.output / "work"
         work.mkdir()
@@ -121,6 +135,30 @@ class Proof(LearningProof):
         self.call("select source cue", "range", id="studio.seek", number=.125)
         self.wait(lambda: self.metric(0) == 5513, "0.125 second source cue at 44100 Hz")
         source = self.source_snapshot()
+        # Reuse the existing owned keyboard harness, including its bounded
+        # confirmation and finally restoration/detachment of modifier state.
+        require(self.ui.foreground(self.hwnd), "cannot foreground owned K01 Studio")
+        self.call("focus source seek before Ctrl+K", "focus", id="studio.seek")
+        self.until("source seek focused before Ctrl+K", lambda n: n["studio.seek"]["focused"])
+        KeyboardProof.chord(self, "direct search Ctrl+K", 0x4b,
+                            lambda: self.metric(120) == 1 and self.metric(133) == 1,
+                            ctrl=True, target=self.hwnd)
+        self.until("Ctrl+K search Edit provider ready", lambda n:
+                   search_edit_ready(n.get("controls.find"), self.process.pid)
+                   and n["controls.find"].get("value") == "")
+        self.query("native Ctrl+K result", "учить фрагмент", "controls.open-fragment")
+        self.capture("ctrl-k-search.png")
+        KeyboardProof.chord(self, "direct search one Escape", 27,
+                            lambda: self.metric(120) == 0, target=self.hwnd)
+        self.until("single Escape restored focused source seek", lambda n:
+                   n.get("studio.seek", {}).get("focused") is True and self.metric(120) == 0)
+        self.quiet("Ctrl+K and one Escape kept source seek and cue", source=source)
+        require(len(self.evidence["keyboard"]) == 2 and all(
+            event["pid"] == self.process.pid and event["restored"] and event["detached"]
+            and event["confirmed"] for event in self.evidence["keyboard"]),
+            "K01 native shortcut did not restore its owned modifier state")
+        self.evidence["native_ctrl_k_tested"] = True
+        self.capture("ctrl-k-source-restored.png")
         # UIA may legitimately focus an invoked button before InvokePattern.
         # Establish that exact visible control as the return destination,
         # independently of the retained nonzero timeline cue.
@@ -208,6 +246,7 @@ class Proof(LearningProof):
         self.wait(lambda: self.phase() == "Finished", "actual completed technical attempt", 40)
         require(self.metric(7) > 0 and self.metric(20) > 0, "completed result has no real scored events")
         finished = self.source_snapshot()
+        finished_counts = (self.metric(7), self.metric(20))
         self.query("completed result", "разбор завершённой игры", "controls.open-completed-review")
         self.invoke("controls.open-completed-review", "open actual completed review")
         self.until("actual completed review", lambda n: "review.save" in n and self.metric(12) == 1)
@@ -215,8 +254,21 @@ class Proof(LearningProof):
                 "opening completed review restarted or replaced the scored take")
         self.capture("completed-review.png")
         self.invoke("review.back", "return from completed review")
-        self.until("completed Studio", lambda n: "studio.seek" in n)
+        # A completed Assist take keeps its scoring owner. Its ordinary
+        # timeline is visible, but seek is intentionally available only
+        # outside practice; Back must retain this exact finished take.
+        self.until("completed Assist source", lambda n:
+                   n.get("studio.mode.assisted", {}).get("selected") is True
+                   and n.get("studio.play", {}).get("name") == "Повторить"
+                   and "studio.lesson" in n and "review.back" not in n and "studio.seek" not in n
+                   and self.metric(12) == 0 and self.metric(981) == 1)
         require(self.source_snapshot() == finished, "completed review Back changed the finished take")
+        require((self.metric(7), self.metric(20)) == finished_counts,
+                "completed review Back changed the retained score or event journal")
+        self.evidence["observations"].append(dict(step="completed Assist source retained",
+            frame=finished[0], duration=finished[1], run_id=finished[2], player_phase=finished[3],
+            training=self.metric(981), misses=finished_counts[0], events=finished_counts[1]))
+        self.capture("completed-source-restored.png")
         require(self.midi.read_bytes() == source_bytes and self.bindings() == self.original_bindings,
                 "search routes changed original file bytes or live bindings")
         self.close()

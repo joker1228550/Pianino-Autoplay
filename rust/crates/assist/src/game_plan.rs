@@ -141,7 +141,8 @@ pub struct GameSource {
     notes: Vec<PartNote>,
     mapping: Layout,
     offset_ms: f64,
-    measured: Option<(Vec<u8>, u16)>,
+    measured: Option<Vec<u8>>,
+    speed: Option<u16>,
 }
 
 impl GameSource {
@@ -151,6 +152,7 @@ impl GameSource {
             mapping: *mapping,
             offset_ms,
             measured: None,
+            speed: None,
         }
     }
     pub fn notes(&self) -> &[PartNote] {
@@ -163,13 +165,22 @@ impl GameSource {
         self.offset_ms
     }
     pub fn skill_identity(&self) -> Option<&[u8]> {
-        self.measured.as_ref().map(|(id, _)| id.as_slice())
+        self.measured.as_deref()
     }
     /// The generic LocalPlan adapter receives already-scaled times and cannot
-    /// infer their original tempo. Only the measured constructor binds it.
+    /// infer their original tempo. Measured and exact-assignment constructors
+    /// bind the explicitly supplied tempo without scaling the notes again.
     pub fn speed_percent(&self) -> Option<u16> {
-        self.measured.as_ref().map(|(_, speed)| *speed)
+        self.speed
     }
+}
+
+/// Provenance of an already-scaled Virtual Piano assignment. The offset
+/// applies only to human scoring/reservations; it never retimes program notes.
+#[derive(Clone, Copy, Debug)]
+pub struct GameVirtualTiming {
+    pub speed_percent: u16,
+    pub offset_ms: f64,
 }
 
 #[derive(Debug)]
@@ -541,6 +552,76 @@ fn prepare_part(
 }
 
 impl GameFixedPlan {
+    /// Admit the exact selected whole-song Virtual assignment. This validates
+    /// the supplied mask; it does not call a difficulty planner or replace
+    /// any owner. Notes are already on the chosen playback clock.
+    ///
+    /// The capacity validator is an additional conservative admission. It
+    /// does not claim algorithmic equivalence with legacy fixed selection.
+    /// None uses baseline capacity without inventing a measured identity.
+    pub fn from_virtual_assignment(
+        notes: &[PartNote],
+        owners: &[Owner],
+        level: Level,
+        mapping: &Layout,
+        skill: Option<&Skill>,
+        timing: GameVirtualTiming,
+        stop: &AtomicBool,
+    ) -> Result<Self, GamePlanError> {
+        admission(notes.len(), MAX_FIXED_NOTES, timing.offset_ms, stop)?;
+        if notes.len() != owners.len()
+            || !matches!(timing.speed_percent, 50 | 70 | 85 | 100)
+            || notes
+                .windows(2)
+                .any(|pair| pair[0].start_us > pair[1].start_us)
+        {
+            return Err(GamePlanError::new(GameIssue::InvalidAssignment));
+        }
+        skill_mapping(mapping)?;
+        if skill.is_some_and(|s| s.offset_ms().to_bits() != timing.offset_ms.to_bits()) {
+            return Err(GamePlanError::new(GameIssue::InvalidOffset));
+        }
+        mapping_aliases(notes, mapping, stop)?;
+        human_mapping(notes, owners, mapping, stop)?;
+        let mut human = Vec::new();
+        for (index, (note, owner)) in notes.iter().zip(owners).enumerate() {
+            if index % 1024 == 0 {
+                check(stop)?;
+            }
+            if *owner == Owner::Human {
+                if note.input != Skill::virtual_fingering(note.pitch) {
+                    return Err(GamePlanError::new(GameIssue::InconsistentMapping));
+                }
+                human.push(*note);
+            }
+        }
+        let baseline = Skill::default();
+        // The exact Session frame clock has already applied the tempo once.
+        LocalPlan::verify_virtual_skill_part(&human, skill.unwrap_or(&baseline), 100)
+            .map_err(|error| GamePlanError::new(GameIssue::Local(error)))?;
+        let part = prepare_part(
+            notes,
+            owners,
+            mapping,
+            timing.offset_ms,
+            0..notes.len(),
+            true,
+            stop,
+        )?;
+        check(stop)?;
+        Ok(Self {
+            source: GameSource {
+                notes: notes.to_vec(),
+                mapping: *mapping,
+                offset_ms: timing.offset_ms,
+                measured: skill.map(Skill::identity_bytes),
+                speed: Some(timing.speed_percent),
+            },
+            level,
+            part,
+        })
+    }
+
     pub fn from_local(
         local: &LocalPlan,
         level: Level,
@@ -604,7 +685,8 @@ impl GameFixedPlan {
             .map_err(|error| GamePlanError::new(GameIssue::Local(error)))?;
         let mut plan =
             Self::from_local_cancellable(&local, level, mapping, skill.offset_ms(), stop)?;
-        plan.source.measured = Some((skill.identity_bytes(), speed));
+        plan.source.measured = Some(skill.identity_bytes());
+        plan.source.speed = Some(speed);
         Ok(plan)
     }
     pub fn source(&self) -> &GameSource {
@@ -760,7 +842,8 @@ impl GameAdaptivePlan {
             .map_err(|error| GamePlanError::new(GameIssue::Local(error)))?;
         let mut plan =
             Self::from_local_cancellable(&local, mapping, skill.offset_ms(), lookahead_ms, stop)?;
-        plan.source.measured = Some((skill.identity_bytes(), speed));
+        plan.source.measured = Some(skill.identity_bytes());
+        plan.source.speed = Some(speed);
         Ok(plan)
     }
     pub fn source(&self) -> &GameSource {

@@ -6,7 +6,18 @@ import tempfile
 import unittest
 
 from assist_owner_receipt import (LEVELS, MODES, PANEL_CLASS, SPEEDS, choice_contract,
-    digest, geometry, launch_contract, native_tree, preview_contract, review_idle, transcript, verify)
+    digest, fixed_manual_record, geometry, launch_contract, native_tree, preview_contract,
+    review_idle, transcript, verify)
+from attempt_review_receipt import encoded, fixture_bytes, ranking_bytes
+
+
+def fixed_record_fixture():
+    seed = json.loads(json.loads(ranking_bytes())["Snapshot"])["Recent"][0]
+    actual = dict(seed, Id="0" * 30 + "50", Chart="a" * 64,
+        Song="Original nine-note exercise", CompletedUtc="2026-12-27T15:19:22.4295874Z",
+        Level=1, Score=0, BestCombo=0, Perfect=0, Great=0, Good=0,
+        Miss=8, Wrong=0, UserNotes=8, ProgramNotes=1, ExpectedAttacks=8)
+    return seed, actual
 
 
 def choice(control="1001", index=5):
@@ -57,6 +68,48 @@ def transcript_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_fixed_manual_result_uses_ranked_store_and_preserves_seed_backup_and_source(self):
+        seed, actual = fixed_record_fixture()
+        raw = encoded([actual, seed], [seed, actual])
+        self.assertEqual(fixed_manual_record(fixture_bytes(), raw, ranking_bytes(),
+                         summary_absent=True), actual)
+        for source, backup, absent in ((b"changed", ranking_bytes(), True),
+                                      (fixture_bytes(), raw, True),
+                                      (fixture_bytes(), ranking_bytes(), False),
+                                      (fixture_bytes(), ranking_bytes(), 1)):
+            with self.subTest(absent=absent), self.assertRaises(ValueError):
+                fixed_manual_record(source, raw, backup, summary_absent=absent)
+
+    def test_fixed_manual_result_rejects_missing_duplicate_changed_or_wrong_completed_rows(self):
+        seed, actual = fixed_record_fixture()
+        pairs = [([seed], [seed]), ([actual, actual, seed], [seed, actual]),
+                 ([actual, seed], [seed]), ([actual, seed], [seed, dict(actual, Miss=7)]),
+                 ([actual, dict(seed, Score=99)], [seed, actual])]
+        for key, value in (("Level", 2), ("Score", 1), ("BestCombo", 1), ("Perfect", 1),
+                           ("Great", 1), ("Good", 1), ("Miss", 7), ("Wrong", 1),
+                           ("UserNotes", 9), ("ProgramNotes", 0), ("ExpectedAttacks", 9),
+                           ("Level", True), ("Miss", 8.0), ("Song", "Another source"),
+                           ("Id", seed["Id"]), ("Id", "invalid"), ("Chart", seed["Chart"]),
+                           ("Chart", "z" * 64), ("CompletedUtc", "2026-99-27T15:19:22.4295874Z")):
+            bad = dict(actual, **{key: value})
+            pairs.append(([bad, seed], [seed, bad]))
+        for index, (recent, records) in enumerate(pairs):
+            with self.subTest(case=index), self.assertRaises(ValueError):
+                fixed_manual_record(fixture_bytes(), encoded(recent, records), ranking_bytes(),
+                                    summary_absent=True)
+
+    def test_fixed_manual_result_rejects_changed_checksum_version_or_duplicate_envelope_field(self):
+        seed, actual = fixed_record_fixture()
+        raw = encoded([actual, seed], [seed, actual])
+        envelope = json.loads(raw)
+        invalid = [json.dumps(dict(envelope, Sha256="0" * 64)).encode(),
+                   json.dumps(dict(envelope, Version=True)).encode(),
+                   json.dumps(dict(envelope, Snapshot={})).encode(),
+                   b'{"Version":1,' + raw[1:]]
+        for index, bad in enumerate(invalid):
+            with self.subTest(case=index), self.assertRaises(ValueError):
+                fixed_manual_record(fixture_bytes(), bad, ranking_bytes(), summary_absent=True)
+
     def test_review_readiness_distinguishes_no_owner_from_idle_review(self):
         # Home, Library, and the uncommitted native choices have no Training.
         # The production diagnostic returns -1 for both review fields there.

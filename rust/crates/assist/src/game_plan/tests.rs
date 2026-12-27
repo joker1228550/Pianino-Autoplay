@@ -96,6 +96,213 @@ fn phrases(count: u64) -> Vec<PartNote> {
         .collect()
 }
 
+fn exact_virtual_notes() -> Vec<PartNote> {
+    [
+        (41, 36, 0, 100_000),
+        (43, 60, 500_000, 20_000),
+        (47, 36, 2_000_000, 100_000),
+    ]
+    .into_iter()
+    .map(|(id, pitch, start, duration)| PartNote {
+        input: Skill::virtual_fingering(pitch),
+        ..note(id, pitch, start, duration)
+    })
+    .collect()
+}
+
+#[test]
+fn exact_virtual_assignment_keeps_owners_ids_times_and_baseline_identity() {
+    let notes = exact_virtual_notes();
+    let owners = [Owner::Human, Owner::Piano, Owner::Human];
+    for level in Level::ALL {
+        let game = GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners,
+            level,
+            &virtual_mapping(),
+            None,
+            GameVirtualTiming {
+                speed_percent: 85,
+                offset_ms: -12.345,
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        assert_eq!(game.source().notes(), notes);
+        assert_eq!(game.part().owners(), owners);
+        assert_eq!(game.level(), level);
+        assert_eq!(game.source().speed_percent(), Some(85));
+        assert_eq!(game.source().offset_ms().to_bits(), (-12.345f64).to_bits());
+        assert!(game.source().skill_identity().is_none());
+        assert!(
+            game.part()
+                .edges()
+                .iter()
+                .all(|edge| edge.note_id == Some(43))
+        );
+        assert_eq!(game.part().edges()[0].at_us, 500_000);
+        assert_eq!(game.part().edges()[1].at_us, 520_000);
+    }
+}
+
+#[test]
+fn exact_virtual_assignment_validates_capacity_without_substituting_an_easier_mask() {
+    let mut notes = exact_virtual_notes();
+    notes[1].start_us = 0;
+    notes[1].end_us = 100_000;
+    let owners = [Owner::Human, Owner::Human, Owner::Piano];
+    let before = notes.clone();
+    let result = GameFixedPlan::from_virtual_assignment(
+        &notes,
+        &owners,
+        Level::Expert,
+        &virtual_mapping(),
+        None,
+        GameVirtualTiming {
+            speed_percent: 100,
+            offset_ms: 0.,
+        },
+        &AtomicBool::new(false),
+    );
+    assert!(matches!(result.unwrap_err().issue, GameIssue::Local(_)));
+    assert_eq!(notes, before);
+    assert_eq!(owners, [Owner::Human, Owner::Human, Owner::Piano]);
+}
+
+#[test]
+fn exact_virtual_assignment_measured_offset_and_profile_are_not_quantized() {
+    let notes = exact_virtual_notes();
+    let owners = [Owner::Human, Owner::Piano, Owner::Human];
+    let skill = measured(1.234567890123);
+    let timing = GameVirtualTiming {
+        speed_percent: 70,
+        offset_ms: skill.offset_ms(),
+    };
+    let game = GameFixedPlan::from_virtual_assignment(
+        &notes,
+        &owners,
+        Level::Easy,
+        &virtual_mapping(),
+        Some(&skill),
+        timing,
+        &AtomicBool::new(false),
+    )
+    .unwrap();
+    assert_eq!(game.source().notes(), notes);
+    assert_eq!(
+        game.source().skill_identity(),
+        Some(skill.identity_bytes().as_slice())
+    );
+    assert_eq!(game.source().speed_percent(), Some(70));
+    assert_eq!(
+        game.source().offset_ms().to_bits(),
+        timing.offset_ms.to_bits()
+    );
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners,
+            Level::Easy,
+            &virtual_mapping(),
+            Some(&skill),
+            GameVirtualTiming {
+                offset_ms: 1.235,
+                ..timing
+            },
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::InvalidOffset
+    );
+}
+
+#[test]
+fn exact_virtual_assignment_refuses_stale_layout_bad_mask_short_hold_and_cancel() {
+    let notes = exact_virtual_notes();
+    let owners = [Owner::Human, Owner::Piano, Owner::Human];
+    let timing = GameVirtualTiming {
+        speed_percent: 100,
+        offset_ms: 0.,
+    };
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners[..2],
+            Level::Medium,
+            &virtual_mapping(),
+            None,
+            timing,
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::InvalidAssignment
+    );
+    let mut mapping = virtual_mapping();
+    mapping[60].as_mut().unwrap().code = 21;
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners,
+            Level::Medium,
+            &mapping,
+            None,
+            timing,
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::SkillMapping
+    );
+    let mut short = notes.clone();
+    short[1].end_us = short[1].start_us + 14_999;
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &short,
+            &owners,
+            Level::Medium,
+            &virtual_mapping(),
+            None,
+            timing,
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::KeyboardConflict
+    );
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners,
+            Level::Medium,
+            &virtual_mapping(),
+            None,
+            timing,
+            &AtomicBool::new(true),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::Cancelled
+    );
+    let mut wrong = notes.clone();
+    wrong[0].input.as_mut().unwrap().key = 7;
+    assert_eq!(
+        GameFixedPlan::from_virtual_assignment(
+            &wrong,
+            &owners,
+            Level::Medium,
+            &virtual_mapping(),
+            None,
+            timing,
+            &AtomicBool::new(false),
+        )
+        .unwrap_err()
+        .issue,
+        GameIssue::InconsistentMapping
+    );
+}
+
 #[test]
 fn original_legacy_fixture_keeps_program_edges_and_exact_merged_shift() {
     // Release3187/Tests/Performance3187Tests.cs, original IDs 20001..20004.

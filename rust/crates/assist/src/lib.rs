@@ -13,6 +13,7 @@ pub use adaptive::*;
 pub use feedback::*;
 pub use game_plan::{
     GameAdaptivePlan, GameFixedPlan, GameIssue, GameKeyEdge, GamePlanError, GameReport,
+    GameVirtualTiming,
 };
 pub use plan::*;
 pub use score::*;

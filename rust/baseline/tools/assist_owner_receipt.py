@@ -5,6 +5,7 @@ entry and the user's native difficulty choices. Clocked CI audio and owned
 keyboard messages are explicitly software observations, not physical input.
 """
 import argparse
+from datetime import datetime
 from hashlib import sha256
 import json
 from pathlib import Path, PureWindowsPath
@@ -49,6 +50,55 @@ def review_idle(training, view, busy, expected_page=None):
         return expected_page is None and view == busy == -1
     return (training == 1 and 0 <= view <= 4 and busy == 0
             and (expected_page is None or view == expected_page))
+
+
+def fixed_manual_record(source, ranking, backup, *, summary_absent):
+    """Read the one fixed Easy result beside its unchanged seeded record.
+
+    Fixed performances use Records. The adaptive practice.pnh journal and
+    its backup must remain absent throughout this Manual transition proof.
+    """
+    seed_bytes = ranking_bytes()
+    require(source == fixture_bytes(), "Manual transition source fixture changed")
+    require(summary_absent is True, "Fixed Manual transition created adaptive history")
+    require(backup == seed_bytes, "Fixed Manual transition changed the ranking backup")
+
+    def snapshot(raw):
+        require(type(raw) is bytes and 0 < len(raw) <= 65536, "Fixed ranking byte bound")
+        envelope = parse_json(raw)
+        require(isinstance(envelope, dict) and set(envelope) == {"Version", "Snapshot", "Sha256"}
+                and type(envelope["Version"]) is int and envelope["Version"] == 1
+                and isinstance(envelope["Snapshot"], str)
+                and envelope["Sha256"] == digest(envelope["Snapshot"].encode("utf-8")),
+                "Fixed ranking envelope or digest differs")
+        result = parse_json(envelope["Snapshot"])
+        require(isinstance(result, dict) and set(result) == {"Recent", "Records"}
+                and all(isinstance(result[key], list) for key in ("Recent", "Records")),
+                "Fixed ranking collections differ")
+        return result
+
+    seed = snapshot(seed_bytes)["Recent"][0]
+    current = snapshot(ranking)
+    require(len(current["Recent"]) == len(current["Records"]) == 2,
+            "Fixed Manual transition must add exactly one completed result")
+    actual = current["Recent"][0]
+    require(isinstance(actual, dict) and set(actual) == set(seed)
+            and current["Recent"][1] == seed and current["Records"] == [seed, actual],
+            "Fixed Manual transition changed the seed or completed result")
+    for key, value in dict(Level=1, Score=0, BestCombo=0, Perfect=0, Great=0, Good=0,
+                           Miss=8, Wrong=0, UserNotes=8, ProgramNotes=1, ExpectedAttacks=8).items():
+        require(type(actual[key]) is int and actual[key] == value,
+                "Fixed Manual completed result differs: " + key)
+    require(actual["Song"] == "Original nine-note exercise"
+            and isinstance(actual["Id"], str) and re.fullmatch(r"[0-9a-f]{32}", actual["Id"])
+            and actual["Id"] != seed["Id"] and isinstance(actual["Chart"], str)
+            and re.fullmatch(r"[0-9a-f]{64}", actual["Chart"]) and actual["Chart"] != seed["Chart"],
+            "Fixed Manual result identity differs")
+    require(isinstance(actual["CompletedUtc"], str)
+            and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{7}Z", actual["CompletedUtc"]),
+            "Fixed Manual completion clock differs")
+    datetime.fromisoformat(actual["CompletedUtc"].replace("Z", "+00:00"))
+    return actual
 
 
 def sources():

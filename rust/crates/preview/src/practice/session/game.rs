@@ -1,0 +1,192 @@
+//! Read-only admission of an existing whole-song fixed Virtual assignment.
+//! This bridge uses the canonical playback frame clock and never replans the
+//! human mask. It does not start a transport, score, or authorize game input.
+use super::{RATE, Session, Song, Timing, micros, scaled_frame};
+use pianino_assist::{GameFixedPlan, GameVirtualTiming, Owner, fixed::Skill, majestic::Layout};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+const CONTEXT: &str = "Игровая партия или её профиль изменились. Подготовьте её заново.";
+const SCOPE: &str =
+    "Для этой игровой подготовки нужна новая целая фиксированная партия Virtual Piano.";
+
+/// Complete immutable data for a future owner. The owner must separately
+/// bind its document/session epoch, selected game target and input observer.
+/// A semantic match here is not an input authorization or a physical test.
+pub struct PreparedGameFixed {
+    plan: GameFixedPlan,
+    duration_frames: u64,
+    assigned: Vec<bool>,
+    source_identity: [u8; 32],
+    tempo: pianino_midi::TempoMap,
+    timing: Timing,
+    pending: Timing,
+}
+
+fn fresh(session: &Session) -> bool {
+    session.fixed_song()
+        && session.take.virtual_keys
+        && session.take.timing.is_none()
+        && !session.take.closed
+        && !session.take.paused
+        && session.take.frame == 0
+        && session.events().is_empty()
+}
+
+fn timing(offset_ms: f64, identity: u64) -> Result<Timing, &'static str> {
+    if !offset_ms.is_finite() || !(-250.0..=250.0).contains(&offset_ms) {
+        return Err(CONTEXT);
+    }
+    Ok(Timing {
+        offset_bits: offset_ms.to_bits(),
+        identity,
+    })
+}
+
+impl PreparedGameFixed {
+    pub fn plan(&self) -> &GameFixedPlan {
+        &self.plan
+    }
+    /// Scaled original end marker, including every trailing rest. Shift
+    /// release tails and an explicit transport lead are added elsewhere.
+    pub fn source_duration_frames(&self) -> u64 {
+        self.duration_frames
+    }
+    /// Original MIDI order, including every folded unison.
+    pub fn assigned(&self) -> &[bool] {
+        &self.assigned
+    }
+    pub fn timing(&self) -> (f64, u64) {
+        (
+            f64::from_bits(self.timing.offset_bits),
+            self.timing.identity,
+        )
+    }
+
+    /// Revalidate immediately before a future owner's atomic commit. The
+    /// effective timing must be freshly obtained by that owner after endpoint
+    /// validation; a cached UI preference is not applied calibration.
+    pub fn matches(&self, session: &Session, song: &Song, effective_timing: (f64, u64)) -> bool {
+        let skill = session.virtual_skill_identity();
+        fresh(session)
+            && session.source.matches_song(song)
+            && session.source.identity == self.source_identity
+            && session.source.tempo == self.tempo
+            && session.assigned() == self.assigned
+            && session.ceiling() == self.plan.level()
+            && Some(u16::from(session.speed())) == self.plan.source().speed_percent()
+            && skill.as_deref() == self.plan.source().skill_identity()
+            && session.pending == self.pending
+            && timing(effective_timing.0, effective_timing.1) == Ok(self.timing)
+    }
+}
+
+impl Session {
+    /// Prepare the already selected mask, with no score/owner mutation.
+    /// Only a fresh whole-song fixed Virtual take is supported here; adaptive
+    /// variants and local/saved fragments need their own ownership contract.
+    ///
+    /// `effective_timing` is the owner's explicitly confirmed next-start
+    /// offset and identity, not an assumption about Session.pending. A real
+    /// measured Skill remains the immutable Session profile and uses its
+    /// exact fractional offset with identity zero, as normal Training::sync.
+    pub fn prepare_game_fixed_virtual(
+        &self,
+        song: &Song,
+        mapping: &Layout,
+        effective_timing: (f64, u64),
+        stop: &AtomicBool,
+    ) -> Result<PreparedGameFixed, &'static str> {
+        if stop.load(Ordering::Relaxed) {
+            return Err("Подготовка игровой партии отменена.");
+        }
+        if !fresh(self) {
+            return Err(SCOPE);
+        }
+        if !self.source.matches_song(song) || self.assigned().len() != self.source.mapping.len() {
+            return Err(CONTEXT);
+        }
+        let timing = timing(effective_timing.0, effective_timing.1)?;
+        if self.source.virtual_skill.as_ref().is_some_and(|skill| {
+            skill.offset_ms().to_bits() != timing.offset_bits || timing.identity != 0
+        }) {
+            return Err(CONTEXT);
+        }
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, RATE)
+            .ok_or(CONTEXT)?;
+        let duration_frames = scaled_frame(duration, self.speed());
+        if duration_frames == 0 || duration_frames > u64::from(RATE) * 4 * 3600 {
+            return Err("Игровая партия превышает допустимую длительность.");
+        }
+        let mut folded = vec![None; self.source.attacks.len()];
+        for (index, (&slot, &human)) in self.source.mapping.iter().zip(self.assigned()).enumerate()
+        {
+            if index % 1024 == 0 && stop.load(Ordering::Relaxed) {
+                return Err("Подготовка игровой партии отменена.");
+            }
+            let cell = folded.get_mut(slot).ok_or(CONTEXT)?;
+            if cell
+                .replace(human)
+                .is_some_and(|previous| previous != human)
+            {
+                return Err("Совпадающие ноты принадлежат разным игровым партиям.");
+            }
+        }
+        let owners: Vec<_> = folded
+            .into_iter()
+            .map(|human| {
+                human
+                    .map(|human| if human { Owner::Human } else { Owner::Piano })
+                    .ok_or(CONTEXT)
+            })
+            .collect::<Result<_, _>>()?;
+        let mut notes = Vec::with_capacity(self.source.attacks.len());
+        for (index, original) in self.source.attacks.iter().enumerate() {
+            if index % 1024 == 0 && stop.load(Ordering::Relaxed) {
+                return Err("Подготовка игровой партии отменена.");
+            }
+            let start = scaled_frame(self.source.frames[index], self.speed());
+            let end = scaled_frame(self.source.ends[index], self.speed());
+            if start >= end || end > duration_frames {
+                return Err(CONTEXT);
+            }
+            // floor(frame * 1e6 / RATE) round-trips through scheduler's ceil
+            // without the extra frame caused by Song.start_us rescaling.
+            notes.push(pianino_assist::PartNote {
+                start_us: micros(start),
+                end_us: micros(end),
+                input: Skill::virtual_fingering(original.pitch),
+                ..*original
+            });
+        }
+        let plan = GameFixedPlan::from_virtual_assignment(
+            &notes,
+            &owners,
+            self.ceiling(),
+            mapping,
+            self.source.virtual_skill.as_ref(),
+            GameVirtualTiming {
+                speed_percent: u16::from(self.speed()),
+                offset_ms: effective_timing.0,
+            },
+            stop,
+        )
+        .map_err(|error| error.message())?;
+        if stop.load(Ordering::Relaxed) {
+            return Err("Подготовка игровой партии отменена.");
+        }
+        Ok(PreparedGameFixed {
+            plan,
+            duration_frames,
+            assigned: self.assigned().to_vec(),
+            source_identity: self.source.identity,
+            tempo: self.source.tempo.clone(),
+            timing,
+            pending: self.pending,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;
