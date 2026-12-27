@@ -2,6 +2,8 @@
 //! No string fields originating from a device, command line, file, user,
 //! song, exception or external service can enter the exportable journal.
 //! Explicit user comments use a separate bounded local-only sidecar.
+#[path = "diagnostics_faults.rs"]
+pub(crate) mod faults;
 #[path = "diagnostics_resources.rs"]
 pub(crate) mod resources;
 
@@ -336,6 +338,7 @@ struct Entry {
     routes: Routes,
     finding: Finding,
     comment: Option<String>,
+    failure: Option<faults::Fault>,
 }
 
 #[cfg(any(windows, test))]
@@ -732,12 +735,13 @@ fn decode_bodies(
 mod writer {
     use super::*;
     use std::{
+        collections::VecDeque,
         fs::{self, File, OpenOptions},
         io::{self, Write as _},
         path::{Component, Path, PathBuf},
         sync::{
             Arc,
-            atomic::{AtomicBool, AtomicU64, Ordering},
+            atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering},
             mpsc::{self, SyncSender, TrySendError},
         },
         thread::{self, JoinHandle},
@@ -859,6 +863,7 @@ mod writer {
         boundaries: AtomicU64,
         failed: AtomicBool,
         resource_failed: AtomicBool,
+        recovered_failure: AtomicU16,
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -974,6 +979,14 @@ mod writer {
         comment_limit: u64,
         origin: Option<Instant>,
     ) -> io::Result<()> {
+        // Recovery stays in this background owner. Read before creating this
+        // session so the ordinary next restart cannot repeatedly announce it.
+        ensure(&directory)?;
+        if let Some(fault) = faults::previous(&directory) {
+            progress
+                .recovered_failure
+                .store(fault.code(), Ordering::Release);
+        }
         let (_guard, mut file, first_path) = new_file(&directory)?;
         let canonical = fs::canonicalize(&directory)?;
         let mut path = first_path.clone();
@@ -988,6 +1001,8 @@ mod writer {
         let mut sequence = 0u64;
         let mut comments: Option<File> = None;
         let mut comment_bytes = 0u64;
+        let mut failures: Option<File> = None;
+        let mut failure_bytes = 0u64;
         let record_size = (V2_PAYLOAD + HASH) as u64;
         #[cfg(windows)]
         let mut sampler = origin.map(|origin| {
@@ -1066,6 +1081,26 @@ mod writer {
             let bytes = record_v2(next, &entry);
             file.write_all(&bytes)?;
             file.sync_data()?;
+            if let Some(fault) = entry.failure {
+                if failures.is_none() {
+                    if !plain_directory(&directory) || fs::canonicalize(&directory)? != canonical {
+                        return Err(io::Error::other("Diagnostic root changed"));
+                    }
+                    let mut output = private_new(&first_path.with_extension("pnfault"))?;
+                    let prefix = faults::header(identity);
+                    output.write_all(&prefix)?;
+                    failure_bytes = prefix.len() as u64;
+                    failures = Some(output);
+                }
+                let record = faults::record(next, &bytes, fault);
+                if failure_bytes + record.len() as u64 > faults::LIMIT {
+                    return Err(io::Error::other("Diagnostic failure detail limit"));
+                }
+                let output = failures.as_mut().unwrap();
+                output.write_all(&record)?;
+                output.sync_data()?;
+                failure_bytes += record.len() as u64;
+            }
             chain = next_chain(chain, &bytes);
             sequence = next;
             segment_bytes += record_size;
@@ -1128,6 +1163,7 @@ mod writer {
         boundaries: u64,
         manual_since: Option<Instant>,
         manual_seconds: u64,
+        pending_failures: VecDeque<Entry>,
     }
 
     impl Logger {
@@ -1158,6 +1194,7 @@ mod writer {
                 boundaries: 0,
                 manual_since: None,
                 manual_seconds: 0,
+                pending_failures: VecDeque::new(),
             })
         }
 
@@ -1174,6 +1211,7 @@ mod writer {
                 routes,
                 finding,
                 comment,
+                failure: None,
             }
         }
 
@@ -1188,6 +1226,9 @@ mod writer {
             finding: Finding,
             comment: Option<String>,
         ) -> bool {
+            if !self.flush_failures() {
+                return false;
+            }
             let entry = self.envelope(event, routes, finding, comment);
             match self.sender.as_ref().map(|sender| sender.try_send(entry)) {
                 Some(Ok(())) => true,
@@ -1200,6 +1241,7 @@ mod writer {
         }
 
         pub(crate) fn observe(&mut self, state: Snapshot) {
+            self.flush_failures();
             if !state.valid() || self.previous == Some(state) {
                 return;
             }
@@ -1229,6 +1271,63 @@ mod writer {
             } else {
                 self.lost = self.lost.saturating_add(1);
             }
+        }
+
+        fn flush_failures(&mut self) -> bool {
+            while let Some(entry) = self.pending_failures.pop_front() {
+                match self.sender.as_ref().map(|sender| sender.try_send(entry)) {
+                    Some(Ok(())) => (),
+                    Some(Err(TrySendError::Full(entry))) => {
+                        self.pending_failures.push_front(entry);
+                        return false;
+                    }
+                    _ => {
+                        self.sender = None;
+                        self.progress.failed.store(true, Ordering::Release);
+                        return false;
+                    }
+                }
+            }
+            true
+        }
+
+        /// Retain a real typed worker outcome without disk I/O or blocking a
+        /// callback. Full queues keep at most 256 failures in order; the final
+        /// post-pump finish drains these before its terminal event.
+        pub(crate) fn record_failure(&mut self, fault: faults::Fault) -> bool {
+            if !fault.valid() {
+                return false;
+            }
+            let state = self.previous.unwrap_or_default();
+            self.observe(state);
+            if self.previous.is_none()
+                || self.sender.is_none()
+                || self.pending_failures.len() >= 256
+            {
+                self.lost = self.lost.saturating_add(1);
+                return false;
+            }
+            let mut entry = self.envelope(
+                Event {
+                    kind: Kind::Changed,
+                    time_ms: clock(),
+                    state,
+                    lost: 0,
+                },
+                self.routes,
+                Finding::None,
+                None,
+            );
+            entry.failure = Some(fault);
+            self.pending_failures.push_back(entry);
+            self.flush_failures();
+            self.sender.is_some()
+        }
+
+        /// Only typed content from a fully validated, prior journal/sidecar
+        /// can become a one-time startup notice. This method performs no I/O.
+        pub(crate) fn take_recovered_failure(&mut self) -> Option<faults::Fault> {
+            faults::Fault::from_code(self.progress.recovered_failure.swap(0, Ordering::AcqRel))
         }
 
         /// Queue an explicit, content-free marker even if the state has not changed.
@@ -1353,6 +1452,9 @@ mod writer {
                         ))
                         .is_ok();
                 }
+                while let Some(entry) = self.pending_failures.pop_front() {
+                    good &= sender.send(entry).is_ok();
+                }
                 if self.lost != 0 && kind != Kind::StartupFailed {
                     good &= sender
                         .send(self.envelope(
@@ -1390,6 +1492,67 @@ mod writer {
                 .is_some_and(|worker| worker.join().is_ok_and(|r| r.is_ok()));
             good && written
         }
+    }
+
+    #[test]
+    fn queued_failure_survives_a_full_writer_queue_and_precedes_terminal_record() {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let directory = std::env::temp_dir().join(format!(
+            "pianino-failure-pressure-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let progress = Arc::new(Progress::default());
+        let mut logger = Logger {
+            sender: Some(sender),
+            worker: None,
+            previous: None,
+            lost: 0,
+            manual_open: false,
+            routes: Routes::default(),
+            started: Instant::now(),
+            progress: Arc::clone(&progress),
+            boundaries: 0,
+            manual_since: None,
+            manual_seconds: 0,
+            pending_failures: VecDeque::new(),
+        };
+        let fault = faults::Fault {
+            operation: faults::Operation::Document,
+            reason: faults::Reason::WorkerPanic,
+        };
+        assert!(logger.record_failure(fault));
+        assert_eq!(logger.pending_failures.len(), 1);
+        // The observer must not overtake a retained failure with a newer
+        // timestamp; lost ordinary states are explicit in the terminal log.
+        logger.observe(Snapshot {
+            volume: 42,
+            ..Snapshot::default()
+        });
+        assert!(logger.lost > 0);
+        let target = directory.clone();
+        let origin = logger.started;
+        logger.worker = Some(thread::spawn(move || {
+            run(target, receiver, &progress, origin)
+        }));
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        let sidecar = fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.extension().is_some_and(|ext| ext == "pnfault"))
+            .unwrap();
+        let raw = fs::read(sidecar.with_extension("pndiag")).unwrap();
+        let decoded = decode(&raw).unwrap();
+        assert!(!decoded.incomplete);
+        assert!(decoded.text.contains("kind=lost-events"));
+        assert_eq!(
+            faults::report(&fs::read(sidecar).unwrap(), &[&raw])
+                .unwrap()
+                .last,
+            Some(fault)
+        );
+        fs::remove_dir_all(directory).unwrap();
     }
 }
 #[cfg(any(windows, test))]
@@ -1444,6 +1607,7 @@ pub(crate) fn maximum_rotation_test_artifact(directory: &std::path::Path) -> std
                 routes,
                 finding,
                 comment: (sequence == 3).then(|| "PRIVATE-MAX-VOLUME-COMMENT".into()),
+                failure: None,
             };
             let record = record_v2(sequence, &entry);
             chain = next_chain(chain, &record);
@@ -1478,6 +1642,7 @@ pub(crate) fn rotation_test_artifact(directory: std::path::PathBuf) -> std::io::
         routes,
         finding,
         comment: comment.map(str::to_owned),
+        failure: None,
     };
     writer::rotation_fixture(
         directory,
@@ -1528,6 +1693,7 @@ mod tests {
             routes,
             finding,
             comment: comment.map(str::to_owned),
+            failure: None,
         };
         for (index, (raw_limit, comment_limit)) in [(330, 512), (4096, 110)].into_iter().enumerate()
         {
@@ -1677,6 +1843,7 @@ mod tests {
                     routes: Routes::default(),
                     finding: Finding::None,
                     comment: None,
+                    failure: None,
                 },
             ));
         }
@@ -1757,6 +1924,7 @@ mod tests {
             routes,
             finding,
             comment: None,
+            failure: None,
         };
         let encode = |entries: &[Entry]| {
             let mut raw = header_with_magic(100, MAGIC_V2);

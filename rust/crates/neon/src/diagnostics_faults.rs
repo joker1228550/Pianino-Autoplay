@@ -1,0 +1,669 @@
+//! Content-free failure details paired to the existing PNDIAG02 journal.
+//! Operation and reason are closed enums. Neither paths nor exception text
+//! can enter this API, the local sidecar, restart notice or exported report.
+use super::{CONTINUATION_HEADER, HASH, HEADER, MAGIC_V2, V2_PAYLOAD, sha256};
+use std::fmt::Write as _;
+
+const MAGIC: &[u8; 8] = b"PNFAULT1";
+const PREFIX: usize = 8 + HASH + HASH;
+const BODY: usize = 8 + HASH + 2;
+const RECORD: usize = BODY + HASH;
+pub(crate) const LIMIT: u64 = 512 * 1024;
+const BAD: &str = "Повреждены сведения об ошибке сеанса.";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum Operation {
+    Document = 1,
+    Library = 2,
+    Startup = 3,
+    Catalog = 4,
+    Resume = 5,
+    Recovery = 6,
+    SoundOutputs = 7,
+    SoundPreparation = 8,
+    SoundExport = 9,
+}
+
+impl Operation {
+    pub(crate) fn decode(value: u8) -> Option<Self> {
+        Some(match value {
+            1 => Self::Document,
+            2 => Self::Library,
+            3 => Self::Startup,
+            4 => Self::Catalog,
+            5 => Self::Resume,
+            6 => Self::Recovery,
+            7 => Self::SoundOutputs,
+            8 => Self::SoundPreparation,
+            9 => Self::SoundExport,
+            _ => return None,
+        })
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Document => "document-open",
+            Self::Library => "library-selection",
+            Self::Startup => "startup-document",
+            Self::Catalog => "catalog-selection",
+            Self::Resume => "session-resume",
+            Self::Recovery => "document-recovery",
+            Self::SoundOutputs => "sound-output-list",
+            Self::SoundPreparation => "sound-preparation",
+            Self::SoundExport => "sound-wav-export",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            Self::Document => "Открытие композиции",
+            Self::Library => "Выбор из библиотеки",
+            Self::Startup => "Открытие при запуске",
+            Self::Catalog => "Выбор из каталога",
+            Self::Resume => "Восстановление сеанса",
+            Self::Recovery => "Восстановление документа",
+            Self::SoundOutputs => "Список аудио- и MIDI-выходов",
+            Self::SoundPreparation => "Подготовка звучания",
+            Self::SoundExport => "Сохранение WAV",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub(crate) enum Reason {
+    #[default]
+    ReadOrDecode = 1,
+    Preparation = 2,
+    SourceVerification = 3,
+    Publication = 4,
+    WorkerPanic = 5,
+    OutputEnumeration = 6,
+}
+
+impl Reason {
+    pub(crate) fn decode(value: u8) -> Option<Self> {
+        Some(match value {
+            1 => Self::ReadOrDecode,
+            2 => Self::Preparation,
+            3 => Self::SourceVerification,
+            4 => Self::Publication,
+            5 => Self::WorkerPanic,
+            6 => Self::OutputEnumeration,
+            _ => return None,
+        })
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::ReadOrDecode => "read-or-decode-failed",
+            Self::Preparation => "preparation-failed",
+            Self::SourceVerification => "source-verification-failed",
+            Self::Publication => "result-publication-failed",
+            Self::WorkerPanic => "worker-panicked",
+            Self::OutputEnumeration => "output-enumeration-failed",
+        }
+    }
+
+    fn explanation(self) -> &'static str {
+        match self {
+            Self::ReadOrDecode => "Не удалось прочитать или разобрать выбранную композицию.",
+            Self::Preparation => "Не удалось подготовить композицию к воспроизведению.",
+            Self::SourceVerification => "Не пройдена повторная проверка источника композиции.",
+            Self::Publication => "Не удалось применить подготовленный документ в студии.",
+            Self::WorkerPanic => "Фоновая операция аварийно прервалась.",
+            Self::OutputEnumeration => "Не удалось получить список аудио- и MIDI-выходов.",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Fault {
+    pub operation: Operation,
+    pub reason: Reason,
+}
+
+impl Fault {
+    pub(crate) fn valid(self) -> bool {
+        match self.operation {
+            Operation::SoundOutputs => {
+                matches!(self.reason, Reason::OutputEnumeration | Reason::WorkerPanic)
+            }
+            Operation::SoundPreparation => {
+                matches!(self.reason, Reason::Preparation | Reason::WorkerPanic)
+            }
+            Operation::SoundExport => {
+                matches!(
+                    self.reason,
+                    Reason::Preparation | Reason::Publication | Reason::WorkerPanic
+                )
+            }
+            _ => self.reason != Reason::OutputEnumeration,
+        }
+    }
+
+    pub(crate) fn code(self) -> u16 {
+        u16::from(self.operation as u8) << 8 | u16::from(self.reason as u8)
+    }
+
+    pub(crate) fn from_code(code: u16) -> Option<Self> {
+        let fault = Self {
+            operation: Operation::decode((code >> 8) as u8)?,
+            reason: Reason::decode(code as u8)?,
+        };
+        fault.valid().then_some(fault)
+    }
+
+    pub(crate) fn restart_message(self) -> String {
+        let explanation = match (self.operation, self.reason) {
+            (Operation::SoundPreparation, Reason::Preparation) => {
+                "Не удалось подготовить выбранное звучание."
+            }
+            (Operation::SoundExport, Reason::Publication) => {
+                "Не удалось сохранить подготовленный WAV."
+            }
+            (Operation::SoundExport, Reason::Preparation) => {
+                "Не удалось подготовить WAV к сохранению."
+            }
+            _ => self.reason.explanation(),
+        };
+        format!(
+            "Сохранённая ошибка: {}. {} Подробности доступны в диагностике. Автоматического повтора нет.",
+            self.operation.title(),
+            explanation
+        )
+    }
+}
+
+pub(super) fn header(journal_identity: [u8; HASH]) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(PREFIX);
+    bytes.extend(MAGIC);
+    bytes.extend(journal_identity);
+    bytes.extend(sha256(&bytes));
+    bytes
+}
+
+pub(super) fn record(sequence: u64, journal_record: &[u8], fault: Fault) -> Vec<u8> {
+    let mut bytes = Vec::with_capacity(RECORD);
+    bytes.extend(sequence.to_le_bytes());
+    bytes.extend(sha256(journal_record));
+    bytes.extend([fault.operation as u8, fault.reason as u8]);
+    bytes.extend(sha256(&bytes));
+    bytes
+}
+
+pub(crate) struct Summary {
+    pub text: String,
+    pub last: Option<Fault>,
+}
+
+/// Validate the journal first and then every complete failure record against
+/// its exact event. A partial tail is explicit; invalid full bytes cannot be
+/// rendered as a known cause. No private fallback text is ever copied.
+pub(crate) fn report(bytes: &[u8], journals: &[&[u8]]) -> Result<Summary, &'static str> {
+    if bytes.len() > LIMIT as usize || bytes.len() < PREFIX {
+        return Err(BAD);
+    }
+    super::decode_segments(journals)?;
+    let first = journals.first().ok_or(BAD)?;
+    if &first[..8] != MAGIC_V2
+        || bytes[..8] != MAGIC[..]
+        || bytes[8..8 + HASH] != sha256(&first[..HEADER + HASH])
+        || bytes[8 + HASH..PREFIX] != sha256(&bytes[..8 + HASH])
+    {
+        return Err(BAD);
+    }
+    let mut events = journals.iter().enumerate().flat_map(|(index, segment)| {
+        let start = if index == 0 {
+            HEADER + HASH
+        } else {
+            CONTINUATION_HEADER
+        };
+        segment
+            .get(start..)
+            .unwrap_or_default()
+            .chunks_exact(V2_PAYLOAD + HASH)
+    });
+    let mut text = String::from("failure.status=typed\n");
+    let mut last = None;
+    let mut previous = 0;
+    let mut count = 0;
+    for row in bytes[PREFIX..].chunks_exact(RECORD) {
+        let sequence = u64::from_le_bytes(row[..8].try_into().unwrap());
+        if sequence <= previous || row[BODY..] != sha256(&row[..BODY]) {
+            return Err(BAD);
+        }
+        let fault = Fault {
+            operation: Operation::decode(row[8 + HASH]).ok_or(BAD)?,
+            reason: Reason::decode(row[9 + HASH]).ok_or(BAD)?,
+        };
+        if !fault.valid() {
+            return Err(BAD);
+        }
+        let event = events
+            .find(|event| super::number64(event, 0) == sequence)
+            .ok_or(BAD)?;
+        if row[8..8 + HASH] != sha256(event) || event[16] != super::Kind::Changed as u8 {
+            return Err(BAD);
+        }
+        writeln!(
+            text,
+            "failure.event={sequence};utc-ms={};operation={};reason={}",
+            super::number64(event, 8),
+            fault.operation.label(),
+            fault.reason.label()
+        )
+        .unwrap();
+        previous = sequence;
+        last = Some(fault);
+        count += 1;
+    }
+    writeln!(
+        text,
+        "failures={count};partial-tail={}",
+        (bytes.len() - PREFIX) % RECORD != 0
+    )
+    .unwrap();
+    Ok(Summary { text, last })
+}
+
+#[cfg(any(windows, test))]
+pub(super) fn previous(directory: &std::path::Path) -> Option<Fault> {
+    use std::{fs, io::Read, path::Path};
+    fn read(path: &Path, max: u64) -> Option<Vec<u8>> {
+        let metadata = fs::symlink_metadata(path).ok()?;
+        if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > max {
+            return None;
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if metadata.file_attributes() & 0x400 != 0 {
+                return None;
+            }
+        }
+        let mut options = fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            options.share_mode(1).custom_flags(0x00200000);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            // A replaced symlink or FIFO must not follow a target or block
+            // this owner indefinitely before the session writer starts.
+            options.custom_flags(0x20800);
+        }
+        let file = options.open(path).ok()?;
+        let opened = file.metadata().ok()?;
+        if !opened.is_file() || opened.len() > max {
+            return None;
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if opened.file_attributes() & 0x400 != 0 {
+                return None;
+            }
+        }
+        let mut bytes = Vec::new();
+        file.take(max + 1).read_to_end(&mut bytes).ok()?;
+        (bytes.len() as u64 <= max).then_some(bytes)
+    }
+    fn first_journal(name: &str) -> bool {
+        let Some(body) = name
+            .strip_prefix("session-")
+            .and_then(|s| s.strip_suffix(".pndiag"))
+        else {
+            return false;
+        };
+        let parts: Vec<_> = body.split('-').collect();
+        parts.len() == 3
+            && parts.iter().zip([32, 8, 2]).all(|(part, len)| {
+                part.len() == len
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            })
+    }
+    let mut latest = None;
+    for (count, entry) in fs::read_dir(directory).ok()?.enumerate() {
+        if count >= 4096 {
+            return None;
+        }
+        let Ok(name) = entry.ok()?.file_name().into_string() else {
+            continue;
+        };
+        if first_journal(&name) && latest.as_ref().is_none_or(|old| old < &name) {
+            latest = Some(name);
+        }
+    }
+    let first = directory.join(latest?);
+    let faults = read(&first.with_extension("pnfault"), LIMIT)?;
+    let mut journals = vec![read(&first, super::MAX_RAW_BYTES)?];
+    for index in 1..super::MAX_SEGMENTS {
+        let path = first.with_file_name(format!(
+            "{}-s{index:02x}.pndiag",
+            first.file_stem()?.to_str()?
+        ));
+        match fs::symlink_metadata(&path) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => break,
+            Err(_) => return None,
+            Ok(_) => journals.push(read(&path, super::MAX_RAW_BYTES)?),
+        }
+    }
+    let refs = journals.iter().map(Vec::as_slice).collect::<Vec<_>>();
+    report(&faults, &refs).ok()?.last
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::diagnostics::{Kind, Logger, Snapshot};
+    use std::{
+        fs,
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+        time::{Duration, Instant},
+    };
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            static NEXT: AtomicU64 = AtomicU64::new(0);
+            let path = std::env::temp_dir().join(format!(
+                "pianino-fault-restart-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+        fn paths(&self) -> (PathBuf, PathBuf) {
+            let path = fs::read_dir(&self.0)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .find(|path| path.extension().is_some_and(|ext| ext == "pnfault"))
+                .unwrap();
+            (path.with_extension("pndiag"), path)
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn fault() -> Fault {
+        Fault {
+            operation: Operation::Startup,
+            reason: Reason::WorkerPanic,
+        }
+    }
+    fn written(root: &Fixture) -> (Vec<u8>, Vec<u8>) {
+        let mut logger = Logger::start(root.0.clone()).unwrap();
+        assert!(logger.record_failure(fault()));
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        let (journal, sidecar) = root.paths();
+        (fs::read(journal).unwrap(), fs::read(sidecar).unwrap())
+    }
+    fn wait(logger: &Logger) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !logger.status().ready {
+            assert!(Instant::now() < deadline && !logger.status().failed);
+            std::thread::yield_now();
+        }
+    }
+
+    #[test]
+    fn real_disk_failure_survives_restart_once_and_never_becomes_a_retry() {
+        let root = Fixture::new();
+        let (journal, sidecar) = written(&root);
+        let summary = report(&sidecar, &[&journal]).unwrap();
+        assert_eq!(summary.last, Some(fault()));
+        assert!(
+            summary
+                .text
+                .contains("operation=startup-document;reason=worker-panicked")
+        );
+        assert!(summary.text.contains("failures=1;partial-tail=false"));
+        let mut restarted = Logger::start(root.0.clone()).unwrap();
+        wait(&restarted);
+        let recovered = restarted.take_recovered_failure().unwrap();
+        assert_eq!(recovered, fault());
+        assert!(
+            recovered
+                .restart_message()
+                .contains("Автоматического повтора нет")
+        );
+        assert!(restarted.take_recovered_failure().is_none());
+        assert!(restarted.finish(Kind::Closed, Snapshot::default()));
+        // A later clean session remains the latest session. Older faults
+        // remain exported but are not reannounced on every launch.
+        let mut clean = Logger::start(root.0.clone()).unwrap();
+        wait(&clean);
+        assert!(clean.take_recovered_failure().is_none());
+        assert!(clean.finish(Kind::Closed, Snapshot::default()));
+        assert_eq!(report(&sidecar, &[&journal]).unwrap().last, Some(fault()));
+    }
+
+    #[test]
+    fn sidecar_rejects_other_session_event_and_unknown_cause_even_with_valid_record_checksum() {
+        let root = Fixture::new();
+        let other = Fixture::new();
+        let (journal, sidecar) = written(&root);
+        let (other_journal, _) = written(&other);
+        assert!(report(&sidecar, &[&other_journal]).is_err());
+        for index in [PREFIX, PREFIX + 8, PREFIX + 8 + HASH, PREFIX + 9 + HASH] {
+            let mut changed = sidecar.clone();
+            changed[index] = 255;
+            let sum = sha256(&changed[PREFIX..PREFIX + BODY]);
+            changed[PREFIX + BODY..].copy_from_slice(&sum);
+            assert!(
+                report(&changed, &[&journal]).is_err(),
+                "accepted changed field {index}"
+            );
+        }
+        let mut damaged = journal.clone();
+        damaged[HEADER + HASH + V2_PAYLOAD + HASH + 17] = 255;
+        assert!(report(&sidecar, &[&damaged]).is_err());
+        let mut oversized = sidecar.clone();
+        oversized.resize(LIMIT as usize + 1, 0);
+        assert!(report(&oversized, &[&journal]).is_err());
+    }
+
+    #[test]
+    fn partial_failure_tail_is_explicit_and_untyped_bytes_never_escape() {
+        let root = Fixture::new();
+        let (journal, sidecar) = written(&root);
+        for cut in [PREFIX, PREFIX + 1, sidecar.len() - 1] {
+            let summary = report(&sidecar[..cut], &[&journal]).unwrap();
+            assert!(summary.last.is_none());
+            assert!(
+                summary
+                    .text
+                    .contains(&format!("partial-tail={}", cut != PREFIX))
+            );
+        }
+        let mut appended = sidecar;
+        appended.extend(b"PRIVATE-PATH-AND-EXCEPTION");
+        let summary = report(&appended, &[&journal]).unwrap();
+        assert_eq!(summary.last, Some(fault()));
+        assert!(summary.text.contains("partial-tail=true"));
+        assert!(!summary.text.contains("PRIVATE"));
+    }
+
+    #[test]
+    fn clean_cancellation_or_unbound_saved_bytes_do_not_become_recovered_failure() {
+        let root = Fixture::new();
+        let logger = Logger::start(root.0.clone()).unwrap();
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        assert!(previous(&root.0).is_none());
+        let path = fs::read_dir(&root.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.extension().is_some_and(|ext| ext == "pndiag"))
+            .unwrap();
+        fs::write(path.with_extension("pnfault"), b"untyped private exception").unwrap();
+        assert!(previous(&root.0).is_none());
+    }
+
+    #[test]
+    fn failures_remain_bound_across_actual_journal_rotation() {
+        use crate::diagnostics::{Entry, Event, Finding, Routes, writer};
+        let root = Fixture::new();
+        let reasons = [
+            None,
+            Some(Reason::ReadOrDecode),
+            None,
+            Some(Reason::Preparation),
+            Some(Reason::SourceVerification),
+            Some(Reason::Publication),
+            None,
+        ];
+        let entries = reasons
+            .into_iter()
+            .enumerate()
+            .map(|(index, reason)| Entry {
+                event: Event {
+                    kind: if index == 0 {
+                        Kind::Started
+                    } else if index == 6 {
+                        Kind::Closed
+                    } else {
+                        Kind::Changed
+                    },
+                    time_ms: 100 + index as u64,
+                    state: Snapshot::default(),
+                    lost: 0,
+                },
+                elapsed_ms: index as u64,
+                routes: Routes::default(),
+                finding: Finding::None,
+                comment: None,
+                failure: reason.map(|reason| Fault {
+                    operation: Operation::Document,
+                    reason,
+                }),
+            })
+            .collect();
+        writer::rotation_fixture(root.0.clone(), entries, 330, 512).unwrap();
+        let (_, sidecar) = root.paths();
+        let mut journals = fs::read_dir(&root.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "pndiag"))
+            .collect::<Vec<_>>();
+        journals.sort_by_key(|path| {
+            path.file_stem()
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .rsplit_once("-s")
+                .map_or(0, |(_, index)| usize::from_str_radix(index, 16).unwrap())
+        });
+        assert_eq!(journals.len(), 4);
+        let bytes = journals
+            .iter()
+            .map(|path| fs::read(path).unwrap())
+            .collect::<Vec<_>>();
+        let refs = bytes.iter().map(Vec::as_slice).collect::<Vec<_>>();
+        let summary = report(&fs::read(sidecar).unwrap(), &refs).unwrap();
+        assert!(summary.text.contains("failures=4;partial-tail=false"));
+        assert_eq!(summary.last.unwrap().reason, Reason::Publication);
+        assert_eq!(previous(&root.0).unwrap().reason, Reason::Publication);
+    }
+
+    #[test]
+    fn sound_failures_share_durable_writer_with_exact_operation_and_stage() {
+        for (operation, reason, expected, message) in [
+            (
+                Operation::SoundOutputs,
+                Reason::OutputEnumeration,
+                "sound-output-list;reason=output-enumeration-failed",
+                "список аудио- и MIDI-выходов",
+            ),
+            (
+                Operation::SoundPreparation,
+                Reason::Preparation,
+                "sound-preparation;reason=preparation-failed",
+                "подготовить выбранное звучание",
+            ),
+            (
+                Operation::SoundExport,
+                Reason::Preparation,
+                "sound-wav-export;reason=preparation-failed",
+                "подготовить WAV к сохранению",
+            ),
+            (
+                Operation::SoundExport,
+                Reason::Publication,
+                "sound-wav-export;reason=result-publication-failed",
+                "сохранить подготовленный WAV",
+            ),
+            (
+                Operation::SoundOutputs,
+                Reason::WorkerPanic,
+                "sound-output-list;reason=worker-panicked",
+                "Фоновая операция аварийно прервалась",
+            ),
+            (
+                Operation::SoundPreparation,
+                Reason::WorkerPanic,
+                "sound-preparation;reason=worker-panicked",
+                "Фоновая операция аварийно прервалась",
+            ),
+            (
+                Operation::SoundExport,
+                Reason::WorkerPanic,
+                "sound-wav-export;reason=worker-panicked",
+                "Фоновая операция аварийно прервалась",
+            ),
+        ] {
+            let root = Fixture::new();
+            let fault = Fault { operation, reason };
+            assert_eq!(Fault::from_code(fault.code()), Some(fault));
+            let mut logger = Logger::start(root.0.clone()).unwrap();
+            assert!(logger.record_failure(fault));
+            assert!(logger.finish(Kind::Closed, Snapshot::default()));
+            let (journal, sidecar) = root.paths();
+            let text = report(&fs::read(sidecar).unwrap(), &[&fs::read(journal).unwrap()])
+                .unwrap()
+                .text;
+            assert!(text.contains(expected), "{text}");
+            let recovered = previous(&root.0).unwrap();
+            assert_eq!(recovered, fault);
+            assert!(recovered.restart_message().contains(message));
+        }
+    }
+
+    #[test]
+    fn valid_but_unrelated_sound_stage_is_rejected_before_record_and_after_read() {
+        let invalid = Fault {
+            operation: Operation::SoundOutputs,
+            reason: Reason::SourceVerification,
+        };
+        assert!(Fault::from_code(invalid.code()).is_none());
+        let root = Fixture::new();
+        let mut logger = Logger::start(root.0.clone()).unwrap();
+        assert!(!logger.record_failure(invalid));
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        assert!(!fs::read_dir(&root.0).unwrap().any(|entry| {
+            entry
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|ext| ext == "pnfault")
+        }));
+        let source = Fixture::new();
+        let (journal, mut sidecar) = written(&source);
+        sidecar[PREFIX + 8 + HASH] = invalid.operation as u8;
+        sidecar[PREFIX + 9 + HASH] = invalid.reason as u8;
+        let sum = sha256(&sidecar[PREFIX..PREFIX + BODY]);
+        sidecar[PREFIX + BODY..].copy_from_slice(&sum);
+        assert!(report(&sidecar, &[&journal]).is_err());
+    }
+}

@@ -1,0 +1,226 @@
+{
+  "schema": "pianino.c13.first-native-jobs.v1",
+  "source_commit": "9cda276a6ad8eef7e6799a9f121d89bab850c05d",
+  "run_id": 52035672710,
+  "reported_total": 31,
+  "returned": 31,
+  "jobs": [
+    {
+      "id": 160892388767,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892388767"
+    },
+    {
+      "id": 160892389043,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892389043"
+    },
+    {
+      "id": 160892389071,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892389071"
+    },
+    {
+      "id": 160892389094,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892389094"
+    },
+    {
+      "id": 160892389128,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892389128"
+    },
+    {
+      "id": 160892389140,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160892389140"
+    },
+    {
+      "id": 160893432329,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160893432329"
+    },
+    {
+      "id": 160893432348,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160893432348"
+    },
+    {
+      "id": 160894721336,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160894721336"
+    },
+    {
+      "id": 160895609827,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609827"
+    },
+    {
+      "id": 160895609864,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609864"
+    },
+    {
+      "id": 160895609871,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609871"
+    },
+    {
+      "id": 160895609893,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609893"
+    },
+    {
+      "id": 160895609897,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609897"
+    },
+    {
+      "id": 160895609902,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609902"
+    },
+    {
+      "id": 160895609907,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609907"
+    },
+    {
+      "id": 160895609911,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609911"
+    },
+    {
+      "id": 160895609916,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609916"
+    },
+    {
+      "id": 160895609921,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609921"
+    },
+    {
+      "id": 160895609922,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609922"
+    },
+    {
+      "id": 160895609928,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609928"
+    },
+    {
+      "id": 160895609937,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609937"
+    },
+    {
+      "id": 160895609954,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609954"
+    },
+    {
+      "id": 160895609958,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609958"
+    },
+    {
+      "id": 160895609962,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609962"
+    },
+    {
+      "id": 160895609982,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609982"
+    },
+    {
+      "id": 160895609990,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609990"
+    },
+    {
+      "id": 160895609995,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895609995"
+    },
+    {
+      "id": 160895610011,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895610011"
+    },
+    {
+      "id": 160895610131,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160895610131"
+    },
+    {
+      "id": 160897229972,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52035672710/job/160897229972"
+    }
+  ]
+}

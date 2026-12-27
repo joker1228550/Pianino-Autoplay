@@ -114,6 +114,7 @@ fn runtime(profile: &Path) -> Result<String> {
     let guard = destination::Directory::acquire(&directory)?;
     let mut names = BTreeMap::<String, Vec<(usize, std::path::PathBuf)>>::new();
     let mut resources = BTreeMap::<String, std::path::PathBuf>::new();
+    let mut failures = BTreeMap::<String, std::path::PathBuf>::new();
     let mut skipped = 0usize;
     for (scanned, entry) in fs::read_dir(&directory).map_err(|_| BAD)?.enumerate() {
         if scanned >= MAX_FILES {
@@ -132,6 +133,12 @@ fn runtime(profile: &Path) -> Result<String> {
             .and_then(|stem| journal_part(&format!("{stem}.pndiag")))
         {
             resources.insert(identity, entry.path());
+        } else if let Some((identity, 0)) = name
+            .to_str()
+            .and_then(|name| name.strip_suffix(".pnfault"))
+            .and_then(|stem| journal_part(&format!("{stem}.pndiag")))
+        {
+            failures.insert(identity, entry.path());
         } else {
             skipped += 1;
         }
@@ -196,10 +203,19 @@ fn runtime(profile: &Path) -> Result<String> {
                 .and_then(|bytes| diagnostics::resources::report(&bytes, &segments).ok())
                 .unwrap_or_else(|| "resource.status=needs-review\nraw-resource=excluded\n".into()),
         };
+        let failure = match failures.remove(&identity) {
+            None => String::new(),
+            Some(path) => read(&path, diagnostics::faults::LIMIT)
+                .ok()
+                .and_then(|bytes| diagnostics::faults::report(&bytes, &segments).ok())
+                .map(|summary| summary.text)
+                .unwrap_or_else(|| "failure.status=needs-review\nraw-failure=excluded\n".into()),
+        };
         if text
             .len()
             .saturating_add(log.text.len())
             .saturating_add(resource.len())
+            .saturating_add(failure.len())
             > diagnostics::MAX_EXPORT - 8192
         {
             return Err(
@@ -213,9 +229,13 @@ fn runtime(profile: &Path) -> Result<String> {
         writeln!(text, "journal={included}").unwrap();
         text.push_str(&log.text);
         text.push_str(&resource);
+        text.push_str(&failure);
     }
     guard.check()?;
     writeln!(text, "resource.unmatched={}", resources.len()).unwrap();
+    if !failures.is_empty() {
+        writeln!(text, "failure.unmatched={}", failures.len()).unwrap();
+    }
     writeln!(text,
         "journals={included}\nrecords={records}\nduplicate={duplicate}\nincomplete={incomplete}\nunavailable={unavailable}\nunknown-excluded={skipped}\nactive-or-interrupted=not-distinguished-without-live-process\nraw-legacy-logs=excluded"
     ).unwrap();
@@ -774,6 +794,40 @@ mod tests {
         let mut forbidden = files;
         forbidden.insert("capture.wav".into(), b"private".to_vec());
         assert!(bundle::zip::write_diagnostics(&forbidden).is_err());
+    }
+
+    #[test]
+    fn document_failure_report_preserves_typed_reason_and_rejects_arbitrary_sidecar_text() {
+        use diagnostics::faults::{Fault, Operation, Reason};
+        let fixture = Fixture::new();
+        let directory = fixture.0.join("Diagnostics/runtime");
+        let mut logger = diagnostics::Logger::start(directory.clone()).unwrap();
+        assert!(logger.record_failure(Fault {
+            operation: Operation::Recovery,
+            reason: Reason::SourceVerification,
+        }));
+        assert!(logger.finish(diagnostics::Kind::Closed, diagnostics::Snapshot::default()));
+        let sidecar = fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|path| path.extension().is_some_and(|ext| ext == "pnfault"))
+            .unwrap();
+        let source = fs::read(&sidecar).unwrap();
+        let private = b"PRIVATE-FILE-COLLECTION-EXCEPTION";
+        fs::write(directory.join("private-error.txt"), private).unwrap();
+        let plan = Plan::build(&fixture.0, "runtime", None).unwrap();
+        let exported = bundle::zip::read_diagnostics(&plan.archive).unwrap();
+        let text = file_text(&exported, "runtime.txt");
+        assert!(text.contains("operation=document-recovery;reason=source-verification-failed"));
+        assert!(!text.contains("PRIVATE"));
+        assert_eq!(fs::read(&sidecar).unwrap(), source);
+        fs::write(&sidecar, private).unwrap();
+        let refused = Plan::build(&fixture.0, "runtime", None).unwrap();
+        let exported = bundle::zip::read_diagnostics(&refused.archive).unwrap();
+        let text = file_text(&exported, "runtime.txt");
+        assert!(text.contains("failure.status=needs-review\nraw-failure=excluded"));
+        assert!(!text.contains("source-verification-failed") && !text.contains("PRIVATE"));
+        assert_eq!(fs::read(sidecar).unwrap(), private);
     }
 
     #[test]

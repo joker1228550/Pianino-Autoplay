@@ -851,6 +851,38 @@ fn focused_id() -> Option<String> {
         r.bridge.lock().resolve(focus).map(|n| n.id.clone())
     })
 }
+
+fn workspace_focus(
+    state: &Published,
+    commands: &BTreeMap<String, scene::Command>,
+    ticket: Option<&Ticket>,
+) -> Option<workspace::Action> {
+    let ticket = ticket?;
+    let node = state.resolve(ticket)?;
+    if !node.focusable || !node.enabled || node.offscreen {
+        return None;
+    }
+    match commands.get(&ticket.id)? {
+        scene::Command::Workspace(action) => Some(*action),
+        _ => None,
+    }
+}
+
+/// The same live semantic focus used by scene publication. Product actions
+/// may have a separate roving-focus fallback; a lesson bookmark must retain
+/// the element that actually owns keyboard focus before its view is hidden.
+pub(super) fn focused_workspace_action() -> Option<workspace::Action> {
+    RUNTIME.with(|slot| {
+        let owner = slot.try_borrow().ok()?;
+        let runtime = owner.as_ref()?;
+        workspace_focus(
+            &runtime.bridge.lock(),
+            &runtime.frame.commands,
+            runtime.focus.as_ref(),
+        )
+    })
+}
+
 pub(super) fn product_focus() {
     RUNTIME.with(|slot| {
         if let Some(runtime) = slot.borrow_mut().as_mut() {
@@ -1451,6 +1483,60 @@ mod owned_queue_tests {
         );
         assert_eq!(pending.len(), 32);
         assert_eq!(pending.back().unwrap().ticket, ticket(32));
+    }
+}
+
+#[cfg(test)]
+mod workspace_focus_tests {
+    use super::*;
+    use crate::accessibility::{Bounds, Role, Scene};
+    use workspace::{Action, LearningControl as Control};
+
+    #[test]
+    fn lesson_bookmark_uses_live_semantic_focus_and_rejects_retired_or_disabled_owner() {
+        let action = Action::Learning(Control::FlipNote);
+        let mut note = Node::button(action.id(true), "Сменить руку", Bounds::default());
+        note.identity = "lesson-owner-3/visit-1".into();
+        let scene = |node: Node| Scene {
+            context: "learning".into(),
+            nodes: vec![
+                Node::new("pianino.studio", "Студия", Role::Pane, Bounds::default()),
+                node,
+            ],
+        };
+        let mut state = Published::default();
+        assert!(state.publish(scene(note.clone())));
+        let original = state.ticket(&note.id).unwrap();
+        let commands = BTreeMap::from([(note.id.clone(), scene::Command::Workspace(action))]);
+        let previous = Some(Action::Learning(Control::Count));
+        assert_eq!(
+            workspace_focus(&state, &commands, Some(&original)).or(previous),
+            Some(action)
+        );
+        assert_eq!(
+            workspace_focus(&state, &commands, None).or(previous),
+            previous
+        );
+
+        note.identity = "lesson-owner-3/visit-2".into();
+        assert!(state.publish(scene(note.clone())));
+        assert_eq!(workspace_focus(&state, &commands, Some(&original)), None);
+        let current = state.ticket(&note.id).unwrap();
+        assert_eq!(
+            workspace_focus(&state, &commands, Some(&current)),
+            Some(action)
+        );
+        note.enabled = false;
+        assert!(state.publish(scene(note.clone())));
+        assert_eq!(workspace_focus(&state, &commands, Some(&current)), None);
+        note.enabled = true;
+        note.offscreen = true;
+        assert!(state.publish(scene(note.clone())));
+        assert_eq!(workspace_focus(&state, &commands, Some(&current)), None);
+        note.offscreen = false;
+        assert!(state.publish(scene(note)));
+        let unrelated = BTreeMap::from([(original.id.clone(), scene::Command::Home(0))]);
+        assert_eq!(workspace_focus(&state, &unrelated, Some(&current)), None);
     }
 }
 

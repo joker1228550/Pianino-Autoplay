@@ -1,0 +1,109 @@
+{
+  "schema": "pianino.c13.local-verification.v1",
+  "latest_combined_source": "f7bcee27bfcd8ebc822ae809287da8199298e070",
+  "source_tree": "6b43588d7f54f690458f780255cfb04e41bcf2f8",
+  "native_windows_execution": false,
+  "full_tz_accepted": false,
+  "linux_applicability": "Linux logs were collected during the same local cycle. The subsequent Rust changes from 46bd6f35 through f7bcee27 are confined to cfg(windows) modules. Logs do not themselves embed a commit SHA. Final combined MSVC and rustfmt were checked at f7bcee27.",
+  "linux_clippy": "pass: workspace all targets, strict warnings",
+  "msvc_clippy": "pass: Neon all targets, strict warnings, cross compilation only",
+  "python_controls": {
+    "executed": 81,
+    "passed": 80,
+    "skipped_windows_only": 1
+  },
+  "p09_ordinary_close": {
+    "before": {
+      "passed": 3,
+      "failed": 1
+    },
+    "after": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "logs": [
+    {
+      "file": "c13-core-workspace.log.gz",
+      "original": "c13-core-workspace.log",
+      "bytes": 89777,
+      "sha256": "f8b7f04f7800867b9af80e880a6962450b47881f149efa0c5af4796925714626",
+      "packed_bytes": 23273,
+      "packed_sha256": "ad7aaee78a1e86c7881dc6df850023e1c450a5fb72edf8a557c00df0b9824172",
+      "test_executions": {
+        "passed": 826,
+        "failed": 0,
+        "ignored": 35,
+        "groups": 42
+      }
+    },
+    {
+      "file": "c13-neon-linux.log.gz",
+      "original": "c13-neon-linux.log",
+      "bytes": 295784,
+      "sha256": "537bfa1aa93b820a0326accf042f519b536b4338e51ff01baa6095d336d70fc0",
+      "packed_bytes": 68568,
+      "packed_sha256": "a7aa49a53c81ead060eff5766894bfa4d384fe784166c4dcb121ab8c79a3c7b9",
+      "test_executions": {
+        "passed": 2638,
+        "failed": 0,
+        "ignored": 51,
+        "groups": 7
+      }
+    },
+    {
+      "file": "c13-linux-clippy.log.gz",
+      "original": "c13-linux-clippy.log",
+      "bytes": 13935,
+      "sha256": "24108146bb93776157fbf7d5f53d62538c124a2f40f6ffa98c21e24bcc127171",
+      "packed_bytes": 1742,
+      "packed_sha256": "53df70d17b82825596bdc15767950515c7c0a43c5151d7b2512f60a336cfd9c6"
+    },
+    {
+      "file": "c13-combined-msvc.log.gz",
+      "original": "c13-combined-msvc.log",
+      "bytes": 13522,
+      "sha256": "92b9564f4ec591207eccd154dfa96a2b817fe7dc4d845d89c0a487a0ce513d79",
+      "packed_bytes": 1681,
+      "packed_sha256": "f8e67b07717381259deb91ae0eb7ae8de1f25551473d38a0897e4f60ced5ba22"
+    },
+    {
+      "file": "c13-python-controls.log.gz",
+      "original": "c13-python-controls.log",
+      "bytes": 15319,
+      "sha256": "07755f4b05a5f61925abb2bb17f54ff9fda11e5171216aa52acdb24e835108c7",
+      "packed_bytes": 2849,
+      "packed_sha256": "2ba1643781677c4a62dfd8c7ac0f1337a47129575ec2709b41df0ef7ada59905"
+    },
+    {
+      "file": "c13-p09-close-red.log.gz",
+      "original": "c13-p09-close-red.log",
+      "bytes": 979,
+      "sha256": "00664658fc2e54968758c1b7c3f875fe96bede73fdc14d2e2ec0cc30b843e598",
+      "packed_bytes": 459,
+      "packed_sha256": "d03ee39805d6d107a15844e59e8890b01fdb12a74b6f0dac9d2a1048b4a505ce"
+    },
+    {
+      "file": "c13-p09-close-green.log.gz",
+      "original": "c13-p09-close-green.log",
+      "bytes": 461,
+      "sha256": "44df9f442e8e0666d5295569c9e5390bac00734b979a972d0c24801c6e024303",
+      "packed_bytes": 244,
+      "packed_sha256": "ffa5bf71b3935fdf283f0c6b40492e2d1af4ffe568717fbe72e8cf27d58b5ae8",
+      "test_executions": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "groups": 1
+      }
+    },
+    {
+      "file": "c13-fmt-final.log.gz",
+      "original": "c13-fmt-final.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "packed_bytes": 20,
+      "packed_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    }
+  ]
+}

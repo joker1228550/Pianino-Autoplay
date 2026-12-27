@@ -1,0 +1,93 @@
+{
+  "schema": "pianino.c13.t34-observation.v1",
+  "date": "2026-12-27",
+  "first_run": 52034964001,
+  "first_artifact": 17945831706,
+  "first_collector": "be1de47470f164a8de14abbe96350850f8c28bd7",
+  "corrected_run": 52035466954,
+  "corrected_artifact": 17945663554,
+  "corrected_collector": "2f61bcc3eebd40f31e5204ea020fd0b8bd5bfd3e",
+  "workload_commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+  "native_and_independent_readback_equal": true,
+  "original_screen_passed": false,
+  "full_t34": false,
+  "root_cause_proven": false,
+  "files": [
+    {
+      "route": "first",
+      "file": "original-artifact.zip",
+      "bytes": 94460380,
+      "sha256": "f914d0bbacf61c3f814aa323f32c48ffe223c6effec3d5e5adafb846225814cc"
+    },
+    {
+      "route": "first",
+      "file": "window/diagnostic-export/client-boundary.json",
+      "bytes": 34636,
+      "sha256": "26c5b187ce70a318ef9d6ebd7389133092daa95eb4295162dd3bebc5b69dae4c"
+    },
+    {
+      "route": "first",
+      "file": "window/diagnostic-export/cycles.json",
+      "bytes": 347792,
+      "sha256": "ae7d7adb4cb6c3f647a793795bb2e9263b2ed0235eec8329e6dad52f2ae239a8"
+    },
+    {
+      "route": "verified",
+      "file": "artifact.zip",
+      "bytes": 94460261,
+      "sha256": "53ab67c3e410a38bb881575836c9f4dfe2ec94d688ee70791d612ea79950b508"
+    },
+    {
+      "route": "verified",
+      "file": "root-readback.json",
+      "bytes": 1353,
+      "sha256": "b7ff476a9cfddd59be72a962f84aecbbe7258670ee620059217732925d6aaaaf"
+    },
+    {
+      "route": "verified",
+      "file": "diagnostic-native.json",
+      "bytes": 1354,
+      "sha256": "d93ddd42071144e8abbb9938d44d70cc2d87c5bb7c18e6963c06c2b5b63d96e6"
+    },
+    {
+      "route": "verified",
+      "file": "window/diagnostic-export/client-boundary.json",
+      "bytes": 33099,
+      "sha256": "4dde95255dc54df03be44f8aa56c25b5bda5a62c00ce6849d1961e98ecf9c083",
+      "retained": "t34-client-boundary.json.gz",
+      "compressed_sha256": "be5752d9e6f5e19cdf52040b80dbc58a5d25a5b0f52c27c3590018d3779e8fb3"
+    },
+    {
+      "route": "verified",
+      "file": "window/diagnostic-export/cycles.json",
+      "bytes": 347612,
+      "sha256": "e6efc2e3c836d3962608ea456e9e03115604701bd7046394e194abfeea21f1a7",
+      "retained": "t34-cycles.json.gz",
+      "compressed_sha256": "8a05d90b1c24ea11dcd4ddbafaa3236e624ba4d2251969f20a21016f07b13f27"
+    },
+    {
+      "route": "verified",
+      "file": "window/diagnostic-export/client-boundary-reference.json",
+      "bytes": 347815,
+      "sha256": "192b897c76c97ff476e6ddf13d2ddbcca0e7e6aef1e1abdf69859bf6d967ec57",
+      "retained": "t34-client-boundary-reference.json.gz",
+      "compressed_sha256": "6d84e5bca82ca5a604aa4f544393398dc1d9d5beefdc1025b70ca1337db66fc2"
+    },
+    {
+      "route": "verified",
+      "file": "window/diagnostic-export/client-boundary-finalize.json",
+      "bytes": 162,
+      "sha256": "25964cc83f0cfed1eea243a5efa08e887d58ca8a2d2d96bae297fdefc2090f35",
+      "retained": "t34-client-boundary-finalize.json.gz",
+      "compressed_sha256": "ea754d4f5ed847fe667072ce2cfe9c9b5357c6cf2c172fc0b9ae8b016a3bdd67"
+    },
+    {
+      "route": "verified",
+      "file": "window/diagnostic-export/client-boundary-progress.jsonl",
+      "bytes": 28939,
+      "sha256": "f69100d3a9c3bdae2ae901187864bfef9472dd9e44daf30c1cac7b509b769cd8",
+      "retained": "t34-client-boundary-progress.jsonl.gz",
+      "compressed_sha256": "0fd2270d9a554bd0992ebbb100b12f2544154394b2732a06c09340a6c67d74fe"
+    }
+  ]
+}

@@ -171,6 +171,25 @@ class QueueReceiptTests(unittest.TestCase):
         self.assertEqual(parsed["original"], [43, 44])
         self.assertEqual(parsed["items"][1]["speed"], 105)
 
+    def test_c13_premature_zero_baseline_stays_refused_after_successful_shutdown_save(self):
+        # Exact original queue bytes from run 52035672710/job160893432329,
+        # artifact17945738788. The original failed proof is never relabelled.
+        before = queue_bytes(current=44, position=0, repeat=1, shuffle=True, fast=True)
+        after = queue_bytes(current=44, position=32452, repeat=1, shuffle=True, fast=True)
+        self.assertEqual(sha256(before).hexdigest(),
+            "507c2383336a82295436b23c21fafda28efc0dc9b35be5be034b9f2b3e836170")
+        self.assertEqual(sha256(after).hexdigest(),
+            "ec456d48dffacd6e418439651ba0cbcf489b6a9f93820150f3f3b41850a918dc")
+        playing = values(selected=44, current=44, phase=2, repeat=1, shuffle=1, position=31074)
+        playing["210"] = 0
+        owner = dict(pid=3776, hwnd=393828)
+        close = dict(**owner, message=0x10, wp=0, lp=0, command=79, values=playing,
+                     after_hide_ms=343, elapsed_ms=47)
+        rows = {"closing-hidden": dict(command=79, values=playing)}
+        files = {"queue-before-close.pnq": before, "queue-window-closed.pnq": after}
+        with self.assertRaisesRegex(ValueError, "successful WM_CLOSE failed"):
+            window_close(dict(window_close=close), rows, files, owner)
+
     def test_queue_source_replacement_is_refused_even_with_recomputed_checksum(self):
         good = queue_bytes()
         for offset, value in ((30, 45), (38, good[38] ^ 1), (71, 43), (70, 151)):

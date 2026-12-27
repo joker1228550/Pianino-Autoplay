@@ -165,7 +165,11 @@ def validate_trace(trace, original, reference):
                 and row["preceding_cycle_sha256"] == row_hash(original["cycles"][cycle - 1])
                 and row["command"] == command_anchor(original, phase), "boundary operation/sample binding differs")
         start, finish = row["started_ns"], row["finished_ns"]
-        require(integer(start, max(1, previous)) and integer(finish, start + 1)
+        # A bounded native observation can begin and finish within one Windows
+        # monotonic clock tick. Equal readings report no measurable elapsed
+        # time; they are not evidence of a reversed clock or a zero-cost call.
+        # Keep every ordering, quiet-delay and maximum-duration bound intact.
+        require(integer(start, max(1, previous)) and integer(finish, start)
                 and finish - start <= BOUNDS["sample_ns"] and len(canonical(row)) <= MAX_RECORD_BYTES, "boundary time/byte bound differs")
         if phase == "wait_returned":
             waited = row["wait_returned_ns"]

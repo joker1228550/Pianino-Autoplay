@@ -1,0 +1,145 @@
+{
+  "schema": "pianino.c13.native-original.v1",
+  "source_commit": "9cda276a6ad8eef7e6799a9f121d89bab850c05d",
+  "run_id": 52035672710,
+  "job_id": 160893432329,
+  "artifact_id": 17945738788,
+  "artifact_bytes": 15386572,
+  "artifact_sha256": "28b1c92fec8f7337d1340c3de115b178c6a5a1adfce4de2f3a9330ce3618ae28",
+  "native_local_scenarios": {
+    "passed": 16,
+    "failed": 5
+  },
+  "original_job_outcome": "failure",
+  "full_tz_accepted": false,
+  "files": [
+    {
+      "file": "native-local.log.gz",
+      "original": "native-local-160893432329.log",
+      "bytes": 98143,
+      "sha256": "dd3d379ad6357e8e2f448cee9527aac28ba31ad351d89e7044de917869140bcf",
+      "packed_bytes": 19048,
+      "packed_sha256": "739e1bc66db5e6a5e8571d4c5a8b309b416d5b4fb43f3e99eac3d998fcd251ae"
+    },
+    {
+      "file": "personal-assist-check.json.gz",
+      "original": "routes/personal-assist/check.json",
+      "bytes": 145618,
+      "sha256": "3643909a714a67277dc2f42a1adfb1bb4af2c1300462ab477f127fe63e5c2c8b",
+      "packed_bytes": 18722,
+      "packed_sha256": "c549241738ff00d0ee98ea6aa78c088290663e8ad38ded6077f522f265625a45"
+    },
+    {
+      "file": "personal-assist-transcript.jsonl.gz",
+      "original": "routes/personal-assist/accessibility-client-transcript.jsonl",
+      "bytes": 764211,
+      "sha256": "6bf3d1496c41821bc01f2a6095196a42c23a8a4e5194ceb53b86382fe2600b3b",
+      "packed_bytes": 33741,
+      "packed_sha256": "0532b6000669d507258a9d7488a6aff27fdbcda357efe404662736d71eb3626c"
+    },
+    {
+      "file": "personal-assist-stderr.log.gz",
+      "original": "routes/personal-assist/first-stderr.log",
+      "bytes": 40,
+      "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262",
+      "packed_bytes": 60,
+      "packed_sha256": "db3d06fe33d6a76766aafc0849fa6e3d87f1ff68d4a684d3a48071a6cc9d83f5"
+    },
+    {
+      "file": "score-fragment-check.json.gz",
+      "original": "routes/score-fragment/check.json",
+      "bytes": 82543,
+      "sha256": "38cb18840ff56fab7bf34f038608ea1260beb13d53e714e8511474d7b8e080f4",
+      "packed_bytes": 13324,
+      "packed_sha256": "e131163611fc31c2c2419a5981b415b1d7fe832be0bbd803e5c7c6c48eed2731"
+    },
+    {
+      "file": "score-fragment-transcript.jsonl.gz",
+      "original": "routes/score-fragment/accessibility-client-transcript.jsonl",
+      "bytes": 504815,
+      "sha256": "cc1e2fbf7acf83aa2c036333c8046e0b5f1445f750d79480484cd3f9e7a695eb",
+      "packed_bytes": 18792,
+      "packed_sha256": "2791407413fa6b035c6ed9da616a8e2a6e1217e04963db8eb494b51b990b7b42"
+    },
+    {
+      "file": "score-fragment-stderr.log.gz",
+      "original": "routes/score-fragment/score-fragment-stderr.log",
+      "bytes": 40,
+      "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262",
+      "packed_bytes": 60,
+      "packed_sha256": "db3d06fe33d6a76766aafc0849fa6e3d87f1ff68d4a684d3a48071a6cc9d83f5"
+    },
+    {
+      "file": "score-parts-check.json.gz",
+      "original": "routes/score-parts/check.json",
+      "bytes": 68038,
+      "sha256": "0bef14fe503bc73b599ff485ae4fe489987b4b5e86b4ef7fb344bedc8b560469",
+      "packed_bytes": 13232,
+      "packed_sha256": "da8714bc8b2bf0ab9b00e569e620a4d2e846a89fef76832044b81ea7c1eef1f6"
+    },
+    {
+      "file": "score-parts-transcript.jsonl.gz",
+      "original": "routes/score-parts/accessibility-client-transcript.jsonl",
+      "bytes": 278316,
+      "sha256": "a54bb0dbb40043fb1019f910a63d9f3235a0107f148fab4d8cc186992f215414",
+      "packed_bytes": 12631,
+      "packed_sha256": "ea32b75a1d9c8b4fb8ad78c5a5704a911d04558b4c96cf56f3de820947971f7a"
+    },
+    {
+      "file": "score-parts-stderr.log.gz",
+      "original": "routes/score-parts/score-parts-stderr.log",
+      "bytes": 40,
+      "sha256": "308b57b5116c19d7dac48f88fada1bc25beb882a4361b0f263956faf3a569262",
+      "packed_bytes": 60,
+      "packed_sha256": "db3d06fe33d6a76766aafc0849fa6e3d87f1ff68d4a684d3a48071a6cc9d83f5"
+    },
+    {
+      "file": "playlist-check.json.gz",
+      "original": "routes/playlist/check.json",
+      "bytes": 95347,
+      "sha256": "597e330bdff36fa7be7e201ef09d154fce419bd6a40127b7659c6c903d19d1ad",
+      "packed_bytes": 15383,
+      "packed_sha256": "e42937145787400e09fa9be46c38ba9a3860a94ee57bc7207d8a4a9a76ee04ac"
+    },
+    {
+      "file": "playlist-transcript.jsonl.gz",
+      "original": "routes/playlist/accessibility-client-transcript.jsonl",
+      "bytes": 500249,
+      "sha256": "feb7d317f467ebf290b8a484565a0c6e6803fbb2fe52f6d0bc1722b197423eb8",
+      "packed_bytes": 22069,
+      "packed_sha256": "3d2e286b9e21b9fb09a40072fe57aa8eff35944afe5780d9d3788636d7f4325c"
+    },
+    {
+      "file": "playlist-stderr.log.gz",
+      "original": "routes/playlist/playlist-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "packed_bytes": 20,
+      "packed_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "learning-hands-check.json.gz",
+      "original": "routes/learning-hands/check.json",
+      "bytes": 120398,
+      "sha256": "ab3cd9e4389c2cf41b7f563964ea6e829420eb346c794119d350cfc430991130",
+      "packed_bytes": 15521,
+      "packed_sha256": "1a8f2b05223a01cada7c4b49474e9c4596e554fc3e51eb316a1d865303fc2a11"
+    },
+    {
+      "file": "learning-hands-transcript.jsonl.gz",
+      "original": "routes/learning-hands/accessibility-client-transcript.jsonl",
+      "bytes": 844454,
+      "sha256": "531ec351adb8df9350307365dafd083cd37854a21c01a9fd85e40ff550651d97",
+      "packed_bytes": 29810,
+      "packed_sha256": "8d8b7f7ce91b8c418cbedce09d5375e46c761b05ebc003ace3c1847a340bae93"
+    },
+    {
+      "file": "learning-hands-stderr.log.gz",
+      "original": "routes/learning-hands/learning-hands-stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "packed_bytes": 20,
+      "packed_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    }
+  ]
+}

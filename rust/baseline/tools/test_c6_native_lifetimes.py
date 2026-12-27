@@ -2,10 +2,11 @@ import unittest
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 import tempfile
 from unittest.mock import patch
 
-from c6_native_lifetimes import CASES, SCHEMA, digest, exact_pass, verify
+from c6_native_lifetimes import CASES, ROOT, SCHEMA, digest, exact_pass, verify
 
 
 class NativeResultTests(unittest.TestCase):
@@ -37,6 +38,22 @@ class NativeResultTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 exact_pass(self.name, code, output)
+
+    def test_document_sound_and_close_inventory_covers_every_real_case(self):
+        # These owners must each have an isolated retained process log. A new
+        # Rust test is not picked up by an exact-filter runner automatically.
+        names = [name for name, _ in CASES]
+        self.assertEqual(len(names), len(set(names)))
+        for module, tests in (("document/loading", "lifetime_tests"),
+                              ("sound", "lifetime_tests"),
+                              ("game/acapella/window_close", "tests")):
+            prefix = "win::" + module.replace("/", "::") + "::" + tests + "::"
+            source = ROOT / "rust/crates/neon/src/win" / (
+                module + ".rs" if tests == "tests" else module + "/lifetime_tests.rs")
+            selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix)]
+            functions = re.findall(r"#\[test\]\s*fn\s+(\w+)\s*\(", source.read_text("utf-8"))
+            self.assertTrue(functions, "no ordinary owner tests discovered: " + module)
+            self.assertEqual(selected, [(prefix + name, False) for name in functions])
 
     def test_detached_reader_requires_every_exact_case_and_original_bytes(self):
         # Deliberately synthetic small files exercise the refusal reader only.

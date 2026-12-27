@@ -512,6 +512,7 @@ mod tests {
                     },
                     finding: Finding::None,
                     comment: None,
+                    failure: None,
                 },
             ));
         }

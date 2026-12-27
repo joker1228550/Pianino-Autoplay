@@ -668,6 +668,19 @@ fn observe_diagnostics(hwnd: Handle, app: &mut App) {
         let snapshot = diagnostic_snapshot(hwnd, app);
         if let Some(logger) = app.diagnostic.as_mut() {
             logger.observe(snapshot);
+            if let Some(fault) = logger.take_recovered_failure() {
+                // The disk owner validated the previous journal. Only closed
+                // enums reach this one-time notice; no load or playback starts.
+                notice_bridge::emit(
+                    hwnd,
+                    app,
+                    pianino_neon::notifications::Event::new(
+                        pianino_neon::notifications::Category::Errors,
+                        "Сохранённая ошибка",
+                        fault.restart_message(),
+                    ),
+                );
+            }
         }
     }
 }
@@ -721,10 +734,11 @@ fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
     APP.with(|slot| {
         if let Some(app) = slot.borrow_mut().as_mut() {
             // Every call is outside the message callback/pump. Join the
-            // document reader before the terminal snapshot so a late fault
-            // reaches the existing numeric error flag, without storing its
-            // private text. AppOwner retains its idempotent fallback drain.
+            // document and sound workers before the terminal snapshot so a late fault
+            // reaches both the numeric flag and the typed fault sidecar.
+            // No private text is stored. AppOwner keeps its idempotent drain.
             document::drain_on_shutdown(app);
+            sound::drain_on_shutdown(app);
             let snapshot = diagnostic_snapshot(hwnd, app);
             if let Some(logger) = app.diagnostic.take() {
                 let _ = logger.finish(kind, snapshot);
@@ -760,7 +774,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
             .acapella
             .as_ref()
             .is_some_and(|panel| panel.blocks_update())
-        || app.sound.exporting
+        || sound::busy(app)
         || app.import.as_ref().is_some_and(|panel| panel.busy())
         || recognition::busy(owner)
         || model_manager::busy()
@@ -2432,6 +2446,7 @@ pub fn launch() -> Result<(), String> {
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
                 document::drain_on_shutdown(&mut app);
+                sound::drain_on_shutdown(&mut app);
                 data::drain_on_shutdown(&mut app);
                 music::legacy::drain_on_shutdown(&mut app);
                 music::drain_on_shutdown(&mut app);

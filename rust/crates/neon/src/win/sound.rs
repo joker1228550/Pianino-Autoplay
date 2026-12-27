@@ -1,7 +1,10 @@
 //! A/B settings are a draft. No edit is applied to the MIDI or to the
 //! playing setup until Enter. Export uses a separate cancellable worker.
 use super::*;
-use crate::runtime::MidiTarget;
+use crate::{
+    diagnostics::faults::{Fault, Operation, Reason},
+    runtime::MidiTarget,
+};
 use pianino_midi::{Project, Song};
 use pianino_output::latency::BufferProfile;
 use pianino_output::midi_output::{plan::Plan as MidiPlan, winmm};
@@ -17,7 +20,6 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    thread::{self, JoinHandle},
 };
 
 const TIMER: usize = 4;
@@ -32,12 +34,17 @@ pub(crate) const BUILTIN_BANK: usize = 0x707;
 
 pub(crate) mod midi;
 pub(crate) use midi::Picker;
+mod work;
+
+#[cfg(test)]
+mod lifetime_tests;
 
 struct Outputs {
     audio: Vec<(String, String)>,
     midi: Vec<winmm::Port>,
     sources: Vec<midi::SourcePort>,
     warning: String,
+    failure: Option<String>,
 }
 
 enum Done {
@@ -52,14 +59,42 @@ fn midi_frames(plan: &MidiPlan) -> Result<u64, String> {
         .map(|frames| frames.max(1))
         .map_err(|_| "Слишком длинная композиция для MIDI-выхода".into())
 }
-struct Job {
-    cancel: Arc<AtomicBool>,
-    thread: JoinHandle<Result<Done, String>>,
+#[derive(Debug, PartialEq, Eq)]
+struct Detail {
+    message: String,
+    reason: Reason,
 }
-impl Job {
-    fn stop(&self) {
-        self.cancel.store(true, Ordering::Release);
+type Failure = work::Failure<Detail>;
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self::Fault(Detail {
+            message,
+            reason: Reason::Preparation,
+        })
     }
+}
+
+fn preview_failure(message: String, reason: Reason) -> Failure {
+    // These two preview APIs reserve this value for cooperative cancellation.
+    // Backend errors and panic are never reclassified from a later flag.
+    if message == wav::CANCELLED {
+        Failure::Cancelled
+    } else {
+        Failure::Fault(Detail { message, reason })
+    }
+}
+
+fn output_failure(message: impl Into<String>) -> Failure {
+    Failure::Fault(Detail {
+        message: message.into(),
+        reason: Reason::OutputEnumeration,
+    })
+}
+
+struct Pending {
+    work: work::Job<Done, Detail>,
+    operation: Operation,
 }
 
 pub struct Panel {
@@ -100,7 +135,10 @@ pub struct Panel {
     edited: bool,
     levels: Option<Levels>,
     player: Option<Player>,
-    job: Option<Job>,
+    job: Option<Pending>,
+    close_after_job: bool,
+    close_window_after_job: bool,
+    fault: Option<Fault>,
     exports: u32,
 }
 impl Panel {
@@ -144,6 +182,9 @@ impl Panel {
             levels: None,
             player: None,
             job: None,
+            close_after_job: false,
+            close_window_after_job: false,
+            fault: None,
             exports: 0,
         }
     }
@@ -278,6 +319,7 @@ impl Panel {
         }
     }
     fn choose(&mut self, project: &Project, bank: &Arc<Bank>) -> Result<(), String> {
+        self.ensure_idle()?;
         self.stop();
         self.source = if self.edited {
             "Для игры"
@@ -301,11 +343,11 @@ impl Panel {
         }
         let selection = self.bank_selection;
         let bank = bank.clone();
-        self.start(move |cancel| {
+        self.start(Operation::SoundPreparation, move |cancel| {
             if let Some(target) = midi {
                 let plan = MidiPlan::prepare(&song, target.source_port, target.channels, 100)?;
                 if cancel.load(Ordering::Acquire) {
-                    return Err(wav::CANCELLED.into());
+                    return Err(Failure::Cancelled);
                 }
                 return Ok(Done::MidiReady {
                     frames: midi_frames(&plan)?,
@@ -314,21 +356,26 @@ impl Panel {
             }
             compare::analyze_stereo_selected_bank(&song, &bank, cancel, selection)
                 .map(Done::Measured)
+                .map_err(|error| preview_failure(error, Reason::Preparation))
         })?;
         self.matching = true;
         Ok(())
     }
+    fn ensure_idle(&self) -> Result<(), String> {
+        if self.job.is_some() || self.close_window_after_job || self.close_after_job {
+            Err("Дождитесь завершения обработки звука".into())
+        } else {
+            Ok(())
+        }
+    }
     fn start(
         &mut self,
-        task: impl FnOnce(&AtomicBool) -> Result<Done, String> + Send + 'static,
+        operation: Operation,
+        task: impl FnOnce(&AtomicBool) -> Result<Done, Failure> + Send + 'static,
     ) -> Result<(), String> {
-        let cancel = Arc::new(AtomicBool::new(false));
-        let flag = cancel.clone();
-        let thread = thread::Builder::new()
-            .name("Neon WAV".into())
-            .spawn(move || task(&flag))
-            .map_err(|_| BUSY.to_string())?;
-        self.job = Some(Job { cancel, thread });
+        self.ensure_idle()?;
+        let work = work::Job::spawn(task).map_err(|_| BUSY.to_string())?;
+        self.job = Some(Pending { work, operation });
         Ok(())
     }
     fn listen(&mut self, project: &Project, bank: &Arc<Bank>, ci: bool) -> Result<(), String> {
@@ -406,9 +453,10 @@ impl Panel {
         let bank = bank.clone();
         let path = self.path.clone();
         let selection = self.bank_selection;
-        self.start(move |cancel| {
+        self.start(Operation::SoundExport, move |cancel| {
             let preview = compare::plan_selected_bank(&song, &bank, levels, tone, selection)?;
-            wav::export_stereo(&path, preview, cancel)?;
+            wav::export_stereo(&path, preview, cancel)
+                .map_err(|error| preview_failure(error, Reason::Publication))?;
             Ok(Done::Saved)
         })?;
         self.confirm = false;
@@ -435,60 +483,160 @@ impl Panel {
         self.blind = !self.blind;
         self.length();
     }
-    fn poll(&mut self) {
-        if self.job.as_ref().is_some_and(|j| j.thread.is_finished()) {
-            self.advance();
-            let job = self.job.take().unwrap();
-            self.matching = false;
-            self.exporting = false;
-            self.status.clear();
-            match job.thread.join().unwrap_or_else(|_| Err(BUSY.into())) {
-                Ok(Done::Measured(l)) => {
-                    self.levels = Some(l);
-                    self.length();
-                    self.phase = Phase::Ready;
-                    if self.legacy_preview.is_some() {
-                        self.status = format!(
-                            "Прежняя громкость {}% и выбранный аудиовыход подготовлены. Нажмите «Применить».",
-                            self.volume
-                        );
-                    } else if self.bank_selection == BankSelection::Builtin {
-                        self.status = "Штатный банк подготовлен. Выберите A/B для прослушивания или «Применить»; исходный MIDI сохранён.".into();
-                    }
-                }
-                Ok(Done::MidiReady { frames, notes }) => {
-                    self.duration = frames;
-                    self.midi_notes = notes;
-                    self.anchor = self.anchor.min(frames.saturating_sub(1));
-                    self.frame = self.anchor;
-                    self.phase = Phase::Ready;
-                    self.status =
-                        "Выход и позиция подготовлены. «Применить», затем «Слушать» в студии"
-                            .into();
-                }
-                Ok(Done::Outputs(items)) => {
-                    let mut picker = Picker::new(
-                        items.audio,
-                        &self.endpoint,
-                        items.midi,
-                        self.midi_output.as_ref(),
-                        items.sources,
-                    );
-                    picker.remember = self.remember;
-                    picker.buffer_profile = self.buffer_profile;
-                    picker.legacy = self.legacy_preview.clone();
-                    self.picker = Some(picker);
-                    self.status = items.warning;
-                }
-                Ok(Done::Saved) => {
-                    self.exports += 1;
-                    self.status = format!("Сохранено рядом с композицией   ·   {}", self.file);
-                }
-                Err(e) if e == wav::CANCELLED => {
-                    self.status = "Экспорт отменён. Существующие файлы сохранены".into()
-                }
-                Err(e) => self.fail(e),
+    fn settle(&mut self, result: Result<Done, Failure>, cancelled: bool, operation: Operation) {
+        self.advance();
+        let exporting = self.exporting;
+        self.matching = false;
+        self.exporting = false;
+        // Cancellation revokes prepared state, but cannot erase an actual
+        // writer publication or a backend fault that has already happened.
+        let result = if cancelled {
+            match result {
+                Ok(Done::Saved) => Ok(Done::Saved),
+                Ok(Done::Outputs(Outputs {
+                    failure: Some(message),
+                    ..
+                })) => Err(Failure::Fault(Detail {
+                    message,
+                    reason: Reason::OutputEnumeration,
+                })),
+                Ok(_) => Err(Failure::Cancelled),
+                error => error,
             }
+        } else {
+            result
+        };
+        match result {
+            Ok(Done::Measured(levels)) => {
+                self.status.clear();
+                self.levels = Some(levels);
+                self.length();
+                self.phase = Phase::Ready;
+                if self.legacy_preview.is_some() {
+                    self.status = format!(
+                        "Прежняя громкость {}% и выбранный аудиовыход подготовлены. Нажмите «Применить».",
+                        self.volume
+                    );
+                } else if self.bank_selection == BankSelection::Builtin {
+                    self.status = "Штатный банк подготовлен. Выберите A/B для прослушивания или «Применить»; исходный MIDI сохранён.".into();
+                }
+            }
+            Ok(Done::MidiReady { frames, notes }) => {
+                self.duration = frames;
+                self.midi_notes = notes;
+                self.anchor = self.anchor.min(frames.saturating_sub(1));
+                self.frame = self.anchor;
+                self.phase = Phase::Ready;
+                self.status =
+                    "Выход и позиция подготовлены. «Применить», затем «Слушать» в студии".into();
+            }
+            Ok(Done::Outputs(items)) => {
+                if items.failure.is_some() {
+                    self.fault = Some(Fault {
+                        operation,
+                        reason: Reason::OutputEnumeration,
+                    });
+                }
+                let mut picker = Picker::new(
+                    items.audio,
+                    &self.endpoint,
+                    items.midi,
+                    self.midi_output.as_ref(),
+                    items.sources,
+                );
+                picker.remember = self.remember;
+                picker.buffer_profile = self.buffer_profile;
+                picker.legacy = self.legacy_preview.clone();
+                self.picker = Some(picker);
+                self.status = items.warning;
+            }
+            Ok(Done::Saved) => {
+                self.exports += 1;
+                self.status = if self.error {
+                    format!(
+                        "{} WAV сохранён рядом с композицией: {}.",
+                        self.status, self.file
+                    )
+                } else {
+                    format!("Сохранено рядом с композицией   ·   {}", self.file)
+                };
+            }
+            Err(Failure::Cancelled) if !self.error => {
+                self.status = if exporting {
+                    "Экспорт отменён. Существующие файлы сохранены"
+                } else {
+                    "Подготовка звучания отменена. Настройки сохранены"
+                }
+                .into();
+            }
+            Err(Failure::Cancelled) => {}
+            Err(Failure::Fault(Detail { message, reason })) => {
+                self.fault = Some(Fault { operation, reason });
+                self.fail(message);
+            }
+            Err(Failure::Panicked) => {
+                self.fault = Some(Fault {
+                    operation,
+                    reason: Reason::WorkerPanic,
+                });
+                self.fail("Фоновая обработка звука аварийно прервалась".into());
+            }
+        }
+    }
+    fn cancel(&mut self) {
+        if let Some(job) = &self.job {
+            job.work.stop();
+            if !self.error {
+                self.status = if self.exporting {
+                    "Отменяем экспорт…"
+                } else {
+                    "Отменяем подготовку звучания…"
+                }
+                .into();
+            }
+        }
+    }
+    fn timer_failed(&mut self) {
+        self.stop();
+        if let Some(job) = &self.job {
+            job.work.stop();
+        }
+        // Keep the handle. A later input retries polling/timer setup;
+        // final shutdown drains outside the window callback.
+        if !self.error {
+            self.fail("Не удалось запустить таймер окна".into());
+        }
+    }
+    fn request_window_close(&mut self, ordinary: bool) -> bool {
+        if self.job.is_none() {
+            return false;
+        }
+        self.advance();
+        self.close_window_after_job |= ordinary;
+        self.cancel();
+        true
+    }
+    fn take_window_close(&mut self, updating: bool) -> bool {
+        if self.job.is_some() || updating {
+            return false;
+        }
+        std::mem::take(&mut self.close_window_after_job)
+    }
+    fn window_close_posted(&mut self, posted: bool) {
+        if !posted {
+            self.close_window_after_job = true;
+            if !self.error {
+                self.fail("Не удалось отправить запрос закрытия окна".into());
+            }
+        }
+    }
+    fn poll(&mut self) {
+        if let Some(result) = self.job.as_mut().and_then(|job| job.work.poll()) {
+            let job = self
+                .job
+                .take()
+                .expect("finished sound worker is still owned");
+            self.settle(result, job.work.cancelled(), job.operation);
         }
         if let Some(player) = &self.player {
             let (phase, frame) = player.read();
@@ -511,6 +659,14 @@ impl Panel {
                     self.fail("Проверьте устройство вывода Windows".into());
                 }
             }
+        }
+    }
+    fn drain(&mut self) {
+        self.stop();
+        if let Some(mut job) = self.job.take()
+            && let Some(result) = job.work.cancel_and_join()
+        {
+            self.settle(result, true, job.operation);
         }
     }
     pub(super) fn metric(&self, key: usize, master: u8) -> isize {
@@ -548,29 +704,74 @@ impl Panel {
 fn schedule(hwnd: Handle, s: &mut Panel) {
     // SAFETY: owned window timer. It never supplies an audio timestamp.
     unsafe {
-        if s.job.is_some() || s.player.as_ref().is_some_and(|p| p.needs_poll(s.phase)) {
+        if s.job.is_some()
+            || s.close_window_after_job
+            || s.player.as_ref().is_some_and(|p| p.needs_poll(s.phase))
+        {
             if SetTimer(hwnd, TIMER, 16, 0) == 0 {
-                s.stop();
-                if let Some(j) = s.job.take() {
-                    j.stop();
-                    let _ = j.thread.join();
-                }
-                s.matching = false;
-                s.exporting = false;
-                s.fail("Не удалось запустить таймер окна".into());
+                s.timer_failed();
             }
         } else {
             KillTimer(hwnd, TIMER);
         }
     }
 }
+
+pub(super) fn busy(app: &App) -> bool {
+    app.sound.job.is_some()
+}
+
+fn report_fault(app: &mut App) {
+    if let Some(fault) = app.sound.fault.take()
+        && let Some(logger) = app.diagnostic.as_mut()
+    {
+        logger.record_failure(fault);
+    }
+}
+
+fn finish_close(hwnd: Handle, app: &mut App) {
+    if app.sound.job.is_some() {
+        return;
+    }
+    if app.sound.close_after_job {
+        app.sound.close_after_job = false;
+        hide(hwnd, app);
+    }
+    if app.sound.take_window_close(update_owner::closing()) {
+        if app.sound.error {
+            app.hud_error = Some(app.sound.status.clone());
+        }
+        notice_bridge::observe(hwnd, app);
+        // Replay ordinary close only after ownership has been joined. An
+        // updater cancellation never creates this ordinary-close intent.
+        let posted = unsafe { PostMessageW(hwnd, 0x10, 0, 0) != 0 };
+        app.sound.window_close_posted(posted);
+    }
+}
+
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
-    let s = &mut app.sound;
-    if s.open {
-        s.poll();
-        schedule(hwnd, s);
+    if app.sound.open || busy(app) || app.sound.close_window_after_job {
+        app.sound.poll();
+        report_fault(app);
+        finish_close(hwnd, app);
+        schedule(hwnd, &mut app.sound);
         invalidate(hwnd);
     }
+}
+
+/// The message loop has ended: this is the only blocking sound join.
+/// The second cleanup call is harmless because ownership is consumed once.
+pub(super) fn drain_on_shutdown(app: &mut App) {
+    app.sound.drain();
+    report_fault(app);
+    if app.sound.error {
+        app.hud_error = Some(app.sound.status.clone());
+    }
+}
+
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
 }
 
 pub(super) const RETURN_FOR_SOUND: &str =
@@ -581,7 +782,11 @@ pub(super) fn review_allows_sound(training: Option<&Training>) -> bool {
 }
 
 pub(super) fn open(hwnd: Handle, app: &mut App) {
-    if !source::available(app) || app.book.open || app.pressed.is_some() || app.calibration.active()
+    if app.sound.ensure_idle().is_err()
+        || !source::available(app)
+        || app.book.open
+        || app.pressed.is_some()
+        || app.calibration.active()
     {
         return;
     }
@@ -630,22 +835,32 @@ pub(super) fn pause(hwnd: Handle, app: &mut App) {
     }
 }
 pub(super) fn closing(hwnd: Handle, app: &mut App) -> bool {
-    if app.sound.exporting {
-        command(hwnd, app, 27);
-        return true;
-    }
+    app.sound.poll();
+    report_fault(app);
     app.sound.stop();
-    if let Some(job) = app.sound.job.as_ref() {
-        job.stop();
+    if app.sound.request_window_close(!update_owner::closing()) {
+        schedule(hwnd, &mut app.sound);
+        return true;
     }
     false
 }
 fn close(hwnd: Handle, app: &mut App) {
-    let s = &mut app.sound;
-    s.advance();
-    if let Some(job) = s.job.take() {
-        job.stop();
+    app.sound.poll();
+    report_fault(app);
+    if app.sound.job.is_some() {
+        app.sound.close_after_job = true;
+        app.sound.cancel();
+        schedule(hwnd, &mut app.sound);
+        return;
     }
+    hide(hwnd, app);
+}
+fn hide(hwnd: Handle, app: &mut App) {
+    let s = &mut app.sound;
+    if s.error {
+        app.hud_error = Some(s.status.clone());
+    }
+    s.advance();
     s.stop();
     s.levels = None;
     s.picker = None;
@@ -925,11 +1140,8 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         return Ok(());
     }
     if s.exporting {
-        if key == 27
-            && let Some(j) = &s.job
-        {
-            j.stop();
-            s.status = "Отменяем экспорт…".into();
+        if key == 27 {
+            s.cancel();
         }
         return Ok(());
     }
@@ -985,7 +1197,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
         OUTPUT if !s.phase.busy() => {
             let ci = app.ci;
             let sources = midi::sources(&s.song(&app.book.project));
-            s.start(move |cancel| {
+            s.start(Operation::SoundOutputs, move |cancel| {
                 if ci {
                     return Ok(Done::Outputs(Outputs {
                         audio: vec![
@@ -993,17 +1205,21 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                             ("fixture-b".into(), "Мониторы · USB".into()),
                         ],
                         midi: vec![
-                            winmm::Port::diagnostic(0, 0xffff)?,
-                            winmm::Port::diagnostic(1, 0x00ff)?,
+                            winmm::Port::diagnostic(0, 0xffff).map_err(output_failure)?,
+                            winmm::Port::diagnostic(1, 0x00ff).map_err(output_failure)?,
                         ],
                         sources,
                         warning: "CI: диагностические выходы. Физический MIDI-порт не открывается"
                             .into(),
+                        failure: None,
                     }));
                 }
                 let audio = pianino_output::wasapi::Wasapi::active_endpoints();
                 if cancel.load(Ordering::Acquire) {
-                    return Err(wav::CANCELLED.into());
+                    return Err(match audio {
+                        Err(message) => output_failure(message),
+                        Ok(_) => Failure::Cancelled,
+                    });
                 }
                 let midi = winmm::ports();
                 let mut warning = [audio.as_ref().err(), midi.as_ref().err()]
@@ -1012,6 +1228,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                     .cloned()
                     .collect::<Vec<_>>()
                     .join(". ");
+                let failure = (!warning.is_empty()).then(|| warning.clone());
                 if warning.is_empty() && midi.as_ref().is_ok_and(Vec::is_empty) {
                     warning =
                         "MIDI-выходы не найдены. Подключите устройство и заново откройте список"
@@ -1022,6 +1239,7 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
                     midi: midi.unwrap_or_default(),
                     sources,
                     warning,
+                    failure,
                 }))
             })?;
             s.matching = true;
@@ -1095,12 +1313,20 @@ fn key(hwnd: Handle, app: &mut App, key: usize) -> Result<(), String> {
     Ok(())
 }
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
+    app.sound.poll();
+    report_fault(app);
+    finish_close(hwnd, app);
+    if !app.sound.open {
+        return;
+    }
     if k != 9 {
         app.sound.advance();
     }
     if let Err(e) = key(hwnd, app, k) {
         app.sound.fail(e);
     }
+    report_fault(app);
+    finish_close(hwnd, app);
     schedule(hwnd, &mut app.sound);
     invalidate(hwnd);
 }

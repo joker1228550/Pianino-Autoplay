@@ -357,7 +357,8 @@ def verify(root, commit):
             exercise_surface(nodes, selected, hands, count)
             settings_surface(nodes, *DRAFT_SETTINGS[step])
             if step in FOCUSED_STEPS:
-                require(nodes[FLIP].get("focused") is True, "P03 keyboard lost its actual selected-note focus")
+                require(nodes[FLIP].get("focused") is True,
+                        "P03 keyboard lost its actual selected-note focus: " + step)
         elif step == "profile":
             require(nodes.get("learning.tab.profile", {}).get("selected") is True
                     and not any(name in nodes for name in (PREVIOUS, NEXT, FLIP)), "P03 hidden Exercises actions remained exposed")

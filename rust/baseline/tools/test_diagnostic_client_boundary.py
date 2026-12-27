@@ -1,7 +1,10 @@
 """Portable refusal/ordering controls; synthetic metadata is not native evidence."""
 import copy
 import contextlib
+import gzip
+import hashlib
 import io
+import json
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -93,6 +96,32 @@ class ReaderControls(unittest.TestCase):
         self.assertFalse(result["original_screen_passed"])
         self.assertFalse(result["full_t34"])
         self.assertFalse(result["root_cause_proven"])
+
+    def test_actual_native_coarse_clock_spans_preserve_the_failed_resource_gate(self):
+        root = Path(__file__).parent / "fixtures/c13-client-boundary"
+        origin = json.loads((root / "origin.json").read_text())
+        values = {}
+        for name, expected in origin["files"].items():
+            with gzip.open(root / (name + ".gz"), "rb") as source:
+                raw = source.read(expected["bytes"] + 1)
+            self.assertEqual(len(raw), expected["bytes"])
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected["sha256"])
+            values[name] = parse(raw)
+        trace = values["client-boundary.json"]
+        original = values["cycles.json"]
+        reference = values["client-boundary-reference.json"]
+        self.assertEqual(trace["collector_commit"], origin["controller_commit"])
+        self.assertTrue(any(row["started_ns"] == row["finished_ns"] for row in trace["snapshots"]))
+        result = validate_trace(trace, original, reference)
+        self.assertTrue(result["diagnostic_reader_passed"])
+        self.assertFalse(result["original_screen_passed"])
+        self.assertFalse(result["full_t34"])
+        self.assertFalse(result["root_cause_proven"])
+        # Equal ticks are permitted; reversing one span remains invalid.
+        changed = copy.deepcopy(trace)
+        changed["snapshots"][0]["finished_ns"] -= 1
+        with self.assertRaisesRegex(ValueError, "time/byte bound"):
+            validate_trace(changed, original, reference)
 
     def test_missing_reordered_or_duplicate_phase_refused(self):
         for change in (lambda rows: rows.pop(3), lambda rows: rows.reverse(),

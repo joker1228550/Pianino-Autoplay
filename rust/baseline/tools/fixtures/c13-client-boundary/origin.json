@@ -1,0 +1,26 @@
+{
+  "run_id": 52034964001,
+  "artifact_id": 17945831706,
+  "artifact_bytes": 94460380,
+  "artifact_sha256": "f914d0bbacf61c3f814aa323f32c48ffe223c6effec3d5e5adafb846225814cc",
+  "controller_commit": "be1de47470f164a8de14abbe96350850f8c28bd7",
+  "original_reader_error": "boundary time/byte bound differs",
+  "full_t34_accepted": false,
+  "files": {
+    "client-boundary.json": {
+      "bytes": 34636,
+      "sha256": "26c5b187ce70a318ef9d6ebd7389133092daa95eb4295162dd3bebc5b69dae4c",
+      "gzip_bytes": 4215
+    },
+    "cycles.json": {
+      "bytes": 347792,
+      "sha256": "ae7d7adb4cb6c3f647a793795bb2e9263b2ed0235eec8329e6dad52f2ae239a8",
+      "gzip_bytes": 70815
+    },
+    "client-boundary-reference.json": {
+      "bytes": 347815,
+      "sha256": "192b897c76c97ff476e6ddf13d2ddbcca0e7e6aef1e1abdf69859bf6d967ec57",
+      "gzip_bytes": 70801
+    }
+  }
+}

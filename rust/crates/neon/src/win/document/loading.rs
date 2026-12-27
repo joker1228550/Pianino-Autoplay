@@ -2,13 +2,14 @@
 //! drains, so repeated opens cannot create concurrent document decoders.
 use super::*;
 use crate::{
+    diagnostics::faults::{Fault, Operation, Reason},
     library::{Library, Song},
     notes::loading::{self as reader, selection},
     session::Choice,
 };
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
 };
 
 #[link(name = "user32")]
@@ -147,6 +148,8 @@ pub(crate) struct Loading {
     phase: Arc<AtomicUsize>,
     hold: Option<Arc<Hold>>,
     close_after_drain: bool,
+    failure_checkpoint: Arc<AtomicU8>,
+    failure_reason: Reason,
 }
 impl Loading {
     pub(in crate::win) fn for_startup() -> Self {
@@ -202,7 +205,13 @@ impl Loading {
     }
 
     fn poll(&mut self) -> Option<(Option<Pending>, Result<Ready, reader::OperationError>)> {
-        let result = self.task.as_mut()?.poll_typed()?;
+        let task = self.task.as_mut()?;
+        let result = task.poll_typed()?;
+        self.failure_reason = if task.panicked() {
+            Reason::WorkerPanic
+        } else {
+            Reason::decode(self.failure_checkpoint.load(Ordering::Acquire)).unwrap_or_default()
+        };
         self.task = None;
         self.hold = None;
         Some((self.pending.take(), result))
@@ -213,20 +222,59 @@ impl Loading {
     fn drain(&mut self) -> Option<reader::OperationError> {
         self.invalidate();
         self.close_after_drain = false;
-        let result = self.task.take().and_then(|mut task| task.cancel_and_join());
+        let result = self.task.take().and_then(|mut task| {
+            let result = task.cancel_and_join();
+            self.failure_reason = if task.panicked() {
+                Reason::WorkerPanic
+            } else {
+                Reason::decode(self.failure_checkpoint.load(Ordering::Acquire)).unwrap_or_default()
+            };
+            result
+        });
         self.hold = None;
         result.and_then(Result::err)
+    }
+
+    fn fault(&self) -> Option<Fault> {
+        Some(Fault {
+            operation: Operation::decode(u8::try_from(self.kind).ok()?)?,
+            reason: self.failure_reason,
+        })
+    }
+
+    fn drain_logged(
+        &mut self,
+        logger: Option<&mut crate::diagnostics::Logger>,
+    ) -> Option<reader::OperationError> {
+        let result = self.drain();
+        if matches!(result, Some(reader::OperationError::Fault(_)))
+            && let Some(fault) = self.fault()
+            && let Some(logger) = logger
+        {
+            logger.record_failure(fault);
+        }
+        result
     }
 }
 
 pub(in crate::win) fn drain_on_shutdown(app: &mut App) {
-    if let Some(reader::OperationError::Fault(error)) = app.loading.drain() {
+    if let Some(reader::OperationError::Fault(error)) =
+        app.loading.drain_logged(app.diagnostic.as_mut())
+    {
         app.loading.failed += 1;
         app.loading.terminal = 3;
         // No HWND/modal interaction during teardown. The ordinary close path
         // already reports failures before replay; a forced shutdown still
         // retains the actual outcome while all other App owners are drained.
         app.hud_error = Some(error);
+    }
+}
+
+fn retain_failure(app: &mut App) {
+    if let Some(fault) = app.loading.fault()
+        && let Some(logger) = app.diagnostic.as_mut()
+    {
+        logger.record_failure(fault);
     }
 }
 
@@ -400,6 +448,8 @@ fn start(
     let worker_hold = hold.clone();
     let phase = Arc::new(AtomicUsize::new(1));
     let worker_phase = phase.clone();
+    let failure_checkpoint = Arc::new(AtomicU8::new(Reason::ReadOrDecode as u8));
+    let worker_checkpoint = Arc::clone(&failure_checkpoint);
     // SAFETY: an owned timer with no callback or borrowed pointer.
     if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
         return Err("Не удалось начать открытие композиции.".into());
@@ -407,6 +457,7 @@ fn start(
     let task = match reader::Task::spawn_typed(move |cancel| {
         let (snapshot, imported) = request.read_with_import_typed(import_settings, cancel)?;
         worker_phase.store(2, Ordering::Release);
+        worker_checkpoint.store(Reason::Preparation as u8, Ordering::Release);
         if let (Some(hold), Some(name)) = (worker_hold, pause_name)
             && snapshot.path.file_name() == Some(name.as_os_str())
         {
@@ -435,6 +486,7 @@ fn start(
             Input::Score(_) | Input::Draft(_) => None,
         };
         reader::check_typed(cancel)?;
+        worker_checkpoint.store(Reason::SourceVerification as u8, Ordering::Release);
         snapshot.verify()?;
         reader::check_typed(cancel)?;
         worker_phase.store(3, Ordering::Release);
@@ -459,6 +511,8 @@ fn start(
     app.loading.task = Some(task);
     app.loading.hold = hold;
     app.loading.phase = phase;
+    app.loading.failure_checkpoint = failure_checkpoint;
+    app.loading.failure_reason = Reason::ReadOrDecode;
     app.loading.kind = kind;
     app.loading.terminal = 0;
     app.hud_error = None;
@@ -686,7 +740,10 @@ fn tick(hwnd: Handle, app: &mut App) {
     // Publication permission may have been revoked while the reader ran.
     // Its failure still belongs to this request, even without Pending.
     let completed = match result {
-        Ok(ready) => pending.map(|pending| publish(hwnd, app, pending, ready)),
+        Ok(ready) => pending.map(|pending| {
+            app.loading.failure_reason = Reason::Publication;
+            publish(hwnd, app, pending, ready)
+        }),
         Err(reader::OperationError::Fault(error)) => Some(Err(error)),
         Err(reader::OperationError::Cancelled) => None,
     };
@@ -698,6 +755,7 @@ fn tick(hwnd: Handle, app: &mut App) {
         Some(Err(error)) => {
             app.loading.failed += 1;
             app.loading.terminal = 3;
+            retain_failure(app);
             notice(hwnd, app, app.loading.kind, error, true);
         }
         None => app.loading.terminal = 2,

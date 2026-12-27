@@ -140,6 +140,7 @@ pub(crate) fn read_typed(
 pub(crate) struct Task<T> {
     cancel: Arc<AtomicBool>,
     worker: Option<JoinHandle<Result<T, OperationError>>>,
+    panicked: bool,
 }
 
 impl<T> Drop for Task<T> {
@@ -149,6 +150,10 @@ impl<T> Drop for Task<T> {
 }
 
 impl<T> Task<T> {
+    pub(crate) fn panicked(&self) -> bool {
+        self.panicked
+    }
+
     pub(crate) fn cancel(&self) {
         self.cancel.store(true, Ordering::Release);
     }
@@ -174,11 +179,13 @@ impl<T> Task<T> {
     }
 
     fn join_worker(&mut self) -> Option<Result<T, OperationError>> {
-        let result = self
-            .worker
-            .take()?
-            .join()
-            .unwrap_or_else(|_| Err("Подготовка композиции прервалась.".into()));
+        let result = match self.worker.take()?.join() {
+            Ok(result) => result,
+            Err(_) => {
+                self.panicked = true;
+                Err("Подготовка композиции прервалась.".into())
+            }
+        };
         // A later cancellation revokes publication of a successful document.
         // It cannot replace the first actual reader/preparation failure.
         Some(result.and_then(|ready| check_typed(&self.cancel).map(|()| ready)))
@@ -209,6 +216,7 @@ impl<T: Send + 'static> Task<T> {
         Ok(Self {
             cancel,
             worker: Some(worker),
+            panicked: false,
         })
     }
 }
@@ -386,6 +394,7 @@ mod tests {
             "Подготовка композиции прервалась."
         );
         assert!(task.worker.is_none(), "panicked worker was not joined");
+        assert!(task.panicked());
     }
 
     #[test]
@@ -414,6 +423,7 @@ mod tests {
                     OperationError::Fault(CANCELLED.into())
                 })
             );
+            assert!(!task.panicked(), "typed failure was relabelled as a panic");
         }
     }
 

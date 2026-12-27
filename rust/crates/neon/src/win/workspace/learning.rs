@@ -210,7 +210,8 @@ fn remember_fragment(app: &mut App) {
 
 pub(super) fn remember_focus(app: &mut App) {
     if learning_visible(app)
-        && let Some(Action::Learning(control)) = app.workspace.focus
+        && let Some(Action::Learning(control)) =
+            accessibility::focused_workspace_action().or(app.workspace.focus)
         && let Some(training) = &app.practice
     {
         app.workspace.learning_focus =

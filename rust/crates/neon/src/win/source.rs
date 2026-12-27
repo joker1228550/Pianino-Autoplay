@@ -13,6 +13,13 @@ mod preparation_tests;
 
 pub(super) struct Take {
     player: Player,
+    state: Box<PreparedState>,
+}
+
+// The same allocation moves from the document reader to the stopped player.
+// In particular, finishing a replacement never moves Training through the
+// nested window-message, library and document-publication stack frames.
+struct PreparedState {
     practice: Option<Training>,
     chart: Chart,
     duration: u64,
@@ -22,14 +29,26 @@ pub(super) struct Take {
 /// banks prevent local audition, not source editing. No endpoint is opened.
 pub(super) struct PreparedDocument {
     song: pianino_midi::Song,
-    chart: Chart,
-    duration: u64,
+    state: Box<PreparedState>,
     bank: Arc<Bank>,
     tone: pianino_preview::Tone,
-    practice: Option<Training>,
     training_layout: Option<keys::Mapping>,
     history_digest: Option<[u8; 32]>,
 }
+
+// A document crosses the reader, completion callback, library admission and
+// player exchange by value. These transfer owners must not carry a full
+// Training on each native stack frame, even when no Assist is selected.
+const _: () = {
+    assert!(
+        size_of::<PreparedDocument>() <= 4 * 1024,
+        "prepared document exceeds its native transfer storage budget"
+    );
+    assert!(
+        size_of::<Take>() <= 4 * 1024,
+        "replacement take exceeds its native transfer storage budget"
+    );
+};
 
 /// Startup options are data only. Training assignment can be prepared with
 /// the decoded score; its journal and player remain owned by the UI thread.
@@ -74,7 +93,7 @@ pub(super) fn assist_options(training: &Training, keyboard: keys::Mapping) -> St
 }
 impl PreparedDocument {
     pub(super) fn assist_counts(&self) -> Option<(usize, usize)> {
-        let assigned = self.practice.as_ref()?.session.assigned();
+        let assigned = self.state.practice.as_ref()?.session.assigned();
         let human = assigned.iter().filter(|&&human| human).count();
         Some((human, assigned.len() - human))
     }
@@ -111,11 +130,13 @@ impl PreparedDocument {
             .map(|_| project_file::sha256(project.bytes()));
         Ok(Self {
             song: song.into_owned(),
-            chart,
-            duration,
+            state: Box::new(PreparedState {
+                practice,
+                chart,
+                duration,
+            }),
             bank,
             tone,
-            practice,
             training_layout,
             history_digest,
         })
@@ -132,7 +153,7 @@ impl PreparedDocument {
     /// An explicit Assist setup or library request may replace an idle
     /// training. Its owner and project are checked before publication.
     pub(super) fn finish_assist(self, app: &App, title: &str) -> Result<Take, &'static str> {
-        if self.practice.is_none() || app.player.read().0.busy() {
+        if self.state.practice.is_none() || app.player.read().0.busy() {
             return Err("Остановите исполнение перед изменением сложности.");
         }
         let timing = app
@@ -161,7 +182,9 @@ impl PreparedDocument {
         title: Option<&str>,
         leave_assist: bool,
     ) -> Result<Take, &'static str> {
-        if (app.practice.is_some() != leave_assist) || (leave_assist && self.practice.is_some()) {
+        if (app.practice.is_some() != leave_assist)
+            || (leave_assist && self.state.practice.is_some())
+        {
             return Err("Настройки студии изменились. Откройте композицию ещё раз.");
         }
         self.finish_checked(app, title, None)
@@ -178,43 +201,54 @@ impl PreparedDocument {
             || self
                 .training_layout
                 .is_some_and(|layout| layout != app.keyboard)
-            || self.practice.is_some() && title.is_none()
+            || self.state.practice.is_some() && title.is_none()
         {
             return Err("Настройки студии изменились. Откройте композицию ещё раз.");
         }
-        let mut practice = self.practice;
-        let mut chart = self.chart;
-        let mask = practice.as_ref().map(|p| p.session.assigned().to_vec());
-        let mut player = Player::new(self.song, self.bank, app.ci, self.duration, mask)
+        self.finish_player(app.ci, title, selected_timing)
+    }
+
+    // Called only after the current document/layout/output checks above.
+    // The payload stays in its original allocation through player creation.
+    fn finish_player(
+        mut self,
+        ci: bool,
+        title: Option<&str>,
+        selected_timing: Option<(i64, u64)>,
+    ) -> Result<Take, &'static str> {
+        let state = self.state.as_mut();
+        let mask = state
+            .practice
+            .as_ref()
+            .map(|p| p.session.assigned().to_vec());
+        let mut player = Player::new(self.song, self.bank, ci, state.duration, mask)
             .map_err(|_| "Не удалось открыть проигрыватель")?;
-        player.set_sound(self.tone, 1., 0, self.duration);
-        let duration = match &mut practice {
+        player.set_sound(self.tone, 1., 0, state.duration);
+        state.duration = match &mut state.practice {
             Some(practice) => {
                 // history_waker captures GetCurrentThreadId. Attaching the
                 // journal in the reader would notify a thread without a pump.
                 practice.attach_history_digest(
                     title.ok_or("Нет названия тренировки")?,
-                    app.ci,
+                    ci,
                     self.history_digest.ok_or("Нет исходника тренировки")?,
                 );
                 match selected_timing {
-                    Some(timing) => practice.apply_start(&mut chart, &mut player, timing)?,
-                    None => practice.apply(&mut chart, &mut player)?,
+                    Some(timing) => practice.apply_start(&mut state.chart, &mut player, timing)?,
+                    None => practice.apply(&mut state.chart, &mut player)?,
                 }
             }
-            None => self.duration,
+            None => state.duration,
         };
         Ok(Take {
             player,
-            practice,
-            chart,
-            duration,
+            state: self.state,
         })
     }
 }
 impl Take {
     pub(super) fn ordinary_assist(&mut self) {
-        if let Some(training) = &mut self.practice {
+        if let Some(training) = &mut self.state.practice {
             training.normal_controls = true;
         }
     }
@@ -228,11 +262,11 @@ impl Take {
 
     pub(super) fn retone(&mut self, tone: pianino_preview::Tone, frames: u64) {
         self.player.set_sound(tone, 1., 0, frames);
-        if let Some(t) = &mut self.practice {
+        if let Some(t) = &mut self.state.practice {
             t.length = frames;
-            self.duration = pianino_preview::scaled_frame(frames, t.session.speed());
+            self.state.duration = pianino_preview::scaled_frame(frames, t.session.speed());
         } else {
-            self.duration = frames;
+            self.state.duration = frames;
         }
     }
     pub(super) fn prepare(app: &App, project: &Project) -> Result<Self, &'static str> {
@@ -265,9 +299,11 @@ impl Take {
             }
             return Ok(Self {
                 player,
-                practice: None,
-                chart: Chart::new(song),
-                duration,
+                state: Box::new(PreparedState {
+                    practice: None,
+                    chart: Chart::new(song),
+                    duration,
+                }),
             });
         }
         Self::from_song(app, song, project)
@@ -287,9 +323,11 @@ impl Take {
         let (player, duration) = game::make(app, song, 0)?;
         Ok(Self {
             player,
-            practice: None,
-            chart: Chart::new(&game::piano(song)),
-            duration,
+            state: Box::new(PreparedState {
+                practice: None,
+                chart: Chart::new(&game::piano(song)),
+                duration,
+            }),
         })
     }
     pub(super) fn for_original(app: &App) -> Result<Self, &'static str> {
@@ -310,9 +348,11 @@ impl Take {
             .map_err(|_| "Не удалось открыть проигрыватель")?;
         Ok(Self {
             player,
-            practice: None,
-            chart: Chart::new(song),
-            duration: 0,
+            state: Box::new(PreparedState {
+                practice: None,
+                chart: Chart::new(song),
+                duration: 0,
+            }),
         })
     }
     fn from_song(
@@ -360,9 +400,11 @@ impl Take {
         };
         Ok(Self {
             player,
-            practice,
-            chart,
-            duration,
+            state: Box::new(PreparedState {
+                practice,
+                chart,
+                duration,
+            }),
         })
     }
 
@@ -372,19 +414,34 @@ impl Take {
     /// Swapping an idle take keeps its measured session and review available
     /// when the user returns to the same composition and sound configuration.
     pub(super) fn exchange(mut self, app: &mut App) -> Self {
-        if let Some(t) = &mut self.practice {
+        if let Some(t) = &mut self.state.practice {
             t.set_title(&app.title);
             t.focused = app.practice.as_ref().map_or(app.focused, |old| old.focused);
         }
         self.player.rehearse = app.player.rehearse;
         self.player.set_volume(app.player.volume());
-        std::mem::swap(&mut app.player, &mut self.player);
-        std::mem::swap(&mut app.practice, &mut self.practice);
-        std::mem::swap(&mut app.chart, &mut self.chart);
-        std::mem::swap(&mut app.duration, &mut self.duration);
+        self.exchange_fields(
+            &mut app.player,
+            &mut app.practice,
+            &mut app.chart,
+            &mut app.duration,
+        );
         app.frame = app.player.read().1;
         app.overlay = canvas::overlay::Storage::default();
         self
+    }
+
+    fn exchange_fields(
+        &mut self,
+        player: &mut Player,
+        practice: &mut Option<Training>,
+        chart: &mut Chart,
+        duration: &mut u64,
+    ) {
+        std::mem::swap(player, &mut self.player);
+        std::mem::swap(practice, &mut self.state.practice);
+        std::mem::swap(chart, &mut self.state.chart);
+        std::mem::swap(duration, &mut self.state.duration);
     }
 }
 pub(super) fn read(path: &Path) -> Result<crate::notes::writing::Input, String> {

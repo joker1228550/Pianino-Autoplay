@@ -10,10 +10,14 @@ on:
   push:
     branches:
       - 'implementation/autonomous-cycle-20261227-c11'
+      - 'verification/t34-client-boundary-20261227-c13'
     paths:
       - .github/workflows/pianino-t34-object-census.yml
       - rust/baseline/tools/diagnostic_object_census*
       - rust/baseline/tools/test_diagnostic_object_census.py
+      - rust/baseline/tools/diagnostic_client_boundary*
+      - rust/baseline/tools/test_diagnostic_client_boundary.py
+      - rust/baseline/tools/fixtures/c13-client-boundary/**
 
 permissions:
   contents: read
@@ -30,7 +34,7 @@ jobs:
       - name: Bounded parser, source identity, child ownership and refusal controls
         run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_object_census.py -v
       - name: Exact short client-boundary stream and refusal controls
-        if: inputs.client_boundary
+        if: (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13')
         run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_client_boundary.py -v
 
   native:
@@ -38,7 +42,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.client_boundary && '["short"]' || '["short","steady"]') }}
+        mode: ${{ fromJSON((inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && '["short"]' || '["short","steady"]') }}
     runs-on: windows-2022
     timeout-minutes: 25
     env:
@@ -52,7 +56,7 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
       CYCLE_MODE: ${{ matrix.mode }}
-      CLIENT_BOUNDARY: ${{ inputs.client_boundary && '1' || '0' }}
+      CLIENT_BOUNDARY: ${{ (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && '1' || '0' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -69,7 +73,7 @@ jobs:
           python -B -m unittest discover -s driver/rust/baseline/tools -p test_diagnostic_object_census.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native collector control failed' }
       - name: Check the client-boundary reader on native Python
-        if: inputs.client_boundary
+        if: (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13')
         shell: pwsh
         run: |
           python -B -m unittest discover -s driver/rust/baseline/tools -p test_diagnostic_client_boundary.py -v
@@ -170,7 +174,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: owned-${{ inputs.client_boundary && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: owned-${{ (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/object-census/proof/**
           retention-days: 14
           if-no-files-found: error
@@ -181,11 +185,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: ${{ fromJSON(inputs.client_boundary && '["short"]' || '["short","steady"]') }}
+        mode: ${{ fromJSON((inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && '["short"]' || '["short","steady"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      CLIENT_BOUNDARY: ${{ inputs.client_boundary && '1' || '0' }}
+      CLIENT_BOUNDARY: ${{ (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && '1' || '0' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -198,7 +202,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: owned-${{ inputs.client_boundary && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: owned-${{ (inputs.client_boundary || github.ref == 'refs/heads/verification/t34-client-boundary-20261227-c13') && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: retained/proof
       - name: Independently bind the original Portable
         run: |

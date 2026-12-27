@@ -47,8 +47,9 @@ EXTRA_SOURCES = tuple("rust/crates/neon/src/" + name for name in (
     "win/accessibility/playlist.rs", "queue.rs", "runtime.rs", "accessibility.rs",
     "win/accessibility/provider.rs", "win/music/legacy.rs", "win/accessibility/legacy.rs",
     "legacy_restore.rs", "catalog_destination.rs")) + tuple("rust/baseline/tools/" + name for name in (
-    "playlist_accessibility_window.py", "playlist_accessibility_receipt.py",
-    "test_playlist_accessibility_receipt.py", "accessibility_receipt.py", "appearance_receipt.py",
+    "playlist_accessibility_window.py", "playlist_accessibility_receipt.py", "playlist_accessibility_barriers.py",
+    "test_playlist_accessibility_receipt.py", "test_playlist_accessibility_barriers.py",
+    "accessibility_receipt.py", "appearance_receipt.py",
     "attempt_review_window.py", "browser_window.py", "browser_receipt.py", "midi_output_receipt.py",
     "legacy_recovery_fixture.py", "r2_personal_assist_window.py", "desktop_settings_window.py")) + tuple(
         "rust/fixtures/" + row[0] for row in legacy_fixture.SOURCE_NAMES.values())

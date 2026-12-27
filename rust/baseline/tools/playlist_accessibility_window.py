@@ -15,8 +15,9 @@ from accessibility_receipt import require, tree
 from assist_owner_receipt import geometry
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from r2_personal_assist_window import Proof as PersonalProof
+from playlist_accessibility_barriers import retain_hidden_close_baseline
 from playlist_accessibility_receipt import (CAPTURES, FLAGS, METRICS, SCHEMA, LEGACY_FILES,
-    LEGACY_METRICS, VARIANT_SECONDS, digest, legacy_fixture, preserved, queue_file,
+    LEGACY_METRICS, VARIANT_SECONDS, digest, legacy_fixture, preserved,
     queue_surface, queue_variant_bytes, source_binding)
 
 
@@ -206,13 +207,7 @@ class Proof(PersonalProof):
         self.ui.foreground(self.hwnd)
         self.invoke("play-before-close", "playlist.play")
         self.queue("closing-playing", 44, 44, 2, repeat=1, shuffle=1, fast=True)
-        self.invoke("hide-before-close", "playlist.back")
-        hidden_at = time.monotonic()
-        self.retain(self.music / "queue.pnq", "queue-before-close.pnq")
-        saved_position = queue_file((self.output / "queue-before-close.pnq").read_bytes())["position"]
-        self.observe("closing-hidden", check=lambda nodes:
-            "library.action.queue" in nodes and self.metric(210) == 0 and self.metric(215) == 2)
-        self.wait(lambda: self.metric(223) > saved_position, "live cursor beyond the last Back save", 2)
+        hidden_at = retain_hidden_close_baseline(self)
         close = dict(pid=self.process.pid, hwnd=int(self.hwnd), message=0x10, wp=0, lp=0,
             command=len(self.evidence["commands"]), values=self.values(),
             after_hide_ms=int((time.monotonic() - hidden_at) * 1000))

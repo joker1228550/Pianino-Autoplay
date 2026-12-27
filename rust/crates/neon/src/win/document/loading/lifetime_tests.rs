@@ -175,6 +175,14 @@ fn document_close_retains_busy_owner_and_real_fault_until_join_then_replays_only
                 _ => OperationError::Fault("Подготовка композиции прервалась.".into()),
             };
             assert_eq!(result.err().unwrap(), expected);
+            assert_eq!(
+                owner.failure_reason,
+                if outcome == 2 {
+                    Reason::WorkerPanic
+                } else {
+                    Reason::ReadOrDecode
+                }
+            );
             assert!(!owner.active());
             assert!(owner.task.is_none());
             // Even a prior user intent cannot post a nested close while the
@@ -232,6 +240,57 @@ fn document_post_pump_shutdown_joins_the_retained_reader_and_revokes_all_close_i
             shutdown.join().unwrap(),
             Some(original_fault.unwrap_or(OperationError::Cancelled))
         );
+        fixture.unchanged();
+    }
+}
+
+#[test]
+fn late_document_fault_is_durable_after_shutdown_but_cancelled_success_is_not_a_failure() {
+    use crate::diagnostics::{Kind, Logger, Snapshot, faults};
+    for corrupt in [false, true] {
+        let fixture = Fixture::new(corrupt);
+        let request = fixture.request();
+        let (observed, read) = mpsc::channel();
+        let (release, wait) = mpsc::channel();
+        let task = reader::Task::spawn_typed(move |cancel| {
+            let result = request.read_typed(cancel).map(ready);
+            observed.send(result.is_err()).unwrap();
+            wait.recv_timeout(Duration::from_secs(5)).unwrap();
+            result
+        })
+        .unwrap();
+        assert_eq!(read.recv_timeout(Duration::from_secs(5)).unwrap(), corrupt);
+        let mut owner = fixture.owner(task);
+        let directory = fixture.directory.join("Diagnostics/runtime");
+        let mut logger = Logger::start(directory.clone()).unwrap();
+        owner.cancel();
+        release.send(()).unwrap();
+        let result = owner.drain_logged(Some(&mut logger)).unwrap();
+        assert_eq!(matches!(result, OperationError::Fault(_)), corrupt);
+        assert!(
+            owner.drain_logged(Some(&mut logger)).is_none(),
+            "shutdown logged the same outcome twice"
+        );
+        assert!(logger.finish(Kind::Closed, Snapshot::default()));
+        let sidecars = fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "pnfault"))
+            .collect::<Vec<_>>();
+        assert_eq!(sidecars.len(), usize::from(corrupt));
+        if corrupt {
+            let sidecar = &sidecars[0];
+            let journal = fs::read(sidecar.with_extension("pndiag")).unwrap();
+            let summary = faults::report(&fs::read(sidecar).unwrap(), &[&journal]).unwrap();
+            assert_eq!(
+                summary.last,
+                Some(Fault {
+                    operation: Operation::Library,
+                    reason: Reason::ReadOrDecode
+                })
+            );
+            assert!(summary.text.contains("failures=1;partial-tail=false"));
+        }
         fixture.unchanged();
     }
 }

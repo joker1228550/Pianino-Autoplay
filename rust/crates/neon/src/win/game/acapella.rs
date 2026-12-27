@@ -8,6 +8,7 @@ pub(crate) mod indicators;
 pub(crate) mod picker;
 mod preview;
 mod tracks;
+mod window_close;
 use pianino_neon::acapella::{
     audio::analysis::{Preparation, ScanDisplay, ScanProgress, VerifiedReport},
     binding::{Binding, Catalog, OffsetStep, Settings, SongIdentity, Store as Bindings},
@@ -26,6 +27,7 @@ use pianino_neon::acapella::{
 use pianino_output::OperationError;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 pub(in crate::win) use tracks::route as tracks_route;
+use window_close::WindowClose;
 
 static PANEL_OWNER: AtomicU64 = AtomicU64::new(1);
 
@@ -361,26 +363,6 @@ struct Job {
 impl Drop for Job {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
-    }
-}
-
-/// Only an ordinary window close may continue after an owned worker joins.
-#[derive(Default)]
-struct WindowClose {
-    waiting: bool,
-}
-
-impl WindowClose {
-    fn request(&mut self, work: bool, ordinary: bool, uncertain: bool) -> bool {
-        self.waiting = ordinary && work;
-        work || (!ordinary && uncertain)
-    }
-
-    fn ready(&mut self, work: bool, uncertain: bool) -> bool {
-        if work {
-            return false;
-        }
-        std::mem::take(&mut self.waiting) && !uncertain
     }
 }
 
@@ -2528,43 +2510,6 @@ mod control_tests {
             assert_eq!(mode_for_button(key), Some(mode));
         }
         assert_eq!(mode_for_button(BACK), None);
-    }
-
-    #[test]
-    fn ordinary_window_close_waits_for_join_and_continues_exactly_once() {
-        let mut close = WindowClose::default();
-        assert!(!close.ready(false, false));
-        assert!(!close.request(false, true, false));
-        assert!(close.request(true, true, false));
-        assert!(close.waiting);
-        for _ in 0..3 {
-            assert!(!close.ready(true, false));
-            assert!(close.request(true, true, false));
-        }
-        // A stopped worker is still owned until the UI joins it.
-        assert!(!close.ready(true, true));
-        assert!(close.ready(false, false));
-        assert!(!close.ready(false, false));
-        assert!(!close.waiting);
-    }
-
-    #[test]
-    fn updater_close_never_becomes_ordinary_exit_and_uncertain_cleanup_blocks_it() {
-        let mut close = WindowClose::default();
-        assert!(close.request(true, false, false));
-        assert!(!close.waiting);
-        assert!(!close.ready(false, false));
-        assert!(close.request(true, true, false));
-        assert!(close.request(true, false, false));
-        assert!(!close.ready(false, false));
-        assert!(close.request(true, true, false));
-        assert!(!close.ready(false, true));
-        assert!(!close.waiting);
-        assert!(close.request(false, false, true));
-        assert!(!close.ready(false, true));
-        // Explicit ordinary restart remains possible after the user has
-        // seen the terminal failure; do not silently restart or apply.
-        assert!(!close.request(false, true, true));
     }
 
     #[test]
