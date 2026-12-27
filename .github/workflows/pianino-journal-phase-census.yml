@@ -1,0 +1,140 @@
+name: Pianino exact 9cda journal phase diagnostics
+on:
+  push:
+    branches: [verification/c13-journal-handle-census-20261227]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-journal-phase-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test wrong owners, source pins, phase gaps and unchanged resource failures
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_journal_phase.py -v
+          python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_owned_windows.py -v
+          node --check .github/scripts/journal_phase_retained.js
+
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9cda276a6ad8eef7e6799a9f121d89bab850c05d
+          path: workload
+          persist-credentials: false
+      - name: Download the exact failed artifact and retain actual producer API records
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            await require('./driver/.github/scripts/journal_phase_retained.js')({github, context, core});
+      - name: Verify original archive, reference failure and inner Portable without rebuilding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/journal-phase-proof" | Out-Null
+          python -B driver/rust/baseline/tools/diagnostic_journal_phase_receipt.py prepare `
+            --outer "$env:RUNNER_TEMP/journal-phase-source/producer-artifact.zip" `
+            --api-root "$env:RUNNER_TEMP/journal-phase-source/api" `
+            --output "$env:RUNNER_TEMP/journal-phase-proof/input"
+          if ($LASTEXITCODE -ne 0) { throw 'Exact retained phase input refused' }
+          Copy-Item -Recurse -LiteralPath "$env:RUNNER_TEMP/journal-phase-source/api" `
+            -Destination "$env:RUNNER_TEMP/journal-phase-proof/producer-api"
+      - name: Observe the seven existing phases of the unchanged 60-second workload
+        id: capture
+        continue-on-error: true
+        timeout-minutes: 7
+        shell: pwsh
+        run: |
+          python -B driver/rust/baseline/tools/diagnostic_journal_phase_window.py `
+            --input-root "$env:RUNNER_TEMP/journal-phase-proof/input" `
+            --output "$env:RUNNER_TEMP/journal-phase-proof/window" `
+            --workload-root workload --collector-commit $env:GITHUB_SHA --observe-owned-phase-metadata
+          if ($LASTEXITCODE -ne 0) { throw 'Original workload or observer refused; preserve the exact failure' }
+      - name: Read diagnostic completeness separately from the unchanged resource outcome
+        if: always()
+        shell: pwsh
+        run: |
+          python -B driver/rust/baseline/tools/diagnostic_journal_phase_receipt.py verify `
+            --folder "$env:RUNNER_TEMP/journal-phase-proof/window" `
+            --input-root "$env:RUNNER_TEMP/journal-phase-proof/input" --workload-root workload `
+            --collector-commit $env:GITHUB_SHA > "$env:RUNNER_TEMP/journal-phase-proof/readback-native.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Diagnostic readback refused; retain original partial observations' }
+          Get-Content "$env:RUNNER_TEMP/journal-phase-proof/readback-native.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: journal-phase-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journal-phase-proof/**
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve a failed original workload as a failed native job
+        if: always() && steps.capture.outcome != 'success'
+        shell: pwsh
+        run: throw 'The original workload or observer failed; a diagnostic receipt cannot promote this outcome.'
+
+  readback:
+    needs: [controls, native]
+    if: always() && needs.controls.result == 'success' && needs.native.result != 'skipped' && needs.native.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: driver
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9cda276a6ad8eef7e6799a9f121d89bab850c05d
+          path: workload
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: journal-phase-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Independently bind the same original producer and artifact bytes
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            await require('./driver/.github/scripts/journal_phase_retained.js')({github, context, core});
+      - name: Verify the full original workload and raw phase records without accepting T24 or T34
+        run: |
+          python -B driver/rust/baseline/tools/diagnostic_journal_phase_receipt.py prepare \
+            --outer "$RUNNER_TEMP/journal-phase-source/producer-artifact.zip" \
+            --api-root "$RUNNER_TEMP/journal-phase-source/api" --output "$RUNNER_TEMP/journal-phase-rebound"
+          cmp proof/input/input.json "$RUNNER_TEMP/journal-phase-rebound/input.json"
+          python -B driver/rust/baseline/tools/diagnostic_journal_phase_receipt.py verify \
+            --folder proof/window --input-root "$RUNNER_TEMP/journal-phase-rebound" \
+            --workload-root workload --collector-commit "$GITHUB_SHA" > readback-linux.json
+          python -B -c 'import json; from pathlib import Path; a=json.loads(Path("proof/readback-native.json").read_text(encoding="utf-8-sig")); b=json.loads(Path("readback-linux.json").read_text()); assert a==b; assert b["diagnostic_only"] and b["instrumented_run"]; assert not b["full_T24_accepted"] and not b["full_T34_accepted"] and not b["root_cause_proven"]; print(json.dumps(b,sort_keys=True))'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: journal-phase-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: readback-linux.json
+          if-no-files-found: error
+          retention-days: 14
