@@ -18,6 +18,7 @@ on:
       - "rust/baseline/tools/check_window.ps1"
       - "rust/baseline/tools/home_action_point.py"
       - "rust/baseline/tools/studio_tab_focus.py"
+      - "rust/baseline/tools/test_studio_tab_focus.py"
       - "rust/baseline/tools/manual_feedback_window.py"
       - "rust/baseline/tools/t08_source_contract.py"
       - "rust/baseline/tools/document_loading_window.ps1"
@@ -145,6 +146,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check Studio Tab proof bootstrap contract before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_tab_focus.py -v
       - name: Parse native Windows verification scripts before building
         shell: pwsh
         run: |

@@ -39,6 +39,18 @@ def digest(raw):
     return sha256(raw).hexdigest()
 
 
+def review_idle(training, view, busy, expected_page=None):
+    """The absent Training owner exposes -1, never an idle review worker."""
+    if any(type(value) is not int for value in (training, view, busy)):
+        return False
+    if expected_page is not None and (type(expected_page) is not int or not 0 <= expected_page <= 4):
+        return False
+    if training == 0:
+        return expected_page is None and view == busy == -1
+    return (training == 1 and 0 <= view <= 4 and busy == 0
+            and (expected_page is None or view == expected_page))
+
+
 def sources():
     return tuple(dict.fromkeys((*review_sources(), *("rust/baseline/tools/" + name for name in (
         "assist_owner_window.py", "assist_owner_receipt.py", "test_assist_owner_receipt.py",
@@ -291,6 +303,10 @@ def verify(root, exe, bank, commit):
     observed = report.get("observations", [])
     stages = {item.get("step"): item for item in observed}
     require(len(stages) == len(observed), "Assist observation stage repeated")
+    review_pages = {"review-live": 0, "review-save-settled": 0, "review-list": 1,
+        "review-detail": 2, "saved-detail": 2, "returned-without-start": 2, "returned": 2,
+        "exercise-ready": 4, "exercise-ready-again": 4, "exercise-finished": 4,
+        **{f"review-event-{index}": 2 for index in range(1, 8)}}
     trees = {}
     for step, item in stages.items():
         require(item.get("command") in snapshots, "Assist observation lacks actual UIA snapshot")
@@ -302,6 +318,9 @@ def verify(root, exe, bank, commit):
         require(set(values) == {str(n) for n in METRICS} and values["43"] == 0,
                 "Assist observation metric scope/audition")
         require(set(item.get("review", {})) == {str(n) for n in range(20)}, "Assist review metric scope")
+        require(review_idle(values.get("981"), item["review"].get("0"), item["review"].get("1"),
+                            review_pages.get(step)),
+                "Assist review readiness contradicts its training owner or required page")
         if kind == "studio":
             geometry(nodes, item.get("size"))
         else:

@@ -88,10 +88,59 @@ pub enum Control {
     OpenDiagnostics,
     OpenAudioDiagnostics,
     OpenHelp,
+    Navigate(Navigation),
 }
 
-/// Explicit destinations already exposed by the Data section. A search match
-/// does not apply settings, assign a key or start a background operation.
+/// Search destinations are navigation only. Transport and destructive actions
+/// remain on their existing screens and are never represented by this type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Navigation {
+    Automatic,
+    Assisted,
+    Manual,
+    Learning,
+    Fragment,
+    CompletedReview,
+    SavedReviews,
+}
+impl Navigation {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Automatic => "open-automatic",
+            Self::Assisted => "open-assisted",
+            Self::Manual => "open-manual",
+            Self::Learning => "open-learning",
+            Self::Fragment => "open-fragment",
+            Self::CompletedReview => "open-completed-review",
+            Self::SavedReviews => "open-saved-reviews",
+        }
+    }
+    pub const fn title(self) -> &'static str {
+        match self {
+            Self::Automatic => "Автоматический режим",
+            Self::Assisted => "Настроить полуавтомат",
+            Self::Manual => "Ручной режим",
+            Self::Learning => "Обзор обучения",
+            Self::Fragment => "Учить фрагмент",
+            Self::CompletedReview => "Разбор завершённой игры",
+            Self::SavedReviews => "Сохранённые разборы",
+        }
+    }
+    pub const fn diagnostic_id(self) -> isize {
+        match self {
+            Self::Automatic => 11,
+            Self::Assisted => 12,
+            Self::Manual => 13,
+            Self::Learning => 14,
+            Self::Fragment => 15,
+            Self::CompletedReview => 16,
+            Self::SavedReviews => 17,
+        }
+    }
+}
+
+/// Explicit settings and Studio destinations. A search match does not apply
+/// settings, assign a key or start a background operation.
 pub struct SettingDestination {
     pub control: Control,
     pub title: &'static str,
@@ -99,6 +148,13 @@ pub struct SettingDestination {
     aliases: &'static str,
 }
 impl SettingDestination {
+    pub fn group(&self) -> usize {
+        match self.control {
+            Control::Navigate(Navigation::Automatic | Navigation::Manual) => 1,
+            Control::Navigate(_) => 6,
+            _ => DATA_GROUP,
+        }
+    }
     /// Stable read-only CI identity, independent of the visible search order.
     pub fn diagnostic_id(&self) -> isize {
         match self.control {
@@ -112,6 +168,7 @@ impl SettingDestination {
             Control::OpenDiagnostics => 8,
             Control::OpenAudioDiagnostics => 9,
             Control::OpenHelp => 10,
+            Control::Navigate(route) => route.diagnostic_id(),
             _ => 0,
         }
     }
@@ -177,6 +234,48 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         description: "Три первых шага, действующие клавиши, подсказки и документы.",
         aliases: "помощь первые шаги начало обучение справка инструкция документы ограничения восстановить скрыть подсказки help",
     },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Automatic),
+        title: Navigation::Automatic.title(),
+        description: "Перейти в автоматический режим. Начать исполнение можно отдельной кнопкой.",
+        aliases: "автоматически автоматический режим automatic авто",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Assisted),
+        title: Navigation::Assisted.title(),
+        description: "Выбрать сложность и профиль локальной партии перед отдельным стартом.",
+        aliases: "assist полуавтомат полуавтоматически помощь сопровождение программа программы сложность профиль",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Manual),
+        title: Navigation::Manual.title(),
+        description: "Перейти в ручной режим. Исполнение начинается только после нажатия «Начать».",
+        aliases: "ручной вручную manual самостоятельно режим",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Learning),
+        title: Navigation::Learning.title(),
+        description: "Открыть упражнения, оценку навыков и разборы текущей композиции.",
+        aliases: "обучение учиться тренировка обзор обучения learning",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::Fragment),
+        title: Navigation::Fragment.title(),
+        description: "Выбрать отрезок, партию и темп упражнения без запуска звучания.",
+        aliases: "учить фрагмент упражнение отрезок тренировать fragment",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::CompletedReview),
+        title: Navigation::CompletedReview.title(),
+        description: "Посмотреть последний завершённый результат текущей попытки.",
+        aliases: "разбор игры завершенный последний результат completed review",
+    },
+    SettingDestination {
+        control: Control::Navigate(Navigation::SavedReviews),
+        title: Navigation::SavedReviews.title(),
+        description: "Открыть сохранённые результаты и выбрать участок для тренировки.",
+        aliases: "сохраненные разборы история попыток результаты saved reviews",
+    },
 ];
 
 /// Ctrl+K is a navigation entry only while it is free in the Studio scope.
@@ -197,6 +296,11 @@ pub struct Editor {
     pub matches: Vec<usize>,
     setting_matches: Vec<usize>,
     pub cursor: usize,
+    /// The Studio focus before the editor took ownership of keyboard input.
+    pub return_focus: Option<usize>,
+    /// A direct Ctrl+K visit closes on Escape; an embedded editor search
+    /// returns to its existing bindings draft instead.
+    pub direct_search: bool,
 }
 impl Editor {
     pub fn new(draft: Bindings) -> Self {
@@ -213,6 +317,8 @@ impl Editor {
             matches: Vec::new(),
             setting_matches: Vec::new(),
             cursor: 0,
+            return_focus: None,
+            direct_search: false,
         }
     }
     pub fn replace(&mut self, next: Bindings) {
@@ -240,7 +346,7 @@ impl Editor {
         // empty-query catalog itself still has exactly the same order.
         let section = self
             .selected_setting()
-            .filter(|item| item.control == self.focus && self.group == DATA_GROUP)
+            .filter(|item| item.control == self.focus && self.group == item.group())
             .map(|_| self.group);
         self.cancel_capture();
         self.focus = Control::Find;
@@ -328,6 +434,11 @@ impl Editor {
                     self.setting_matches.push(i);
                 }
             }
+            // A named Studio route is the primary answer to its aliases.
+            // Preserve all matching shortcut rows after those routes: an
+            // automatic-mode query must not open the P09 key-binding editor.
+            self.setting_matches
+                .sort_by_key(|&i| !matches!(SETTING_DESTINATIONS[i].control, Control::Navigate(_)));
         }
         self.cursor = 0;
         self.reveal();
@@ -338,17 +449,35 @@ impl Editor {
     pub fn match_count(&self) -> usize {
         self.matches.len() + self.setting_matches.len()
     }
-    pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
+    fn navigation_match_count(&self) -> usize {
+        self.setting_matches
+            .iter()
+            .take_while(|&&i| matches!(SETTING_DESTINATIONS[i].control, Control::Navigate(_)))
+            .count()
+    }
+    pub fn selected_binding(&self) -> Option<usize> {
         self.cursor
-            .checked_sub(self.matches.len())
+            .checked_sub(self.navigation_match_count())
+            .and_then(|i| self.matches.get(i).copied())
+    }
+    pub fn selected_setting(&self) -> Option<&'static SettingDestination> {
+        let routes = self.navigation_match_count();
+        let index = if self.cursor < routes {
+            Some(self.cursor)
+        } else if self.cursor >= routes + self.matches.len() {
+            self.cursor.checked_sub(self.matches.len())
+        } else {
+            None
+        };
+        index
             .and_then(|i| self.setting_matches.get(i))
             .map(|&i| &SETTING_DESTINATIONS[i])
     }
     fn reveal(&mut self) {
-        if let Some(&i) = self.matches.get(self.cursor) {
+        if let Some(i) = self.selected_binding() {
             self.group = ACTIONS[i].group;
-        } else if self.selected_setting().is_some() {
-            self.group = DATA_GROUP;
+        } else if let Some(item) = self.selected_setting() {
+            self.group = item.group();
         }
     }
     pub fn cycle(&mut self, reverse: bool) {
@@ -359,7 +488,7 @@ impl Editor {
         }
     }
     pub fn accept_match(&mut self) {
-        if let Some(&i) = self.matches.get(self.cursor) {
+        if let Some(i) = self.selected_binding() {
             self.focus = Control::Bind(i);
         } else if let Some(item) = self.selected_setting() {
             self.focus = item.control;
@@ -458,7 +587,7 @@ mod tests {
             ("очередь распознавание", Control::OpenDiagnostics, 8),
             ("проверка звучания", Control::OpenAudioDiagnostics, 9),
             ("loopback wasapi", Control::OpenAudioDiagnostics, 9),
-            ("помощь", Control::OpenHelp, 10),
+            ("справка помощь", Control::OpenHelp, 10),
             ("HELP", Control::OpenHelp, 10),
             ("восстановить подсказки", Control::OpenHelp, 10),
             ("первые шаги", Control::OpenHelp, 10),
@@ -479,6 +608,66 @@ mod tests {
             assert_eq!(editor.listening, None);
             assert!(!editor.can_undo());
         }
+    }
+    #[test]
+    fn studio_search_destinations_are_typed_routes_with_no_transport_or_binding_mutation() {
+        for (query, route) in [
+            ("ASSIST", Navigation::Assisted),
+            ("полуавтомат", Navigation::Assisted),
+            ("помощь программы", Navigation::Assisted),
+            ("автоматический режим", Navigation::Automatic),
+            ("ручной режим", Navigation::Manual),
+            ("обзор обучения", Navigation::Learning),
+            ("учить фрагмент", Navigation::Fragment),
+            ("разбор завершённой игры", Navigation::CompletedReview),
+            ("СОХРАНЁННЫЕ РАЗБОРЫ", Navigation::SavedReviews),
+        ] {
+            let mut editor = Editor::new(Bindings::extended());
+            let before = editor.draft;
+            settings_query(&mut editor, query);
+            let bindings = if route == Navigation::Automatic {
+                vec![68] // Existing P09 "automatic mode" shortcut remains discoverable.
+            } else {
+                vec![]
+            };
+            assert_eq!(editor.matches, bindings, "{query}");
+            assert_eq!(editor.match_count(), bindings.len() + 1, "{query}");
+            let destination = editor.selected_setting().unwrap();
+            assert_eq!(destination.control, Control::Navigate(route), "{query}");
+            assert_eq!(destination.diagnostic_id(), route.diagnostic_id());
+            editor.accept_match();
+            assert_eq!(editor.focus, Control::Navigate(route));
+            assert_eq!(editor.draft, before);
+            assert_eq!(editor.listening, None);
+            assert!(!editor.can_undo());
+        }
+    }
+    #[test]
+    fn assistance_synonym_keeps_help_and_assist_distinct_and_clear_keeps_original_catalog() {
+        let mut editor = Editor::new(Bindings::default());
+        settings_query(&mut editor, "помощь");
+        assert_eq!(editor.matches, []);
+        assert_eq!(editor.match_count(), 2);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::Navigate(Navigation::Assisted)
+        );
+        editor.cycle(false);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::OpenHelp
+        );
+        editor.cycle(true);
+        assert_eq!(
+            editor.selected_setting().unwrap().control,
+            Control::Navigate(Navigation::Assisted)
+        );
+        assert!(editor.replace_query(""));
+        assert_eq!(editor.matches, (0..COUNT).collect::<Vec<_>>());
+        assert_eq!(editor.setting_match_count(), 0);
+        assert_eq!(editor.match_count(), COUNT);
+        assert_eq!(editor.draft, Bindings::default());
+        assert!(!editor.can_undo());
     }
     #[test]
     fn named_setting_return_keeps_the_visible_section_without_changing_catalog() {
@@ -757,6 +946,14 @@ mod tests {
             assert_eq!(editor.matches.len(), 1, "{query}");
             let row = editor.matches[0];
             assert_eq!(ACTIONS[row].command, command);
+            if query == "автоматический режим" {
+                assert_eq!(
+                    editor.selected_setting().unwrap().control,
+                    Control::Navigate(Navigation::Automatic)
+                );
+                editor.cycle(false);
+                assert_eq!(editor.selected_binding(), Some(row));
+            }
             assert_eq!(editor.group, ACAPELLA_GROUP);
             assert_eq!(editor.visible_groups(), 1..11);
             editor.accept_match();

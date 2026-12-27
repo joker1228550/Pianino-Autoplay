@@ -1517,6 +1517,7 @@ impl Builder<'_> {
                         C::OpenUpdates => ("open-updates", "Обновления"),
                         C::OpenDiagnostics => ("open-diagnostics", "Диагностика и отчёт"),
                         C::OpenHelp => ("open-help", "Помощь"),
+                        C::Navigate(route) => (route.id(), route.title()),
                         C::OpenAudioDiagnostics => ("open-audio-diagnostics", "Проверка звучания"),
                         _ => ("open-preparation", "Параметры подготовки"),
                     };

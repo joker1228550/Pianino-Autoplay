@@ -15,6 +15,9 @@ on:
       - 'rust/baseline/tools/studio_owner_workflow_window.py'
       - 'rust/baseline/tools/r2_navigation_window.py'
       - 'rust/baseline/tools/assist_manual_transition_window.py'
+      - 'rust/baseline/tools/assist_owner_window.py'
+      - 'rust/baseline/tools/assist_owner_receipt.py'
+      - 'rust/baseline/tools/test_assist_owner_receipt.py'
       - '.github/workflows/pianino-r2-navigation.yml'
   workflow_dispatch:
 permissions:
@@ -42,6 +45,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Reject contradictory Assist owner and review readiness evidence
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_assist_owner_receipt.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Assist owner reader controls failed' }
       - name: Recover pinned application piano and fonts
         shell: pwsh
         run: |

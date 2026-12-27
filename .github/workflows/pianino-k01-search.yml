@@ -1,0 +1,74 @@
+name: Pianino K01 direct search routes and atomic refusal
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/k01-search-*']
+    paths:
+      - 'rust/crates/neon/src/shortcuts.rs'
+      - 'rust/crates/neon/src/shortcut_bindings.rs'
+      - 'rust/crates/neon/src/win/shortcuts.rs'
+      - 'rust/crates/neon/src/canvas/shortcuts.rs'
+      - 'rust/crates/neon/src/win/accessibility/scene.rs'
+      - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/crates/neon/src/win/lesson.rs'
+      - 'rust/baseline/tools/k01_search_window.py'
+      - '.github/workflows/pianino-k01-search.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-k01-search-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned application piano and fonts
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/k01-search"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Check search ordering and existing shortcut precedence
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon shortcuts::
+          if ($LASTEXITCODE -ne 0) { throw 'Search model or geometry guards failed' }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Verify actual destinations, retained source and refusal drafts
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/k01-search"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/k01_search_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/search" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'K01 native route failed; preserve original observations' }
+      - name: Retain actual frames and original UIA receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-k01-search-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/k01-search/proof/search/**
+            ${{ runner.temp }}/k01-search/proof/inputs.json

@@ -138,7 +138,18 @@ impl ReviewPlan {
     /// Prepare a *new* fragment from the saved assignments. Historical
     /// attacks, score and progress never enter this new Session.
     pub fn exercise(&self, song: &Song, range: Range<u64>) -> Result<Session, &'static str> {
-        self.exercise_profile(song, range, None)
+        self.exercise_profile(song, range, None, false)
+    }
+
+    /// The owner first verifies the saved input context against the currently
+    /// selected unmeasured Virtual keyboard. The archive does not select or
+    /// grant that keyboard by itself.
+    pub fn exercise_virtual(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+    ) -> Result<Session, &'static str> {
+        self.exercise_profile(song, range, None, true)
     }
 
     /// The caller verifies the saved input digest against this exact Skill
@@ -149,7 +160,7 @@ impl ReviewPlan {
         range: Range<u64>,
         skill: &pianino_assist::fixed::Skill,
     ) -> Result<Session, &'static str> {
-        self.exercise_profile(song, range, Some(skill))
+        self.exercise_profile(song, range, Some(skill), false)
     }
 
     fn exercise_profile(
@@ -157,6 +168,7 @@ impl ReviewPlan {
         song: &Song,
         range: Range<u64>,
         skill: Option<&pianino_assist::fixed::Skill>,
+        virtual_baseline: bool,
     ) -> Result<Session, &'static str> {
         self.validate_song(song)?;
         if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
@@ -171,6 +183,8 @@ impl ReviewPlan {
                 self.speed,
                 skill,
             )?
+        } else if virtual_baseline {
+            Session::exercise_virtual(song, &self.assigned(), range, self.ceiling, self.speed)?
         } else {
             Session::exercise(song, &self.assigned(), range, self.ceiling, self.speed)?
         };

@@ -195,11 +195,27 @@ impl Canvas<'_> {
             self.label((275, 150, w - 320), "Ничего не найдено", 16, 600, MUTED, 0);
         }
         if searching && let Some(item) = p.selected_setting() {
-            self.label((275, 140, w - 319), "Настройка", 16, 700, CYAN, 0);
+            let navigation = matches!(item.control, C::Navigate(_));
+            self.label(
+                (275, 140, w - 319),
+                if navigation {
+                    "Действие"
+                } else {
+                    "Настройка"
+                },
+                16,
+                700,
+                CYAN,
+                0,
+            );
             self.label((275, 245, w - 319), item.description, 13, 400, MUTED, 0);
             self.label(
                 (275, 270, w - 319),
-                "Открытие панели не меняет сохранённые значения.",
+                if navigation {
+                    "После перехода запуск остаётся отдельным действием."
+                } else {
+                    "Открытие панели не меняет сохранённые значения."
+                },
                 13,
                 400,
                 MUTED,
@@ -232,7 +248,7 @@ impl Canvas<'_> {
                 }
                 C::Bind(i) => {
                     let active = p.listening == Some(i);
-                    let found = searching && p.matches.get(p.cursor) == Some(&i);
+                    let found = searching && p.selected_binding() == Some(i);
                     let key = sc::name(p.draft.0[i]);
                     self.label(
                         (275, y + bh / 2, w - 622),
@@ -330,6 +346,11 @@ impl Canvas<'_> {
                     "Диагностика и отчёт…".into()
                 }
                 C::OpenHelp => "Помощь…".into(),
+                C::Navigate(route) => {
+                    ink = CYAN;
+                    fill = 0x15303d;
+                    route.title().into()
+                }
                 C::OpenAudioDiagnostics => {
                     ink = CYAN;
                     fill = 0x15303d;
@@ -436,12 +457,12 @@ impl Canvas<'_> {
                 0,
             );
         }
-        let info = if p.group == sc::CATALOG_GROUP && p.listening.is_none() && p.notice.is_empty() {
+        let info = if !p.notice.is_empty() {
+            p.notice.as_str()
+        } else if p.group == sc::CATALOG_GROUP && p.listening.is_none() {
             "Ctrl+Enter — открыть каталог     ·     Enter — назначить клавишу     ·     Esc — назад"
         } else if searching {
             "↑ ↓ — результаты     ·     Enter — открыть выбранное     ·     Esc — выйти из поиска"
-        } else if !p.notice.is_empty() {
-            p.notice.as_str()
         } else if p.listening.is_some_and(|i| ACTIONS[i].scope == sc::TEXT) {
             "F1–F24 или Ctrl с буквой, цифрой, Enter или F1–F24.  Del — убрать, Esc — отменить."
         } else if p.listening.is_some() {
@@ -513,6 +534,11 @@ mod tests {
                 "надежный темп",
                 "явный выбор кэша",
                 "обновления",
+                "assist",
+                "учить фрагмент",
+                "сохранённые разборы",
+                "ручной режим",
+                "автоматический режим",
             ] {
                 panel.find();
                 for c in query.chars() {

@@ -50,6 +50,26 @@ impl Session {
         )
     }
 
+    /// Fixed-mask exercise for the explicitly selected piano61-v1 keyboard
+    /// with its unmeasured conservative capacity. This does not create or
+    /// claim a measured Skill identity.
+    pub fn exercise_virtual(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        Self::exercise_source(
+            song,
+            Source::with_virtual_baseline(song)?,
+            assigned,
+            range,
+            level,
+            speed,
+        )
+    }
+
     /// Build a fixed-mask exercise using the same immutable measured input
     /// profile as the selected take. No score, adaptive streak or offer moves
     /// into the new exercise, and a faster unsafe mask is refused unchanged.
@@ -66,6 +86,8 @@ impl Session {
         }
         let mut session = if let Some(skill) = &self.source.virtual_skill {
             Self::exercise_with_virtual_skill(song, assigned, range, level, speed, skill)?
+        } else if self.source.virtual_baseline || self.take.virtual_keys {
+            Self::exercise_virtual(song, assigned, range, level, speed)?
         } else {
             Self::exercise(song, assigned, range, level, speed)?
         };
@@ -143,7 +165,12 @@ impl Fragment {
         if !matches!(speed, 50 | 70 | 85 | 100) || self.duration(speed) > u64::from(RATE) * 14_400 {
             return Err("Выберите допустимую скорость и отрезок до четырёх часов");
         }
-        if let Some(skill) = &source.virtual_skill {
+        let baseline = pianino_assist::fixed::Skill::default();
+        if let Some(skill) = source
+            .virtual_skill
+            .as_ref()
+            .or(source.virtual_baseline.then_some(&baseline))
+        {
             let clip_end_us =
                 u64::try_from((u128::from(self.range.end) * 1_000_000).div_ceil(u128::from(RATE)))
                     .map_err(|_| "Слишком длинная партия")?;
@@ -167,7 +194,13 @@ impl Fragment {
                 });
             }
             pianino_assist::LocalPlan::verify_virtual_skill_part(&notes, skill, u16::from(speed))
-                .map_err(|_| "Фрагмент превышает измеренные возможности. Уменьшите скорость или измените партию")?;
+                .map_err(|_| {
+                    if source.virtual_skill.is_some() {
+                        "Фрагмент превышает измеренные возможности. Уменьшите скорость или измените партию"
+                    } else {
+                        "Фрагмент превышает базовые возможности Virtual Piano. Уменьшите скорость или измените партию"
+                    }
+                })?;
             return Ok(Section {
                 index: 0,
                 due_us: super::micros(self.duration(speed)),

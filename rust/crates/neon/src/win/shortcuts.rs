@@ -1,5 +1,5 @@
 use super::*;
-use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor};
+use crate::shortcuts::{self as sc, ACTIONS, Control as C, Editor, Navigation};
 
 pub(super) fn scope(app: &App) -> sc::Scope {
     if app.game.acapella.is_some() {
@@ -39,6 +39,7 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
     }
     let mut p = Editor::new(app.keys);
     p.notice = app.binding_error.clone().unwrap_or_default();
+    p.return_focus = app.focus;
     app.preferences = Some(p);
     app.hover = None;
     app.focus = None;
@@ -47,10 +48,12 @@ pub(super) fn editor(hwnd: Handle, app: &mut App) {
 }
 
 pub(super) fn search(hwnd: Handle, app: &mut App) {
-    if app.preferences.is_none() {
+    let direct = app.preferences.is_none();
+    if direct {
         editor(hwnd, app);
     }
     if let Some(panel) = app.preferences.as_mut() {
+        panel.direct_search |= direct;
         panel.find();
         invalidate(hwnd);
     }
@@ -126,17 +129,120 @@ pub(super) fn modal_stop(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: i
 }
 
 fn close(hwnd: Handle, app: &mut App) {
-    app.preferences = None;
-    app.focus = None;
+    app.focus = app.preferences.take().and_then(|panel| panel.return_focus);
     app.hover = None;
     sync_layer(hwnd, app);
     invalidate(hwnd);
 }
+
+/// The owned search draft is temporarily removed only for a read-only check
+/// of the existing route guards. No window message or publication occurs
+/// before the guard returns. Refusal restores that same draft and query.
+fn navigation_available(app: &App, route: Navigation) -> Result<(), &'static str> {
+    if app.book.is_home() {
+        return Err("Сначала откройте композицию");
+    }
+    if app.state.busy() || app.player.read().0.busy() {
+        return Err("Остановите исполнение перед переходом к другому экрану");
+    }
+    let allowed = match route {
+        Navigation::Automatic => {
+            studio_mode::enabled(app, studio_mode::Action::Mode(studio_mode::Mode::Automatic))
+        }
+        Navigation::Manual => {
+            studio_mode::enabled(app, studio_mode::Action::Mode(studio_mode::Mode::Manual))
+        }
+        Navigation::Assisted => {
+            if app.studio.place != studio_mode::Place::Computer {
+                return Err("Для локального полуавтомата выберите «На ПК» в студии");
+            }
+            assist_settings::available(app)
+        }
+        Navigation::Learning => studio_mode::enabled(app, studio_mode::Action::Learning),
+        Navigation::Fragment | Navigation::SavedReviews => lesson::entry_available(app),
+        Navigation::CompletedReview => {
+            if !app
+                .practice
+                .as_ref()
+                .is_some_and(Training::completed_review_available)
+            {
+                return Err("Завершённого разбора пока нет. Откройте сохранённые разборы");
+            }
+            lesson::entry_available(app)
+        }
+    };
+    if allowed {
+        Ok(())
+    } else {
+        Err("Остановите исполнение, сохраните изменения и закройте текущую панель")
+    }
+}
+
+fn navigate(hwnd: Handle, app: &mut App, route: Navigation) {
+    let Some(mut panel) = app.preferences.take() else {
+        return;
+    };
+    let guard = if panel.draft != app.keys {
+        Err("Сначала сохраните или отмените изменения клавиш")
+    } else {
+        navigation_available(app, route)
+    };
+    if let Err(error) = guard {
+        panel.notice = error.into();
+        app.preferences = Some(panel);
+        invalidate(hwnd);
+        return;
+    }
+    let focus = app.focus;
+    app.focus = panel.return_focus;
+    app.hover = None;
+    app.hud_error = None;
+    let result = match route {
+        Navigation::Assisted => assist_settings::open(hwnd, app),
+        Navigation::Automatic | Navigation::Manual => {
+            studio_mode::command(
+                hwnd,
+                app,
+                studio_mode::Action::Mode(if route == Navigation::Automatic {
+                    studio_mode::Mode::Automatic
+                } else {
+                    studio_mode::Mode::Manual
+                }),
+            );
+            Ok(())
+        }
+        Navigation::Learning => {
+            studio_mode::open_learning(hwnd, app);
+            Ok(())
+        }
+        Navigation::Fragment | Navigation::CompletedReview | Navigation::SavedReviews => {
+            let entry = match route {
+                Navigation::Fragment => lesson::Entry::Fragment,
+                Navigation::CompletedReview => lesson::Entry::Completed,
+                _ => lesson::Entry::Saved,
+            };
+            lesson::open_entry(hwnd, app, entry);
+            Ok(())
+        }
+    };
+    if let Some(error) = result.err().or_else(|| app.hud_error.take()) {
+        panel.notice = error;
+        app.preferences = Some(panel);
+        app.focus = focus;
+    }
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
+}
+
 pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
+    if let C::Navigate(route) = c {
+        navigate(hwnd, app, route);
+        return;
+    }
     let Some(p) = app.preferences.as_mut() else {
         return;
     };
-    if p.focus == C::Find && c == C::Cancel {
+    if p.focus == C::Find && c == C::Cancel && !p.direct_search {
         p.select(p.group);
         invalidate(hwnd);
         return;
@@ -279,6 +385,7 @@ pub(super) fn select(hwnd: Handle, app: &mut App, c: C) {
                 p.notice = error;
             }
         }
+        C::Navigate(_) => unreachable!("navigation is handled before editor focus changes"),
     }
     invalidate(hwnd);
 }
@@ -361,7 +468,7 @@ fn panel_key(
         return;
     }
     let selected = match p.focus {
-        C::Find => p.matches.get(p.cursor).copied(),
+        C::Find => p.selected_binding(),
         C::Bind(i) | C::Clear(i) => Some(i),
         _ => None,
     };
@@ -381,7 +488,7 @@ fn panel_key(
     }
     if p.focus == C::Find {
         match wp {
-            27 => p.select(p.group),
+            27 => select(hwnd, app, C::Cancel),
             13 => {
                 if let Some(item) = p.selected_setting() {
                     let target = item.control;

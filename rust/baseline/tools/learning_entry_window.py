@@ -31,7 +31,7 @@ class Proof(OwnerProof):
         if self.process is not None and self.process.poll() is None and self.hwnd:
             try:
                 state["learning"] = {str(key): self.metric(key) for key in (0, 12, 43, 316, 740, 741, 981)}
-                state["review"] = {str(key): self.review(key) for key in range(13)}
+                state["review"] = {str(key): self.review(key) for key in range(15)}
             except Exception as error:
                 state["learning_readback_error"] = f"{type(error).__name__}: {error}"
         return state
@@ -89,6 +89,7 @@ class Proof(OwnerProof):
         self.call("nonzero original cue", "range", id="studio.seek", number=0.125)
         self.wait(lambda: self.metric(0) > 0, "selected original cue")
         saved_source = self.source_snapshot()
+        self.quiet("original cue before direct Learning", source=saved_source)
         self.learning("direct fragment from ordinary source")
         self.invoke("learning.step.2", "open fragment setup without Assist Start")
         self.until("actual fragment setup", lambda n: "lesson.command.13" in n and self.metric(12) == 2)
@@ -146,6 +147,7 @@ class Proof(OwnerProof):
         self.call("nonzero cue before nested saved visit", "range", id="studio.seek", number=0.25)
         self.wait(lambda: self.metric(0) > 0, "nested original cue")
         saved_source = self.source_snapshot()
+        self.quiet("original cue before nested saved visit", source=saved_source)
 
         self.learning("direct existing saved review without Assist")
         self.invoke("learning.step.4", "read saved reviews from an ordinary source")

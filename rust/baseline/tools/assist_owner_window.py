@@ -27,7 +27,7 @@ from browser_window import MAIN_CLASS, Win32
 from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 from recognition_window import Window as NativePanel, api, get_client, get_dpi, is_enabled
 from assist_owner_receipt import (CAPTURES, FALSE_FLAGS, METRICS, PANEL_CLASS, SCHEMA,
-    geometry, native_tree, preview_contract, source_binding)
+    geometry, native_tree, preview_contract, review_idle, source_binding)
 
 window_owner = api("GetWindow", W.HWND, W.HWND, W.UINT)
 
@@ -103,7 +103,7 @@ class Proof(ReviewProof):
         self.kind, self.panel = "studio", None
 
     def observe(self, step, *, page=None, check=None, phase=None):
-        self.wait(lambda: (page is None or self.review(0) == page) and self.review(1) == 0
+        self.wait(lambda: review_idle(self.metric(981), self.review(0), self.review(1), page)
                   and (phase is None or self.phase() == phase), step, 20)
         for attempt in range(SNAPSHOT_ATTEMPTS):
             self.owned()
@@ -293,6 +293,16 @@ class Proof(ReviewProof):
     def cleanup(self):
         # Retain the first failure and every observation. Cleanup never reruns
         # a failed interaction or substitutes a successful synthetic result.
+        if "failure" in self.evidence and "failure_state" not in self.evidence:
+            self.evidence["failure_state"] = self.failure_state()
+            if self.process is not None and self.process.poll() is None and self.hwnd:
+                try:
+                    self.evidence["failure_state"]["review_owner"] = dict(home=self.metric(315),
+                        training=self.metric(981), view=self.review(0), busy=self.review(1))
+                    if self.client is not None:
+                        self.call("failure-read-only-snapshot", "snapshot", allow_error=True)
+                except Exception as error:
+                    self.evidence["failure_state"]["snapshot_error"] = f"{type(error).__name__}: {error}"
         if self.process is not None and self.process.poll() is None:
             try:
                 for hwnd in self.ui.find(self.process, PANEL_CLASS):

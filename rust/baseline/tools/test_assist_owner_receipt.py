@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 from assist_owner_receipt import (LEVELS, MODES, PANEL_CLASS, SPEEDS, choice_contract,
-    digest, geometry, launch_contract, native_tree, preview_contract, transcript, verify)
+    digest, geometry, launch_contract, native_tree, preview_contract, review_idle, transcript, verify)
 
 
 def choice(control="1001", index=5):
@@ -57,6 +57,27 @@ def transcript_fixture(folder):
 
 
 class Refusals(unittest.TestCase):
+    def test_review_readiness_distinguishes_no_owner_from_idle_review(self):
+        # Home, Library, and the uncommitted native choices have no Training.
+        # The production diagnostic returns -1 for both review fields there.
+        self.assertTrue(review_idle(0, -1, -1))
+        for view in range(5):
+            with self.subTest(view=view):
+                self.assertTrue(review_idle(1, view, 0))
+                self.assertTrue(review_idle(1, view, 0, view))
+                self.assertFalse(review_idle(1, view, 0, (view + 1) % 5))
+
+    def test_review_readiness_rejects_missing_owner_for_requested_page_and_mixed_sentinels(self):
+        invalid = ((0, -1, -1, 0), (0, 0, 0, None), (0, -1, 0, None),
+            (0, 0, -1, None), (1, -1, -1, None), (1, 0, -1, None),
+            (1, 0, 1, None), (1, -1, 0, None), (1, 5, 0, None),
+            (2, 0, 0, None), (-1, -1, -1, None), (True, 0, 0, None),
+            (1, False, 0, None), (1, 0, False, None), (1, 0, 0, False),
+            (1, 0, 0, 5), (None, -1, -1, None))
+        for values in invalid:
+            with self.subTest(values=values):
+                self.assertFalse(review_idle(*values))
+
     def test_native_modal_has_real_numeric_children_without_canvas_parent(self):
         nodes = panel()
         for index in range(201, 206):

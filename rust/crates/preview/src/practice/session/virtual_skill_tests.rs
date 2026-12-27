@@ -31,6 +31,153 @@ fn at(ms: u64) -> u64 {
     ms * u64::from(RATE) / 1000
 }
 
+fn unmeasured_virtual_c2() -> (Song, Session) {
+    // The native Learning fixture: one held C2 and eight short C4 attacks.
+    // The fixed Virtual planner assigns C2 to the musician; the default
+    // Studio exercise range must not replace that keyboard on Repeat.
+    let mut song = tests::song(
+        [(0, 36)]
+            .into_iter()
+            .chain((0..8).map(|i| (500 + 600 * i, 60))),
+    );
+    song.notes[0].end_tick = 4800;
+    song.notes[0].end_us = 4_800_000;
+    let mut rows = song
+        .notes
+        .iter()
+        .enumerate()
+        .map(|(i, note)| pianino_assist::fixed::Assignment {
+            id: i as i64 + 1,
+            pitch: i32::from(note.pitch),
+            key: if note.pitch == 36 { 49 } else { 84 },
+            modifier: 0,
+            key_position: if note.pitch == 36 { 0 } else { 14 },
+            start_ms: note.start_us as f64 / 1000.0,
+            duration_ms: (note.end_us - note.start_us) as f64 / 1000.0,
+            owner: 1,
+            auto_supported: true,
+        })
+        .collect::<Vec<_>>();
+    pianino_assist::fixed::conservative(&mut rows, Level::Medium as i32, 100).unwrap();
+    let mut session = Session::new(&song, "medium", 100).unwrap();
+    session.restart_virtual(100, &rows).unwrap();
+    assert!(session.assigned()[0]);
+    assert_eq!(session.total(), 1);
+    (song, session)
+}
+
+#[test]
+fn unmeasured_virtual_fixed_exercise_retains_keyboard_without_claiming_measured_profile() {
+    let (song, mut original) = unmeasured_virtual_c2();
+    original.stage_timing(-12_345, 9).unwrap();
+    original.advance(at(4800), at(4800)).unwrap();
+    original.finish().unwrap();
+    let saved = original
+        .review_snapshot(&song, ReviewOutcome::Completed)
+        .unwrap();
+    assert_eq!(original.score().results.miss, 1);
+    assert_eq!(saved.plan.targets[0].pitch, 36);
+    assert!(saved.plan.virtual_keys);
+    for speed in [50, 70, 85, 100] {
+        let mut clip = original
+            .exercise_like(
+                &song,
+                original.assigned(),
+                0..at(4000),
+                Level::Medium,
+                speed,
+            )
+            .unwrap();
+        assert_eq!(clip.assigned(), original.assigned());
+        assert_eq!(clip.score(), Score::default());
+        assert!(clip.events().is_empty());
+        assert!(clip.virtual_skill().is_none());
+        assert!(clip.virtual_skill_identity().is_none());
+        clip.advance(0, 0).unwrap();
+        assert_eq!(clip.applied_timing(), Some((-12.345, 9)));
+        assert_eq!(clip.press(36, 0).unwrap().unwrap().grade, Grade::Perfect);
+        assert_eq!(clip.score().results.hits(), 1);
+        // Starting another exercise keeps the actual Virtual capacity,
+        // while its previous one-note result is not imported.
+        let next = clip
+            .exercise_like(&song, clip.assigned(), 0..at(4000), Level::Medium, speed)
+            .unwrap();
+        assert_eq!(next.score(), Score::default());
+        assert!(next.virtual_skill_identity().is_none());
+    }
+    assert_eq!(
+        original
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap(),
+        saved
+    );
+}
+
+#[test]
+fn unmeasured_virtual_saved_plan_requires_explicit_keyboard_and_keeps_capacity_limits() {
+    let (song, mut original) = unmeasured_virtual_c2();
+    original.stage_timing(12_345, 17).unwrap();
+    original.advance(at(4800), at(4800)).unwrap();
+    original.finish().unwrap();
+    let saved = original
+        .review_snapshot(&song, ReviewOutcome::Completed)
+        .unwrap();
+    let range = 0..at(4000);
+    assert!(saved.plan.exercise(&song, range.clone()).is_err());
+    let mut restored = saved.plan.exercise_virtual(&song, range.clone()).unwrap();
+    assert_eq!(restored.assigned(), original.assigned());
+    assert!(restored.virtual_skill_identity().is_none());
+    restored.restart(70).unwrap();
+    restored.advance(0, 0).unwrap();
+    assert_eq!(restored.applied_timing(), Some((12.345, 17)));
+    assert_eq!(restored.score(), Score::default());
+    let mut foreign = song.clone();
+    foreign.notes[0].pitch = 37;
+    assert!(saved.plan.exercise_virtual(&foreign, range).is_err());
+
+    for (case, events) in [
+        vec![(0, 35)],
+        vec![(0, 97)],
+        vec![(0, 36), (0, 38)],
+        vec![(0, 60), (120, 60)],
+        vec![(0, 36), (500, 60)],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let blocked = tests::song(events);
+        assert!(
+            Session::exercise_virtual(
+                &blocked,
+                &vec![true; blocked.notes.len()],
+                0..at(blocked.duration_ticks),
+                Level::Expert,
+                100,
+            )
+            .is_err(),
+            "baseline Virtual capacity must not grant a range, chord, repeat or travel privilege: case {case}"
+        );
+    }
+    let rested = tests::song([(0, 36), (2000, 60)]);
+    assert!(
+        Session::exercise_virtual(
+            &rested,
+            &[true, true],
+            0..at(rested.duration_ticks),
+            Level::Expert,
+            100,
+        )
+        .is_ok(),
+        "an existing safe rest still permits a new hand position"
+    );
+    assert_eq!(
+        original
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap(),
+        saved
+    );
+}
+
 #[test]
 fn personalized_restart_retains_profile_and_rejected_admission_retains_the_take() {
     let song = tests::song((0..12).map(|i| (i * 125, 60 + (i % 3) as u8 * 2)));

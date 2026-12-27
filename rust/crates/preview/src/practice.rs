@@ -46,6 +46,10 @@ fn preset() -> PartProfile {
 struct Source {
     profile: PartProfile,
     virtual_skill: Option<pianino_assist::fixed::Skill>,
+    // A selected piano61-v1 keyboard without a measured skill record. Keep
+    // its conservative capacity across exercise restarts without inventing
+    // a measured profile identity for the saved review.
+    virtual_baseline: bool,
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
     frames: Vec<u64>,
@@ -103,6 +107,15 @@ fn note_identity(song: &Song) -> Result<[u8; 32], &'static str> {
 }
 
 impl Source {
+    fn with_virtual_baseline(song: &Song) -> Result<Self, &'static str> {
+        let mut profile = preset();
+        profile.lowest = 36;
+        profile.highest = 96;
+        let mut source = Self::read(song, profile)?;
+        source.virtual_baseline = true;
+        Ok(source)
+    }
+
     fn with_virtual_skill(
         song: &Song,
         skill: &pianino_assist::fixed::Skill,
@@ -200,6 +213,7 @@ impl Source {
         Ok(Self {
             profile,
             virtual_skill: None,
+            virtual_baseline: false,
             attacks,
             mapping,
             frames,

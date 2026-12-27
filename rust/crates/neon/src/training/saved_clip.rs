@@ -140,7 +140,7 @@ impl Training {
                 Some(skill) => {
                     plan.exercise_with_virtual_skill(&self.song, range.clone(), skill)?
                 }
-                None => plan.exercise(&self.song, range.clone())?,
+                None => plan.exercise_virtual(&self.song, range.clone())?,
             }
         } else {
             plan.exercise(&self.song, range.clone())?
@@ -351,6 +351,83 @@ pub(super) mod tests {
         training.reviews.view = reviews::View::Detail;
         training.desk = Some(Desk::new(&training.song, &training.session, false, false));
         (training, project)
+    }
+
+    #[test]
+    fn unmeasured_virtual_saved_repeat_keeps_c2_and_returns_the_original_take() {
+        let mut track = vec![0, 255, 81, 3, 7, 161, 32, 0, 144, 36, 60];
+        for _ in 0..8 {
+            track.extend([100, 144, 60, 85, 20, 128, 60, 0]);
+        }
+        track.extend([0, 128, 36, 0, 0, 255, 47, 0]);
+        let mut bytes = b"MThd\0\0\0\x06\0\0\0\x01\0\x64MTrk".to_vec();
+        bytes.extend((track.len() as u32).to_be_bytes());
+        bytes.extend(track);
+        let project = Project::new(&bytes).unwrap();
+        let song = project.song();
+        let length = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap();
+        let mut chart = Chart::new(song);
+        let mut training = Training::new(song, &chart, length, "medium", 100, true).unwrap();
+        training.title = "C2 · Virtual Piano".into();
+        training.source = project_file::sha256(project.bytes());
+        training.fixed(keys::Mapping::Virtual, 100).unwrap();
+        training.bind_review_project(&project).unwrap();
+        assert!(training.skill.is_none());
+        assert_eq!(training.session.total(), 1);
+        assert!(training.session.assigned()[0]);
+        training.calibrate(-12_345, 9);
+        training.session.stage_timing(-12_345, 9).unwrap();
+        training.session.advance(length, length).unwrap();
+        training.session.finish().unwrap();
+        training.capture_review(true);
+        let detail = training.review_candidate.as_ref().unwrap().clone();
+        let archived = detail.encode().unwrap();
+        let receipt = Receipt {
+            id: detail.id,
+            bytes: archived.len() as u64,
+            digest: project_file::sha256(&archived),
+        };
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        training.reviews.problems = detail.snapshot.problems().unwrap();
+        training.reviews.detail = Some((receipt, Box::new(detail)));
+        training.reviews.view = reviews::View::Detail;
+        let prepared = training.prepare_saved_clip(&project, false).unwrap();
+        assert_eq!(prepared.range(), 0..4 * u64::from(pianino_preview::RATE));
+        assert!(prepared.session.virtual_skill_identity().is_none());
+        assert_eq!(training.session.score(), score);
+        let (visit, _) = training
+            .commit_saved_clip(prepared, &project, &mut chart)
+            .unwrap();
+        assert_eq!(training.reviews.view, reviews::View::Exercise);
+        assert_eq!(training.session.score(), Default::default());
+        training.session.advance(0, 0).unwrap();
+        assert_eq!(training.session.applied_timing(), Some((-12.345, 9)));
+        assert_eq!(
+            training.session.press(36, 0).unwrap().unwrap().grade,
+            Grade::Perfect
+        );
+        training.session.cancel();
+        training.exit_saved_clip(visit, &project).unwrap();
+        assert_eq!(training.reviews.view, reviews::View::Detail);
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert!(training.session.virtual_skill_identity().is_none());
+        assert_eq!(
+            training
+                .reviews
+                .detail
+                .as_ref()
+                .unwrap()
+                .1
+                .encode()
+                .unwrap(),
+            archived
+        );
+        assert_eq!(project.bytes(), bytes);
     }
 
     #[test]

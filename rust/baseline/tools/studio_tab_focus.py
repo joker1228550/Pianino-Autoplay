@@ -18,6 +18,18 @@ from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 
 MAX_TABS = 32
 TARGET = "studio.play"
+MAX_UIA_COMMANDS = (MAX_TABS + 1) * SNAPSHOT_ATTEMPTS + 2  # bind, initial read, Tabs, quit
+CLIENT_COMMAND_LIMIT = 8192
+
+
+def start_client(output, evidence):
+    # The managed channel accepts only its fixed 256/8192 budgets. This proof's
+    # own 32 Tab / 20 read bounds require at most 662 commands, even if every
+    # observation uses its final permitted attempt.
+    require(MAX_UIA_COMMANDS <= CLIENT_COMMAND_LIMIT, "Tab proof exceeds the UIA channel budget")
+    evidence["bounds"] = dict(tabs=MAX_TABS, snapshot_attempts=SNAPSHOT_ATTEMPTS,
+        maximum_commands=MAX_UIA_COMMANDS, client_commands=CLIENT_COMMAND_LIMIT)
+    return Client(output, evidence, startup_timeout=45, command_limit=CLIENT_COMMAND_LIMIT)
 
 
 def focus_of(nodes):
@@ -69,7 +81,7 @@ def main():
 
     try:
         before = evidence["transport_before"] = transport()
-        client = Client(args.output, evidence, startup_timeout=45, command_limit=MAX_TABS * SNAPSHOT_ATTEMPTS + 24)
+        client = start_client(args.output, evidence)
         client.call("bind", "bind", hwnd=args.hwnd, pid=args.pid)
         previous = observe("initial")
         map_key = ui.user.MapVirtualKeyW
