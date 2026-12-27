@@ -2,7 +2,10 @@
 //! take. No background listener, output MIDI device, or keyboard injection.
 use super::*;
 use crate::midi_in::{self, Event, Input, Port};
-use pianino_midi::{Song, project_file, take::Take};
+use pianino_midi::{
+    Song, project_file,
+    take::{Take, files},
+};
 use pianino_preview::RATE;
 use std::time::{Duration, Instant};
 const TIMER: usize = 3;
@@ -46,20 +49,6 @@ pub struct Panel {
 fn frames(d: Duration) -> u64 {
     ((d.as_micros() * u128::from(RATE) + 500_000) / 1_000_000).min(u128::from(u64::MAX)) as u64
 }
-fn path_for(base: &Path, number: u32) -> PathBuf {
-    if number == 1 {
-        base.with_extension("take.mid")
-    } else {
-        base.with_extension(format!("take-{number}.mid"))
-    }
-}
-fn latest(base: &Path) -> u32 {
-    (1..=999)
-        .take_while(|&n| path_for(base, n).exists())
-        .last()
-        .unwrap_or(0)
-}
-
 // Compare on the original MIDI clock, rather than the current training
 // tempo or its simplified assignment. Never reuse a reference attack.
 fn matched(song: &Song, take: &Take) -> usize {
@@ -330,12 +319,7 @@ impl Panel {
         if t.attacks() == 0 {
             return Err("В дубле нет нот".into());
         }
-        let n = latest(&self.path) + 1;
-        if n > 999 {
-            return Err("Нет свободного имени для дубля".into());
-        }
-        let file = path_for(&self.path, n);
-        t.save(&file)?;
+        let file = files::save_next(&self.path, t)?;
         self.saved = true;
         self.notice = format!(
             "Сохранено  {}",
@@ -347,12 +331,7 @@ impl Panel {
         if self.unsaved() {
             return Err("Сначала сохраните дубль или отмените его".into());
         }
-        let n = latest(&self.path);
-        if n == 0 {
-            return Err("Рядом с композицией нет сохранённого дубля".into());
-        }
-        let path = path_for(&self.path, n);
-        let take = Take::decode(&read_file(&path, pianino_midi::MAX_FILE_BYTES)?, self.sha)?;
+        let (path, take) = files::load_latest(&self.path, self.sha)?;
         self.matched = matched(song, &take);
         self.elapsed = take.duration_frames();
         self.take = Some(take);
@@ -692,6 +671,36 @@ impl Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);
+
+    struct TakeFolder(PathBuf);
+    impl TakeFolder {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "pianino-rehearsal-takes-{}-{}",
+                std::process::id(),
+                NEXT_FOLDER.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for TakeFolder {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn recorded(source: [u8; 32], velocity: u8) -> Take {
+        let mut take = Take::start(source, 4, 1).unwrap();
+        take.push(4, 100, [0x90, 60, velocity]).unwrap();
+        take.push(4, 4_410, [0x80, 60, 0]).unwrap();
+        take.finish(4_410, false);
+        take
+    }
+
     fn bank() -> std::sync::Arc<Bank> {
         let mut bytes = b"PNPIANO1".to_vec();
         bytes.extend(44_100_i32.to_le_bytes());
@@ -816,5 +825,106 @@ mod tests {
         }
         take.finish(frame + 100, false);
         assert_eq!(matched(&song, &take), 1);
+    }
+
+    #[test]
+    fn saved_take_reopens_after_earlier_files_are_removed_and_save_appends() {
+        let folder = TakeFolder::new();
+        let base = folder.0.join("Моя партия.mid");
+        let project =
+            pianino_midi::Project::new(include_bytes!("../../../../fixtures/neon-etude.mid"))
+                .unwrap();
+        std::fs::write(&base, project.bytes()).unwrap();
+        let mut panel = Panel::new(base.clone(), true);
+        panel.open_page(&project);
+        panel.take = Some(recorded(panel.sha, 50));
+        panel.step = 4;
+        panel.save().unwrap();
+        assert!(panel.saved);
+
+        let later = recorded(panel.sha, 80);
+        later.save(&base.with_extension("take-3.mid")).unwrap();
+        std::fs::remove_file(base.with_extension("take.mid")).unwrap();
+        panel.restore(project.original()).unwrap();
+        assert!(panel.saved && panel.restored);
+        assert_eq!(
+            panel.take.as_ref().unwrap().smf().unwrap(),
+            later.smf().unwrap()
+        );
+        assert_eq!(panel.step, 4);
+        assert!(panel.input.is_none() && panel.player.is_none());
+
+        let next = recorded(panel.sha, 110);
+        panel.take = Some(next);
+        panel.saved = false;
+        panel.restored = false;
+        let expected = panel.take.as_ref().unwrap().smf().unwrap();
+        assert!(
+            panel.restore(project.original()).is_err(),
+            "unsaved result remains protected"
+        );
+        assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), expected);
+        panel.save().unwrap();
+        assert_eq!(
+            std::fs::read(base.with_extension("take-4.mid")).unwrap(),
+            expected
+        );
+        panel.restore(project.original()).unwrap();
+        assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), expected);
+        assert_eq!(std::fs::read(base).unwrap(), project.bytes());
+    }
+
+    #[test]
+    fn refused_latest_take_does_not_replace_the_visible_result() {
+        let folder = TakeFolder::new();
+        let base = folder.0.join("Источник.mid");
+        let project =
+            pianino_midi::Project::new(include_bytes!("../../../../fixtures/neon-etude.mid"))
+                .unwrap();
+        let mut panel = Panel::new(base.clone(), true);
+        panel.open_page(&project);
+        panel.take = Some(recorded(panel.sha, 50));
+        panel.step = 4;
+        panel.save().unwrap();
+        panel.restore(project.original()).unwrap();
+        let bytes = panel.take.as_ref().unwrap().smf().unwrap();
+        let state = (
+            panel.step,
+            panel.elapsed,
+            panel.matched,
+            panel.saved,
+            panel.restored,
+        );
+        let latest = base.with_extension("take-7.mid");
+        recorded([2; 32], 80).save(&latest).unwrap();
+        assert_eq!(
+            panel.restore(project.original()).unwrap_err(),
+            "Этот дубль записан для другой композиции"
+        );
+        assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), bytes);
+        assert_eq!(
+            (
+                panel.step,
+                panel.elapsed,
+                panel.matched,
+                panel.saved,
+                panel.restored
+            ),
+            state
+        );
+        std::fs::write(&latest, b"damaged take").unwrap();
+        assert!(panel.restore(project.original()).is_err());
+        assert_eq!(panel.take.as_ref().unwrap().smf().unwrap(), bytes);
+        assert_eq!(
+            (
+                panel.step,
+                panel.elapsed,
+                panel.matched,
+                panel.saved,
+                panel.restored
+            ),
+            state
+        );
+        assert!(panel.input.is_none() && panel.player.is_none());
     }
 }

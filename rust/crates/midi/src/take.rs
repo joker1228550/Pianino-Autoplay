@@ -6,6 +6,7 @@
 use crate::{MAX_EVENTS, MAX_NOTES, Song, project_file};
 use std::path::Path;
 
+pub mod files;
 mod smf;
 #[cfg(test)]
 mod tests;

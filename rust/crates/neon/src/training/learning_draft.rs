@@ -38,13 +38,13 @@ impl Training {
         {
             return false;
         }
-        self.learning_draft = Some(Draft {
+        self.learning_draft = Some(Box::new(Draft {
             project: project.snapshot(),
             take: self.session.take_identity(),
             owner: self.reviews.owner,
             preparation: self.preparation_generation,
             desk: self.desk.take().expect("idle learning draft"),
-        });
+        }));
         // UIA visit identity is independent of the draft's take identity.
         // Retained providers from the closed view must stay unavailable.
         self.reviews.advance();

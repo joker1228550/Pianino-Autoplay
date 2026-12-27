@@ -34,7 +34,8 @@ EXTRA_SOURCES = tuple("rust/crates/neon/src/" + name for name in (
     "win/playlist/reader.rs", "win/accessibility/playlist.rs", "canvas/playlist.rs", "queue.rs",
     "queue/transaction.rs", "queue_work.rs", "win/document.rs", "win/document/loading.rs", "win/workspace.rs",
     "collection.rs", "collection/tests.rs", "library.rs", "win/music/sets.rs", "canvas/sets.rs")) + tuple(
-    "rust/baseline/tools/" + name for name in ("library_context_window.py", "library_context_receipt.py", "test_library_context_receipt.py"))
+    "rust/baseline/tools/" + name for name in ("library_context_window.py", "library_context_receipt.py", "test_library_context_receipt.py")) + (
+    "rust/baseline/tools/fixtures/c12-library-clear-observation.json",)
 
 
 def source_binding(commit):
@@ -438,7 +439,9 @@ def metrics(values, state):
         expected = {190: 1, 191: 3, 192: len(spec["rows"]), 193: len(state["selected"]),
             194: spec["rows"].index(state["current"]) if spec["rows"] else 0, 263: state["current"],
             195: 2, 196: 0, 197: 0, 198: 0, 199: int(state["view"] == "set-name"),
-            230: 0, 231: 0, 232: 0, 233: 0, 234: 0, 235: 0, 236: 0,
+            # Metric 233 is the selected record's tag count; with no
+            # visible/selected record it reports absent (-1), not zero tags.
+            230: 0, 231: 0, 232: 0, 233: 0 if spec["rows"] else -1, 234: 0, 235: 0, 236: 0,
             240: int(picker), 241: int(state["view"] == "set-name"), 242: int(state["collection"] is not None),
             244: len(state["collection"]) if picker and state["collection"] is not None else -1,
             245: int(spec["set_id"] != 0), 246: int(state["excluded"]), 261: int(spec["arranging"]),

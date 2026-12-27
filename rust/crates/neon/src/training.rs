@@ -110,7 +110,10 @@ pub struct Training {
     offer_count_passes: Cell<u64>,
     pub song: Song,
     pub desk: Option<Desk>,
-    learning_draft: Option<learning_draft::Draft>,
+    // A parked Desk includes a retained Session. Keeping its storage inline
+    // in every Training also inflates the ordinary Windows App while no
+    // lesson is open, exhausting startup's bounded main-thread stack.
+    learning_draft: Option<Box<learning_draft::Draft>>,
     pub restored: bool,
     pub original: Vec<(u64, u64)>,
     pub(crate) length: u64,

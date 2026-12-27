@@ -1136,6 +1136,21 @@ pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
     invalidate(hwnd)
 }
 
+// Enforce the same limits during ordinary native/cross compilation as well
+// as in the executable regression below. C12's parked inline Desk let the
+// Release build succeed but then exhausted the Windows main-thread stack
+// when opening a score, before the corresponding native routes could run.
+const _: () = {
+    assert!(
+        size_of::<Panel>() <= 4 * 1024,
+        "ordinary game panel exceeds its native inline storage budget"
+    );
+    assert!(
+        size_of::<App>() <= 160 * 1024,
+        "ordinary App exceeds its native main-thread stack budget"
+    );
+};
+
 #[cfg(test)]
 mod handoff_tests {
     use super::*;

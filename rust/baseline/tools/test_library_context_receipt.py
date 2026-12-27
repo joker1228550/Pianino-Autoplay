@@ -2,6 +2,7 @@
 import ast
 from copy import deepcopy
 from hashlib import sha256
+import json
 from pathlib import Path
 import struct
 import time
@@ -150,6 +151,28 @@ def recipe():
 
 
 class LibraryContextControls(unittest.TestCase):
+    def test_empty_filtered_view_uses_absent_tags_from_the_retained_native_observation(self):
+        path = Path(__file__).with_name("fixtures") / "c12-library-clear-observation.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+            "5ed87474ce39370847c07c7f6e21b6c1913cef1be47b1e7e735b8c33e355e850")
+        retained = json.loads(raw)
+        self.assertEqual(retained["producer"]["commit"], "96c0601567e3867312c0f9f3f3c4760bbaecbcb2")
+        self.assertEqual(retained["producer"]["member_sha256"],
+            "5dadc13f7cc2d75678a30ea1097538742e24b21ac945048db2b8a9f9ac38827e")
+        row = retained["observation"]
+        self.assertEqual(row["step"], "clear-applied")
+        values = row["context_metrics"]
+        self.assertEqual((values["192"], values["233"], values["263"]), (0, -1, 0))
+        metrics(values, STATES[row["step"]])
+        # No selected row has no tag count. Zero would instead claim an
+        # existing selected record with an empty set of tags.
+        for key, value in (("233", 0), ("233", 1), ("192", 1), ("263", 44),
+                           ("267", 0), ("268", 0), ("246", 0)):
+            wrong = dict(values); wrong[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                metrics(wrong, STATES[row["step"]])
+
     def test_filtered_collection_index_keeps_the_hidden_member_all_sources_and_exact_undo(self):
         initial = index()
         for portable in (False, True):
