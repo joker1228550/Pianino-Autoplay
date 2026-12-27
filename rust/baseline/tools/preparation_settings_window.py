@@ -96,6 +96,7 @@ class Proof:
         self.output = Path(output).resolve(strict=True)
         require(re.fullmatch(r"[0-9a-f]{40}", commit), "exact preparation source commit required")
         self.ui, self.process, self.hwnd, self.panel = Win32(), None, None, None
+        self.launch_count = 0
         self.waiting_for, self.expected = "initialization", {}
         self.started, self.retained = time.monotonic(), {}
         self.evidence = dict(schema=SCHEMA, commit=commit,
@@ -104,7 +105,7 @@ class Proof:
             midi_sha256=sha256(self.midi.read_bytes()).hexdigest(),
             physical_input=False, physical_sound=False, physical_game=False,
             production_acceptance=False, passed=False, clean_exits=0,
-            source_files=[], observations=[], main_observations=[], captures=[], files=[])
+            source_files=[], observations=[], main_observations=[], captures=[], files=[], pointers=[])
         main = json.loads((self.output / "window-check.json").read_bytes())
         for key in ("commit", "exe_sha256", "bank_sha256", "midi_sha256"):
             require(main[key] == self.evidence[key], f"main/preparation proof {key} differs")
@@ -135,10 +136,32 @@ class Proof:
         self.ui.message(self.hwnd, 0x100, key, 1)
         self.ui.message(self.hwnd, 0x101, key, 1 | (1 << 30) | (1 << 31))
 
-    def click(self, x, y):
+    def click(self, action, x, y):
+        require(self.process is not None and self.process.poll() is None
+                and self.ui.find(self.process, MAIN_CLASS) == [self.hwnd],
+                "preparation pointer left its owned Studio")
+        pid, client, klass = W.DWORD(), W.RECT(), C.create_unicode_buffer(128)
+        require(self.ui.is_window(self.hwnd) and self.ui.visible(self.hwnd) and self.ui.enabled(self.hwnd)
+                and self.ui.pid(self.hwnd, C.byref(pid)) and pid.value == self.process.pid
+                and self.ui.class_name(self.hwnd, klass, len(klass)) and klass.value == MAIN_CLASS
+                and self.ui.get_client(self.hwnd, C.byref(client))
+                and (client.right, client.bottom) == (880, 520) and self.ui.get_dpi(self.hwnd) == 96
+                and 0 <= x < client.right and 0 <= y < client.bottom,
+                "preparation pointer owner or geometry changed")
+        require(self.metric(0) == self.metric(43) == 0, "preparation pointer reached active playback")
         point = x | (y << 16)
+        row = dict(ordinal=len(self.evidence["pointers"]) + 1, launch=self.launch_count, action=action,
+            pid=pid.value, hwnd=int(self.hwnd), **{"class":klass.value}, client=[880, 520], dpi=96,
+            visible=True, enabled=True, frame=0, audition=0, point=[x, y],
+            dispatch="PostMessageW", physical=False, messages=[])
+        self.evidence["pointers"].append(row)
+        # The preceding native HWND can disappear inside DestroyWindow before
+        # its Panel is retired. Queued ordinary input returns through the outer
+        # pump; a synchronous sent click could reenter that closing callback.
+        # Send exactly one pair, then observe its result without mutation retry.
         for message, flag in ((0x200, 0), (0x201, 1), (0x202, 0)):
-            self.ui.message(self.hwnd, message, flag, point)
+            require(self.ui.post(self.hwnd, message, flag, point), "preparation pointer was not queued")
+            row["messages"].append(dict(message=message, wp=flag, lp=point, queued=True))
 
     def launch(self, work, profile):
         env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PIANINO_")}
@@ -161,11 +184,12 @@ class Proof:
         self.wait(lambda: self.ui.get_client(self.hwnd, C.byref(client))
                   and (client.right, client.bottom) == (880, 520), "Studio geometry")
         require(self.ui.get_dpi(self.hwnd) == 96, "preparation proof requires CI 96 DPI")
+        self.launch_count += 1
         self.panel = None
 
     def open(self):
         if not self.metric(120):
-            self.click(497, 106)
+            self.click("shortcuts", 497, 106)
             self.wait(lambda: self.metric(120) == 1, "Управление")
         # Ordinary wheel navigation to the existing Данные group; no command
         # injection, no internal state setter and no external keyboard input.
@@ -174,7 +198,7 @@ class Proof:
                 break
             self.ui.message(self.hwnd, 0x20A, (-120 & 0xFFFF) << 16)
         require(self.metric(134) == 13, "Данные group unavailable")
-        self.click(415, 313)
+        self.click("preparation", 415, 313)
         self.wait(lambda: bool(self.ui.find(self.process, CLASS)), "Параметры подготовки")
         windows = self.ui.find(self.process, CLASS)
         require(len(windows) == 1, "ambiguous preparation panel")
@@ -238,6 +262,8 @@ class Proof:
             if self.hwnd:
                 result["main_values"] = {str(key): self.game(key) for key in MAIN_KEYS}
                 result["studio_values"] = {str(key): self.metric(key) for key in (0, 43, 120, 134)}
+                result["owner"] = dict(pid=self.process.pid, hwnd=int(self.hwnd),
+                    enabled=bool(self.ui.enabled(self.hwnd)), visible=bool(self.ui.visible(self.hwnd)))
             if self.panel and self.ui.is_window(self.panel.hwnd):
                 result["panel_values"] = {str(key): self.panel.message(self.panel.hwnd, 0x8179, key) for key in range(1, 12)}
                 result["status"] = self.panel.text(STATUS)

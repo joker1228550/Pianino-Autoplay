@@ -23,11 +23,57 @@ SOURCE_FILES = (
     "rust/crates/neon/src/win/preparation_settings/theme.rs",
     "rust/baseline/tools/preparation_settings_window.py",
     "rust/baseline/tools/preparation_settings_receipt.py",
+    "rust/baseline/tools/test_preparation_settings_receipt.py",
     "rust/baseline/tools/browser_window.py", "rust/baseline/tools/browser_receipt.py",
     "rust/baseline/tools/recognition_window.py",
 )
 FRAMES = ("preparation-settings-review.png", "preparation-settings-saved.png",
           "preparation-settings-source-changed.png", "preparation-settings-corrupt.png")
+POINTER_SEQUENCE = (
+    (1, "shortcuts"), (1, "preparation"), (1, "preparation"), (1, "preparation"),
+    (2, "shortcuts"), (2, "preparation"), (2, "preparation"),
+    (3, "shortcuts"), (3, "preparation"), (3, "preparation"),
+    (3, "shortcuts"), (3, "preparation"),
+)
+POINTER_POINTS = {"shortcuts": [497, 106], "preparation": [415, 313]}
+
+
+def pointer_contract(rows):
+    """Each owned action enters the outer queue once, never a sent-message retry."""
+    require(isinstance(rows, list) and len(rows) == len(POINTER_SEQUENCE),
+            "preparation pointer sequence incomplete or repeated")
+    owners = {}
+    for ordinal, (row, (launch, action)) in enumerate(zip(rows, POINTER_SEQUENCE), 1):
+        require(isinstance(row, dict) and row.get("ordinal") == ordinal
+                and row.get("launch") == launch and row.get("action") == action,
+                "preparation pointer order differs")
+        require(all(type(row.get(key)) is int for key in ("ordinal", "launch", "pid", "hwnd", "dpi", "frame", "audition"))
+                and row["pid"] > 0 and row["hwnd"] > 0
+                and row.get("class") == "Pianino.Neon.Preview.M1"
+                and row.get("client") == [880, 520] and row["dpi"] == 96
+                and row.get("visible") is True and row.get("enabled") is True
+                and row["frame"] == row["audition"] == 0,
+                "preparation pointer owner or geometry differs")
+        owner = (row["pid"], row["hwnd"])
+        require(owners.setdefault(launch, owner) == owner, "preparation pointer changed owner within a launch")
+        require(row.get("point") == POINTER_POINTS[action]
+                and row.get("dispatch") == "PostMessageW" and row.get("physical") is False,
+                "preparation pointer dispatch differs")
+        x, y = POINTER_POINTS[action]
+        point = x | y << 16
+        messages = row.get("messages")
+        require(isinstance(messages, list) and len(messages) == 3,
+                "preparation pointer pair missing or repeated")
+        for observed, (message, flag) in zip(messages, ((0x200, 0), (0x201, 1), (0x202, 0))):
+            require(isinstance(observed, dict)
+                    and all(type(observed.get(key)) is int for key in ("message", "wp", "lp"))
+                    and observed == dict(message=message, wp=flag, lp=point, queued=True)
+                    and observed.get("queued") is True,
+                    "preparation pointer message was not queued exactly once")
+    require(owners[1][0] != owners[2][0], "preparation restart reused its process")
+    return len(rows)
+
+
 EXPECTED = (
     ("legacy_review", {2:1, 3:0, 4:0, 5:0, 6:0, 7:1, 8:0, 9:0, 10:0}),
     ("legacy_draft", {3:1, 4:1, 5:0, 6:0, 8:1, 9:0, 10:0}),
@@ -113,6 +159,7 @@ def verify(path, exe, commit):
     require(all(report.get(key) == main.get(key) for key in
                 ("commit", "exe_sha256", "bank_sha256", "midi_sha256")), "preparation main proof identity differs")
     require(report.get("passed") is True and report.get("clean_exits") == 3, "preparation scenario incomplete")
+    pointer_count = pointer_contract(report.get("pointers"))
     require(all(report.get(key) is False for key in ("physical_input", "physical_sound", "physical_game", "production_acceptance")), "preparation claim exceeds scope")
     count = 0
     for field, expected, keys in (("observations", EXPECTED, range(1, 12)),
@@ -177,5 +224,5 @@ def verify(path, exe, commit):
         require(checked(receipt.parent, row, 16_384) == FILES[row["file"]], f"retained preparation bytes differ: {row['file']}")
     return dict(schema=SCHEMA, commit=commit, exe_sha256=report["exe_sha256"],
                 observations=len(EXPECTED), main_observations=len(MAIN_EXPECTED), checked_values=count,
-                captures=len(FRAMES), files=len(FILES), clean_exits=3, passed=True,
+                captures=len(FRAMES), files=len(FILES), pointers=pointer_count, clean_exits=3, passed=True,
                 receipt_sha256=sha256(receipt.read_bytes()).hexdigest())
