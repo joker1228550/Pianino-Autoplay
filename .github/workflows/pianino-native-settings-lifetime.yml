@@ -1,0 +1,62 @@
+name: Pianino modeless settings native lifetime regression
+
+on:
+  push:
+    branches: [implementation/neon-studio-20261207]
+    paths:
+      - '.github/workflows/pianino-native-settings-lifetime.yml'
+      - '.github/scripts/settings_lifetime_proof.py'
+      - 'rust/crates/neon/src/win/settings_lifetime.rs'
+      - 'rust/crates/neon/src/win/settings_lifetime_regression.rs'
+      - 'rust/crates/neon/src/win/keyboard_timing_settings.rs'
+      - 'rust/crates/neon/src/win/midi_import_settings.rs'
+      - 'rust/crates/neon/src/win/preparation_settings.rs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+            .github/scripts
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: e44829e1abf58bee9dbde87fc799fb0837ee714b
+          path: original
+          persist-credentials: false
+          sparse-checkout: |
+            rust
+            Release3187Upgrade/Current
+      - name: Reproduce all three original native callback aborts
+        shell: pwsh
+        run: |
+          python -B .github/scripts/settings_lifetime_proof.py baseline --root original --output "$env:RUNNER_TEMP/settings-lifetime/original"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify exact fixed callbacks, font release and reopening
+        shell: pwsh
+        run: |
+          python -B .github/scripts/settings_lifetime_proof.py candidate --root . --output "$env:RUNNER_TEMP/settings-lifetime/fixed"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain original failures and fixed native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-native-settings-lifetime-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: ${{ runner.temp }}/settings-lifetime/

@@ -2,7 +2,7 @@
 //! the currently opened project and input profile still match exactly.
 //! The original live take is moved aside, never reconstructed from events.
 use super::{Desk, Grade, ReviewContext, ReviewDetail, Session, Training, reviews};
-use crate::{model::Chart, session::attempt_review::Receipt};
+use crate::{keys, model::Chart, session::attempt_review::Receipt};
 use pianino_midi::{Project, project_file};
 use std::{
     ops::Range,
@@ -135,7 +135,16 @@ impl Training {
         }
         let range = problem.start..problem.end;
         let plan = &detail.snapshot.plan;
-        let session = plan.exercise(&self.song, range.clone())?;
+        let session = if self.layout == keys::Mapping::Virtual {
+            match self.skill.as_ref() {
+                Some(skill) => {
+                    plan.exercise_with_virtual_skill(&self.song, range.clone(), skill)?
+                }
+                None => plan.exercise(&self.song, range.clone())?,
+            }
+        } else {
+            plan.exercise(&self.song, range.clone())?
+        };
         let desk = Desk::from_saved(&self.song, &session, plan, range.clone(), count)?;
         Ok(PreparedClip {
             guard: Guard {

@@ -8,6 +8,9 @@ use crate::{
 use std::collections::{HashSet, VecDeque};
 use std::ops::Range;
 
+#[cfg(test)]
+mod virtual_skill_tests;
+
 const GROUP: u64 = 12_000;
 const WINDOW: u64 = 1_012_000;
 const MAX_US: u64 = 4 * 3600 * 1_000_000;
@@ -138,6 +141,8 @@ fn variant(
     profile: &PartProfile,
     cap: Capacity,
     upper: Option<&[Owner]>,
+    skill: Option<&crate::fixed::Skill>,
+    preserve_backing: bool,
 ) -> Vec<Owner> {
     let mut owners: Vec<_> = notes
         .iter()
@@ -156,8 +161,24 @@ fn variant(
     let mut group = Vec::new();
     let mut selected = Vec::with_capacity(10);
     let mut i = 0;
+    // A safe phrase boundary permits a new hand position. Reset the measured
+    // distance constraint there so a future suffix is independent of the
+    // preceding level's last human note. All notes have already released.
+    let mut sounding_end = 0;
     while i < notes.len() {
         let anchor = notes[i].start_us;
+        if skill.is_some()
+            && safe_rest(
+                8,
+                anchor.saturating_sub(sounding_end) as f64 / 1000.0,
+                profile.repeat_ms,
+            )
+        {
+            starts.clear();
+            last.fill(None);
+            held.clear();
+            previous = None;
+        }
         // Use the earliest onset to conservatively budget the entire group.
         while starts.front().is_some_and(|&t| anchor - t >= WINDOW) {
             starts.pop_front();
@@ -166,6 +187,7 @@ fn variant(
         group.clear();
         while i < notes.len() && notes[i].start_us - anchor <= GROUP {
             let n = notes[i];
+            sounding_end = sounding_end.max(n.end_us);
             if let Some(input) = n.input {
                 if (profile.lowest..=profile.highest).contains(&n.pitch)
                     && upper.is_none_or(|plan| plan[i] == Owner::Human)
@@ -200,6 +222,7 @@ fn variant(
                     u64::from(profile.shift_us)
                 };
                 t - at < travel.max(shift)
+                    || skill.is_some_and(|skill| !skill.local_travel(p, input))
             }) {
                 continue;
             }
@@ -212,7 +235,11 @@ fn variant(
             let mask = held
                 .iter()
                 .fold(1u128 << input.key, |m, (p, _)| m | (1u128 << p.key));
-            if !held.is_empty() && !profile.chords.iter().any(|&c| mask & c == mask) {
+            let covered = skill.map_or_else(
+                || held.is_empty() || profile.chords.iter().any(|&c| mask & c == mask),
+                |skill| skill.covers_local(input, &held),
+            );
+            if !covered {
                 continue;
             }
             owners[idx] = Owner::Human;
@@ -228,7 +255,7 @@ fn variant(
         starts.extend(selected.iter().copied());
     }
     // Keep both participants for a sparse joint performance when possible.
-    if owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
+    if preserve_backing && owners.len() > 1 && owners.iter().all(|&o| o == Owner::Human) {
         if let Some(index) = notes
             .iter()
             .rposition(|n| n.piano_supported && !n.melody)
@@ -309,6 +336,33 @@ impl LocalPlan {
         speed_percent: u16,
         selected: Option<Level>,
     ) -> Result<Self, Error> {
+        Self::prepare_inner(source, profile, speed_percent, selected, None)
+    }
+
+    /// Personal local Assist on the exact piano61-v1 layout named by Skill.
+    /// The supplied generic fingering is replaced by that layout. No profile
+    /// capability is transferred to Studio or to a game input route.
+    pub fn prepare_with_virtual_skill(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+        selected: Option<Level>,
+    ) -> Result<Self, Error> {
+        Self::prepare_inner(
+            source,
+            &skill.local_profile(),
+            speed_percent,
+            selected,
+            Some(skill),
+        )
+    }
+
+    fn scaled_notes(
+        source: &[PartNote],
+        profile: &PartProfile,
+        speed_percent: u16,
+        skill: Option<&crate::fixed::Skill>,
+    ) -> Result<Vec<PartNote>, Error> {
         if source.is_empty() || source.len() > 250_000 {
             return Err(Error::InvalidNote);
         }
@@ -330,6 +384,9 @@ impl LocalPlan {
         let mut simultaneous = 0u128;
         let mut previous = None;
         for n in &mut notes {
+            if skill.is_some() {
+                n.input = crate::fixed::Skill::virtual_fingering(n.pitch);
+            }
             if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
                 return Err(Error::InvalidTime);
             }
@@ -351,6 +408,40 @@ impl LocalPlan {
             n.start_us = scale(n.start_us);
             n.end_us = scale(n.end_us);
         }
+        Ok(notes)
+    }
+
+    /// Check an already selected exercise without changing its owners. This
+    /// checks the complete measured capacity, including mode-specific chords,
+    /// at the requested tempo. Failure never substitutes an easier mask.
+    pub fn verify_virtual_skill_part(
+        source: &[PartNote],
+        skill: &crate::fixed::Skill,
+        speed_percent: u16,
+    ) -> Result<(), Error> {
+        let profile = skill.local_profile();
+        let notes = Self::scaled_notes(source, &profile, speed_percent, Some(skill))?;
+        let cap = Level::Expert.limits(
+            profile.notes_per_second,
+            profile.held_keys,
+            profile.repeat_ms,
+        )?;
+        let owners = variant(&notes, &profile, cap, None, Some(skill), false);
+        if owners.iter().all(|&owner| owner == Owner::Human) {
+            Ok(())
+        } else {
+            Err(Error::InvalidProfile)
+        }
+    }
+
+    fn prepare_inner(
+        source: &[PartNote],
+        profile: &PartProfile,
+        speed_percent: u16,
+        selected: Option<Level>,
+        skill: Option<&crate::fixed::Skill>,
+    ) -> Result<Self, Error> {
+        let notes = Self::scaled_notes(source, profile, speed_percent, skill)?;
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
             let cap = level.limits(
@@ -359,7 +450,7 @@ impl LocalPlan {
                 profile.repeat_ms,
             )?;
             let upper = level.next().map(|l| fixed[l as usize].as_slice());
-            fixed[level as usize] = variant(&notes, profile, cap, upper);
+            fixed[level as usize] = variant(&notes, profile, cap, upper, skill, true);
         }
         let parts = split(&notes, profile.repeat_ms);
         let initial = selected.unwrap_or_default();

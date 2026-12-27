@@ -3,7 +3,33 @@
 use super::Training;
 use crate::{keys, model::Chart};
 use pianino_midi::{Project, Song};
-use pianino_preview::practice::Level;
+use pianino_preview::practice::{Level, Session};
+
+pub(super) fn compatible_skill(
+    keyboard: keys::Mapping,
+    skill: Option<&pianino_assist::fixed::Skill>,
+) -> Result<(), &'static str> {
+    if skill.is_some() && keyboard != keys::Mapping::Virtual {
+        return Err(
+            "Измеренный профиль требует раскладку Virtual Piano. Выберите её или базовые настройки.",
+        );
+    }
+    Ok(())
+}
+
+pub(super) fn adaptive_session(
+    song: &Song,
+    level: &str,
+    speed: u8,
+    keyboard: keys::Mapping,
+    skill: Option<&pianino_assist::fixed::Skill>,
+) -> Result<Session, &'static str> {
+    compatible_skill(keyboard, skill)?;
+    match skill {
+        Some(skill) => Session::with_virtual_skill(song, level, speed, skill),
+        None => Session::new(song, level, speed),
+    }
+}
 
 /// Owned preparation input shared by ordinary controls and explicit startup.
 /// It contains no endpoint, window, profile writer or live scoring session.
@@ -24,8 +50,15 @@ impl Options {
         duration: u64,
         project: &Project,
     ) -> Result<Training, &'static str> {
-        let mut training =
-            Training::new(song, chart, duration, &self.level, self.speed, self.hints)?;
+        compatible_skill(self.keyboard, self.skill.as_ref())?;
+        let session = adaptive_session(
+            song,
+            &self.level,
+            self.speed,
+            self.keyboard,
+            self.skill.as_ref(),
+        )?;
+        let mut training = Training::from_session(song, chart, duration, session, self.hints);
         training.sheet_clock = crate::virtual_score::sheet_clock(project);
         training.bind_review_project(project)?;
         training.layout = self.keyboard;
@@ -117,6 +150,274 @@ mod tests {
             "00ff510307a12000c0000090243c64903c5514803c0064903c5514803c0064903c5514803c00",
             "64903c5514803c0064903c5514803c0064903c5514803c0064903c5514803c0064903c551480240000803c0000ff2f00",
         ))
+    }
+
+    fn measured_skill(rate: u8) -> pianino_assist::fixed::Skill {
+        let json = format!(
+            r#"{{"Schema":1,"Layout":"piano61-v1:1234567890qwertyuiopasdfghjklzxcvbnm",
+            "TestedUtc":"2026-12-27T09:00:00.0000000Z","NotesPerSecond":{rate},
+            "RepeatGapMs":700,"MaxTravel":8,"ChordKeys":1,
+            "TimingOffsetMs":-12.3456789,"TimingSpreadMs":14,"Correct":20,
+            "Total":24,"Wrong":2,"VerifiedChords":[]}}"#
+        );
+        pianino_assist::fixed::Skill::decode(json.as_bytes()).unwrap()
+    }
+
+    fn measured(project: &Project, fixed: bool) -> Training {
+        let song = project.song();
+        let duration = song
+            .tempo_map
+            .tick_to_frame(song.duration_ticks, pianino_preview::RATE)
+            .unwrap()
+            + u64::from(pianino_preview::RATE) * 3 / 5;
+        Options {
+            level: "expert".into(),
+            speed: 100,
+            hints: true,
+            fixed,
+            keyboard: keys::Mapping::Virtual,
+            skill: Some(measured_skill(1)),
+        }
+        .prepare(song, &Chart::new(song), duration, project)
+        .unwrap()
+    }
+
+    #[test]
+    fn measured_adaptive_preparation_changes_the_real_part_and_preserves_the_original() {
+        let project = short_native_project();
+        let original = project.bytes().to_vec();
+        let baseline = prepared(
+            &project,
+            Choice {
+                level: Level::Expert,
+                fixed: false,
+                speed: 100,
+            },
+            keys::Mapping::Virtual,
+        );
+        let training = measured(&project, false);
+        let mask = training.session.assigned();
+        assert_ne!(mask, baseline.session.assigned());
+        assert!(mask.iter().any(|&human| human));
+        assert!(mask.iter().any(|&human| !human));
+        let human: Vec<_> = project
+            .song()
+            .notes
+            .iter()
+            .zip(mask)
+            .filter_map(|(note, &human)| human.then_some(note))
+            .collect();
+        for pair in human.windows(2) {
+            assert!(pair[1].start_us - pair[0].start_us >= 700_000);
+        }
+        assert_eq!(
+            training.session.virtual_skill_identity(),
+            Some(measured_skill(1).identity_bytes())
+        );
+        assert!(!training.session.fixed_song());
+        assert_eq!(project.bytes(), original);
+        assert_eq!(training.session.score(), Default::default());
+        assert!(!training.active);
+    }
+
+    #[test]
+    fn measured_fixed_and_adaptive_accept_the_full_virtual_piano_range() {
+        // An isolated C2/D2 dyad has separate human/accompaniment ownership;
+        // both pitches are below Studio's C3 limit but inside piano61-v1.
+        let project = from_hex(
+            "4d546864000000060000000100604d54726b000000140090244000902640608024000080260000ff2f00",
+        );
+        assert_eq!(project.song().notes[0].pitch, 36);
+        for fixed in [false, true] {
+            let training = measured(&project, fixed);
+            assert_eq!(
+                training
+                    .session
+                    .assigned()
+                    .iter()
+                    .filter(|&&human| human)
+                    .count(),
+                1
+            );
+            assert_eq!(training.session.fixed_song(), fixed);
+            assert!(training.session.virtual_skill().is_some());
+        }
+    }
+
+    #[test]
+    fn incompatible_selected_profile_is_refused_before_replacing_a_take() {
+        let project = short_native_project();
+        for fixed in [false, true] {
+            let mut training = measured(&project, fixed);
+            let mask = training.session.assigned().to_vec();
+            let selected = training.session.virtual_skill_identity();
+            let result = if fixed {
+                training.fixed(keys::Mapping::Studio, 70)
+            } else {
+                training.adaptive(keys::Mapping::Studio, 70)
+            };
+            assert!(result.is_err());
+            assert_eq!(training.layout, keys::Mapping::Virtual);
+            assert_eq!(training.session.speed(), 100);
+            assert_eq!(training.session.assigned(), mask);
+            assert_eq!(training.session.virtual_skill_identity(), selected);
+            let invalid = Options {
+                level: "expert".into(),
+                speed: 100,
+                hints: true,
+                fixed,
+                keyboard: keys::Mapping::Studio,
+                skill: Some(measured_skill(1)),
+            }
+            .prepare(
+                project.song(),
+                &Chart::new(project.song()),
+                training.length,
+                &project,
+            );
+            assert!(invalid.is_err());
+        }
+    }
+
+    #[test]
+    fn measured_timing_and_scoring_use_the_admitted_profile_until_explicit_restart() {
+        let project = short_native_project();
+        let mut training = measured(&project, false);
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        training.set_title("Measured Assist fixture");
+        let mut chart = Chart::new(project.song());
+        let mut player = crate::runtime::training_player_fixture(
+            training.length,
+            training.session.assigned().to_vec(),
+        );
+        let duration = training
+            .apply_start(&mut chart, &mut player, (125_000, 7))
+            .unwrap();
+        let admitted = training.review_context();
+        // This pending choice must not replace the already prepared source,
+        // including its exact fractional timing and saved review identity.
+        training.skill = None;
+        training.active = true;
+        training
+            .sync(
+                &mut player,
+                &mut chart,
+                crate::runtime::Phase::Finished,
+                duration,
+            )
+            .unwrap();
+        assert_eq!(training.session.applied_timing(), Some((-12.3456789, 0)));
+        assert_eq!(
+            training.session.score().results.miss as usize,
+            training.session.total()
+        );
+        let detail = training.review_candidate.as_ref().unwrap();
+        assert_eq!(detail.context, admitted);
+        assert_eq!(detail.snapshot.plan.offset_ms, -12.3456789);
+        let saved = detail.encode().unwrap();
+        let events = training.session.events().to_vec();
+        assert!(training.accept_offer(keys::Mapping::Virtual).is_err());
+        assert_eq!(training.session.events(), events);
+        training.adaptive(keys::Mapping::Virtual, 100).unwrap();
+        assert_eq!(training.session.virtual_skill_identity(), None);
+        assert!(training.session.events().is_empty());
+        assert_eq!(
+            training
+                .review_candidate
+                .as_ref()
+                .unwrap()
+                .encode()
+                .unwrap(),
+            saved
+        );
+    }
+
+    #[test]
+    fn measured_profile_survives_mode_switch_repeat_and_local_fragment_return() {
+        let project = short_native_project();
+        let mut training = measured(&project, false);
+        let identity = training.session.virtual_skill_identity();
+        let adaptive = training.session.assigned().to_vec();
+        training.fixed(keys::Mapping::Virtual, 100).unwrap();
+        assert!(training.session.fixed_song());
+        assert_eq!(training.session.virtual_skill_identity(), identity);
+        training.adaptive(keys::Mapping::Virtual, 100).unwrap();
+        assert!(!training.session.fixed_song());
+        assert_eq!(training.session.assigned(), adaptive);
+        training.adaptive(keys::Mapping::Virtual, 70).unwrap();
+        assert_eq!(training.session.virtual_skill_identity(), identity);
+        let original = training.session.assigned().to_vec();
+        training.desk = Some(crate::desk::Desk::new(
+            &training.song,
+            &training.session,
+            false,
+            false,
+        ));
+        let mut chart = Chart::new(project.song());
+        let mut player = crate::runtime::training_player_fixture(training.length, original.clone());
+        training.start_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(training.session.virtual_skill_identity(), identity);
+        assert!(!training.session.fixed_song());
+        training.cancel(&mut player);
+        training.leave_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(training.session.virtual_skill_identity(), identity);
+        assert_eq!(training.session.assigned(), original);
+        assert_eq!(training.session.speed(), 70);
+    }
+
+    #[test]
+    fn pending_profile_cannot_relabel_an_existing_take_as_a_local_exercise() {
+        let project = short_native_project();
+        let mut training = measured(&project, false);
+        training.source = pianino_midi::project_file::sha256(project.bytes());
+        training.set_title("Measured fragment fixture");
+        let mut chart = Chart::new(project.song());
+        let mut player = crate::runtime::training_player_fixture(
+            training.length,
+            training.session.assigned().to_vec(),
+        );
+        let duration = training.apply(&mut chart, &mut player).unwrap();
+        training.active = true;
+        training
+            .sync(
+                &mut player,
+                &mut chart,
+                crate::runtime::Phase::Finished,
+                duration,
+            )
+            .unwrap();
+        let original = training
+            .review_candidate
+            .as_ref()
+            .unwrap()
+            .encode()
+            .unwrap();
+        let score = training.session.score();
+        let events = training.session.events().to_vec();
+        let mask = training.session.assigned().to_vec();
+        let admitted = training.session.virtual_skill_identity();
+        training.desk = Some(crate::desk::Desk::new(
+            &training.song,
+            &training.session,
+            false,
+            true,
+        ));
+        training.skill = Some(measured_skill(2));
+        assert!(training.start_clip(&mut chart, &mut player).is_err());
+        assert!(training.desk.as_ref().unwrap().backup.is_none());
+        assert_eq!(training.session.score(), score);
+        assert_eq!(training.session.events(), events);
+        assert_eq!(training.session.assigned(), mask);
+        assert_eq!(training.session.virtual_skill_identity(), admitted);
+        assert_eq!(
+            training
+                .review_candidate
+                .as_ref()
+                .unwrap()
+                .encode()
+                .unwrap(),
+            original
+        );
     }
 
     fn prepared(project: &Project, choice: Choice, keyboard: keys::Mapping) -> Training {

@@ -40,6 +40,72 @@ impl Session {
         level: Level,
         speed: u8,
     ) -> Result<Self, &'static str> {
+        Self::exercise_source(
+            song,
+            Source::read(song, preset())?,
+            assigned,
+            range,
+            level,
+            speed,
+        )
+    }
+
+    /// Build a fixed-mask exercise using the same immutable measured input
+    /// profile as the selected take. No score, adaptive streak or offer moves
+    /// into the new exercise, and a faster unsafe mask is refused unchanged.
+    pub fn exercise_like(
+        &self,
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
+        if !self.source.matches_song(song) {
+            return Err("Фрагмент относится к другой версии композиции");
+        }
+        let mut session = if let Some(skill) = &self.source.virtual_skill {
+            Self::exercise_with_virtual_skill(song, assigned, range, level, speed, skill)?
+        } else {
+            Self::exercise(song, assigned, range, level, speed)?
+        };
+        let timing = self.take.timing.unwrap_or(self.pending);
+        session.stage_exercise_timing(f64::from_bits(timing.offset_bits), timing.identity)?;
+        session.set_hints(self.hints);
+        Ok(session)
+    }
+
+    /// The owner of a saved review must first verify that this profile and
+    /// piano61-v1 input context match its recorded identity. The supplied mask
+    /// is then verified, never regenerated from the current difficulty.
+    pub fn exercise_with_virtual_skill(
+        song: &Song,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        let mut session = Self::exercise_source(
+            song,
+            Source::with_virtual_skill(song, skill)?,
+            assigned,
+            range,
+            level,
+            speed,
+        )?;
+        session.stage_skill(skill.offset_ms())?;
+        Ok(session)
+    }
+
+    fn exercise_source(
+        song: &Song,
+        mut source: Source,
+        assigned: &[bool],
+        range: Range<u64>,
+        level: Level,
+        speed: u8,
+    ) -> Result<Self, &'static str> {
         let end = song
             .tempo_map
             .tick_to_frame(song.duration_ticks, RATE)
@@ -47,7 +113,6 @@ impl Session {
         if range.is_empty() || range.end > end || song.notes.len() != assigned.len() {
             return Err("Проверьте границы фрагмента и версию партии");
         }
-        let mut source = Source::read(song, preset())?;
         let mut human = vec![false; source.attacks.len()];
         for (&i, &wanted) in source.mapping.iter().zip(assigned) {
             if wanted && range.contains(&source.frames[i]) {
@@ -77,6 +142,38 @@ impl Fragment {
     pub(super) fn section(&self, source: &Source, speed: u8) -> Result<Section, &'static str> {
         if !matches!(speed, 50 | 70 | 85 | 100) || self.duration(speed) > u64::from(RATE) * 14_400 {
             return Err("Выберите допустимую скорость и отрезок до четырёх часов");
+        }
+        if let Some(skill) = &source.virtual_skill {
+            let clip_end_us =
+                u64::try_from((u128::from(self.range.end) * 1_000_000).div_ceil(u128::from(RATE)))
+                    .map_err(|_| "Слишком длинная партия")?;
+            let mut notes = Vec::with_capacity(self.count);
+            let mut targets = Vec::with_capacity(self.count);
+            for (i, n) in source.attacks.iter().enumerate() {
+                if !self.human[i] {
+                    continue;
+                }
+                let end = source.ends[i].min(self.range.end);
+                if end <= source.frames[i] {
+                    return Err("Проверьте длительности нот");
+                }
+                let mut note = *n;
+                note.end_us = note.end_us.min(clip_end_us);
+                notes.push(note);
+                targets.push(Attack {
+                    id: n.id,
+                    pitch: n.pitch,
+                    time_ms: millis(scaled_frame(source.frames[i] - self.range.start, speed)),
+                });
+            }
+            pianino_assist::LocalPlan::verify_virtual_skill_part(&notes, skill, u16::from(speed))
+                .map_err(|_| "Фрагмент превышает измеренные возможности. Уменьшите скорость или измените партию")?;
+            return Ok(Section {
+                index: 0,
+                due_us: super::micros(self.duration(speed)),
+                rhythm: Rhythm::new(targets, 0.0).map_err(|_| super::INVALID)?,
+                exercise: Exercise::Phrase,
+            });
         }
         let p = &source.profile;
         // Check physical limits in the same absolute microseconds as the

@@ -26,3 +26,4 @@ pub mod recognition_selection;
 pub mod recognition_source;
 pub mod saved_draft;
 pub mod shortcut_key;
+pub mod studio_navigation;

@@ -362,6 +362,31 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
             editor.find = true;
             editor.focused = 0;
         }
+        (Command::Studio(control), Operation::Invoke | Operation::Select(0 | 1)) => {
+            if !studio_mode::enabled(app, *control) {
+                return ffi::NOT_ENABLED;
+            }
+            studio_mode::command(hwnd, app, *control);
+        }
+        (Command::Studio(_), Operation::Select(2)) => return ffi::INVALID_OPERATION,
+        (Command::Section(index), Operation::Invoke) => {
+            if !(app.studio.learning || app.book.is_home()) {
+                return ffi::UNAVAILABLE;
+            }
+            studio_mode::navigate(hwnd, app, *index);
+        }
+        (Command::Manual(index), Operation::Invoke) => {
+            if app.manual.is_none() {
+                return ffi::UNAVAILABLE;
+            }
+            manual::button(hwnd, app, *index);
+        }
+        (Command::Learning(index), Operation::Invoke) => {
+            if !studio_mode::learn_enabled(app, *index) {
+                return ffi::NOT_ENABLED;
+            }
+            studio_mode::learn(hwnd, app, *index);
+        }
         (Command::Home(action), Operation::Invoke) => home::activate(hwnd, app, *action),
         (Command::Transport(index), Operation::Invoke) => action(hwnd, app, *index),
         (Command::Volume, Operation::Range(value)) => app.player.set_volume(*value as u8),
@@ -804,6 +829,28 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
                 0
             };
             editor.confirm = 0;
+        }
+        Command::Studio(control) => {
+            if !studio_mode::enabled(app, *control) {
+                return ffi::NOT_ENABLED;
+            }
+            let Some(index) = studio_mode::ACTIONS.iter().position(|c| c == control) else {
+                return ffi::UNAVAILABLE;
+            };
+            app.focus = Some(studio_mode::FOCUS + index);
+        }
+        Command::Section(index) => app.focus = Some(studio_mode::NAV_FOCUS + index),
+        Command::Manual(index) => {
+            if app.manual.is_none() {
+                return ffi::UNAVAILABLE;
+            }
+            app.focus = Some(*index);
+        }
+        Command::Learning(index) => {
+            if !studio_mode::learn_enabled(app, *index) {
+                return ffi::NOT_ENABLED;
+            }
+            app.focus = Some(studio_mode::LEARN_FOCUS + index);
         }
         Command::Home(index) => app.focus = Some(*index),
         Command::Transport(index) => app.focus = Some(*index),

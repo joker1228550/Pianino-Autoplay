@@ -186,6 +186,14 @@ impl Layout {
     }
 
     pub fn accessible_sound_open(&self) -> crate::accessibility::Bounds {
+        if self.r2_studio {
+            return self
+                .accessible_studio_header()
+                .into_iter()
+                .find(|(action, _)| *action == pianino_neon::studio_navigation::Action::Sound)
+                .unwrap()
+                .1;
+        }
         let action = self.header_actions()[1];
         self.accessible_rect(action.left, 13, action.right - action.left, 38)
     }

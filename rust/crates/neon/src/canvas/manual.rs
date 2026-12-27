@@ -7,6 +7,19 @@ impl Layout {
     fn manual_options(&self) -> [(i32, i32); 2] {
         [(self.w - 318, 124), (self.w - 182, 148)]
     }
+    pub fn accessible_manual(&self) -> Vec<(usize, crate::accessibility::Bounds, String)> {
+        self.manual_options()
+            .into_iter()
+            .enumerate()
+            .map(|(index, (x, width))| {
+                (
+                    index + 4,
+                    self.accessible_rect(x, 14, width, 36),
+                    ["Показать или скрыть HUD", "Назад"][index].into(),
+                )
+            })
+            .collect()
+    }
     pub fn manual_hit(&self, x: i32, y: i32) -> Option<usize> {
         if !(self.px(13)..self.px(51)).contains(&y) {
             return None;
@@ -22,7 +35,7 @@ impl Canvas<'_> {
     pub(super) fn manual(&mut self, app: &App, g: &Guide) {
         let (w, h) = (self.layout.w, self.layout.h);
         let small = h < 620;
-        self.label((296, 32, w - 630), "Игра по шагам", 16, 700, WHITE, 0);
+        self.label((296, 32, w - 630), "Вручную · по шагам", 16, 700, WHITE, 0);
         for (i, (x, width)) in self.layout.manual_options().into_iter().enumerate() {
             if app.focus == Some(i + 4) || app.hover == Some(i + 4) {
                 self.round(
@@ -99,7 +112,7 @@ impl Canvas<'_> {
                 MUTED,
             ),
             _ if g.done() => (
-                "Все шаги пройдены. Можно повторить партию или вернуться к подготовке.".into(),
+                "Все шаги пройдены. Можно повторить партию или вернуться назад.".into(),
                 CYAN,
             ),
             _ if app.hud_error.is_some() => (app.hud_error.clone().unwrap(), 0xffabbd),

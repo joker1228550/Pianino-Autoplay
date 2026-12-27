@@ -264,6 +264,38 @@ impl Session {
         Self::prepare(Source::read(song, preset())?, level(name)?, speed)
     }
 
+    /// Prepare personal local Assist for the piano61-v1 layout recorded by
+    /// Skill. The caller must explicitly select that compatible keyboard.
+    /// Restart and level offers retain this immutable measured profile; a
+    /// different profile requires a new Session and comparison series.
+    pub fn with_virtual_skill(
+        song: &Song,
+        name: &str,
+        speed: u8,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        let mut session = Self::prepare(
+            Source::with_virtual_skill(song, skill)?,
+            level(name)?,
+            speed,
+        )?;
+        session.stage_skill(skill.offset_ms())?;
+        Ok(session)
+    }
+
+    /// Bind external review/history context to the exact profile owned by
+    /// this Session, rather than mutable UI preferences.
+    pub fn virtual_skill_identity(&self) -> Option<Vec<u8>> {
+        self.source
+            .virtual_skill
+            .as_ref()
+            .map(|skill| skill.identity_bytes())
+    }
+
+    pub fn virtual_skill(&self) -> Option<&pianino_assist::fixed::Skill> {
+        self.source.virtual_skill.as_ref()
+    }
+
     fn prepare(source: Source, ceiling: Level, speed: u8) -> Result<Self, &'static str> {
         let take = Take::new(&source, ceiling, speed)?;
         Ok(Self {
@@ -316,7 +348,9 @@ impl Session {
     /// Original skill files use fractional milliseconds. Do not quantize
     /// before either scoring or constructing the fixed-local identity.
     pub fn stage_skill(&mut self, offset_ms: f64) -> Result<(), &'static str> {
-        if !self.fixed_song() || !self.take.virtual_keys || !(-250.0..=250.0).contains(&offset_ms) {
+        if (!(self.fixed_song() && self.take.virtual_keys) && self.source.virtual_skill.is_none())
+            || !(-250.0..=250.0).contains(&offset_ms)
+        {
             return Err(INVALID);
         }
         self.pending = Timing {
@@ -638,3 +672,6 @@ mod tests;
 
 #[cfg(test)]
 mod review_tests;
+
+#[cfg(test)]
+mod virtual_skill_tests;

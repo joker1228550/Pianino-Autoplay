@@ -72,6 +72,66 @@ fn count(r: &mut JsonReader<'_>) -> Result<u32, &'static str> {
 impl Skill {
     pub const LIMIT: usize = 128 * 1024;
 
+    /// The measured record belongs exclusively to piano61-v1. Keep physical
+    /// white-key positions separate from Windows character codes and pitches.
+    pub(crate) fn virtual_fingering(pitch: u8) -> Option<crate::Fingering> {
+        const WHITE: [u8; 7] = [0, 2, 4, 5, 7, 9, 11];
+        let semitone = pitch.checked_sub(36).filter(|&n| n <= 60)?;
+        let degree = semitone % 12;
+        let position = WHITE.partition_point(|&white| white <= degree) - 1;
+        Some(crate::Fingering {
+            key: semitone / 12 * 7 + position as u8,
+            shift: WHITE[position] != degree,
+        })
+    }
+
+    pub(crate) fn local_profile(&self) -> crate::PartProfile {
+        crate::PartProfile {
+            notes_per_second: self.rate,
+            held_keys: self.chord,
+            repeat_ms: self.gap,
+            lowest: 36,
+            highest: 96,
+            // This record measures a maximum travel distance, not a time per
+            // position. The measured planner checks that distance explicitly.
+            travel_us: 0,
+            shift_us: 0,
+            chords: Vec::new(),
+        }
+    }
+
+    pub(crate) fn local_travel(&self, previous: crate::Fingering, next: crate::Fingering) -> bool {
+        i32::from(previous.key.abs_diff(next.key)) <= self.travel
+    }
+
+    pub(crate) fn covers_local(
+        &self,
+        input: crate::Fingering,
+        held: &[(crate::Fingering, u64)],
+    ) -> bool {
+        const KEYS: &[u8; 36] = b"1234567890QWERTYUIOPASDFGHJKLZXCVBNM";
+        let Some(&key) = KEYS.get(usize::from(input.key)) else {
+            return false;
+        };
+        if held.is_empty() {
+            return true;
+        }
+        let mut mask = 1u128 << key;
+        for &(other, _) in held {
+            let Some(&key) = KEYS.get(usize::from(other.key)) else {
+                return false;
+            };
+            let bit = 1u128 << key;
+            if other.shift != input.shift || mask & bit != 0 {
+                return false;
+            }
+            mask |= bit;
+        }
+        self.verified
+            .iter()
+            .any(|&(mode, keys)| mode == i32::from(input.shift) && keys & mask == mask)
+    }
+
     /// Versioned semantic identity for a saved musical review. This is data
     /// encoding, independent from Debug formatting and the profile JSON order.
     pub fn identity_bytes(&self) -> Vec<u8> {

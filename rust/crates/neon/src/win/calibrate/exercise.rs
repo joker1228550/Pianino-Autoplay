@@ -16,6 +16,25 @@ pub fn load_skill(path: &Path) -> Result<(Skill, Vec<u8>), String> {
     Ok((Skill::decode(&bytes)?, bytes))
 }
 
+/// A reviewed selection survives leaving Assist and opening another score.
+/// A live Session keeps its own immutable copy until the next explicit start.
+pub fn selected(app: &App) -> Option<&Skill> {
+    app.selected_skill.as_ref().or_else(|| {
+        app.practice
+            .as_ref()
+            .and_then(|training| training.skill.as_ref())
+    })
+}
+
+fn select(app: &mut App, skill: Option<Skill>, notice: &'static str) {
+    app.selected_skill = skill.clone();
+    if let Some(training) = &mut app.practice {
+        training.skill = skill;
+        training.notice = Some(notice);
+    }
+    app.hud_error = Some(notice.into());
+}
+
 fn choose(hwnd: Handle, app: &App) -> Result<Option<Selection>, String> {
     let devices = keyboards();
     let Some(path) = document::pick_skill(hwnd, app.ci)? else {
@@ -49,13 +68,12 @@ fn activate(app: &mut App) -> Result<(), &'static str> {
     } else {
         None
     };
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
-    t.skill = profile;
-    t.notice = Some(if t.skill.is_some() {
-        "Профиль выбран для следующей фиксированной партии Virtual Piano."
+    let notice = if profile.is_some() {
+        "Профиль выбран для следующей партии Assist в раскладке Virtual Piano."
     } else {
         "Возвращены базовые настройки. Файлы профилей сохранены."
-    });
+    };
+    select(app, profile, notice);
     Ok(())
 }
 
@@ -70,17 +88,17 @@ pub enum Page {
 }
 
 pub fn available(app: &App) -> bool {
-    app.keyboard == Mapping::Virtual && app.practice.is_some()
+    app.keyboard == Mapping::Virtual
+        && !app.state.busy()
+        && !app.player.read().0.busy()
+        && app.manual.is_none()
+        && app.game.active.is_none()
 }
 
 pub fn metric(app: &App, index: usize) -> isize {
     let p = &app.calibration;
     if index == 404 {
-        return app
-            .practice
-            .as_ref()
-            .and_then(|t| t.skill.as_ref())
-            .map_or(-1, |s| (s.offset_ms() * 1000.).round() as isize);
+        return selected(app).map_or(-1, |s| (s.offset_ms() * 1000.).round() as isize);
     }
     if p.step != Step::Skill {
         return 0;
@@ -165,11 +183,12 @@ fn save(app: &mut App) -> Result<(), &'static str> {
     .ok_or("Папка Practice недоступна.")?;
     let now = crate::session::attempts::clock();
     let utc = crate::session::attempts::skill_date(now)?;
-    let t = app.practice.as_mut().ok_or("Нет партии.")?;
     let skill = card.save(&dir, now, &utc)?;
-    t.skill = Some(skill);
-    t.notice =
-        Some("Профиль сохранён в Practice/Skills. Применится при старте фиксированной партии.");
+    select(
+        app,
+        Some(skill),
+        "Профиль сохранён в Practice/Skills. Применится при следующем старте Assist.",
+    );
     Ok(())
 }
 
@@ -185,7 +204,7 @@ pub(super) fn command(hwnd: Handle, app: &mut App, key: usize) {
                 Err(e) => app.calibration.message = e,
             }
         }
-        (Page::Ready, 0x27) if app.practice.as_ref().is_some_and(|t| t.skill.is_some()) => {
+        (Page::Ready, 0x27) if selected(app).is_some() => {
             app.calibration.message.clear();
             app.calibration.exercise = Page::Choice(None);
         }

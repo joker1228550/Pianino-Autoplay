@@ -134,8 +134,10 @@ pub struct Layout {
     home_reflow: Option<reflow::Home>,
     transport_reflow: Option<reflow::Transport>,
     source_reflow: Option<reflow::Source>,
+    r2_studio: bool,
 }
 mod accessibility;
+mod studio_navigation;
 
 /// Data management may temporarily cover an open HUD draft without discarding it.
 /// The notification position follows the visible toolbar, not the retained draft.
@@ -188,6 +190,7 @@ impl Layout {
             home_reflow: None,
             transport_reflow: None,
             source_reflow: None,
+            r2_studio: false,
         }
     }
     pub fn logical_point(&self, x: i32, y: i32) -> (i32, i32) {
@@ -230,9 +233,16 @@ impl Layout {
         ]
     }
     pub fn sound_open(&self, x: i32, y: i32) -> bool {
+        if self.r2_studio {
+            return self.studio_header_hit(x, y)
+                == Some(pianino_neon::studio_navigation::Action::Sound);
+        }
         self.header_actions()[1].hit(self, x, y)
     }
     pub fn rehearsal_open(&self, x: i32, y: i32) -> bool {
+        if self.r2_studio {
+            return false;
+        }
         self.header_actions()[0].hit(self, x, y)
     }
     fn slider(&self) -> (i32, i32) {
@@ -261,6 +271,10 @@ impl Layout {
             .clamp(0., 100.) as u8
     }
     pub fn mapping_hit(&self, x: i32, y: i32) -> bool {
+        if self.r2_studio {
+            return self.studio_header_hit(x, y)
+                == Some(pianino_neon::studio_navigation::Action::Mapping);
+        }
         (self.px(self.w - 155)..self.px(self.w - 25)).contains(&x)
             && (self.px(12)..self.px(52)).contains(&y)
     }
@@ -740,6 +754,18 @@ impl Canvas<'_> {
             self.rehearsal(app);
             return;
         }
+        if app.calibration.active() {
+            self.calibrate(app);
+            return;
+        }
+        if let Some(panel) = &app.import {
+            self.import(panel);
+            return;
+        }
+        if app.studio.learning {
+            self.learning(app);
+            return;
+        }
         if app.book.is_home() && !app.book.open {
             if let Some(panel) = &app.import {
                 self.import(panel);
@@ -748,85 +774,86 @@ impl Canvas<'_> {
             }
             return;
         }
-        let ready =
-            studio && !app.state.busy() && app.practice.as_ref().is_none_or(|t| t.desk.is_none());
-        if ready {
-            let [midi, sound] = self.layout.header_actions();
-            for (slot, key, ink) in [(midi, 7, WHITE), (sound, 8, CYAN)] {
-                let shortcut = app.keys.label(sc::STUDIO, 111 + key);
-                let wide_midi = key == 7 && w >= 1000;
-                let kw = cap_width(
-                    &shortcut,
-                    slot.right - slot.left - if wide_midi { 130 } else { 72 },
-                );
-                let x = slot.right - kw - 4;
-                self.label(
-                    (slot.left + 4, 32, slot.room(kw)),
-                    slot.label,
-                    if wide_midi { 16 } else { 14 },
-                    if key == 7 { 600 } else { 700 },
-                    ink,
-                    if wide_midi { 0 } else { 2 },
-                );
-                if kw > 0 {
-                    self.round(x, 21, kw, 22, 6, 0x292944);
-                    self.label((x, 32, kw), &shortcut, 12, 700, MUTED, 1);
-                }
-            }
-        } else if app.practice.is_some() {
-            self.label((298, 32, 120), "Тренировка", 16, 600, WHITE, 0);
-            self.round(419, 20, 65, 24, 8, 0x15363e);
-            self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
+        if self.layout.r2_studio {
+            self.studio_header(app);
         } else {
-            self.label(
-                (298, 32, if w >= 1050 { w - 830 } else { w - 630 }),
-                if let Some(e) = app.book.text.as_ref().filter(|e| e.independent()) {
-                    e.filename().unwrap_or("Новая партия")
-                } else if app.book.text.is_some() {
-                    "Редактор нот"
-                } else if app.book.backup.is_some() {
-                    "Партия из текста"
+            let ready = studio
+                && !app.state.busy()
+                && app.practice.as_ref().is_none_or(|t| t.desk.is_none());
+            if ready {
+                let [midi, sound] = self.layout.header_actions();
+                for (slot, key, ink) in [(midi, 7, WHITE), (sound, 8, CYAN)] {
+                    let shortcut = app.keys.label(sc::STUDIO, 111 + key);
+                    let wide_midi = key == 7 && w >= 1000;
+                    let kw = cap_width(
+                        &shortcut,
+                        slot.right - slot.left - if wide_midi { 130 } else { 72 },
+                    );
+                    let x = slot.right - kw - 4;
+                    self.label(
+                        (slot.left + 4, 32, slot.room(kw)),
+                        slot.label,
+                        if wide_midi { 16 } else { 14 },
+                        if key == 7 { 600 } else { 700 },
+                        ink,
+                        if wide_midi { 0 } else { 2 },
+                    );
+                    if kw > 0 {
+                        self.round(x, 21, kw, 22, 6, 0x292944);
+                        self.label((x, 32, kw), &shortcut, 12, 700, MUTED, 1);
+                    }
+                }
+            } else if app.practice.is_some() {
+                self.label((298, 32, 120), "Тренировка", 16, 600, WHITE, 0);
+                self.round(419, 20, 65, 24, 8, 0x15363e);
+                self.label((419, 32, 65), "Assist", 13, 700, CYAN, 1);
+            } else {
+                self.label(
+                    (298, 32, if w >= 1050 { w - 830 } else { w - 630 }),
+                    if let Some(e) = app.book.text.as_ref().filter(|e| e.independent()) {
+                        e.filename().unwrap_or("Новая партия")
+                    } else if app.book.text.is_some() {
+                        "Редактор нот"
+                    } else if app.book.backup.is_some() {
+                        "Партия из текста"
+                    } else {
+                        "Предпросмотр"
+                    },
+                    16,
+                    600,
+                    WHITE,
+                    0,
+                );
+            }
+            if !ready && w >= 1050 {
+                let output = if app.ci {
+                    "Тестовый выход"
                 } else {
-                    "Предпросмотр"
-                },
-                16,
+                    "Выход Windows"
+                };
+                self.label((w - 514, 32, 158), output, 13, 600, MUTED, 2);
+                self.bar(w - 335, 24, 1, 16, 0x42405c);
+            }
+            let hint = app.keys.label(sc::STUDIO, 0x75);
+            let kw = if ready { cap_width(&hint, 58) } else { 0 };
+            self.label(
+                (w - 320, 32, 143 - kw),
+                &app.calibration.status(),
+                14,
                 600,
                 WHITE,
-                0,
+                2,
             );
-        }
-        if !ready && w >= 1050 {
-            let output = if app.ci {
-                "Тестовый выход"
-            } else {
-                "Выход Windows"
+            if kw > 0 {
+                self.round(w - 169 - kw, 21, kw, 22, 6, 0x292944);
+                self.label((w - 169 - kw, 32, kw), &hint, 12, 700, MUTED, 1);
+            }
+            let legend = match app.keyboard {
+                keys::Mapping::Virtual => "Virtual Piano",
+                keys::Mapping::Studio => "Studio · 37",
             };
-            self.label((w - 514, 32, 158), output, 13, 600, MUTED, 2);
-            self.bar(w - 335, 24, 1, 16, 0x42405c);
-        }
-        let hint = app.keys.label(sc::STUDIO, 0x75);
-        let kw = if ready { cap_width(&hint, 58) } else { 0 };
-        self.label(
-            (w - 320, 32, 143 - kw),
-            &app.calibration.status(),
-            14,
-            600,
-            WHITE,
-            2,
-        );
-        if kw > 0 {
-            self.round(w - 169 - kw, 21, kw, 22, 6, 0x292944);
-            self.label((w - 169 - kw, 32, kw), &hint, 12, 700, MUTED, 1);
-        }
-        let legend = match app.keyboard {
-            keys::Mapping::Virtual => "Virtual Piano",
-            keys::Mapping::Studio => "Studio · 37",
-        };
-        self.round(w - 147, 16, 115, 32, 11, 0x152c39);
-        self.label((w - 147, 32, 115), legend, 14, 700, CYAN, 1);
-        if app.calibration.active() {
-            self.calibrate(app);
-            return;
+            self.round(w - 147, 16, 115, 32, 11, 0x152c39);
+            self.label((w - 147, 32, 115), legend, 14, 700, CYAN, 1);
         }
         if let Some(panel) = &app.piano_edit {
             self.piano_edit(panel);
@@ -1392,7 +1419,11 @@ impl Canvas<'_> {
             let hot = app.hover == Some(index) && enabled;
             let words = match index {
                 0 => {
-                    if app.state == Phase::Finished {
+                    if crate::win::studio_mode::visible(app)
+                        && app.studio.place == crate::win::studio_mode::Place::Game
+                    {
+                        "Подготовка"
+                    } else if app.state == Phase::Finished {
                         "Повторить"
                     } else if app.practice.is_some() || app.manual.is_some() {
                         "Начать"

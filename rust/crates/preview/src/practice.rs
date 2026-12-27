@@ -45,6 +45,7 @@ fn preset() -> PartProfile {
 
 struct Source {
     profile: PartProfile,
+    virtual_skill: Option<pianino_assist::fixed::Skill>,
     attacks: Vec<PartNote>,
     mapping: Vec<usize>,
     frames: Vec<u64>,
@@ -102,6 +103,20 @@ fn note_identity(song: &Song) -> Result<[u8; 32], &'static str> {
 }
 
 impl Source {
+    fn with_virtual_skill(
+        song: &Song,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Self, &'static str> {
+        // This profile selects the melodic range only. All measured planning
+        // limits and physical key identities are supplied by LocalPlan below.
+        let mut profile = preset();
+        profile.lowest = 36;
+        profile.highest = 96;
+        let mut source = Self::read(song, profile)?;
+        source.virtual_skill = Some(skill.clone());
+        Ok(source)
+    }
+
     fn matches_song(&self, song: &Song) -> bool {
         song.notes.len() == self.mapping.len()
             && song.duration_us == self.duration_us
@@ -184,6 +199,7 @@ impl Source {
             .collect::<Result<_, _>>()?;
         Ok(Self {
             profile,
+            virtual_skill: None,
             attacks,
             mapping,
             frames,
@@ -199,8 +215,17 @@ impl Source {
         if self.duration_us.saturating_mul(100) > 14_400_000_000 * u64::from(speed) {
             return Err("Тренировка на этой скорости превышает четыре часа");
         }
-        let plan = LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level))
-            .map_err(|_| "Не удалось подготовить партию по карте времени")?;
+        let plan = if let Some(skill) = &self.virtual_skill {
+            LocalPlan::prepare_with_virtual_skill(
+                &self.attacks,
+                skill,
+                u16::from(speed),
+                Some(level),
+            )
+        } else {
+            LocalPlan::prepare(&self.attacks, &self.profile, u16::from(speed), Some(level))
+        }
+        .map_err(|_| "Не удалось подготовить партию по карте времени")?;
         if !plan.counts().playable() {
             return Err(
                 "Нет двух доступных партий. Откройте обычный предпросмотр или выберите другую сложность.",

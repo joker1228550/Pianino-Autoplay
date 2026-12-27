@@ -134,9 +134,19 @@ impl Training {
         speed: u8,
         hints: bool,
     ) -> Result<Self, &'static str> {
-        let mut session = Session::new(song, name, speed)?;
+        let session = Session::new(song, name, speed)?;
+        Ok(Self::from_session(song, chart, length, session, hints))
+    }
+
+    fn from_session(
+        song: &Song,
+        chart: &Chart,
+        length: u64,
+        mut session: Session,
+        hints: bool,
+    ) -> Self {
         session.set_hints(hints);
-        Ok(Self {
+        Self {
             normal_controls: false,
             session,
             layout: keys::Mapping::Studio,
@@ -175,7 +185,7 @@ impl Training {
             review_binding: None,
             attempt_binding: None,
             saved_clip: None,
-        })
+        }
     }
     pub fn calibrate(&mut self, offset_us: i64, identity: u64) {
         let timing = (offset_us, identity);
@@ -202,6 +212,11 @@ impl Training {
         chart: &mut Chart,
         player: &mut Player,
     ) -> Result<u64, &'static str> {
+        if self.session.virtual_skill_identity()
+            != self.skill.as_ref().map(|skill| skill.identity_bytes())
+        {
+            return Err("Профиль изменился. Начните новую попытку перед тренировкой фрагмента");
+        }
         if self
             .saved_clip
             .as_ref()
@@ -395,6 +410,12 @@ impl Training {
                     if let Some(visit) = &self.saved_clip {
                         self.session
                             .stage_exercise_timing(visit.offset_ms, visit.timing_identity)?;
+                    } else if let Some(offset) =
+                        self.session.virtual_skill().map(|skill| skill.offset_ms())
+                    {
+                        // Use the profile admitted for this take, even if a
+                        // later selection is already waiting for the next one.
+                        self.session.stage_skill(offset)?;
                     } else if self.layout == keys::Mapping::Virtual
                         && let Some(skill) = &self.skill
                         && (self.session.fixed_song()
@@ -583,6 +604,7 @@ impl Training {
                 let mode = match (s.fixed_song(), self.layout, self.skill.is_some()) {
                     (true, keys::Mapping::Virtual, true) => "Фикс. · профиль 3.18.7 · ",
                     (true, _, _) => "Фикс. · ",
+                    (false, keys::Mapping::Virtual, true) => "Адаптивно · профиль 3.18.7 · ",
                     _ => "",
                 };
                 format!("{mode}{level}   /   {speed}%   /   Первая клавиша  {cue}{extra}")
@@ -701,10 +723,51 @@ impl Training {
         }
     }
 
+    /// A newly selected profile belongs to the next explicitly started take.
+    /// Prepare its complete plan before replacing any retained score or review.
+    pub fn adaptive(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
+        if self.is_saved_clip_active() {
+            return Err("Сначала вернитесь к сохранённому разбору");
+        }
+        setup::compatible_skill(layout, self.skill.as_ref())?;
+        if self.layout == layout
+            && self.session.virtual_skill_identity()
+                == self.skill.as_ref().map(|skill| skill.identity_bytes())
+        {
+            return self.session.restart(speed);
+        }
+        let name = setup::Choice::current(self).name();
+        let mut session =
+            setup::adaptive_session(&self.song, name, speed, layout, self.skill.as_ref())?;
+        session.set_hints(self.hints);
+        self.session = session;
+        self.layout = layout;
+        Ok(())
+    }
+
+    pub fn accept_offer(&mut self, layout: keys::Mapping) -> Result<(), &'static str> {
+        setup::compatible_skill(layout, self.skill.as_ref())?;
+        if self.layout != layout
+            || self.session.virtual_skill_identity()
+                != self.skill.as_ref().map(|skill| skill.identity_bytes())
+        {
+            return Err("Профиль изменился. Начните новую попытку перед повышением уровня");
+        }
+        self.session.accept_offer()
+    }
+
     pub fn fixed(&mut self, layout: keys::Mapping, speed: u8) -> Result<(), &'static str> {
         if self.is_saved_clip_active() {
             return Err("Сначала вернитесь к сохранённому разбору");
         }
+        setup::compatible_skill(layout, self.skill.as_ref())?;
+        let mut session = setup::adaptive_session(
+            &self.song,
+            setup::Choice::current(self).name(),
+            speed,
+            layout,
+            self.skill.as_ref(),
+        )?;
         if layout == keys::Mapping::Virtual {
             let mut notes = crate::virtual_score::voices(&self.song, self.sheet_clock.as_deref())?;
             let base = pianino_assist::fixed::Skill::default();
@@ -715,10 +778,12 @@ impl Training {
                 self.skill.as_ref().unwrap_or(&base),
             )
             .map_err(|_| "Не удалось распределить партию Virtual Piano")?;
-            self.session.restart_virtual(speed, &notes)?;
+            session.restart_virtual(speed, &notes)?;
         } else {
-            self.session.restart_fixed(speed)?;
+            session.restart_fixed(speed)?;
         }
+        session.set_hints(self.hints);
+        self.session = session;
         self.layout = layout;
         Ok(())
     }

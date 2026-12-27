@@ -8,7 +8,9 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
-        if app.catalog.is_some()
+        self.r2_studio = crate::win::studio_mode::visible(app);
+        if app.studio.learning
+            || app.catalog.is_some()
             || app.music.is_some()
             || app.data.is_some()
             || app.history.panel.is_some()
@@ -64,13 +66,33 @@ impl Layout {
             };
             match self.text_scope {
                 1 => {
-                    self.home_reflow =
-                        Some(reflow::home(self.w, self.h, self.text_scale, &mut measure))
+                    self.home_reflow = Some(reflow::home(
+                        self.w - 192,
+                        self.h,
+                        self.text_scale,
+                        &mut measure,
+                    ));
+                    if let Some(home) = self.home_reflow.as_mut() {
+                        for r in home.actions.iter_mut().chain([
+                            &mut home.panel,
+                            &mut home.title,
+                            &mut home.status,
+                        ]) {
+                            r.x += 192;
+                        }
+                        for (r, _) in &mut home.help {
+                            r.x += 192;
+                        }
+                    }
                 }
                 2 => {
                     let paused = matches!(app.state, Phase::Paused | Phase::CountPaused);
                     let names = [
-                        if app.state == Phase::Finished {
+                        if self.r2_studio
+                            && app.studio.place == crate::win::studio_mode::Place::Game
+                        {
+                            "Подготовка"
+                        } else if app.state == Phase::Finished {
                             "Повторить"
                         } else {
                             "Слушать"

@@ -304,6 +304,7 @@ impl Take {
             // the take, including a loaded copy with a different name.
             t.set_title(&app.title);
             t.focused = app.practice.as_ref().map_or(app.focused, |old| old.focused);
+            app.selected_skill = t.skill.clone();
         }
         self.player.rehearse = app.player.rehearse;
         self.player.set_volume(app.player.volume());

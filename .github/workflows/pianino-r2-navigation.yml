@@ -1,0 +1,70 @@
+name: Pianino R2 modes and learning native navigation
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/r2-navigation-*']
+    paths:
+      - 'rust/crates/neon/src/studio_navigation.rs'
+      - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/crates/neon/src/canvas/studio_navigation.rs'
+      - 'rust/baseline/tools/r2_navigation_window.py'
+      - '.github/workflows/pianino-r2-navigation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-r2-navigation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned application piano and fonts
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/r2-navigation"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Compile and check navigation geometry
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --lib studio_navigation::
+          if ($LASTEXITCODE -ne 0) { throw 'Navigation geometry failed' }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Real UIA, keyboard, pointer, source return and captured frames
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/r2-navigation"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/r2_navigation_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/r2" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Native R2 navigation failed; preserve all observations' }
+      - name: Retain native frames and invocation receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-r2-navigation-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/r2-navigation/proof/r2/**
+            ${{ runner.temp }}/r2-navigation/proof/inputs.json

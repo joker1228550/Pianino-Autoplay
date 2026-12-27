@@ -80,12 +80,23 @@ pub(super) fn route(
                     notice_bridge::open(hwnd, app, command == sc::NOTIFICATION_SETTINGS);
                 }
                 _ if !ctrl && wp == 9 => {
-                    let at = app.focus.unwrap_or(if shift { 0 } else { 6 });
-                    app.focus = Some((at + if shift { 6 } else { 1 }) % 7);
+                    let order: Vec<_> = (0..8)
+                        .map(|i| studio_mode::NAV_FOCUS + i)
+                        .chain(0..7)
+                        .collect();
+                    let at = app.focus.and_then(|v| order.iter().position(|&i| i == v));
+                    let next = at.map_or(if shift { order.len() - 1 } else { 0 }, |i| {
+                        (i + if shift { order.len() - 1 } else { 1 }) % order.len()
+                    });
+                    app.focus = Some(order[next]);
                 }
                 _ if !ctrl && !shift && matches!(wp, 13 | 32) => {
                     if let Some(action) = app.focus {
-                        activate(hwnd, app, action);
+                        if (studio_mode::NAV_FOCUS..studio_mode::NAV_FOCUS + 8).contains(&action) {
+                            studio_mode::navigate(hwnd, app, action - studio_mode::NAV_FOCUS);
+                        } else {
+                            activate(hwnd, app, action);
+                        }
                     }
                 }
                 _ => {}
@@ -98,7 +109,16 @@ pub(super) fn route(
             invalidate(hwnd);
         }
         0x200..=0x202 => {
-            let hit = layout.home_hit(lp as i16 as i32, (lp >> 16) as i16 as i32);
+            let (x, y) = (lp as i16 as i32, (lp >> 16) as i16 as i32);
+            if let Some(index) = layout.navigation_hit(x, y) {
+                app.hover = Some(studio_mode::NAV_FOCUS + index);
+                if msg == 0x201 {
+                    studio_mode::navigate(hwnd, app, index);
+                }
+                invalidate(hwnd);
+                return true;
+            }
+            let hit = layout.home_hit(x, y);
             app.hover = hit;
             if msg == 0x201 {
                 app.focus = hit;

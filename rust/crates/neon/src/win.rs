@@ -36,9 +36,11 @@ pub(crate) mod playlist;
 mod preparation_settings;
 mod recognition;
 pub(crate) mod rehearsal;
+mod settings_lifetime;
 mod shortcuts;
 pub(crate) mod sound;
 mod source;
+pub(crate) mod studio_mode;
 mod update_owner;
 mod updates;
 pub(crate) mod versions;
@@ -194,6 +196,7 @@ pub fn report(s: &str) {
 }
 
 pub struct App {
+    pub studio: studio_mode::State,
     pub notifications: notifications::Service,
     notice_observer: notice_bridge::Observer,
     updates_warning: Option<String>,
@@ -208,6 +211,7 @@ pub struct App {
     pending: Option<source::Take>,
     pub audition: Option<(u8, Player)>,
     pub practice: Option<Training>,
+    pub(crate) selected_skill: Option<pianino_assist::fixed::Skill>,
     saved_review_visit: Option<lesson::ReturnView>,
     pub manual: Option<manual::Visit>,
     focused: bool,
@@ -377,10 +381,8 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     };
     let fixed = part.is_some() && args.next_if(|a| a == "--fixed").is_some();
     let mut skill = if args.next_if(|a| a == "--skill-profile").is_some() {
-        if !fixed || keyboard != keys::Mapping::Virtual {
-            return Err(
-                "Профиль 3.18.7 доступен только в фиксированном режиме Virtual Piano".into(),
-            );
+        if part.is_none() || keyboard != keys::Mapping::Virtual {
+            return Err("Профиль 3.18.7 требует Assist и раскладку Virtual Piano".into());
         }
         let path = args.next().ok_or("Укажите файл профиля навыков")?;
         Some(calibrate::exercise::load_skill(Path::new(&path))?.0)
@@ -466,6 +468,8 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
         t.skill = skill;
         if fixed {
             t.fixed(keyboard, speed)?;
+        } else {
+            t.adaptive(keyboard, speed)?;
         }
         t.attach_history(&title, ci, book.project.bytes());
         t.bind_review_project(&book.project)?;
@@ -498,6 +502,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
     }
     Ok((
         App {
+            studio: studio_mode::State::default(),
             loading: if startup.is_some() {
                 document::Loading::for_startup()
             } else {
@@ -515,6 +520,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             pending: None,
             audition: None,
             player,
+            selected_skill: practice.as_ref().and_then(|t| t.skill.clone()),
             practice,
             saved_review_visit: None,
             manual: None,
@@ -827,6 +833,8 @@ fn caption(hwnd: Handle, app: &App) {
 
 fn sync_layer(hwnd: Handle, app: &mut App) {
     if app.book.is_home()
+        || app.studio.learning
+        || app.import.is_some()
         || app.desktop.hud_choosing
         || app.data.is_some()
         || app.preferences.is_some()
@@ -1029,13 +1037,13 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
         return true;
     };
     let result = match setup {
-        Setup::SwitchMode if t.session.fixed_song() => t.session.restart(t.session.speed()),
+        Setup::SwitchMode if t.session.fixed_song() => t.adaptive(app.keyboard, t.session.speed()),
         Setup::SwitchMode => t.fixed(app.keyboard, t.session.speed()),
         Setup::Play if t.session.fixed_song() => t.fixed(app.keyboard, t.session.speed()),
         Setup::Speed(speed) if t.session.fixed_song() => t.fixed(app.keyboard, speed),
-        Setup::Play => t.session.restart(t.session.speed()),
-        Setup::Speed(speed) => t.session.restart(speed),
-        Setup::Accept => t.session.accept_offer(),
+        Setup::Play => t.adaptive(app.keyboard, t.session.speed()),
+        Setup::Speed(speed) => t.adaptive(app.keyboard, speed),
+        Setup::Accept => t.accept_offer(app.keyboard),
     }
     .and_then(|()| t.apply(&mut app.chart, &mut app.player));
     match result {
@@ -1056,6 +1064,9 @@ fn prepare(hwnd: Handle, app: &mut App, setup: Setup) -> bool {
 }
 
 fn action(hwnd: Handle, app: &mut App, k: usize) {
+    if k == 0 && studio_mode::before_start(hwnd, app) {
+        return;
+    }
     if k == 2 {
         recognition::stop_audition(hwnd);
     }
@@ -1444,7 +1455,13 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     if shortcuts::panel(hwnd, app, &layout, msg, wp, lp) {
         return Some(0);
     }
+    if studio_mode::learning_route(hwnd, app, &layout, msg, wp, lp) {
+        return Some(0);
+    }
     if app.book.is_home()
+        && !app.calibration.active()
+        && !app.sound.open
+        && app.midi.step == 0
         && app.book.text.is_none()
         && app.music.is_none()
         && app.history.panel.is_none()
@@ -1810,6 +1827,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         0x200..=0x202 => {
             let x = (lp as i16) as i32;
             let y = ((lp >> 16) as i16) as i32;
+            if studio_mode::visible(app)
+                && let Some(control) = layout.studio_header_hit(x, y)
+            {
+                if msg == 0x201 {
+                    studio_mode::command(hwnd, app, control);
+                }
+                return Some(0);
+            }
             if app.calibration.active() {
                 if msg == 0x201
                     && let Some(key) = layout.calibration_hit(app, x, y)
@@ -2309,6 +2334,9 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            keyboard_timing_settings::drain();
+            midi_import_settings::drain();
+            preparation_settings::drain();
             assist_settings::drain();
             diagnostic_export::drain();
             audio_diagnostics::drain();

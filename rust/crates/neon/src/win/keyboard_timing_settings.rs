@@ -73,6 +73,7 @@ struct MonitorInfo {
 struct Panel {
     hwnd: Handle,
     owner: Handle,
+    serial: usize,
     ci: bool,
     editor: Result<Editor, String>,
     notice: String,
@@ -84,7 +85,8 @@ struct Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         if self.font != 0 {
-            // SAFETY: WM_NCDESTROY runs after every child has released its font.
+            // Retirement follows WM_NCDESTROY and every child has released
+            // its font before the outer message pump drops this Panel.
             unsafe { DeleteObject(self.font) };
         }
     }
@@ -92,6 +94,7 @@ impl Drop for Panel {
 thread_local! {
     static PANEL: RefCell<Option<Panel>> = const { RefCell::new(None) };
     static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    static LIFETIME: settings_lifetime::Lifetime = const { settings_lifetime::Lifetime::new() };
 }
 
 fn path(ci: bool) -> Option<PathBuf> {
@@ -130,6 +133,13 @@ fn text(hwnd: Handle, id: usize) -> String {
     String::from_utf16_lossy(&value[..count.max(0) as usize])
 }
 impl Panel {
+    fn identity(&self) -> settings_lifetime::Identity {
+        settings_lifetime::Identity {
+            hwnd: self.hwnd,
+            owner: self.owner,
+            serial: self.serial,
+        }
+    }
     fn draft(&self) -> Result<Settings, &'static str> {
         let values = NUMBERS.map(|id| text(self.hwnd, id));
         Settings::parse(
@@ -386,6 +396,22 @@ fn scaled(value: i32, dpi: u32) -> i32 {
     value * dpi as i32 / 96
 }
 fn layout(hwnd: Handle, owner: Handle) {
+    let Some(_layout) = modal_owner::LayoutGuard::enter() else {
+        return;
+    };
+    // Reentrant DPI messages during a command must not take a second Panel
+    // borrow or select a font that cannot subsequently be adopted.
+    let identity = PANEL.with(|slot| {
+        slot.try_borrow_mut().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|panel| panel.hwnd == hwnd && panel.owner == owner)
+                .map(Panel::identity)
+        })
+    });
+    let Some(identity) = identity.filter(|identity| LIFETIME.with(|life| life.live(*identity)))
+    else {
+        return;
+    };
     let os_dpi = unsafe { GetDpiForWindow(owner).max(96) };
     let mut frame = Rect::default();
     let mut info = MonitorInfo {
@@ -417,6 +443,9 @@ fn layout(hwnd: Handle, owner: Handle) {
         let y = (origin.t + (origin.b - origin.t - height) / 2).max(info.work.t);
         SetWindowPos(hwnd, 0, x, y, width, height, 0x14);
     }
+    if !LIFETIME.with(|life| life.live(identity)) {
+        return;
+    }
     let font = unsafe {
         CreateFontW(
             -scaled(14, dpi),
@@ -436,9 +465,17 @@ fn layout(hwnd: Handle, owner: Handle) {
         )
     };
     for control in controls() {
+        if !LIFETIME.with(|life| life.live(identity)) {
+            break;
+        }
         let [x, y, w, h] = control.rect.map(|value| scaled(value, dpi));
         unsafe {
             MoveWindow(child(hwnd, control.id), x, y, w, h, 1);
+        }
+        if !LIFETIME.with(|life| life.live(identity)) {
+            break;
+        }
+        unsafe {
             SendMessageW(
                 child(hwnd, control.id),
                 0x30,
@@ -448,13 +485,18 @@ fn layout(hwnd: Handle, owner: Handle) {
         }
     }
     let old = PANEL.with(|slot| {
-        slot.borrow_mut().as_mut().map_or(0, |panel| {
-            panel.dpi = dpi;
-            std::mem::replace(&mut panel.font, font)
-        })
+        let mut slot = slot.try_borrow_mut().ok()?;
+        let panel = slot.as_mut().filter(|panel| {
+            panel.identity() == identity && LIFETIME.with(|life| life.live(identity))
+        })?;
+        panel.dpi = dpi;
+        Some(std::mem::replace(&mut panel.font, font))
     });
-    if old != 0 {
-        unsafe { DeleteObject(old) };
+    // A native callback may already have destroyed the children. If the
+    // original generation did not adopt this font, release the new allocation.
+    let release = old.unwrap_or(font);
+    if release != 0 {
+        unsafe { DeleteObject(release) };
     }
 }
 
@@ -465,44 +507,76 @@ extern "system" fn proc(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> isize {
     match msg {
         0x111 if wp >> 16 == 0 => {
             let close = PANEL.with(|slot| {
-                slot.borrow_mut()
-                    .as_mut()
-                    .is_some_and(|panel| panel.command(wp & 0xffff))
+                LIFETIME.with(|life| life.open_for(hwnd))
+                    && slot.try_borrow_mut().is_ok_and(|mut slot| {
+                        slot.as_mut()
+                            .filter(|panel| panel.hwnd == hwnd)
+                            .is_some_and(|panel| panel.command(wp & 0xffff))
+                    })
             });
             if close {
-                unsafe { DestroyWindow(hwnd) };
+                LIFETIME.with(|life| life.request_close(hwnd));
             }
             0
         }
         0x10 => {
-            unsafe { DestroyWindow(hwnd) };
+            LIFETIME.with(|life| life.request_close(hwnd));
             0
         }
+        2 => {
+            if LIFETIME.with(|life| life.owns(hwnd)) {
+                accessibility::release_window_map(hwnd);
+            }
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
         0x82 => {
-            PANEL.with(|slot| slot.borrow_mut().take());
+            // Destruction can reenter while update/layout borrows Panel.
+            // Retirement owns the exact generation; the outer pump reaps it.
+            LIFETIME.with(|life| life.destroyed(hwnd));
             unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
         }
         0x2e0 => {
-            let owner = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.owner));
+            let owner = PANEL.with(|slot| {
+                slot.try_borrow_mut().ok().and_then(|slot| {
+                    slot.as_ref()
+                        .filter(|panel| panel.hwnd == hwnd)
+                        .map(|panel| panel.owner)
+                })
+            });
             if let Some(owner) = owner {
                 layout(hwnd, owner);
             }
             0
         }
         METRIC => PANEL.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .filter(|panel| panel.ci)
-                .map_or(-1, |panel| panel.metric(wp))
+            slot.try_borrow()
+                .ok()
+                .and_then(|slot| {
+                    slot.as_ref()
+                        .filter(|panel| panel.ci && panel.hwnd == hwnd)
+                        .map(|panel| panel.metric(wp))
+                })
+                .unwrap_or(-1)
         }),
         _ => unsafe { DefWindowProcW(hwnd, msg, wp, lp) },
     }
 }
 
 pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
-    if let Some(hwnd) = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd)) {
+    let existing = PANEL.with(|slot| {
+        slot.try_borrow()
+            .map(|slot| slot.as_ref().map(|panel| panel.hwnd))
+            .map_err(|_| "Дождитесь завершения изменения настроек.")
+    })?;
+    if let Some(hwnd) = existing {
+        if !LIFETIME.with(|life| life.open_for(hwnd)) {
+            return Err("Дождитесь закрытия предыдущего окна настроек.".into());
+        }
         unsafe { SetForegroundWindow(hwnd) };
         return Ok(());
+    }
+    if !LIFETIME.with(settings_lifetime::Lifetime::can_open) {
+        return Err("Дождитесь закрытия предыдущего окна настроек.".into());
     }
     let editor = path(ci)
         .ok_or("Папка таймингов подготовки недоступна.")
@@ -560,10 +634,16 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
     if hwnd == 0 {
         return Err("Не удалось открыть панель таймингов.".into());
     }
+    let identity = LIFETIME
+        .with(|life| life.adopt(hwnd, owner))
+        .inspect_err(|_| {
+            unsafe { DestroyWindow(hwnd) };
+        })?;
     PANEL.with(|slot| {
         slot.replace(Some(Panel {
             hwnd,
             owner,
+            serial: identity.serial,
             ci,
             editor,
             notice,
@@ -614,7 +694,13 @@ pub(super) fn open(owner: Handle, ci: bool) -> Result<(), String> {
 }
 
 pub(super) fn dialog_message(message: &mut Msg) -> bool {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
+    let hwnd = PANEL.with(|slot| {
+        slot.try_borrow().ok().and_then(|slot| {
+            slot.as_ref()
+                .filter(|panel| LIFETIME.with(|life| life.open_for(panel.hwnd)))
+                .map(|panel| panel.hwnd)
+        })
+    });
     let Some(hwnd) = hwnd else { return false };
     if unsafe { GetAncestor(message.hwnd, 2) } != hwnd {
         return false;
@@ -635,9 +721,32 @@ pub(super) fn dialog_message(message: &mut Msg) -> bool {
     }
     unsafe { IsDialogMessageW(hwnd, message) != 0 }
 }
+pub(super) fn drain() {
+    LIFETIME.with(|life| {
+        life.drain(|identity| {
+            PANEL.with(|slot| {
+                let mut slot = slot.try_borrow_mut().map_err(|_| ())?;
+                Ok(
+                    if slot
+                        .as_ref()
+                        .is_some_and(|panel| panel.identity() == identity)
+                    {
+                        slot.take()
+                    } else {
+                        None
+                    },
+                )
+            })
+        });
+    });
+}
+
 pub(super) fn close_all() {
-    let hwnd = PANEL.with(|slot| slot.borrow().as_ref().map(|panel| panel.hwnd));
-    if let Some(hwnd) = hwnd {
-        unsafe { DestroyWindow(hwnd) };
-    }
+    LIFETIME.with(settings_lifetime::Lifetime::request_close_current);
+    drain();
+}
+
+#[cfg(test)]
+mod lifetime_regression {
+    include!("settings_lifetime_regression.rs");
 }

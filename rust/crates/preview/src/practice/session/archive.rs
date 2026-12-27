@@ -138,12 +138,42 @@ impl ReviewPlan {
     /// Prepare a *new* fragment from the saved assignments. Historical
     /// attacks, score and progress never enter this new Session.
     pub fn exercise(&self, song: &Song, range: Range<u64>) -> Result<Session, &'static str> {
+        self.exercise_profile(song, range, None)
+    }
+
+    /// The caller verifies the saved input digest against this exact Skill
+    /// before admission. A review alone never grants a keyboard capability.
+    pub fn exercise_with_virtual_skill(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+        skill: &pianino_assist::fixed::Skill,
+    ) -> Result<Session, &'static str> {
+        self.exercise_profile(song, range, Some(skill))
+    }
+
+    fn exercise_profile(
+        &self,
+        song: &Song,
+        range: Range<u64>,
+        skill: Option<&pianino_assist::fixed::Skill>,
+    ) -> Result<Session, &'static str> {
         self.validate_song(song)?;
         if range.is_empty() || range.start < self.range.start || range.end > self.range.end {
             return Err(BAD);
         }
-        let mut session =
-            Session::exercise(song, &self.assigned(), range, self.ceiling, self.speed)?;
+        let mut session = if let Some(skill) = skill {
+            Session::exercise_with_virtual_skill(
+                song,
+                &self.assigned(),
+                range,
+                self.ceiling,
+                self.speed,
+                skill,
+            )?
+        } else {
+            Session::exercise(song, &self.assigned(), range, self.ceiling, self.speed)?
+        };
         session.stage_exercise_timing(self.offset_ms, self.timing_identity)?;
         session.set_hints(self.hints);
         Ok(session)

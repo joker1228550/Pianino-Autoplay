@@ -20,6 +20,10 @@ mod text_scale_scene;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum Command {
     Home(usize),
+    Studio(studio_mode::Action),
+    Section(usize),
+    Learning(usize),
+    Manual(usize),
     Transport(usize),
     Volume,
     Seek,
@@ -148,6 +152,7 @@ impl Builder<'_> {
         );
     }
     fn home(&mut self) {
+        self.navigation();
         const IDS: [&str; 7] = [
             "open",
             "new",
@@ -170,6 +175,156 @@ impl Builder<'_> {
                 .unwrap_or("Нет открытой композиции"),
         );
     }
+    fn navigation(&mut self) {
+        const IDS: [&str; 8] = [
+            "studio",
+            "learning",
+            "midi",
+            "notes",
+            "import",
+            "recognition",
+            "settings",
+            "help",
+        ];
+        for (index, bounds, name) in self.layout.accessible_navigation() {
+            let mut node = Node::button(format!("navigation.{}", IDS[index]), name, bounds);
+            node.enabled = !self.app.state.busy() && !self.app.loading.active();
+            node.focused = self.app.focus == Some(studio_mode::NAV_FOCUS + index);
+            self.add(node, Some(Command::Section(index)));
+        }
+    }
+    fn learning(&mut self) {
+        self.navigation();
+        for (index, bounds, mut name) in self.layout.accessible_learning() {
+            if index == 7 {
+                name = match self.app.keyboard {
+                    keys::Mapping::Virtual => "Раскладка: Virtual Piano · изменить",
+                    keys::Mapping::Studio => "Раскладка: Studio · 37 клавиш · изменить",
+                }
+                .into();
+            }
+            let mut node = Node::button(format!("learning.step.{index}"), name, bounds);
+            node.enabled = studio_mode::learn_enabled(self.app, index);
+            node.focused = self.app.focus == Some(studio_mode::LEARN_FOCUS + index);
+            if !node.enabled {
+                node.help = match index {
+                    0 => "Выберите раскладку Virtual Piano и остановите исполнение.",
+                    3 => "Сначала завершите попытку в полуавтоматическом режиме.",
+                    _ => "Сначала откройте композицию и настройте полуавтомат.",
+                }
+                .into();
+            }
+            self.add(node, Some(Command::Learning(index)));
+        }
+    }
+    fn manual(&mut self) {
+        let Some(visit) = self.app.manual.as_ref() else {
+            return;
+        };
+        for (index, bounds, name) in self.layout.accessible_transport() {
+            if index == 3 {
+                let mut node = Node::new("manual.volume", name, Role::Slider, bounds);
+                node.focusable = true;
+                node.range = Some(Range {
+                    value: self.app.player.volume() as f64,
+                    min: 0.,
+                    max: 100.,
+                    step: 1.,
+                });
+                self.add(node, Some(Command::Volume));
+            } else {
+                let mut node = Node::button(
+                    ["manual.start", "manual.pause", "manual.stop"][index],
+                    if index == 0 {
+                        "Начать вручную".into()
+                    } else {
+                        name
+                    },
+                    bounds,
+                );
+                node.enabled = match index {
+                    0 => !self.app.state.busy() || self.app.state == Phase::Stopping,
+                    1 => matches!(
+                        self.app.state,
+                        Phase::Playing | Phase::Paused | Phase::CountIn | Phase::CountPaused
+                    ),
+                    _ => self.app.state.busy(),
+                };
+                node.focused = self.app.focus == Some(index);
+                self.add(node, Some(Command::Manual(index)));
+            }
+        }
+        for (index, bounds, name) in self.layout.accessible_manual() {
+            let mut node = Node::button(
+                if index == 4 {
+                    "manual.hud"
+                } else {
+                    "manual.back"
+                },
+                name,
+                bounds,
+            );
+            node.focused = self.app.focus == Some(index);
+            self.add(node, Some(Command::Manual(index)));
+        }
+        let (complete, total) = visit.guide.progress();
+        self.status(format!("Вручную: шаг {complete} из {total}. Музыка начинается только по команде «Начать вручную»."));
+    }
+    fn studio_header(&mut self) {
+        let controls = self.layout.accessible_studio_header();
+        for (start, end, id, label) in [
+            (0, 3, "studio.modes", "Как играть"),
+            (3, 5, "studio.places", "Где играть"),
+        ] {
+            let first = controls[start].1;
+            let last = controls[end - 1].1;
+            let bounds = Bounds {
+                x: first.x,
+                y: first.y,
+                width: last.x + last.width - first.x,
+                height: first.height,
+            };
+            let mut group = Node::new(id, label, Role::List, bounds);
+            group.selection_required = true;
+            self.add(group, None);
+        }
+        for (index, (action, bounds)) in controls.into_iter().enumerate() {
+            let name = if action == studio_mode::Action::Mapping {
+                match self.app.keyboard {
+                    keys::Mapping::Virtual => "Раскладка Virtual Piano",
+                    keys::Mapping::Studio => "Раскладка Studio, 37 клавиш",
+                }
+            } else {
+                action.label()
+            };
+            let mut node = Node::button(action.id(), name, bounds);
+            node.enabled = studio_mode::enabled(self.app, action);
+            node.focused = self.app.focus == Some(studio_mode::FOCUS + index);
+            match action {
+                studio_mode::Action::Mode(_) => {
+                    node.parent = "studio.modes".into();
+                    node.selected = Some(studio_mode::chosen(self.app, action));
+                }
+                studio_mode::Action::Place(_) => {
+                    node.parent = "studio.places".into();
+                    node.selected = Some(studio_mode::chosen(self.app, action));
+                }
+                _ => {}
+            }
+            node.help = if !node.enabled
+                && ((action == studio_mode::Action::Mode(studio_mode::Mode::Assisted)
+                    && self.app.studio.place == studio_mode::Place::Game)
+                    || (action == studio_mode::Action::Place(studio_mode::Place::Game)
+                        && self.app.practice.is_some()))
+            {
+                "Персональный полуавтомат доступен на ПК. Игровой маршрут ещё не готов."
+            } else {
+                "Выбор не запускает музыку или ввод в игру. Запуск выполняется отдельно."
+            }
+            .into();
+            self.add(node, Some(Command::Studio(action)));
+        }
+    }
     fn studio(&mut self) {
         if self.layout.quick_count(self.app) != 0
             && (self.app.quick_music.more || self.app.quick_music.edit_kind().is_some())
@@ -179,20 +334,24 @@ impl Builder<'_> {
             self.compact();
             return;
         }
-        let mut sound = Node::button(
-            "studio.sound",
-            "Звучание",
-            self.layout.accessible_sound_open(),
-        );
-        sound.enabled = source::available(self.app)
-            && !self.app.book.open
-            && self.app.pressed.is_none()
-            && !self.app.calibration.active()
-            && sound::review_allows_sound(self.app.practice.as_ref());
-        if !sound::review_allows_sound(self.app.practice.as_ref()) {
-            sound.help = sound::RETURN_FOR_SOUND.into();
+        if studio_mode::visible(self.app) {
+            self.studio_header();
+        } else {
+            let mut sound = Node::button(
+                "studio.sound",
+                "Звучание",
+                self.layout.accessible_sound_open(),
+            );
+            sound.enabled = source::available(self.app)
+                && !self.app.book.open
+                && self.app.pressed.is_none()
+                && !self.app.calibration.active()
+                && sound::review_allows_sound(self.app.practice.as_ref());
+            if !sound::review_allows_sound(self.app.practice.as_ref()) {
+                sound.help = sound::RETURN_FOR_SOUND.into();
+            }
+            self.add(sound, Some(Command::SoundOpen));
         }
-        self.add(sound, Some(Command::SoundOpen));
         for (index, bounds, mut name) in self.layout.accessible_transport() {
             if index == 3 {
                 let mut n = Node::new("studio.volume", name, Role::Slider, bounds);
@@ -219,7 +378,12 @@ impl Builder<'_> {
                         || state == Phase::Ready && self.app.frame > 0
                 }
             };
-            if index == 0 && state == Phase::Finished {
+            if index == 0
+                && studio_mode::visible(self.app)
+                && self.app.studio.place == studio_mode::Place::Game
+            {
+                name = "Подготовка к игре".into();
+            } else if index == 0 && state == Phase::Finished {
                 name = "Повторить".into();
             }
             if index == 1 && matches!(state, Phase::Paused | Phase::CountPaused) {
@@ -1433,12 +1597,12 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         "rehearsal"
     } else if app.calibration.active() {
         "calibration"
+    } else if app.import.is_some() {
+        "import"
+    } else if app.studio.learning {
+        "learning"
     } else if app.book.is_home() && !app.book.open {
-        if app.import.is_some() {
-            "import"
-        } else {
-            "home"
-        }
+        "home"
     } else if app.book.open {
         "source"
     } else if app.practice.as_ref().and_then(|t| t.panel()).is_some() {
@@ -1530,6 +1694,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     b.add(root, None);
     match context {
         "home" => b.home(),
+        "learning" => b.learning(),
+        "manual" => b.manual(),
         "import" => b.import(),
         "studio" => b.studio(),
         "hud" => {

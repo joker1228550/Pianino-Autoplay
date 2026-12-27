@@ -505,6 +505,7 @@ fn close(hwnd: Handle, app: &mut App) {
     sync_layer(hwnd, app);
 }
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
+    studio_mode::apply_game_mode(hwnd, app);
     let p = &mut app.game;
     if !p.open {
         return;
@@ -968,6 +969,14 @@ pub(super) fn keyboard(hwnd: Handle, app: &mut App, key: usize, reverse: bool) {
 pub(super) fn command(hwnd: Handle, app: &mut App, k: usize) {
     if let Some(panel) = &mut app.game.acapella {
         if panel.command(hwnd, app.ci, k) {
+            if app.studio.place == studio_mode::Place::Game {
+                app.studio.game_mode = match panel.profile.mode {
+                    pianino_neon::acapella::profile::Mode::Automatic => {
+                        studio_mode::Mode::Automatic
+                    }
+                    _ => studio_mode::Mode::Manual,
+                };
+            }
             app.game.acapella = None;
         }
         invalidate(hwnd);

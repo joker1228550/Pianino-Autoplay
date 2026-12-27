@@ -541,6 +541,20 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     open_mode(hwnd, app, false);
 }
 
+/// Open the selected catalog without issuing a search or importing music.
+pub(super) fn open_section(hwnd: Handle, app: &mut App, text: bool) {
+    open(hwnd, app);
+    if let Some(panel) = app.catalog.as_mut() {
+        panel.switch_source(if text {
+            SourceId::VirtualPiano
+        } else {
+            SourceId::OnlineSequencer
+        });
+        panel.tab = 1;
+    }
+    invalidate(hwnd);
+}
+
 pub(super) fn open_for_text(hwnd: Handle, app: &mut App) -> Result<(), String> {
     if !source::available(app)
         || app.audition.is_some()

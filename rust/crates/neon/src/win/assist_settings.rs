@@ -102,7 +102,7 @@ impl Input {
             bank: app.bank.clone(),
             tone: app.sound.applied,
             keyboard: app.keyboard,
-            skill: app.practice.as_ref().and_then(|t| t.skill.clone()),
+            skill: calibrate::exercise::selected(app).cloned(),
             hints: app.practice.as_ref().is_none_or(|t| t.hints),
             training_owner: app.practice.as_ref().map(|t| t.reviews.owner),
         })
@@ -115,10 +115,7 @@ impl Input {
             && self.tone == app.sound.applied
             && Arc::ptr_eq(&self.bank, &app.bank)
             && self.skill.as_ref().map(|skill| skill.identity_bytes())
-                == app
-                    .practice
-                    .as_ref()
-                    .and_then(|t| t.skill.as_ref().map(|skill| skill.identity_bytes()))
+                == calibrate::exercise::selected(app).map(|skill| skill.identity_bytes())
     }
 
     fn prepare(&self, choice: Choice) -> Result<source::PreparedDocument, &'static str> {
@@ -213,6 +210,14 @@ fn selection(hwnd: Handle, id: usize) -> Option<usize> {
 
 impl Panel {
     fn update(&self) {
+        let profile = self.input.skill.as_ref().map_or_else(
+            || "Базовая партия. Измеренный профиль можно выбрать в разделе «Обучение».".into(),
+            |skill| {
+                let (rate, keys, chords) = skill.limits();
+                format!("Выбранный профиль Virtual Piano: {rate} нот/с · {keys} клавиш вместе · {chords} проверенных аккордов.")
+            },
+        );
+        put(self.hwnd, 202, &profile);
         let counts = self
             .preview
             .as_ref()

@@ -779,7 +779,17 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
             }
             0x21 | 0x22 | 0x4e => tool(hwnd, app, command),
             9 => {
-                let mut slots = vec![0, 1, 2, 3];
+                let mut slots = Vec::new();
+                if studio_mode::visible(app) {
+                    slots.extend(
+                        studio_mode::ACTIONS
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, action)| studio_mode::enabled(app, **action))
+                            .map(|(i, _)| studio_mode::FOCUS + i),
+                    );
+                }
+                slots.extend([0, 1, 2, 3]);
                 let return_review = crate::training::reviews::RETURN_REVIEW;
                 if lesson::enabled(app, return_review) {
                     slots.push(return_review);
@@ -826,6 +836,10 @@ pub(super) fn key(hwnd: Handle, app: &mut App, wp: usize, lp: isize) -> Option<i
                 invalidate(hwnd);
             }
             13 | 32 => {
+                if let Some(control) = studio_mode::focus_action(app.focus) {
+                    studio_mode::command(hwnd, app, control);
+                    return Some(0);
+                }
                 let return_review = crate::training::reviews::RETURN_REVIEW;
                 let return_focused = app.focus == Some(return_review)
                     || (app.focus.is_none()

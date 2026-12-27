@@ -9,8 +9,8 @@ impl Layout {
                 (r.x, r.y, r.width, r.height, reflow::HOME_LABELS[i])
             });
         }
-        let width = (self.w - 80).min(720);
-        let left = (self.w - width) / 2;
+        let width = (self.w - 272).min(720);
+        let left = 192 + (self.w - 192 - width) / 2;
         let top = self.h / 2 - 4;
         let half = (width - 12) / 2;
         let third = (width - 24) / 3;
@@ -60,9 +60,10 @@ impl Layout {
 impl Canvas<'_> {
     pub(super) fn home(&mut self, app: &App) {
         let (w, h) = (self.layout.w, self.layout.h);
+        self.navigation(app);
         self.label((300, 32, w - 336), "Студия", 16, 600, MUTED, 0);
-        let width = (w - 80).min(720);
-        let left = (w - width) / 2;
+        let width = (w - 272).min(720);
+        let left = 192 + (w - 192 - width) / 2;
         let top = h / 2 - 4;
         let title = if app.loading.active() {
             "Открываем композицию…"

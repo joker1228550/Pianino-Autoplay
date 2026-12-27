@@ -9,6 +9,9 @@ use crate::win::calibrate::exercise::{self, Page};
 const TOP: i32 = 150;
 impl Layout {
     pub fn calibration_open(&self, x: i32, y: i32) -> bool {
+        if self.r2_studio {
+            return false;
+        }
         (self.px(self.w - 320)..self.px(self.w - 163)).contains(&x)
             && (self.px(12)..self.px(52)).contains(&y)
     }
