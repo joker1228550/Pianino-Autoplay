@@ -211,7 +211,9 @@ class Proof(OwnerProof):
         self.evidence["fixture_sha256"] = sha256(self.source).hexdigest()
         self.extra_environment = {"PIANINO_REHEARSAL_NATIVE": "1"}
         self.launch(work, work / "desktop-settings.v1")
-        self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=1024)
+        # The shared managed client accepts only its two fixed budgets.
+        # Keep this multi-stage route within the supported bounded transport.
+        self.client = Client(self.output, self.evidence, startup_timeout=45, command_limit=8192)
         self.call("bind ordinary source", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
         self.until("source ready", lambda rows: "studio.seek" in rows)
         self.call("nonzero retained source cue", "range", id="studio.seek", number=0.125)

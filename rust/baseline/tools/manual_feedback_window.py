@@ -230,7 +230,7 @@ class Proof(Desktop):
                       "filtered retry publishes exact A")
             filtered("completed deferred switch", expected)
             require(self.metric(979) == 0, "filtered switch started playback without Start")
-            self.capture("compact-filtered-switch")
+            self.capture("compact-filtered-switch.png")
             self.key(27)
             self.wait(lambda: self.metric(791) == 2, "idle Escape explicitly clears filter")
             self.double_click(x, y + 26)

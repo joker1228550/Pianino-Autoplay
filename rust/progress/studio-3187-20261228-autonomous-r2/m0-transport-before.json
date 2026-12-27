@@ -1,0 +1,30 @@
+{
+  "source_sha": "a1ab4e90d77182827d33af74c0ae1e37415bde45",
+  "run_id": 52175452665,
+  "job_id": 161340277829,
+  "artifact_id": 18002177817,
+  "artifact_bytes": 18278173,
+  "artifact_sha256": "17735d0a3d74868686bbcc3e3026227a303251d8b311a3451e6cda07be03deed",
+  "original_passed": false,
+  "original_failure": "Timeout after Click play. Expected Playing, observed Stopped.",
+  "original_observations": 0,
+  "strict_owned_pointer_readbacks": 12,
+  "pointer_targets": [
+    "studio.music",
+    "studio.music",
+    "studio.music",
+    "studio.music",
+    "studio.music",
+    "studio.game",
+    "studio.music",
+    "studio.controls",
+    "studio.music",
+    "studio.controls",
+    "studio.music",
+    "studio.music"
+  ],
+  "stopped_frame_sha256": "bcb74dc40c8ecc246187c760b37787a0dea5492127ddad39df7b443edee598d2",
+  "local_regression_tests": 10,
+  "native_fixed_rerun": "not_run",
+  "full_tz_accepted": false
+}

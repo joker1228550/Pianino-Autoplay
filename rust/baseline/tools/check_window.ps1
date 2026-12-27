@@ -1366,16 +1366,15 @@ try {
     Start-Sleep -Milliseconds 150
     Save-PianinoFrame stopped Stopped 1024 640
 
-    $compact = $window.Client()
-    if ($compact[2] -ne 96) { throw "These button coordinates require 96 DPI. Observed $($compact[2])." }
-    $buttonY = $compact[1] - 57
-    $window.Click(115, $buttonY)
+    # R2 reserves the left rail and reflows the transport beside it. Retain
+    # each current owned button rectangle before the ordinary mouse click.
+    Click-PianinoStudioAction 'studio.play'
     Wait-PianinoState Playing 'Click play'
-    $window.Click(310, $buttonY)
+    Click-PianinoStudioAction 'studio.pause'
     Wait-PianinoState Paused 'Click pause'
-    $window.Click(310, $buttonY)
+    Click-PianinoStudioAction 'studio.pause'
     Wait-PianinoState Playing 'Click resume'
-    $window.Click(485, $buttonY)
+    Click-PianinoStudioAction 'studio.stop'
     Wait-PianinoState Stopped 'Click stop'
     # The R2 mode/destination header precedes transport in the real Tab order.
     # Observe each actual focus transition; Enter still performs the one Start.

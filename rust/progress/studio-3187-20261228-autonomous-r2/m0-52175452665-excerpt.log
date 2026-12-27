@@ -1,0 +1,36 @@
+2026-12-27T21:51:27.9546436Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1366x768; virtual=(0,0) 1024x768
+2026-12-27T21:51:27.9690795Z M1_SURFACE_PASS resize 1049088 matched, recovered=False, direct=False
+2026-12-27T21:51:28.2187647Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1024x640; virtual=(0,0) 1024x768
+2026-12-27T21:51:28.2283810Z M1_SURFACE_PASS resize 655360 matched, recovered=False, direct=False
+2026-12-27T21:51:28.4107611Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1366x768; virtual=(0,0) 1024x768
+2026-12-27T21:51:28.4249085Z M1_SURFACE_PASS resize 1049088 matched, recovered=False, direct=False
+2026-12-27T21:51:28.6303308Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1024x640; virtual=(0,0) 1024x768
+2026-12-27T21:51:28.6405451Z M1_SURFACE_PASS resize 655360 matched, recovered=False, direct=False
+2026-12-27T21:51:28.8495552Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1366x768; virtual=(0,0) 1024x768
+2026-12-27T21:51:28.8642632Z M1_SURFACE_PASS resize 1049088 matched, recovered=False, direct=False
+2026-12-27T21:51:29.0680807Z M1_CAPTURE_GEOMETRY resize client=(0,0) 1024x640; virtual=(0,0) 1024x768
+2026-12-27T21:51:29.0788164Z M1_SURFACE_PASS resize 655360 matched, recovered=False, direct=False
+2026-12-27T21:51:29.0970486Z HUD Initial state -> visible=False active/focused
+2026-12-27T21:51:29.1766494Z HUD Insert while paused -> visible=True active/focused
+2026-12-27T21:51:29.6436502Z Captured hud-paused 864x389 at 96 DPI.
+2026-12-27T21:51:29.8487675Z HUD Home and arrow keys -> visible=True active/focused
+2026-12-27T21:51:29.8656295Z Captured hud-settings 864x389 at 96 DPI.
+2026-12-27T21:51:30.0523487Z HUD Escape restores position -> visible=True active/focused
+2026-12-27T21:51:30.0832522Z HUD Insert hide -> visible=False active/focused
+2026-12-27T21:51:30.3609880Z Captured exchange-hud 1024x640 at 96 DPI.
+2026-12-27T21:51:30.4272293Z HUD Insert restore -> visible=True active/focused
+2026-12-27T21:51:30.4581061Z F3 resume -> Playing
+2026-12-27T21:51:30.8367915Z Captured hud-playing 864x389 at 96 DPI.
+2026-12-27T21:51:30.8393815Z HUD Hide during playback -> visible=False active/focused
+2026-12-27T21:51:30.8653853Z F4 -> Stopped
+2026-12-27T21:51:31.0668346Z Captured stopped 1024x640 at 96 DPI.
+2026-12-27T21:51:36.2343075Z Exception: D:\a\Pianino-Autoplay\Pianino-Autoplay\rust\baseline\tools\check_window.ps1:638
+2026-12-27T21:51:36.2343794Z Line |
+2026-12-27T21:51:36.2345028Z  638 |      throw "Timeout after $Action. Expected $State, observed $current. …
+2026-12-27T21:51:36.2345923Z      |      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+2026-12-27T21:51:36.2346725Z      | Timeout after Click play. Expected Playing, observed Stopped.
+2026-12-27T21:51:36.2839888Z ##[error]Process completed with exit code 1.
+2026-12-27T21:51:36.3144914Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-27T21:51:36.3145368Z with:
+2026-12-27T21:51:36.3145617Z   name: windows-piano-proof-52175452665-1
+2026-12-27T21:51:36.3145958Z   if-no-files-found: error

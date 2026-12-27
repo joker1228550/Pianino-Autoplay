@@ -426,11 +426,23 @@ impl Panel {
             .filter(|game| !game.finished() || self.preview.is_ok())
             .map(game::Run::status);
         let status = game_status.as_deref().unwrap_or(status);
-        let warning = self
-            .game_warning
-            .or(self.target_error.as_deref())
-            .unwrap_or(remembered);
-        put(self.hwnd, STATUS, &format!("{status}\n{warning}"));
+        // Target availability and preference recovery are independent. A
+        // missing target must not hide why the visible recovery action is
+        // offered, or replace the staged recovery's no-write explanation.
+        let mut lines = vec![status];
+        for message in [
+            self.game_warning,
+            Some(remembered),
+            self.target_error.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !message.is_empty() && !lines.contains(&message) {
+                lines.push(message);
+            }
+        }
+        put(self.hwnd, STATUS, &lines.join("\n"));
         let recover = self
             .remembered
             .as_ref()

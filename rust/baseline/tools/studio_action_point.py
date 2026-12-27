@@ -20,7 +20,7 @@ from midi_output_receipt import SNAPSHOT_ATTEMPTS, snapshot_reply
 TARGETS = tuple("studio." + action for action in
                 ("performance", "game", "assist", "music", "new", "source", "versions"))
 TARGETS += ("home.music", "home.recognition")
-TARGETS += ("studio.controls",)
+TARGETS += ("studio.controls", "studio.play", "studio.pause", "studio.stop")
 SCHEMA = "pianino.studio-pointer.preparation.v1"
 
 

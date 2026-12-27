@@ -46,6 +46,32 @@ def receipt(root, *, requests=None, observations=None):
 
 
 class StudioPointer(unittest.TestCase):
+    def test_transport_uses_visible_r2_bounds_after_rail_and_dpi_reflow(self):
+        # The retained 1024x640 stopped frame placed Play at x=212..400;
+        # the former x=115 coordinate hit the navigation rail instead.
+        for target, bounds, expected in (
+            ("studio.play", [212, 560, 188, 46], [306, 583]),
+            ("studio.pause", [412, 560, 166, 46], [495, 583]),
+            ("studio.stop", [590, 560, 146, 46], [663, 583]),
+        ):
+            for scale in (1, 1.25, 1.5, 2):
+                with self.subTest(target=target, scale=scale):
+                    read = snapshot()
+                    read["nodes"][0]["bounds"] = [28 * scale, 51 * scale,
+                                                   1024 * scale, 640 * scale]
+                    row = read["nodes"][1]
+                    row["automation_id"] = target
+                    x, y, width, height = bounds
+                    row["bounds"] = [(28 + x) * scale, (51 + y) * scale,
+                                     width * scale, height * scale]
+                    nodes = tree(read, 123)
+                    actual = point(nodes, target, nodes["pianino.studio"]["bounds"])
+                    self.assertEqual(actual, [round(value * scale) for value in expected])
+                    self.assertGreater(actual[0], 115 * scale)
+                    row["enabled"] = False
+                    with self.assertRaisesRegex(ValueError, "enabled button"):
+                        point(tree(read, 123), target, read["nodes"][0]["bounds"])
+
     def test_controls_button_follows_r2_toolbar_at_full_and_compact_sizes(self):
         for width, height, center_y in ((1280, 720, 117), (880, 520, 106), (864, 515, 106)):
             read = snapshot()

@@ -1,0 +1,25 @@
+{
+  "schema": "pianino.rehearsal.bootstrap-review.v1",
+  "source_commit": "a1ab4e90d77182827d33af74c0ae1e37415bde45",
+  "workflow_run": 52175452677,
+  "job_id": 161340277372,
+  "artifact_id": 18002920374,
+  "artifact_zip_sha256": "f9c5e971634975e174b745b24818d43838a3c8999646fef6fea882c59481274f",
+  "actual_failed_boundary": "UIA Client bootstrap: unsupported 1024 command limit rejected before client spawn",
+  "native_before_failure": {
+    "source_bound_take_tests": 5,
+    "rehearsal_panel_tests": 8,
+    "atomic_paused_ab_test": 1
+  },
+  "native_ui_commands": 0,
+  "native_picker_calls": 0,
+  "native_input_packets": 0,
+  "fix": "caller uses existing supported bounded 8192 transport; shared guards unchanged",
+  "local_validation": {
+    "python_syntax": true,
+    "shared_python_and_managed_budget_contract": true
+  },
+  "new_native_ui_proof": "not_run",
+  "physical_midi": false,
+  "production_acceptance": false
+}
