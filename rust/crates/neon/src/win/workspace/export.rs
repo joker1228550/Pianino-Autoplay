@@ -4,7 +4,7 @@ use super::super::sound::work::{Failure, Job};
 use super::*;
 use crate::{
     diagnostics::faults::{Fault, Operation, Reason},
-    export_plan::{self, Capture, Format, Prepared, Request, Version},
+    export_plan::{self, Capture, Format, Prepared, Published, Request, Version},
 };
 use std::{path::PathBuf, sync::Arc};
 
@@ -18,9 +18,12 @@ pub enum Control {
     Format(Format),
     Version(Version),
     Destination,
+    Replacement,
     Preview,
     Acknowledge,
     Save,
+    Replace,
+    ConfirmReplace,
     Cancel,
     Details(usize),
 }
@@ -30,9 +33,12 @@ impl Control {
             Self::Format(format) => format!("export.format.{}", format.id()),
             Self::Version(version) => format!("export.version.{}", version.id()),
             Self::Destination => "export.destination".into(),
+            Self::Replacement => "export.replace.select".into(),
             Self::Preview => "export.preview".into(),
             Self::Acknowledge => "export.acknowledge".into(),
             Self::Save => "export.save".into(),
+            Self::Replace => "export.replace".into(),
+            Self::ConfirmReplace => "export.replace.confirm".into(),
             Self::Cancel => "export.cancel".into(),
             Self::Details(page) => format!("export.details.page.{page}"),
         }
@@ -40,18 +46,21 @@ impl Control {
 }
 enum Done {
     Preview(Box<Prepared>),
-    Saved(PathBuf),
+    Saved(Published),
 }
 pub struct Panel {
     pub format: Format,
     pub version: Version,
     pub path: Option<PathBuf>,
+    pub replacement: bool,
     pub status: String,
     pub error: bool,
     pub acknowledged: bool,
     pub visit: u64,
     pub generation: u64,
     pub detail_page: usize,
+    pub confirming: bool,
+    confirmation_lines: Vec<String>,
     prepared: Option<Prepared>,
     job: Option<Job<Done, String>>,
     reason: Reason,
@@ -65,12 +74,15 @@ impl Panel {
             format: Format::Project,
             version: Version::Working,
             path: None,
-            status: "Выберите формат, версию и новое имя. Затем просмотрите состав файла.".into(),
+            replacement: false,
+            status: "Выберите формат, версию и имя. Затем просмотрите состав файла. Для существующего файла потребуется отдельное подтверждение замены.".into(),
             error: false,
             acknowledged: false,
             visit,
             generation: 1,
             detail_page: 0,
+            confirming: false,
+            confirmation_lines: Vec::new(),
             prepared: None,
             job: None,
             reason: Reason::Preparation,
@@ -83,15 +95,28 @@ impl Panel {
         self.job.is_some()
     }
     pub fn lines(&self) -> &[String] {
+        if self.confirming {
+            return &self.confirmation_lines;
+        }
         self.prepared
             .as_ref()
             .map_or(&[], |ready| ready.lines.as_slice())
+    }
+    pub fn publication_control(&self) -> Control {
+        if self.confirming {
+            Control::ConfirmReplace
+        } else if self.prepared.as_ref().is_some_and(Prepared::will_replace) {
+            Control::Replace
+        } else {
+            Control::Save
+        }
     }
     pub fn selected(&self, control: Control) -> Option<bool> {
         match control {
             Control::Format(format) => Some(self.format == format),
             Control::Version(version) => Some(self.version == version),
             Control::Acknowledge => Some(self.acknowledged),
+            Control::Replacement => Some(self.replacement),
             _ => None,
         }
     }
@@ -104,17 +129,27 @@ impl Panel {
         }
         match control {
             Control::Version(version) => self.format.accepts(version),
-            Control::Preview => self.path.is_some(),
-            Control::Save => self
-                .prepared
-                .as_ref()
-                .is_some_and(|ready| !ready.limited || self.acknowledged),
+            Control::Preview => self.path.is_some() && !self.confirming,
+            Control::Replacement => self.path.is_some(),
+            Control::Save | Control::Replace | Control::ConfirmReplace => {
+                self.prepared.as_ref().is_some_and(|ready| {
+                    (!ready.limited || self.acknowledged)
+                        && match control {
+                            Control::Save => !ready.will_replace() && !self.confirming,
+                            Control::Replace => ready.will_replace() && !self.confirming,
+                            Control::ConfirmReplace => ready.will_replace() && self.confirming,
+                            _ => false,
+                        }
+                })
+            }
             Control::Acknowledge => self.prepared.as_ref().is_some_and(|ready| ready.limited),
             _ => true,
         }
     }
     fn invalidate_preview(&mut self) {
         self.prepared = None;
+        self.confirming = false;
+        self.confirmation_lines.clear();
         self.acknowledged = false;
         self.detail_page = 0;
         self.generation = self
@@ -129,11 +164,14 @@ impl Panel {
             format: self.format,
             version: self.version,
             path: self.path.clone()?,
+            replace: self.replacement,
         })
     }
     fn fail(&mut self, message: impl Into<String>) {
         self.detail_page = 0;
         self.prepared = None;
+        self.confirming = false;
+        self.confirmation_lines.clear();
         self.acknowledged = false;
         self.generation = self
             .generation
@@ -153,6 +191,8 @@ impl Panel {
         self.closing = true;
         self.window_close |= window;
         self.prepared = None;
+        self.confirming = false;
+        self.confirmation_lines.clear();
         self.acknowledged = false;
         if let Some(job) = &self.job {
             job.stop();
@@ -163,6 +203,8 @@ impl Panel {
     }
     fn receive(&mut self, result: Result<Done, Failure<String>>, current: bool) {
         self.detail_page = 0;
+        self.confirming = false;
+        self.confirmation_lines.clear();
         self.generation = self
             .generation
             .checked_add(1)
@@ -180,12 +222,12 @@ impl Panel {
                     self.fail(export_plan::STALE);
                 }
             }
-            Ok(Done::Saved(path)) => {
+            Ok(Done::Saved(saved)) => {
                 self.prepared = None;
                 self.status = if self.error {
-                    format!("Сохранено: {}. {}", path.display(), self.status)
+                    format!("{}. {}", saved.description(), self.status)
                 } else {
-                    format!("Сохранено: {}", path.display())
+                    saved.description()
                 };
                 // A late cancellation cannot undo a real publication.
             }
@@ -245,16 +287,18 @@ pub(crate) fn busy(app: &App) -> bool {
 pub(crate) fn enabled(app: &App, control: Control) -> bool {
     app.workspace.export.as_ref().is_some_and(|panel| {
         panel.enabled(control)
-            && (control != Control::Save
-                || panel.prepared.as_ref().is_some_and(|ready| {
-                    ready.stamp.quick_matches(
-                        &app.book,
-                        &app.bank,
-                        app.sound.applied,
-                        app.player.bank_selection(),
-                        game(app),
-                    )
-                }))
+            && (!matches!(
+                control,
+                Control::Save | Control::Replace | Control::ConfirmReplace
+            ) || panel.prepared.as_ref().is_some_and(|ready| {
+                ready.stamp.quick_matches(
+                    &app.book,
+                    &app.bank,
+                    app.sound.applied,
+                    app.player.bank_selection(),
+                    game(app),
+                )
+            }))
     })
 }
 pub(crate) fn help(app: &App, control: Control) -> String {
@@ -263,11 +307,14 @@ pub(crate) fn help(app: &App, control: Control) -> String {
     };
     match control {
         Control::Version(version) if !panel.format.accepts(version) => "Эта версия не представима в выбранном формате. Выберите доступную версию или другой формат.".into(),
-        Control::Destination => panel.path.as_ref().map_or_else(|| "Выберите полное имя нового файла. Существующие файлы здесь не заменяются.".into(), |path| format!("{}. Для смены пути нажмите эту кнопку; потребуется новый предпросмотр.", path.display())),
+        Control::Destination => panel.path.as_ref().map_or_else(|| "Выберите полное имя файла. Замена существующего требует просмотра и отдельного подтверждения.".into(), |path| format!("{}. Для смены пути нажмите эту кнопку; потребуется новый предпросмотр.", path.display())),
+        Control::Replacement => "Явно выбрать или отменить режим замены существующего файла. После выбора просмотрите конкретный файл и отдельно подтвердите замену. Новая копия не требует этого режима.".into(),
         Control::Preview => "Показать состав, выбранную версию и ограничения. Предпросмотр не создаёт файл и не запускает звук.".into(),
         Control::Save => "Создать проверенную копию по выбранному пути. При смене источника, редакции или параметров нужен новый предпросмотр.".into(),
+        Control::Replace => "Перейти к отдельному подтверждению замены конкретного просмотренного файла. Сейчас файл не меняется.".into(),
+        Control::ConfirmReplace => panel.confirmation_lines.join(" "),
         Control::Acknowledge => panel.lines().join(" "),
-        Control::Cancel => if panel.busy() { "Отменить операцию. Дождаться завершения фоновой записи; уже опубликованный файл сохранится." } else { "Вернуться к прежнему экрану. Текущий проект остаётся открытым." }.into(),
+        Control::Cancel => if panel.busy() { "Отменить операцию. Дождаться завершения фоновой записи и проверки; уже опубликованный файл сохранится." } else if panel.confirming { "Отменить подтверждение замены. Для повторной попытки нужен новый просмотр." } else { "Вернуться к прежнему экрану. Текущий проект остаётся открытым." }.into(),
         Control::Details(_) => "Следующая или предыдущая страница состава, ограничений и полного пути файла.".into(),
         _ => "Выбор формата или версии сбрасывает прежний предпросмотр.".into(),
     }
@@ -323,6 +370,7 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, control: Control) {
                 panel.format = format;
                 panel.version = format.default_version();
                 panel.path = None;
+                panel.replacement = false;
                 panel.invalidate_preview();
             }
         }
@@ -336,13 +384,22 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, control: Control) {
         {
             Ok(Some(path)) => {
                 panel.path = Some(path);
+                panel.replacement = false;
                 panel.invalidate_preview();
             }
             Ok(None) => {}
             Err(why) => panel.fail(why),
         },
+        Control::Replacement => {
+            panel.replacement = !panel.replacement;
+            panel.invalidate_preview();
+            panel.status = if panel.replacement { "Выбран режим замены. Просмотрите существующий файл; затем потребуется отдельное подтверждение." } else { "Выбрана новая копия. Существующие файлы не будут заменены." }.into();
+        }
         Control::Acknowledge => {
             panel.acknowledged = !panel.acknowledged;
+            panel.confirming = false;
+            panel.confirmation_lines.clear();
+            panel.detail_page = 0;
             panel.generation += 1;
         }
         Control::Preview => {
@@ -366,21 +423,44 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, control: Control) {
                 Err(why) => panel.fail(why),
             }
         }
-        Control::Save => {
+        Control::Replace => {
+            if let Some(ready) = &panel.prepared {
+                if panel.request().as_ref() != Some(&ready.request) || !current(app, ready) {
+                    panel.fail(export_plan::STALE);
+                } else {
+                    panel.confirmation_lines = ready.confirmation_lines();
+                    panel.confirming = true;
+                    panel.detail_page = 0;
+                    panel.generation += 1;
+                    // A second Enter cannot consent on the vanished command.
+                    app.workspace.focus = Some(Action::ExportControl(Control::Cancel));
+                }
+            }
+        }
+        Control::Save | Control::ConfirmReplace => {
             if let Some(ready) = panel.prepared.take() {
                 if panel.request().as_ref() != Some(&ready.request) || !current(app, &ready) {
                     panel.invalidate_preview();
                     panel.fail(export_plan::STALE);
                 } else {
                     panel.detail_page = 0;
+                    panel.confirming = false;
+                    panel.confirmation_lines.clear();
                     panel.generation += 1;
+                    let replacing = control == Control::ConfirmReplace;
                     match Job::spawn(move |cancel| {
-                        ready.publish(cancel).map(Done::Saved).map_err(task_error)
+                        if replacing {
+                            ready.replace(cancel)
+                        } else {
+                            ready.publish(cancel)
+                        }
+                        .map(Done::Saved)
+                        .map_err(task_error)
                     }) {
                         Ok(job) => {
                             panel.reason = Reason::Publication;
                             panel.job = Some(job);
-                            panel.status = "Сохраняется проверенная копия…".into();
+                            panel.status = if replacing { "Готовится замена и резервная копия. Ожидайте завершения записи и проверки…" } else { "Сохраняется проверенная копия…" }.into();
                             panel.error = false;
                         }
                         Err(_) => panel
@@ -389,7 +469,16 @@ pub(crate) fn activate(hwnd: Handle, app: &mut App, control: Control) {
                 }
             }
         }
-        Control::Cancel => panel.stop(false),
+        Control::Cancel => {
+            if panel.confirming && !panel.busy() {
+                panel.invalidate_preview();
+                panel.status =
+                    "Замена отменена. Перед повторной попыткой просмотрите файл заново.".into();
+                app.workspace.focus = Some(Action::ExportControl(Control::Preview));
+            } else {
+                panel.stop(false);
+            }
+        }
     }
     schedule(hwnd, &mut panel);
     app.workspace.export = Some(panel);
@@ -409,7 +498,10 @@ fn finish(hwnd: Handle, app: &mut App) {
     };
     report(app, &mut panel);
     if panel.closing && !panel.busy() {
-        if panel.error || panel.status.starts_with("Сохранено:") {
+        if panel.error
+            || panel.status.starts_with("Сохранено:")
+            || panel.status.starts_with("Заменено:")
+        {
             app.hud_error = Some(panel.status.clone());
         }
         if panel.window_close {
@@ -502,7 +594,10 @@ pub(crate) fn drain_on_shutdown(app: &mut App) {
         panel.receive(result, false);
     }
     report(app, &mut panel);
-    if panel.error || panel.status.starts_with("Сохранено:") {
+    if panel.error
+        || panel.status.starts_with("Сохранено:")
+        || panel.status.starts_with("Заменено:")
+    {
         app.hud_error = Some(panel.status);
     }
 }

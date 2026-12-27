@@ -1,0 +1,131 @@
+{
+  "source_commit": "a7faa9d19df9cbda266c51d98eab25aa09a2cefd",
+  "source_tree": "e5afa9178ae0cec697c2ed870643e0fa6885d46b",
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.128,
+      "log": "c19-format.log"
+    },
+    {
+      "name": "linux-workspace",
+      "command": [
+        "cargo",
+        "test",
+        "--frozen",
+        "--offline",
+        "--workspace"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 69.472,
+      "log": "c19-linux-workspace.log"
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 23.036,
+      "log": "c19-linux-clippy.log"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 36.884,
+      "log": "c19-msvc-clippy.log"
+    }
+  ],
+  "date": "2026-12-27",
+  "linux_workspace": {
+    "passed": 3566,
+    "failed": 0,
+    "ignored": 86,
+    "groups": 54
+  },
+  "native_inventory": 178,
+  "windows_native_executed_for_c19": false,
+  "full_tz_accepted": false,
+  "runtime_changed_after_combined_checks": false,
+  "logs": [
+    {
+      "file": "c19-format.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "c19-linux-workspace.log",
+      "bytes": 396535,
+      "sha256": "8768a1606ccbdc0983cf7bdf1170ecdbf4a268a96ee92160edb61253721e2d8b"
+    },
+    {
+      "file": "c19-linux-clippy.log",
+      "bytes": 13522,
+      "sha256": "95fc99799da67e4ac34d1a4ddb839bc3834fef345c279063934b6d08d3aae2c4"
+    },
+    {
+      "file": "c19-msvc-clippy.log",
+      "bytes": 13522,
+      "sha256": "e63d9c277987059fbf29ec981d2ba476b7f1da1776565a3f0e6df0221cd9dcd6"
+    },
+    {
+      "file": "c19-reader-controls.log",
+      "bytes": 13517,
+      "sha256": "ed805fb8e5962a42237efce8606c21667b6c8916c86091dfaa8e785689bc30fb"
+    }
+  ],
+  "retained_archive": {
+    "file": "combined-checks.zip",
+    "bytes": 99697,
+    "sha256": "618321fe7f1aafb2af07dc70176f0d548f557af780d7c9a7742390a81064d842"
+  },
+  "source_kind": "local-test-checkpoint",
+  "compiled_input_objects": {
+    "rust/crates": "ecd3ad9bd0fd3842c9506bff620e448e870211f5",
+    "rust/vendor": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+    "rust/Cargo.toml": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+    "rust/Cargo.lock": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+    "rust/.cargo": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+    "rust/rust-toolchain.toml": "fdda5b9efd647423d4291378e709a3b16c8624d3"
+  },
+  "reader_controls": {
+    "passed": 74,
+    "failed": 0,
+    "export": 29,
+    "replacement": 27,
+    "native_inventory": 5,
+    "journal_owner_trace": 13,
+    "native_evidence": false
+  }
+}

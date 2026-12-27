@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import portable_journal_handles_receipt as p
 import test_portable_journal_soak_receipt as wire
-from portable_journal_handles_receipt import PHASES, KNOWN_TYPES, analyze, histogram, calibration
+from portable_journal_handles_receipt import OWNER_METRICS, PHASES, KNOWN_TYPES, analyze, histogram, calibration
 
 
 def fixture():
@@ -21,8 +21,12 @@ def fixture():
             elapsed = (cycle - 1) * 5000 + phase_index * 80
             counters = dict(private_bytes=52_000_000, working_set_bytes=72_000_000,
                 handles=count, gdi=78, user_objects=15, cpu_100ns=elapsed)
+            owner = dict.fromkeys(OWNER_METRICS, 0)
+            owner.update(created=20, dropped=10, registered=10, disconnected=10,
+                         idle_flushes=elapsed, deferred_flushes=cycle)
             phases.append(dict(cycle=cycle, phase=phase, pid=100, hwnd=200,
                 started_ms=elapsed, finished_ms=elapsed, before=copy.deepcopy(counters), after=counters,
+                owner_before=copy.deepcopy(owner), owner_after=owner,
                 handle_types=dict(status="observed", count=count, by_type={"1": count - 200, "9": 200})))
         samples.append(dict(elapsed_ms=elapsed + 20))
     return phases, samples, known
@@ -40,6 +44,30 @@ class Attribution(unittest.TestCase):
         self.assertEqual(value["stable_count_brackets"], 84)
         self.assertFalse(value["root_cause_proven"])
         self.assertFalse(value["object_identity_verified"])
+        self.assertEqual(value["uia_owner"]["stable_brackets"], 84)
+        self.assertFalse(value["uia_owner"]["lifecycle_completion_used_as_acceptance"])
+
+    def test_deferred_uia_retirement_is_reported_without_replacing_the_handle_gate(self):
+        values = fixture()
+        values[0][6]["owner_before"]["retired"] = 2
+        values[0][6]["owner_before"]["pending_events"] = 3
+        values[0][6]["owner_after"]["pending_events"] = 1
+        result = self.evaluate(values)
+        self.assertEqual(result["uia_owner"]["stable_brackets"], 83)
+        self.assertEqual(result["uia_owner"]["pending_work_observations"], 1)
+        self.assertEqual(result["uia_owner"]["observations"][6]["pending_work_at_end"], 1)
+        self.assertFalse(result["root_cause_proven"])
+        self.assertEqual(result["changes"][-1]["type_delta"], {"Event": 1})
+
+    def test_missing_unavailable_backwards_or_raw_owner_trace_is_refused(self):
+        def missing(v): del v[0][0]["owner_before"]
+        def no_metric(v): v[0][0]["owner_before"]["pending_invokes"] = -1
+        def backwards(v): v[0][1]["owner_after"]["created"] = 19
+        def false_bool(v): v[0][0]["owner_before"]["retired"] = False
+        def raw(v): v[0][0]["owner_before"]["raw_provider"] = 123
+        for mutation in (missing, no_metric, backwards, false_bool, raw):
+            value = fixture(); mutation(value)
+            with self.subTest(mutation=mutation.__name__), self.assertRaises(ValueError): self.evaluate(value)
 
     def test_concurrent_handle_change_is_explicitly_unresolved(self):
         values = fixture()

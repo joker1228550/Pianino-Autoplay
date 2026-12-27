@@ -71,7 +71,7 @@ impl Layout {
         let mut source = if panel.lines().is_empty() {
             vec![
                 panel.status.clone(),
-                "Замена существующего файла пока недоступна. Выберите новое имя.".into(),
+                "Новое имя создаёт копию. Существующий файл требует просмотра и отдельного подтверждения замены.".into(),
             ]
         } else {
             panel.lines().to_vec()
@@ -132,8 +132,18 @@ impl Layout {
         );
         out.push((
             Action::ExportControl(Control::Destination),
-            Rect::new(24, 222, self.w - 48, 32),
+            Rect::new(24, 222, self.w - 288, 32),
             path,
+        ));
+        out.push((
+            Action::ExportControl(Control::Replacement),
+            Rect::new(self.w - 256, 222, 232, 32),
+            if panel.replacement {
+                "✓ Замена существующего"
+            } else {
+                "Замена существующего"
+            }
+            .into(),
         ));
         let details = self.export_details(app);
         if details.page > 0 {
@@ -160,21 +170,42 @@ impl Layout {
             }
             .into(),
         ));
-        let labels = [
-            "Просмотреть результат",
-            "Сохранить",
-            if panel.busy() {
-                "Отменить операцию"
-            } else {
-                "Вернуться"
-            },
-        ];
-        for ((rect, control), label) in row(self.w, self.h - 64, 3, 40)
-            .into_iter()
-            .zip([Control::Preview, Control::Save, Control::Cancel])
-            .zip(labels)
-        {
-            out.push((Action::ExportControl(control), rect, label.into()));
+        let bottom = row(self.w, self.h - 64, 3, 40);
+        if panel.confirming {
+            // Consent is in a different slot from the initial Replace action:
+            // double-clicking that action cannot consent to the overwrite.
+            out.push((
+                Action::ExportControl(Control::ConfirmReplace),
+                bottom[0],
+                "Да, заменить этот файл".into(),
+            ));
+            out.push((
+                Action::ExportControl(Control::Cancel),
+                bottom[2],
+                "Не заменять".into(),
+            ));
+        } else {
+            let controls = [
+                Control::Preview,
+                panel.publication_control(),
+                Control::Cancel,
+            ];
+            let labels = [
+                "Просмотреть результат",
+                if controls[1] == Control::Replace {
+                    "Заменить существующий…"
+                } else {
+                    "Сохранить"
+                },
+                if panel.busy() {
+                    "Отменить операцию"
+                } else {
+                    "Вернуться"
+                },
+            ];
+            for ((rect, control), label) in bottom.into_iter().zip(controls).zip(labels) {
+                out.push((Action::ExportControl(control), rect, label.into()));
+            }
         }
         out
     }
@@ -226,13 +257,23 @@ impl Canvas<'_> {
         };
         self.label(
             (24, 85, self.layout.w - 48),
-            "Композиция → Экспорт и сохранение",
+            if panel.confirming {
+                "Подтверждение замены файла"
+            } else {
+                "Композиция → Экспорт и сохранение"
+            },
             20,
             700,
             WHITE,
             0,
         );
-        self.panel(24, 264, self.layout.w - 48, self.layout.h - 383, CYAN);
+        self.panel(
+            24,
+            264,
+            self.layout.w - 48,
+            self.layout.h - 383,
+            if panel.confirming { 0xff879e } else { CYAN },
+        );
         let details = self.layout.export_details(app);
         let small = self.layout.h < 680;
         for (i, line) in details.lines.iter().enumerate() {
@@ -273,7 +314,13 @@ impl Canvas<'_> {
                 rect.width,
                 rect.height,
                 7,
-                if selected { 0x20465c } else { SURFACE },
+                if matches!(control, Control::Replace | Control::ConfirmReplace) && enabled {
+                    0x512d39
+                } else if selected {
+                    0x20465c
+                } else {
+                    SURFACE
+                },
             );
             if app.workspace.focus == Some(action) {
                 self.bar(rect.x, rect.y + rect.height - 2, rect.width, 2, PURPLE);

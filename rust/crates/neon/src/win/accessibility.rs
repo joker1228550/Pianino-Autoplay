@@ -3,8 +3,12 @@
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
 #[cfg(test)]
+mod export_replace_tests;
+#[cfg(test)]
 mod export_tests;
 mod ffi;
+#[cfg(test)]
+mod owner_metrics_tests;
 mod provider;
 mod scene;
 use super::*;
@@ -327,6 +331,8 @@ pub(super) fn ci_lifetime_metric(key: usize) -> isize {
         match key {
             988 => r.objects.len() as isize,
             989 => r.retired.len() as isize,
+            1009 => r.pending.len() as isize,
+            1010 => r.events.len() as isize,
             _ => trace.count(key),
         }
     })

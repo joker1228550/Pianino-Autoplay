@@ -20,15 +20,28 @@ from portable_journal_soak_receipt import (
 from portable_soak_receipt import inspect_samples, inventory, zip_binding
 from portable_zip_receipt import portable_input
 
-SCHEMA = "pianino.portable.journal-handles.native.v1"
-READBACK = "pianino.portable.journal-handles.readback.v1"
+SCHEMA = "pianino.portable.journal-handles.native.v2"
+READBACK = "pianino.portable.journal-handles.readback.v2"
 PHASES = ("before-start", "playing", "paused", "resumed", "stopped", "hud-open", "hud-cancelled")
 COUNTERS = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
 KNOWN_TYPES = ("Event", "Mutant", "Semaphore", "Timer", "Section", "IoCompletion", "Job", "Process", "Thread", "File")
+OWNER_METRICS = {
+    "created": 984, "dropped": 985, "disconnected": 986, "disconnect_failed": 987,
+    "registered": 988, "retired": 989, "last_disconnect_error": 990,
+    "idle_flushes": 1004, "deferred_flushes": 1005, "wake_only_flushes": 1006,
+    "flush_batches": 1007, "listener_checks": 1008, "pending_invokes": 1009, "pending_events": 1010,
+}
+OWNER_CUMULATIVE = ("created", "dropped", "disconnected", "disconnect_failed", "idle_flushes",
+                    "deferred_flushes", "wake_only_flushes", "flush_batches", "listener_checks")
 RESOURCE_FAILURE = "ValueError: Short resource screen exceeded limits; retain raw evidence"
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "portable_journal_handles.py", "portable_journal_handles_receipt.py",
-    "test_portable_journal_handles_receipt.py", "diagnostic_handle_types.py"))
+    "test_portable_journal_handles_receipt.py", "diagnostic_handle_types.py")) + (
+    "rust/crates/neon/src/win.rs",
+    "rust/crates/neon/src/win/accessibility.rs",
+    "rust/crates/neon/src/win/accessibility/provider.rs",
+    "rust/crates/neon/src/win/accessibility/owner_metrics_tests.rs",
+)
 SCOPE = dict(diagnostic_only=True, original_workload_actions_changed=False,
     thresholds_changed=False, target_handles_duplicated=False, target_handles_closed=False,
     raw_handle_values_retained=False, root_cause_proven=False,
@@ -101,16 +114,25 @@ def histogram(value):
     return rows
 
 
+def owner_state(value):
+    """Scalars from the existing owned --ci route; never a drain or an input."""
+    require(type(value) is dict and set(value) == set(OWNER_METRICS)
+            and all(type(number) is int for number in value.values()), "missing or malformed UIA owner trace")
+    require(all(0 <= value[key] <= (1 << 53) for key in OWNER_METRICS if key != "last_disconnect_error")
+            and -(1 << 31) <= value["last_disconnect_error"] < (1 << 31), "unavailable or unbounded UIA owner trace")
+    return value
+
+
 def analyze(observations, samples, pid, hwnd, type_calibration):
     """Correlate only unchanged-count brackets; mixed snapshots are unresolved."""
     names = calibration(type_calibration)
     require(type(observations) is list and 10 <= len(samples) <= 15
             and len(observations) == len(samples) * len(PHASES), "incomplete journal phase inventory")
-    settled, changes = [], []
+    settled, changes, owners = [], [], []
     last_ms = last_cpu = -1
-    previous = None
+    previous = previous_owner = None
     observed = stable = 0
-    fields = {"cycle", "phase", "pid", "hwnd", "started_ms", "finished_ms", "before", "after", "handle_types"}
+    fields = {"cycle", "phase", "pid", "hwnd", "started_ms", "finished_ms", "before", "after", "handle_types", "owner_before", "owner_after"}
     for i, value in enumerate(observations):
         index, phase = divmod(i, len(PHASES))
         require(type(value) is dict and set(value) == fields and type(value["cycle"]) is int and value["cycle"] == index + 1
@@ -122,6 +144,15 @@ def analyze(observations, samples, pid, hwnd, type_calibration):
                 and value["finished_ms"] - value["started_ms"] <= 2000, "journal observer clock/deadline")
         before, after = value["before"], value["after"]
         counters(before); counters(after)
+        a, b = owner_state(value["owner_before"]), owner_state(value["owner_after"])
+        require(all(a[key] <= b[key] and (previous_owner is None or previous_owner[key] <= a[key])
+                    for key in OWNER_CUMULATIVE), "UIA owner lifetime counters went backwards")
+        # Reads are sequential owner messages. Preserve both boundaries and
+        # identify a stable bracket only when every scalar agrees. Never turn
+        # pending work or a stable owner into a resource-screen acceptance.
+        owners.append(dict(cycle=value["cycle"], phase=value["phase"], before=a, after=b,
+            stable_bracket=a == b, pending_work_at_end=sum(b[key] for key in ("retired", "pending_invokes", "pending_events"))))
+        previous_owner = b
         require(last_cpu <= before["cpu_100ns"] <= after["cpu_100ns"], "observed process CPU went backwards")
         last_ms, last_cpu = value["finished_ms"], after["cpu_100ns"]
         raw = histogram(value["handle_types"])
@@ -149,6 +180,10 @@ def analyze(observations, samples, pid, hwnd, type_calibration):
         stable_count_brackets=stable, unresolved_observations=len(observations)-stable,
         known_types_available=bool(names), changes=changes,
         settled=[{k: v for k, v in r.items() if k != "histogram"} for r in settled],
+        uia_owner=dict(observations=owners, stable_brackets=sum(row["stable_bracket"] for row in owners),
+            pending_work_observations=sum(row["pending_work_at_end"] > 0 for row in owners),
+            first=owners[0]["before"], last=owners[-1]["after"],
+            lifecycle_completion_used_as_acceptance=False),
         object_identity_verified=False, root_cause_proven=False)
 
 

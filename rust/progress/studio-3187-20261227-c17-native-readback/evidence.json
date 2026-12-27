@@ -1,0 +1,165 @@
+{
+  "artifacts": [
+    {
+      "bytes": 16938329,
+      "file": "native-local.zip",
+      "id": 17960628843,
+      "sha256": "2279954ea720439ef22a89465fc55e43e777c032ed86129e297636b308aa859c"
+    },
+    {
+      "bytes": 940,
+      "file": "catalog-readback.zip",
+      "id": 17960454368,
+      "sha256": "3086a732015b7e5d8eed254e55277565a2c0daaa28995ebc51bf6565ac1b6ac2"
+    },
+    {
+      "bytes": 962,
+      "file": "lifetime-readback.zip",
+      "id": 17961610841,
+      "sha256": "4a4b07bf4c02894b51b3b6ef57f45ac6b4b6785878381b1a26990f3cf3f2dc6a"
+    }
+  ],
+  "c18_result_transferred": false,
+  "catalog_binding_reader_matches_ci_linux_exactly": true,
+  "catalog_download": {
+    "captures": 7,
+    "clean_exits": 2,
+    "native_checks": 184,
+    "passed": true
+  },
+  "catalog_material": {
+    "captures": 7,
+    "identity_observations": 10,
+    "native_checks": 119,
+    "passed": true
+  },
+  "clear": {
+    "captures": 1,
+    "observations": 18,
+    "original_files_preserved": true,
+    "passed": true,
+    "recovery_retained": true
+  },
+  "clear_reader_matches_native_exactly": true,
+  "files": [
+    {
+      "file": "clear-check.json.gz",
+      "original_bytes": 89304,
+      "original_sha256": "ca662427bb0ee111adc67460f367050fc8741f2b786c873366a868fbffeecb58",
+      "stored_bytes": 12485,
+      "stored_sha256": "0e029167bc64d655e660898a29e5db554ea18ebadbc77e82ce38a8a882dc4385"
+    },
+    {
+      "file": "clear-uia.jsonl.gz",
+      "original_bytes": 132560,
+      "original_sha256": "591cd5f29765783a840bd37af15c2193d9180df509276dfe73e66d506229f79d",
+      "stored_bytes": 5891,
+      "stored_sha256": "ffcc0b42fc60a4d611b4f0b305d8a17cc5a8da40df2a5dc6d1824ee0a978cf46"
+    },
+    {
+      "file": "clear-inputs.json.gz",
+      "original_bytes": 1942,
+      "original_sha256": "49e082b499aedc986b2b9613fd7a5f97f8b6df6c47ae92d9906ad127c8df1c09",
+      "stored_bytes": 1069,
+      "stored_sha256": "bbc3839e11c3a963999a1a9cd269704f7bd2555e8317bfd45127417a0bbdb11a"
+    },
+    {
+      "file": "clear-readback-native.json.gz",
+      "original_bytes": 349,
+      "original_sha256": "2c226a6faf07881e8c1f9b7c9a548ea11ff7f05c7a73d466ce77f1d379146bac",
+      "stored_bytes": 235,
+      "stored_sha256": "e8847de35965da18455a18ff34dc8d97376049bc5949b530ffe01265acce92e9"
+    },
+    {
+      "file": "clear-readback-linux.json.gz",
+      "original_bytes": 349,
+      "original_sha256": "2c226a6faf07881e8c1f9b7c9a548ea11ff7f05c7a73d466ce77f1d379146bac",
+      "stored_bytes": 235,
+      "stored_sha256": "e8847de35965da18455a18ff34dc8d97376049bc5949b530ffe01265acce92e9"
+    },
+    {
+      "file": "catalog-material-check.json.gz",
+      "original_bytes": 34914,
+      "original_sha256": "04d02dc1c4c002185d1e29fa9b1344bcb2497c05e3a4b84675eb4ed18f302ffb",
+      "stored_bytes": 4568,
+      "stored_sha256": "fb0ec368c426ab6e54eb066cd35012e3555a4e657904082ee8d20eb381c6f774"
+    },
+    {
+      "file": "catalog-download-check.json.gz",
+      "original_bytes": 53378,
+      "original_sha256": "58dd12aa5b9a5642165511b1aea08fa77b1d1f82f0bc16337764910a18b20bb7",
+      "stored_bytes": 6866,
+      "stored_sha256": "59f6ab5fca65145de63ffda05dd1ecefa88758e3d9930b33e0d1fd330b59a7ca"
+    },
+    {
+      "file": "catalog-inputs.json.gz",
+      "original_bytes": 5695,
+      "original_sha256": "a8084acb622e5b7bc451c491abe4280a57486b6d5eff7873cc03e8dda5b6831b",
+      "stored_bytes": 2059,
+      "stored_sha256": "35c72b831cb4d0104790a4c00017642c7efdfc4155b827d2ae0996cfd9919562"
+    },
+    {
+      "file": "catalog-readback-linux.json.gz",
+      "original_bytes": 1601,
+      "original_sha256": "98a35fc5ed7222275904e4f87bc595baa8ea86d76ce78fd295024886f3e61ec1",
+      "stored_bytes": 794,
+      "stored_sha256": "d87db6bed3e862a1a6be75f680bf99102f31264bb50ee9674015177b353595df"
+    },
+    {
+      "file": "catalog-reread-linux.json.gz",
+      "original_bytes": 1601,
+      "original_sha256": "98a35fc5ed7222275904e4f87bc595baa8ea86d76ce78fd295024886f3e61ec1",
+      "stored_bytes": 794,
+      "stored_sha256": "d87db6bed3e862a1a6be75f680bf99102f31264bb50ee9674015177b353595df"
+    },
+    {
+      "file": "lifetime-c8-readback-linux.json.gz",
+      "original_bytes": 663,
+      "original_sha256": "6eeb5ae55391336c76d720df9318abf2363940ce977364b9f4287c05e40895ac",
+      "stored_bytes": 377,
+      "stored_sha256": "4beddb34ca4d7281de06ebe20f85d9b507ae9d56264f9accc8eb50a3aaee9ba6"
+    },
+    {
+      "file": "lifetime-recognition-readback-linux.json.gz",
+      "original_bytes": 552,
+      "original_sha256": "933c3978d7e5a926d8a6054a315dcd62b8856aa5d7157c1e429f51cefa0af319",
+      "stored_bytes": 337,
+      "stored_sha256": "46c6f98623bd42c1a715bb8990e2baf8d3d519e7793ce1623a27c9730189f6c2"
+    },
+    {
+      "bytes": 43337,
+      "dpi": 96,
+      "file": "clear-document-880x520.png",
+      "height": 520,
+      "sha256": "e4aa9accb48d256bf9cedb9a307a807b8b1b068795d9475bd72185e7cabf821d",
+      "width": 880
+    },
+    {
+      "bytes": 693,
+      "file": "catalog-material-readback-local.json",
+      "method": "exact-C17 reader rerun on retained native ZIP members",
+      "sha256": "1b9cb7549e080336000ecaed68f7aa6ca6a8d63d9fdecce7cc12fa9cf9217c7c"
+    },
+    {
+      "bytes": 901,
+      "file": "catalog-download-readback-local.json",
+      "method": "exact-C17 reader rerun on retained native ZIP members",
+      "sha256": "2d08463876a4eb68aff40df316187dda4cc1c6a356db42901c8a4c9c641b0b23"
+    }
+  ],
+  "full_tz_accepted": false,
+  "lifetime": {
+    "native_cases": 142,
+    "passed": true,
+    "recognition_cases": 10
+  },
+  "physical_acceptance": false,
+  "portable_journal_smoke": "failed-step10; raw diagnostic pending until producer job completes",
+  "raw_json_encoding_preserved_in_gzip": true,
+  "run_id": 52072259480,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52072259480",
+  "schema": "pianino.c17.native-retained-progress.v1",
+  "source_binding_verified": true,
+  "source_commit": "57dda82f88dccc1190346533fec8fadd6c4e4a83",
+  "source_tree": "753cfbbaea5a0ade765ea2daba5b83b46f5cc82f"
+}

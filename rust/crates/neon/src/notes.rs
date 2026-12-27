@@ -71,6 +71,10 @@ pub struct Book {
     pub project: Project,
     name: String,
     path: PathBuf,
+    // Runtime provenance is separate from Save As and the archived bytes.
+    // The local reader binds the identity of its retained input handle.
+    source_path: Option<PathBuf>,
+    source_identity: Option<[u64; 3]>,
     disk: Option<[u8; 32]>,
     saved_edits: tracks::Stamp,
     pub layers: tracks::Layers,
@@ -153,10 +157,28 @@ impl Book {
     pub(crate) fn document_path(&self) -> &Path {
         &self.path
     }
+    pub(crate) fn export_protected_files(&self) -> Vec<(PathBuf, Option<[u64; 3]>)> {
+        let mut files = Vec::new();
+        for book in [self, self.original_book()] {
+            if !book.home {
+                files.push((book.path.clone(), None));
+            }
+            if let Some(path) = &book.source_path {
+                files.push((path.clone(), book.source_identity));
+            }
+        }
+        if let Some(editor) = &self.text {
+            files.extend(editor.export_protected_files());
+        }
+        files.sort();
+        files.dedup();
+        files
+    }
     fn plain(path: &Path, bytes: &[u8]) -> Result<Self, String> {
         Self::plain_mode(path, bytes, false)
     }
     fn plain_mode(path: &Path, bytes: &[u8], home: bool) -> Result<Self, String> {
+        let source_path = (!home).then(|| path.to_owned());
         let (root, extra, active, name, path, disk) = if project_file::is_project(bytes) {
             let (file, extra, active) = project_file::decode_layers(bytes)?;
             (
@@ -218,6 +240,8 @@ impl Book {
             project,
             name,
             path,
+            source_path,
+            source_identity: None,
             disk,
             saved: disk.is_some(),
             open: false,

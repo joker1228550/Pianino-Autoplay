@@ -1,5 +1,6 @@
 //! D02 prepares an immutable, reviewable copy. Publication never changes the
 //! active document, its path, its saved revision, or the original archive.
+mod replace;
 use crate::notes::Book;
 use pianino_assist::majestic::Review;
 use pianino_midi::{Project, ProjectSnapshot, Song, project_file};
@@ -15,7 +16,7 @@ use std::{
 pub(crate) const STALE: &str =
     "Источник, редакция или параметры изменились. Просмотрите результат заново.";
 pub(crate) const EXISTS: &str =
-    "Этот файл уже существует. Замена в этом окне пока не поддерживается: выберите другое имя.";
+    "Этот файл уже существует. Просмотрите его и явно подтвердите замену либо выберите новое имя.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Format {
@@ -107,6 +108,7 @@ pub(crate) struct Request {
     pub format: Format,
     pub version: Version,
     pub path: PathBuf,
+    pub replace: bool,
 }
 impl Request {
     pub(crate) fn validate(&self) -> Result<(), String> {
@@ -128,9 +130,13 @@ impl Request {
             ));
         }
         match std::fs::symlink_metadata(&self.path) {
-            Ok(_) => Err(EXISTS.into()),
+            Ok(_) if !self.replace => Err(EXISTS.into()),
+            Ok(metadata) if metadata.is_file() && !metadata.file_type().is_symlink() => Ok(()),
+            Ok(_) => Err("Назначение не является обычным файлом. Выберите другое имя.".into()),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                if self.path.parent().is_some_and(Path::is_dir) {
+                if self.replace {
+                    Err("Для замены выберите существующий файл. Для новой копии отключите режим замены.".into())
+                } else if self.path.parent().is_some_and(Path::is_dir) {
                     Ok(())
                 } else {
                     Err("Выбранная папка недоступна. Выберите другую папку.".into())
@@ -151,6 +157,7 @@ pub(crate) struct Stamp {
     selection: BankSelection,
     game: Option<Arc<Review>>,
     editor: Option<crate::notes::writing::EditorRevision>,
+    protected: replace::Protected,
 }
 impl Stamp {
     pub(crate) fn quick_matches(
@@ -164,6 +171,7 @@ impl Stamp {
         self.project.matches(&book.project)
             && self.root.matches(book.original_book().root())
             && self.document_path == book.document_path()
+            && self.protected == book.export_protected_files()
             && Arc::ptr_eq(&self.bank, bank)
             && self.tone == tone
             && self.selection == selection
@@ -215,6 +223,7 @@ impl Capture {
                 selection,
                 game,
                 editor: book.text.as_ref().map(|editor| editor.semantic_revision()),
+                protected: book.export_protected_files(),
             },
             project: book.project.clone(),
             original: book.original_book().root().clone(),
@@ -249,17 +258,28 @@ impl Capture {
         if cancel.load(Ordering::Acquire) {
             return Err(Failure::Cancelled);
         }
+        let target = if request.replace {
+            Some(
+                replace::Target::capture(&request.path, &self.stamp.protected, cancel)?
+                    .ok_or_else(|| Failure::Fault(replace::CHANGED.into()))?,
+            )
+        } else {
+            None
+        };
         if self.independent
             && !(request.version == Version::Working
                 && matches!(request.format, Format::Project | Format::Text))
         {
             return Err(Failure::Fault("Это отдельный текстовый черновик. Сохраните проект или рабочий текст; для MIDI и WAV сначала создайте партию. Прежняя композиция не используется.".into()));
         }
-        let mut lines = vec![format!(
+        let mut lines = target
+            .as_ref()
+            .map_or_else(Vec::new, replace::Target::lines);
+        lines.push(format!(
             "{} · {} версия",
             request.format.label(),
             request.version.label().to_lowercase()
-        )];
+        ));
         let mut limited = true;
         let payload = match request.format {
             Format::Project => {
@@ -443,6 +463,7 @@ impl Capture {
             payload,
             lines,
             limited,
+            target,
         })
     }
 }
@@ -459,6 +480,26 @@ pub(crate) struct Prepared {
     payload: Payload,
     pub lines: Vec<String>,
     pub limited: bool,
+    target: Option<replace::Target>,
+}
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Published {
+    pub path: PathBuf,
+    pub backup: Option<PathBuf>,
+}
+impl Published {
+    pub(crate) fn description(&self) -> String {
+        self.backup.as_ref().map_or_else(
+            || format!("Сохранено: {}", self.path.display()),
+            |backup| {
+                format!(
+                    "Заменено: {}. Прежний файл сохранён: {}",
+                    self.path.display(),
+                    backup.display()
+                )
+            },
+        )
+    }
 }
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Failure {
@@ -475,26 +516,62 @@ impl Failure {
     }
 }
 impl Prepared {
+    pub(crate) fn will_replace(&self) -> bool {
+        self.target.is_some()
+    }
+    pub(crate) fn confirmation_lines(&self) -> Vec<String> {
+        let mut lines = vec!["Подтвердите замену именно этого просмотренного файла. Другая редакция или другое назначение потребуют нового просмотра.".into()];
+        lines.extend(self.lines.iter().cloned());
+        lines
+    }
     /// Call only after a current owner has checked Stamp and Request against
     /// live state. The worker receives exactly the bytes the user reviewed.
-    pub(crate) fn publish(self, cancel: &AtomicBool) -> Result<PathBuf, Failure> {
+    pub(crate) fn publish(self, cancel: &AtomicBool) -> Result<Published, Failure> {
+        if self.target.is_some() || self.request.replace {
+            return Err(Failure::Fault(EXISTS.into()));
+        }
         self.request.validate().map_err(Failure::Fault)?;
+        if std::fs::symlink_metadata(&self.request.path).is_ok() {
+            return Err(Failure::Fault(EXISTS.into()));
+        }
+        self.write_new(&self.request.path, cancel)?;
+        Ok(Published {
+            path: self.request.path,
+            backup: None,
+        })
+    }
+    /// This route is called only by the separate, current replacement
+    /// confirmation. Ordinary Save can never promote itself to replacement.
+    pub(crate) fn replace(mut self, cancel: &AtomicBool) -> Result<Published, Failure> {
+        if !self.request.replace {
+            return Err(Failure::Fault(
+                "Режим замены не выбран. Просмотрите файл заново.".into(),
+            ));
+        }
+        self.request.validate().map_err(Failure::Fault)?;
+        let target = self.target.take().ok_or_else(|| {
+            Failure::Fault("Сначала просмотрите существующий файл для замены.".into())
+        })?;
+        replace::publish(target, &self.stamp.protected, cancel, |path| {
+            self.write_new(path, cancel)
+        })
+    }
+    fn write_new(&self, path: &Path, cancel: &AtomicBool) -> Result<(), Failure> {
         if cancel.load(Ordering::Acquire) {
             return Err(Failure::Cancelled);
         }
-        let path = &self.request.path;
-        match self.payload {
-            Payload::Project(bytes) => project_file::writing::publish_recovery(path, &bytes)
+        match &self.payload {
+            Payload::Project(bytes) => project_file::writing::publish_recovery(path, bytes)
                 .map_err(|why| Failure::Fault(why.into()))?,
-            Payload::Midi(bytes) => project_file::export_midi_copy(path, &bytes)
+            Payload::Midi(bytes) => project_file::export_midi_copy(path, bytes)
                 .map_err(|why| Failure::Fault(why.into()))?,
-            Payload::Text(bytes) => project_file::export_source_bytes(path, &bytes)
+            Payload::Text(bytes) => project_file::export_source_bytes(path, bytes)
                 .map_err(|why| Failure::Fault(why.into()))?,
             Payload::Wav { song, levels } => {
                 let preview = compare::plan_selected_bank(
-                    &song,
+                    song,
                     &self.stamp.bank,
-                    levels,
+                    *levels,
                     self.stamp.tone,
                     self.stamp.selection,
                 )
@@ -503,7 +580,7 @@ impl Prepared {
             }
         }
         // A published file remains a fact if Cancel arrives after commit.
-        Ok(self.request.path)
+        Ok(())
     }
 }
 

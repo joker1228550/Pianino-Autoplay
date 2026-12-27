@@ -1,5 +1,9 @@
 # Сквозная приёмка 3.18.7 на Rust
 
+## Актуальная рабочая точка · 27.12 · C19
+
+[Журнал C19](studio-3187-20261227-c19/README.md): D02.A003 требует конкретного подтверждения, сохраняет backup и защищает исходник; пять new-copy форматов и replacement имеют отдельные внешние UIA сценарии. Объединённые Linux **3566 PASS / 0 FAIL / 86 ignored**, 54 группы, формат и строгие Linux/MSVC Clippy PASS; **178** отдельных Windows cases. Новое Windows-исполнение пока pending. Фактический C18 сохранён: **30 SUCCESS / 5 FAILURE** из 35 jobs; Windows по **4132/0/172** в debug/release и 490 Python controls PASS. Из 155 native cases — 153 PASS, две STA fixtures исправлены; внешний D02 отказал до Preview из-за фильтра клиента, исправление требует нового запуска. Ordinary journal **268→268 PASS**, diagnostic **264→266 FAIL**, Event **53→54**, независимые readers проверили оба результата. Новые UIA owner counters не меняют ресурсные пороги. Исходный T34, непрерывный T24, T18, устройства/VAC/игра, чистые Windows и signed stable не закрыты.
+
 ## Актуальная рабочая точка · 27.12 · C18
 
 [Журнал C18](studio-3187-20261227-c18/README.md): D02 Preview/Ack/Save, полный edited-SMF writer и точная привязка сохранения к текущему документу. Linux **3551 PASS / 0 FAIL / 86 ignored**, строгая Linux/MSVC all-targets Clippy PASS, **155** exact native cases. Внешний proof имеет три success-формата и отдельный game refusal; до фактического Windows-прогона эти сценарии остаются pending. На C17 уже прошли 142 owner + 10 recognition cases и независимый readback, Clear UIA и каталог; новый отказ journal smoke требует диагностики. D02.A003 разрабатывается отдельно. Исходный T34, непрерывный T24, T18, реальные устройства/игра и подписанный stable остаются открытыми.

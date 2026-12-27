@@ -56,6 +56,9 @@ class NativeResultTests(unittest.TestCase):
                 ("win/sound", "output_tests", "win/sound/output_tests.rs"),
                 ("win/workspace/export", "tests", "win/workspace/export/tests.rs"),
                 ("win/accessibility", "export_tests", "win/accessibility/export_tests.rs"),
+                ("win/accessibility", "owner_metrics_tests", "win/accessibility/owner_metrics_tests.rs"),
+                ("win/accessibility", "export_replace_tests", "win/accessibility/export_replace_tests.rs"),
+                ("export_plan/replace", "tests", "export_plan/replace/tests.rs"),
                 ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
                 ("win/versions", "tests", "win/versions/tests.rs"),
                 ("win/rehearsal", "lifetime_tests", "win/rehearsal/lifetime_tests.rs"),
@@ -76,7 +79,8 @@ class NativeResultTests(unittest.TestCase):
                                    source.read_text("utf-8"))
             self.assertTrue(functions, "no owner tests discovered: " + module)
             expected = [(prefix + name, bool(re.search(r"#\[ignore(?:\s*=|\])", attributes)))
-                        for attributes, name in functions]
+                        for attributes, name in functions
+                        if "#[cfg(unix)]" not in attributes]
             self.assertEqual(selected, expected)
 
     def test_detached_reader_requires_every_exact_case_and_original_bytes(self):

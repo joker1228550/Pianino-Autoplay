@@ -256,7 +256,7 @@ fn pick_at(hwnd: Handle, mode: Dialog, initial: Option<&[u16]>) -> Result<Option
     let (filter, title) = match mode {
         Dialog::StudioExport(extension) => (
             wide(&format!("Экспорт Pianino (.{extension})\0*.{extension}\0")),
-            wide("Экспорт · выберите новое имя файла"),
+            wide("Экспорт · выберите имя файла"),
         ),
         Dialog::Skill => (
             wide("Профиль навыков Virtual Piano\0*.json\0"),

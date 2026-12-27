@@ -23,6 +23,7 @@ impl Directory {
             path: self
                 .0
                 .join(format!("copy-{}.{}", format.id(), format.extension())),
+            replace: false,
         }
     }
     fn book(&self) -> Book {
@@ -90,7 +91,7 @@ fn project_export_keeps_pending_edits_source_and_document_save_identity() {
             .stamp
             .matches(&book, &bank, Tone::Classic, BankSelection::Requested, None)
     );
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read(&output).unwrap(), expected);
     assert_eq!(fs::read(dir.0.join("original.mid")).unwrap(), NOTE);
     assert!(!path.exists());
@@ -113,7 +114,7 @@ fn original_midi_is_exact_even_when_applied_working_notes_are_changed() {
     assert_ne!(book.project.song(), book.project.original());
     let ready = prepare(&book, &bank, dir.request(Format::OriginalMidi));
     assert!(ready.limited);
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read(output).unwrap(), NOTE);
     assert_eq!(fs::read(dir.0.join("original.mid")).unwrap(), NOTE);
 }
@@ -131,7 +132,7 @@ fn text_export_names_its_projection_and_carries_only_the_reviewed_notation() {
             .iter()
             .any(|line| line.contains("не полный MIDI"))
     );
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     let text = fs::read_to_string(output).unwrap();
     assert_eq!(
         text,
@@ -159,7 +160,7 @@ fn raw_text_draft_is_not_silently_replaced_by_the_last_applied_score() {
             .iter()
             .any(|line| line.contains("незавершённый"))
     );
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read(output).unwrap(), b"[unfinished");
 }
 
@@ -303,7 +304,7 @@ fn wav_exports_full_selected_score_as_stereo_pcm_with_no_device_or_source_mutati
         panic!()
     };
     let expected = 44 + levels.frames[0] * 4;
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     let bytes = fs::read(output).unwrap();
     assert_eq!(bytes.len() as u64, expected);
     assert_eq!(&bytes[..4], b"RIFF");
@@ -384,7 +385,7 @@ fn edited_midi_preview_publishes_the_exact_checked_applied_projection() {
             .iter()
             .any(|line| line.contains("SysEx сохранены"))
     );
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     let bytes = fs::read(output).unwrap();
     assert_eq!(bytes, expected);
     let decoded = pianino_midi::parse(&bytes).unwrap();
@@ -423,7 +424,7 @@ fn accepted_game_review_exports_its_exact_midi_without_repreparing_or_replacing_
     .prepare(dir.request(Format::GameMidi), &AtomicBool::new(false))
     .unwrap();
     assert!(ready.limited);
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read(output).unwrap(), expected);
     assert!(source.matches(&book.project));
 }
@@ -448,10 +449,11 @@ fn independent_draft_cannot_export_its_previous_composition_as_a_musical_version
                     version.id(),
                     format.extension()
                 )),
+                replace: false,
             };
             if version == Version::Working && matches!(format, Format::Project | Format::Text) {
                 let ready = prepare(&book, &bank, request);
-                let output = ready.publish(&AtomicBool::new(false)).unwrap();
+                let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
                 let bytes = fs::read(&output).unwrap();
                 if format == Format::Project {
                     assert!(matches!(
@@ -471,6 +473,151 @@ fn independent_draft_cannot_export_its_previous_composition_as_a_musical_version
         }
     }
     assert_eq!(fs::read(dir.0.join("original.mid")).unwrap(), NOTE);
+}
+
+#[test]
+fn replacement_mode_requires_existing_preview_and_never_promotes_ordinary_save() {
+    let dir = Directory::new();
+    let book = dir.book();
+    let bank = bank();
+    let mut request = dir.request(Format::Project);
+    request.replace = true;
+    assert!(request.validate().is_err());
+    assert!(!request.path.exists());
+    fs::write(&request.path, b"keep this old file").unwrap();
+    let ready = prepare(&book, &bank, request.clone());
+    assert!(ready.will_replace());
+    assert!(
+        ready
+            .lines
+            .iter()
+            .any(|line| line.contains(&request.path.display().to_string()))
+    );
+    assert_eq!(
+        ready.publish(&AtomicBool::new(false)),
+        Err(Failure::Fault(EXISTS.into()))
+    );
+    assert_eq!(fs::read(&request.path).unwrap(), b"keep this old file");
+    request.replace = false;
+    assert!(request.validate().is_err());
+    assert_eq!(fs::read_dir(&dir.0).unwrap().count(), 2);
+}
+
+#[test]
+fn original_input_active_document_and_saved_as_origin_are_protected_from_replacement() {
+    let dir = Directory::new();
+    let mut book = dir.book();
+    let bank = bank();
+    let original = dir.0.join("original.mid");
+    let copy = dir.0.join("active-copy.pianino");
+    book.save_as(&copy).unwrap();
+    for (path, format) in [
+        (original.clone(), Format::OriginalMidi),
+        (copy.clone(), Format::Project),
+    ] {
+        let before = fs::read(&path).unwrap();
+        let mut request = dir.request(format);
+        request.path = path.clone();
+        request.replace = true;
+        assert!(
+            matches!(capture(&book, &bank).prepare(request, &AtomicBool::new(false)), Err(Failure::Fault(why)) if why.contains("исходник") || why.contains("текущий документ"))
+        );
+        assert_eq!(fs::read(&path).unwrap(), before);
+    }
+    book.open_text().unwrap();
+    let editor = book.text.as_mut().unwrap();
+    editor.pad.select_all();
+    editor.pad.replace("t").unwrap();
+    editor.edited();
+    let project = editor.check().unwrap();
+    book.apply_text(&project).unwrap();
+    assert!(
+        book.export_protected_files()
+            .iter()
+            .any(|(path, _)| path == &original)
+    );
+    book.return_source();
+    assert!(
+        book.export_protected_files()
+            .iter()
+            .any(|(path, _)| path == &original)
+    );
+}
+
+#[test]
+fn loaded_backup_keeps_original_file_identity_after_return_source_and_external_rename() {
+    let dir = Directory::new();
+    let mut book = dir.book();
+    book.open_text().unwrap();
+    let editor = book.text.as_mut().unwrap();
+    editor.pad.select_all();
+    editor.pad.replace("t").unwrap();
+    editor.edited();
+    let project = editor.check().unwrap();
+    book.apply_text(&project).unwrap();
+    let input = dir.0.join("loaded-writing.pianino");
+    fs::write(&input, book.recovery_bytes().unwrap()).unwrap();
+    let loaded = crate::notes::loading::read_typed(&input, false, &AtomicBool::new(false)).unwrap();
+    let crate::notes::writing::Input::Score(mut book) = loaded.input else {
+        panic!()
+    };
+    assert!(book.backup.is_some());
+    let id = pianino_neon::file_identity::object_id(&fs::File::open(&input).unwrap()).unwrap();
+    let moved = dir.0.join("renamed-original.pianino");
+    fs::rename(&input, &moved).unwrap();
+    book.return_source();
+    assert!(
+        book.export_protected_files()
+            .iter()
+            .any(|(_, known)| *known == Some(id))
+    );
+    let mut request = dir.request(Format::Project);
+    request.path = moved.clone();
+    request.replace = true;
+    let before = fs::read(&moved).unwrap();
+    assert!(
+        matches!(capture(&book, &bank()).prepare(request, &AtomicBool::new(false)), Err(Failure::Fault(why)) if why.contains("исходник"))
+    );
+    assert_eq!(fs::read(moved).unwrap(), before);
+}
+
+#[test]
+fn new_text_score_has_no_synthetic_midi_origin_and_imported_text_keeps_real_origin() {
+    let dir = Directory::new();
+    for imported in [false, true] {
+        let input = dir.0.join("import.txt");
+        let mut editor = if imported {
+            fs::write(&input, b"t").unwrap();
+            let crate::notes::writing::Input::Draft(editor) =
+                crate::notes::writing::Input::read(&input, b"t").unwrap()
+            else {
+                panic!()
+            };
+            *editor
+        } else {
+            let mut editor = crate::notes::writing::Editor::blank();
+            editor.pad.replace("t").unwrap();
+            editor.edited();
+            editor
+        };
+        let project = editor.check().unwrap();
+        let path = dir.0.join(if imported {
+            "imported.pianino"
+        } else {
+            "new.pianino"
+        });
+        let score = editor.create_score(&path, &project).unwrap();
+        let protected = score.export_protected_files();
+        assert!(
+            !protected
+                .iter()
+                .any(|(candidate, _)| candidate == &path.with_extension("mid"))
+        );
+        assert_eq!(
+            protected.iter().any(|(candidate, _)| candidate == &input),
+            imported
+        );
+    }
 }
 
 #[test]
@@ -495,6 +642,6 @@ fn closed_text_script_does_not_replace_later_applied_note_edits_in_working_text(
     assert_ne!(expected, "a");
     let ready = prepare(&book, &bank, dir.request(Format::Text));
     assert!(ready.lines.iter().any(|line| line.contains("проекция")));
-    let output = ready.publish(&AtomicBool::new(false)).unwrap();
+    let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read_to_string(output).unwrap(), expected);
 }

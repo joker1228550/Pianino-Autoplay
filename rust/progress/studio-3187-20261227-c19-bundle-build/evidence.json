@@ -1,0 +1,29 @@
+{
+  "schema": "pianino.c19.focused-bundle-build.v1",
+  "date": "2026-12-27",
+  "run": 52073868085,
+  "job": 161014627494,
+  "commit": "7d3c58768120ac1e500627b89defa6282e3319e2",
+  "log": {
+    "file": "c18-focused.log.gz",
+    "decoded_bytes": 108968,
+    "decoded_sha256": "029cf7981206780552c5b65c7b136dfabbb7459147c31a71b41cc17b747ab876"
+  },
+  "observed": {
+    "contract_passed": 26,
+    "contract_failed": 0,
+    "contract_seconds": 6.66,
+    "neon_test_compile_started": "2026-12-27T07:22:01.0859523Z",
+    "step_timed_out": "2026-12-27T07:25:08.5580396Z",
+    "execution_budget_minutes": 5,
+    "native_ui_executed": false,
+    "artifact_created": false
+  },
+  "repair": {
+    "separate_no_run_compile_minutes": 10,
+    "execution_budget_minutes": 5,
+    "same_frozen_release_targets": true
+  },
+  "new_native_execution": false,
+  "full_tz_accepted": false
+}

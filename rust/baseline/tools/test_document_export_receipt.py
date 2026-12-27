@@ -31,20 +31,23 @@ class Evidence:
         self.report = dict(commands=[], observations=[], client=dict(ready=True, apartment="MTA", api="System.Windows.Automation"), client_exit=0)
         self.owners = {name: dict(label=name, pid=7+i, hwnd=17+i) for i, name in enumerate(reader.PROCESSES)}
         self.files = {"library-before.pnlib": b"synthetic-library-byte-identity", **{name: b"published-" + name.encode()
-            for name in tuple(reader.OUTPUTS.values())[:3]}}
+            for name in (reader.OUTPUTS[label] for label in reader.SUCCESS_FORMATS)}}
         self.replies = [self.report["client"]]
         self.process, self.page, self.state, self.version = None, "home", "initial", "working"
         self.visit, self.revision, self.published = 1, 1, False
+        self.velocity, self.applied = 60, False
         for label, op, prefix in reader.ACTIONS:
             if op == "bind":
                 self.process = label.removesuffix("-bind")
                 self.page, self.state, self.version = "home", "initial", "working"
                 self.visit, self.revision, self.published = 1, 1, False
-            if op in ("invoke", "keep", "retained-invoke"): self.observe(label + "-before")
+                self.velocity, self.applied = 60, False
+            if op not in ("bind", "quit"): self.observe(label + "-before")
             request = dict(op=op)
             if prefix is not None:
                 request["id"] = self.identity(prefix) if prefix.startswith("export.") else prefix
             if op == "invoke": request.update(text="", number=0)
+            if op == "range": request["number"] = 91
             if op in ("keep", "retained-invoke"): request["key"] = "wav-old-save"
             reply = dict(ok=True, result=True)
             if op == "bind":
@@ -72,6 +75,11 @@ class Evidence:
     def advance(self, label, prefix):
         if label.endswith("open-library"): self.page = "library"
         elif label.endswith("open-song"): self.page = "studio"
+        elif prefix == "studio.source": self.page = "source"
+        elif prefix == "source.action.edit": self.page = "draft"
+        elif prefix == "source.field.velocity": self.velocity = 91
+        elif prefix == "source.action.apply": self.page, self.applied = "source", True
+        elif prefix == "source.action.back": self.page = "studio"
         elif prefix == "workspace.more": self.page = "more"
         elif prefix == "studio.export":
             self.page, self.state, self.revision = "export", "initial", 1
@@ -95,17 +103,19 @@ class Evidence:
         rows = {"pianino.studio": make("pianino.studio", role=50033, patterns=[])}
         if self.page == "export":
             names = ["export.format." + name for name in reader.FORMATS] + ["export.version." + name for name in reader.VERSIONS]
-            names += ["export." + name for name in ("destination", "preview", "acknowledge", "save", "cancel")]
+            names += ["export." + name for name in ("destination", "replace.select", "preview", "acknowledge", "save", "cancel")]
             for prefix in names:
                 enabled = True
                 if prefix == "export.save": enabled = self.state == "ack" or (self.state == "prepared" and self.process == "project")
                 if prefix == "export.acknowledge": enabled = self.state in ("prepared", "ack") and self.process != "project"
                 label = "✓ Подтверждаю ограничения" if prefix == "export.acknowledge" and self.state == "ack" else prefix
+                if prefix == "export.replace.select": label = "Замена существующего"
                 identity = self.identity(prefix)
                 rows[identity] = make(identity, enabled=enabled, name=label)
             rows["export.composition.page"] = make("export.composition.page", role=50020, patterns=[], name="Состав и ограничения · страница 1 из 2")
             if self.state in ("prepared", "ack"):
-                label = {"project": "Проект .pianino", "original-midi": "Копия исходного MIDI", "wav": "WAV"}[self.process]
+                label = {"project": "Проект .pianino", "original-midi": "Копия исходного MIDI",
+                         "edited-midi": "MIDI с правками", "text": "Текст нот", "wav": "WAV"}[self.process]
                 version = "исходная" if self.version == "original" else "рабочая"
                 identity = f"export.composition.{self.revision}.0"
                 rows[identity] = make(identity, role=50020, patterns=[], name=f"{label} · {version} версия")
@@ -113,6 +123,18 @@ class Evidence:
                 status = {"initial": "Выберите формат", "saved": "Сохранено: local path", "invalid": "Параметры изменены. Просмотрите состав перед сохранением.",
                     "exists": reader.EXISTS_REFUSAL, "game": reader.GAME_REFUSAL}[self.state]
                 rows["screen.status"] = make("screen.status", role=50020, patterns=[], name=status)
+        elif self.page == "source":
+            rows["source.notes"] = make("source.notes", role=50008, patterns=[])
+            rows["source.notes"]["selection"] = ["source.note.0.3"]
+            note = make("source.note.0.3", role=50007, patterns=[10010], parent="source.notes")
+            note.update(selected=True, selection_container="source.notes")
+            rows["source.note.0.3"] = note
+            rows["source.action.edit"] = make("source.action.edit")
+            rows["source.action.back"] = make("source.action.back")
+        elif self.page == "draft":
+            rows["source.field.velocity"] = make("source.field.velocity", role=50015, patterns=[10003])
+            rows["source.field.velocity"].update(range=[self.velocity, 1, 127, 1, 10], range_readonly=False)
+            rows["source.action.apply"] = make("source.action.apply")
         elif self.page == "library":
             rows["library.list"] = make("library.list", role=50008, patterns=[])
             song = make("library.song.43", role=50007, patterns=[10000, 10010, 10017], name="Original nine-note exercise", parent="library.list")
@@ -122,6 +144,7 @@ class Evidence:
             identity = {"home": "home.music", "studio": "workspace.more", "more": "studio.export"}[self.page]
             rows[identity] = make(identity)
             if self.page == "studio":
+                rows["studio.source"] = make("studio.source")
                 rows["studio.mode.semi"] = make("studio.mode.semi")
                 rows["studio.mode.semi"]["selected"] = True
         for i, row in enumerate(rows.values(), 1):
@@ -141,7 +164,7 @@ class Evidence:
         self.report["observations"].append(dict(step=step, command=len(self.report["commands"]), process=self.process,
             pid=owner["pid"], hwnd=owner["hwnd"], kind="studio", size=[880, 520], phase="Ready",
             values={"0": 0, "43": 0, "981": 0, "70": 9, "286": 43}, game_open=0,
-            project_sha256="b" * 64, document_metrics={"18": 0, "19": 0}, file_state=state))
+            project_sha256="b" * 64, document_metrics={"18": int(self.velocity != 60), "19": int(self.applied)}, file_state=state))
 
     def retain(self, root):
         lines = [(json.dumps(reply, ensure_ascii=False, separators=(",", ":")) + "\n").encode() for reply in self.replies]
@@ -178,10 +201,10 @@ class ExportEvidenceControls(unittest.TestCase):
         return case.report["commands"][index], case.replies[index+1]
 
     def test_complete_synthetic_reader_control_is_accepted(self):
-        self.assertEqual(len(self.check()), len(reader.BOUNDARIES) + sum(op in ("invoke", "keep", "retained-invoke") for _, op, _ in reader.ACTIONS))
+        self.assertEqual(len(self.check()), len(reader.BOUNDARIES) + sum(op not in ("bind", "quit") for _, op, _ in reader.ACTIONS))
 
     def test_preview_write_is_refused_even_with_matching_published_hash(self):
-        for step in ("project-preview", "original-midi-preview", "wav-preview", "wav-stale-refused", "game-refusal-preview"):
+        for step in ("project-preview", "original-midi-preview", "edited-midi-preview", "text-preview", "wav-preview", "wav-stale-refused", "game-refusal-preview"):
             case = deepcopy(self.case)
             state = self.row(step, case)["file_state"]
             state.update(exists=True, regular=True, bytes=7, sha256=reader.digest(b"written"))
@@ -239,6 +262,19 @@ class ExportEvidenceControls(unittest.TestCase):
                 and row["automation_id"] != "export.composition.page")["name"] = "WAV · рабочая версия"
             with self.subTest(step=step), self.assertRaises(ValueError): self.check(case)
 
+    def test_existing_target_refusal_must_remain_in_default_new_copy_mode(self):
+        for value in ("✓ Замена существующего · выбран", "Замена разрешена"):
+            case = deepcopy(self.case)
+            next(row for row in self.snapshot("project-existing-refused", case)
+                 if row["automation_id"].startswith("export.replace.select:"))["name"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "unexpectedly selected replacement"):
+                self.check(case)
+        case = deepcopy(self.case)
+        row = next(row for row in self.snapshot("project-existing-refused", case)
+                   if row["automation_id"].startswith("export.replace.select:"))
+        row["automation_id"] = row["automation_id"].replace("export.replace.select:", "export.replace.confirm:")
+        with self.assertRaisesRegex(ValueError, "action inventory differs"): self.check(case)
+
     def test_game_without_review_is_an_actual_refusal_never_a_format_success(self):
         for value in ("Сохранено: export-game.mid", "Unexpected failure", "Нет устройства"):
             case = deepcopy(self.case)
@@ -294,6 +330,43 @@ class ExportEvidenceControls(unittest.TestCase):
             with self.subTest(position=position), self.assertRaises(ValueError): reader.project(bytes(bad))
         with self.assertRaises(ValueError): reader.project(project_bytes(fixture_bytes(True), "Original nine-note exercise.mid"))
 
+    def test_edit_requires_exact_note_velocity_and_applied_revision(self):
+        for step, field, value in (("edited-midi-velocity-changed", "range", [60, 1, 127, 1, 10]),
+                                   ("edited-midi-edit-open", "range_readonly", True)):
+            case = deepcopy(self.case)
+            next(row for row in self.snapshot(step, case) if row["automation_id"] == "source.field.velocity")[field] = value
+            with self.subTest(step=step), self.assertRaisesRegex(ValueError, "velocity"): self.check(case)
+        case = deepcopy(self.case)
+        self.row("edited-midi-applied", case)["document_metrics"]["19"] = 0
+        with self.assertRaisesRegex(ValueError, "advance"): self.check(case)
+
+    def test_edit_cannot_rebind_the_source_when_dirty_or_applied_revision_changes(self):
+        for boundary in ("edited-midi-velocity-changed", "edited-midi-applied"):
+            case = deepcopy(self.case)
+            start = self.row(boundary, case)["command"]
+            for row in case.report["observations"]:
+                if row["process"] == "edited-midi" and row["command"] >= start:
+                    row["project_sha256"] = "c" * 64
+            with self.subTest(boundary=boundary), self.assertRaisesRegex(ValueError, "Book/source"): self.check(case)
+
+    def test_edited_midi_rejects_unchanged_and_changed_non_note_events(self):
+        original = fixture_bytes()
+        edited = original.replace(b"\x90\x24\x3c", b"\x90\x24\x5b", 1)
+        self.assertEqual(reader.edited_midi(edited)["changed_note"], "0.3")
+        cases = (original, edited[:-1], edited.replace(b"\xc0\0", b"\xc0\x01", 1),
+                 edited.replace(b"\x07\xa1\x20", b"\x07\xa1\x21", 1),
+                 edited.replace(b"\x80\x24\0", b"\x80\x24\x01", 1))
+        for raw in cases:
+            with self.subTest(raw=raw.hex()), self.assertRaisesRegex(ValueError, "edited MIDI"): reader.edited_midi(raw)
+
+    def test_text_projection_checks_all_onsets_holds_and_velocities(self):
+        expected = " ".join(["1<500,4800,60>", *(["t<600,100,85>"] * 7), "t<100,100,85>"]).encode()
+        self.assertEqual(reader.notation_text(expected)["notes"], 9)
+        for raw in (expected.replace(b"4800", b"4000"), expected.replace(b"600", b"601", 1),
+                    expected.replace(b",85>", b",84>", 1), expected.replace(b"t<", b"r<", 1),
+                    expected + b" t<100,100,85>", b"\xff" + expected):
+            with self.subTest(raw=raw), self.assertRaises(ValueError): reader.notation_text(raw)
+
     def test_wav_reader_rejects_silence_partial_stream_wrong_channels_and_header_only(self):
         frames = 211680
         pcm = struct.pack("<hh", 100, -100) * frames
@@ -333,8 +406,10 @@ class CompleteRetainedByteControls(unittest.TestCase):
         index.extend(sha256(index).digest())
         pcm = struct.pack("<hh", 100, -100) * 211680
         wav = b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 2, 44100, 176400, 4, 16) + b"data" + struct.pack("<I", len(pcm)) + pcm
+        edited = midi.replace(b"\x90\x24\x3c", b"\x90\x24\x5b", 1)
+        text = " ".join(["1<500,4800,60>", *(["t<600,100,85>"] * 7), "t<100,100,85>"]).encode()
         files = dict(zip(reader.FILES, (json.dumps(inputs).encode(), midi, variant, corrupt, b"{}", midi, variant, corrupt,
-            bytes(index), bytes(index), project_bytes(midi, "Original nine-note exercise.mid"), midi, wav)))
+            bytes(index), bytes(index), project_bytes(midi, "Original nine-note exercise.mid"), midi, edited, text, wav)))
         case.files = files
         for name, raw in files.items(): (self.root / name).write_bytes(raw)
         for row in case.report["observations"]:
@@ -344,7 +419,7 @@ class CompleteRetainedByteControls(unittest.TestCase):
                 raw = files[state["target"]]
                 state.update(bytes=len(raw), sha256=reader.digest(raw))
         case.report.update(schema=reader.SCHEMA, commit="a" * 40, tree="b" * 40, source_files=[], execution_completed=True,
-            clean_exits=4, cleanup_errors=[], elapsed_ms=10000, fixture_clocked_output=True, synthetic_bank=True,
+            clean_exits=len(reader.PROCESSES), cleanup_errors=[], elapsed_ms=10000, fixture_clocked_output=True, synthetic_bank=True,
             picker_environment_fixture=True, owned_keys=[], preference_checks=[], **dict.fromkeys(reader.FLAGS, False),
             exe_sha256=inputs["exe_sha256"], bank_sha256=inputs["bank_sha256"], captures=[], launch_attempts=[])
         args = ["C:\\bin\\pianino-neon.exe", "--ci", "--extended-keys", "--layout", "virtual", "C:\\bin\\piano.bin"]
@@ -371,9 +446,11 @@ class CompleteRetainedByteControls(unittest.TestCase):
         with patch.object(reader, "source_tree", return_value="b" * 40), patch.object(reader, "source_binding", return_value=[]):
             return reader.verify(self.root, "a" * 40)
 
-    def test_complete_reader_limits_success_claims_to_three_actual_formats(self):
+    def test_complete_reader_limits_success_claims_to_five_actual_formats(self):
         result = self.verify()
-        self.assertEqual(result["actual_success_formats"], ["project", "original-midi", "wav"])
+        self.assertEqual(result["actual_success_formats"], ["project", "original-midi", "edited-midi", "text", "wav"])
+        self.assertEqual(result["edited_midi"]["exported_velocity"], 91)
+        self.assertEqual(result["text"]["duration_ms"], 4800)
         self.assertEqual(result["actual_game_midi"], "refused-without-accepted-plan")
         self.assertFalse(result["native_file_dialog_verified"])
         self.assertFalse(result["full_tz_accepted"])
@@ -405,6 +482,24 @@ class CompleteRetainedByteControls(unittest.TestCase):
 
 
 class ProducerRouteControl(unittest.TestCase):
+    @staticmethod
+    def client_prefixes():
+        source = (Path(__file__).parent / "accessibility_client.cs").read_text()
+        method = reader.re.search(r"static bool Ours\(string id\)\s*\{(.*?)\n    \}", source, reader.re.S).group(1)
+        declaration = reader.re.search(r"string\[\] prefixes = \{(.*?)\};", method).group(1)
+        prefixes = tuple(reader.re.findall(r'"([^"\\]+)"', declaration))
+        if not prefixes or "id.StartsWith(prefix, StringComparison.Ordinal)" not in method:
+            raise AssertionError("real C# client namespace policy changed")
+        return prefixes
+
+    def test_actual_client_policy_retains_export_nodes_without_accepting_other_namespaces(self):
+        prefixes = self.client_prefixes()
+        for prefix in (*("export.format." + name for name in reader.FORMATS), "export.composition.1.0", "export.composition.page",
+                       "export.destination:visit:1:revision:1", "export.replace.confirm:visit:2:revision:3"):
+            self.assertTrue(prefix.startswith(prefixes), prefix)
+        for identity in ("exportation.save", "other.export.save", "Export.save", "xexport.save"):
+            self.assertFalse(identity.startswith(prefixes), identity)
+
     def test_actual_producer_methods_execute_the_bounded_reader_contract(self):
         # Importing a Windows module on Linux is not a native test. Execute the
         # actual route methods against explicit synthetic UIA replies instead;
@@ -412,12 +507,16 @@ class ProducerRouteControl(unittest.TestCase):
         folder = Path(__file__).parent
         route = ast.parse((folder / "document_export_window.py").read_bytes())
         own = next(item for item in route.body if isinstance(item, ast.ClassDef) and item.name == "Proof")
-        wanted = {"run", "open_export", "stale_version", "invoke", "state"}
+        wanted = {"run", "open_export", "stale_version", "edit_first_note", "invoke", "state"}
         methods = [item for item in own.body if isinstance(item, ast.FunctionDef) and item.name in wanted]
         personal = ast.parse((folder / "r2_personal_assist_window.py").read_bytes())
         base = next(item for item in personal.body if isinstance(item, ast.ClassDef) and item.name == "Proof")
         methods.append(next(item for item in base.body if isinstance(item, ast.FunctionDef) and item.name == "load_library"))
         namespace = vars(reader).copy()
+        # The actual C18 client dropped the new export namespace before the
+        # producer saw any buttons. Include its real policy in this control;
+        # a synthetic tree with all IDs bypasses that integration boundary.
+        prefixes = self.client_prefixes()
         declaration = ast.ClassDef(name="Route", bases=[], keywords=[], body=methods, decorator_list=[])
         exec(compile(ast.fix_missing_locations(ast.Module(body=[declaration], type_ignores=[])), "actual D02 producer route", "exec"), namespace)
         case = Evidence()
@@ -436,7 +535,8 @@ class ProducerRouteControl(unittest.TestCase):
 
             def observe(self, step, check=None, phase="Ready"):
                 row = observations[step]
-                nodes = {item["automation_id"]: item for item in case.replies[row["command"]]["result"]["nodes"]}
+                nodes = {item["automation_id"]: item for item in case.replies[row["command"]]["result"]["nodes"]
+                         if item["automation_id"] == "pianino.studio" or item["automation_id"].startswith(prefixes)}
                 if check is not None: self.assertion(check(nodes))
                 return nodes
 
@@ -445,14 +545,14 @@ class ProducerRouteControl(unittest.TestCase):
                 if not value: raise AssertionError("actual producer state predicate refused synthetic contract")
 
             @staticmethod
-            def metric(key): return {286: 43, 70: 9, 981: 0}[key]
+            def metric(key): return {286: 43, 70: 9, 981: 0, 42: 1}[key]
 
             def call(self, label, op, **args):
                 match = reader.STAMP.fullmatch(args.get("id", ""))
                 prefix = match[1] if match else args.get("id")
                 self.recorded.append((label, op, prefix))
                 index = next(i for i, row in enumerate(case.report["commands"]) if row["label"] == label)
-                if label in {name + "-save" for name in reader.PROCESSES[:3]}:
+                if label in {name + "-save" for name in reader.SUCCESS_FORMATS}:
                     self.target.write_bytes(case.files[self.target.name])
                 return case.replies[index + 1]
 

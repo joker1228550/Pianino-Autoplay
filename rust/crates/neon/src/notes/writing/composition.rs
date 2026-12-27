@@ -20,6 +20,7 @@ impl Input {
             check_path(path)?;
             let mut editor = Editor::new(draft, true);
             editor.origin = Origin::Draft(path.to_owned(), token);
+            editor.source_path = Some(path.to_owned());
             editor.status =
                 "Открыт отдельный черновик. «Создать» сохранит партию в этом проекте.".into();
             return Ok(Self::Draft(Box::new(editor)));
@@ -43,11 +44,27 @@ impl Input {
                 true,
             );
             editor.origin = Origin::Imported(path.to_owned());
+            editor.source_path = Some(path.to_owned());
             editor.status =
                 "Открыта текстовая запись. «Создать» сохранит отдельный проект .pianino.".into();
             return Ok(Self::Draft(Box::new(editor)));
         }
         Book::read(path, bytes).map(Box::new).map(Self::Score)
+    }
+    pub(crate) fn retain_source_identity(&mut self, identity: [u64; 3]) {
+        match self {
+            Self::Score(book) => {
+                let mut current = book.as_mut();
+                loop {
+                    current.source_identity = Some(identity);
+                    let Some(backup) = current.backup.as_deref_mut() else {
+                        break;
+                    };
+                    current = backup;
+                }
+            }
+            Self::Draft(editor) => editor.source_identity = Some(identity),
+        }
     }
 }
 
@@ -61,6 +78,16 @@ pub(super) fn check_path(path: &Path) -> Result<(), &'static str> {
     Ok(())
 }
 impl Editor {
+    pub(crate) fn export_protected_files(&self) -> Vec<(PathBuf, Option<[u64; 3]>)> {
+        let mut files = Vec::new();
+        if let Some(path) = &self.source_path {
+            files.push((path.clone(), self.source_identity));
+        }
+        if let Some(path) = self.destination() {
+            files.push((path.to_owned(), None));
+        }
+        files
+    }
     pub fn blank() -> Self {
         let mut editor = Self::new(
             Draft {
@@ -131,6 +158,9 @@ impl Editor {
         let disk = self.revision(path)?;
         let mut score = Book::plain(&path.with_extension("mid"), project.bytes())?;
         score.path = path.to_owned();
+        // This project was rendered from text, not read from a sibling .mid.
+        score.source_path.clone_from(&self.source_path);
+        score.source_identity = self.source_identity;
         score.disk = disk;
         score.script = Some(self.snapshot(false));
         score.open = true;

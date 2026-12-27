@@ -15,7 +15,7 @@ from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
 from portable_journal_soak import JournalSoak
 from portable_mixed_soak import execute
 from portable_journal_handles_receipt import (
-    PHASES, RESOURCE_FAILURE, SCHEMA, SCOPE, diagnostic_source, row, verify, write_report,
+    OWNER_METRICS, PHASES, RESOURCE_FAILURE, SCHEMA, SCOPE, diagnostic_source, row, verify, write_report,
 )
 
 
@@ -50,6 +50,7 @@ class HandleSoak(JournalSoak):
         if phase != PHASES[self.observation_count % len(PHASES)] or self.observation_count >= 105:
             raise ValueError("handle observer phase bound/order")
         started = round((time.monotonic() - origin) * 1000)
+        owner_before = {name: self.metric(key) for name, key in OWNER_METRICS.items()}
         before = resources.sample()
         try:
             if self.types is None:
@@ -58,10 +59,12 @@ class HandleSoak(JournalSoak):
         except (OSError, AttributeError, ValueError) as error:
             types = unavailable(error)
         after = resources.sample()
+        owner_after = {name: self.metric(key) for name, key in OWNER_METRICS.items()}
         self.owned()
         value = dict(cycle=index, phase=phase, pid=self.process.pid, hwnd=int(self.hwnd),
             started_ms=started, finished_ms=round((time.monotonic() - origin) * 1000),
-            before=before, after=after, handle_types=types)
+            before=before, after=after, handle_types=types,
+            owner_before=owner_before, owner_after=owner_after)
         with (self.output / "handle-observations.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(json.dumps(value, allow_nan=False) + "\n")
         self.observation_count += 1

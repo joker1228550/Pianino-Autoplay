@@ -91,6 +91,10 @@ jobs:
         working-directory: rust
         timeout-minutes: 8
         run: cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+      - name: Compile current bundle test targets before the execution budget
+        working-directory: rust
+        timeout-minutes: 10
+        run: cargo test --frozen --release -p pianino-neon --bin pianino-profile --bin pianino-neon --no-run
       - name: Check bounded production contract and copy authority
         shell: pwsh
         working-directory: rust

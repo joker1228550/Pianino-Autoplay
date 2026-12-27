@@ -43,6 +43,8 @@ pub struct Editor {
     pub skip_enter: bool,
     pub composing: bool,
     origin: Origin,
+    source_path: Option<std::path::PathBuf>,
+    source_identity: Option<[u64; 3]>,
     pub suppress_scan: Option<isize>,
     pub restored_top: Option<usize>,
     baseline: String,
@@ -77,6 +79,8 @@ impl Editor {
             skip_enter: false,
             composing: false,
             origin: Origin::Projection,
+            source_path: None,
+            source_identity: None,
             suppress_scan: None,
             restored_top: Some(snapshot.top),
             baseline: snapshot.text,
@@ -240,6 +244,8 @@ impl Book {
         let mut next = Self::plain(&self.path, p.bytes())?;
         next.name = self.name.clone();
         next.path = self.path.clone();
+        next.source_path.clone_from(&self.source_path);
+        next.source_identity = self.source_identity;
         next.disk = self.disk;
         next.script = Some(draft);
         next.switched = true;

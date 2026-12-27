@@ -7,9 +7,15 @@ use workspace::export::{self, Control};
 unsafe extern "system" {
     fn DestroyWindow(hwnd: Handle) -> i32;
 }
-struct Owner(Handle);
+struct Owner {
+    hwnd: Handle,
+    // The real Studio UI retains this STA through shutdown. These isolated
+    // tests must establish the same prerequisite before publishing providers.
+    _apartment: browser::Apartment,
+}
 impl Owner {
     fn new() -> Self {
+        let apartment = browser::Apartment::enter().expect("D02 UIA owner requires an STA");
         let hwnd = unsafe {
             CreateWindowExW(
                 0,
@@ -27,14 +33,17 @@ impl Owner {
             )
         };
         assert_ne!(hwnd, 0);
-        Self(hwnd)
+        Self {
+            hwnd,
+            _apartment: apartment,
+        }
     }
 }
 impl Drop for Owner {
     fn drop(&mut self) {
-        closing(self.0);
+        closing(self.hwnd);
         shutdown();
-        unsafe { DestroyWindow(self.0) };
+        unsafe { DestroyWindow(self.hwnd) };
     }
 }
 fn ticket(prefix: &str) -> Ticket {
@@ -71,17 +80,17 @@ fn native_export_uia_rejects_revised_and_reopened_visit_commands() {
     let owner = Owner::new();
     let mut app = calibrate::lifetime_tests::fixture_app();
     export::open(&mut app);
-    attach(owner.0, initial_frame(owner.0, &app));
+    attach(owner.hwnd, initial_frame(owner.hwnd, &app));
     let old_format = ticket("export.format.wav:");
     let old_save = ticket("export.save:");
-    assert_eq!(invoke(owner.0, &mut app, old_format), ffi::OK);
+    assert_eq!(invoke(owner.hwnd, &mut app, old_format), ffi::OK);
     assert_eq!(app.workspace.export.as_ref().unwrap().format, Format::Wav);
-    assert_eq!(invoke(owner.0, &mut app, old_save), ffi::UNAVAILABLE);
+    assert_eq!(invoke(owner.hwnd, &mut app, old_save), ffi::UNAVAILABLE);
     let old_version = ticket("export.version.original:");
-    export::activate(owner.0, &mut app, Control::Cancel);
+    export::activate(owner.hwnd, &mut app, Control::Cancel);
     export::open(&mut app);
-    publish(owner.0, initial_frame(owner.0, &app));
-    assert_eq!(invoke(owner.0, &mut app, old_version), ffi::UNAVAILABLE);
+    publish(owner.hwnd, initial_frame(owner.hwnd, &app));
+    assert_eq!(invoke(owner.hwnd, &mut app, old_version), ffi::UNAVAILABLE);
     assert_eq!(
         app.workspace.export.as_ref().unwrap().format,
         Format::Project
@@ -90,7 +99,7 @@ fn native_export_uia_rejects_revised_and_reopened_visit_commands() {
         app.workspace.export.as_ref().unwrap().version,
         Version::Working
     );
-    let frame = scene::build(owner.0, &app);
+    let frame = scene::build(owner.hwnd, &app);
     assert!(!frame.commands.values().any(|command| matches!(
         command,
         scene::Command::Transport(_) | scene::Command::GameEntry | scene::Command::Source(_)
@@ -103,9 +112,9 @@ fn native_export_uia_cannot_save_before_review_or_after_destination_change() {
     let owner = Owner::new();
     let mut app = calibrate::lifetime_tests::fixture_app();
     export::open(&mut app);
-    attach(owner.0, initial_frame(owner.0, &app));
+    attach(owner.hwnd, initial_frame(owner.hwnd, &app));
     assert_eq!(
-        invoke(owner.0, &mut app, ticket("export.save:")),
+        invoke(owner.hwnd, &mut app, ticket("export.save:")),
         ffi::NOT_ENABLED
     );
     let path = std::env::temp_dir().join(format!(
@@ -114,18 +123,18 @@ fn native_export_uia_cannot_save_before_review_or_after_destination_change() {
     ));
     assert!(!path.exists());
     app.workspace.export.as_mut().unwrap().path = Some(path.clone());
-    export::activate(owner.0, &mut app, Control::Preview);
+    export::activate(owner.hwnd, &mut app, Control::Preview);
     let deadline = Instant::now() + Duration::from_secs(5);
     while export::busy(&app) {
-        export::poll_completed(owner.0, &mut app);
+        export::poll_completed(owner.hwnd, &mut app);
         assert!(Instant::now() < deadline);
         std::thread::yield_now();
     }
-    publish(owner.0, initial_frame(owner.0, &app));
+    publish(owner.hwnd, initial_frame(owner.hwnd, &app));
     let old_save = ticket("export.save:");
-    export::activate(owner.0, &mut app, Control::Format(Format::Text));
-    publish(owner.0, initial_frame(owner.0, &app));
-    assert_eq!(invoke(owner.0, &mut app, old_save), ffi::UNAVAILABLE);
+    export::activate(owner.hwnd, &mut app, Control::Format(Format::Text));
+    publish(owner.hwnd, initial_frame(owner.hwnd, &app));
+    assert_eq!(invoke(owner.hwnd, &mut app, old_save), ffi::UNAVAILABLE);
     assert!(!path.exists());
     assert!(!export::busy(&app));
 }

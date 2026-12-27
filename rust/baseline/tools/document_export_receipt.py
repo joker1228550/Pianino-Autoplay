@@ -1,4 +1,4 @@
-"""Independent D02 readback: three real exports and an explicit game refusal.
+"""Independent D02 readback: five real exports and an explicit game refusal.
 
 This reader never executes the Windows binary, renders music, or acquires a
 corpus. Its only musical input is the existing original nine-note exercise.
@@ -24,13 +24,15 @@ from r2_personal_assist_receipt import (FLAGS, ROOT, checked_binary, digest,
 from score_fragment_receipt import button, library_song, owned_surface, stale_refusal
 from search_rehearsal_receipt import refused_open
 
-SCHEMA = "pianino.d02-document-export.native.v1"
-PROCESSES = ("project", "original-midi", "wav", "game-refusal")
-OUTPUTS = dict(zip(PROCESSES, ("export-project.pianino", "export-original.mid", "export-audio.wav", "export-game.mid")))
-CAPTURES = {f"{name}-preview-880x520.png": name + "-preview" for name in PROCESSES[:3]}
+SCHEMA = "pianino.d02-document-export.native.v2"
+SUCCESS_FORMATS = ("project", "original-midi", "edited-midi", "text", "wav")
+PROCESSES = (*SUCCESS_FORMATS, "game-refusal")
+OUTPUTS = dict(zip(PROCESSES, ("export-project.pianino", "export-original.mid", "export-edited.mid",
+    "export-notes.txt", "export-audio.wav", "export-game.mid")))
+CAPTURES = {f"{name}-preview-880x520.png": name + "-preview" for name in SUCCESS_FORMATS}
 FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
          "source-after.mid", "variant-after.mid", "corrupt-after.mid", "library-before.pnlib", "library-after.pnlib",
-         *tuple(OUTPUTS.values())[:3])
+         *(OUTPUTS[name] for name in SUCCESS_FORMATS))
 GAME_REFUSAL = "Сначала подготовьте и примите исполнимую партию в «Адаптации»."
 EXISTS_REFUSAL = "Этот файл уже существует."
 STAMP = re.compile(r"(.+):visit:([1-9][0-9]*):revision:([1-9][0-9]*)\Z")
@@ -46,10 +48,17 @@ def source_binding(commit):
         "metadata_details_receipt.py", "score_fragment_receipt.py", "search_rehearsal_receipt.py",
         "appearance_receipt.py", "browser_receipt.py", "attempt_review_window.py")]
     names += ["rust/crates/neon/src/" + name for name in (
-        "export_plan.rs", "export_plan/tests.rs", "win/workspace/export.rs", "win/workspace/export/tests.rs",
-        "win/accessibility/export_tests.rs",
-        "canvas/workspace/export.rs", "notes/writing.rs", "notes/writing/recovery.rs")]
+        "export_plan.rs", "export_plan/tests.rs", "export_plan/replace.rs", "export_plan/replace/tests.rs",
+        "file_identity.rs", "win/workspace/export.rs", "win/workspace/export/tests.rs",
+        "win/accessibility/export_tests.rs", "win/accessibility/export_replace_tests.rs",
+        "accessibility.rs", "accessibility/text.rs", "win/accessibility.rs",
+        "win/accessibility/provider.rs", "win/accessibility/provider/text.rs", "win/accessibility/ffi.rs",
+        "canvas/workspace/export.rs", "notes/loading.rs", "notes/writing.rs",
+        "notes/writing/composition.rs", "notes/writing/recovery.rs")]
     names += ["rust/crates/midi/src/project_file.rs", "rust/crates/midi/src/project_file/layers.rs",
+              "rust/crates/midi/src/midi_export.rs", "rust/crates/midi/src/reader.rs",
+              "rust/crates/midi/src/notation.rs", "rust/crates/midi/src/notation/render.rs",
+              "rust/crates/neon/src/win/source.rs",
               "rust/crates/preview/src/wav.rs", "rust/crates/preview/src/compare.rs"]
     for name in names:
         if name not in known:
@@ -74,9 +83,15 @@ def export_surface(nodes):
     require(len({(match[2], match[3]) for match in stamped}) == 1, "D02 mixed visit/revision tree")
     prefixes = {match[1] for match in stamped}
     required = {"export.format." + name for name in FORMATS} | {"export.version." + name for name in VERSIONS}
-    required |= {"export." + name for name in ("destination", "preview", "acknowledge", "save", "cancel")}
+    required |= {"export." + name for name in ("destination", "replace.select", "preview", "acknowledge", "save", "cancel")}
     require(required <= prefixes and all(prefix in required or re.fullmatch(r"export.details.page.[0-9]+", prefix)
             for prefix in prefixes), "D02 action inventory differs")
+    replacement = [name for name in nodes if (match := STAMP.fullmatch(name)) and match[1] == "export.replace.select"]
+    require(len(replacement) == 1 and nodes[replacement[0]].get("name") == "Замена существующего",
+            "D02 new-copy route unexpectedly selected replacement")
+    mode = nodes[replacement[0]]
+    require(type(mode.get("enabled")) is bool, "D02 replacement mode availability missing")
+    button(nodes, replacement[0], mode["enabled"])
     require(not any(name in nodes for name in ("studio.play", "studio.seek", "workspace.more", "home.music")),
             "D02 exposes a covered workspace action")
     return int(stamped[0][2]), int(stamped[0][3])
@@ -90,7 +105,8 @@ def prepared(nodes, name, acknowledged=False, version=None):
     current(nodes, "export.preview")
     current(nodes, "export.cancel")
     version = version or ("original" if name == "original-midi" else "working")
-    label = {"project": "Проект .pianino", "original-midi": "Копия исходного MIDI", "wav": "WAV"}[name]
+    label = {"project": "Проект .pianino", "original-midi": "Копия исходного MIDI",
+             "edited-midi": "MIDI с правками", "text": "Текст нот", "wav": "WAV"}[name]
     version_label = {"original": "исходная", "working": "рабочая"}[version]
     text = [row.get("name", "") for key, row in nodes.items() if re.fullmatch(r"export.composition.[0-9]+.[0-9]+", key)]
     require(text and text[0] == f"{label} · {version_label} версия", "D02 preview format/version composition differs")
@@ -121,16 +137,40 @@ def refused(nodes, reason):
     current(nodes, "export.preview")
 
 
+def velocity(nodes, value):
+    row = nodes.get("source.field.velocity", {})
+    require(row.get("control_type") == 50015 and 10003 in row.get("patterns", [])
+            and row.get("enabled") is True and row.get("range_readonly") is False
+            and row.get("range", [])[:3] == [value, 1, 127], "D02 actual first-note velocity differs")
+
+
+def first_note(nodes, selected=False):
+    row = nodes.get("source.note.0.3", {})
+    require(row.get("control_type") == 50007 and 10010 in row.get("patterns", [])
+            and row.get("enabled") is True and row.get("offscreen") is False,
+            "D02 original first note is unavailable")
+    if selected:
+        require(row.get("selected") is True and nodes.get("source.notes", {}).get("selection") == ["source.note.0.3"],
+                "D02 first note is not the actual selection")
+
+
 def action_plan():
     actions = []
     for name in PROCESSES:
         actions.extend((name + "-" + label, op, identity) for label, op, identity in (
             ("bind", "bind", None), ("open-library", "invoke", "home.music"),
-            ("open-song", "invoke", "library.song.43"), ("more", "invoke", "workspace.more"),
+            ("open-song", "invoke", "library.song.43")))
+        if name == "edited-midi":
+            actions.extend((name + "-" + label, op, identity) for label, op, identity in (
+                ("source", "invoke", "studio.source"), ("select-first", "select", "source.note.0.3"),
+                ("edit", "invoke", "source.action.edit"), ("velocity", "range", "source.field.velocity"),
+                ("apply", "invoke", "source.action.apply"), ("back", "invoke", "source.action.back")))
+        actions.extend((name + "-" + label, op, identity) for label, op, identity in (
+            ("more", "invoke", "workspace.more"),
             ("open-export", "invoke", "studio.export"),
             ("format", "invoke", "export.format." + ("game-midi" if name == "game-refusal" else name)),
             ("destination", "invoke", "export.destination"), ("preview", "invoke", "export.preview")))
-        if name in ("original-midi", "wav"):
+        if name in SUCCESS_FORMATS[1:]:
             actions.append((name + "-ack", "invoke", "export.acknowledge"))
         if name == "wav":
             actions.extend(("wav-" + label, op, identity) for label, op, identity in (
@@ -157,7 +197,10 @@ for _name in PROCESSES:
         ("home", "bind"), ("library", "open-library"), ("studio", "open-song"), ("preview", "preview"))})
     BOUNDARIES[_name + "-returned"] = _name + ("-cancel-existing" if _name == "project" else "-cancel")
     if _name != "game-refusal": BOUNDARIES[_name + "-saved"] = _name + "-save"
-    if _name in ("original-midi", "wav"): BOUNDARIES[_name + "-ready"] = _name + "-ack"
+    if _name in SUCCESS_FORMATS[1:]: BOUNDARIES[_name + "-ready"] = _name + "-ack"
+BOUNDARIES.update({"edited-midi-" + step: "edited-midi-" + action for step, action in (
+    ("source-ready", "source"), ("first-selected", "select-first"), ("edit-open", "edit"),
+    ("velocity-changed", "velocity"), ("applied", "apply"), ("edited", "back"))})
 BOUNDARIES.update({"project-existing-refused": "project-preview-existing",
     "project-existing-save-refused": "project-disabled-save", "wav-version-changed": "wav-version-original",
     "wav-stale-refused": "wav-stale-save", "wav-original-preview": "wav-preview-original",
@@ -174,6 +217,10 @@ def command_contract(commands):
         if op == "invoke":
             require(set(request) == {"op", "id", "text", "number"} and request["text"] == ""
                     and type(request["number"]) is int and request["number"] == 0, "D02 Invoke payload")
+        elif op == "select":
+            require(request == dict(op="select", id="source.note.0.3"), "D02 explicit first-note selection payload")
+        elif op == "range":
+            require(request == dict(op="range", id="source.field.velocity", number=91), "D02 velocity edit payload")
         elif op == "bind":
             require(set(request) == {"op", "pid", "hwnd"} and all(type(request[key]) is int and request[key] > 0
                     for key in ("pid", "hwnd")), "D02 process binding payload")
@@ -186,7 +233,7 @@ def command_contract(commands):
             match = STAMP.fullmatch(request.get("id", ""))
             require((match is not None and match[1] == prefix) if prefix.startswith("export.") else request.get("id") == prefix,
                     "D02 action identity differs")
-    before = {label + "-before" for label, op, _ in ACTIONS if op in ("invoke", "keep", "retained-invoke")}
+    before = {label + "-before" for label, op, _ in ACTIONS if op not in ("bind", "quit")}
     for row in commands:
         if row["request"]["op"] == "snapshot":
             match = re.fullmatch(r"(.+)-snapshot-([0-9]+)", row["label"])
@@ -245,6 +292,8 @@ def transcript(root, report, owners):
             enabled = not row["label"].endswith("disabled-save")
             if identity.startswith("export."):
                 require(current(nodes, STAMP.fullmatch(identity)[1], enabled) == identity, "D02 action used a stale current ID")
+            elif op == "select": first_note(nodes)
+            elif op == "range": velocity(nodes, 60)
             elif identity == "library.song.43": library_song(nodes, identity)
             else: button(nodes, identity)
             if not enabled:
@@ -262,10 +311,10 @@ def transcript(root, report, owners):
 def observations(report, snapshots, owners, files):
     rows, previous, seen = {}, 0, set()
     commands = report["commands"]
-    baseline = {}
+    baseline, source_identity = {}, {}
     saved_at = {name: next((i for i, row in enumerate(commands, 1) if row["label"] == name + "-save"), len(commands) + 1)
                 for name in PROCESSES}
-    expected = set(BOUNDARIES) | {label + "-before" for label, op, _ in ACTIONS if op in ("invoke", "keep", "retained-invoke")}
+    expected = set(BOUNDARIES) | {label + "-before" for label, op, _ in ACTIONS if op not in ("bind", "quit")}
     for row in report.get("observations", []):
         step, ordinal, name = row.get("step"), row.get("command"), row.get("process")
         require(step in expected and step not in seen and type(ordinal) is int and previous < ordinal <= len(commands)
@@ -279,10 +328,23 @@ def observations(report, snapshots, owners, files):
             require(prior and prior[-1] == BOUNDARIES[step], "D02 observation crossed another action")
         require(row.get("game_open") == 0 and row.get("phase") == "Ready"
                 and all(row.get("values", {}).get(str(key)) == 0 for key in (0, 43, 981)), "D02 started output or a take")
-        if step == name + "-studio": baseline[name] = row
+        if step == name + "-studio":
+            baseline[name] = row
+            source_identity[name] = row.get("project_sha256")
+        if step == "edited-midi-velocity-changed":
+            old = baseline[name]["document_metrics"]
+            require(row.get("document_metrics") == {"18": 1, "19": old["19"]},
+                    "D02 pending velocity edit changed the applied revision")
+            baseline[name] = row
+        if step == "edited-midi-applied":
+            old = baseline[name]["document_metrics"]
+            require(row.get("document_metrics", {}).get("18") == 1
+                    and row["document_metrics"].get("19", -1) > old["19"],
+                    "D02 explicit applied edit did not advance the dirty document")
+            baseline[name] = row
         if name in baseline:
             initial = baseline[name]
-            require(row.get("project_sha256") == initial.get("project_sha256")
+            require(row.get("project_sha256") == source_identity[name]
                     and re.fullmatch(r"[0-9a-f]{64}", row["project_sha256"])
                     and row.get("document_metrics") == initial.get("document_metrics")
                     and row["values"].get("70") == 9 and row["values"].get("286") == 43,
@@ -301,11 +363,17 @@ def observations(report, snapshots, owners, files):
         rows[step] = row, nodes
         previous, seen = ordinal, seen | {step}
     require(seen == expected, "D02 missing actual observations")
-    for name in PROCESSES[:3]:
+    for name in SUCCESS_FORMATS:
         prepared(rows[name + "-preview"][1], name)
         saved(rows[name + "-saved"][1])
-    prepared(rows["original-midi-ready"][1], "original-midi", True)
-    prepared(rows["wav-ready"][1], "wav", True)
+    for name in SUCCESS_FORMATS[1:]: prepared(rows[name + "-ready"][1], name, True)
+    first_note(rows["edited-midi-source-ready"][1])
+    first_note(rows["edited-midi-first-selected"][1], True)
+    velocity(rows["edited-midi-edit-open"][1], 60)
+    velocity(rows["edited-midi-velocity-changed"][1], 91)
+    require("source.notes" in rows["edited-midi-applied"][1]
+            and "source.field.velocity" not in rows["edited-midi-applied"][1], "D02 note draft was not applied")
+    button(rows["edited-midi-edited"][1], "workspace.more")
     prepared(rows["wav-original-preview"][1], "wav", version="original")
     prepared(rows["wav-original-ready"][1], "wav", True, "original")
     for step in ("wav-version-changed", "wav-stale-refused"):
@@ -336,6 +404,33 @@ def project(raw):
     return dict(schema="PNPROJ01", source_sha256=digest(source), notes=9, edits=0)
 
 
+def edited_midi(raw):
+    # This bounded route changes one specified source attack through the real
+    # note editor. A byte comparison also checks untouched tempo, track title,
+    # program, timing, release events, header and all eight remaining attacks.
+    original = fixture_bytes()
+    attack = b"\x90\x24\x3c"
+    require(original.count(attack) == 1, "D02 fixture first attack is ambiguous")
+    expected = original.replace(attack, b"\x90\x24\x5b", 1)
+    require(raw == expected and raw != original, "D02 edited MIDI omitted or altered the explicit velocity edit/source events")
+    return dict(notes=9, changed_note="0.3", original_velocity=60, exported_velocity=91,
+                unchanged_source_events=True, sha256=digest(raw))
+
+
+def notation_text(raw):
+    require(0 < len(raw) <= 4096, "D02 text exercise bounds")
+    text = raw.decode("utf-8", errors="strict")
+    lines = text.splitlines()
+    comments = [line for line in lines if line.startswith(";")]
+    require(all(line == "; Фортепианная версия. Дорожки, педаль и инструменты остаются в исходнике." for line in comments)
+            and len(comments) <= 1, "D02 text projection comments differ")
+    tokens = " ".join(line for line in lines if not line.startswith(";")).split()
+    require(tokens == ["1<500,4800,60>", *(["t<600,100,85>"] * 7), "t<100,100,85>"],
+            "D02 text projection changed exercise onsets, holds, keys or velocities")
+    return dict(encoding="UTF-8", notes=9, duration_ms=4800, first_hold_ms=4800,
+                first_velocity=60, repeated_velocity=85, sha256=digest(raw))
+
+
 def wav(raw):
     require(44 <= len(raw) <= 4 * 44100 * 15 + 44 and raw[:4] == b"RIFF" and raw[8:20] == b"WAVEfmt \x10\0\0\0"
             and raw[36:40] == b"data", "D02 PCM RIFF structure")
@@ -358,9 +453,9 @@ def verify(root, commit):
     root = Path(root)
     report = parse_json((root / "check.json").read_bytes())
     require(report.get("schema") == SCHEMA and report.get("commit") == commit and report.get("tree") == source_tree(commit)
-            and report.get("execution_completed") is True and report.get("clean_exits") == 4
+            and report.get("execution_completed") is True and report.get("clean_exits") == len(PROCESSES)
             and report.get("cleanup_errors") == [] and "failure" not in report
-            and type(report.get("elapsed_ms")) is int and 0 < report["elapsed_ms"] <= 300000
+            and type(report.get("elapsed_ms")) is int and 0 < report["elapsed_ms"] <= 450000
             and all(report.get(key) is False for key in FLAGS) and report.get("fixture_clocked_output") is True
             and report.get("synthetic_bank") is True and report.get("picker_environment_fixture") is True
             and report.get("owned_keys") == [] and report.get("preference_checks") == [], "D02 scope/completion/budget")
@@ -381,10 +476,10 @@ def verify(root, commit):
     checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
     require(digest((root.parent / "bin/piano.bin").read_bytes()) == BANK_SHA256, "D02 retained synthetic bank bytes")
     owners = {row["label"]: row for row in report["processes"]}
-    require(tuple(owners) == PROCESSES and len(report["processes"]) == 4
-            and len({row["pid"] for row in owners.values()}) == 4, "D02 four owned process launches")
+    require(tuple(owners) == PROCESSES and len(report["processes"]) == len(PROCESSES)
+            and len({row["pid"] for row in owners.values()}) == len(PROCESSES), "D02 six owned process launches")
     require(report.get("process_exits") == [dict(label=name, pid=owners[name]["pid"], code=0) for name in PROCESSES]
-            and len(report.get("launch_attempts", [])) == 4, "D02 ordinary clean exits")
+            and len(report.get("launch_attempts", [])) == len(PROCESSES), "D02 ordinary clean exits")
     for launch, name in zip(report["launch_attempts"], PROCESSES):
         owner, args = owners[name], owners[name].get("args")
         require(isinstance(args, list) and len(args) == 6 and args[1:-1] == ["--ci", "--extended-keys", "--layout", "virtual"],
@@ -409,11 +504,12 @@ def verify(root, commit):
         colors = Counter(zip(pixels[0::3], pixels[1::3], pixels[2::3]))
         require(len(colors) == capture.get("colors") and len(colors) >= 8
                 and sum(count for color, count in colors.items() if max(color) > 150) >= 100, "D02 blank preview PNG")
-    require(sorted(path.name for path in root.glob("export-*")) == sorted(tuple(OUTPUTS.values())[:3]),
+    require(sorted(path.name for path in root.glob("export-*")) == sorted(OUTPUTS[name] for name in SUCCESS_FORMATS),
             "D02 unexpected output or leftover publication stage")
-    return dict(schema=SCHEMA, commit=commit, tree=report["tree"], passed=True, processes=4, captures=3,
-        actual_success_formats=["project", "original-midi", "wav"], actual_game_midi="refused-without-accepted-plan",
+    return dict(schema=SCHEMA, commit=commit, tree=report["tree"], passed=True, processes=len(PROCESSES), captures=len(CAPTURES),
+        actual_success_formats=list(SUCCESS_FORMATS), actual_game_midi="refused-without-accepted-plan",
         project=project(files["export-project.pianino"]), original_midi_sha256=digest(files["export-original.mid"]),
+        edited_midi=edited_midi(files["export-edited.mid"]), text=notation_text(files["export-notes.txt"]),
         wav=wav(files["export-audio.wav"]), preview_did_not_write=True, existing_target_preserved=True,
         stale_version_save_refused=True, original_and_library_preserved=True,
         picker_environment_fixture=True, synthetic_bank=True, **dict.fromkeys(FLAGS, False))

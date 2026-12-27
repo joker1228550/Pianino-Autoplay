@@ -128,7 +128,12 @@ pub(crate) fn read_typed(
     check_typed(cancel)?;
     #[cfg(test)]
     observation::record(path, observation::Stage::Decoding);
-    let input = Input::read(path, &bytes)?;
+    let mut input = Input::read(path, &bytes)?;
+    // Unsupported network/file-ID providers still permit ordinary reads.
+    // Destructive export has its own stronger identity requirements.
+    if let Ok(identity) = pianino_neon::file_identity::object_id(&file) {
+        input.retain_source_identity(identity);
+    }
     check_typed(cancel)?;
     #[cfg(test)]
     observation::record(path, observation::Stage::Hashing);

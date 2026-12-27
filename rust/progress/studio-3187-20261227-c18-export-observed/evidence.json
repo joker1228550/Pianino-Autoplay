@@ -1,0 +1,126 @@
+{
+  "schema": "pianino.c18.export-observed.v1",
+  "source_commit": "7d3c58768120ac1e500627b89defa6282e3319e2",
+  "source_tree": "74a9b01c9a08997fbe650e3f2a02a710435f8324",
+  "run_id": 52073868078,
+  "job_id": 161015951322,
+  "artifact_id": 17962575534,
+  "artifact_bytes": 17039545,
+  "artifact_sha256": "12e8417ae6e138efe4a7d8215680c337c7b2f197e7fedcf3e4cf928a7eaa0ac8",
+  "first_failure": "D02 malformed stamped action",
+  "boundary": {
+    "ordinal": 14,
+    "label": "project-format-before-snapshot-0",
+    "request": {
+      "op": "snapshot"
+    },
+    "response_bytes": 1074,
+    "response_sha256": "868f8a51497c3b98231196fa0dda4851563eb8c7fa8fa522668183d60a8df0a3"
+  },
+  "actual_node_ids": [
+    "pianino.studio",
+    "screen.status"
+  ],
+  "actual_focus": "export.format.project:visit:1:revision:1",
+  "client_source": {
+    "file": "rust/baseline/tools/accessibility_client.cs",
+    "bytes": 43850,
+    "sha256": "6bc3897b40de2e93570237623ac5fd094b2d7287a7622bd58a18bb6c84351883"
+  },
+  "client_prefixes": [
+    "home.",
+    "studio.",
+    "navigation.",
+    "learning.",
+    "settings.",
+    "manual.",
+    "workspace.",
+    "calibration.",
+    "library.",
+    "playlist.",
+    "source.",
+    "selection.",
+    "tracks.",
+    "sound.",
+    "appearance.",
+    "roll.",
+    "catalog.",
+    "import.",
+    "hud.",
+    "controls.",
+    "session.",
+    "screen.",
+    "versions.",
+    "review.",
+    "lesson.",
+    "game.",
+    "p09.",
+    "rehearsal."
+  ],
+  "export_prefix_allowed": false,
+  "exports_verified": [],
+  "captures_verified": [],
+  "clean_exits": 1,
+  "target_written": false,
+  "original_preserved": true,
+  "library_preserved": true,
+  "production_acceptance": false,
+  "files": [
+    {
+      "file": "native-local-decoded.log.gz",
+      "original_bytes": 131005,
+      "original_sha256": "bb633ffd549add2dfcdcfe004f8d2206a3e43b65f3f84579af61431f83c6a7ea",
+      "stored_bytes": 25635,
+      "stored_sha256": "a8ac63ee614c4f4b307c0cdb6dfead80f7028835a78d1ca4027ae243a87bccc6"
+    },
+    {
+      "file": "check.json.gz",
+      "original_bytes": 41571,
+      "original_sha256": "b60aa96ec3541eb5381073131c90d82e1abea46536741d1287a1d3af5ca531c5",
+      "stored_bytes": 10022,
+      "stored_sha256": "32cc0d65d256bbb466bdfb17642d62c32bca731a62037d6fbdacdb826f6bd368"
+    },
+    {
+      "file": "accessibility-client-transcript.jsonl.gz",
+      "original_bytes": 79641,
+      "original_sha256": "d43e6a0be1d774207589d126d3dd2411407a69b32d5941090831fe48ce5956cd",
+      "stored_bytes": 4336,
+      "stored_sha256": "9e2d3d1e090ea511ddc8d75ac661bcf8b2b7372f868fd33d2faab85abe6d4469"
+    },
+    {
+      "file": "focused-inputs.json.gz",
+      "original_bytes": 1942,
+      "original_sha256": "a1f1af12a47db6e30573f89681075c76904fc8c70f87d5eda13de07feedde917",
+      "stored_bytes": 1071,
+      "stored_sha256": "13c05d94390067f5bf42d029b607a6f1f7b24b76c72e22c107c6476792017823"
+    },
+    {
+      "file": "inputs.json.gz",
+      "original_bytes": 1942,
+      "original_sha256": "a1f1af12a47db6e30573f89681075c76904fc8c70f87d5eda13de07feedde917",
+      "stored_bytes": 1071,
+      "stored_sha256": "13c05d94390067f5bf42d029b607a6f1f7b24b76c72e22c107c6476792017823"
+    },
+    {
+      "file": "original.mid.gz",
+      "original_bytes": 126,
+      "original_sha256": "a43673db5148dded1166d568c60c10f9f9183f582f59d1d794836a6f069bba59",
+      "stored_bytes": 91,
+      "stored_sha256": "a14e4e63901e9f48dfa3ee97ecef0660375e640c68fab902d430c2ff4f746cc6"
+    },
+    {
+      "file": "library-before.pnlib.gz",
+      "original_bytes": 582,
+      "original_sha256": "d68304f25ccb977cb03e15ea5d3e3b5e1babccda4023ebe783b9d8624f1edd4d",
+      "stored_bytes": 341,
+      "stored_sha256": "93d3fbd43fa09499d797bfe9b406a16eca219d6b17abf09ffdde8ea819813801"
+    },
+    {
+      "file": "library-after.pnlib.gz",
+      "original_bytes": 582,
+      "original_sha256": "d68304f25ccb977cb03e15ea5d3e3b5e1babccda4023ebe783b9d8624f1edd4d",
+      "stored_bytes": 341,
+      "stored_sha256": "93d3fbd43fa09499d797bfe9b406a16eca219d6b17abf09ffdde8ea819813801"
+    }
+  ]
+}

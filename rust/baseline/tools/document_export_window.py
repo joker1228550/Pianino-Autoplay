@@ -11,8 +11,8 @@ import time
 import traceback
 
 from accessibility_receipt import require
-from document_export_receipt import (CAPTURES, OUTPUTS, PROCESSES, SCHEMA, STAMP,
-    current, digest, export_surface, prepared, refused, saved, source_binding)
+from document_export_receipt import (CAPTURES, OUTPUTS, PROCESSES, SUCCESS_FORMATS, SCHEMA, STAMP,
+    current, digest, export_surface, first_note, prepared, refused, saved, source_binding, velocity)
 from r2_personal_assist_window import Proof as PersonalProof
 from score_fragment_receipt import button, library_song, owned_surface, stale_refusal
 from search_rehearsal_receipt import refused_open
@@ -21,14 +21,14 @@ from search_rehearsal_receipt import refused_open
 class Proof(PersonalProof):
     def __init__(self, exe, bank, output, commit, inputs):
         super().__init__(exe, bank, output, commit, inputs)
-        self.deadline = self.started + 300
+        self.deadline = self.started + 450
         self.target, self.nodes = None, {}
         self.evidence.update(schema=SCHEMA, source_files=source_binding(commit))
         self.retain(self.music / "music.pnlib", "library-before.pnlib")
 
     def wait(self, test, why, seconds=8, expected=None):
         remaining = self.deadline - time.monotonic()
-        require(remaining > 0, "D02 proof exceeded its 300 second budget")
+        require(remaining > 0, "D02 six-process proof exceeded its 450 second budget")
         return super().wait(test, why, min(seconds, remaining), expected)
 
     def call(self, label, op, **args):
@@ -99,6 +99,24 @@ class Proof(PersonalProof):
         self.invoke(self.label + "-destination" + suffix, "export.destination")
         self.invoke(self.label + "-preview" + suffix, "export.preview")
 
+    def edit_first_note(self):
+        self.invoke("edited-midi-source", "studio.source")
+        self.state("edited-midi-source-ready", first_note)
+        nodes = self.observe("edited-midi-select-first-before")
+        first_note(nodes)
+        self.call("edited-midi-select-first", "select", id="source.note.0.3")
+        self.state("edited-midi-first-selected", lambda nodes: first_note(nodes, True))
+        self.invoke("edited-midi-edit", "source.action.edit")
+        self.state("edited-midi-edit-open", lambda nodes: velocity(nodes, 60))
+        nodes = self.observe("edited-midi-velocity-before")
+        velocity(nodes, 60)
+        self.call("edited-midi-velocity", "range", id="source.field.velocity", number=91)
+        self.state("edited-midi-velocity-changed", lambda nodes: velocity(nodes, 91))
+        self.invoke("edited-midi-apply", "source.action.apply")
+        self.observe("edited-midi-applied", check=lambda nodes: "source.notes" in nodes and self.metric(42) == 1)
+        self.invoke("edited-midi-back", "source.action.back")
+        self.observe("edited-midi-edited", check=lambda nodes: "workspace.more" in nodes and self.metric(42) == 1)
+
     def stale_version(self):
         nodes = self.observe("wav-keep-save-before")
         identity = current(nodes, "export.save")
@@ -120,6 +138,7 @@ class Proof(PersonalProof):
         for name in PROCESSES:
             self.launch(name)
             self.load_library()
+            if name == "edited-midi": self.edit_first_note()
             self.open_export()
             if name == "game-refusal":
                 self.state(name + "-preview", lambda nodes: refused(nodes, "game"))
@@ -128,7 +147,7 @@ class Proof(PersonalProof):
             else:
                 self.state(name + "-preview", lambda nodes: prepared(nodes, name))
                 self.shot(name + "-preview-880x520.png")
-                if name in ("original-midi", "wav"):
+                if name in SUCCESS_FORMATS[1:]:
                     self.invoke(name + "-ack", "export.acknowledge")
                     self.state(name + "-ready", lambda nodes: prepared(nodes, name, True))
                 if name == "wav": self.stale_version()
