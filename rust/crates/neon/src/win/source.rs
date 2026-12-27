@@ -713,6 +713,11 @@ pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     } else {
         k
     };
+    if k == sel::LEARN && app.book.selecting() {
+        stop(app);
+        super::lesson::open_selection(hwnd, app);
+        return;
+    }
     if !app.book.streams {
         if k == sc::PAUSE {
             if let Some((_, player)) = &mut app.audition {

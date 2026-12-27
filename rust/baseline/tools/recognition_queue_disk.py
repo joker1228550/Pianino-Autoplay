@@ -703,7 +703,7 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
         expected_pin = dict(sha256=digest(saved_project), link=None)
         require(prior == dict(opened=None, draft=expected_pin),
                 "Earlier Switch pin did not retain the first saved project")
-        ui.open_music()
+        ui.open_music(frames / "recognition-studio-pointer")
         require(ui.metric(191) == 0 and ui.metric(278) == 0 and ui.metric(280) == 0,
                 "File Save silently added or linked a library record")
         ui.click_main(760, 130)  # Ordinary «Действия…».
@@ -739,7 +739,7 @@ def studio_result_probe(neon, bank, queue, job_id, attempt, expected, frames):
                 and resumed.metric(315) == 1 and resumed.metric(286) == 0
                 and resumed.state() == "Ready" and resumed.metric(0) == 0,
                 "Relaunch did not start a separate, silent Home in the same profile")
-        resumed.open_music()
+        resumed.open_music(frames / "recognition-studio-pointer")
         resumed.click_main(320, 32)  # The real «Сеанс» button.
         resumed.wait(lambda: resumed.metric(281) == 1, "explicit saved session shown")
         require(resumed.metric(282) == 1 and resumed.metric(283) == 0

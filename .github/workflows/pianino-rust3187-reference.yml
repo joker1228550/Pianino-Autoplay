@@ -17,6 +17,8 @@ on:
       - "rust/baseline/tools/reference_render.py"
       - "rust/baseline/tools/check_window.ps1"
       - "rust/baseline/tools/home_action_point.py"
+      - "rust/baseline/tools/studio_action_point.py"
+      - "rust/baseline/tools/test_studio_action_point.py"
       - "rust/baseline/tools/studio_tab_focus.py"
       - "rust/baseline/tools/test_studio_tab_focus.py"
       - "rust/baseline/tools/manual_feedback_window.py"
@@ -155,6 +157,9 @@ jobs:
       - name: Check Studio Tab proof bootstrap contract before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_tab_focus.py -v
+      - name: Check owned Studio mouse point and retained read contract before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_action_point.py -v
       - name: Check Portable stock Home navigation and strict keyboard transcript before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_portable_stock_receipt.py -v
@@ -813,6 +818,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/recognition-studio-*.pianino
             ${{ runner.temp }}/reference3187/proof/recognition-studio-*.pns
             ${{ runner.temp }}/reference3187/proof/recognition-studio-source/**
+            ${{ runner.temp }}/reference3187/proof/recognition-studio-pointer/**
             ${{ runner.temp }}/reference3187/proof/window/*.png
             ${{ runner.temp }}/reference3187/proof/window/*.json
             ${{ runner.temp }}/reference3187/proof/window/loading-*.mid
@@ -861,6 +867,7 @@ jobs:
             ${{ runner.temp }}/reference3187/proof/window/native-checkbox-scales/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.jsonl
             ${{ runner.temp }}/reference3187/proof/window/home-pointer/**
+            ${{ runner.temp }}/reference3187/proof/window/studio-pointer/**
             ${{ runner.temp }}/reference3187/proof/window/tab-focus/**
             ${{ runner.temp }}/reference3187/proof/window/accessibility-client-*.txt
             ${{ runner.temp }}/reference3187/proof/window/accessibility-*.pnlib

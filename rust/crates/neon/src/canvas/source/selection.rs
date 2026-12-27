@@ -170,6 +170,7 @@ impl Layout {
             Button(27, 36, h - 49, 133, "Назад  Esc"),
             Button(PREV_PAGE, 188, h - 49, 46, "←"),
             Button(NEXT_PAGE, 244, h - 49, 46, "→"),
+            Button(LEARN, 310, h - 49, 220, "Учить фрагмент"),
             Button(APPLY, w - 232, h - 49, 196, "Правка  Enter"),
         ];
         if s.marks {
@@ -350,7 +351,7 @@ impl Canvas<'_> {
             .info(b.id())
             .filter(|n| n.index.is_none())
             .and_then(|n| n.reason);
-        let hint = b.message.or(reason).unwrap_or(if s.marks {
+        let hint = b.export_note.as_deref().or(b.message).or(reason).unwrap_or(if s.marks {
             "Пробел   Отметить ноту      Tab   Действие      Enter   Выполнить      Esc   Вернуться к выделению"
         } else {
             "↑ ↓   Нота      Пробел   Отметить      Tab   Действие      Enter   Выполнить      Красным показаны исключённые ноты"
@@ -365,7 +366,6 @@ impl Canvas<'_> {
             MUTED
         };
         self.label((37, h - 82, w - 74), hint, 13, 600, color, 0);
-        self.label((310, h - 49, w - 555), "Страницы", 14, 600, MUTED, 0);
         for control in self.layout.pick_buttons(b) {
             self.pick_control(app, s, control);
         }
@@ -500,7 +500,8 @@ impl Canvas<'_> {
         let focused = s.action() == k;
         let confirming = s.confirm == k;
         let playing = k == HEAR && app.audition.is_some();
-        let idle = matches!(k, sc::PAUSE | sc::STOP) && app.audition.is_none();
+        let idle = (matches!(k, sc::PAUSE | sc::STOP) && app.audition.is_none())
+            || (k == LEARN && !app.book.learning_selection_available());
         let over = app.hover == Some(k + 4);
         let half = self.layout.source_button_half(y, width);
         if focused || over || confirming || playing {

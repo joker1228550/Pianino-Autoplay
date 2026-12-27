@@ -134,6 +134,7 @@ pub struct Layout {
     home_reflow: Option<reflow::Home>,
     transport_reflow: Option<reflow::Transport>,
     source_reflow: Option<reflow::Source>,
+    studio_workflow: Option<[reflow::Rect; 7]>,
     r2_studio: bool,
 }
 mod accessibility;
@@ -190,6 +191,7 @@ impl Layout {
             home_reflow: None,
             transport_reflow: None,
             source_reflow: None,
+            studio_workflow: None,
             r2_studio: false,
         }
     }

@@ -33,6 +33,7 @@ pub(crate) mod piano_edit;
 pub(crate) mod playback;
 mod playback_settings;
 pub(crate) mod playlist;
+mod practice_history;
 mod preparation_settings;
 mod recognition;
 pub(crate) mod rehearsal;
@@ -213,6 +214,7 @@ pub struct App {
     pub practice: Option<Training>,
     pub(crate) selected_skill: Option<pianino_assist::fixed::Skill>,
     saved_review_visit: Option<lesson::ReturnView>,
+    selection_learning_visit: Option<lesson::SelectionVisit>,
     pub manual: Option<manual::Visit>,
     focused: bool,
     layer: layer::Layer,
@@ -523,6 +525,7 @@ fn open() -> Result<(App, Option<document::Startup>), String> {
             selected_skill: practice.as_ref().and_then(|t| t.skill.clone()),
             practice,
             saved_review_visit: None,
+            selection_learning_visit: None,
             manual: None,
             focused: false,
             layer: layer::Layer::default(),
@@ -2243,6 +2246,7 @@ pub fn launch() -> Result<(), String> {
             accessibility::shutdown();
             preparation_settings::close_all();
             assist_settings::close_all();
+            practice_history::close_all();
             midi_import_settings::close_all();
             keyboard_timing_settings::close_all();
             playback_settings::close_all();
@@ -2344,6 +2348,7 @@ pub fn launch() -> Result<(), String> {
             // UIA events/disconnection may call COM. Emit only after all
             // message callbacks and mutable APP borrows have unwound.
             modal_owner::drain();
+            practice_history::drain();
             keyboard_timing_settings::drain();
             midi_import_settings::drain();
             preparation_settings::drain();
@@ -2368,7 +2373,8 @@ pub fn launch() -> Result<(), String> {
                     });
                 }
                 _ => {
-                    if !assist_settings::dialog_message(&mut m)
+                    if !practice_history::dialog_message(&mut m)
+                        && !assist_settings::dialog_message(&mut m)
                         && !catalog::transfer::dialog_message(&mut m)
                         && !legacy_timing::dialog_message(&mut m)
                         && !updates::dialog_message(&mut m)

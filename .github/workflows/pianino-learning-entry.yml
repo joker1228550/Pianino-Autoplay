@@ -4,10 +4,24 @@ on:
     branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*']
     paths:
       - 'rust/crates/neon/src/win/lesson.rs'
+      - 'rust/crates/neon/src/win/lesson/**'
+      - 'rust/crates/neon/src/notes/selection*'
+      - 'rust/crates/neon/src/notes/selection/**'
+      - 'rust/crates/neon/src/canvas/source/selection.rs'
+      - 'rust/crates/neon/src/win/accessibility/selection_tracks.rs'
+      - 'rust/crates/neon/src/win/source.rs'
+      - 'rust/crates/neon/src/session/attempts.rs'
+      - 'rust/crates/neon/src/session/attempts/**'
+      - 'rust/crates/neon/src/session/records.rs'
+      - 'rust/crates/neon/src/win/practice_history.rs'
+      - 'rust/crates/neon/src/win/practice_history/**'
+      - 'rust/crates/neon/src/win/modal_owner.rs'
       - 'rust/crates/neon/src/win/studio_mode.rs'
       - 'rust/crates/neon/src/training.rs'
       - 'rust/crates/neon/src/training/**'
       - 'rust/baseline/tools/learning_entry_window.py'
+      - 'rust/baseline/tools/learning_selection_window.py'
+      - 'rust/baseline/tools/practice_history_window.py'
       - 'Release3180/native_validation3180.py'
       - 'Release3180/test_source_only_prepare.py'
       - 'Release318*/native.py'
@@ -51,6 +65,10 @@ jobs:
         run: |
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::entry::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Learning entry guards failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon notes::selection::learning::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Source selection return guards failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon session::attempts::catalog::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Read-only history and comparison guards failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon win::lesson::tests::
           if ($LASTEXITCODE -ne 0) { throw 'Retained player regression failed' }
           cargo test --frozen --release -p pianino-neon --bin pianino-neon training::clip_tests::
@@ -68,6 +86,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
           python -B rust/baseline/tools/learning_entry_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/learning" $env:GITHUB_SHA
           if ($LASTEXITCODE -ne 0) { throw 'Direct Learning native route failed; preserve all observations' }
+      - name: Verify history from Home and exact saved-detail Learning navigation
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/learning-entry"
+          python -B rust/baseline/tools/practice_history_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/practice-history" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'History and progress native route failed; preserve all observations' }
       - name: Retain actual frames and original invocation receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -77,6 +102,7 @@ jobs:
           retention-days: 14
           path: |
             ${{ runner.temp }}/learning-entry/proof/learning/**
+            ${{ runner.temp }}/learning-entry/proof/practice-history/**
             ${{ runner.temp }}/learning-entry/proof/inputs.json
             ${{ runner.temp }}/learning-entry/Evidence/input-scope.json
             ${{ runner.temp }}/learning-entry/Evidence/source-identity.json

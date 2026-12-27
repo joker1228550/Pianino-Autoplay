@@ -4,6 +4,9 @@ use super::{Batch, Book, NoteId};
 use crate::shortcuts as sc;
 use std::collections::BTreeSet;
 
+#[path = "selection/learning.rs"]
+pub mod learning;
+
 pub const PICK: usize = 0x1100;
 pub const FROM: usize = PICK + 1;
 pub const TO: usize = PICK + 2;
@@ -24,6 +27,7 @@ pub const NEXT_SLOT: usize = PICK + 15;
 pub const STORE: usize = PICK + 16;
 pub const LOAD: usize = PICK + 17;
 pub const ERASE: usize = PICK + 18;
+pub const LEARN: usize = PICK + 19;
 const ACTIONS: &[usize] = &[
     APPLY,
     MARKS,
@@ -36,6 +40,7 @@ const ACTIONS: &[usize] = &[
     ALL,
     TOGGLE,
     CLEAR,
+    LEARN,
 ];
 const BOOKMARKS: &[usize] = &[
     APPLY,
@@ -48,6 +53,7 @@ const BOOKMARKS: &[usize] = &[
     STORE,
     LOAD,
     ERASE,
+    LEARN,
 ];
 
 #[derive(Clone, Default)]

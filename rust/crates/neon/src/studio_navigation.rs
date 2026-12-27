@@ -101,6 +101,33 @@ pub fn workflow(width: i32, height: i32) -> [Rect; 7] {
     })
 }
 
+/// The seven captions keep their real GDI advances at the applied text scale.
+/// Insets, gaps and spare button space yield before any complete label does.
+/// This is still one row, so neither the piano roll nor the keyboard loses height.
+pub fn workflow_measured(width: i32, height: i32, names: [i32; 7]) -> [Rect; 7] {
+    // Match the painted caption rectangles: CTA labels and Notes have a
+    // two-pixel inset; Playlist and Versions use their complete button width.
+    let padding = [4, 4, 4, 0, 4, 4, 0];
+    let floor = std::array::from_fn::<_, 7, _>(|i| names[i] + padding[i]);
+    let total = floor.iter().sum::<i32>();
+    let normal_left = 48 + STUDIO_INSET;
+    let left = if total + 36 <= width - 32 - normal_left {
+        normal_left
+    } else {
+        32 + STUDIO_INSET
+    };
+    let room = width - 32 - left;
+    let gap = ((room - total) / 6).clamp(1, 6);
+    let extra = ((room - total - 6 * gap).max(0) / 7).min(96);
+    let top = if height < 680 { 149 } else { 170 };
+    let mut x = left;
+    floor.map(|minimum| {
+        let rect = Rect::new(x, top + 9, minimum + extra, 34);
+        x += rect.width + gap;
+        rect
+    })
+}
+
 /// Main transport keeps the full measured words. Optional key badges yield
 /// before the labels; the volume slider retains at least 64 logical pixels.
 pub fn transport(
@@ -258,6 +285,37 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn measured_workflow_keeps_actual_125_percent_words_inside_each_action() {
+        // The enlarged row uses retained 0ffb8eab Windows GDI advances. Also
+        // reserve a wider warning caption. The fixed row clipped five labels.
+        let normal = [92, 73, 73, 65, 52, 34, 53];
+        let enlarged = [120, 92, 94, 83, 66, 44, 66];
+        let warning = [120, 92, 94, 83, 66, 44, 82];
+        for width in [850, 880, 932, 1024, 1366, 1920] {
+            for height in [500, 520, 768, 1080] {
+                for names in [normal, enlarged, warning] {
+                    let row = workflow_measured(width, height, names);
+                    let padding = [4, 4, 4, 0, 4, 4, 0];
+                    for (i, rect) in row.iter().enumerate() {
+                        assert!(rect.x >= 208 && rect.right() <= width - 32);
+                        assert!(rect.width - padding[i] >= names[i]);
+                        assert_eq!(rect.height, 34);
+                        assert_eq!(rect.y, row[0].y);
+                        assert!(rect.contains(rect.x + rect.width / 2, rect.center_y()));
+                        for other in &row[i + 1..] {
+                            assert!(!overlap(*rect, *other));
+                        }
+                        for section in 0..SECTIONS.len() {
+                            assert!(!overlap(*rect, section_rect(height, section)));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(workflow(880, 520)[3].width < enlarged[3]);
     }
 
     #[test]

@@ -5,6 +5,9 @@ use crate::desk::{Desk, Page};
 use crate::training::reviews::{self, View};
 use std::sync::Arc;
 
+mod selection_entry;
+pub(super) use selection_entry::{SelectionVisit, open_selection, selection_entry_available};
+
 #[derive(Clone, Copy)]
 enum VisitKind {
     Saved(u64),
@@ -57,8 +60,11 @@ pub(super) enum Entry {
 /// Preparing a read-only review or a fragment must not require an earlier
 /// full Assist performance, nor silently replace an active take or draft.
 pub(super) fn entry_available(app: &App) -> bool {
+    !app.book.open && idle_entry_available(app)
+}
+
+fn idle_entry_available(app: &App) -> bool {
     !app.book.is_home()
-        && !app.book.open
         && !app.book.dirty()
         && !app.state.busy()
         && app.state != Phase::Error
@@ -243,6 +249,7 @@ pub(super) fn open_entry(hwnd: Handle, app: &mut App, entry: Entry) {
 }
 
 pub(super) fn discard_replaced_visit(app: &mut App) {
+    selection_entry::discard_replaced(app);
     if app.saved_review_visit.as_ref().is_some_and(|saved| {
         app.practice
             .as_ref()
@@ -713,6 +720,7 @@ pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     let previous_state = app.state;
     command(hwnd, app, k);
+    selection_entry::finish(app);
     return_learning(app);
     if app.state != previous_state {
         // Preparing or returning a saved exercise moves an already idle

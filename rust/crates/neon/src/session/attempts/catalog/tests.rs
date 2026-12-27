@@ -1,0 +1,224 @@
+use super::detail::open_detail;
+use super::*;
+use std::{fs, path::PathBuf, sync::atomic::Ordering};
+
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        let root = std::env::temp_dir().join(format!("pianino-p05-{}", super::super::clock()));
+        fs::create_dir(&root).unwrap();
+        Self(root)
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn detail(id: u128) -> Detail {
+    let mut value = Detail::decode(include_bytes!(
+        "../../../../../../fixtures/attempt-review-short.pnreview"
+    ))
+    .unwrap();
+    value.id = id;
+    value.created_ms += id as u64 * 1000;
+    value
+}
+
+fn row(id: u128, points: &str) -> Row {
+    Row {
+        id,
+        fields: [
+            "1709164800000",
+            "Совпадающее название",
+            "Пьеса",
+            "Завершено",
+            "100",
+            "Лёгкий",
+            "Лёгкий",
+            "c572c54b57c09519e86625c9e0fbd3d0a941cf054d70bc9a5dc8d3e8a772da34",
+            "0",
+            "238140",
+            "0",
+            "1",
+            "8",
+            "6",
+            "0",
+            "0",
+            "2",
+            "0",
+            points,
+            "6",
+            "75.00",
+            "C",
+            "",
+        ]
+        .map(str::to_owned)
+        .to_vec(),
+    }
+}
+
+fn fixed_entry(id: u128, chart: char, points: u32) -> format::Entry {
+    format::entry(&format!(concat!(r#"{{"Id":"{:032x}","Chart":"{}","Song":"Фиксированный этюд","CompletedUtc":"2024-02-29T00:00:{:02}.0000000Z","Level":1,"Score":{},"BestCombo":6,"Perfect":6,"Great":0,"Good":0,"Miss":2,"Wrong":0,"UserNotes":8,"ProgramNotes":1,"ExpectedAttacks":8}}"#), id, chart.to_string().repeat(64), id, points)).unwrap()
+}
+
+#[test]
+fn empty_read_creates_nothing_and_cancellation_keeps_all_stores() {
+    let temp = Temp::new();
+    let missing = temp.0.join("not-created");
+    let stop = AtomicBool::new(false);
+    let data = Catalog::read(&missing, &stop).unwrap();
+    for section in Section::ALL {
+        assert_eq!(data.count(section), 0);
+    }
+    assert!(!missing.exists());
+    stop.store(true, Ordering::Release);
+    assert!(Catalog::read(&missing, &stop).is_err());
+    assert!(!missing.exists());
+}
+
+#[test]
+fn damaged_summary_uses_verified_backup_without_hiding_details_or_writing() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let receipt = store.save(&detail(1)).unwrap();
+    let backup = super::super::encode(&[row(10, "600")]).unwrap();
+    fs::write(temp.0.join("practice.pnh"), b"broken primary").unwrap();
+    fs::write(temp.0.join("practice.bak"), &backup).unwrap();
+    fs::create_dir(temp.0.join("Records")).unwrap();
+    fs::write(
+        temp.0.join("Records/neon-performance-results3187.json"),
+        b"broken records",
+    )
+    .unwrap();
+    let stop = AtomicBool::new(false);
+    let data = Catalog::read(&temp.0, &stop).unwrap();
+    assert_eq!(data.attempts.items.len(), 1);
+    assert_eq!(data.attempts.origin, Origin::Backup);
+    assert_eq!(data.reviews.items[0].receipt, receipt);
+    assert!(matches!(data.records.origin, Origin::Unavailable(_)));
+    assert!(data.status(Section::Attempts).contains("резерв"));
+    assert_eq!(
+        fs::read(temp.0.join("practice.pnh")).unwrap(),
+        b"broken primary"
+    );
+    assert_eq!(fs::read(temp.0.join("practice.bak")).unwrap(), backup);
+    assert_eq!(
+        fs::read(temp.0.join("Records/neon-performance-results3187.json")).unwrap(),
+        b"broken records"
+    );
+}
+
+#[test]
+fn same_summary_hash_never_invents_complete_provenance_or_a_detail_link() {
+    let temp = Temp::new();
+    fs::write(
+        temp.0.join("practice.pnh"),
+        super::super::encode(&[row(1, "600"), row(2, "800")]).unwrap(),
+    )
+    .unwrap();
+    let data = Catalog::read(&temp.0, &AtomicBool::new(false)).unwrap();
+    let chosen = data.selection(Section::Attempts, 0).unwrap();
+    assert!(chosen.information.contains("Очки 800"));
+    assert!(chosen.progress.contains("без версии"));
+    assert!(chosen.progress.contains("не подтверждена"));
+    assert!(!chosen.progress.contains("+200"));
+    assert!(data.reviews.items.is_empty());
+}
+
+#[test]
+fn detail_comparison_uses_exact_plan_and_context_not_title_or_latest_date() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut old = detail(1);
+    old.title = "Прежнее название".into();
+    store.save(&old).unwrap();
+    let mut wrong_profile = detail(2);
+    wrong_profile.context.input_digest[0] ^= 1;
+    store.save(&wrong_profile).unwrap();
+    let current = detail(3);
+    let selected = store.save(&current).unwrap();
+    let stop = AtomicBool::new(false);
+    let rows = store.list().unwrap();
+    let opened = open_detail(&temp.0, &selected, &rows, &stop).unwrap();
+    assert!(opened.compared);
+    assert!(
+        opened
+            .progress
+            .contains(&utc_ms(u128::from(old.created_ms)))
+    );
+    assert!(
+        !opened
+            .progress
+            .contains(&utc_ms(u128::from(wrong_profile.created_ms)))
+    );
+    assert_eq!(opened.receipt, selected);
+    assert!(opened.information().contains("темп 100%"));
+    assert_eq!(opened.event_count(), current.snapshot.events.len());
+    for index in 0..opened.event_count() {
+        assert!(opened.event(index).is_some());
+    }
+    assert!(opened.event(opened.event_count()).is_none());
+    for change in 0..6 {
+        let mut different = current.clone();
+        match change {
+            0 => different.context.project_digest[0] ^= 1,
+            1 => different.snapshot.plan.speed = 70,
+            2 => different.snapshot.plan.hints = !different.snapshot.plan.hints,
+            3 => {
+                different.snapshot.plan.targets[0].human = !different.snapshot.plan.targets[0].human
+            }
+            4 => different.snapshot.plan.offset_ms = 1.,
+            _ => different.snapshot.outcome = ReviewOutcome::Interrupted,
+        }
+        assert!(!detail::comparable(&current, &different));
+    }
+}
+
+#[test]
+fn changed_selected_receipt_is_refused_without_loading_a_replacement() {
+    let temp = Temp::new();
+    let store = Store::open(temp.0.join("AttemptReviews")).unwrap();
+    let mut value = detail(8);
+    let receipt = store.save(&value).unwrap();
+    let rows = store.list().unwrap();
+    value.title = "Другая сохранённая запись".into();
+    let changed = value.encode().unwrap();
+    let path = temp
+        .0
+        .join(format!("AttemptReviews/{:032x}.pnreview", value.id));
+    fs::write(&path, &changed).unwrap();
+    assert!(open_detail(&temp.0, &receipt, &rows, &AtomicBool::new(false)).is_err());
+    assert_eq!(fs::read(path).unwrap(), changed);
+}
+
+#[test]
+fn fixed_progress_ignores_newer_other_charts_and_is_separate_from_attempts() {
+    let data = Catalog {
+        attempts: Rows::current(vec![Attempt::from_row(row(99, "900"))]),
+        reviews: Rows::current(Vec::new()),
+        records: Rows::current(vec![
+            Fixed {
+                entry: fixed_entry(3, 'a', 600),
+                record: true,
+            },
+            Fixed {
+                entry: fixed_entry(2, 'b', 900),
+                record: false,
+            },
+            Fixed {
+                entry: fixed_entry(1, 'a', 500),
+                record: false,
+            },
+        ]),
+    };
+    let chosen = data.selection(Section::Records, 0).unwrap();
+    assert!(chosen.information.contains("Лучший сохранённый результат"));
+    assert!(chosen.progress.contains("очки +100"));
+    assert!(!chosen.progress.contains("-300"));
+    assert!(chosen.progress.contains("100%"));
+    assert!(chosen.progress.contains("не хранит"));
+    assert_eq!(data.count(Section::Attempts), 1);
+    assert_eq!(data.count(Section::Reviews), 0);
+}

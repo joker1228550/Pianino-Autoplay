@@ -144,6 +144,7 @@ fn selection_id(key: usize) -> &'static str {
     match key {
         27 => "back",
         s::APPLY => "edit",
+        s::LEARN => "learn",
         s::HEAR => "hear",
         sc::PAUSE => "pause",
         sc::STOP => "stop",
@@ -271,6 +272,7 @@ impl Builder<'_> {
             node.focused = panel.action() == key;
             node.enabled = match key {
                 s::APPLY | s::HEAR | s::STORE => !panel.rows.is_empty(),
+                s::LEARN => crate::win::lesson::selection_entry_available(self.app),
                 s::LOAD | s::ERASE => book.project.bookmarks().count(panel.slot) != 0,
                 sc::PAUSE | sc::STOP => self.app.audition.is_some(),
                 s::PREV_PAGE => scroll.first > 0,
@@ -279,6 +281,7 @@ impl Builder<'_> {
             };
             node.help = match key {
                 s::APPLY => "Открывает правку отмеченных нот. Изменения потребуют отдельного «Применить».",
+                s::LEARN => "Открывает настройку обучения по отмеченным нотам без запуска. Границы расширяются до показанных тактов. Возврат сохраняет исходное выделение и позицию композиции.",
                 s::ALL => "Отмечает все ноты источника, включая строки вне видимой страницы.",
                 s::CLEAR => "Снимает все отметки группы; текущая нота остаётся прежней.",
                 s::STORE => "Сохраняет группу в выбранной закладке проекта. Для замены занятой ячейки требуется повторное явное нажатие.",

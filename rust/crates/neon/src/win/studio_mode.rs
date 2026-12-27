@@ -11,7 +11,7 @@ pub const LEARNING: [&str; 8] = [
     "Настроить полуавтомат",
     "Учить фрагмент",
     "Разбор игры",
-    "Сохранённые разборы",
+    "История и прогресс",
     "MIDI-вход и запись",
     "Назад в студию",
     "Раскладка",
@@ -191,7 +191,8 @@ pub fn learn_enabled(app: &App, index: usize) -> bool {
     match index {
         0 => calibrate::exercise::available(app),
         1 => !app.book.is_home() && (app.practice.is_some() || game::assist_available(app)),
-        2 | 4 => lesson::entry_available(app),
+        2 => lesson::entry_available(app),
+        4 => practice_history::available(app),
         3 => {
             lesson::entry_available(app)
                 && app
@@ -226,7 +227,11 @@ pub fn learn(hwnd: Handle, app: &mut App, index: usize) {
         }
         2 => lesson::open_entry(hwnd, app, lesson::Entry::Fragment),
         3 => lesson::open_entry(hwnd, app, lesson::Entry::Completed),
-        4 => lesson::open_entry(hwnd, app, lesson::Entry::Saved),
+        4 => {
+            if let Err(error) = practice_history::open(hwnd, app) {
+                app.hud_error = Some(error);
+            }
+        }
         5 => rehearsal::open(hwnd, app),
         _ => {}
     }

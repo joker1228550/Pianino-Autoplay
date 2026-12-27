@@ -247,6 +247,15 @@ fn load(root: &Path) -> Result<(History, Option<Vec<u8>>), &'static str> {
     Ok((history, None))
 }
 
+/// Existing verified snapshots for the read-only history window. A nonempty
+/// fallback is labelled explicitly; opening the catalogue writes no lease,
+/// backup, directory or replacement file.
+pub(super) fn catalog(dir: &Path) -> Result<(History, bool), &'static str> {
+    let (history, current) = load(&dir.join("Records"))?;
+    let backup = current.is_none() && (!history.recent.is_empty() || !history.records.is_empty());
+    Ok((history, backup))
+}
+
 pub(super) fn export(dir: &Path) -> Result<(), &'static str> {
     let root = dir.join("Records");
     if !fs::symlink_metadata(&root).is_ok_and(|m| m.is_dir()) {

@@ -603,6 +603,7 @@ $evidence = [ordered]@{
     captures = [Collections.Generic.List[object]]::new()
     practice = [Collections.Generic.List[object]]::new()
     home_pointer = [Collections.Generic.List[object]]::new()
+    studio_pointer = [Collections.Generic.List[object]]::new()
     keyboard_focus = [Collections.Generic.List[object]]::new()
     hud_capture = 'Submitted BGRA DIB before desktop composition, exported in --ci only'
     hud_alpha = [Collections.Generic.List[object]]::new()
@@ -651,21 +652,27 @@ function Set-PianinoClientSize([int]$Width, [int]$Height) {
     throw "Expected client ${Width}x${Height}, observed $($size[0])x$($size[1])."
 }
 
-# The seven Studio actions moved into one responsive row. Test actual
-# pointer input using its logical geometry, not old unrelated hit targets.
-# Every caller still checks the exact destination and state afterwards.
+# The sidebar and applied text scale reflow the seven Studio actions.
+# Read the owned button's current physical bounds, then send the same real
+# pointer input. Every caller still checks its exact destination and state.
 function Click-PianinoStudioNav([int]$Slot) {
-    $size = $window.Client()
-    if ($size[2] -ne 96 -or $Slot -lt 0 -or $Slot -gt 6) {
-        throw "Unexpected DPI or Studio action slot: $Slot"
+    $actions = @('performance','game','assist','music','new','source','versions')
+    if ($Slot -lt 0 -or $Slot -ge $actions.Count) {
+        throw "Unexpected Studio action slot: $Slot"
     }
-    $widths = @(160,112,104,112,78,70,82)
-    $extra = [int][Math]::Min(64,[Math]::Floor([Math]::Max(0,$size[0]-850)/7))
-    $x = 48
-    for ($i=0; $i -lt $Slot; $i++) { $x += $widths[$i] + 6 + $extra }
-    $x += [int][Math]::Floor(($widths[$Slot]+$extra)/2)
-    $y = if ($size[1] -lt 680) { 175 } else { 196 }
-    $window.ClickSync($x,$y)
+    $action = 'studio.' + $actions[$Slot]
+    $ordinal = $evidence.studio_pointer.Count + 1
+    $relative = 'studio-pointer/{0:d3}-{1}' -f $ordinal,$action
+    $target = Join-Path $OutputDir $relative
+    $handle = $window.WindowHandle.ToInt64()
+    $raw = & python -B (Join-Path $PSScriptRoot 'studio_action_point.py') --hwnd $handle --pid $child.Id --target $action --output $target
+    if ($LASTEXITCODE -ne 0) { throw "Owned Studio button bounds unavailable: $action" }
+    $point = ($raw -join "`n") | ConvertFrom-Json
+    if ($point.hwnd -ne $handle -or $point.pid -ne $child.Id -or $point.target -cne $action -or $point.point.Count -ne 2) {
+        throw 'Studio pointer preparation changed its owned destination'
+    }
+    $window.ClickSync([int]$point.point[0],[int]$point.point[1])
+    $evidence.studio_pointer.Add([ordered]@{target=$action;pid=$child.Id;hwnd=$handle;point=$point.point;receipt="$relative/studio-action.json"})
 }
 
 # Home reflows when its section navigation or text scale changes. Read the

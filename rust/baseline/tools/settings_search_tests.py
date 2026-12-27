@@ -7,10 +7,42 @@ import tempfile
 import unittest
 
 from settings_search_receipt import (DESTINATIONS, DIAGNOSTIC_SCHEMA, SCHEMA, SUBDIR,
-    checked, native_panel, numbers, receipt_mode, search_nodes, verify)
+    checked, expected_actions, native_panel, numbers, receipt_mode, search_nodes, transcript, verify)
 
 
 class ReaderTests(unittest.TestCase):
+    def test_adaptation_preparation_requires_its_stable_command_before_each_export(self):
+        actions=expected_actions()
+        self.assertEqual(actions[0],("before_prepare","invoke","studio.game",""))
+        self.assertEqual(actions[-1],("after_prepare","invoke","studio.game",""))
+        def read(root, sequence):
+            records=[("bind_main",dict(op="bind",hwnd=88,pid=77))]
+            records += [(label,dict(op=op,id=identity,text=text)) for label,op,identity,text in sequence]
+            records += [("quit",dict(op="quit"))]
+            lines=[json.dumps(dict(ready=True,apartment="MTA",api="System.Windows.Automation")).encode()+b"\n"]
+            commands=[]
+            for ordinal,(label,request) in enumerate(records,1):
+                line=json.dumps(dict(ok=True)).encode()+b"\n"
+                lines.append(line)
+                commands.append(dict(ordinal=ordinal,label=label,request=request,
+                    response_bytes=len(line),response_sha256=sha256(line).hexdigest()))
+            raw=b"".join(lines); (root/"uia.jsonl").write_bytes(raw)
+            report=dict(commands=commands,client_exit=0,
+                transcript=dict(file="uia.jsonl",bytes=len(raw),sha256=sha256(raw).hexdigest()))
+            return transcript(root,report,77,88)
+        with tempfile.TemporaryDirectory(prefix="settings-search-command-") as temp:
+            root=Path(temp)
+            read(root,actions)
+            variants=[actions[1:],actions[:-1],actions[1:-1],actions[::-1],actions+[actions[-1]]]
+            for index in (0,len(actions)-1):
+                wrong=list(actions)
+                label,op,_,text=wrong[index]
+                wrong[index]=(label,op,"studio.performance",text)
+                variants.append(wrong)
+            for changed in variants:
+                with self.subTest(actions=changed), self.assertRaisesRegex(ValueError,"action coverage/order"):
+                    read(root,changed)
+
     def test_diagnostic_receipt_never_satisfies_ordinary_native_gate(self):
         with tempfile.TemporaryDirectory(prefix="settings-search-diagnostic-reader-") as temp:
             root=Path(temp)/SUBDIR; root.mkdir()

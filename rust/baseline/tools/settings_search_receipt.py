@@ -159,31 +159,9 @@ def search_nodes(nodes, query, destination=None, no_results=False):
                 "search exposes a hidden write control")
 
 
-def transcript(root, report, pid, hwnd):
-    raw = checked(root, report.get("transcript"), 8 * 1024 * 1024)
-    lines = raw.splitlines(keepends=True)
-    replies = [parse_json(line) for line in lines]
-    require(replies and replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
-            "real MTA UIA client missing")
-    commands = report.get("commands")
-    require(isinstance(commands, list) and 1 <= len(commands) <= 256 and len(replies) == len(commands) + 1,
-            "UIA transcript count differs")
-    actions = []
-    for i, command in enumerate(commands, 1):
-        require(command.get("ordinal") == i and type(command.get("ordinal")) is int
-                and command.get("response_bytes") == len(lines[i])
-                and command.get("response_sha256") == sha256(lines[i]).hexdigest()
-                and replies[i].get("ok") is True, "UIA request/result identity differs")
-        request = command.get("request", {})
-        require(request.get("op") in ("bind", "snapshot", "invoke", "set-value", "quit"), "unexpected UIA operation")
-        if request["op"] == "bind":
-            require(command["label"] == "bind_main" and request == dict(op="bind", hwnd=hwnd, pid=pid),
-                    "UIA client bound to another window")
-        elif request["op"] in ("invoke", "set-value"):
-            actions.append((command["label"], request["op"], request.get("id"), request.get("text")))
-    require(commands[0]["request"]["op"] == "bind" and commands[-1]["request"] == dict(op="quit")
-            and sum(c["request"]["op"] == "bind" for c in commands) == 1, "UIA bind/quit sequence")
-    expected = [("open_controls", "invoke", "studio.controls", ""),
+def expected_actions():
+    expected = [("before_prepare", "invoke", "studio.game", ""),
+                ("open_controls", "invoke", "studio.controls", ""),
                 ("find_empty_query", "invoke", "controls.find", "")]
     for destination in ("midi", "preparation", "timing"):
         spec = DESTINATIONS[destination]
@@ -208,8 +186,36 @@ def transcript(root, report, pid, hwnd):
         ("query_data_query", "set-value", "controls.find", DESTINATIONS["data"]["query"]),
         ("open_data", "invoke", "controls.open-data", ""),
         ("close_controls", "invoke", "controls.cancel", ""),
+        ("after_prepare", "invoke", "studio.game", ""),
     ]
-    require(actions == expected, "UIA action coverage/order differs")
+    return expected
+
+
+def transcript(root, report, pid, hwnd):
+    raw = checked(root, report.get("transcript"), 8 * 1024 * 1024)
+    lines = raw.splitlines(keepends=True)
+    replies = [parse_json(line) for line in lines]
+    require(replies and replies[0] == dict(ready=True, apartment="MTA", api="System.Windows.Automation"),
+            "real MTA UIA client missing")
+    commands = report.get("commands")
+    require(isinstance(commands, list) and 1 <= len(commands) <= 256 and len(replies) == len(commands) + 1,
+            "UIA transcript count differs")
+    actions = []
+    for i, command in enumerate(commands, 1):
+        require(command.get("ordinal") == i and type(command.get("ordinal")) is int
+                and command.get("response_bytes") == len(lines[i])
+                and command.get("response_sha256") == sha256(lines[i]).hexdigest()
+                and replies[i].get("ok") is True, "UIA request/result identity differs")
+        request = command.get("request", {})
+        require(request.get("op") in ("bind", "snapshot", "invoke", "set-value", "quit"), "unexpected UIA operation")
+        if request["op"] == "bind":
+            require(command["label"] == "bind_main" and request == dict(op="bind", hwnd=hwnd, pid=pid),
+                    "UIA client bound to another window")
+        elif request["op"] in ("invoke", "set-value"):
+            actions.append((command["label"], request["op"], request.get("id"), request.get("text")))
+    require(commands[0]["request"]["op"] == "bind" and commands[-1]["request"] == dict(op="quit")
+            and sum(c["request"]["op"] == "bind" for c in commands) == 1, "UIA bind/quit sequence")
+    require(actions == expected_actions(), "UIA action coverage/order differs")
     require(report.get("client_exit") == 0 and type(report.get("client_exit")) is int,
             "UIA client did not exit cleanly")
     return commands, replies

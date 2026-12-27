@@ -443,7 +443,18 @@ impl<B: Boundary> Sampler<'_, B> {
             || state.terminal()
             || state.transport() != TransportStatus::Current
         {
-            return Err("Игровая клавиша не подтверждена действующим владельцем.".into());
+            return Err(format!(
+                concat!(
+                    "Игровая клавиша не подтверждена: edge={}, delivery={:?}, ",
+                    "result={:?}, boundary={:?}, terminal={}, transport={:?}."
+                ),
+                next,
+                reply.delivery(),
+                reply.result(),
+                state.boundary(),
+                state.terminal(),
+                state.transport(),
+            ));
         }
         Ok(())
     }

@@ -49,6 +49,9 @@ impl Layout {
             return self;
         }
         self.text_scale = app.appearance.applied.text_scale;
+        if self.r2_studio {
+            self.prepare_studio_workflow(app);
+        }
         if self.text_scale == TextScale::Normal {
             return self;
         }
@@ -140,12 +143,51 @@ impl Layout {
                 self.home_reflow = None;
                 self.transport_reflow = None;
                 self.source_reflow = None;
+                self.studio_workflow = None;
             }
         });
         if self.r2_studio && self.transport_reflow.is_none() {
             self.prepare_studio_transport(app);
         }
         self
+    }
+
+    fn prepare_studio_workflow(&mut self, app: &App) {
+        let names = [
+            "Majestic / MP3",
+            "Адаптация",
+            "Assist (ПК)",
+            "Плейлист",
+            "+ Новая",
+            "Ноты",
+            if app.history.warning.is_some() {
+                "Версии !"
+            } else {
+                "Версии"
+            },
+        ];
+        let widths = METRICS.with(|cache| {
+            let mut letters = cache.borrow_mut();
+            std::array::from_fn(|i| {
+                letters
+                    .measure(
+                        names[i],
+                        self.font_at(170, if i == 6 { 14 } else { 13 }),
+                        700,
+                        self.scale,
+                    )
+                    .map_or(0, |(w, _)| (w as f32 / self.scale).ceil() as i32)
+            })
+        });
+        if widths.iter().all(|&width| width > 0) {
+            self.studio_workflow = Some(pianino_neon::studio_navigation::workflow_measured(
+                self.w, self.h, widths,
+            ));
+        } else {
+            // A missing GDI measurement cannot certify an enlarged action.
+            self.text_scale = TextScale::Normal;
+            self.studio_workflow = None;
+        }
     }
 
     fn prepare_studio_transport(&mut self, app: &App) {

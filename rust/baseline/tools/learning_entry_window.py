@@ -16,10 +16,11 @@ from accessibility_window import Client
 from assist_owner_window import AssistPanel
 from assist_owner_receipt import PANEL_CLASS
 from attempt_review_receipt import fixture_bytes
+from learning_selection_window import SelectionLearning
 from studio_owner_workflow_window import Proof as OwnerProof
 
 
-class Proof(OwnerProof):
+class Proof(SelectionLearning, OwnerProof):
     def phase(self):
         return self.ui.text(self.hwnd).split(" | ")[-1].strip()
 
@@ -100,8 +101,8 @@ class Proof(OwnerProof):
         self.capture(label + ".png")
 
     def run(self):
-        self.evidence.update(schema="pianino.learning-entry.native.v2",
-            scope="direct fragment, completed local retry and Stop, direct saved review, exact nested return",
+        self.evidence.update(schema="pianino.learning-entry.native.v3",
+            scope="selected notes and direct fragment, retained completed Assist, explicit local retry and Stop, history to exact saved review, nested return",
             physical_sound=False, physical_input=False, full_acceptance=False)
         work = self.output / "work"
         work.mkdir()
@@ -123,6 +124,7 @@ class Proof(OwnerProof):
         self.wait(lambda: self.metric(0) > 0, "selected original cue")
         saved_source = self.source_snapshot()
         self.quiet("original cue before direct Learning", source=saved_source)
+        self.selected_learning(saved_source)
         self.learning("direct fragment from ordinary source")
         self.invoke("learning.step.2", "open fragment setup without Assist Start")
         self.until("actual fragment setup", lambda n: "lesson.command.13" in n and self.metric(12) == 2)
@@ -145,16 +147,37 @@ class Proof(OwnerProof):
         self.back_to_source("leave started direct local fragment", saved_source)
 
         self.learning("direct saved list from ordinary source")
-        self.invoke("learning.step.4", "open saved list without Assist Start")
-        rows = self.until("empty saved list", lambda n: "review.back" in n and "review.empty" in n
-                          and self.review(0) == 1 and self.review(1) == 0)
-        require("review.item.0" not in rows and not rows["review.open"]["enabled"],
+        from practice_history_window import (HistoryPanel, Proof as HistoryProof,
+                                             PANEL_CLASS as HISTORY_CLASS)
+
+        def saved_history(step, count):
+            self.invoke("learning.step.4", step)
+            self.wait(lambda: len(self.ui.find(self.process, HISTORY_CLASS)) == 1, step + " window", 20)
+            hwnd = self.ui.find(self.process, HISTORY_CLASS)[0]
+            panel = HistoryPanel(self.process, hwnd, self.hwnd)
+            panel.geometry()
+            self.call(step + " bind", "bind-native-settings", pid=self.process.pid, hwnd=int(hwnd))
+            self.history_native = True
+            self.invoke("1002", step + " saved details section")
+            self.wait(lambda: self.ui.message(hwnd, 0x81e9, 0) == 0
+                      and self.ui.message(hwnd, 0x81e9, 1) == 1
+                      and self.ui.message(hwnd, 0x81e9, 2) == count, step + " loaded", 20)
+            return panel, HistoryProof.read(self, step + " actual controls")
+
+        history, rows = saved_history("open saved list without Assist Start", 0)
+        require(not rows["1013"]["enabled"] and "Подробных разборов пока нет" in rows["202"]["name"],
                 "new profile invented a saved performance")
-        self.quiet("empty saved list is silent")
-        self.capture("empty-saved-list.png")
-        self.invoke("review.back", "return from saved list to setup")
-        self.until("source fragment setup", lambda n: "lesson.command.13" in n and self.review(0) == 0)
-        self.back_to_source("cancel saved-list preparation", saved_source)
+        self.quiet("empty saved list is silent", source=saved_source)
+        self.evidence["captures"].append(history.capture(self.output / "empty-saved-list.png"))
+        self.invoke("1014", "close empty history")
+        self.wait(lambda: not self.ui.find(self.process, HISTORY_CLASS), "history closed", 20)
+        self.call("bind after empty history", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.history_native = False
+        rows = self.until("empty history returned", lambda n: "learning.step.6" in n or "studio.mode.automatic" in n)
+        if "learning.step.6" in rows:
+            self.invoke("learning.step.6", "return from empty history to Studio")
+        self.until("empty history source", lambda n: "studio.mode.automatic" in n and self.metric(981) == 0)
+        self.quiet("empty history preserved source", source=saved_source)
 
         # Produce one real completed attempt through the ordinary explicit
         # Start. With no human attacks its missed notes form actual problems.
@@ -193,6 +216,7 @@ class Proof(OwnerProof):
                 "local retry changed the original saved detail")
         self.invoke("review.back", "close completed result")
         self.until("completed studio", lambda n: "studio.mode.automatic" in n)
+        self.completed_selection_learning(details[0])
         self.invoke("studio.mode.automatic", "return to ordinary automatic preview")
         self.until("ordinary preview again", lambda n: self.metric(981) == 0 and "studio.learning" in n)
         self.call("nonzero cue before nested saved visit", "range", id="studio.seek", number=0.25)
@@ -201,9 +225,13 @@ class Proof(OwnerProof):
         self.quiet("original cue before nested saved visit", source=saved_source)
 
         self.learning("direct existing saved review without Assist")
-        self.invoke("learning.step.4", "read saved reviews from an ordinary source")
-        self.until("retained list", lambda n: "review.item.0" in n and n["review.open"]["enabled"])
-        self.invoke("review.open", "open retained completed detail")
+        history, rows = saved_history("read saved reviews from an ordinary source", 1)
+        require(rows["1013"]["enabled"], "matching source lost the existing saved-repeat route")
+        self.quiet("history retained the exact source cue", source=saved_source)
+        self.invoke("1013", "open retained completed detail in Learning")
+        self.wait(lambda: not self.ui.find(self.process, HISTORY_CLASS), "selected history closed", 20)
+        self.call("bind selected Learning", "bind", pid=self.process.pid, hwnd=int(self.hwnd))
+        self.history_native = False
         rows = self.until("retained detail", lambda n: "review.context" in n and self.review(0) == 2)
         require(rows["review.repeat"]["enabled"], "same source/profile saved repeat refused")
         event = self.review(5)

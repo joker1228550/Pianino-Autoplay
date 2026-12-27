@@ -65,7 +65,10 @@ impl Layout {
     /// Keep the legacy adaptation route separate from performance setup.
     pub(super) fn studio_nav_button(&self, slot: usize) -> Button {
         if self.r2_studio {
-            let rect = pianino_neon::studio_navigation::workflow(self.w, self.h)[slot];
+            let rect = self.studio_workflow.as_ref().map_or_else(
+                || pianino_neon::studio_navigation::workflow(self.w, self.h)[slot],
+                |row| row[slot],
+            );
             return Button(slot, rect.x, rect.y, rect.width, rect.height);
         }
         let widths = [160, 112, 104, 112, 78, 70, 82];
@@ -356,13 +359,14 @@ impl Canvas<'_> {
             self.round(x - 2, y - 2, w + 4, h + 4, 10, PURPLE);
         }
         self.cta(x, y, w, h, primary);
+        let padding = if self.layout.r2_studio { 2 } else { 4 };
         self.label_as(
             if primary {
                 Role::SelectionText
             } else {
                 Role::ButtonText
             },
-            (x + 4, y + h / 2, w - 8),
+            (x + padding, y + h / 2, w - 2 * padding),
             label,
             (13, 700),
             if primary { BG } else { WHITE },

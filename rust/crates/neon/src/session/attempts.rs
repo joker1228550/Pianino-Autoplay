@@ -15,6 +15,8 @@ pub(crate) mod format;
 #[path = "records.rs"]
 mod records;
 pub(crate) use records::ResultRow;
+#[path = "attempts/catalog.rs"]
+pub(crate) mod catalog;
 #[path = "attempt_plan.rs"]
 pub(crate) mod plan;
 

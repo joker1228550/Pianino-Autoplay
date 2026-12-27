@@ -249,7 +249,7 @@ class Proof(NativeProof):
         super().retain(path,name)
 
     def prepare_export(self,phase):
-        self.pointer(phase+"_prepare",268,175)
+        self.invoke(phase+"_prepare","studio.game")
         self.wait(lambda:self.sound(100)==self.sound(101)==self.sound(104)==1
                   and self.sound(109)==0,"prepared MIDI review",20)
         saved=self.sound(110)

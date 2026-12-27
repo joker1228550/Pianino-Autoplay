@@ -440,19 +440,20 @@ class HostedWindow(Window):
         self.message(self.main, 0x201, 1, point)
         self.message(self.main, 0x202, 0, point)
 
-    def open_music(self):
-        width, height = self.logical_size()
-        if self.metric(315) == 1:
-            span = min(width - 80, 720)
-            self.click_main((width - span) // 2 + (span - 24) // 6,
-                            height // 2 - 4 + 72 + 22)
-        else:
-            # Owner workflow: playlist is now the fourth visible action in
-            # the Studio's seven-button row, not the old right-hand slot.
-            extra = min(max(0, width - 850) // 7, 64)
-            left = 48 + 160 + 112 + 104 + 3 * (6 + extra)
-            self.click_main(left + (112 + extra) // 2,
-                            (158 if height < 680 else 179) + 17)
+    def open_music(self, pointer_root):
+        from studio_action_point import prepare
+        target = "home.music" if self.metric(315) == 1 else "studio.music"
+        ordinal = len(tuple(pointer_root.glob("*"))) + 1
+        output = pointer_root / f"{ordinal:03d}-{target}"
+        prepared = prepare(int(self.main), self.process.pid, target, output)
+        # UIA supplies physical client pixels. Keep the ordinary mouse route,
+        # without reapplying the logical-to-physical DPI conversion.
+        x, y = prepared["point"]
+        rect = W.RECT()
+        check(get_client(self.main, C.byref(rect)) and 0 <= x < rect.right and 0 <= y < rect.bottom,
+              "Current My music point escaped its owned client")
+        self.message(self.main, 0x201, 1, (y << 16) | x)
+        self.message(self.main, 0x202, 0, (y << 16) | x)
         self.wait(lambda: self.metric(190) == 1, "ordinary My music opened")
 
     def open_queue(self):
