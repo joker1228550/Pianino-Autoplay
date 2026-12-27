@@ -259,6 +259,13 @@ def panel_contract(panel, stage, opening, process):
                 "update native font readback")
 
 
+def search_edit_ready(nodes):
+    field = nodes.get("controls.find", {})
+    return (field.get("control_type") == 50004 and field.get("enabled") is True
+            and field.get("offscreen") is False and field.get("value_readonly") is False
+            and isinstance(field.get("value"), str) and 10002 in field.get("patterns", []))
+
+
 def transcript(root, report, processes):
     raw = checked(root, report.get("transcript", {}), 8 << 20)
     lines = raw.splitlines(keepends=True)
@@ -356,14 +363,21 @@ def verify_report(root, report, exe, bank, commit, require_main_window=False):
     opening_map = {r["label"]: r for r in openings}
     for opening in openings:
         process = processes[opening["process"]]
+        editable, set_value = opening.get("editable_command"), opening.get("set_value_command")
         query, invoked = opening.get("query_command"), opening.get("invoke_command")
-        require(type(query) is int and type(invoked) is int and 1 <= query < invoked <= len(commands)
+        require(all(type(value) is int for value in (editable, set_value, query, invoked))
+                and 1 <= editable < set_value < query < invoked <= len(commands)
                 and command_owner[query] == command_owner[invoked] == process["label"]
                 and commands[query - 1]["label"].startswith(opening["label"] + "_search_snapshot_")
                 and commands[invoked - 1]["label"] == opening["label"] + "_open"
                 and commands[invoked - 1]["request"]["id"] == "controls.open-updates"
                 and type(opening.get("panel_hwnd")) is int and opening["panel_hwnd"] > 0,
                 "update page is not bound to actual settings-search invocation")
+        require(command_owner[editable] == command_owner[set_value] == process["label"]
+                and commands[editable - 1]["label"].startswith(opening["label"] + "_find_snapshot_")
+                and commands[set_value - 1]["label"] == opening["label"] + "_query"
+                and search_edit_ready(tree(replies[editable]["result"], process["pid"])),
+                "update SetValue did not wait for the current editable search provider")
         nodes = tree(replies[query]["result"], process["pid"])
         result = nodes.get("controls.open-updates", {})
         require(nodes.get("controls.find", {}).get("value") == "обновления"
@@ -513,6 +527,17 @@ def negative_controls(path, exe, bank, commit):
 def self_test():
     """Parser contracts only; synthetic records never count as native evidence."""
     tests = []
+    editable = dict(control_type=50004, enabled=True, offscreen=False, value_readonly=False,
+                    value="", patterns=[10002])
+    require(search_edit_ready({"controls.find": editable}), "editable search readiness")
+    tests.append("current_edit_provider_ready")
+    for label, update in (("old_button", {"control_type": 50000, "patterns": [10000]}),
+                          ("read_only", {"value_readonly": True}), ("disabled", {"enabled": False}),
+                          ("hidden", {"offscreen": True}), ("missing_value", {"value": None}),
+                          ("missing_pattern", {"patterns": []})):
+        require(not search_edit_ready({"controls.find": {**editable, **update}}),
+                "search readiness accepted " + label)
+        tests.append("search_readiness_reject_" + label)
     bootstrap = dict(phase="client-bootstrap", timeout_ms=45000, startup_ms=1234,
                      pid=123, exit_code=None, ready=True)
     startup_contract(bootstrap)

@@ -191,6 +191,60 @@ fn measured_exercise_refuses_faster_repeat_without_replacing_its_original_mask()
 }
 
 #[test]
+fn measured_late_fragment_uses_its_own_duration_without_moving_source_or_score_clock() {
+    // A short exercise may be near the end of a long, otherwise valid source.
+    // Slowing the selected range must not time-limit the preceding three hours.
+    let start_ms = 3 * 3600 * 1000 + 17;
+    let song = tests::song([
+        (0, 24),
+        (0, 60),
+        (start_ms, 24),
+        (start_ms, 60),
+        (start_ms + 1000, 24),
+        (start_ms + 1000, 62),
+        (start_ms + 2000, 24),
+    ]);
+    let original = song.clone();
+    let measured = skill(3, 200, &[]);
+    let session = Session::with_virtual_skill(&song, "expert", 100, &measured).unwrap();
+    let initial_mask = session.assigned().to_vec();
+    let range = at(start_ms)..at(start_ms + 1100);
+    for speed in [50, 70, 85, 100] {
+        let mut clip = session
+            .exercise_like(&song, &initial_mask, range.clone(), Level::Expert, speed)
+            .expect("a 1.1-second selection fits at every supported tempo");
+        assert_eq!(
+            clip.assigned(),
+            &[false, false, false, true, false, true, false]
+        );
+        assert_eq!(
+            clip.virtual_skill_identity(),
+            Some(measured.identity_bytes())
+        );
+        for (pitch, absolute_frame) in [(60, at(start_ms)), (62, at(start_ms + 1000))] {
+            let frame = scaled_frame(absolute_frame - range.start, speed);
+            clip.advance(frame, frame).unwrap();
+            assert_eq!(
+                clip.press(pitch, frame).unwrap().unwrap().grade,
+                Grade::Perfect
+            );
+        }
+        let end = scaled_frame(range.end - range.start, speed);
+        clip.advance(end, end).unwrap();
+        clip.finish().unwrap();
+        assert_eq!(clip.score().results.hits(), 2);
+        assert_eq!(clip.score().results.miss, 0);
+        let snapshot = clip
+            .review_snapshot(&song, ReviewOutcome::Completed)
+            .unwrap();
+        assert_eq!(snapshot.plan.mode, ReviewMode::Fragment);
+        assert_eq!(song, original);
+        assert_eq!(session.assigned(), initial_mask);
+        assert_eq!(session.score(), Score::default());
+    }
+}
+
+#[test]
 fn actual_measured_session_scores_only_played_human_attacks_across_adaptation() {
     let song = tests::song(
         (0..8).flat_map(|j| (0..16).map(move |i| (10_000 * j + i * 100, 60 + (i % 3) as u8 * 2))),

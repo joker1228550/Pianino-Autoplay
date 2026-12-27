@@ -602,6 +602,7 @@ $evidence = [ordered]@{
     actions = [Collections.Generic.List[object]]::new()
     captures = [Collections.Generic.List[object]]::new()
     practice = [Collections.Generic.List[object]]::new()
+    home_pointer = [Collections.Generic.List[object]]::new()
     hud_capture = 'Submitted BGRA DIB before desktop composition, exported in --ci only'
     hud_alpha = [Collections.Generic.List[object]]::new()
     hud_captures = [Collections.Generic.List[object]]::new()
@@ -664,6 +665,24 @@ function Click-PianinoStudioNav([int]$Slot) {
     $x += [int][Math]::Floor(($widths[$Slot]+$extra)/2)
     $y = if ($size[1] -lt 680) { 175 } else { 196 }
     $window.ClickSync($x,$y)
+}
+
+# Home reflows when its section navigation or text scale changes. Read the
+# actual owned UIA button rectangle, then preserve the ordinary pointer path.
+# Exact downstream state, imported rows and protected-file checks still run.
+function Click-PianinoHomeAction([string]$Action) {
+    $ordinal = $evidence.home_pointer.Count + 1
+    $relative = 'home-pointer/{0:d3}-{1}' -f $ordinal,$Action
+    $target = Join-Path $OutputDir $relative
+    $handle = $window.WindowHandle.ToInt64()
+    $raw = & python -B (Join-Path $PSScriptRoot 'home_action_point.py') --hwnd $handle --pid $child.Id --action $Action --output $target
+    if ($LASTEXITCODE -ne 0) { throw "Owned Home button bounds unavailable: $Action" }
+    $point = ($raw -join "`n") | ConvertFrom-Json
+    if ($point.hwnd -ne $handle -or $point.pid -ne $child.Id -or $point.action -cne $Action -or $point.point.Count -ne 2) {
+        throw 'Home pointer preparation changed its owned destination'
+    }
+    $window.ClickSync([int]$point.point[0],[int]$point.point[1])
+    $evidence.home_pointer.Add([ordered]@{action=$Action;pid=$child.Id;hwnd=$handle;point=$point.point;receipt="$relative/home-action.json"})
 }
 
 function Test-PianinoHud([bool]$Visible, [string]$Action, [string]$FocusBefore) {

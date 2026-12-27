@@ -14,6 +14,7 @@ use pianino_preview::{
 };
 use std::time::Instant;
 
+mod entry;
 mod review_binding;
 pub(crate) mod reviews;
 mod saved_clip;

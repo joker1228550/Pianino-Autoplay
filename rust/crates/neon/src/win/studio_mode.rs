@@ -196,8 +196,14 @@ pub fn learn_enabled(app: &App, index: usize) -> bool {
     match index {
         0 => calibrate::exercise::available(app),
         1 => !app.book.is_home() && (app.practice.is_some() || game::assist_available(app)),
-        2 | 4 => app.practice.is_some(),
-        3 => app.practice.is_some() && app.state == Phase::Finished,
+        2 | 4 => lesson::entry_available(app),
+        3 => {
+            lesson::entry_available(app)
+                && app
+                    .practice
+                    .as_ref()
+                    .is_some_and(Training::completed_review_available)
+        }
         5 => !app.book.is_home(),
         6 | 7 => true,
         _ => false,
@@ -223,11 +229,9 @@ pub fn learn(hwnd: Handle, app: &mut App, index: usize) {
                 app.hud_error = Some(error);
             }
         }
-        2 | 3 => lesson::handle(hwnd, app, 0x42),
-        4 => {
-            lesson::handle(hwnd, app, 0x42);
-            lesson::handle(hwnd, app, crate::training::reviews::SAVED);
-        }
+        2 => lesson::open_entry(hwnd, app, lesson::Entry::Fragment),
+        3 => lesson::open_entry(hwnd, app, lesson::Entry::Completed),
+        4 => lesson::open_entry(hwnd, app, lesson::Entry::Saved),
         5 => rehearsal::open(hwnd, app),
         _ => {}
     }

@@ -1,0 +1,73 @@
+name: Pianino direct Learning entry and nested source return
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/learning-entry-*']
+    paths:
+      - 'rust/crates/neon/src/win/lesson.rs'
+      - 'rust/crates/neon/src/win/studio_mode.rs'
+      - 'rust/crates/neon/src/training.rs'
+      - 'rust/crates/neon/src/training/**'
+      - 'rust/baseline/tools/learning_entry_window.py'
+      - '.github/workflows/pianino-learning-entry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-learning-entry-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Recover pinned application piano and fonts
+        shell: pwsh
+        run: |
+          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/learning-entry"
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
+      - name: Check direct Learning guards and build exact native app
+        working-directory: rust
+        shell: pwsh
+        run: |
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon training::entry::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Learning entry guards failed' }
+          cargo test --frozen --release -p pianino-neon --bin pianino-neon win::lesson::tests::
+          if ($LASTEXITCODE -ne 0) { throw 'Retained player regression failed' }
+          cargo build --frozen --release --bin pianino-neon --bin pianino-profile
+          if ($LASTEXITCODE -ne 0) { throw 'Exact native build failed' }
+      - name: Verify ordinary Learning entries and nested source restoration
+        shell: pwsh
+        run: |
+          $bin = (Resolve-Path 'rust/target/release').Path
+          $root = "$env:RUNNER_TEMP/learning-entry"
+          python -B rust/baseline/tools/webview2_loader.py $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned loader unavailable' }
+          python -B rust/baseline/tools/draft_transfer_inputs.py $root $bin rust/fixtures/neon-etude.mid $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Exact assets unavailable' }
+          python -B rust/baseline/tools/learning_entry_window.py "$bin/pianino-neon.exe" "$root/piano.bin" rust/fixtures/neon-etude.mid "$root/proof/learning" $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { throw 'Direct Learning native route failed; preserve all observations' }
+      - name: Retain actual frames and original invocation receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-learning-entry-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/learning-entry/proof/learning/**
+            ${{ runner.temp }}/learning-entry/proof/inputs.json

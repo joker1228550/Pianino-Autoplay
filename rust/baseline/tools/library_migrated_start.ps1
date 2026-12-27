@@ -100,7 +100,7 @@ function Test-PianinoMigratedStartup {
             Wait-PianinoText 'Migrated no linked track' 286 0
             $window.Tap(0x71)
             Wait-PianinoState Ready 'Migrated F2 ignored on empty home'
-            $window.ClickSync(165,347)
+            Click-PianinoHomeAction music
             Wait-PianinoText 'Migrated actual library opened' 190 1
             Wait-PianinoText 'Migrated library count' 191 2
             Wait-PianinoText 'Migrated favorites persisted' 195 $(if ($stage -eq 'Edit') {$favorites} else {$editedFavorites})
@@ -211,13 +211,13 @@ function Test-PianinoMigratedStartup {
         Wait-PianinoText 'Applied recovery not opened' 286 0
         Wait-PianinoText 'Applied recovery no automatic cue' 0 0
         Wait-PianinoText 'Applied recovery no automatic audio' 43 0
-        $window.ClickSync(440,347)
+        Click-PianinoHomeAction versions
         Wait-PianinoText 'Applied recovery real history panel' 180 1
         Wait-PianinoText 'Applied recovery both manual versions' 181 2
         Save-PianinoFrame applied-recovery-versions Ready 880 520
         $window.Tap(27)
         Wait-PianinoText 'Applied recovery history closed' 180 0
-        $window.ClickSync(165,347)
+        Click-PianinoHomeAction music
         Wait-PianinoText 'Applied recovery real library' 190 1
         $window.ClickSync(319,32)
         Wait-PianinoText 'Applied recovery explicit choice' 281 1
@@ -340,7 +340,7 @@ function Test-PianinoMigratedStartup {
         Wait-PianinoText 'Draft history no automatic link' 286 0
         Wait-PianinoText 'Draft history no automatic cue' 0 0
         Wait-PianinoText 'Draft history no automatic audio' 43 0
-        $window.ClickSync(440,347)
+        Click-PianinoHomeAction versions
         Wait-PianinoText 'Draft history real panel' 180 1
         Wait-PianinoText 'Draft history all manual rows' 181 $versionFiles.Count
         $window.Tap(0x24)

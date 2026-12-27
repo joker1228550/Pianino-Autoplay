@@ -6,6 +6,12 @@ on:
       - 'rust/crates/neon/src/studio_navigation.rs'
       - 'rust/crates/neon/src/win/studio_mode.rs'
       - 'rust/crates/neon/src/canvas/studio_navigation.rs'
+      - 'rust/crates/neon/src/canvas/home.rs'
+      - 'rust/crates/neon/src/win/home.rs'
+      - 'rust/crates/neon/src/win/accessibility/**'
+      - 'rust/baseline/tools/accessibility_client.*'
+      - 'rust/baseline/tools/accessibility_window.py'
+      - 'rust/baseline/tools/studio_owner_workflow_window.py'
       - 'rust/baseline/tools/r2_navigation_window.py'
       - '.github/workflows/pianino-r2-navigation.yml'
   workflow_dispatch:

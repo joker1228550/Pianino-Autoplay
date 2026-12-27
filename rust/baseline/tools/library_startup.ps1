@@ -82,11 +82,11 @@ function Test-PianinoPortableStartup {
                 Wait-PianinoState Ready 'Portable transport ignored without a document'
                 Wait-PianinoText 'Portable empty duration' 316 0
                 Wait-PianinoText 'Portable empty position' 0 0
-                $window.ClickSync(600,280)
+                Click-PianinoHomeAction new
                 Wait-PianinoText 'Portable new from home' 175 1
                 $window.Tap(27)
                 Wait-PianinoText 'Portable home after cancel' 315 1
-                $window.ClickSync(165,347)
+                Click-PianinoHomeAction music
                 Wait-PianinoText 'Portable library from home' 190 1
                 $window.ClickSync(84,94)
                 Wait-PianinoText 'Portable library imported' 191 1
@@ -94,7 +94,7 @@ function Test-PianinoPortableStartup {
                 $window.ClickSync(90,472)
                 Wait-PianinoText 'Portable back from library' 315 1
                 Wait-PianinoText 'Portable closed library' 190 0
-                $window.ClickSync(165,347)
+                Click-PianinoHomeAction music
                 Wait-PianinoText 'Portable reopened library' 190 1
                 $window.ClickSync(742,472)
                 Wait-PianinoText 'Portable real document' 315 0

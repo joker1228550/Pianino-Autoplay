@@ -5,11 +5,20 @@ use crate::desk::{Desk, Page};
 use crate::training::reviews::{self, View};
 use std::sync::Arc;
 
+#[derive(Clone, Copy)]
+enum VisitKind {
+    Saved(u64),
+    Learning,
+}
+
 /// The live take is suspended as owned objects, including its transport cursor.
 /// Reconfiguring that player would destroy the state that Return must preserve.
 pub(super) struct ReturnView {
     owner: u64,
-    visit: u64,
+    visit: VisitKind,
+    parent: Option<Box<ReturnView>>,
+    place: studio_mode::Place,
+    selected_skill: Option<pianino_assist::fixed::Skill>,
     player: Player,
     chart: Chart,
     overlay: canvas::overlay::Storage,
@@ -21,8 +30,202 @@ pub(super) struct ReturnView {
 
 impl ReturnView {
     fn matches(&self, training: &Training) -> bool {
-        self.owner == training.reviews.owner && training.saved_clip_id() == Some(self.visit)
+        self.owner == training.reviews.owner
+            && match self.visit {
+                VisitKind::Saved(visit) => training.saved_clip_id() == Some(visit),
+                VisitKind::Learning => !training.is_saved_clip_active(),
+            }
     }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Entry {
+    Fragment,
+    Saved,
+    Completed,
+}
+
+/// Every direct Learning route is available from an idle opened document.
+/// Preparing a read-only review or a fragment must not require an earlier
+/// full Assist performance, nor silently replace an active take or draft.
+pub(super) fn entry_available(app: &App) -> bool {
+    !app.book.is_home()
+        && !app.book.open
+        && !app.book.dirty()
+        && !app.state.busy()
+        && app.state != Phase::Error
+        && !app.player.read().0.busy()
+        && app.player.read().0 != Phase::Error
+        && !app.loading.active()
+        && app.pending.is_none()
+        && app.pressed.is_none()
+        && !app.placement.editing()
+        && app.manual.is_none()
+        && !app.game.open
+        && app.game.active.is_none()
+        && !app.sound.open
+        && app.midi.step == 0
+        && !app.calibration.active()
+        && app.data.is_none()
+        && app.catalog.is_none()
+        && app.import.is_none()
+        && app.music.is_none()
+        && app.preferences.is_none()
+        && app.appearance.panel.is_none()
+        && app.history.panel.is_none()
+        && app.practice.as_ref().is_none_or(|training| {
+            !training.active
+                && !training.is_saved_clip_active()
+                && !training.reviews.busy()
+                && !training.reviews.opened()
+                && training.desk.is_none()
+        })
+}
+
+fn restore_view(app: &mut App, saved: ReturnView) {
+    app.player = returned_player(saved.player, &app.player);
+    app.chart = saved.chart;
+    app.overlay = saved.overlay;
+    app.duration = saved.duration;
+    app.frame = saved.frame;
+    app.state = saved.state;
+    app.countdown = saved.countdown;
+    app.studio.place = saved.place;
+    app.selected_skill = saved.selected_skill;
+    app.saved_review_visit = saved.parent.map(|parent| *parent);
+    app.cache = canvas::Cache::default();
+}
+
+/// Create the idle practice plan in a separate owner. The old transport and
+/// viewport remain owned until Back; no Start, note or output command occurs.
+fn prepare_learning(app: &mut App) -> Result<(), &'static str> {
+    if app.practice.is_some() {
+        return Ok(());
+    }
+    if app.saved_review_visit.is_some() {
+        return Err("Сначала вернитесь из текущего упражнения");
+    }
+    let choice = crate::training::setup::Choice::default();
+    let prepared = source::PreparedDocument::with_training(
+        &app.book.project,
+        app.bank.clone(),
+        app.sound.applied,
+        Some(source::StartupTraining {
+            level: choice.name().into(),
+            speed: choice.speed,
+            hints: true,
+            fixed: choice.fixed,
+            keyboard: app.keyboard,
+            skill: calibrate::exercise::selected(app).cloned(),
+        }),
+    )?;
+    let mut take = prepared.finish_assist(app, &app.title)?;
+    take.ordinary_assist();
+    // Swap the app's owned transport into a return value. The temporary
+    // placeholder is idle; activate consumes the fully prepared candidate.
+    let placeholder = Player::new(
+        app.book.project.song().clone(),
+        app.bank.clone(),
+        app.ci,
+        app.duration,
+        None,
+    )
+    .map_err(|_| "Не удалось сохранить исходное состояние композиции")?;
+    placeholder.set_volume(app.player.volume());
+    let count = app.player.rehearse;
+    let saved = ReturnView {
+        owner: 0,
+        visit: VisitKind::Learning,
+        parent: None,
+        place: app.studio.place,
+        selected_skill: app.selected_skill.clone(),
+        player: std::mem::replace(&mut app.player, placeholder),
+        chart: std::mem::replace(&mut app.chart, Chart::new(app.book.project.song())),
+        overlay: std::mem::take(&mut app.overlay),
+        duration: app.duration,
+        frame: app.frame,
+        state: app.state,
+        countdown: app.countdown,
+    };
+    app.player.rehearse = count;
+    take.activate(app);
+    let mut saved = saved;
+    saved.owner = app.practice.as_ref().unwrap().reviews.owner;
+    app.saved_review_visit = Some(saved);
+    app.studio.place = studio_mode::Place::Computer;
+    app.state = Phase::Ready;
+    app.countdown = 0;
+    app.cache = canvas::Cache::default();
+    Ok(())
+}
+
+fn return_learning(app: &mut App) -> bool {
+    let restore = app.saved_review_visit.as_ref().is_some_and(|saved| {
+        matches!(saved.visit, VisitKind::Learning)
+            && app.practice.as_ref().is_some_and(|training| {
+                saved.matches(training) && !training.active && training.desk.is_none()
+            })
+    });
+    if !restore || app.player.read().0.busy() {
+        return false;
+    }
+    if let Some(mut training) = app.practice.take() {
+        training.close_history();
+    }
+    let saved = app.saved_review_visit.take().unwrap();
+    restore_view(app, saved);
+    true
+}
+
+pub(super) fn open_entry(hwnd: Handle, app: &mut App, entry: Entry) {
+    if !entry_available(app) {
+        app.hud_error = Some("Остановите исполнение и сохраните изменения перед обучением".into());
+        return;
+    }
+    let result = (|| {
+        if matches!(entry, Entry::Completed) {
+            return app
+                .practice
+                .as_mut()
+                .ok_or("Завершённого разбора пока нет. Откройте сохранённые разборы")?
+                .open_completed_review(app.player.rehearse);
+        }
+        prepare_learning(app)?;
+        calibrate::snapshot(app);
+        let selected = app.book.selection.as_ref().and_then(|selection| {
+            selection.bounds.and_then(|(first, end)| {
+                let rate = u64::from(pianino_preview::RATE);
+                Some(
+                    first.checked_mul(rate)? / 1_000_000
+                        ..end.checked_mul(rate)?.div_ceil(1_000_000),
+                )
+            })
+        });
+        let training = app.practice.as_mut().ok_or("Нет подготовленной партии")?;
+        training.open_learning_fragment(
+            app.player.rehearse,
+            if matches!(entry, Entry::Fragment) {
+                selected
+            } else {
+                None
+            },
+        )?;
+        if matches!(entry, Entry::Saved) {
+            training.reviews.list();
+        }
+        Ok(())
+    })();
+    if let Err(error) = result {
+        return_learning(app);
+        app.hud_error = Some(error.into());
+    } else {
+        app.hud_error = None;
+    }
+    app.focus = None;
+    app.hover = None;
+    refresh(hwnd, app);
+    sync_layer(hwnd, app);
+    invalidate(hwnd);
 }
 
 pub(super) fn discard_replaced_visit(app: &mut App) {
@@ -39,7 +242,12 @@ pub(super) fn discard_replaced_visit(app: &mut App) {
 
 fn prepare_saved(app: &mut App) -> Result<(), &'static str> {
     let phase = app.player.read().0;
-    if app.saved_review_visit.is_some() || phase.busy() {
+    if app
+        .saved_review_visit
+        .as_ref()
+        .is_some_and(|saved| matches!(saved.visit, VisitKind::Saved(_)))
+        || phase.busy()
+    {
         return Err("Завершите текущее упражнение перед новым повтором");
     }
     if phase == Phase::Error || app.state == Phase::Error {
@@ -70,7 +278,10 @@ fn prepare_saved(app: &mut App) -> Result<(), &'static str> {
     debug_assert_eq!(duration, expected_duration);
     app.saved_review_visit = Some(ReturnView {
         owner: training.reviews.owner,
-        visit,
+        visit: VisitKind::Saved(visit),
+        parent: app.saved_review_visit.take().map(Box::new),
+        place: app.studio.place,
+        selected_skill: app.selected_skill.clone(),
         player: std::mem::replace(&mut app.player, player),
         chart: std::mem::replace(&mut app.chart, chart),
         overlay: std::mem::take(&mut app.overlay),
@@ -99,16 +310,12 @@ fn return_saved(app: &mut App) -> Result<(), &'static str> {
     if !saved.matches(training) {
         return Err("Текущая партия уже изменилась");
     }
-    training.exit_saved_clip(saved.visit, &app.book.project)?;
+    let VisitKind::Saved(visit) = saved.visit else {
+        return Err("Нет сохранённого разбора для возврата");
+    };
+    training.exit_saved_clip(visit, &app.book.project)?;
     let saved = app.saved_review_visit.take().unwrap();
-    app.player = returned_player(saved.player, &app.player);
-    app.chart = saved.chart;
-    app.overlay = saved.overlay;
-    app.duration = saved.duration;
-    app.frame = saved.frame;
-    app.state = saved.state;
-    app.countdown = saved.countdown;
-    app.cache = canvas::Cache::default();
+    restore_view(app, saved);
     Ok(())
 }
 
@@ -385,6 +592,7 @@ pub(super) fn click(hwnd: Handle, app: &mut App, k: usize) {
 pub(super) fn handle(hwnd: Handle, app: &mut App, k: usize) {
     let previous_state = app.state;
     command(hwnd, app, k);
+    return_learning(app);
     if app.state != previous_state {
         // Preparing or returning a saved exercise moves an already idle
         // Player and its published state together. Refresh sees no later

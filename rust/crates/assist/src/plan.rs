@@ -362,6 +362,7 @@ impl LocalPlan {
         profile: &PartProfile,
         speed_percent: u16,
         skill: Option<&crate::fixed::Skill>,
+        duration_origin_us: u64,
     ) -> Result<Vec<PartNote>, Error> {
         if source.is_empty() || source.len() > 250_000 {
             return Err(Error::InvalidNote);
@@ -381,13 +382,22 @@ impl LocalPlan {
         let mut ids = HashSet::with_capacity(notes.len());
         let speed = u64::from(speed_percent);
         let scale = |us: u64| (us * 100 + speed / 2) / speed;
+        if duration_origin_us > MAX_US || duration_origin_us > notes[0].start_us {
+            return Err(Error::InvalidTime);
+        }
+        let duration_origin = scale(duration_origin_us);
         let mut simultaneous = 0u128;
         let mut previous = None;
         for n in &mut notes {
             if skill.is_some() {
                 n.input = crate::fixed::Skill::virtual_fingering(n.pitch);
             }
-            if n.start_us >= n.end_us || n.end_us > MAX_US || scale(n.end_us) > MAX_US {
+            if n.start_us >= n.end_us
+                || n.end_us > MAX_US
+                || scale(n.end_us)
+                    .checked_sub(duration_origin)
+                    .is_none_or(|duration| duration > MAX_US)
+            {
                 return Err(Error::InvalidTime);
             }
             if previous.is_some_and(|t| t > n.start_us) {
@@ -413,14 +423,19 @@ impl LocalPlan {
 
     /// Check an already selected exercise without changing its owners. This
     /// checks the complete measured capacity, including mode-specific chords,
-    /// at the requested tempo. Failure never substitutes an easier mask.
+    /// at the requested tempo. Its duration starts at its first selected
+    /// attack, not at the beginning of the full composition. Keep absolute
+    /// timestamps so the existing scaling and interval rounding are preserved
+    /// even on the exact boundary of a fractional measured repeat interval.
+    /// Failure never substitutes an easier mask.
     pub fn verify_virtual_skill_part(
         source: &[PartNote],
         skill: &crate::fixed::Skill,
         speed_percent: u16,
     ) -> Result<(), Error> {
         let profile = skill.local_profile();
-        let notes = Self::scaled_notes(source, &profile, speed_percent, Some(skill))?;
+        let origin = source.first().map_or(0, |note| note.start_us);
+        let notes = Self::scaled_notes(source, &profile, speed_percent, Some(skill), origin)?;
         let cap = Level::Expert.limits(
             profile.notes_per_second,
             profile.held_keys,
@@ -441,7 +456,7 @@ impl LocalPlan {
         selected: Option<Level>,
         skill: Option<&crate::fixed::Skill>,
     ) -> Result<Self, Error> {
-        let notes = Self::scaled_notes(source, profile, speed_percent, skill)?;
+        let notes = Self::scaled_notes(source, profile, speed_percent, skill, 0)?;
         let mut fixed: [Vec<Owner>; 5] = std::array::from_fn(|_| Vec::new());
         for level in Level::ALL.into_iter().rev() {
             let cap = level.limits(

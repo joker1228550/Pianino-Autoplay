@@ -29,7 +29,7 @@ import recognition_window as native
 from update_settings_receipt import (
     APPLY, CANCEL, CHECK, CI, CLASS, CONTROL_IDS, FILES, FLAGS, FRAMES, MAIN_KEYS,
     MODE, MODES, ROOT, SCHEMA, SIZE, STAGE_MAP, SUBDIR, UNKNOWN, digest, metrics,
-    logfont_face, negative_controls, panel_contract, settings, sources, verify,
+    logfont_face, negative_controls, panel_contract, search_edit_ready, settings, sources, verify,
 )
 
 get_window = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -268,7 +268,20 @@ class Proof(NativeProof):
     def open_panel(self, label):
         require(self.panel is None and not self.ui.find(self.process, CLASS), "update page already open")
         self.call(label + "_find", "invoke", id="controls.find")
+        # Invoke posts the owner action. Opening Find changes its provider
+        # from Button/Invoke to Edit/Value, retiring the former generation.
+        # Observe the new editable element before the one SetValue call;
+        # never retry a mutation which may already have reached the owner.
+        for attempt in range(SNAPSHOT_ATTEMPTS):
+            response = self.call(f"{label}_find_snapshot_{attempt}", "snapshot", allow_error=True)
+            if snapshot_reply(response) and search_edit_ready(tree(response["result"], self.process.pid)):
+                break
+            time.sleep(.025)
+        else:
+            raise ValueError("update settings search did not expose its editable provider")
+        editable = len(self.evidence["commands"])
         self.call(label + "_query", "set-value", id="controls.find", text="обновления")
+        set_value = len(self.evidence["commands"])
         expected = {132: 0, 133: 1, 135: 1, 136: 1, 137: 7, 139: 0}
         self.wait(lambda: all(self.metric(k) == v for k, v in expected.items()), "update unique search result")
         for attempt in range(SNAPSHOT_ATTEMPTS):
@@ -292,6 +305,7 @@ class Proof(NativeProof):
         require(len(windows) == 1, "update ambiguous native page")
         self.panel = Panel(self, windows[0])
         self.opening = dict(label=label, process=self.label, panel_hwnd=int(windows[0]),
+                            editable_command=editable, set_value_command=set_value,
                             query_command=query, invoke_command=invoked, search_values=values)
         self.evidence["openings"].append(self.opening)
         self.panel.geometry()

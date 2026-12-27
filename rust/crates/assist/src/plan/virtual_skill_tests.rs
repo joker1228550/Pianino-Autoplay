@@ -121,6 +121,50 @@ fn measured_rate_repeat_and_travel_restrict_the_real_plan_at_each_tempo() {
 }
 
 #[test]
+fn measured_fragment_duration_does_not_relax_full_song_or_source_limits() {
+    let measured = skill(12., 70., 60, &[]);
+    let late = [note(1, 60, 3 * 3600 * 1_000_000)];
+    assert!(LocalPlan::verify_virtual_skill_part(&late, &measured, 50).is_ok());
+    assert!(
+        LocalPlan::prepare_with_virtual_skill(&late, &measured, 50, Some(Level::Expert)).is_err()
+    );
+    let long_selection = [note(0, 60, 0), late[0]];
+    assert!(LocalPlan::verify_virtual_skill_part(&long_selection, &measured, 50).is_err());
+
+    let mut outside = late;
+    outside[0].start_us = MAX_US;
+    outside[0].end_us = MAX_US + 1;
+    assert!(LocalPlan::verify_virtual_skill_part(&outside, &measured, 100).is_err());
+    outside[0].start_us = u64::MAX - 1;
+    outside[0].end_us = u64::MAX;
+    assert!(LocalPlan::verify_virtual_skill_part(&outside, &measured, 100).is_err());
+    let backward = [late[0], note(1, 60, 0)];
+    assert!(LocalPlan::verify_virtual_skill_part(&backward, &measured, 100).is_err());
+}
+
+#[test]
+fn measured_late_fragment_preserves_absolute_fractional_repeat_rounding() {
+    let measured = skill(12., 200.125, 60, &[]);
+    let base = 3 * 3600 * 1_000_000;
+    let mut accepted = 0;
+    let mut refused = 0;
+    for origin in base..base + 35 {
+        for delta in [140_086, 140_087, 140_088, 140_089] {
+            let selected = [note(0, 60, origin), note(1, 60, origin + delta)];
+            let original = selected;
+            let scaled = |value: u64| (value * 100 + 35) / 70;
+            let expected = scaled(origin + delta) - scaled(origin) >= 200_125;
+            let actual = LocalPlan::verify_virtual_skill_part(&selected, &measured, 70).is_ok();
+            assert_eq!(actual, expected, "origin={origin}; delta={delta}");
+            assert_eq!(selected, original);
+            accepted += usize::from(actual);
+            refused += usize::from(!actual);
+        }
+    }
+    assert!(accepted > 0 && refused > 0);
+}
+
+#[test]
 fn personalized_adaptation_waits_for_two_phrases_and_preserves_every_visible_owner() {
     let source: Vec<_> = (0..8 * 16)
         .map(|i| {

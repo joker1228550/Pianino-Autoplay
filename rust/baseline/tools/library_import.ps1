@@ -32,7 +32,7 @@ function Test-PianinoCopyWindow([int]$ParentId, [int]$Round, [string]$Root) {
         } catch [IO.IOException] {
             if (-not [IO.File]::Exists($lease)) { throw }
         }
-        $window.ClickSync(165,347)
+        Click-PianinoHomeAction music
         Wait-PianinoText 'Open library in migrated window' 190 1
         Wait-PianinoText 'Copied native track' 191 1
         Wait-PianinoText 'Working favorite persisted' 195 $Round
@@ -64,7 +64,7 @@ function Test-PianinoOfflineSession($Info, [string]$Batch, [string]$CopyRoot) {
         Wait-PianinoState Ready 'Offline return'
         Set-PianinoClientSize 880 520
         $window.SimulateFocus($true)
-        $window.ClickSync(620,400)
+        Click-PianinoHomeAction import
         Wait-PianinoText 'Open saved copies' 317 1
         $window.ClickSync(395,460)
         Wait-PianinoText 'Preview detached copy' 321 1
@@ -129,7 +129,7 @@ function Test-PianinoImportPanel {
         $window.SimulateFocus($true)
         Wait-PianinoText 'Empty book before migration' 315 1
         Save-PianinoFrame transfer-home-compact Ready 880 520
-        $window.ClickSync(620,400)
+        Click-PianinoHomeAction import
         Wait-PianinoText 'Open transfer' 317 1
         $window.ClickSync(440,98)
         Wait-PianinoText 'Stock tab' 323 1
