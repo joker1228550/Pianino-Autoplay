@@ -72,15 +72,36 @@ impl Timeline {
     /// Explicit clock for a reviewed MIDI-only performance. There is no
     /// silent substitute clip, audio endpoint or vocal synchronization.
     pub fn midi_only(midi_frames: u64) -> Result<Self, &'static str> {
-        if midi_frames == 0 || midi_frames > MAX_PERFORMANCE_FRAMES {
+        Self::midi_only_with_lead(midi_frames, 0)
+    }
+
+    /// A notes-only clock with an explicit lead before source position zero.
+    /// This can contain a preflighted modifier lead without inventing audio
+    /// or moving the source's own notes and scoring position.
+    pub fn midi_only_with_lead(midi_frames: u64, lead_frames: u64) -> Result<Self, &'static str> {
+        Self::midi_only_with_lead_and_tail(midi_frames, lead_frames, 0)
+    }
+
+    /// Keep the original source end separate from an admitted key-release
+    /// tail. The transport can drain that tail after midi_position is None.
+    pub(super) fn midi_only_with_lead_and_tail(
+        midi_frames: u64,
+        lead_frames: u64,
+        release_tail_frames: u64,
+    ) -> Result<Self, &'static str> {
+        let duration = lead_frames
+            .checked_add(midi_frames)
+            .and_then(|end| end.checked_add(release_tail_frames))
+            .ok_or("Некорректная длительность MIDI.")?;
+        if midi_frames == 0 || duration > MAX_PERFORMANCE_FRAMES {
             return Err("Некорректная длительность MIDI.");
         }
         Ok(Self {
-            midi_start: 0,
+            midi_start: lead_frames,
             midi_frames,
             vocal_start: 0,
             vocal_frames: 0,
-            duration: midi_frames,
+            duration,
         })
     }
 

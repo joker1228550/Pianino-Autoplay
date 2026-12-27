@@ -5,11 +5,15 @@
 mod adaptive;
 mod feedback;
 pub mod fixed;
+pub mod game_plan;
 mod plan;
 mod score;
 
 pub use adaptive::*;
 pub use feedback::*;
+pub use game_plan::{
+    GameAdaptivePlan, GameFixedPlan, GameIssue, GameKeyEdge, GamePlanError, GameReport,
+};
 pub use plan::*;
 pub use score::*;
 

@@ -8,6 +8,8 @@ use pianino_assist::majestic::{KeyDeadline, Layout, Profile, Review, Timing};
 use pianino_preview::RATE;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod game_assist;
+
 fn check(stop: &AtomicBool) -> Result<(), &'static str> {
     if stop.load(Ordering::Acquire) {
         Err("Подготовка музыкальной партии отменена.")
