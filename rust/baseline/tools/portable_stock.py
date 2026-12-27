@@ -9,10 +9,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from profile_corpus import ARCHIVES, RUST, corpus
 from profile_plan import digest, require
+import portable_stock_receipt as keyboard_receipt
 
 
 def stage_portable(package, destination, expected_commit=None):
@@ -163,6 +165,42 @@ def inspect_window(exe, score, attacks, local):
                     f"Wrong stock score metric {metric}")
 
 
+def reach_home_import(app, client, owner, press, metric):
+    """Observe each actual Home Tab stop before permitting the opening Enter."""
+    name = owner["name"]
+    route = {key: owner[key] for key in ("name", "pid", "hwnd")}
+    route["observations"] = []
+    client.evidence["navigation"].append(route)
+    previous, seen = None, set()
+    for ordinal in range(keyboard_receipt.MAX_TABS + 1):
+        if ordinal:
+            press(9)
+        for attempt in range(keyboard_receipt.SNAPSHOT_ATTEMPTS):
+            require(app.process.poll() is None, "Packaged Home process exited")
+            reply = client.call(f"{name}_home_{ordinal}_snapshot_{attempt}",
+                                "snapshot", allow_error=True)
+            if keyboard_receipt.snapshot_reply(reply):
+                focused = keyboard_receipt.home_focus(reply["result"], owner["pid"])
+                values = {str(key): metric(key) for key in keyboard_receipt.HOME_METRICS}
+                require(values == keyboard_receipt.HOME_VALUES,
+                        "Packaged Home navigation changed source, playback or Transfer state")
+                if ordinal == 0 or focused is not None and focused != previous:
+                    route["observations"].append(dict(ordinal=ordinal, focused=focused,
+                        command=len(client.evidence["commands"]),
+                        keyboard=len(client.evidence["keyboard"]), values=values))
+                    break
+            time.sleep(.025)
+        else:
+            raise ValueError("Packaged Tab did not publish changed Home focus")
+        if focused == keyboard_receipt.TARGET:
+            return
+        require(focused is None or focused not in seen, "Packaged Home Tab focus cycled")
+        if focused is not None:
+            seen.add(focused)
+        previous = focused
+    raise ValueError("Packaged Import was not reached within the bounded Home Tab cycle")
+
+
 def transfer(exe, local, source, destination, tab, name, client):
     # Only directory choices are injected. UIA locates the current controls;
     # Enter, Tab and Esc still exercise the production keyboard route.
@@ -205,7 +243,7 @@ def transfer(exe, local, source, destination, tab, name, client):
             snapshot(step, identity)
 
         require(metric(315) == 1, "Studio must start empty")
-        press(9, 7)
+        reach_home_import(app, client, owner, press, metric)
         press()
         require(metric(317) == 1, "Transfer did not open")
         require(tab in (1, 2), "Unsupported packaged transfer tab")
@@ -286,13 +324,15 @@ def verify(work, script, archive, portable, commit, scores, rows, output):
     from accessibility_window import Client
     client_dir = work / "portable-stock-uia"
     client_dir.mkdir()
-    evidence = dict(schema="pianino.stock-transfer.keyboard.v1", commit=commit, passed=False,
+    evidence = dict(schema=keyboard_receipt.SCHEMA, commit=commit, passed=False,
         exe_sha256=digest(exe), worker_sha256=digest(worker), portable_sha256=captured.sha256,
-        commands=[], processes=[], observations=[], keyboard=[], clean_exits=0,
+        commands=[], processes=[], observations=[], keyboard=[], navigation=[], clean_exits=0,
+        bounds=keyboard_receipt.bounds(),
         physical_input=False, physical_playback_verified=False, release_accepted=False)
     client = None
     try:
-        client = Client(client_dir, evidence)
+        client = Client(client_dir, evidence, startup_timeout=45,
+                        command_limit=keyboard_receipt.CLIENT_COMMAND_LIMIT)
         gui = transfer(program, local, folder, work, 1, "Pianino128", client)
         require(len(list(gui.iterdir())) == 128 and all(
             digest((gui / s["name"]).read_bytes()) == s["sha256"] for s in scores),
@@ -329,6 +369,9 @@ def verify(work, script, archive, portable, commit, scores, rows, output):
                     file=name, bytes=len(raw), sha256=digest(raw))
         with (saved / "portable-stock-uia.json").open("x", encoding="utf-8") as target:
             json.dump(evidence, target, ensure_ascii=False, indent=2)
+    readback = keyboard_receipt.verify_files(saved / "portable-stock-uia.json")
+    with (saved / "portable-stock-uia-readback.json").open("x", encoding="utf-8") as target:
+        json.dump(readback, target, ensure_ascii=False, indent=2)
     print("M1_PACKAGED_TRANSFER_PASS keyboard, cancel, 128 hashes, history backup, overwrite refusal")
     installed = work / "Из Portable"
     native_import(installed, 0)

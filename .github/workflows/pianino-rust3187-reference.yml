@@ -87,6 +87,8 @@ on:
       - "rust/baseline/tools/webview2_loader.py"
       - "rust/vendor/webview2-loader/**"
       - "rust/baseline/tools/portable_stock.py"
+      - "rust/baseline/tools/portable_stock_receipt.py"
+      - "rust/baseline/tools/test_portable_stock_receipt.py"
       - "rust/baseline/tools/portable_stock.ps1"
       - "rust/baseline/tools/profile_plan.py"
       - "rust/baseline/tools/profile_versions.py"
@@ -153,6 +155,9 @@ jobs:
       - name: Check Studio Tab proof bootstrap contract before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_studio_tab_focus.py -v
+      - name: Check Portable stock Home navigation and strict keyboard transcript before building
+        shell: pwsh
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_portable_stock_receipt.py -v
       - name: Check preparation pointer dispatch receipt before building
         shell: pwsh
         run: python -B -m unittest discover -s rust/baseline/tools -p test_preparation_settings_receipt.py -v
