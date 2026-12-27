@@ -1,0 +1,160 @@
+# Direct dispatch needs registration; the existing portable-soak dispatch gateway
+# also calls this file on the selected branch without merging into default.
+# Both paths consume a checked C12 artifact and never build a product.
+name: Pianino retained Portable 21000s with real journal
+on:
+  workflow_dispatch:
+    inputs:
+      producer_run:
+        description: Exact C9/C12 producer run whose native Portable and readback passed
+        required: true
+        type: string
+      producer_attempt:
+        description: Exact producer run attempt
+        required: true
+        type: string
+      source_commit:
+        description: Product source commit, 40 lowercase hex digits
+        required: true
+        type: string
+      artifact_id:
+        description: Exact retained pianino-c9-portable artifact ID
+        required: true
+        type: string
+      portable_sha256:
+        description: Independently checked inner R2 Portable SHA-256
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      producer_run:
+        required: true
+        type: string
+      producer_attempt:
+        required: true
+        type: string
+      source_commit:
+        required: true
+        type: string
+      artifact_id:
+        required: true
+        type: string
+      portable_sha256:
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pianino-journal-soak-${{ github.run_id }}
+  cancel-in-progress: false
+env:
+  GIT_CONFIG_COUNT: '3'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+  GIT_CONFIG_KEY_1: core.eol
+  GIT_CONFIG_VALUE_1: lf
+  GIT_CONFIG_KEY_2: core.longpaths
+  GIT_CONFIG_VALUE_2: 'true'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  JOURNAL_DISPATCH_INPUTS: ${{ toJSON(inputs) }}
+jobs:
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Refuse invalid dispatch identities before REST or native work
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            require('./.github/scripts/portable_journal_retained.js').validateInputs(JSON.parse(process.env.JOURNAL_DISPATCH_INPUTS), `${owner}/${repo}`);
+      - name: Real journal, source, clock and historical resource refusal controls
+        run: |
+          python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py' -v
+  native:
+    needs: controls
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Bind the exact already-checked producer and original artifact bytes
+        id: input
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            await require('./.github/scripts/portable_journal_retained.js')({github, context, core, inputs: JSON.parse(process.env.JOURNAL_DISPATCH_INPUTS)});
+      - name: Run one actual PID for 21000 seconds with its native manual journal
+        shell: pwsh
+        env:
+          JOURNAL_PRODUCT_COMMIT: ${{ steps.input.outputs.product_commit }}
+          JOURNAL_PORTABLE_SHA256: ${{ steps.input.outputs.portable_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -B rust/baseline/tools/portable_journal_soak_receipt.py admit `
+            --input "$env:RUNNER_TEMP/journal-retained-input" --product-commit $env:JOURNAL_PRODUCT_COMMIT `
+            --controller-commit $env:GITHUB_SHA --portable-sha256 $env:JOURNAL_PORTABLE_SHA256
+          if ($LASTEXITCODE -ne 0) { throw 'Retained candidate admission failed' }
+          python -B rust/baseline/tools/portable_journal_soak.py `
+            --archive "$env:RUNNER_TEMP/journal-retained-input/candidate.zip" `
+            --product-commit $env:JOURNAL_PRODUCT_COMMIT --controller-commit $env:GITHUB_SHA `
+            --portable-sha256 $env:JOURNAL_PORTABLE_SHA256 --seconds 21000 `
+            --admission "$env:RUNNER_TEMP/journal-retained-input/admission.json" `
+            --output "$env:RUNNER_TEMP/journal-soak-proof"
+          if ($LASTEXITCODE -ne 0) { throw 'Real continuous journal soak failed; retain original evidence' }
+      - name: Retain actual bytes even when the unchanged workload or reader fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-journal-soak-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journal-soak-proof/**
+          if-no-files-found: error
+          retention-days: 14
+  readback:
+    needs: [controls, native]
+    if: always() && needs.controls.result == 'success' && needs.native.result != 'skipped' && needs.native.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Independently rebind the same successful producer and original artifact
+        id: input
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            await require('./.github/scripts/portable_journal_retained.js')({github, context, core, inputs: JSON.parse(process.env.JOURNAL_DISPATCH_INPUTS)});
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pianino-journal-soak-${{ github.run_id }}-${{ github.run_attempt }}
+          path: proof
+      - name: Verify original Portable, journal, coverage, export and unchanged resource gates
+        env:
+          JOURNAL_PRODUCT_COMMIT: ${{ steps.input.outputs.product_commit }}
+          JOURNAL_PORTABLE_SHA256: ${{ steps.input.outputs.portable_sha256 }}
+        run: |
+          python -B rust/baseline/tools/portable_journal_soak_receipt.py admit \
+            --input "$RUNNER_TEMP/journal-retained-input" --product-commit "$JOURNAL_PRODUCT_COMMIT" \
+            --controller-commit "$GITHUB_SHA" --portable-sha256 "$JOURNAL_PORTABLE_SHA256"
+          python -B rust/baseline/tools/portable_journal_soak_receipt.py verify \
+            --archive "$RUNNER_TEMP/journal-retained-input/candidate.zip" --evidence proof \
+            --product-commit "$JOURNAL_PRODUCT_COMMIT" --controller-commit "$GITHUB_SHA" \
+            --portable-sha256 "$JOURNAL_PORTABLE_SHA256" --seconds 21000 \
+            --admission "$RUNNER_TEMP/journal-retained-input/admission.json" --report result-linux.json
+          cmp proof/readback-native.json result-linux.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pianino-journal-soak-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: result-linux.json
+          if-no-files-found: error
+          retention-days: 14
+# This workload does not perform 100 import cancellations or device cycles.
+# Physical/clean-OS/Narrator/game acceptance and full_T24_accepted remain false.

@@ -3,10 +3,10 @@ from copy import deepcopy
 import unittest
 
 from browser_receipt import png_bytes
-from learning_review_receipt import (ACTIONS, ASSIGNED, BOUNDARIES, END, FIRST_END, KEYS,
-    MISSING_TIME, PROCESS, RATE, STEPS, TIMELINE, VIEWS, command_contract, digest,
+from learning_review_receipt import (ACTIONS, ASSIGNED, BOUNDARIES, CLIP_STEPS, END, FIRST_END, KEYS,
+    MISSING_TIME, PLAYING, PROCESS, RATE, RESTORED, RETAINED_KEYS, STEPS, TIMELINE, VIEWS, command_contract, digest,
     fixture_bytes, input_contract, missed_events, observation_order, review_surface,
-    saved_context, saved_contract, scaled, source_contract, timeline_pixels)
+    return_surface, saved_context, saved_contract, scaled, source_contract, timeline_pixels)
 from attempt_review_receipt import decode_detail, encode_test_detail, fixture_plan
 
 
@@ -16,7 +16,7 @@ def action(label, op, identity):
     elif op in ("invoke", "focus", "select-index"):
         request.update(id=identity, text="", number={"mode": 5, "ceiling": 4, "speed": 1}[label] if op == "select-index" else 0)
     elif op in ("keep", "retained-invoke"):
-        request["key"] = "old-review"
+        request["key"] = RETAINED_KEYS[label]
         if op == "keep": request["id"] = identity
     return dict(label=label, request=request)
 
@@ -43,8 +43,8 @@ def scenario():
         prepared = index >= STEPS.index("prepared")
         loaded = index >= STEPS.index(PROCESS+"-studio")
         completed = index >= STEPS.index("source-finished")
-        clip = step in ("repeat-playing", "repeat-finished", "clip-all")
-        ended = completed and step != "repeat-playing"
+        clip = step in CLIP_STEPS
+        ended = completed and step not in PLAYING
         values = dict.fromkeys((str(k) for k in (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 286, 316, 981)), 0)
         values.update({"981": int(prepared), "70": 9 if loaded else 0, "286": 43 if loaded else 0})
         local_events = deepcopy(events) if ended else []
@@ -56,11 +56,12 @@ def scenario():
             values.update({"5": 70, "8": sum(local_assigned), "9": 4, "11": 4, "29": 0,
                 "7": len(local_events), "20": len(local_events), "316": 50400 if clip else 340200,
                 "0": (50400 if clip else 340200) if ended else 0})
-        data = dict(owner=11 if prepared else -1, active=int(step in ("source-playing", "repeat-playing")) if prepared else -1,
+        data = dict(owner=11 if prepared else -1, active=int(step in PLAYING) if prepared else -1,
             selected=-2, cursor=-2, count=-2, range=[-2, -2], problems=-2, event=[-2]*4,
             events=local_events, assigned=local_assigned, draft=[0]*6,
             timing=[12250, 1, 0] if ended else [MISSING_TIME, int(prepared), MISSING_TIME])
-        if step in ("repeat-setup", "original-restored"): data["draft"] = [2, FIRST_END, END, 0, 70, 0]
+        if step in ("repeat-setup", "navigation-repeat-setup"): data["draft"] = [2, FIRST_END, END, 0, 70, 0]
+        if step in RESTORED: data["draft"] = [1, FIRST_END, END, 0, 70, 0]
         if step == "whole-setup": data["draft"] = [2, 0, END, 0, 70, 0]
         if step in VIEWS:
             selected, cursor = VIEWS[step]
@@ -71,7 +72,7 @@ def scenario():
             event = subset[cursor]
             data.update(selected=selected, cursor=cursor, count=len(subset), range=interval,
                 problems=1 if clip else 2, event=[event[0], event[1], -1, MISSING_TIME])
-        row.update(values=values, review=data, phase="Playing" if step in ("source-playing", "repeat-playing")
+        row.update(values=values, review=data, phase="Playing" if step in PLAYING
             else "Finished" if completed else "Ready", game_open=0,
             document_metrics={"18": 0, "19": 0}, project_sha256=digest(fixture_bytes()))
     return commands, rows, {r["step"]: r for r in rows}
@@ -139,6 +140,9 @@ class LearningReviewControls(unittest.TestCase):
         for step, field, value in (("all", "events", []), ("wide-problem", "assigned", [1]*9),
                 ("repeat-setup", "draft", [2, 0, END, 0, 70, 0]), ("original-restored", "owner", 99),
                 ("original-all", "events", rows["clip-all"]["review"]["events"]),
+                ("original-restored", "selected", -1), ("original-restored", "cursor", 1),
+                ("clip-stale-refused", "selected", -1),
+                ("original-restored", "draft", [2, FIRST_END, END, 0, 70, 0]),
                 ("clip-all", "events", rows["all"]["review"]["events"]),
                 ("original-all", "timing", [0, 1, 0]), ("clip-all", "timing", [12250, 1, 17])):
             bad = deepcopy(rows); bad[step]["review"][field] = value
@@ -152,6 +156,31 @@ class LearningReviewControls(unittest.TestCase):
                 (2, 0), (3, 61), (4, 60), (5, 0), (6, 0)):
             bad = deepcopy(d["events"]); bad[0][index] = value
             with self.subTest(index=index), self.assertRaises(ValueError): missed_events(bad, d["assigned"])
+
+    def test_completed_repeat_navigation_restores_exact_parent_problem_cursor_and_events(self):
+        _, _, rows = scenario()
+        source_contract(rows)
+        for step in ("navigation-restored", "navigation-stale-refused"):
+            for field, value in (("selected", -1), ("cursor", 1), ("range", [0, END]), ("owner", 12),
+                    ("events", rows["navigation-clip-all"]["review"]["events"]),
+                    ("assigned", rows["navigation-clip-all"]["review"]["assigned"]),
+                    ("draft", [2, FIRST_END, END, 0, 70, 0])):
+                bad = deepcopy(rows); bad[step]["review"][field] = value
+                with self.subTest(step=step, field=field), self.assertRaises(ValueError): source_contract(bad)
+        for field, value in (("selected", 1), ("draft", [1, FIRST_END, END, 0, 70, 0]),
+                ("events", rows["navigation-clip-all"]["review"]["events"])):
+            bad = deepcopy(rows); bad["navigation-settings"]["review"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError): source_contract(bad)
+        bad = deepcopy(rows); bad["navigation-repeat-finished"]["values"]["0"] -= 1
+        with self.assertRaises(ValueError): source_contract(bad)
+
+    def test_navigation_settings_exposes_only_the_real_idle_section(self):
+        nodes = {identity: dict(control_type=50000, patterns=[10000], enabled=True, offscreen=False,
+            selected=identity == "navigation.settings") for identity in ("navigation.settings", "settings.appearance")}
+        return_surface(nodes, "navigation-settings")
+        for extra in (TIMELINE, "learning.review.return", "learning.review.all"):
+            bad = deepcopy(nodes); bad[extra] = {}
+            with self.subTest(extra=extra), self.assertRaises(ValueError): return_surface(bad, "navigation-settings")
 
     def test_review_navigation_does_not_seek_edit_start_or_rescore_original(self):
         _, _, rows = scenario()
@@ -189,12 +218,34 @@ class LearningReviewControls(unittest.TestCase):
         commands, rows, _ = scenario()
         command_contract(commands); observation_order(rows, commands)
         for label, field, value in (("repeat-problem", "id", "learning.exercise.start"),
-                ("speed", "number", 3), ("keep-old-review", "key", "another")):
+                ("return-exercise", "id", "learning.review.exercise"),
+                ("speed", "number", 3), ("keep-old-review", "key", "another"),
+                ("keep-clip-review", "key", "old-review"), ("stale-clip-review", "key", "old-review"),
+                ("stale-navigation-review", "key", "old-clip-review"),
+                ("navigate-settings", "id", "learning.review.return")):
             bad = deepcopy(commands); next(r for r in bad if r["label"] == label)["request"][field] = value
             with self.subTest(label=label), self.assertRaises(ValueError): command_contract(bad)
         bad = deepcopy(rows)
         next(r for r in bad if r["step"] == "original-all")["command"] = next(r for r in rows if r["step"] == "all")["command"]
         with self.assertRaises(ValueError): observation_order(bad, commands)
+
+    def test_parent_return_is_disabled_while_playing_and_retired_after_return(self):
+        def control(enabled=True, name="К исходному разбору"):
+            return dict(control_type=50000, patterns=[10000], enabled=enabled,
+                offscreen=False, name=name)
+        for step in CLIP_STEPS:
+            nodes = {"learning.review.return": control(step not in PLAYING)}
+            return_surface(nodes, step)
+            for changed in ({}, {"learning.review.return": control(step in PLAYING)},
+                    {"learning.review.return": control(step not in PLAYING, "Вернуться в студию")},
+                    {**nodes, "learning.back": control()}):
+                with self.subTest(step=step, changed=changed), self.assertRaises(ValueError):
+                    return_surface(changed, step)
+        for step in ("repeat-setup", "navigation-repeat-setup", *RESTORED, "original-all"):
+            nodes = {"learning.back": control()}
+            return_surface(nodes, step)
+            with self.subTest(step=step), self.assertRaises(ValueError):
+                return_surface({**nodes, "learning.review.return": control()}, step)
 
     def test_owned_key_and_pointer_cannot_target_another_window_or_boundary(self):
         _, _, rows = scenario()

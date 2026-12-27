@@ -1,10 +1,12 @@
 """Synthetic refusal controls for G02 draft evidence, never native acceptance."""
 from copy import deepcopy
 from hashlib import sha256
+import json
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 import unittest
 
+from accessibility_receipt import tree
 from r2_personal_assist_inputs import fixture_bytes
 from vocal_library_receipt import NAMES, binding_bytes, digest
 from vocal_draft_exit_receipt import (ACTIONS, STEPS, command_contract, exit_surface, final_storage,
@@ -39,8 +41,8 @@ def surface(track=True, profile=True, after_save=False):
     nodes = {"p09."+ident: dict(control_type=50000, name=label, enabled=enabled, offscreen=False,
         patterns=[10000], focused=ident == "exit-keep") for ident, label, enabled in actions}
     texts = {"title": "Сохранить изменения перед выходом?", "song": "Композиция: Original nine-note exercise",
-        "binding": "Привязка вокала: " + ("есть" if track else "нет") + " несохранённых изменений",
-        "profile": "Устройства и управление: " + ("есть" if profile else "нет") + " несохранённых изменений",
+        "binding": "Привязка вокала: " + ("есть несохранённые изменения" if track else "нет несохранённых изменений"),
+        "profile": "Устройства и управление: " + ("есть несохранённые изменения" if profile else "нет несохранённых изменений"),
         "scope": "Каждая кнопка сохраняет свою часть. Уже сохранённые изменения останутся.",
         "status": ("Эта часть сохранена. Решите, сохранить или отбросить оставшиеся изменения." if after_save else
                    "Сохраните нужные изменения либо явно отбросьте оставшийся черновик.")}
@@ -82,6 +84,23 @@ def storage(retained):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_original_c11_native_dirty_confirmation_is_read_independently(self):
+        # Original Windows UIA response, run 52024775289, job 160861633647,
+        # command 19. Its failed complete run remains failed: this exercises
+        # only the reader against independently retained native bytes.
+        path = Path(__file__).parent / "fixtures/c11-vocal-exit-native-response.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), "9d9aba322b31750d9ca99299062601b5f6294c307ec55c944d14a95c1cd837fd")
+        response = json.loads(raw)
+        self.assertIs(response["ok"], True)
+        nodes = tree(response["result"], 5220)
+        exit_surface(nodes, True, True)
+        for ident, value in (("p09.exit.binding", "Привязка вокала: нет несохранённых изменений"),
+                             ("p09.exit.profile", "Устройства и управление: нет несохранённых изменений")):
+            candidate = deepcopy(nodes); candidate[ident]["name"] = value
+            with self.subTest(ident=ident), self.assertRaises(ValueError):
+                exit_surface(candidate, True, True)
+
     def test_profile_oracle_matches_fixed_v1_compatibility_bytes(self):
         self.assertEqual(len(LEGACY), 78)
         self.assertEqual(sha256(LEGACY[:-32]).digest(), LEGACY[-32:])

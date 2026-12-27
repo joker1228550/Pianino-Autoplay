@@ -10,6 +10,54 @@ struct Scope {
     alphabetical: bool,
 }
 
+/// The exact displayed result approved for removal. A collection limits
+/// membership changes; it never expands a filtered result to hidden songs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ClearPlan {
+    set: Option<Id>,
+    ids: Vec<Id>,
+    library: PathBuf,
+    revision: Option<[u8; 32]>,
+    complete_scope: bool,
+}
+
+impl ClearPlan {
+    pub(crate) fn len(&self) -> usize {
+        self.ids.len()
+    }
+
+    pub(crate) fn description(&self) -> String {
+        let count = self.len();
+        if self.set.is_some() {
+            format!(
+                "Исключить из подборки показанные записи ({count})? Скрытые записи, библиотека и файлы сохранятся. Доступна отмена."
+            )
+        } else if self.complete_scope {
+            format!("Очистить всю библиотеку ({count})? Файлы останутся на диске. Доступна отмена.")
+        } else {
+            format!(
+                "Убрать из библиотеки показанные записи ({count})? Остальные записи и файлы сохранятся. Доступна отмена."
+            )
+        }
+    }
+
+    pub(crate) fn apply(&self, lib: &mut Library) -> Result<(), String> {
+        let (path, revision) = lib.view_stamp();
+        if path != self.library || revision != self.revision {
+            return Err(
+                "Библиотека изменилась. Проверьте показанный список и подтвердите его заново."
+                    .into(),
+            );
+        }
+        lib.verify_current()?;
+        if let Some(id) = self.set {
+            lib.exclude(id, &self.ids)
+        } else {
+            lib.remove(&self.ids)
+        }
+    }
+}
+
 /// Exact case-insensitive AND substring matching for both library views.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct SearchTerms(Vec<String>);
@@ -342,6 +390,24 @@ impl View {
     /// Every page of the current selection, in display order, independent of marks.
     pub fn visible_ids(&self, lib: &Library) -> Vec<Id> {
         self.rows.iter().map(|&i| lib.songs()[i].id).collect()
+    }
+    #[cfg(any(windows, test))]
+    pub(crate) fn clear_plan(&self, lib: &Library) -> Result<ClearPlan, String> {
+        if !self.snapshot_current(lib) {
+            return Err("Библиотека изменилась. Обновите показанный список перед очисткой.".into());
+        }
+        let ids = self.visible_ids(lib);
+        if ids.is_empty() {
+            return Err("Показанный список уже пуст.".into());
+        }
+        let (path, revision) = lib.view_stamp();
+        Ok(ClearPlan {
+            set: self.set,
+            complete_scope: ids.len() == lib.songs().len(),
+            ids,
+            library: path.to_path_buf(),
+            revision,
+        })
     }
     #[cfg(any(windows, test))]
     pub(crate) fn snapshot_current(&self, lib: &Library) -> bool {

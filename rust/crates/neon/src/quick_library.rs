@@ -109,6 +109,7 @@ pub struct State {
     pub(crate) pending: Option<(Id, Instant)>,
     pub(crate) performance_after_load: Option<Id>,
     pub(crate) import: Option<ImportTask>,
+    close_after_import: bool,
 }
 impl State {
     pub(crate) fn from_directory(directory: Option<PathBuf>) -> Self {
@@ -137,6 +138,7 @@ impl State {
             pending: None,
             performance_after_load: None,
             import: None,
+            close_after_import: false,
         };
         panel.reload_directory(directory);
         panel
@@ -431,7 +433,7 @@ impl State {
             self.pending = None;
             self.performance_after_load = None;
             if let Some((cancel, _)) = &self.import {
-                cancel.store(true, Ordering::Relaxed);
+                cancel.store(true, Ordering::Release);
                 self.notice("Отменяем добавление…", false);
             } else {
                 self.notice("Переключение отменено", false);
@@ -449,6 +451,26 @@ impl State {
         true
     }
 
+    /// Ordinary close waits for the owned reader. An updater's refused
+    /// close cancels work but never authorizes a later application exit.
+    pub(crate) fn request_import_close(&mut self, ordinary: bool) -> bool {
+        let Some((cancel, _)) = &self.import else {
+            return false;
+        };
+        self.close_after_import |= ordinary;
+        cancel.store(true, Ordering::Release);
+        self.notice("Отменяем добавление…", false);
+        true
+    }
+
+    pub(crate) fn take_import_close(&mut self) -> bool {
+        self.import.is_none() && std::mem::take(&mut self.close_after_import)
+    }
+
+    pub(crate) fn has_pending_import_close(&self) -> bool {
+        self.close_after_import
+    }
+
     pub(crate) fn poll_import(&mut self) {
         if !self
             .import
@@ -458,21 +480,25 @@ impl State {
             return;
         }
         let (cancel, task) = self.import.take().unwrap();
-        if cancel.load(Ordering::Relaxed) {
-            self.notice("Добавление отменено", false);
-        } else {
-            let result = task
-                .join()
-                .map_err(|_| "Не удалось проверить файлы".to_string())
-                .and_then(|r| r)
-                .and_then(|files| self.library_mut()?.add(files));
-            match result {
-                Ok(n) => {
-                    self.rebuild();
-                    self.notice(format!("Добавлено: {n}"), false);
-                }
-                Err(error) => self.notice(error, true),
+        let result = task
+            .join()
+            .map_err(|_| "Не удалось проверить файлы".to_string())
+            .and_then(|r| r);
+        let result = match result {
+            // Late cancellation still prevents publication of a successful
+            // group. A real read/decode failure must survive that request.
+            Ok(_) if cancel.load(Ordering::Acquire) => Err(crate::library_import::CANCELLED.into()),
+            result => result,
+        };
+        match result.and_then(|files| self.library_mut()?.add(files)) {
+            Ok(n) => {
+                self.rebuild();
+                self.notice(format!("Добавлено: {n}"), false);
             }
+            Err(error) if error == crate::library_import::CANCELLED => {
+                self.notice("Добавление отменено", false);
+            }
+            Err(error) => self.notice(error, true),
         }
     }
 
@@ -516,8 +542,11 @@ impl State {
 
 impl Drop for State {
     fn drop(&mut self) {
-        if let Some((cancel, _)) = &self.import {
-            cancel.store(true, Ordering::Relaxed);
+        if let Some((cancel, worker)) = self.import.take() {
+            cancel.store(true, Ordering::Release);
+            // State is retained for the application lifetime. Normal Cancel
+            // is polled; the outer App teardown performs this final join.
+            let _ = worker.join();
         }
     }
 }

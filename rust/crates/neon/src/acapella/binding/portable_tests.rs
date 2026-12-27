@@ -309,24 +309,24 @@ fn pending_cannot_acquire_audio_lease_before_explicit_verified_relocation() {
     assert_eq!(pending.pin(&stop).err().unwrap(), RELINK);
     assert_eq!(
         pending
-            .reuse_pinned(song(43, 7), value.settings, &stop, None)
+            .reuse_pinned_typed(song(43, 7), value.settings, &stop, None)
             .err()
             .unwrap(),
-        RELINK
+        OperationError::Fault(RELINK.into())
     );
     let wrong = fixture.file("wrong.mp3", b"different");
     assert_eq!(
         pending
             .clone()
-            .relocate_pinned(wrong, &stop, None)
+            .relocate_pinned_typed(wrong, &stop, None)
             .err()
             .unwrap(),
-        CHANGED
+        OperationError::Fault(CHANGED.into())
     );
     let path = fixture.file("matched.mp3", b"original!");
     let (resolved, pin) = pending
         .clone()
-        .relocate_pinned(path.clone(), &stop, None)
+        .relocate_pinned_typed(path.clone(), &stop, None)
         .unwrap();
     assert!(!resolved.needs_relink());
     assert_eq!(resolved.settings, value.settings);

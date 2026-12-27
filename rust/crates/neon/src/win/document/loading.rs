@@ -11,8 +11,18 @@ use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
+#[link(name = "user32")]
+unsafe extern "system" {
+    fn PostMessageW(hwnd: Handle, msg: u32, wp: usize, lp: isize) -> i32;
+}
+
+#[cfg(test)]
+#[path = "loading/lifetime_tests.rs"]
+mod lifetime_tests;
+
 const TIMER: usize = 58;
 const OPENING: &str = "Открываем композицию… Esc — отмена.";
+const CANCELLING: &str = "Отменяем открытие. Дожидаемся завершения чтения…";
 const CHANGED: &str = "Студия изменилась. Откройте композицию ещё раз.";
 
 pub(in crate::win) struct Startup {
@@ -136,6 +146,7 @@ pub(crate) struct Loading {
     terminal: usize,
     phase: Arc<AtomicUsize>,
     hold: Option<Arc<Hold>>,
+    close_after_drain: bool,
 }
 impl Loading {
     pub(in crate::win) fn for_startup() -> Self {
@@ -147,10 +158,14 @@ impl Loading {
     }
 
     pub(crate) fn active(&self) -> bool {
-        self.queued_startup || self.pending.is_some()
+        self.queued_startup || self.pending.is_some() || self.task.is_some()
     }
     pub(crate) fn status(&self) -> Option<&'static str> {
-        self.active().then_some(OPENING)
+        if self.queued_startup || self.pending.is_some() {
+            Some(OPENING)
+        } else {
+            self.task.as_ref().map(|_| CANCELLING)
+        }
     }
     pub(crate) fn invalidate(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
@@ -161,6 +176,57 @@ impl Loading {
         if let Some(task) = &self.task {
             task.cancel();
         }
+    }
+
+    fn cancel(&mut self) -> bool {
+        let requested = self.queued_startup || self.pending.is_some();
+        self.invalidate();
+        if requested {
+            self.cancelled += 1;
+        }
+        requested
+    }
+
+    fn request_close(&mut self, ordinary: bool) -> bool {
+        if self.task.is_none() {
+            return false;
+        }
+        // An updater refusal is never transformed into a later ordinary
+        // close. A separately received user close remains owned until join.
+        self.close_after_drain |= ordinary;
+        true
+    }
+
+    fn take_window_close(&mut self, updater_closing: bool) -> bool {
+        !updater_closing && self.task.is_none() && std::mem::take(&mut self.close_after_drain)
+    }
+
+    fn poll(&mut self) -> Option<(Option<Pending>, Result<Ready, reader::OperationError>)> {
+        let result = self.task.as_mut()?.poll_typed()?;
+        self.task = None;
+        self.hold = None;
+        Some((self.pending.take(), result))
+    }
+
+    /// This owner outlives its HWND. AppOwner calls it only after the native
+    /// callback and message pump have unwound, including unexpected destroy.
+    fn drain(&mut self) -> Option<reader::OperationError> {
+        self.invalidate();
+        self.close_after_drain = false;
+        let result = self.task.take().and_then(|mut task| task.cancel_and_join());
+        self.hold = None;
+        result.and_then(Result::err)
+    }
+}
+
+pub(in crate::win) fn drain_on_shutdown(app: &mut App) {
+    if let Some(reader::OperationError::Fault(error)) = app.loading.drain() {
+        app.loading.failed += 1;
+        app.loading.terminal = 3;
+        // No HWND/modal interaction during teardown. The ordinary close path
+        // already reports failures before replay; a forced shutdown still
+        // retains the actual outcome while all other App owners are drained.
+        app.hud_error = Some(error);
     }
 }
 
@@ -338,8 +404,8 @@ fn start(
     if unsafe { SetTimer(hwnd, TIMER, 40, 0) } == 0 {
         return Err("Не удалось начать открытие композиции.".into());
     }
-    let task = match reader::Task::spawn(move |cancel| {
-        let (snapshot, imported) = request.read_with_import(import_settings, cancel)?;
+    let task = match reader::Task::spawn_typed(move |cancel| {
+        let (snapshot, imported) = request.read_with_import_typed(import_settings, cancel)?;
         worker_phase.store(2, Ordering::Release);
         if let (Some(hold), Some(name)) = (worker_hold, pause_name)
             && snapshot.path.file_name() == Some(name.as_os_str())
@@ -347,7 +413,7 @@ fn start(
             hold.reached.store(true, Ordering::Release);
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
             while !hold.released.load(Ordering::Acquire) {
-                reader::check(cancel)?;
+                reader::check_typed(cancel)?;
                 if std::time::Instant::now() >= deadline {
                     return Err("Истекло ожидание тестового чтения композиции.".into());
                 }
@@ -368,9 +434,9 @@ fn start(
             }
             Input::Score(_) | Input::Draft(_) => None,
         };
-        reader::check(cancel)?;
+        reader::check_typed(cancel)?;
         snapshot.verify()?;
-        reader::check(cancel)?;
+        reader::check_typed(cancel)?;
         worker_phase.store(3, Ordering::Release);
         Ok(Ready {
             snapshot,
@@ -433,6 +499,25 @@ fn ready_for(app: &App, destination: &Destination) -> Result<(), String> {
 
 fn notice(hwnd: Handle, app: &mut App, kind: usize, text: impl Into<String>, error: bool) {
     let text = text.into();
+    // Most destinations already have a normal fault observer. These three
+    // inline surfaces do not: retain their actual loader error in the same
+    // session journal before a close can remove the originating surface.
+    let unobserved = kind == 6 && app.import.is_some()
+        || kind == 4 && app.catalog.is_some()
+        || kind == 5
+            && music::resume::current(app).is_some()
+            && app.music.as_ref().is_none_or(|p| p.resume.is_none());
+    if error && unobserved {
+        notice_bridge::emit(
+            hwnd,
+            app,
+            pianino_neon::notifications::Event::new(
+                pianino_neon::notifications::Category::Errors,
+                "Открытие композиции",
+                &text,
+            ),
+        );
+    }
     if kind == 6 && app.import.is_some() {
         import::recovery_notice(app, text, error);
     } else if kind == 5 && music::resume::current(app).is_some() {
@@ -462,9 +547,7 @@ fn stop_timer(hwnd: Handle) {
     }
 }
 fn cancel(hwnd: Handle, app: &mut App) {
-    if app.loading.active() {
-        app.loading.cancelled += 1;
-        app.loading.invalidate();
+    if app.loading.cancel() {
         notice(hwnd, app, app.loading.kind, reader::CANCELLED, false);
         invalidate(hwnd);
     }
@@ -596,32 +679,53 @@ fn publish(hwnd: Handle, app: &mut App, pending: Pending, ready: Ready) -> Resul
     }
 }
 fn tick(hwnd: Handle, app: &mut App) {
-    let Some(result) = app.loading.task.as_mut().and_then(reader::Task::poll) else {
-        if app.loading.task.is_none() {
-            stop_timer(hwnd);
-        }
+    let Some((pending, result)) = app.loading.poll() else {
+        complete_close(hwnd, app);
         return;
     };
-    app.loading.task = None;
-    app.loading.hold = None;
-    stop_timer(hwnd);
-    let Some(pending) = app.loading.pending.take() else {
-        // The cancelled task drained. It has no publication route.
-        return;
+    // Publication permission may have been revoked while the reader ran.
+    // Its failure still belongs to this request, even without Pending.
+    let completed = match result {
+        Ok(ready) => pending.map(|pending| publish(hwnd, app, pending, ready)),
+        Err(reader::OperationError::Fault(error)) => Some(Err(error)),
+        Err(reader::OperationError::Cancelled) => None,
     };
-    let kind = pending.destination.kind();
-    match result.and_then(|ready| publish(hwnd, app, pending, ready)) {
-        Ok(()) => {
+    match completed {
+        Some(Ok(())) => {
             app.loading.installed += 1;
             app.loading.terminal = 1;
         }
-        Err(error) => {
+        Some(Err(error)) => {
             app.loading.failed += 1;
             app.loading.terminal = 3;
-            notice(hwnd, app, kind, error, true);
+            notice(hwnd, app, app.loading.kind, error, true);
         }
+        None => app.loading.terminal = 2,
     }
+    complete_close(hwnd, app);
     invalidate(hwnd);
+}
+
+fn complete_close(hwnd: Handle, app: &mut App) {
+    if app.loading.task.is_some() {
+        return;
+    }
+    let updater_closing = update_owner::closing();
+    if app.loading.close_after_drain && updater_closing {
+        // Keep this timer and the independently requested ordinary close.
+        // A later tick may replay it after the updater's close route leaves;
+        // shutdown instead clears the intent without posting another close.
+        return;
+    }
+    stop_timer(hwnd);
+    if app.loading.take_window_close(updater_closing) {
+        // Retain the fault in the normal session journal before a modal
+        // close/dirty-save path can remove its originating panel.
+        notice_bridge::observe(hwnd, app);
+        // SAFETY: scalar queued message, no borrowed App or provider pointer.
+        // The normal close route runs again after this callback returns.
+        unsafe { PostMessageW(hwnd, 0x10, 0, 0) };
+    }
 }
 
 /// Call before routing panel input. Paint, resize, focus and other completion
@@ -668,8 +772,9 @@ pub(crate) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize)
         return None;
     }
     if msg == 0x10 {
+        let deferred = app.loading.request_close(!update_owner::closing());
         cancel(hwnd, app);
-        return None;
+        return deferred.then_some(0);
     }
     if msg == 0x100 && wp == 27 {
         cancel(hwnd, app);

@@ -8,6 +8,7 @@ pub(crate) mod selection;
 
 use super::writing::Input;
 use pianino_midi::project_file::{sha256, writing::MAX_BYTES};
+pub(crate) use pianino_output::OperationError;
 use std::{
     fs::{self, File},
     io::Read,
@@ -65,18 +66,29 @@ pub(crate) fn supported(path: &Path) -> bool {
     })
 }
 
-pub(crate) fn check(cancel: &AtomicBool) -> Result<(), String> {
-    if cancel.load(Ordering::Acquire) {
-        Err(CANCELLED.into())
-    } else {
-        Ok(())
+pub(crate) fn check_typed(cancel: &AtomicBool) -> Result<(), OperationError> {
+    OperationError::check_stop(cancel)
+}
+
+fn message(error: OperationError) -> String {
+    match error {
+        OperationError::Cancelled => CANCELLED.into(),
+        OperationError::Fault(error) => error,
     }
 }
 
 /// Library paths retain their existing local/regular-file restrictions.
 /// A direct open remains content-based, including files with another suffix.
 pub(crate) fn read(path: &Path, library: bool, cancel: &AtomicBool) -> Result<Loaded, String> {
-    check(cancel)?;
+    read_typed(path, library, cancel).map_err(message)
+}
+
+pub(crate) fn read_typed(
+    path: &Path,
+    library: bool,
+    cancel: &AtomicBool,
+) -> Result<Loaded, OperationError> {
+    check_typed(cancel)?;
     if library
         && (!path.is_absolute()
             || !supported(path)
@@ -94,7 +106,7 @@ pub(crate) fn read(path: &Path, library: bool, cancel: &AtomicBool) -> Result<Lo
     let mut bytes = Vec::new();
     let mut chunk = [0; CHUNK];
     loop {
-        check(cancel)?;
+        check_typed(cancel)?;
         let remaining = (MAX_BYTES + 1).saturating_sub(bytes.len());
         if remaining == 0 {
             return Err("Файл изменён во время чтения".into());
@@ -113,21 +125,21 @@ pub(crate) fn read(path: &Path, library: bool, cancel: &AtomicBool) -> Result<Lo
             return Err("Файл изменён во время чтения".into());
         }
     }
-    check(cancel)?;
+    check_typed(cancel)?;
     #[cfg(test)]
     observation::record(path, observation::Stage::Decoding);
     let input = Input::read(path, &bytes)?;
-    check(cancel)?;
+    check_typed(cancel)?;
     #[cfg(test)]
     observation::record(path, observation::Stage::Hashing);
     let digest = sha256(&bytes);
-    check(cancel)?;
+    check_typed(cancel)?;
     Ok(Loaded { input, digest })
 }
 
 pub(crate) struct Task<T> {
     cancel: Arc<AtomicBool>,
-    worker: Option<JoinHandle<Result<T, String>>>,
+    worker: Option<JoinHandle<Result<T, OperationError>>>,
 }
 
 impl<T> Drop for Task<T> {
@@ -144,15 +156,32 @@ impl<T> Task<T> {
     /// A finished cancelled job is drained, never delivered as a success.
     /// No caller waits for a running reader or decoder on the UI thread.
     pub(crate) fn poll(&mut self) -> Option<Result<T, String>> {
+        self.poll_typed().map(|result| result.map_err(message))
+    }
+
+    pub(crate) fn poll_typed(&mut self) -> Option<Result<T, OperationError>> {
         if !self.worker.as_ref()?.is_finished() {
             return None;
         }
+        self.join_worker()
+    }
+
+    /// Only a retained owner after its UI callback/message pump may wait here.
+    /// Other views deliberately keep the nonblocking cancellation-only Drop.
+    pub(crate) fn cancel_and_join(&mut self) -> Option<Result<T, OperationError>> {
+        self.cancel();
+        self.join_worker()
+    }
+
+    fn join_worker(&mut self) -> Option<Result<T, OperationError>> {
         let result = self
             .worker
             .take()?
             .join()
             .unwrap_or_else(|_| Err("Подготовка композиции прервалась.".into()));
-        Some(check(&self.cancel).and(result))
+        // A later cancellation revokes publication of a successful document.
+        // It cannot replace the first actual reader/preparation failure.
+        Some(result.and_then(|ready| check_typed(&self.cancel).map(|()| ready)))
     }
 }
 
@@ -160,14 +189,20 @@ impl<T: Send + 'static> Task<T> {
     pub(crate) fn spawn(
         prepare: impl FnOnce(&AtomicBool) -> Result<T, String> + Send + 'static,
     ) -> Result<Self, String> {
+        Self::spawn_typed(move |cancel| prepare(cancel).map_err(OperationError::Fault))
+    }
+
+    pub(crate) fn spawn_typed(
+        prepare: impl FnOnce(&AtomicBool) -> Result<T, OperationError> + Send + 'static,
+    ) -> Result<Self, String> {
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = cancel.clone();
         let worker = Builder::new()
             .name("document-reader".into())
             .spawn(move || {
-                check(&flag)?;
+                check_typed(&flag)?;
                 let result = prepare(&flag)?;
-                check(&flag)?;
+                check_typed(&flag)?;
                 Ok(result)
             })
             .map_err(|_| "Не удалось начать чтение композиции.")?;
@@ -207,6 +242,20 @@ mod tests {
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
         loop {
             if let Some(result) = task.poll() {
+                return result;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "worker did not finish"
+            );
+            std::thread::yield_now();
+        }
+    }
+
+    fn finish_typed<T>(task: &mut Task<T>) -> Result<T, OperationError> {
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(result) = task.poll_typed() {
                 return result;
             }
             assert!(
@@ -278,19 +327,165 @@ mod tests {
     }
 
     #[test]
+    fn actual_reader_fault_survives_cancel_before_or_after_worker_completion() {
+        for finished_before_cancel in [false, true] {
+            let fixture = Fixture::new("mid", b"MThd\0\0\0\x06\0");
+            let bytes = fs::read(&fixture.0).unwrap();
+            let expected = read(&fixture.0, true, &AtomicBool::new(false))
+                .err()
+                .unwrap();
+            let path = fixture.0.clone();
+            let (observed, fault) = mpsc::channel();
+            let (release, wait) = mpsc::channel();
+            let mut task = Task::spawn(move |cancel| {
+                let error = read(&path, true, cancel)
+                    .err()
+                    .expect("the actual local decoder must reject this truncated SMF");
+                observed.send(error.clone()).unwrap();
+                wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                Err::<(), _>(error)
+            })
+            .unwrap();
+            assert_eq!(
+                fault.recv_timeout(Duration::from_secs(5)).unwrap(),
+                expected
+            );
+            if finished_before_cancel {
+                release.send(()).unwrap();
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                while !task.worker.as_ref().unwrap().is_finished() {
+                    assert!(std::time::Instant::now() < deadline);
+                    std::thread::yield_now();
+                }
+            }
+            task.cancel();
+            if !finished_before_cancel {
+                release.send(()).unwrap();
+            }
+            assert_eq!(finish(&mut task).unwrap_err(), expected);
+            assert!(task.worker.is_none(), "fault was not joined");
+            assert_eq!(fs::read(&fixture.0).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn worker_panic_survives_a_late_cancellation() {
+        let (started, ready) = mpsc::channel();
+        let (release, wait) = mpsc::channel();
+        let mut task = Task::<()>::spawn(move |_| {
+            started.send(()).unwrap();
+            wait.recv_timeout(Duration::from_secs(5)).unwrap();
+            panic!("document preparation test panic");
+        })
+        .unwrap();
+        ready.recv_timeout(Duration::from_secs(5)).unwrap();
+        task.cancel();
+        release.send(()).unwrap();
+        assert_eq!(
+            finish(&mut task).unwrap_err(),
+            "Подготовка композиции прервалась."
+        );
+        assert!(task.worker.is_none(), "panicked worker was not joined");
+    }
+
+    #[test]
+    fn typed_reader_cancellation_is_distinct_from_a_fault_with_the_same_message() {
+        for real_cancellation in [false, true] {
+            let (started, ready) = mpsc::channel();
+            let (release, wait) = mpsc::channel();
+            let mut task = Task::<()>::spawn_typed(move |cancel| {
+                started.send(()).unwrap();
+                wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                if real_cancellation {
+                    read_typed(Path::new("not-present.mid"), true, cancel).map(|_| ())
+                } else {
+                    Err(OperationError::Fault(CANCELLED.into()))
+                }
+            })
+            .unwrap();
+            ready.recv_timeout(Duration::from_secs(5)).unwrap();
+            task.cancel();
+            release.send(()).unwrap();
+            assert_eq!(
+                finish_typed(&mut task),
+                Err(if real_cancellation {
+                    OperationError::Cancelled
+                } else {
+                    OperationError::Fault(CANCELLED.into())
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_shutdown_joins_actual_reader_and_retains_fault_without_publishing_success() {
+        for corrupt in [false, true] {
+            let fixture = Fixture::new(
+                "mid",
+                if corrupt {
+                    b"MThd\0\0\0\x06\0"
+                } else {
+                    include_bytes!("../../../../fixtures/neon-etude.mid")
+                },
+            );
+            let before = fs::read(&fixture.0).unwrap();
+            let path = fixture.0.clone();
+            let (observed, read_result) = mpsc::channel();
+            let (release, wait) = mpsc::channel();
+            let mut task = Task::spawn_typed(move |cancel| {
+                let result = read_typed(&path, true, cancel).map(|loaded| loaded.digest);
+                observed.send(result.clone()).unwrap();
+                wait.recv_timeout(Duration::from_secs(5)).unwrap();
+                result
+            })
+            .unwrap();
+            let original = read_result.recv_timeout(Duration::from_secs(5)).unwrap();
+            assert_eq!(original.is_err(), corrupt);
+            let stop = task.cancel.clone();
+            let owner = std::thread::spawn(move || {
+                let result = task.cancel_and_join();
+                assert!(task.worker.is_none());
+                assert!(task.cancel_and_join().is_none(), "worker joined twice");
+                result.unwrap()
+            });
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !stop.load(Ordering::Acquire) {
+                assert!(std::time::Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            assert!(!owner.is_finished(), "shutdown detached the held reader");
+            release.send(()).unwrap();
+            assert_eq!(
+                owner.join().unwrap(),
+                if corrupt {
+                    original
+                } else {
+                    Err(OperationError::Cancelled)
+                }
+            );
+            assert_eq!(fs::read(&fixture.0).unwrap(), before);
+        }
+    }
+
+    #[test]
     fn dropping_pending_task_cancels_without_waiting_for_worker() {
         let (started, ready) = mpsc::channel();
         let (release, wait) = mpsc::channel();
         let (done, result) = mpsc::channel();
         let task = Task::spawn(move |cancel| {
             started.send(()).unwrap();
-            wait.recv().unwrap();
+            wait.recv_timeout(Duration::from_secs(5)).unwrap();
             done.send(cancel.load(Ordering::Acquire)).unwrap();
             Ok(())
         })
         .unwrap();
         ready.recv_timeout(Duration::from_secs(5)).unwrap();
+        let before = std::time::Instant::now();
         drop(task);
+        assert!(
+            before.elapsed() < Duration::from_secs(1),
+            "Drop blocked the UI owner"
+        );
         release.send(()).unwrap();
         assert!(result.recv_timeout(Duration::from_secs(5)).unwrap());
     }

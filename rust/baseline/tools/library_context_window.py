@@ -12,7 +12,7 @@ import traceback
 
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
-from library_context_receipt import (CAPTURES, CONTEXT, DETAILS, FLAGS, METRICS, PROCESS, SCHEMA, STATES,
+from library_context_receipt import (CAPTURES, CONTEXT, DETAILS, FLAGS, METRICS, PROCESS, SCHEMA, SET_QUERY, SET_TITLE, STATES,
     index_state, owned_surface, queue_state, source_binding, source_state, stale_refusal, surface)
 
 
@@ -48,7 +48,7 @@ class Proof(PersonalProof):
         row["context_metrics"] = {str(key): self.metric(key) for key in METRICS}
         source_state(self.evidence["observations"][0], row)
         index = self.music / "music.pnlib"
-        index_state(index.read_bytes(), self.initial, state["favorite"])
+        index_state(index.read_bytes(), self.initial, state["favorite"], state["collection"], state["excluded"])
         self.retain(index, "index-" + step + ".pnlib")
         queue = self.music / "queue.pnq"
         row["queue_exists"] = queue.exists()
@@ -160,6 +160,24 @@ class Proof(PersonalProof):
         self.press("apps-restart", 0x5d); self.observe("restart-menu")
         self.shot("context-persisted-group-880x520.png")
         self.press("escape-restart", 27); self.observe("restart-returned")
+        self.call("clear-pair-filter", "set-value", id="library.search", text="nine-note"); self.observe("clear-pair")
+        self.invoke("clear-open-sets", "library.action.sets"); self.observe("clear-picker")
+        self.invoke("clear-save-set", "library.set.save"); self.observe("clear-name")
+        self.call("clear-set-name", "set-value", id="library.set.name", text=SET_TITLE); self.observe("clear-named")
+        self.invoke("clear-create-set", "library.set.save"); self.observe("clear-set-saved")
+        self.invoke("clear-enter-set", "library.set.open"); self.observe("clear-set-open")
+        self.call("clear-single-filter", "set-value", id="library.search", text=SET_QUERY)
+        self.invoke("clear-actions", "library.action.arrange"); self.observe("clear-filtered")
+        self.invoke("clear-request", "library.action.clear"); self.observe("clear-confirmation")
+        self.invoke("clear-confirm", "library.action.clear"); self.observe("clear-applied")
+        self.call("clear-show-hidden", "set-value", id="library.search", text=""); self.observe("clear-hidden-retained")
+        self.close()
+        self.launch(PROCESS[2]); self.observe("clear-restart-home")
+        self.invoke("clear-restart-library", "home.music"); self.observe("clear-restart-library")
+        self.invoke("clear-restart-sets", "library.action.sets"); self.observe("clear-restart-picker")
+        self.invoke("clear-restart-open", "library.set.open"); self.observe("clear-restart-set")
+        self.invoke("clear-restart-actions", "library.action.arrange"); self.observe("clear-restart-actions")
+        self.invoke("clear-undo", "library.action.restore"); self.observe("clear-restored")
         for path, name in ((self.midi, "source-after.mid"), (self.variant, "variant-after.mid"),
                            (self.corrupt, "corrupt-after.mid"), (self.profile, "skill-after.json")):
             self.retain(path, name)

@@ -51,6 +51,7 @@ pub enum Control {
     Review(crate::desk::review::Navigation),
     ReviewSurface,
     ReviewExercise,
+    ReturnReview,
     RepeatTake,
     Repeat,
     Saved,
@@ -86,6 +87,7 @@ impl Control {
             Self::Review(action) => action.id(),
             Self::ReviewSurface => "learning.review.timeline",
             Self::ReviewExercise => "learning.review.exercise",
+            Self::ReturnReview => "learning.review.return",
             Self::RepeatTake => "learning.review.repeat-take",
             Self::Repeat => "learning.exercise.repeat",
             Self::Saved => "learning.history.open",
@@ -206,6 +208,25 @@ fn remember_fragment(app: &mut App) {
     }
 }
 
+pub(super) fn remember_focus(app: &mut App) {
+    if learning_visible(app)
+        && let Some(Action::Learning(control)) = app.workspace.focus
+        && let Some(training) = &app.practice
+    {
+        app.workspace.learning_focus =
+            Some((training.reviews.owner, app.workspace.learning_tab, control));
+    }
+}
+
+/// Restore the original take before calling this. Moving its Desk out of the
+/// visible panel preserves local choices without blocking Studio navigation.
+pub(super) fn suspend_selection(app: &mut App) -> bool {
+    remember_fragment(app);
+    app.practice.as_mut().is_none_or(|training| {
+        training.desk.is_none() || training.suspend_learning(&app.book.project)
+    })
+}
+
 pub(super) fn retire_replaced(app: &mut App) {
     if !app.workspace.learning
         && let Some(training) = &mut app.practice
@@ -261,6 +282,9 @@ pub fn enabled(app: &App, control: Control) -> bool {
         ),
         Control::Stop => busy && app.state != Phase::Stopping,
         Control::Back => !busy,
+        Control::ReturnReview => {
+            !busy && review::has_parent(app) && app.practice.as_ref().is_some_and(|t| !t.active)
+        }
         Control::Choose => !busy && app.practice.is_some(),
         Control::Start => !busy && prepared && app.state != Phase::Error && !external_visit(app),
         Control::Review(action) => {
@@ -338,6 +362,7 @@ pub(super) fn prepare_selection(app: &mut App) {
     super::fragment::bind_prepared(app);
     let selected = selected_fragment(app);
     let Some(t) = &mut app.practice else { return };
+    let resumed = t.resume_learning(&app.book.project);
     let created = t.desk.is_none();
     if t.desk.is_none() {
         t.desk = Some(Desk::new(
@@ -353,11 +378,22 @@ pub(super) fn prepare_selection(app: &mut App) {
     {
         d.edit_selection(&t.session);
     }
-    if created
-        && let (Some(desk), Some(range)) = (&mut t.desk, selected)
+    if let (Some(desk), Some(range)) = (&mut t.desk, selected)
+        && (created || resumed && desk.page == Page::Setup && desk.range() != range)
         && let Err(reason) = desk.select_fragment(range)
     {
         t.notice = Some(reason);
+    }
+    if resumed {
+        if let Some((owner, tab, control)) = app.workspace.learning_focus
+            && owner == t.reviews.owner
+            && tab == app.workspace.learning_tab
+            && enabled(app, control)
+        {
+            app.workspace.focus = Some(Action::Learning(control));
+        }
+    } else if created {
+        app.workspace.learning_focus = None;
     }
     update_preview(app);
 }
@@ -385,7 +421,9 @@ pub(super) fn fragment(hwnd: Handle, app: &mut App) {
     prepare_selection(app);
     if let Some(training) = &mut app.practice {
         if let (Some(desk), Some(range)) = (&mut training.desk, selected.clone()) {
-            if let Err(reason) = desk.select_fragment(range) {
+            if (desk.page != Page::Setup || desk.range() != range)
+                && let Err(reason) = desk.select_fragment(range)
+            {
                 training.notice = Some(reason);
             } else if training.notice == Some(CHOOSE_FRAGMENT) {
                 training.notice = None;
@@ -581,6 +619,7 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
         Control::Start => start(hwnd, app),
         Control::Review(action) => review::navigate(app, action),
         Control::ReviewSurface => {}
+        Control::ReturnReview => review::return_original(hwnd, app),
         Control::ReviewExercise | Control::Repeat | Control::RepeatTake => review::exercise(
             hwnd,
             app,
@@ -593,9 +632,8 @@ pub fn activate(hwnd: Handle, app: &mut App, control: Control) {
         Control::Pause => super::super::action(hwnd, app, 1),
         Control::Stop => super::super::action(hwnd, app, 2),
         Control::Back => {
-            if restore(hwnd, app) {
+            if restore(hwnd, app) && suspend_selection(app) {
                 if let Some(t) = &mut app.practice {
-                    t.desk = None;
                     if t.notice == Some(CHOOSE_FRAGMENT) {
                         t.notice = None;
                     }

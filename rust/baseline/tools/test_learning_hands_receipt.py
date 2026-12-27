@@ -3,10 +3,10 @@ from copy import deepcopy
 import unittest
 
 from browser_receipt import png_bytes
-from learning_hands_receipt import (ACTIONS, BASE_HANDS, BOUNDARIES, DRAFTS, END, FLIP,
-    NEXT, PREVIOUS, PROCESS, RATE, SOURCE_METRICS, STEPS, command_contract, digest,
+from learning_hands_receipt import (ACTIONS, BASE_HANDS, BOUNDARIES, DRAFTS, DRAFT_SETTINGS, END, FLIP,
+    NEXT, PREVIOUS, PROCESS, RATE, RETAINED_KEYS, SOURCE_METRICS, STEPS, command_contract, digest,
     exercise_surface, fixture_bytes, key_contract, note_data, observation_order,
-    selected_pixels, source_contract)
+    selected_pixels, source_contract, settings_surface, navigation_surface)
 from score_fragment_receipt import stale_refusal
 
 
@@ -17,7 +17,7 @@ def action(label, op, identity):
     elif op in ("invoke", "focus", "select-index"):
         request.update(id=identity, text="", number=(2 if label == "replacement-speed" else 1) if op == "select-index" else 0)
     elif op in ("keep", "retained-invoke"):
-        request["key"] = "old-hand"
+        request["key"] = RETAINED_KEYS[label]
         if op == "keep": request["id"] = identity
     return dict(label=label, request=request)
 
@@ -46,10 +46,13 @@ def scenario():
             "286": 43 if loaded else 0, "316": (273939 if replaced else 332640) if prepared else 232848 if loaded else 0})
         if prepared: values.update({"5": 85 if replaced else 70, "8": 6, "9": 1, "11": 1, "29": 1})
         notes = dict(selected=-1, owner=12 if replaced else 11 if prepared else -1, active=0 if prepared else -1,
-            desk=0, range=[0, 0], part=0, speed=0, count_in=0, hands=None, assigned=BASE_HANDS.copy() if prepared else None)
+            desk=0, range=[0, 0], part=0, speed=0, target=0, count_in=0, hands=None,
+            assigned=BASE_HANDS.copy() if prepared else None)
         if step in DRAFTS:
             selected, hands, _, part, end = DRAFTS[step]
-            notes.update(selected=selected, hands=hands.copy(), part=part, range=[0, end], desk=2, speed=85 if replaced else 70)
+            speed, target, count_in = DRAFT_SETTINGS[step]
+            notes.update(selected=selected, hands=hands.copy(), part=part, range=[0, end], desk=2,
+                speed=speed, target=target, count_in=count_in)
         row.update(values=values, notes=notes, phase="Ready", game_open=0,
             document_metrics={"18": 0, "19": 0}, project_sha256=digest(fixture_bytes()))
     return commands, rows, {r["step"]: r for r in rows}
@@ -90,7 +93,8 @@ class LearningHandsControls(unittest.TestCase):
     def test_note_draft_changes_do_not_change_the_source_assignment_or_take(self):
         _, _, rows = scenario()
         source_contract(rows)
-        for step in ("whole", "flipped", "keyboard-flipped", "profile", "source-returned", "reopened", "stale-refused"):
+        for step in ("whole", "flipped", "keyboard-flipped", "profile", "source-returned", "reopened", "stale-refused",
+                "settings-away", "settings-returned", "studio-away", "studio-returned"):
             for field, value in (("owner", 99), ("assigned", [1]*9), ("active", 1)):
                 bad = deepcopy(rows); bad[step]["notes"][field] = value
                 with self.subTest(step=step, field=field), self.assertRaises(ValueError): source_contract(bad)
@@ -112,18 +116,61 @@ class LearningHandsControls(unittest.TestCase):
         _, _, rows = scenario()
         for step, field, value in (("second", "selected", 0), ("flipped", "hands", BASE_HANDS),
                 ("keyboard-restored", "hands", DRAFTS["keyboard-flipped"][1]), ("wide-note", "selected", 1),
-                ("returned-exercise", "hands", BASE_HANDS), ("reopened", "hands", DRAFTS["wide-note"][1]),
+                ("returned-exercise", "hands", BASE_HANDS), ("reopened", "hands", BASE_HANDS),
                 ("source-returned", "desk", 2), ("replacement-prepared", "range", [0, END]),
                 ("flipped", "part", 0), ("second", "count_in", 1)):
             bad = deepcopy(rows); bad[step]["notes"][field] = value
             with self.subTest(step=step, field=field), self.assertRaises(ValueError): source_contract(bad)
+
+    def test_navigation_preserves_manual_tempo_target_count_and_cursor_until_explicit_replacement(self):
+        _, _, rows = scenario()
+        source_contract(rows)
+        for step in ("settings-returned", "settings-stale-refused", "studio-returned", "studio-stale-refused",
+                "reopened", "back-stale-refused", "escape-ready", "escape-returned", "escape-stale-refused",
+                "replacement-choices"):
+            for field, value in (("selected", 0), ("hands", BASE_HANDS), ("part", 0), ("range", [0, 176400]),
+                    ("speed", 70), ("target", 0), ("count_in", 0)):
+                bad = deepcopy(rows); bad[step]["notes"][field] = value
+                with self.subTest(step=step, field=field), self.assertRaises(ValueError): source_contract(bad)
+        for step in ("replacement-prepared", "stale-refused"):
+            for field, value in (("selected", 8), ("target", 100), ("count_in", 1),
+                    ("hands", DRAFTS["reopened"][1])):
+                bad = deepcopy(rows); bad[step]["notes"][field] = value
+                with self.subTest(step=step, field=field), self.assertRaises(ValueError): source_contract(bad)
+
+    def test_displayed_draft_settings_are_checked_independently_of_hidden_metrics(self):
+        nodes = {name: dict(control_type=50000, patterns=[10000], enabled=True, offscreen=False, name=label)
+            for name, label in (("learning.exercise.speed", "Темп: 85%"),
+                ("learning.exercise.target", "Цель: 100%"), ("learning.exercise.count", "Отсчёт: 3 секунды"))}
+        settings_surface(nodes, 85, 100, 1)
+        for identity, field, value in (("learning.exercise.speed", "name", "Темп: 70%"),
+                ("learning.exercise.target", "name", "Цель: выкл."),
+                ("learning.exercise.count", "name", "Отсчёт: выкл."),
+                ("learning.exercise.count", "enabled", False)):
+            bad = deepcopy(nodes); bad[identity][field] = value
+            with self.subTest(identity=identity, field=field), self.assertRaises(ValueError):
+                settings_surface(bad, 85, 100, 1)
+
+    def test_hidden_draft_has_no_learning_actions_in_settings_or_studio(self):
+        for step, selected, target in (("settings-away", "navigation.settings", "settings.appearance"),
+                ("studio-away", "studio.mode.semi", "studio.play")):
+            nodes = {identity: dict(control_type=50000, patterns=[10000], enabled=True, offscreen=False,
+                selected=identity == selected) for identity in (selected, target)}
+            navigation_surface(nodes, step)
+            bad = deepcopy(nodes); bad[FLIP] = surface()[FLIP]
+            with self.subTest(step=step), self.assertRaises(ValueError): navigation_surface(bad, step)
+            bad = deepcopy(nodes); bad[selected]["selected"] = False
+            with self.subTest(step=step), self.assertRaises(ValueError): navigation_surface(bad, step)
 
     def test_native_actions_and_snapshots_are_bound_to_their_real_boundary(self):
         commands, rows, _ = scenario()
         command_contract(commands)
         observation_order(rows, commands)
         for label, field, value in (("flip-note", "id", "learning.exercise.start"),
-                ("replacement-speed", "number", 1), ("keep-old-hand", "key", "another")):
+                ("replacement-speed", "number", 1), ("keep-old-hand", "key", "another"),
+                ("stale-settings-hand", "key", "old-hand"), ("stale-back-hand", "key", "studio-hand"),
+                ("stale-escape-hand", "key", "back-hand"),
+                ("navigate-studio", "id", "learning.back")):
             bad = deepcopy(commands); next(r for r in bad if r["label"] == label)["request"][field] = value
             with self.subTest(label=label), self.assertRaises(ValueError): command_contract(bad)
         bad = deepcopy(rows)
@@ -134,7 +181,8 @@ class LearningHandsControls(unittest.TestCase):
         _, _, rows = scenario()
         keys = [("note-down", 40, "focused"), ("note-space", 32, "keyboard-next"),
             ("note-up", 38, "keyboard-flipped"), ("note-enter", 13, "keyboard-previous"),
-            *(("last-note-"+str(i), 40, "keyboard-restored") for i in range(2, 9))]
+            *(("last-note-"+str(i), 40, "keyboard-restored") for i in range(2, 9)),
+            ("leave-escape", 27, "escape-ready")]
         report = dict(owned_keys=[dict(label=label, key=key, process=PROCESS, pid=7, hwnd=17,
             command=rows[step]["command"], physical=False,
             messages=[[0x100, key, 1], [0x101, key, 1 | (1 << 30) | (1 << 31)]]) for label, key, step in keys])

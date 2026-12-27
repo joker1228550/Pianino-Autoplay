@@ -438,7 +438,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
                 let keep = p.view.selected(&p.lib);
                 p.lib = out.library;
                 if let Some((queue, store)) = out.queue {
-                    p.deck = playlist::Deck::from_saved(queue, store);
+                    p.deck.reload_saved(hwnd, queue, store, true);
                 }
                 p.rebuild(keep);
                 p.notice(
@@ -493,7 +493,7 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         }) => {
             let keep = p.view.selected(&p.lib);
             p.lib = library;
-            p.deck = playlist::Deck::from_saved(queue, store);
+            p.deck.reload_saved(hwnd, queue, store, false);
             p.rebuild(keep);
             let pane = p.legacy.as_mut().unwrap();
             pane.snapshot = Some(snapshot);

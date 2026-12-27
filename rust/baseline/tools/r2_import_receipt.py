@@ -31,13 +31,17 @@ DIALOGS = {
     "open-original": ("home-open-original", "import.open-file", "Открыть партию", "original.mid"),
     "loaded-open-cancel": ("loaded-open-file", "import.open-file", "Открыть партию", None),
     "loaded-corrupt": ("loaded-open-corrupt", "import.open-file", "Открыть партию", "corrupt.mid"),
+    "scan-add-files": ("scan-add-files", "import.add-files", "Моя музыка · добавить файлы", "scan.mid"),
 }
-NATIVE_NAMES = {"original.mid": "Original nine-note exercise.mid", "corrupt.mid": "ZZ corrupt local fixture.mid"}
+NATIVE_NAMES = {"original.mid": "Original nine-note exercise.mid", "corrupt.mid": "ZZ corrupt local fixture.mid",
+                "scan.mid": "Uncommitted nine-note exercise.mid"}
+LIBRARY_METRICS = (190, 191, 197, 198, 288, 289)
 PROFILE_DIRECTORY = Path("work/profile/Local/PianinoStudio/NeonPreview")
 PROFILE_NAME = "midi-import-settings.v1"
 FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
          "library-before.bin", "library-after.bin", "assist-before.bin", "assist-after.bin",
-         "source-after.mid", "variant-after.mid", "corrupt-after.mid", "skill-after.json")
+         "source-after.mid", "variant-after.mid", "corrupt-after.mid", "skill-after.json",
+         "scan.mid", "scan-after.mid", "library-scanning.bin", "library-scan-closed.bin", "library-scan-reopened.bin")
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "r2_import_window.py", "r2_import_receipt.py", "test_r2_import_receipt.py",
     "r2_settings_receipt.py", "browser_window.py", "accessibility_receipt.py",
@@ -46,6 +50,7 @@ EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "canvas/import.rs", "canvas/accessibility.rs", "win/accessibility.rs", "win/accessibility/import.rs",
     "win/import.rs", "win/import/drafts.rs", "win/document/folder.rs", "win/catalog.rs",
     "win/music/transfer.rs", "win/midi_import_settings.rs", "win/playback.rs", "notes.rs",
+    "library_import.rs", "library_import/tests.rs", "collection.rs", "quick_library.rs",
 ))
 
 
@@ -140,6 +145,42 @@ def ancestry(chain, child, dialog, owner):
             "Import native control escaped its dialog ancestry")
 
 
+def scan_close(row, owner, restarted, observations, snapshots, files, actions):
+    reading, reopened = [observations[step] for step in ("scan-reading", "scan-reopened")]
+    for observed, process, expected in ((reading, owner, (1, 3, 0, 1, 1, 1)),
+                                       (reopened, restarted, (1, 3, 0, 0, 0, 0))):
+        require(observed.get("process") == process["label"] and observed.get("pid") == process["pid"]
+                and observed.get("hwnd") == process["hwnd"] and observed.get("phase") == "Ready"
+                and observed.get("library_metrics") == dict(zip(map(str, LIBRARY_METRICS), expected)),
+                "Import scan did not observe the actual reader boundary/idle restart")
+        nodes = snapshots[observed["command"]][0]
+        require(nodes.get("library.action.back", {}).get("enabled") is True
+                and "import.add-files" not in nodes and "home.music" not in nodes,
+                "Import scan is not owned by the visible library")
+    require(row.get("process") == owner["label"] and row.get("pid") == owner["pid"]
+            and row.get("hwnd") == owner["hwnd"] and row.get("command") == reading["command"]
+            and row.get("message") == 0x10 and row.get("wparam") == row.get("lparam") == 0
+            and row.get("physical") is False and row.get("code") == 0
+            and type(row.get("elapsed_ms")) is int and 0 <= row["elapsed_ms"] < 10_000,
+            "Import scan did not finish through ordinary owned WM_CLOSE")
+    add, again = actions.get("scan-add-files"), actions.get("scan-reopen-library")
+    require(add is not None and again is not None
+            and add[0] == "import.add-files" and add[2] == owner["label"]
+            and again[0] == "home.music" and again[2] == restarted["label"]
+            and add[1] < reading["command"] < again[1] < reopened["command"],
+            "Import scan close/restart skipped its ordinary UI entries")
+    before = files["library-before.bin"]
+    require(all(files[name] == before for name in ("library-after.bin", "library-scanning.bin",
+            "library-scan-closed.bin", "library-scan-reopened.bin")),
+            "Import cancelled scan published an index before close or after restart")
+    require(files["scan.mid"] == files["scan-after.mid"] == fixture_bytes(changed=True)
+            and sha256(files["scan.mid"]).digest() not in before,
+            "Import scan source is changed or was already indexed")
+    require(type(row.get("before_mtime_ns")) is int and row["before_mtime_ns"] > 0
+            and row["before_mtime_ns"] == row.get("closed_mtime_ns") == row.get("reopened_mtime_ns"),
+            "Import cancelled scan rewrote the unchanged index")
+
+
 def interrupted_scrub(row, observations, snapshots):
     source, previewed, entered, released = [observations[step] for step in
         ("original-opened", "loaded-scrub-preview", "loaded-import-before-release", "loaded-import-scrub-blocked")]
@@ -213,7 +254,7 @@ def verify(root, commit):
     report = parse_json((root / "check.json").read_bytes())
     require(report.get("schema") == SCHEMA and report.get("commit") == commit
             and report.get("tree") == source_tree(commit) and report.get("execution_completed") is True
-            and report.get("clean_exits") == 2 and report.get("cleanup_errors") == []
+            and report.get("clean_exits") == 4 and report.get("cleanup_errors") == []
             and "failure" not in report and report.get("native_file_dialog_verified") is True
             and all(report.get(key) is False for key in FLAGS if key != "native_file_dialog_verified"),
             "Import execution/scope")
@@ -238,12 +279,13 @@ def verify(root, commit):
     profile = root / PROFILE_DIRECTORY
     require(profile.is_dir() and not list(profile.glob(PROFILE_NAME + "*")), "Import cancellation published MIDI settings")
     processes = report.get("processes", [])
-    require(len(processes) == 2 and [row["label"] for row in processes] == ["import", "close-import"]
-            and len({row["pid"] for row in processes}) == 2
+    require(len(processes) == 4 and [row["label"] for row in processes] ==
+            ["import", "close-import", "close-library-scan", "reopen-library-scan"]
+            and len({row["pid"] for row in processes}) == 4
             and report.get("process_exits") == [dict(label=row["label"], pid=row["pid"], code=0) for row in processes],
             "Import clean owner exits")
     attempts = report.get("launch_attempts", [])
-    require(len(attempts) == 2, "Import startup attempt inventory")
+    require(len(attempts) == 4, "Import startup attempt inventory")
     for attempt, owner in zip(attempts, processes):
         args = owner.get("args")
         require(isinstance(args, list) and len(args) == 6
@@ -252,10 +294,12 @@ def verify(root, commit):
                 and all(attempt.get(key) == owner.get(key) for key in ("label", "pid", "args"))
                 and attempt.get("ci_bank_fixture") == CI_BANK_FIXTURE, "Import exact CI launch")
         env = attempt.get("import_environment", {})
-        require(set(env) == {"PIANINO_LIBRARY_NATIVE_PICKER", "PIANINO_MIDI_IMPORT_PROFILE"}
+        require(set(env) == {"PIANINO_LIBRARY_NATIVE_PICKER", "PIANINO_MIDI_IMPORT_PROFILE", "PIANINO_PAUSE_SCAN"}
                 and PureWindowsPath(env["PIANINO_LIBRARY_NATIVE_PICKER"]).parts[-3:] == ("work", "profile", "Music")
                 and PureWindowsPath(env["PIANINO_MIDI_IMPORT_PROFILE"]).parts[-6:] == (*PROFILE_DIRECTORY.parts, PROFILE_NAME)
-                and all(PureWindowsPath(path).is_absolute() for path in env.values())
+                and all(PureWindowsPath(env[key]).is_absolute() for key in
+                    ("PIANINO_LIBRARY_NATIVE_PICKER", "PIANINO_MIDI_IMPORT_PROFILE"))
+                and env["PIANINO_PAUSE_SCAN"] == NATIVE_NAMES["scan.mid"]
                 and env == attempts[0].get("import_environment"), "Import fixture picker/profile environment")
         for stream in ("stdout", "stderr"):
             name = owner["label"] + "-" + stream + ".log"
@@ -322,7 +366,7 @@ def verify(root, commit):
                  "home-folder-returned", "home-archive-returned", "home-legacy-returned", "home-import-again",
                  "loaded-import-before-release", "loaded-import-scrub-blocked", "loaded-import",
                  "loaded-open-cancelled", "loaded-corrupt-refused", "loaded-new-returned",
-                 "loaded-legacy-returned", "close-import-page"):
+                 "loaded-legacy-returned", "close-import-page", "scan-import"):
         hub(snapshots[observations[step]["command"]][0])
     for step in ("assist-import", "hidden-play-unchanged", "hidden-keys-unchanged", "assist-midi-returned", "assist-legacy-returned"):
         hub(snapshots[observations[step]["command"]][0], assist=True)
@@ -363,8 +407,9 @@ def verify(root, commit):
     require(set(dialogs) == set(DIALOGS) and len(dialogs) == len(report["native_dialogs"]), "Import native chooser inventory")
     for step, (label, ident, title, selected) in DIALOGS.items():
         row = dialogs[step]
-        chooser(row, processes[0], title, selected, files)
-        require(actions.get(label) == (ident, row["command"], "import"), "Import chooser lacks its exact UIA entry")
+        owner = processes[2] if step == "scan-add-files" else processes[0]
+        chooser(row, owner, title, selected, files)
+        require(actions.get(label) == (ident, row["command"], owner["label"]), "Import chooser lacks its exact UIA entry")
     panels = report.get("native_panels", [])
     require([row["step"] for row in panels] == ["home-midi", "assist-midi"], "Import MIDI editor inventory")
     for row in panels:
@@ -381,7 +426,8 @@ def verify(root, commit):
         "loaded-open-legacy": "import.legacy", "loaded-legacy-back": "import.back", "loaded-return-studio": "import.back",
         "assist-open-import": "navigation.import", "assist-open-legacy": "import.legacy", "assist-legacy-back": "import.back",
         "assist-return-studio": "import.back", "assist-select-profile": "1009", "assist-prepare": "1006", "assist-start": "studio.play",
-        "assist-stop": "studio.stop", "close-import-open": "navigation.import"}
+        "assist-stop": "studio.stop", "close-import-open": "navigation.import",
+        "scan-open-import": "navigation.import", "scan-reopen-library": "home.music"}
     require(all(actions.get(label, (None,))[0] == ident for label, ident in required.items()), "Import required action missing")
     require(report.get("owned_keys") == [dict(step=step, key=key, physical=False) for step, key in
         (("archive-escape", 27), ("home-escape", 27), ("hidden-start", 0x71), ("hidden-note", 0x41))],
@@ -390,6 +436,9 @@ def verify(root, commit):
     require(report.get("system_closes") == [dict(step="close-import-page", process=close["label"], pid=close["pid"],
         hwnd=close["hwnd"], message=0x104, key=0x73, lparam=1 | (1 << 29), code=0, physical=False)],
         "Import Alt+F4 did not close its owned idle process")
+    scan_closes = report.get("scan_closes", [])
+    require(len(scan_closes) == 1, "Import active scan close inventory")
+    scan_close(scan_closes[0], processes[2], processes[3], observations, snapshots, files, actions)
     captures = {row["file"]: row for row in report.get("captures", [])}
     require(set(captures) == set(CAPTURES) and len(captures) == len(report["captures"]), "Import actual capture inventory")
     for name, (step, size) in CAPTURES.items():
@@ -403,6 +452,7 @@ def verify(root, commit):
     return dict(schema="pianino.r2-import.readback.v1", commit=commit, tree=report["tree"], passed=True,
         native_file_dialog_verified=True, original_opened=True, failed_import_retained_source=True,
         category_cancel_return=True, measured_assist_preserved=True, interrupted_scrub_blocked=True, captures=list(CAPTURES),
+        actual_reader_close=True, cancelled_index_retained_after_restart=True,
         physical_input=False, physical_sound=False, network_inputs=False, full_tz_accepted=False)
 
 

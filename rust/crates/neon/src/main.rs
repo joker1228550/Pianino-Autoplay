@@ -91,6 +91,9 @@ mod legacy_restore;
 mod library;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod library_import;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod library_rows;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]

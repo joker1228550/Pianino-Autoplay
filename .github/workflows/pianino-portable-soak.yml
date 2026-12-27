@@ -3,11 +3,40 @@ on:
   push:
     branches: ['verification/portable-soak-*']
   workflow_dispatch:
+    inputs:
+      producer_run:
+        description: Optional C12 journal route - exact checked producer run
+        required: false
+        type: string
+        default: ''
+      producer_attempt:
+        description: C12 journal producer run attempt
+        required: false
+        type: string
+        default: ''
+      source_commit:
+        description: C12 product commit - 40 lowercase hex digits
+        required: false
+        type: string
+        default: ''
+      artifact_id:
+        description: Exact checked pianino-c9-portable artifact ID
+        required: false
+        type: string
+        default: ''
+      portable_sha256:
+        description: Exact checked inner R2 Portable SHA-256
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
 jobs:
   native:
+    # All pins absent preserves the historical 600s route unchanged. Any partial
+    # new request goes to strict validation and never falls back to an old ZIP.
+    if: ${{ !(inputs.producer_run || inputs.producer_attempt || inputs.source_commit || inputs.artifact_id || inputs.portable_sha256) }}
     runs-on: windows-2022
     timeout-minutes: 20
     env:
@@ -45,6 +74,15 @@ jobs:
           name: mixed-soak-10min
           path: ${{ runner.temp }}/soak-result/
           retention-days: 7
+  journal:
+    if: ${{ inputs.producer_run || inputs.producer_attempt || inputs.source_commit || inputs.artifact_id || inputs.portable_sha256 }}
+    uses: ./.github/workflows/pianino-portable-journal-soak.yml
+    with:
+      producer_run: ${{ inputs.producer_run }}
+      producer_attempt: ${{ inputs.producer_attempt }}
+      source_commit: ${{ inputs.source_commit }}
+      artifact_id: ${{ inputs.artifact_id }}
+      portable_sha256: ${{ inputs.portable_sha256 }}
   readback:
     needs: native
     runs-on: ubuntu-24.04

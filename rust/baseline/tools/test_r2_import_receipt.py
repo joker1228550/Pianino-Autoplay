@@ -5,7 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from r2_import_receipt import ancestry, chooser, digest, hub, import_prepared_start, interrupted_scrub, preserved, verify
+from r2_import_receipt import (LIBRARY_METRICS, NATIVE_NAMES, ancestry, chooser, digest, hub,
+    import_prepared_start, interrupted_scrub, preserved, scan_close, verify)
 from r2_personal_assist_inputs import CORRUPT_MIDI, fixture_bytes, variant_bytes
 from r2_settings_receipt import editor_ready, native_panel
 
@@ -17,7 +18,7 @@ IMPORT_ACTIONS = (
 REPLACEMENTS = ("open-file", "new", "add-files", "add-folder", "archive", "catalog")
 OWNER = dict(pid=17, hwnd=100)
 TITLE = "Открыть партию"
-FILES = {"original.mid": fixture_bytes(), "corrupt.mid": CORRUPT_MIDI}
+FILES = {"original.mid": fixture_bytes(), "corrupt.mid": CORRUPT_MIDI, "scan.mid": fixture_bytes(changed=True)}
 
 
 def hub_nodes(*, assist=False):
@@ -45,13 +46,33 @@ def native_chooser(selected=None):
         button_class="Button", button_descendant=True, button_visible=True, button_enabled=True,
         button_ancestors=[200], selection=None, filename=None)
     if selected:
-        name = {"original.mid": "Original nine-note exercise.mid",
-                "corrupt.mid": "ZZ corrupt local fixture.mid"}[selected]
+        name = NATIVE_NAMES[selected]
         path = "C:\\proof\\import\\work\\profile\\Music\\" + name
         row["selection"] = dict(file=selected, path=path, sha256=digest(FILES[selected]))
         row["filename"] = dict(hwnd=240, pid=17, dialog=200, parent=301, ancestors=[301, 200],
             **{"class": "Edit"}, readback=path, descendant=True, visible=True, enabled=True)
     return row
+
+
+def scan_proof():
+    owner = dict(label="close-library-scan", pid=17, hwnd=100)
+    reopened = dict(label="reopen-library-scan", pid=18, hwnd=200)
+    observations = {
+        step: dict(process=process["label"], pid=process["pid"], hwnd=process["hwnd"], command=command,
+            phase="Ready", library_metrics=dict(zip(map(str, LIBRARY_METRICS), values)))
+        for step, process, command, values in (
+            ("scan-reading", owner, 3, (1, 3, 0, 1, 1, 1)),
+            ("scan-reopened", reopened, 6, (1, 3, 0, 0, 0, 0)))
+    }
+    snapshots = {command: ({"library.action.back": dict(enabled=True)},) for command in (3, 6)}
+    actions = {"scan-add-files": ("import.add-files", 2, owner["label"]),
+               "scan-reopen-library": ("home.music", 5, reopened["label"])}
+    files = {name: b"retained previous index" for name in ("library-before.bin", "library-after.bin",
+        "library-scanning.bin", "library-scan-closed.bin", "library-scan-reopened.bin")}
+    files.update({"scan.mid": fixture_bytes(changed=True), "scan-after.mid": fixture_bytes(changed=True)})
+    row = dict(process=owner["label"], pid=17, hwnd=100, command=3, message=0x10, wparam=0, lparam=0,
+        physical=False, code=0, elapsed_ms=80, before_mtime_ns=100, closed_mtime_ns=100, reopened_mtime_ns=100)
+    return row, owner, reopened, observations, snapshots, files, actions
 
 
 class Refusals(unittest.TestCase):
@@ -187,7 +208,7 @@ class Refusals(unittest.TestCase):
                 preserved(wrong, deepcopy(wrong), assist=True)
 
     def test_native_cancel_and_both_owned_files_have_real_dialog_controls(self):
-        for selected in (None, "original.mid", "corrupt.mid"):
+        for selected in (None, "original.mid", "corrupt.mid", "scan.mid"):
             chooser(native_chooser(selected), OWNER, TITLE, selected, FILES)
         for field, value in (("pid", 18), ("owner", 101), ("hwnd", 100), ("class", "Canvas"),
                 ("title", "Other chooser"), ("parent_enabled", True), ("visible", False),
@@ -303,6 +324,72 @@ class Refusals(unittest.TestCase):
             (root / "check.json").write_text(json.dumps(dict(passed=True, execution_completed=False)))
             with self.assertRaisesRegex(ValueError, "execution/scope"):
                 verify(root, "a" * 40)
+
+    def test_scan_close_requires_a_real_reading_boundary_and_a_separate_idle_restart(self):
+        proof = scan_proof()
+        scan_close(*proof)
+        for step, key, value in (("scan-reading", "190", 0), ("scan-reading", "191", 4),
+                ("scan-reading", "197", 1), ("scan-reading", "198", 0),
+                ("scan-reading", "288", 0), ("scan-reading", "289", 2),
+                ("scan-reopened", "198", 1), ("scan-reopened", "191", 4),
+                ("scan-reopened", "288", 1)):
+            wrong = deepcopy(proof)
+            wrong[3][step]["library_metrics"][key] = value
+            with self.subTest(step=step, metric=key), self.assertRaises(ValueError):
+                scan_close(*wrong)
+        for field, value in (("pid", 99), ("hwnd", 300), ("process", "import"), ("phase", "Playing")):
+            wrong = deepcopy(proof)
+            wrong[3]["scan-reopened"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                scan_close(*wrong)
+        for command in (3, 6):
+            wrong = deepcopy(proof)
+            wrong[4][command][0]["library.action.back"]["enabled"] = False
+            with self.subTest(command=command), self.assertRaises(ValueError):
+                scan_close(*wrong)
+        for entry in ("scan-add-files", "scan-reopen-library"):
+            wrong = deepcopy(proof)
+            del wrong[6][entry]
+            with self.subTest(entry=entry), self.assertRaises(ValueError):
+                scan_close(*wrong)
+
+    def test_scan_close_refuses_foreign_or_synthetic_close_and_replayed_command_order(self):
+        proof = scan_proof()
+        for field, value in (("pid", 18), ("hwnd", 200), ("process", "reopen-library-scan"),
+                ("command", 2), ("message", 0x233), ("wparam", 1), ("lparam", 1),
+                ("physical", True), ("code", 1), ("elapsed_ms", 10_000), ("elapsed_ms", -1)):
+            wrong = deepcopy(proof)
+            wrong[0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                scan_close(*wrong)
+        for value in (("home.music", 3, "close-library-scan"),
+                      ("import.add-files", 4, "close-library-scan"),
+                      ("import.add-files", 2, "reopen-library-scan")):
+            wrong = deepcopy(proof)
+            wrong[6]["scan-add-files"] = value
+            with self.subTest(entry=value), self.assertRaises(ValueError):
+                scan_close(*wrong)
+
+    def test_cancelled_scan_never_publishes_or_rewrites_and_uses_an_unindexed_source(self):
+        proof = scan_proof()
+        for name in ("library-scanning.bin", "library-scan-closed.bin", "library-scan-reopened.bin",
+                     "scan.mid", "scan-after.mid"):
+            wrong = deepcopy(proof)
+            wrong[5][name] += b"changed"
+            with self.subTest(file=name), self.assertRaises(ValueError):
+                scan_close(*wrong)
+        wrong = deepcopy(proof)
+        from hashlib import sha256
+        for name in tuple(wrong[5]):
+            if name.startswith("library-"):
+                wrong[5][name] += sha256(wrong[5]["scan.mid"]).digest()
+        with self.assertRaisesRegex(ValueError, "already indexed"):
+            scan_close(*wrong)
+        for field in ("before_mtime_ns", "closed_mtime_ns", "reopened_mtime_ns"):
+            wrong = deepcopy(proof)
+            wrong[0][field] += 1
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "rewrote"):
+                scan_close(*wrong)
 
 
 if __name__ == "__main__":

@@ -172,8 +172,12 @@ impl Panel {
     }
 }
 
-fn measure(source: &Binding, stop: &AtomicBool, scan: &ScanProgress) -> Result<u64, String> {
-    let reader = Preparation::tracked(stop, scan).open(source.clone())?;
+fn measure(
+    source: &Binding,
+    stop: &AtomicBool,
+    scan: &ScanProgress,
+) -> Result<u64, OperationError> {
+    let reader = Preparation::tracked(stop, scan).open_typed(source.clone())?;
     let report = reader.verified_report()?;
     if !report.matches(source) {
         return Err("Выбранный источник изменился во время анализа.".into());
@@ -189,8 +193,8 @@ pub(super) fn read_catalog(
     mut view: catalog_view::View,
     stop: &AtomicBool,
     scan: &ScanProgress,
-) -> Result<ResultItem, String> {
-    let catalog = Bindings::new(&root).catalog(stop).map_err(str::to_owned)?;
+) -> Result<ResultItem, OperationError> {
+    let catalog = Bindings::new(&root).catalog_typed(stop)?;
     let known = (root.file_name().is_some_and(|name| name == "P09"))
         .then(|| root.parent())
         .flatten()
@@ -209,23 +213,35 @@ pub(super) fn read_catalog(
                 })
                 .collect::<Vec<_>>()
         });
-    let mut details = catalog_details::Snapshot::read(&catalog, known.as_deref(), stop)?;
+    let mut details = catalog_details::Snapshot::read_typed(&catalog, known.as_deref(), stop)?;
+    let mut analysis_fault = None;
     view.refresh(&catalog.tracks);
     if let Some(source) = view.selected(&catalog.tracks)
         && details
             .get(source)
             .is_some_and(catalog_details::Details::can_analyze)
     {
-        let result = measure(source, stop, scan);
-        if stop.load(Ordering::Acquire) {
-            return Err("Чтение библиотеки вокала отменено.".into());
-        }
+        let result = match measure(source, stop, scan) {
+            Ok(frames) => Ok(frames),
+            Err(OperationError::Cancelled) => return Err(OperationError::Cancelled),
+            Err(OperationError::Fault(error)) => {
+                analysis_fault = Some(error.clone());
+                Err(error)
+            }
+        };
         details.record_analysis(source, result);
     }
-    if stop.load(Ordering::Acquire) {
-        return Err("Чтение библиотеки вокала отменено.".into());
+    // The UI still receives usable metadata when the selected file fails
+    // decoding. Carry that first fault beside the snapshot so a later Stop
+    // discards publication without hiding the failure.
+    if analysis_fault.is_none() {
+        OperationError::check_stop(stop)?;
     }
-    Ok(ResultItem::Catalog(catalog, Box::new(details)))
+    Ok(ResultItem::Catalog {
+        catalog,
+        details: Box::new(details),
+        analysis_fault,
+    })
 }
 
 pub(in crate::win) fn route(hwnd: Handle, app: &mut App, msg: u32, wp: usize, lp: isize) -> bool {
@@ -431,6 +447,30 @@ mod tests {
             let job = self.panel.job.take().unwrap();
             self.panel.finish(job);
         }
+
+        fn dirty_drafts(&mut self) -> (Option<Binding>, Profile) {
+            self.panel.settings().unwrap().volume = 37;
+            self.panel.profile.correction_ms = 23;
+            (self.panel.binding.clone(), self.panel.profile.clone())
+        }
+
+        fn assert_drafts(&self, binding: &Option<Binding>, profile: &Profile) {
+            assert_eq!(&self.panel.binding, binding);
+            assert_eq!(&self.panel.profile, profile);
+            assert!(self.panel.track_changed());
+            assert!(self.panel.profile_changed());
+            assert_eq!(
+                Bindings::new(&self.root)
+                    .load(self.panel.song.unwrap())
+                    .unwrap(),
+                self.panel.saved_binding
+            );
+            assert_eq!(
+                Profiles::new(&self.root).load().unwrap(),
+                self.panel.saved_profile
+            );
+            assert!(self.panel.report.is_none());
+        }
     }
 
     impl Drop for Fixture {
@@ -485,6 +525,196 @@ mod tests {
                 original
             );
         }
+    }
+
+    #[test]
+    fn tracks_decoder_fault_survives_cancel_before_or_after_worker_completion() {
+        for completed_before_cancel in [false, true] {
+            let mut fixture = Fixture::new();
+            let (draft, profile) = fixture.dirty_drafts();
+            let source = fixture.root.join("broken.ogg");
+            fs::write(&source, b"invalid local Ogg fixture").unwrap();
+            let song = fixture.panel.song.unwrap();
+            let (observed, fault) = mpsc::channel();
+            let (release, wait) = mpsc::channel();
+            fixture
+                .panel
+                .worker(move |stop, scan| {
+                    let error = Preparation::tracked(stop, scan)
+                        .attach_typed(song, source, Settings::default())
+                        .err()
+                        .expect("invalid Ogg must fail actual decoder preparation");
+                    observed.send(error.clone()).unwrap();
+                    wait.recv().unwrap();
+                    Err(error)
+                })
+                .unwrap();
+            let error = fault.recv_timeout(Duration::from_secs(3)).unwrap();
+            let OperationError::Fault(expected) = error else {
+                panic!("decoder fault was classified as cancellation");
+            };
+            if completed_before_cancel {
+                release.send(()).unwrap();
+                fixture.wait();
+            }
+            assert!(!fixture.panel.command(0, true, BACK));
+            if !completed_before_cancel {
+                release.send(()).unwrap();
+            }
+            fixture.finish();
+            assert!(fixture.panel.error);
+            assert_eq!(fixture.panel.status, expected);
+            assert_eq!(fixture.panel.page, Page::Tracks);
+            assert_eq!(fixture.panel.focused(), Some(TRACK_ADD));
+            assert_eq!(fixture.panel.track_view.query(), "original");
+            fixture.assert_drafts(&draft, &profile);
+        }
+    }
+
+    #[test]
+    fn tracks_real_preparation_cancel_preserves_drafts_and_close_waits_for_join() {
+        for close_window in [false, true] {
+            let mut fixture = Fixture::new();
+            let (draft, profile) = fixture.dirty_drafts();
+            let source = fixture.replacement.clone();
+            let song = fixture.panel.song.unwrap();
+            let (release, wait) = mpsc::channel();
+            let (observed, outcome) = mpsc::channel();
+            fixture
+                .panel
+                .worker(move |stop, scan| {
+                    wait.recv().unwrap();
+                    let error = Preparation::tracked(stop, scan)
+                        .attach_typed(song, source, Settings::default())
+                        .err()
+                        .expect("cancelled preparation must not publish a reader");
+                    observed.send(error.clone()).unwrap();
+                    Err(error)
+                })
+                .unwrap();
+            if close_window {
+                assert!(fixture.panel.request_window_close(true));
+                assert!(!fixture.panel.take_window_close());
+            } else {
+                assert!(!fixture.panel.command(0, true, BACK));
+            }
+            release.send(()).unwrap();
+            assert_eq!(
+                outcome.recv_timeout(Duration::from_secs(3)).unwrap(),
+                OperationError::Cancelled
+            );
+            fixture.finish();
+            assert!(!fixture.panel.error);
+            assert_eq!(
+                fixture.panel.status,
+                "Проверка отменена. Настройки не изменены."
+            );
+            fixture.assert_drafts(&draft, &profile);
+            assert_eq!(fixture.panel.take_window_close(), close_window);
+            assert!(!fixture.panel.take_window_close());
+        }
+    }
+
+    #[test]
+    fn tracks_catalog_and_selected_analysis_faults_survive_late_cancel() {
+        for whole_catalog in [false, true] {
+            let mut fixture = Fixture::new();
+            let (draft, profile) = fixture.dirty_drafts();
+            let source = fixture.panel.catalog.tracks[0].clone();
+            let mut bytes = fs::read(source.path()).unwrap();
+            bytes[0] ^= 0xff;
+            fs::write(source.path(), bytes).unwrap();
+            fixture.panel.track_details = Box::new(
+                catalog_details::Snapshot::read(
+                    &fixture.panel.catalog,
+                    Some(&[]),
+                    &AtomicBool::new(false),
+                )
+                .unwrap(),
+            );
+            let root = fixture.root.clone();
+            let view = fixture.panel.track_view.as_ref().clone();
+            let owner = fixture.panel.ui_owner;
+            let (observed, fault) = mpsc::channel();
+            fixture
+                .panel
+                .worker(move |stop, scan| {
+                    let result = if whole_catalog {
+                        read_catalog(root, view, stop, scan)?
+                    } else {
+                        let measured = measure(&source, stop, scan);
+                        ResultItem::CatalogAnalysis(owner, source, measured)
+                    };
+                    observed.send(result.fault().map(str::to_owned)).unwrap();
+                    Ok(result)
+                })
+                .unwrap();
+            let expected = fault
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .expect("changed file must retain the actual source fault");
+            fixture.wait();
+            assert!(!fixture.panel.command(0, true, BACK));
+            fixture.finish();
+            assert!(fixture.panel.error);
+            assert_eq!(fixture.panel.status, expected);
+            assert_eq!(fixture.panel.ui_owner, owner);
+            let details = fixture.panel.selected_track_details().unwrap();
+            assert_eq!(
+                details.availability,
+                catalog_details::Availability::Available
+            );
+            assert_eq!(details.frames(), None);
+            assert!(details.issue.is_empty());
+            fixture.assert_drafts(&draft, &profile);
+        }
+    }
+
+    #[test]
+    fn tracks_inventory_fault_after_cancel_does_not_open_pending_picker() {
+        for target in [false, true] {
+            let mut fixture = Fixture::new();
+            let (draft, profile) = fixture.dirty_drafts();
+            fixture
+                .panel
+                .worker(move |_, _| {
+                    let error = "actual inventory failure".to_owned();
+                    Ok(if target {
+                        ResultItem::Targets(Err(error))
+                    } else {
+                        ResultItem::Outputs(Err(error))
+                    })
+                })
+                .unwrap();
+            fixture.panel.pending_picker = Some(picker::Kind::Vocal);
+            fixture.wait();
+            assert!(!fixture.panel.command(0, true, BACK));
+            fixture.finish();
+            assert!(fixture.panel.error);
+            assert_eq!(fixture.panel.status, "actual inventory failure");
+            assert!(fixture.panel.pending_picker.is_none());
+            assert!(fixture.panel.picker.is_none());
+            fixture.assert_drafts(&draft, &profile);
+        }
+    }
+
+    #[test]
+    fn tracks_panicked_worker_is_joined_before_close_and_keeps_error() {
+        let mut fixture = Fixture::new();
+        let (draft, profile) = fixture.dirty_drafts();
+        fixture
+            .panel
+            .worker(|_, _| panic!("settings worker panic fixture"))
+            .unwrap();
+        fixture.wait();
+        assert!(fixture.panel.request_window_close(true));
+        assert!(!fixture.panel.take_window_close());
+        fixture.finish();
+        assert!(fixture.panel.error);
+        assert_eq!(fixture.panel.status, "Проверка прервалась.");
+        fixture.assert_drafts(&draft, &profile);
+        assert!(fixture.panel.take_window_close());
+        assert!(!fixture.panel.take_window_close());
     }
 
     #[test]

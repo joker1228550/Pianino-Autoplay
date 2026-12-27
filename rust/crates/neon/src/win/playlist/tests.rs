@@ -115,6 +115,107 @@ impl Drop for Fixture {
     }
 }
 
+#[test]
+fn saved_data_refresh_preserves_hidden_live_queue_and_timer_owner() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.deck.select(7);
+    fixture.start(fixture.prepared(2, 0));
+    fixture.observe_player(Phase::Playing);
+    assert!(fixture.deck.request_pause());
+    fixture.observe_player(Phase::Paused);
+    fixture.deck.leave().unwrap();
+    fixture.deck.timer = true;
+    let owner = fixture.deck.owner;
+    let position = fixture.deck.position;
+    let stored = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+    let (store, queue) = Store::open(fixture.directory.clone()).unwrap();
+
+    assert!(!fixture.deck.adopt_saved(queue, store, false));
+
+    assert_eq!(fixture.deck.owner, owner);
+    assert_eq!(fixture.deck.selected(), Some(8));
+    assert_eq!(fixture.deck.queue.current, Some(2));
+    assert_eq!(fixture.deck.position, position);
+    assert_eq!(
+        fixture.deck.active.as_ref().unwrap().read(),
+        (Phase::Paused, position)
+    );
+    assert!(!fixture.deck.open);
+    assert!(
+        fixture.deck.timer,
+        "the live timer keeps its original owner"
+    );
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        stored
+    );
+    fixture.deck.enter();
+    assert_eq!(fixture.deck.selected(), Some(8));
+    assert_eq!(fixture.deck.phase, Phase::Paused);
+}
+
+#[test]
+fn explicit_saved_queue_replacement_drops_player_without_overwriting_new_commit() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(2, 0));
+    fixture.observe_player(Phase::Playing);
+    fixture.deck.leave().unwrap();
+    fixture.deck.timer = true;
+    let old_owner = fixture.deck.owner;
+    let (mut store, mut replacement) = Store::open(fixture.directory.clone()).unwrap();
+    replacement.items.reverse();
+    replacement.current = Some(11);
+    replacement.position = 0;
+    store.save(&replacement).unwrap();
+    let committed = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+
+    assert!(fixture.deck.adopt_saved(replacement.clone(), store, true));
+
+    assert_ne!(fixture.deck.owner, old_owner);
+    assert!(fixture.deck.active.is_none());
+    assert!(fixture.deck.loading.is_none());
+    assert!(fixture.deck.info.is_none());
+    assert!(
+        fixture.deck.timer,
+        "the window must release the inherited timer"
+    );
+    assert_eq!(fixture.deck.queue, replacement);
+    assert_eq!(fixture.deck.phase, Phase::Ready);
+    fixture.deck.enter();
+    fixture.deck.remember().unwrap();
+    assert_eq!(fixture.deck.selected(), Some(11));
+    assert_eq!(fixture.deck.position, 0);
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        committed
+    );
+}
+
+#[test]
+fn closing_unvisited_library_preserves_a_saved_queue_cursor_without_starting() {
+    let mut fixture = Fixture::new();
+    let (mut store, mut queue) = Store::open(fixture.directory.clone()).unwrap();
+    queue.position = 12_345;
+    store.save(&queue).unwrap();
+    fixture.deck = Deck::from_saved(queue, store);
+    let saved = std::fs::read(fixture.directory.join("queue.pnq")).unwrap();
+
+    fixture.deck.halt();
+    fixture.deck.remember().unwrap();
+
+    assert!(!fixture.deck.visited);
+    assert!(!fixture.deck.open);
+    assert!(fixture.deck.active.is_none());
+    assert!(fixture.deck.loading.is_none());
+    assert_eq!(fixture.deck.position, 12_345);
+    assert_eq!(
+        std::fs::read(fixture.directory.join("queue.pnq")).unwrap(),
+        saved
+    );
+}
+
 pub(super) fn bank() -> Bank {
     let mut bytes = b"PNPIANO1".to_vec();
     bytes.extend(44_100_i32.to_le_bytes());
@@ -253,6 +354,156 @@ fn queue_accessibility_visit_rejects_closed_reopened_and_replaced_owners() {
     other.enter();
     assert_eq!(other.resolve(&current), Err(AccessError::Unavailable));
     assert_eq!(fixture.deck.resolve(&current), Ok(Row(0)));
+}
+
+#[test]
+fn leaving_queue_preserves_paused_player_position_and_browsed_source() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(2, 0));
+    fixture.observe_player(Phase::Playing);
+    assert!(fixture.deck.request_pause());
+    fixture.observe_player(Phase::Paused);
+    fixture.deck.select_visible(11, 5);
+    fixture.deck.focus = Remove;
+    let stale = fixture.deck.access(Remove).unwrap();
+    let position = fixture.deck.active.as_ref().unwrap().read().1;
+    fixture.deck.leave().unwrap();
+    assert!(!fixture.deck.open);
+    assert_eq!(fixture.deck.resolve(&stale), Err(AccessError::Unavailable));
+    assert_eq!(fixture.deck.phase, Phase::Paused);
+    assert_eq!(fixture.deck.position, position);
+    assert_eq!(
+        fixture.deck.active.as_ref().unwrap().read(),
+        (Phase::Paused, position)
+    );
+    fixture.deck.enter();
+    assert_eq!(fixture.deck.resolve(&stale), Err(AccessError::Unavailable));
+    assert_eq!(fixture.deck.queue.current, Some(2));
+    assert_eq!(fixture.deck.phase, Phase::Paused);
+    assert_eq!(fixture.deck.position, position);
+    fixture.assert_selection(12, Remove, 2);
+    let (_, saved) = Store::open(fixture.directory.clone()).unwrap();
+    assert_eq!(saved.current, Some(2));
+    assert_eq!(saved.position, position);
+    assert!(fixture.deck.request_pause());
+    fixture.observe_player(Phase::Playing);
+}
+
+#[test]
+fn hidden_queue_keeps_playing_and_focus_loss_still_requires_explicit_resume() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(1, 0));
+    fixture.observe_player(Phase::Playing);
+    fixture.deck.select_visible(9, 5);
+    fixture.deck.leave().unwrap();
+    let start = fixture.deck.active.as_ref().unwrap().read().1;
+    let deadline = Instant::now() + std::time::Duration::from_secs(3);
+    while fixture.deck.active.as_ref().unwrap().read().1 <= start {
+        assert!(Instant::now() < deadline, "hidden queue did not advance");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert!(fixture.deck.pause_for_focus());
+    fixture.observe_player(Phase::Paused);
+    let position = fixture.deck.active.as_ref().unwrap().read().1;
+    fixture.deck.queue.items.swap(0, 9);
+    fixture.deck.enter();
+    assert_eq!(fixture.deck.selected(), Some(10));
+    assert_eq!(fixture.deck.cursor, 0);
+    assert_eq!(fixture.deck.focus, Row(0));
+    assert_eq!(fixture.deck.phase, Phase::Paused);
+    assert_eq!(
+        fixture.deck.active.as_ref().unwrap().read(),
+        (Phase::Paused, position)
+    );
+}
+
+#[test]
+fn reopening_queue_keeps_an_explicit_stop_and_never_restarts_the_player() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(1, 0));
+    fixture.observe_player(Phase::Playing);
+    fixture.deck.halt();
+    fixture.deck.position = 0;
+    fixture.deck.leave().unwrap();
+    let (store, queue) = Store::open(fixture.directory.clone()).unwrap();
+    assert!(!fixture.deck.adopt_saved(queue, store, false));
+    fixture.deck.enter();
+    assert_eq!(fixture.deck.phase, Phase::Stopped);
+    assert_eq!(fixture.deck.position, 0);
+    assert!(fixture.deck.active.is_none());
+}
+
+#[test]
+fn hidden_library_notice_tracks_acknowledged_focus_pause_and_explicit_stop() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(1, 0));
+    fixture.observe_player(Phase::Playing);
+    fixture.deck.leave().unwrap();
+    let playing = fixture.deck.claim_library_notice();
+    assert!(playing.contains("Звучит"));
+    assert_eq!(fixture.deck.follow_library_notice(&playing, false), None);
+
+    assert!(fixture.deck.pause_for_focus());
+    fixture.observe_player(Phase::Paused);
+    let paused = fixture.deck.follow_library_notice(&playing, false).unwrap();
+    assert!(paused.contains("Пауза"));
+    assert!(!paused.contains("Звучит"));
+    assert_eq!(fixture.deck.follow_library_notice(&paused, false), None);
+
+    fixture.deck.halt();
+    let stopped = fixture.deck.follow_library_notice(&paused, false).unwrap();
+    assert!(stopped.contains("Остановлено"));
+    assert!(fixture.deck.active.is_none());
+}
+
+#[test]
+fn hidden_queue_notice_never_overwrites_a_new_library_message_or_error() {
+    for library_error in [false, true] {
+        let mut fixture = Fixture::new();
+        fixture.deck.enter();
+        fixture.start(fixture.prepared(1, 0));
+        fixture.observe_player(Phase::Playing);
+        fixture.deck.leave().unwrap();
+        let playing = fixture.deck.claim_library_notice();
+        let newer = if library_error {
+            playing.as_str()
+        } else {
+            "Изменения сведений сохранены."
+        };
+        fixture.deck.halt();
+        assert_eq!(
+            fixture.deck.follow_library_notice(newer, library_error),
+            None
+        );
+        assert!(fixture.deck.library_notice.is_none());
+        assert_eq!(fixture.deck.follow_library_notice(&playing, false), None);
+    }
+}
+
+#[test]
+fn reopening_stopping_and_returning_cannot_leave_the_old_playing_notice() {
+    let mut fixture = Fixture::new();
+    fixture.deck.enter();
+    fixture.start(fixture.prepared(1, 0));
+    fixture.observe_player(Phase::Playing);
+    fixture.deck.leave().unwrap();
+    let playing = fixture.deck.claim_library_notice();
+
+    fixture.deck.enter();
+    fixture.deck.halt();
+    fixture.deck.position = 0;
+    assert_eq!(fixture.deck.follow_library_notice(&playing, false), None);
+    fixture.deck.leave().unwrap();
+    let returned = fixture.deck.follow_library_notice(&playing, false).unwrap();
+
+    assert!(returned.contains("Остановлено"));
+    assert!(!returned.contains("Звучит"));
+    assert!(fixture.deck.active.is_none());
+    assert_eq!(fixture.deck.position, 0);
 }
 
 #[test]

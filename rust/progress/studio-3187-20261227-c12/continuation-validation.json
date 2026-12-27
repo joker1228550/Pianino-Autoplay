@@ -1,0 +1,158 @@
+{
+  "schema": "pianino.c12.continuation.local.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "base_commit": "06625162d874c2f45a7e52d8eb1348d4e7142158",
+  "linux": {
+    "command": "cargo test --frozen --offline --workspace --all-targets",
+    "summaries": 49,
+    "passed": 3437,
+    "failed": 0,
+    "ignored": 86,
+    "exit_code": 0,
+    "source_manifest": "continuation-linux-tested-manifest.json",
+    "source_manifest_sha256": "0052761655c111820b6e0d20459a55c15e47703882a118577974e6b061513eec",
+    "strict_clippy_exit": 0
+  },
+  "windows": {
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "initial_clippy_exit": 0,
+    "final_clippy_exit": 0,
+    "delta_from_linux_manifest": {
+      "rust/crates/neon/src/win.rs": {
+        "linux_sha256": "0ae78da5fa9cd298230daddd6f2c12eacef7c9107c2f5cf5825c8a57c7b4741d",
+        "final_sha256": "6c8c387369f24dfcc2937b7350f927116a88fbb09eb1b765c9880eb5c158894f"
+      }
+    },
+    "delta_scope": "Windows-only win.rs terminal diagnostic ordering: document drain before numeric final snapshot; generic pump fallback remains idempotent",
+    "native_execution": false,
+    "final_crates_tree": "00da0e714bd8baff9d41a5d4d8c79c351db7a49c"
+  },
+  "python_controls": {
+    "combined": 141,
+    "additional_historical_profiles": 12,
+    "total_unique": 153,
+    "exit_code": 0,
+    "historical_soak_total": 15,
+    "new_journal_controls": 26,
+    "commands": [
+      "python3 -B -m unittest -v test_playlist_accessibility_receipt test_learning_hands_receipt test_learning_review_receipt test_vocal_draft_exit_receipt test_r2_import_receipt test_library_context_receipt test_r2_personal_assist_receipt test_portable_journal_soak_receipt test_portable_soak_receipt",
+      "python3 -B -m unittest -v test_portable_eight_hour_soak_receipt test_portable_hosted_long_soak_receipt test_portable_hour_soak_receipt"
+    ],
+    "source_manifest": "continuation-controller-manifest.json"
+  },
+  "static_checks": {
+    "python_ast": {
+      "passed": 21,
+      "files": [
+        "rust/baseline/tools/learning_hands_receipt.py",
+        "rust/baseline/tools/learning_hands_window.py",
+        "rust/baseline/tools/learning_review_receipt.py",
+        "rust/baseline/tools/learning_review_window.py",
+        "rust/baseline/tools/library_context_receipt.py",
+        "rust/baseline/tools/library_context_window.py",
+        "rust/baseline/tools/playlist_accessibility_receipt.py",
+        "rust/baseline/tools/playlist_accessibility_window.py",
+        "rust/baseline/tools/portable_journal_soak.py",
+        "rust/baseline/tools/portable_journal_soak_receipt.py",
+        "rust/baseline/tools/r2_import_receipt.py",
+        "rust/baseline/tools/r2_import_window.py",
+        "rust/baseline/tools/r2_personal_assist_window.py",
+        "rust/baseline/tools/test_learning_hands_receipt.py",
+        "rust/baseline/tools/test_learning_review_receipt.py",
+        "rust/baseline/tools/test_library_context_receipt.py",
+        "rust/baseline/tools/test_playlist_accessibility_receipt.py",
+        "rust/baseline/tools/test_portable_journal_soak_receipt.py",
+        "rust/baseline/tools/test_r2_import_receipt.py",
+        "rust/baseline/tools/test_vocal_draft_exit_receipt.py",
+        "rust/baseline/tools/vocal_draft_exit_receipt.py"
+      ]
+    },
+    "yaml": {
+      "passed": 3,
+      "files": [
+        ".github/workflows/pianino-c9.yml",
+        ".github/workflows/pianino-portable-journal-soak.yml",
+        ".github/workflows/pianino-portable-soak.yml"
+      ]
+    },
+    "node_syntax": "pass",
+    "diff_check": "pass"
+  },
+  "logs": {
+    "fmt": {
+      "filename": "c12-next-fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "workspace": {
+      "filename": "c12-next-workspace.log",
+      "bytes": 382151,
+      "sha256": "31468bed1ef735cd59a0197f12b3588618070bc6f740099b93c6ac1a7d4a4d4f"
+    },
+    "linux-clippy": {
+      "filename": "c12-next-linux-clippy.log",
+      "bytes": 13665,
+      "sha256": "5e171d6c9f1ac6f67fe2167ef7908a70827f950a76f116d48b15357819bdfa21"
+    },
+    "msvc-clippy": {
+      "filename": "c12-next-msvc-clippy.log",
+      "bytes": 13665,
+      "sha256": "f8036d69af05d6d61083ed6e1f7224817212b4bd51c1920aca7f6e010e5585ab"
+    },
+    "terminal-fmt": {
+      "filename": "c12-next-terminal-fmt.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "msvc-terminal": {
+      "filename": "c12-next-msvc-terminal.log",
+      "bytes": 12957,
+      "sha256": "8b7bc5d1bcc38ead04cf77bdc39f04c3239ad083b2b58cff1965fbabe8b81c9f"
+    },
+    "readers": {
+      "filename": "c12-next-readers.log",
+      "bytes": 21881,
+      "sha256": "ac26938a1fb8bbac4db1abcc52b51b295ce98be2609b157448405baa98680ae9"
+    },
+    "all-readers": {
+      "filename": "c12-next-all-readers.log",
+      "bytes": 27431,
+      "sha256": "abdd7e52a1f9b6c7c94c930a8d23ebd49e39eddb78e33b64c2da8173c9e81d85"
+    },
+    "historical-soak-readers": {
+      "filename": "c12-next-historical-soak-readers.log",
+      "bytes": 2098,
+      "sha256": "0d862f308734c3fed04fa0c536764e857e4d89d595ef312ac1d9eff5d75eade2"
+    },
+    "document-red": {
+      "filename": "pianino-c12-d03-red.log",
+      "bytes": 15920,
+      "sha256": "efe4fc876db12399a81f3628edc4be31d68cf34698e48d45b3d3e6a2b1dc6fc7"
+    },
+    "document-focused": {
+      "filename": "pianino-c12-d03-focused.log",
+      "bytes": 16691,
+      "sha256": "53c822787c042b49870a0613d699f5839c1780d49a721739b151af1aa747c9cc"
+    }
+  },
+  "focused_regressions": {
+    "playlist_model_passed": 23,
+    "learning_draft_model_passed": 7,
+    "document_loading_focused_passed": 31,
+    "document_original_red": {
+      "passed": 5,
+      "failed": 2
+    },
+    "windows_owner_tests_added": 3,
+    "windows_owner_tests_executed": false
+  },
+  "t24": {
+    "smoke_60s_executed": false,
+    "continuous_21000s_executed": false,
+    "full_T24_accepted": false
+  },
+  "publication": "blocked_pending_explicit_user_approval",
+  "new_native_ci_started": false,
+  "full_tz_accepted": false
+}

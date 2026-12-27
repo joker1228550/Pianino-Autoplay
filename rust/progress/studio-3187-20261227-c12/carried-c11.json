@@ -1,0 +1,230 @@
+{
+  "schema": "pianino.c12.carried-c11.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "source_commit": "c64afd775e53f0d4b208747d516d5d268f6c061d",
+  "run_id": 52024775289,
+  "conclusion": "failure",
+  "jobs": [
+    {
+      "id": 160860616329,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160860616636,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160860616637,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160860616683,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160860616808,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160860616810,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160861633599,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160861633647,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Exercise vocal draft exit, separate saves, explicit discard and restart"
+      ]
+    },
+    {
+      "id": 160862818249,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818259,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Read retained native ownership, geometry and source bytes independently",
+        "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+      ]
+    },
+    {
+      "id": 160862818271,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818273,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818274,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818277,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818284,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818287,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818290,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818294,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818314,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818316,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818318,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818328,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818331,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818341,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818343,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818360,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818366,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818427,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160862818495,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 160863451872,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    }
+  ],
+  "original_vocal_response": {
+    "path": "rust/baseline/tools/fixtures/c11-vocal-exit-native-response.json",
+    "sha256": "9d9aba322b31750d9ca99299062601b5f6294c307ec55c944d14a95c1cd837fd"
+  },
+  "full_tz_accepted": false
+}

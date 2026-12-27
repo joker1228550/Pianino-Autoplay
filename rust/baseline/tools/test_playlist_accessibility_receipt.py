@@ -6,13 +6,15 @@ import unittest
 
 from browser_window import png_bytes
 from playlist_accessibility_receipt import (ACTIONS, BOUNDARIES, CONTROLS, METRICS, STEPS, TEXTS, VARIANT_TITLE,
+    LEGACY_METRICS, VARIANT_SECONDS, VARIANT_SHA256,
     capture_pixels, command_contract, fixture_bytes, observation_order, preserved, queue_file, queue_surface,
-    saved_queues, variant_bytes)
+    saved_queues, variant_bytes, queue_variant_bytes, hidden_queue_states, legacy_snapshot, library_seed, window_close,
+    CORRUPT_MIDI)
 
 
 def queue_bytes(*, current=0, position=0, repeat=0, shuffle=False, fast=False):
     identities = (44, 43) if shuffle else (43, 44)
-    sources = {43: fixture_bytes(), 44: variant_bytes()}
+    sources = {43: fixture_bytes(), 44: queue_variant_bytes()}
     raw = bytearray(b"PNQUEUE1" + struct.pack("<IQQBB", 2, current, position, repeat, shuffle))
     for identity in identities:
         raw.extend(struct.pack("<Q", identity) + sha256(sources[identity]).digest()
@@ -76,6 +78,92 @@ def commands():
 
 
 class QueueReceiptTests(unittest.TestCase):
+    def test_variant_changes_only_the_final_bass_release_and_cannot_loop_within_the_proof(self):
+        raw, original = queue_variant_bytes(), variant_bytes()
+        self.assertEqual(len(raw), 130)
+        self.assertEqual(sha256(raw).hexdigest(), VARIANT_SHA256)
+        self.assertEqual(raw[:18], original[:18])
+        self.assertEqual(raw[22:-14], original[22:-12])
+        self.assertEqual(raw.count(b"\x90"), 9)
+        self.assertEqual(struct.unpack_from(">I", raw, 18)[0], len(raw) - 22)
+        self.assertEqual(raw[-14:], b"\x14\x80\x3c\0\x82\xef\x40\x80\x24\0\0\xff\x2f\0")
+        self.assertGreater(VARIANT_SECONDS, 180)
+
+    def test_seed_requires_the_overridden_variant_digest_and_unchanged_other_sources(self):
+        def seed(variant):
+            raw = bytearray(b"PNMUSIC1" + struct.pack("<QII", 46, 3, 0))
+            for identity, title, data in ((43, "Original nine-note exercise", fixture_bytes()),
+                    (44, VARIANT_TITLE, variant), (45, "ZZ corrupt local fixture", CORRUPT_MIDI)):
+                raw += struct.pack("<QB", identity, 0) + sha256(data).digest()
+                for value in (title, "C:\\private\\Music\\" + title + ".mid"):
+                    encoded = value.encode(); raw += struct.pack("<I", len(encoded)) + encoded
+            return bytes(raw) + sha256(raw).digest()
+        library_seed(seed(queue_variant_bytes()))
+        for variant in (variant_bytes(), fixture_bytes(), queue_variant_bytes()[:-1]):
+            with self.subTest(bytes=len(variant)), self.assertRaises(ValueError):
+                library_seed(seed(variant))
+
+    def test_hidden_queue_requires_paused_identity_and_actual_playing_progress(self):
+        paused = values(selected=43, current=44, phase=3, position=1234)
+        hidden = values(selected=43, current=44, phase=2, repeat=1, shuffle=1, position=2345)
+        hidden["210"] = 0
+        rows = {
+            "queue-wide": {"values": paused},
+            "queue-closed": {"values": dict(paused, **{"210": 0})},
+            "reopened": {"values": deepcopy(paused)},
+            "playing-hidden": {"values": hidden},
+            **{step: {"values": dict(hidden, **{"223": 2400 + 100 * i})}
+               for i, step in enumerate(("hidden-actions", "legacy-opened", "legacy-refreshed", "legacy-returned", "hidden-returned"))},
+            "playing-returned": {"values": values(selected=43, current=44, phase=2, repeat=1, shuffle=1, position=3456)},
+        }
+        hidden_queue_states(rows)
+        for step, key, invalid in (
+            ("queue-closed", "215", 4), ("reopened", "214", 44),
+            ("reopened", "223", 0), ("playing-hidden", "223", 1234),
+            ("playing-hidden", "215", 4), ("playing-hidden", "212", 43),
+            ("playing-returned", "215", 3), ("playing-returned", "223", 1),
+            ("legacy-opened", "215", 4), ("legacy-refreshed", "212", 43),
+            ("legacy-refreshed", "223", 1234), ("hidden-returned", "214", 44),
+        ):
+            changed = deepcopy(rows)
+            changed[step]["values"][key] = invalid
+            with self.subTest(step=step, key=key), self.assertRaises(ValueError):
+                hidden_queue_states(changed)
+
+    def test_legacy_refresh_requires_a_successful_read_only_snapshot_without_a_writer(self):
+        row = dict(legacy_values=dict(zip(map(str, LEGACY_METRICS), (1, 0, 2, 0, 2, 0, 0, 2, 1, 0, 0, 0, 0))))
+        control = dict(enabled=True, offscreen=False, control_type=50000, patterns=[10000])
+        scene = {"library.preserved.refresh": deepcopy(control), "library.preserved.back": deepcopy(control),
+                 "library.preserved.list": {}}
+        legacy_snapshot(row, scene)
+        for key, invalid in (("602", 1), ("603", 1), ("618", 0), ("620", 1), ("607", 1), ("622", 1)):
+            changed = deepcopy(row); changed["legacy_values"][key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError): legacy_snapshot(changed, scene)
+        with self.assertRaises(ValueError): legacy_snapshot(row, dict(scene, **{"playlist.play": control}))
+
+    def test_window_close_requires_progress_since_back_and_saves_the_actual_live_cursor(self):
+        playing = values(selected=44, current=44, phase=2, repeat=1, shuffle=1, position=1500)
+        playing["210"] = 0
+        owner = dict(pid=42, hwnd=123)
+        close = dict(**owner, message=0x10, wp=0, lp=0, command=7, values=playing,
+                     after_hide_ms=200, elapsed_ms=20)
+        rows = {"closing-hidden": dict(command=7, values=dict(playing, **{"223": 1400}))}
+        files = {"queue-before-close.pnq": queue_bytes(current=44, position=1000, repeat=1, shuffle=True, fast=True),
+                 "queue-window-closed.pnq": queue_bytes(current=44, position=1550, repeat=1, shuffle=True, fast=True)}
+        window_close(dict(window_close=close), rows, files, owner)
+        for key, invalid in (("hwnd", 124), ("message", 0x100), ("command", 6), ("after_hide_ms", 15000), ("elapsed_ms", 10001)):
+            changed = deepcopy(close); changed[key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                window_close(dict(window_close=changed), rows, files, owner)
+        for key, invalid in (("210", 1), ("215", 3), ("223", 1000), ("212", 43)):
+            changed = deepcopy(close); changed["values"][key] = invalid
+            with self.subTest(metric=key), self.assertRaises(ValueError):
+                window_close(dict(window_close=changed), rows, files, owner)
+        for position in (0, 1000, 1499, 1000000):
+            changed = dict(files, **{"queue-window-closed.pnq": queue_bytes(current=44, position=position, repeat=1, shuffle=True, fast=True)})
+            with self.subTest(position=position), self.assertRaises(ValueError):
+                window_close(dict(window_close=close), rows, changed, owner)
+
     def test_reads_saved_source_ids_digests_speeds_and_original_shuffle_order(self):
         raw = queue_bytes(current=44, position=1234, repeat=1, shuffle=True, fast=True)
         parsed = queue_file(raw)
@@ -220,10 +308,10 @@ class QueueReceiptTests(unittest.TestCase):
         metrics = values()
         good = nodes(metrics)
         queue_surface(good, metrics)
-        metrics.update({"224": 1, "225": 2, "226": 10080})
+        metrics.update({"224": 1, "225": 2, "226": 246000})
         with self.assertRaises(ValueError):
             queue_surface(good, metrics)
-        good["playlist.summary"]["name"] = "Доступно 2 из 2. Общая длительность доступных записей 00:10."
+        good["playlist.summary"]["name"] = "Доступно 2 из 2. Общая длительность доступных записей 04:06."
         queue_surface(good, metrics)
         for key, value in (("225", 1), ("226", 11000), ("224", 0)):
             with self.subTest(key=key), self.assertRaises(ValueError):

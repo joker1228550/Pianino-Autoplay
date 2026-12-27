@@ -150,6 +150,7 @@ pub struct State {
     retained: Option<Retained>,
     learning_return: Option<learning::ReturnView>,
     learning_fragment: Option<crate::desk::FragmentSelection>,
+    learning_focus: Option<(u64, LearningTab, learning::Control)>,
     pending_fragment: Option<crate::score_fragment::Pending>,
     fragment_gesture: Option<crate::score_fragment::Gesture>,
     score_parts: Option<crate::score_parts::Bound>,
@@ -540,6 +541,7 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
         );
         return;
     }
+    learning::remember_focus(app);
     app.workspace.focus = Some(a);
     app.hud_error = None;
     if a != Action::More {
@@ -576,9 +578,9 @@ pub fn activate(hwnd: Handle, app: &mut App, a: Action) {
             }
             if d != Destination::Learning
                 && learning_visible(app)
-                && let Some(t) = &mut app.practice
+                && !learning::suspend_selection(app)
             {
-                t.desk = None;
+                return;
             }
             if !matches!(
                 d,
@@ -893,7 +895,11 @@ pub fn route(
                     super::action(hwnd, app, 2);
                     return true;
                 }
+                learning::remember_focus(app);
                 if !learning::restore(hwnd, app) {
+                    return true;
+                }
+                if learning_visible(app) && !learning::suspend_selection(app) {
                     return true;
                 }
                 app.workspace.learning = false;
@@ -904,6 +910,7 @@ pub fn route(
             return true;
         }
         if wp == 9 {
+            learning::remember_focus(app);
             let list = l
                 .workspace_actions(app)
                 .into_iter()

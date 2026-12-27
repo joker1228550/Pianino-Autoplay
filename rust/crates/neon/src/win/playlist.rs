@@ -180,6 +180,9 @@ pub struct Deck {
     pub position: u64,
     pub playing_speed: u8,
     owner: u64,
+    visited: bool,
+    hidden_selection: Option<SongIdentity>,
+    library_notice: Option<(Phase, String)>,
     viewport: Option<usize>,
     pause_generation: u64,
     pause_pending: Option<bool>,
@@ -207,7 +210,29 @@ impl Deck {
     pub(super) fn from_saved(queue: Queue, store: Store) -> Self {
         Self::with_store(queue, Ok(store))
     }
+    /// A read-only legacy refresh cannot replace an owned listening session.
+    /// An explicitly committed queue replacement cancels the old work without
+    /// writing its old cursor over the newly saved queue. Carry the timer's
+    /// ownership into the new Deck until the window caller releases it.
+    fn adopt_saved(&mut self, queue: Queue, store: Store, replace: bool) -> bool {
+        if !replace && (self.visited || self.active.is_some() || self.loading.is_some()) {
+            return false;
+        }
+        self.halt();
+        self.info = None;
+        let timer = self.timer;
+        *self = Self::from_saved(queue, store);
+        self.timer = timer;
+        true
+    }
+    #[cfg(windows)]
+    pub(super) fn reload_saved(&mut self, hwnd: Handle, queue: Queue, store: Store, replace: bool) {
+        if self.adopt_saved(queue, store, replace) {
+            self.idle(hwnd);
+        }
+    }
     fn with_store(queue: Queue, store: Result<Store, String>) -> Self {
+        let position = queue.position;
         Self {
             store,
             queue,
@@ -220,9 +245,12 @@ impl Deck {
             times: None,
             total: 0,
             duration: 0,
-            position: 0,
+            position,
             playing_speed: 100,
             owner: next_owner(),
+            visited: false,
+            hidden_selection: None,
+            library_notice: None,
             viewport: None,
             pause_generation: 0,
             pause_pending: None,
@@ -290,10 +318,42 @@ impl Deck {
     fn enter(&mut self) {
         self.owner = next_owner();
         self.open = true;
-        self.select(self.queue.current.map_or(0, |id| self.at(id)));
+        if !self.visited {
+            self.select(self.queue.current.map_or(0, |id| self.at(id)));
+            self.position = self.queue.position;
+            self.playing_speed = self.speed();
+            self.visited = true;
+        } else if let Some(index) = self.hidden_selection.and_then(|selected| {
+            self.queue
+                .items
+                .iter()
+                .position(|item| SongIdentity::from(item) == selected)
+        }) {
+            self.cursor = index;
+            if matches!(self.focus, Row(_)) {
+                self.focus = Row(index);
+            }
+        } else {
+            self.cursor = self.cursor.min(self.queue.items.len().saturating_sub(1));
+            if matches!(self.focus, Row(_)) {
+                self.focus = Row(self.cursor);
+            }
+        }
         if self.queue.items.is_empty() {
             self.focus = Back;
         }
+    }
+    /// Leaving L05 retires the visit, not the independent listening session.
+    /// The library keeps this Deck and its timer until its own window closes.
+    fn leave(&mut self) -> Result<(), String> {
+        self.hidden_selection = self.selected_source();
+        self.open = false;
+        if let Some(active) = &self.active {
+            let (phase, position) = active.read();
+            self.position = position;
+            self.observed_phase(phase);
+        }
+        self.remember()
     }
     fn selected_source(&self) -> Option<SongIdentity> {
         self.queue.items.get(self.cursor).map(SongIdentity::from)
@@ -403,6 +463,28 @@ impl Deck {
             _ if self.position > 0 => "Сохранено",
             _ => "Готово",
         }
+    }
+    fn claim_library_notice(&mut self) -> String {
+        let notice = format!(
+            "Очередь: {}. Управление прослушиванием — в «Очереди».",
+            self.state_label()
+        );
+        self.library_notice = Some((self.phase, notice.clone()));
+        notice
+    }
+    /// Only update the status line which this listening session supplied.
+    /// A library edit, confirmation or error immediately takes precedence.
+    /// Steady playback does not allocate another status string every tick.
+    fn follow_library_notice(&mut self, current: &str, error: bool) -> Option<String> {
+        let (phase, previous) = self.library_notice.as_ref()?;
+        if error || previous != current {
+            self.library_notice = None;
+            return None;
+        }
+        if self.open || *phase == self.phase {
+            return None;
+        }
+        Some(self.claim_library_notice())
     }
     pub fn duration_known(&self) -> bool {
         self.duration > 0
@@ -772,19 +854,18 @@ fn measure(hwnd: Handle, app: &mut App) -> Result<(), String> {
 pub(super) fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {
     let d = &mut app.music.as_mut().unwrap().deck;
     let interrupted = d.store.as_ref().map_err(Clone::clone)?.interrupted_notice();
+    let first_visit = !d.visited;
     d.enter();
-    d.position = d.queue.position;
-    d.playing_speed = d.speed();
-    d.duration = 0;
-    d.phase = Phase::Ready;
-    d.notice(
-        interrupted.unwrap_or(if d.position == 0 {
-            ""
-        } else {
-            "Позиция текущей композиции сохранена. «Играть» запускает выбранную."
-        }),
-        false,
-    );
+    if first_visit {
+        d.notice(
+            interrupted.unwrap_or(if d.position == 0 {
+                ""
+            } else {
+                "Позиция текущей композиции сохранена. «Играть» запускает выбранную."
+            }),
+            false,
+        );
+    }
     app.workspace.focus = None;
     app.focus = None;
     if let Err(e) = measure(hwnd, app) {
@@ -827,14 +908,45 @@ pub(super) fn from_library(
 fn close(hwnd: Handle, app: &mut App) {
     let p = app.music.as_mut().unwrap();
     let d = &mut p.deck;
-    d.halt();
-    d.info = None;
+    let saved = d.leave();
     d.idle(hwnd);
-    d.open = false;
     p.focus = music::Action::Queue;
-    if let Err(err) = d.remember() {
+    if let Err(err) = saved {
         p.error = true;
         p.message = format!("Позиция не сохранена. {err}");
+    } else if d.active.is_some() || d.loading.is_some() {
+        p.error = false;
+        p.message = d.claim_library_notice();
+    } else if let Some(notice) = d.follow_library_notice(&p.message, p.error) {
+        p.message = notice;
+    }
+}
+
+#[cfg(windows)]
+fn refresh_library_notice(hwnd: Handle, app: &mut App) {
+    if let Some(panel) = &mut app.music
+        && let Some(notice) = panel
+            .deck
+            .follow_library_notice(&panel.message, panel.error)
+    {
+        panel.message = notice;
+        invalidate(hwnd);
+    }
+}
+/// Leaving the owning library ends its listening session and releases the
+/// timer even when L05 is hidden. The exact cursor is saved before Deck drops.
+#[cfg(windows)]
+pub(super) fn shutdown_library(hwnd: Handle, app: &mut App) {
+    let Some(panel) = &mut app.music else {
+        return;
+    };
+    let deck = &mut panel.deck;
+    deck.halt();
+    deck.info = None;
+    let saved = deck.remember();
+    deck.idle(hwnd);
+    if let Err(reason) = saved {
+        app.hud_error = Some(format!("Позиция очереди не сохранена. {reason}"));
     }
 }
 #[cfg(windows)]
@@ -994,6 +1106,7 @@ fn dispatch(hwnd: Handle, app: &mut App, action_requested: Action) {
             deck.notice(reason, true);
         }
     }
+    refresh_library_notice(hwnd, app);
     invalidate(hwnd);
 }
 
@@ -1012,6 +1125,7 @@ pub(super) fn stop_from_notifications(hwnd: Handle, app: &mut App) {
     {
         panel.deck.notice(reason, true);
     }
+    refresh_library_notice(hwnd, app);
     invalidate(hwnd);
 }
 #[cfg(windows)]
@@ -1087,7 +1201,7 @@ fn poll(hwnd: Handle, app: &mut App) -> Result<bool, String> {
 }
 #[cfg(windows)]
 pub(super) fn tick(hwnd: Handle, app: &mut App) {
-    if !app.music.as_ref().is_some_and(|p| p.deck.open) {
+    if app.music.is_none() {
         return;
     }
     let result = poll(hwnd, app);
@@ -1101,6 +1215,73 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
         Ok(false) => {}
     }
     d.idle(hwnd);
+    refresh_library_notice(hwnd, app);
+}
+
+/// The hidden queue still observes loss of focus and explicit Pause/Stop.
+/// Other library keys keep their normal editing/navigation meaning.
+#[cfg(windows)]
+pub(super) fn background_route(
+    hwnd: Handle,
+    app: &mut App,
+    msg: u32,
+    wp: usize,
+    lp: isize,
+) -> bool {
+    let Some(panel) = &app.music else {
+        return false;
+    };
+    if panel.deck.open || panel.deck.active.is_none() && panel.deck.loading.is_none() {
+        return false;
+    }
+    if msg == 0x08 || msg == 0x05 && wp == 1 || msg == 0x218 && wp == 4 {
+        let d = &mut app.music.as_mut().unwrap().deck;
+        if d.loading.is_some() {
+            d.halt();
+            d.notice("Запуск отменён при потере фокуса.", false);
+        }
+        if d.pause_for_focus()
+            && let Err(reason) = d.watch(hwnd)
+        {
+            d.fail(reason);
+        }
+        refresh_library_notice(hwnd, app);
+        invalidate(hwnd);
+        return false;
+    }
+    let keydown = msg == 0x100 || msg == 0x104 && wp == 0x79 && lp & (1 << 29) == 0;
+    if !keydown || lp & (1 << 30) != 0 || wp > 255 {
+        return false;
+    }
+    let panel = app.music.as_ref().unwrap();
+    if panel.focus == music::Action::Search
+        || panel.name.is_some()
+        || panel.card.is_some()
+        || panel.picker.is_some()
+        || panel.context.is_some()
+        || panel.art.editor.is_some()
+        || panel.legacy.is_some()
+        || panel.resume.is_some()
+        || panel.audit.is_some()
+        || panel.transfer.is_some()
+        || panel.accessibility_writing()
+        || panel.busy()
+    {
+        return false;
+    }
+    // SAFETY: these reads inspect the owned window's current keyboard queue.
+    let down = |key| unsafe { GetKeyState(key) < 0 };
+    if down(16) || down(18) || down(91) || down(92) {
+        return false;
+    }
+    let code = wp as u16 | if down(17) { sc::CTRL } else { 0 };
+    let command = match app.keys.resolve(sc::STUDIO, code) {
+        Some(sc::PAUSE) => Pause,
+        Some(sc::STOP) => Stop,
+        _ => return false,
+    };
+    dispatch(hwnd, app, command);
+    true
 }
 #[cfg(windows)]
 fn key(d: &mut Deck, bindings: &sc::Bindings, wp: usize, lp: isize, n: usize) -> Option<Action> {

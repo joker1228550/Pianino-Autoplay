@@ -1,2 +1,4 @@
 # Retain the exact CRLF-terminated native UIA response from C9.
 /c9-assist-native-response.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Retain the exact original response which exposed the C11 draft-label failure.
+/c11-vocal-exit-native-response.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

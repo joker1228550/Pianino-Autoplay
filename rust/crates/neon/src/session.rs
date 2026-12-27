@@ -67,11 +67,24 @@ impl Choice {
         .encode()?)
     }
 
+    // The standalone recovery CLI retains this String-returning entry point;
+    // the Studio reader uses prepare_with to retain typed cancellation.
+    #[allow(dead_code)]
     pub fn prepare(
         self,
         library: &Library,
         read: impl FnOnce(&Path) -> Result<(Book, [u8; 32]), String>,
     ) -> Result<Ready, String> {
+        self.prepare_with(library, read)
+    }
+
+    /// Keep a caller's explicit cancellation distinct from an ordinary
+    /// source or saved-position failure, without classifying message text.
+    pub(crate) fn prepare_with<E: From<&'static str>>(
+        self,
+        library: &Library,
+        read: impl FnOnce(&Path) -> Result<(Book, [u8; 32]), E>,
+    ) -> Result<Ready, E> {
         // A relocation is allowed. Re-read the path belonging to the original
         // ID, and verify the digest of the exact bytes used by the reader.
         let song = library

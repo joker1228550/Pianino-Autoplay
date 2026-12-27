@@ -9,6 +9,27 @@ pub fn desk(app: &App) -> Option<(&Desk, &Training)> {
         .then_some((d, t))
 }
 
+pub fn has_parent(app: &App) -> bool {
+    app.workspace
+        .learning_return
+        .as_ref()
+        .is_some_and(|saved| saved.matches(app))
+        && app
+            .practice
+            .as_ref()
+            .and_then(|t| t.desk.as_ref())
+            .is_some_and(|d| d.has_parent_review(&app.book.project))
+}
+
+pub fn return_original(hwnd: Handle, app: &mut App) {
+    if !enabled(app, Control::ReturnReview) || !restore(hwnd, app) {
+        return;
+    }
+    app.workspace.learning_tab = Tab::Review;
+    prepare(app);
+    app.workspace.focus = Some(Action::Learning(Control::ReviewSurface));
+}
+
 pub fn available(app: &App) -> bool {
     learning_visible(app)
         && app.workspace.learning_tab == Tab::Review

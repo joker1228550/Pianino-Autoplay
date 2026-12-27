@@ -624,17 +624,6 @@ impl PreparedVocal {
     }
 
     #[cfg(windows)]
-    fn open_pinned(
-        binding: &super::super::binding::Binding,
-        pin: super::super::binding::PinnedSource,
-        cached: Option<&VerifiedReport>,
-        stop: &AtomicBool,
-        progress: Option<&ScanProgress>,
-    ) -> Result<Self, String> {
-        Self::open_pinned_typed(binding, pin, cached, stop, progress).map_err(legacy_error)
-    }
-
-    #[cfg(windows)]
     fn open_pinned_typed(
         binding: &super::super::binding::Binding,
         pin: super::super::binding::PinnedSource,
@@ -765,14 +754,25 @@ impl<'a> Preparation<'a> {
         path: std::path::PathBuf,
         settings: super::super::binding::Settings,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) = super::super::binding::Binding::attach_pinned(
+        self.attach_typed(song, path, settings)
+            .map_err(legacy_error)
+    }
+
+    pub fn attach_typed(
+        &self,
+        song: super::super::binding::SongIdentity,
+        path: std::path::PathBuf,
+        settings: super::super::binding::Settings,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), OperationError> {
+        let (binding, pin) = super::super::binding::Binding::attach_pinned_typed(
             song,
             path,
             settings,
             self.stop,
             self.progress,
         )?;
-        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        let reader =
+            PreparedVocal::open_pinned_typed(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 
@@ -782,8 +782,19 @@ impl<'a> Preparation<'a> {
         song: super::super::binding::SongIdentity,
         settings: super::super::binding::Settings,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) = saved.reuse_pinned(song, settings, self.stop, self.progress)?;
-        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        self.reuse_typed(saved, song, settings)
+            .map_err(legacy_error)
+    }
+
+    pub fn reuse_typed(
+        &self,
+        saved: &super::super::binding::Binding,
+        song: super::super::binding::SongIdentity,
+        settings: super::super::binding::Settings,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), OperationError> {
+        let (binding, pin) = saved.reuse_pinned_typed(song, settings, self.stop, self.progress)?;
+        let reader =
+            PreparedVocal::open_pinned_typed(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 
@@ -792,8 +803,17 @@ impl<'a> Preparation<'a> {
         saved: super::super::binding::Binding,
         path: std::path::PathBuf,
     ) -> Result<(super::super::binding::Binding, PreparedVocal), String> {
-        let (binding, pin) = saved.relocate_pinned(path, self.stop, self.progress)?;
-        let reader = PreparedVocal::open_pinned(&binding, pin, None, self.stop, self.progress)?;
+        self.relocate_typed(saved, path).map_err(legacy_error)
+    }
+
+    pub fn relocate_typed(
+        &self,
+        saved: super::super::binding::Binding,
+        path: std::path::PathBuf,
+    ) -> Result<(super::super::binding::Binding, PreparedVocal), OperationError> {
+        let (binding, pin) = saved.relocate_pinned_typed(path, self.stop, self.progress)?;
+        let reader =
+            PreparedVocal::open_pinned_typed(&binding, pin, None, self.stop, self.progress)?;
         Ok((binding, reader))
     }
 }

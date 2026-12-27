@@ -65,6 +65,15 @@ impl Scope {
     }
 }
 
+/// One parked source review. The Session itself is already owned by `backup`;
+/// only the validated scope and navigation belong here. Ranked event copies
+/// are reconstructed from that same Session on return instead of duplicated.
+pub(super) struct Bookmark {
+    scope: Scope,
+    selected: usize,
+    cursor: usize,
+}
+
 pub fn position(event: &ReviewEvent) -> u64 {
     event.expected_frame.or(event.actual_frame).unwrap_or(0)
 }
@@ -103,7 +112,32 @@ impl Desk {
         self.problems = problems;
         self.selected = self.problems.len();
         self.review_cursor = 0;
+        if self.backup.is_none() {
+            self.finished = true;
+        }
         Ok(())
+    }
+
+    pub fn park_review(&mut self, session: &Session) {
+        self.parked_review = self
+            .inline_review
+            .take()
+            .filter(|scope| scope.take == session.take_identity())
+            .map(|scope| Bookmark {
+                scope,
+                selected: self.selected,
+                cursor: self.review_cursor,
+            });
+    }
+
+    /// The Return action belongs to the exact original document and take,
+    /// including while the repeat has its own review and navigation.
+    pub fn has_parent_review(&self, project: &Project) -> bool {
+        self.backup.as_ref().is_some_and(|session| {
+            self.parked_review
+                .as_ref()
+                .is_some_and(|bookmark| bookmark.scope.matches(project, session))
+        })
     }
 
     pub fn review_matches(&self, project: &Project, session: &Session) -> bool {
@@ -295,6 +329,18 @@ impl Desk {
     /// Returning from an owned clip restores the source Session first. Its
     /// earlier legacy review must never retain a clip's ranked event copies.
     pub fn returned_review(&mut self, song: &Song, session: &Session) {
+        if let Some(bookmark) = self.parked_review.take()
+            && bookmark.scope.take == session.take_identity()
+        {
+            self.problems = session.review(song);
+            self.selected = bookmark.selected.min(self.problems.len());
+            self.review_cursor = bookmark
+                .cursor
+                .min(self.events(session).len().saturating_sub(1));
+            self.inline_review = Some(bookmark.scope);
+            self.finished = true;
+            return;
+        }
         if self
             .inline_review
             .as_ref()

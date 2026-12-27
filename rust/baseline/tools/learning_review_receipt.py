@@ -21,7 +21,7 @@ from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MID
 from score_fragment_receipt import (button, digest, library_song, source_binding as fragment_sources, transcript)
 from attempt_review_receipt import decode_detail, expected_context
 
-SCHEMA = "pianino.learning-review.native.v1"
+SCHEMA = "pianino.learning-review.native.v3"
 PROCESS = "learning-review"
 TIMELINE = "learning.review.timeline"
 FLAGS = (*BASE_FLAGS, "midi_input_opened", "native_manual_narrator", "forced_completion")
@@ -52,8 +52,17 @@ ACTIONS = (
     ("repeat-problem", "invoke", "learning.exercise.repeat"),
     ("start-repeat", "invoke", "learning.exercise.start"),
     ("clip-review", "invoke", "learning.tab.review"),
-    ("return-exercise", "invoke", "learning.review.exercise"),
-    ("original-review", "invoke", "learning.review"), ("stale-review", "retained-invoke", None),
+    ("keep-clip-review", "keep", "learning.review.all"),
+    ("return-exercise", "invoke", "learning.review.return"),
+    ("stale-clip-review", "retained-invoke", None),
+    ("navigation-repeat", "invoke", "learning.exercise.repeat"),
+    ("navigation-start", "invoke", "learning.exercise.start"),
+    ("navigation-clip-review", "invoke", "learning.tab.review"),
+    ("keep-navigation-review", "keep", "learning.review.all"),
+    ("navigate-settings", "invoke", "navigation.settings"),
+    ("settings-return", "invoke", "navigation.learning"),
+    ("stale-navigation-review", "retained-invoke", None),
+    ("original-review", "invoke", "learning.review.all"), ("stale-review", "retained-invoke", None),
     ("repeat-whole", "invoke", "learning.review.repeat-take"), ("whole-review", "invoke", "learning.review"),
     ("save-current", "invoke", "learning.review.save"),
     ("client_quit", "quit", None),
@@ -71,6 +80,11 @@ BOUNDARIES = dict((
     ("previous-problem", "problem-previous"), ("second-problem", "problem-two"), ("wide-problem", "problem-two"),
     ("repeat-setup", "repeat-problem"), ("repeat-playing", "start-repeat"), ("repeat-finished", "start-repeat"),
     ("clip-all", "clip-review"), ("original-restored", "return-exercise"),
+    ("clip-stale-refused", "stale-clip-review"),
+    ("navigation-repeat-setup", "navigation-repeat"), ("navigation-repeat-playing", "navigation-start"),
+    ("navigation-repeat-finished", "navigation-start"), ("navigation-clip-all", "navigation-clip-review"),
+    ("navigation-settings", "navigate-settings"), ("navigation-restored", "settings-return"),
+    ("navigation-stale-refused", "stale-navigation-review"),
     ("original-all", "original-review"), ("stale-refused", "stale-review"),
     ("whole-setup", "repeat-whole"), ("whole-all", "whole-review"), ("saved", "save-current"),
 ))
@@ -81,9 +95,19 @@ VIEWS = {"all": (-1, 0), "second-note": (-1, 1), "last-note": (-1, -1), "first-n
     "key-second-problem": (1, 0), "key-all-notes": (-1, 0), "pointer-last": (-1, -1),
     "first-problem": (0, 0), "next-problem": (1, 0), "previous-problem": (0, 0),
     "second-problem": (1, 0), "wide-problem": (1, 0), "clip-all": (-1, 0),
+    "original-restored": (1, 0), "clip-stale-refused": (1, 0),
+    "navigation-clip-all": (-1, 0), "navigation-restored": (1, 0), "navigation-stale-refused": (1, 0),
     "original-all": (-1, 0), "stale-refused": (-1, 0), "whole-all": (-1, 0), "saved": (-1, 0)}
 KEYS = (("right", 39, "timeline-focused"), ("end", 35, "key-right"), ("home", 36, "key-end"),
     ("second-problem", 50, "key-home"), ("all-notes", 48, "key-second-problem"))
+PLAYING = ("source-playing", "repeat-playing", "navigation-repeat-playing")
+CLIP_VIEWS = ("clip-all", "navigation-clip-all")
+COMPLETED_CLIPS = ("repeat-finished", "navigation-repeat-finished", *CLIP_VIEWS)
+CLIP_STEPS = ("repeat-playing", "navigation-repeat-playing", *COMPLETED_CLIPS)
+RESTORED = ("original-restored", "clip-stale-refused", "navigation-restored", "navigation-stale-refused")
+RETAINED_KEYS = {"keep-old-review": "old-review", "stale-review": "old-review",
+    "keep-clip-review": "old-clip-review", "stale-clip-review": "old-clip-review",
+    "keep-navigation-review": "navigation-clip-review", "stale-navigation-review": "navigation-clip-review"}
 
 
 def source_binding(commit):
@@ -94,6 +118,7 @@ def source_binding(commit):
          "attempt_review_receipt.py")]
     files += ["rust/crates/neon/src/"+name for name in
         ("desk.rs", "desk/review.rs", "training.rs", "training/clip_tests.rs", "win.rs", "win/workspace.rs",
+         "training/learning_draft.rs", "training/learning_draft/tests.rs",
          "win/workspace/learning.rs", "win/workspace/learning/review.rs", "win/accessibility/scene.rs",
          "canvas/workspace/learning.rs", "canvas/workspace/learning/review.rs", "training/setup.rs")]
     files.append("rust/crates/preview/src/practice/session/archive.rs")
@@ -126,7 +151,8 @@ def command_contract(commands):
             require(set(request) == {"op", "pid", "hwnd"}
                     and all(type(request[k]) is int and request[k] > 0 for k in ("pid", "hwnd")), "P04 owner binding")
         elif op in ("keep", "retained-invoke"):
-            require(request["key"] == "old-review"
+            key = RETAINED_KEYS[label]
+            require(request["key"] == key
                     and set(request) == ({"op", "key", "id"} if op == "keep" else {"op", "key"}),
                     "P04 retained control identity")
         else: require(request == dict(op="quit"), "P04 unexpected native operation")
@@ -190,17 +216,17 @@ def source_contract(by_step):
         else:
             require(review["events"] == [] and review["owner"] == -1 and review["assigned"] is None,
                     "P04 prepared or scored before the explicit action")
-        if step in ("source-playing", "repeat-playing"):
+        if step in PLAYING:
             require(row["phase"] == "Playing", "P04 missing actual playback interval")
         elif index >= STEPS.index("source-finished"):
             require(row["phase"] == "Finished" and review["active"] == 0, "P04 review used a running or incomplete take")
             require(review["timing"] == [12250, 1, 0], "P04 frozen fractional calibration or synthetic provenance changed")
-        if STEPS.index("source-finished") <= index and step not in ("repeat-playing", "repeat-finished", "clip-all"):
+        if STEPS.index("source-finished") <= index and step not in CLIP_STEPS:
             require(review["events"] == source["events"] and review["assigned"] == source["assigned"]
                     and all(values[k] == baseline["values"][k] for k in
                         ("0", "1", "2", "3", "5", "7", "8", "9", "11", "20", "29", "316")),
                     "P04 navigation/repeat/return changed the original score, clock or assignment: "+step)
-        if step in ("repeat-finished", "clip-all"):
+        if step in COMPLETED_CLIPS:
             expected = [int(bool(human) and (0 if i == 0 else 22050+26460*(i-1)) >= FIRST_END)
                         for i, human in enumerate(source["assigned"])]
             require(review["assigned"] == expected and sum(expected) > 0 and review["events"] != source["events"],
@@ -210,12 +236,19 @@ def source_contract(by_step):
                     and values["7"] == values["8"] == values["20"] == sum(expected)
                     and values["0"] == values["316"] == scaled(END-FIRST_END),
                     "P04 repeat was not scored through its own natural completion")
-        if step in ("repeat-setup", "original-restored"):
+        if step in ("repeat-setup", "navigation-repeat-setup"):
             require(review["draft"] == [2, FIRST_END, END, 0, 70, 0], "P04 exact repeat settings/return range")
+        if step in RESTORED:
+            require(review["draft"] == [1, FIRST_END, END, 0, 70, 0],
+                    "P04 source review did not restore its prior fragment without reopening setup")
         if step == "whole-setup":
             require(review["draft"] == [2, 0, END, 0, 70, 0], "P04 whole-take range/tempo/count-in changed")
+        if step == "navigation-settings":
+            require(review["draft"] == [0]*6 and all(review[k] == -2 for k in ("selected", "cursor", "count", "problems"))
+                    and review["range"] == [-2, -2] and review["event"] == [-2]*4,
+                    "P04 Settings kept an exposed or nested lesson owner")
     for step, (selected, cursor) in VIEWS.items():
-        row, clip = by_step[step], step == "clip-all"
+        row, clip = by_step[step], step in CLIP_VIEWS
         data = row["review"]
         interval = [FIRST_END, END] if clip or selected == 1 else [0, FIRST_END] if selected == 0 else [0, END]
         events = data["events"] if selected == -1 else [e for e in data["events"]
@@ -267,6 +300,22 @@ def review_surface(nodes, row=None):
     require(f"Нота {d['cursor']+1} из {d['count']}." in surface["help"]
             and f"Участок {d['range'][0]/RATE:.3f}–{d['range'][1]/RATE:.3f} с исходной партии; темп 70 %." in surface["help"],
             "P04 help lost its exact original-frame owner or selected note")
+
+
+def return_surface(nodes, step):
+    if step in CLIP_STEPS:
+        control = button(nodes, "learning.review.return", step not in PLAYING)
+        require(control.get("name") == "К исходному разбору" and "learning.back" not in nodes,
+                "P04 return did not occupy the existing transport position")
+    elif step in ("repeat-setup", "navigation-repeat-setup", *RESTORED, "original-all"):
+        require("learning.review.return" not in nodes, "P04 stale return survived its source owner")
+        button(nodes, "learning.back")
+    elif step == "navigation-settings":
+        require(not any(name.startswith("learning.") for name in nodes),
+                "P04 hidden review controls remained in Settings")
+        require(button(nodes, "navigation.settings").get("selected") is True,
+                "P04 completed repeat did not enter actual Settings")
+        button(nodes, "settings.appearance")
 
 
 def saved_context():
@@ -401,14 +450,15 @@ def verify(root, commit):
                     "P04 native Assist escaped its disabled parent")
             preview(nodes, 5, 4, 1, True, True)
         if step in VIEWS: review_surface(nodes, row)
-        if step in ("repeat-setup", "original-restored", "whole-setup"):
+        return_surface(nodes, step)
+        if step in ("repeat-setup", "navigation-repeat-setup", "whole-setup"):
             require(nodes.get("learning.tab.exercises", {}).get("selected") is True
                     and TIMELINE not in nodes, "P04 repeat did not open the actual exercise controls")
         if step == "saved":
             button(nodes, "learning.review.save", False)
             require(nodes.get("learning.status", {}).get("name") ==
                 "Разбор сохранён. Он доступен после повторного открытия", "P04 save completion is not visible")
-        if step.startswith("key-") or step in ("timeline-focused", "pointer-last"):
+        if step.startswith("key-") or step in ("timeline-focused", "pointer-last", "original-restored", "clip-stale-refused"):
             require(nodes[TIMELINE].get("focused") is True, "P04 keyboard/pointer lost its timeline focus")
     captures = report.get("captures", [])
     require([r.get("file") for r in captures] == list(CAPTURES), "P04 capture inventory")
@@ -425,8 +475,11 @@ def verify(root, commit):
         exact_synthetic_profile_and_frozen_offset=True,
         keyboard_and_pointer_navigation=True, actual_selected_attack_pixels=True,
         repeat_original_frame_interval=True, actual_completed_repeat=True, original_score_and_events_restored=True,
+        original_problem_and_cursor_restored=True, explicit_parent_review_return=True,
+        completed_repeat_navigation_restores_parent=True, hidden_review_has_no_live_controls=True,
         whole_take_repeat_setup=True, saved_exact_completed_detail=True,
-        stale_review_refused=True, captures=len(captures), physical_input=False,
+        stale_review_refused=True, stale_clip_review_refused=True, stale_navigation_review_refused=True,
+        captures=len(captures), physical_input=False,
         physical_sound=False, native_manual_narrator=False, full_tz_accepted=False)
 
 

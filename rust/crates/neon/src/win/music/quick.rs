@@ -307,7 +307,20 @@ pub(in crate::win) fn tick(hwnd: Handle, app: &mut App) {
             }
         }
     }
-    if app.quick_music.pending.is_none() && app.quick_music.import.is_none() {
+    if !update_owner::closing() && app.quick_music.take_import_close() {
+        // Record a real late reader fault while its owner still exists.
+        // The posted close runs all ordinary guards after this App borrow.
+        notice_bridge::observe(hwnd, app);
+        unsafe {
+            PostMessageW(hwnd, 0x10, 0, 0);
+        }
+    }
+    // The updater can temporarily own the synchronous close route. Keep
+    // this timer and a prior ordinary intent until it can be replayed once.
+    if app.quick_music.pending.is_none()
+        && app.quick_music.import.is_none()
+        && !app.quick_music.has_pending_import_close()
+    {
         unsafe {
             KillTimer(hwnd, TIMER);
         }

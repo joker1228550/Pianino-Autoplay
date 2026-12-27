@@ -1,5 +1,125 @@
 use super::*;
 use std::fs;
+
+#[test]
+fn clear_shown_collection_keeps_hidden_rows_sources_and_other_collection_membership() {
+    let (dir, mut lib, mut view) = four("clear-shown-set");
+    let set = lib.create_set("Концерт", &[1, 2, 3, 4]).unwrap();
+    let other = lib.create_set("Другая", &[1, 2, 3, 4]).unwrap();
+    for song in lib.songs() {
+        fs::write(&song.path, b"preserved source").unwrap();
+    }
+    lib.edit_tags(&[1, 2, 3], "Сцена", crate::library::TagEdit::Add)
+        .unwrap();
+    lib.favorite(&[1, 2, 4], true).unwrap();
+    lib.verify(&[2], true).unwrap();
+    view.set = Some(set);
+    view.query = "СЦЕНА".into();
+    view.favorites = true;
+    view.unchecked = true;
+    view.rebuild(&lib, None);
+    assert_eq!(view.visible_ids(&lib), [1]);
+    let plan = view.clear_plan(&lib).unwrap();
+    assert_eq!(plan.len(), 1);
+    assert!(plan.description().contains("показанные записи (1)"));
+    plan.apply(&mut lib).unwrap();
+    assert_eq!(lib.ordered_ids(Some(set)), [2, 3, 4]);
+    assert_eq!(lib.ordered_ids(Some(other)), [1, 2, 3, 4]);
+    assert_eq!(lib.songs().len(), 4);
+    for song in lib.songs() {
+        assert_eq!(fs::read(&song.path).unwrap(), b"preserved source");
+    }
+    lib.undo_exclude().unwrap();
+    assert_eq!(lib.ordered_ids(Some(set)), [1, 2, 3, 4]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_is_the_full_filtered_result_across_pages_independent_of_marks() {
+    let (dir, mut lib, mut view) = four("clear-pages");
+    view.rebuild(&lib, Some(4));
+    view.scroll_to(2, 2);
+    assert_eq!(view.ids(), [4]);
+    let plan = view.clear_plan(&lib).unwrap();
+    assert_eq!(plan.len(), 4);
+    assert!(plan.description().contains("всю библиотеку (4)"));
+    plan.apply(&mut lib).unwrap();
+    assert!(lib.songs().is_empty());
+    lib.undo().unwrap();
+    assert_eq!(lib.songs().len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_library_does_not_expand_a_filtered_result() {
+    let (dir, mut lib, mut view) = four("clear-filter");
+    view.query = "Апрель".into();
+    view.filter(&lib, None);
+    let plan = view.clear_plan(&lib).unwrap();
+    assert_eq!(plan.len(), 1);
+    plan.apply(&mut lib).unwrap();
+    assert_eq!(
+        lib.songs().iter().map(|s| s.id).collect::<Vec<_>>(),
+        [1, 3, 4]
+    );
+    lib.undo().unwrap();
+    assert_eq!(lib.songs().len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_plan_preview_is_read_only_and_filter_changes_require_a_different_plan() {
+    let (dir, lib, mut view) = four("clear-preview");
+    let original = fs::read(dir.join("music.pnlib")).unwrap();
+    view.query = "Март".into();
+    view.filter(&lib, None);
+    let first = view.clear_plan(&lib).unwrap();
+    view.query = "Январь".into();
+    view.filter(&lib, None);
+    let second = view.clear_plan(&lib).unwrap();
+    assert_ne!(first, second);
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), original);
+    assert_eq!(lib.songs().len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_refuses_a_stale_view_and_a_changed_confirmed_revision() {
+    let (dir, mut lib, view) = four("clear-stale");
+    let plan = view.clear_plan(&lib).unwrap();
+    lib.remove(&[1, 2, 3]).unwrap();
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    assert!(view.clear_plan(&lib).is_err());
+    assert!(plan.apply(&mut lib).is_err());
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    assert_eq!(lib.songs().iter().map(|s| s.id).collect::<Vec<_>>(), [4]);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_refuses_a_concurrent_index_write_even_when_memory_is_unchanged() {
+    let (dir, mut lib, view) = four("clear-concurrent");
+    let plan = view.clear_plan(&lib).unwrap();
+    let mut concurrent = Library::open(dir.clone()).unwrap();
+    concurrent.rename(1, "Новое название").unwrap();
+    let before = fs::read(dir.join("music.pnlib")).unwrap();
+    assert!(plan.apply(&mut lib).is_err());
+    assert_eq!(fs::read(dir.join("music.pnlib")).unwrap(), before);
+    assert_eq!(Library::open(dir.clone()).unwrap().songs().len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clear_shown_empty_filtered_collection_cannot_remove_hidden_members() {
+    let (dir, mut lib, mut view) = four("clear-empty");
+    let set = lib.create_set("Концерт", &[1, 2, 3, 4]).unwrap();
+    view.set = Some(set);
+    view.query = "несуществующее название".into();
+    view.rebuild(&lib, None);
+    assert!(view.clear_plan(&lib).is_err());
+    assert_eq!(lib.ordered_ids(Some(set)), [1, 2, 3, 4]);
+    fs::remove_dir_all(dir).unwrap();
+}
 #[test]
 fn metadata_save_retains_independent_cursor_marks_and_active_filters() {
     let dir = std::env::temp_dir().join(format!("pn-metadata-view-{}", std::process::id()));

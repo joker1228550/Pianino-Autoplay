@@ -1,0 +1,66 @@
+{
+  "schema": "pianino.c12.local.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "base_commit": "c64afd775e53f0d4b208747d516d5d268f6c061d",
+  "linux": {
+    "command": "cargo test --frozen --offline --workspace --all-targets",
+    "profile": "debug, no debug symbols/incremental",
+    "summaries": 49,
+    "passed": 3417,
+    "failed": 0,
+    "ignored": 86,
+    "exit_code": 0,
+    "manifest": "linux-tested-manifest.json",
+    "manifest_sha256": "0cc7aa7209f70dd0d7dcbbc823c484d4f9f4509e0cf57a2cea54cbd3dde672bf",
+    "strict_clippy_exit": 0
+  },
+  "msvc_original_failures": {
+    "unavailable_PostMessageW": 101,
+    "parent_glob_ambiguity": 101,
+    "fix": "Declare PostMessageW only in win/music.rs for full and compact close replay, without adding it to unrelated glob imports."
+  },
+  "python_controls": {
+    "command": "python3 -B -m unittest -v test_playlist_accessibility_receipt test_learning_review_receipt test_vocal_draft_exit_receipt test_r2_import_receipt test_library_context_receipt test_r2_personal_assist_receipt",
+    "passed": 99,
+    "exit_code": 0
+  },
+  "logs": {
+    "workspace": {
+      "bytes": 379360,
+      "sha256": "c2c6819b382c5282d680d5d7659dba04bd9b8ec7e6125ffa1f985d58a3002d69"
+    },
+    "linux-clippy": {
+      "bytes": 13935,
+      "sha256": "209209bb3500f96bf897c6dfa474d1b1942648903ac44ffb9d01eb6f4c6936f2"
+    },
+    "msvc-clippy": {
+      "bytes": 35766,
+      "sha256": "4eea51d2b9d88186fe3f66edc88e762abdf5d3010a30a0e8c67cfa42b9516def"
+    },
+    "msvc-clippy-fixed": {
+      "bytes": 14040,
+      "sha256": "d6b6c36e9b6c7d5150d85565b62356c051f8c6ea43a8881d691e1bf9707286ab"
+    }
+  },
+  "windows_execution": false,
+  "native_new_features": "pending",
+  "full_tz_accepted": false,
+  "msvc": {
+    "command": "cargo clippy --frozen --offline --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings",
+    "exit_code": 0,
+    "crates_tree": "c37fcc04f87f26b3e09adee12962b72728ddc946",
+    "log_bytes": 12984,
+    "log_sha256": "311fea1345e90b19528a89d4b10af3b90e91ded067bcf18f5618230af0cbd49d",
+    "delta_from_linux_manifest": {
+      "rust/crates/neon/src/win/music.rs": {
+        "linux_sha256": "316c92f1f77323a64dd957c93d1c16dc83c0ff9b21229e9270a04e6be72f2b87",
+        "msvc_sha256": "30ecd95dfac70b693b2cfcb278589ed90a2b64a19faf133849433d42fba9bba2"
+      }
+    },
+    "delta_scope": "user32 PostMessageW declaration within Windows-only music module; non-Windows compiled inputs unchanged",
+    "windows_execution": false
+  },
+  "format_check": "pass",
+  "diff_check": "pass"
+}

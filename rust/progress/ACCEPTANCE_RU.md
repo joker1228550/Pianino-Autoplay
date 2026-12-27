@@ -1,6 +1,32 @@
 # Сквозная приёмка 3.18.7 на Rust
 
-## Актуальная контрольная точка — 24.12, интеграция 53b0b6fc
+## Актуальная рабочая точка — 27.12, локальный C12
+
+[Отчёт C12](studio-3187-20261227-c12/README.md) продолжает фактический C11
+`c64afd775e53f0d4b208747d516d5d268f6c061d`. Первый локальный пакет
+`06625162` сохраняет прослушивание очереди, исходный разбор после повтора,
+владение импортом и настоящие ошибки после отмены. Следующий пакет
+сохраняет черновик Learning при навигации, исправляет жизненный цикл
+загрузчика документа и добавляет journal-on Portable soak.
+Объединённая локальная проверка: **3437 PASS / 0 FAIL / 86 ignored**,
+строгий Linux/MSVC Clippy и **153** уникальных Python controls PASS.
+MSVC здесь — cross compilation, новый Windows native не исполнен.
+После второго локального коммита `8d5328db` добавлен T34 client-boundary
+диагностический маршрут: 13 наблюдений вокруг выхода/переподключения
+клиента на прежнем Portable `3749a5b3`, без новых UIA действий и изменения
+ресурсных критериев. Его controls — **39 PASS / 1 Windows-only skip**,
+итого **192 PASS / 1 skip** в Python. Новый native замер ещё не исполнен.
+
+После первоначального отказа автоматической проверки пользователь
+27 декабря явно разрешил публикацию C12 и связанный GitHub Actions.
+Подготовленные изменения допускаются к публикации; успешный фактический
+Windows CI и 21 000-секундный прогон ещё необходимо подтвердить. C11 сохраняет фактический результат
+28 успешных / 2 ошибочных jobs; исправленный G02 reader не переписывает
+тот исход. T34 остаётся FAIL, T18 и физические условия остаются отдельными.
+Полная приёмка и стабильный выпуск не объявлены. Точные исходники,
+хеши локальных журналов и ограничения находятся в отчёте C12.
+
+## Предыдущая контрольная точка — 24.12, интеграция 53b0b6fc
 
 На exact `66944a2b` исправлен M0: Windows Portable, 128 импортов, 100 стартов/остановок, unsigned Full/Update и четыре задачи нативного обновления/независимой доставки PASS ([51529635541](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51529635541)); непрерывный 21 000 s ещё выполняется. В `53b0b6fc` интегрированы независимые T16/shared writer изменения после Windows/Linux core, 6 forced-kill boundaries, native Online Sequencer 184, Virtual Piano 218 и P09 182 checks с независимыми readers; новый общий CI [51535344217](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51535344217) и M0 [51535344424](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51535344424). T34 50 cycles FAIL 262→274 handles, UIA shutdown candidate не интегрирован; 1000 cycles в [51534711133](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51534711133). MusicNet 26/30 и URMP classifier quality остаются OPEN, длительный оригинальный T18 [51498571988](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/51498571988) не отменён. Все прежние пороги и физические условия сохранены, публикация не разрешена. Полный структурированный остаток: [CURRENT-OPEN-TZ-20261224.json](CURRENT-OPEN-TZ-20261224.json). Подробности: [CATALOG-DURABLE-CANDIDATE](Studio-3187-20261224-CATALOG-DURABLE-CANDIDATE.md), [RETAINED-PACKAGER-AND-CLOSURE](Studio-3187-20261224-RETAINED-PACKAGER-AND-CLOSURE.md).
 

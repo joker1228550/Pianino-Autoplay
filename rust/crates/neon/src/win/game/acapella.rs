@@ -23,6 +23,7 @@ use pianino_neon::acapella::{
     recovery::{self, RecoveryState},
     routes::StartRoute,
 };
+use pianino_output::OperationError;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 pub(in crate::win) use tracks::route as tracks_route;
 
@@ -324,17 +325,36 @@ impl Controls {
 enum ResultItem {
     Attachment(Binding, VerifiedReport),
     Relocated(Binding, VerifiedReport),
-    Catalog(Catalog, Box<catalog_details::Snapshot>),
-    CatalogAnalysis(u64, Binding, Result<u64, String>),
+    Catalog {
+        catalog: Catalog,
+        details: Box<catalog_details::Snapshot>,
+        analysis_fault: Option<String>,
+    },
+    CatalogAnalysis(u64, Binding, Result<u64, OperationError>),
     Analysis(VerifiedReport),
     Outputs(Result<Vec<(String, String)>, String>),
     Targets(Result<Vec<Selection>, String>),
 }
 
+impl ResultItem {
+    /// Some inventory results retain a usable snapshot beside a failed
+    /// selected-source analysis. A later Stop may discard that snapshot,
+    /// but must not replace its actual failure with a cancellation notice.
+    fn fault(&self) -> Option<&str> {
+        match self {
+            Self::Catalog { analysis_fault, .. } => analysis_fault.as_deref(),
+            Self::CatalogAnalysis(_, _, Err(OperationError::Fault(error)))
+            | Self::Outputs(Err(error))
+            | Self::Targets(Err(error)) => Some(error),
+            _ => None,
+        }
+    }
+}
+
 struct Job {
     stop: Arc<AtomicBool>,
     scan: Arc<ScanProgress>,
-    thread: Option<JoinHandle<Result<ResultItem, String>>>,
+    thread: Option<JoinHandle<Result<ResultItem, OperationError>>>,
     tracks_origin: Option<usize>,
 }
 
@@ -1320,7 +1340,9 @@ impl Panel {
 
     fn worker(
         &mut self,
-        task: impl FnOnce(&AtomicBool, &ScanProgress) -> Result<ResultItem, String> + Send + 'static,
+        task: impl FnOnce(&AtomicBool, &ScanProgress) -> Result<ResultItem, OperationError>
+        + Send
+        + 'static,
     ) -> Result<(), String> {
         if self.busy() {
             return Err("Дождитесь проверки или нажмите Esc.".into());
@@ -1646,13 +1668,22 @@ impl Panel {
             .unwrap_or_else(|_| Err("Проверка прервалась.".into()));
         let pending_picker = self.pending_picker.take();
         let tracks_origin = job.tracks_origin.filter(|_| self.page == Page::Tracks);
-        // A result that completed just before Escape is still cancelled.
-        // Do not publish it to a different page or replace the old draft.
+        // Escape prevents even an already completed success from replacing
+        // the draft. It cannot reclassify a decoder, storage or endpoint
+        // failure which the owned worker has already returned.
         if job.stop.load(Ordering::Acquire) {
             if let Some(focus) = tracks_origin {
                 self.focus = focus;
             }
-            self.notice("Проверка отменена. Настройки не изменены.", false);
+            let fault = match &result {
+                Err(OperationError::Fault(error)) => Some(error.as_str()),
+                Ok(item) => item.fault(),
+                Err(OperationError::Cancelled) => None,
+            };
+            self.notice(
+                fault.unwrap_or("Проверка отменена. Настройки не изменены."),
+                fault.is_some(),
+            );
             return;
         }
         match result {
@@ -1684,7 +1715,9 @@ impl Panel {
                     false,
                 );
             }
-            Ok(ResultItem::Catalog(catalog, details)) => {
+            Ok(ResultItem::Catalog {
+                catalog, details, ..
+            }) => {
                 let count = catalog.tracks.len();
                 let skipped = catalog.skipped;
                 let truncated = catalog.truncated;
@@ -1712,6 +1745,14 @@ impl Panel {
                         .selected_track_details()
                         .is_some_and(|row| row.matches(&source))
                 {
+                    let result = match result {
+                        Ok(frames) => Ok(frames),
+                        Err(OperationError::Fault(error)) => Err(error),
+                        Err(OperationError::Cancelled) => {
+                            self.notice("Проверка отменена. Настройки не изменены.", false);
+                            return;
+                        }
+                    };
                     let message = result.as_ref().err().cloned();
                     self.track_details.record_analysis(&source, result);
                     if let Some(error) = message {
@@ -1787,7 +1828,10 @@ impl Panel {
                 }
             }
             Ok(ResultItem::Targets(Err(error))) => self.notice(error, true),
-            Err(error) => self.notice(error, true),
+            Err(OperationError::Fault(error)) => self.notice(error, true),
+            Err(OperationError::Cancelled) => {
+                self.notice("Проверка отменена. Настройки не изменены.", false);
+            }
         }
     }
 
@@ -2113,11 +2157,11 @@ impl Panel {
                 self.worker(move |stop, scan| {
                     if let Some(binding) = pending {
                         let (binding, reader) =
-                            Preparation::tracked(stop, scan).relocate(binding, path)?;
+                            Preparation::tracked(stop, scan).relocate_typed(binding, path)?;
                         return Ok(ResultItem::Relocated(binding, reader.verified_report()?));
                     }
                     let (binding, reader) =
-                        Preparation::tracked(stop, scan).attach(song, path, settings)?;
+                        Preparation::tracked(stop, scan).attach_typed(song, path, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
             }
@@ -2171,11 +2215,11 @@ impl Panel {
                 self.worker(move |stop, scan| {
                     if let Some(binding) = pending {
                         let (binding, reader) = Preparation::tracked(stop, scan)
-                            .relocate(binding, selected.path().to_path_buf())?;
+                            .relocate_typed(binding, selected.path().to_path_buf())?;
                         return Ok(ResultItem::Relocated(binding, reader.verified_report()?));
                     }
                     let (binding, reader) =
-                        Preparation::tracked(stop, scan).reuse(&selected, song, settings)?;
+                        Preparation::tracked(stop, scan).reuse_typed(&selected, song, settings)?;
                     Ok(ResultItem::Attachment(binding, reader.verified_report()?))
                 })?;
             }
@@ -2189,14 +2233,14 @@ impl Panel {
                 };
                 self.worker(move |stop, scan| {
                     let (binding, reader) =
-                        Preparation::tracked(stop, scan).relocate(binding, path)?;
+                        Preparation::tracked(stop, scan).relocate_typed(binding, path)?;
                     Ok(ResultItem::Relocated(binding, reader.verified_report()?))
                 })?;
             }
             ANALYZE => {
                 let binding = self.binding.clone().ok_or("Сначала выберите дорожку.")?;
                 self.worker(move |stop, scan| {
-                    let reader = Preparation::tracked(stop, scan).open(binding)?;
+                    let reader = Preparation::tracked(stop, scan).open_typed(binding)?;
                     Ok(ResultItem::Analysis(reader.verified_report()?))
                 })?;
             }

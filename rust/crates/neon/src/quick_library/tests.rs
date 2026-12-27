@@ -364,6 +364,173 @@ fn successful_import_commits_once_and_keeps_applied_filter_and_selection() {
 }
 
 #[test]
+fn cancelled_compact_import_keeps_a_real_reader_failure_and_preserves_the_index() {
+    let mut fixture = Fixture::new("import-failure-after-cancel");
+    let before = std::fs::read(fixture.root.join("music.pnlib")).unwrap();
+    let selection = View::capture(&fixture.state);
+    let cancel = Arc::new(AtomicBool::new(false));
+    let (release, barrier) = std::sync::mpsc::channel();
+    let task = std::thread::spawn(move || {
+        barrier
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap();
+        Err("Последний файл повреждён".to_string())
+    });
+    fixture.state.import = Some((cancel, task));
+    fixture.state.escape_operation_or_filter();
+    release.send(()).unwrap();
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while fixture.state.import.is_some() {
+        assert!(Instant::now() < deadline);
+        fixture.state.poll_import();
+        std::thread::yield_now();
+    }
+    assert!(fixture.state.error);
+    assert_eq!(fixture.state.message, "Последний файл повреждён");
+    assert_eq!(View::capture(&fixture.state), selection);
+    assert_eq!(
+        std::fs::read(fixture.root.join("music.pnlib")).unwrap(),
+        before
+    );
+}
+
+#[test]
+fn compact_import_explicit_cancel_result_is_not_a_decode_error() {
+    let mut fixture = Fixture::new("import-cancel-outcome");
+    let before = std::fs::read(fixture.root.join("music.pnlib")).unwrap();
+    let cancel = Arc::new(AtomicBool::new(true));
+    let task = std::thread::spawn(|| Err(crate::library_import::CANCELLED.to_string()));
+    fixture.state.import = Some((cancel, task));
+    let deadline = Instant::now() + std::time::Duration::from_secs(5);
+    while fixture.state.import.is_some() {
+        assert!(Instant::now() < deadline);
+        fixture.state.poll_import();
+        std::thread::yield_now();
+    }
+    assert!(!fixture.state.error);
+    assert_eq!(fixture.state.message, "Добавление отменено");
+    assert_eq!(
+        std::fs::read(fixture.root.join("music.pnlib")).unwrap(),
+        before
+    );
+}
+
+#[test]
+fn compact_import_close_joins_real_fault_before_replaying_only_an_ordinary_close() {
+    for ordinary in [false, true] {
+        let mut fixture = Fixture::new("import-window-close");
+        let before = std::fs::read(fixture.root.join("music.pnlib")).unwrap();
+        let view = View::capture(&fixture.state);
+        let source = fixture.root.join("broken.mid");
+        let original = b"invalid local SMF fixture";
+        std::fs::write(&source, original).unwrap();
+        let read_source = source.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let observed = cancel.clone();
+        let (ready, wait_ready) = std::sync::mpsc::channel();
+        let (release, wait_release) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let result = crate::library_import::prepare(vec![read_source], &observed, |_, _| {});
+            ready.send(result.as_ref().err().cloned()).unwrap();
+            wait_release
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap();
+            result
+        });
+        fixture.state.import = Some((cancel.clone(), worker));
+        let error = wait_ready
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap()
+            .expect("the actual local MIDI reader must reject invalid SMF");
+        assert_ne!(error, crate::library_import::CANCELLED);
+        assert!(fixture.state.request_import_close(ordinary));
+        assert!(cancel.load(Ordering::Acquire));
+        assert_eq!(fixture.state.has_pending_import_close(), ordinary);
+        assert!(!fixture.state.take_import_close());
+        fixture.state.poll_import();
+        assert!(fixture.state.import.is_some(), "reader must remain owned");
+        release.send(()).unwrap();
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        while fixture.state.import.is_some() {
+            assert!(Instant::now() < deadline);
+            fixture.state.poll_import();
+            std::thread::yield_now();
+        }
+        assert!(fixture.state.error);
+        assert_eq!(fixture.state.message, error);
+        assert_eq!(fixture.state.has_pending_import_close(), ordinary);
+        assert_eq!(View::capture(&fixture.state), view);
+        assert_eq!(std::fs::read(&source).unwrap(), original);
+        assert_eq!(
+            std::fs::read(fixture.root.join("music.pnlib")).unwrap(),
+            before
+        );
+        assert_eq!(fixture.state.take_import_close(), ordinary);
+        assert!(!fixture.state.has_pending_import_close());
+        assert!(!fixture.state.take_import_close());
+        assert!(!fixture.state.request_import_close(true));
+    }
+}
+
+#[test]
+fn compact_import_completed_success_is_revoked_without_promoting_an_updater_close() {
+    for requests in [&[false][..], &[true], &[false, true], &[true, false]] {
+        let mut fixture = Fixture::new("import-close-success");
+        let before = std::fs::read(fixture.root.join("music.pnlib")).unwrap();
+        let view = View::capture(&fixture.state);
+        let cancel = fixture.completed_import();
+        for (index, &ordinary) in requests.iter().enumerate() {
+            assert!(fixture.state.request_import_close(ordinary));
+            assert_eq!(
+                fixture.state.has_pending_import_close(),
+                requests[..=index].contains(&true)
+            );
+            assert!(!fixture.state.take_import_close());
+        }
+        assert!(cancel.load(Ordering::Acquire));
+        fixture.state.poll_import();
+        assert!(fixture.state.import.is_none());
+        assert!(!fixture.state.error);
+        assert_eq!(fixture.state.message, "Добавление отменено");
+        // A read-only busy/close check, including one from the updater,
+        // cannot consume this separate ordinary intent after the join.
+        assert_eq!(
+            fixture.state.has_pending_import_close(),
+            requests.contains(&true)
+        );
+        assert_eq!(View::capture(&fixture.state), view);
+        assert_eq!(
+            std::fs::read(fixture.root.join("music.pnlib")).unwrap(),
+            before
+        );
+        assert_eq!(fixture.state.take_import_close(), requests.contains(&true));
+        assert!(!fixture.state.has_pending_import_close());
+        assert!(!fixture.state.take_import_close());
+    }
+}
+
+#[test]
+fn compact_import_owner_teardown_cancels_and_joins_its_reader() {
+    let mut state = State::from_directory(None);
+    let cancel = Arc::new(AtomicBool::new(false));
+    let observed = cancel.clone();
+    let finished = Arc::new(AtomicBool::new(false));
+    let exited = finished.clone();
+    let task = std::thread::spawn(move || {
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        while !observed.load(Ordering::Acquire) {
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        exited.store(true, Ordering::Release);
+        Err(crate::library_import::CANCELLED.into())
+    });
+    state.import = Some((cancel, task));
+    drop(state);
+    assert!(finished.load(Ordering::Acquire));
+}
+
+#[test]
 fn search_editor_cancel_restores_applied_view_and_menu_escape_keeps_it() {
     let mut fixture = Fixture::new("editor-cancel");
     let state = &mut fixture.state;

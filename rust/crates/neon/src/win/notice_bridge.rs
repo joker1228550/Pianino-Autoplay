@@ -10,7 +10,7 @@ const CI_EVENT: u32 = 0x8163;
 
 #[derive(Default)]
 pub(super) struct Observer {
-    errors: [Option<u64>; 8],
+    errors: [Option<u64>; 9],
     phase: Option<Phase>,
     queue: Option<Phase>,
     performance: Option<pianino_neon::acapella::live::Phase>,
@@ -129,6 +129,13 @@ pub(super) fn observe(hwnd: Handle, app: &mut App) {
             Category::Errors,
             "Акапелла",
             p09.filter(|p| p.error).map(|p| p.status.as_str()),
+        ),
+        (
+            Category::Errors,
+            "Моя музыка",
+            app.quick_music
+                .error
+                .then_some(app.quick_music.message.as_str()),
         ),
     ];
     for (slot, (category, source, message)) in app.notice_observer.errors.iter_mut().zip(candidates)

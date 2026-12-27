@@ -446,7 +446,11 @@ impl Layout {
                 },
             ),
             (C::Stop, "Стоп"),
-            (C::Back, "Вернуться в студию"),
+            if crate::win::workspace::learning::review::has_parent(app) {
+                (C::ReturnReview, "К исходному разбору")
+            } else {
+                (C::Back, "Вернуться в студию")
+            },
             (C::Quieter, "−"),
             (C::Louder, "+"),
         ]

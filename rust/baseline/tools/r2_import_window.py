@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Exercise I01 through owned UIA actions and real native file choosers.
 
-Only the existing original nine-note exercise and corrupt local fixture are
-selected. The driver never sends global input, scans external folders or starts
-catalog/network/model work.
+Only the existing synthetic nine-note exercise variants and corrupt local
+fixture are selected. The driver never sends global input, scans external
+folders or starts catalog/network/model work.
 """
 import argparse
 import ctypes as C
@@ -17,20 +17,24 @@ from assist_owner_window import window_owner
 from recognition_window import is_enabled
 from r2_personal_assist_window import Proof as PersonalProof
 from r2_settings_receipt import EDITORS, editor_ready
-from r2_import_receipt import (CAPTURES, DIALOGS, PROFILE_DIRECTORY, PROFILE_NAME, SCHEMA,
+from r2_import_receipt import (CAPTURES, DIALOGS, LIBRARY_METRICS, NATIVE_NAMES, PROFILE_DIRECTORY, PROFILE_NAME, SCHEMA,
     digest, hub, preserved, source_binding)
+from r2_personal_assist_inputs import fixture_bytes
 
 
 class Proof(PersonalProof):
     def __init__(self, exe, bank, output, commit, inputs):
         super().__init__(exe, bank, output, commit, inputs)
         self.evidence.update(schema=SCHEMA, source_files=source_binding(commit),
-            native_dialogs=[], native_panels=[], system_closes=[], interrupted_scrubs=[])
+            native_dialogs=[], native_panels=[], system_closes=[], interrupted_scrubs=[], scan_closes=[])
         directory = self.output / PROFILE_DIRECTORY
         directory.mkdir(parents=True, exist_ok=True)
         self.midi_settings = directory / PROFILE_NAME
+        self.scan_source = self.music / NATIVE_NAMES["scan.mid"]
+        self.scan_source.write_bytes(fixture_bytes(changed=True))
+        self.retain(self.scan_source, "scan.mid")
         self.import_environment = dict(PIANINO_LIBRARY_NATIVE_PICKER=str(self.music),
-            PIANINO_MIDI_IMPORT_PROFILE=str(self.midi_settings))
+            PIANINO_MIDI_IMPORT_PROFILE=str(self.midi_settings), PIANINO_PAUSE_SCAN=self.scan_source.name)
         self.library = self.music / "music.pnlib"
 
     def environment(self):
@@ -51,7 +55,8 @@ class Proof(PersonalProof):
             project_sha256=b"".join((self.ui.message(self.hwnd, 0x8165, key) & 0xffffffff).to_bytes(4, "little")
                 for key in range(48, 56)).hex(),
             document_metrics={str(key): self.ui.message(self.hwnd, 0x816a, key) for key in (18, 19)},
-            transfer_metrics=[self.metric(key) for key in (250, 251, 258, 259, 260)])
+            transfer_metrics=[self.metric(key) for key in (250, 251, 258, 259, 260)],
+            library_metrics={str(key): self.metric(key) for key in LIBRARY_METRICS})
         return nodes
 
     def hub(self, step, *, assist=False):
@@ -177,7 +182,7 @@ class Proof(PersonalProof):
             selection=None, filename=None)
         self.evidence["native_dialogs"].append(row)
         if selected:
-            path = self.midi if selected == "original.mid" else self.corrupt
+            path = {"original.mid": self.midi, "corrupt.mid": self.corrupt, "scan.mid": self.scan_source}[selected]
             require(path.parent == self.music and path.is_file(), "Import fixture path escaped its owned directory")
             edit = state["edit"]
             ancestors = self.child_ancestors(hwnd, edit)
@@ -273,6 +278,42 @@ class Proof(PersonalProof):
         self.evidence["clean_exits"] += 1
         self.process, self.hwnd = None, None
 
+    def close_library_scan(self):
+        self.launch("close-library-scan")
+        self.observe("scan-home", check=lambda nodes: "home.music" in nodes)
+        self.invoke("scan-open-import", "navigation.import")
+        self.hub("scan-import")
+        stamp = self.library.stat().st_mtime_ns
+        self.choose("scan-add-files")
+        self.observe("scan-reading", check=lambda nodes:
+            "library.action.back" in nodes and self.metric(198) == 1
+            and self.metric(288) == self.metric(289) == 1 and self.metric(191) == 3)
+        self.retain(self.library, "library-scanning.bin")
+        self.owned()
+        row = dict(process=self.label, pid=self.process.pid, hwnd=int(self.hwnd),
+            command=len(self.evidence["commands"]), message=0x10, wparam=0, lparam=0, physical=False,
+            before_mtime_ns=stamp)
+        self.evidence["scan_closes"].append(row)
+        started = time.monotonic()
+        # Ordinary WM_CLOSE is sent while the actual file reader is held at
+        # its existing CI file boundary. No completion/cancel result is injected.
+        self.close()
+        row.update(code=0, elapsed_ms=round((time.monotonic()-started)*1000),
+            closed_mtime_ns=self.library.stat().st_mtime_ns)
+        self.retain(self.library, "library-scan-closed.bin")
+        self.retain(self.scan_source, "scan-after.mid")
+        require(not Path(str(self.library)+".writing").exists(), "Scan close left an unfinished index")
+
+        self.launch("reopen-library-scan")
+        self.observe("scan-reopen-home", check=lambda nodes: "home.music" in nodes)
+        self.invoke("scan-reopen-library", "home.music")
+        self.observe("scan-reopened", check=lambda nodes:
+            "library.action.back" in nodes and self.metric(198) == 0 and self.metric(191) == 3)
+        row["reopened_mtime_ns"] = self.library.stat().st_mtime_ns
+        self.retain(self.library, "library-scan-reopened.bin")
+        require(not Path(str(self.library)+".writing").exists(), "Scan restart left an unfinished index")
+        self.close()
+
     def run(self):
         self.retain(self.library, "library-before.bin")
         self.launch("import")
@@ -357,6 +398,7 @@ class Proof(PersonalProof):
             self.retain(source, name)
         self.close()
         self.close_import()
+        self.close_library_scan()
         self.client.finish()
         self.evidence["native_file_dialog_verified"] = True
         self.evidence["execution_completed"] = True

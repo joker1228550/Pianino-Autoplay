@@ -720,6 +720,11 @@ fn manual_diagnostics_status() -> Option<crate::diagnostics::Status> {
 fn finish_diagnostics(hwnd: Handle, kind: crate::diagnostics::Kind) {
     APP.with(|slot| {
         if let Some(app) = slot.borrow_mut().as_mut() {
+            // Every call is outside the message callback/pump. Join the
+            // document reader before the terminal snapshot so a late fault
+            // reaches the existing numeric error flag, without storing its
+            // private text. AppOwner retains its idempotent fallback drain.
+            document::drain_on_shutdown(app);
             let snapshot = diagnostic_snapshot(hwnd, app);
             if let Some(logger) = app.diagnostic.take() {
                 let _ = logger.finish(kind, snapshot);
@@ -745,6 +750,7 @@ fn updates_activity(owner: Handle, app: &App) -> crate::updates::Activity {
     let busy = !modal_owner::close_guard()
         || notice_bridge::performing(app)
         || app.loading.active()
+        || app.quick_music.import.is_some()
         || app.staged()
         || app.pressed.is_some()
         || app.calibration.active()
@@ -1245,6 +1251,14 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
         invalidate(hwnd);
         return Some(0);
     }
+    if msg == 0x10
+        && app
+            .quick_music
+            .request_import_close(!update_owner::closing())
+    {
+        invalidate(hwnd);
+        return Some(0);
+    }
     if msg == 0x8169 {
         return Some(if app.ci && lp >= 0 {
             app.player.midi_probe(wp, lp as usize)
@@ -1736,7 +1750,15 @@ fn route(hwnd: Handle, msg: u32, wp: usize, lp: isize, app: &mut App) -> Option<
     match msg {
         0x8153 if app.ci => return Some(app.midi.metric(wp)),
         0x8154 if app.ci => return Some(rehearsal::fixture(hwnd, app, wp, lp)),
-        0x10 => return versions::close(hwnd, app).then_some(0),
+        0x10 => {
+            if versions::close(hwnd, app) {
+                return Some(0);
+            }
+            // A hidden L05 session still owns a live Player and the queue
+            // cursor. Persist it only after every close guard has accepted.
+            playlist::shutdown_library(hwnd, app);
+            return None;
+        }
         0x20a if app.book.selecting() || app.book.rack.is_some() => {
             source::handle(hwnd, app, if ((wp >> 16) as i16) > 0 { 0x21 } else { 0x22 });
             return Some(0);
@@ -2409,8 +2431,10 @@ pub fn launch() -> Result<(), String> {
             browser_window::close_all();
             let owned = APP.with(|slot| slot.replace(None));
             if let Some(mut app) = owned {
+                document::drain_on_shutdown(&mut app);
                 data::drain_on_shutdown(&mut app);
                 music::legacy::drain_on_shutdown(&mut app);
+                music::drain_on_shutdown(&mut app);
                 if let Some(t) = &mut app.practice {
                     t.close_history();
                 }

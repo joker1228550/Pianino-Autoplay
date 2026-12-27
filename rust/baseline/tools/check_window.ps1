@@ -7427,13 +7427,13 @@ Version: 3.2
             $window.TypeScore('закат')
             Test-PianinoOrderRows 'single match' @(2) 2
             $window.ClickSync(530,472)
-            Wait-PianinoText 'Order confirm whole set' 262 1
-            Wait-PianinoText 'Order all members even under search' 269 3
+            Wait-PianinoText 'Order confirm shown set members' 262 1
+            Wait-PianinoText 'Order search limits the removal plan' 269 1
             Test-PianinoOrderHash 'set confirmation' $orderBase
             Save-PianinoFrame order-clear-set Ready 880 520
             $window.ClickSync(530,472)
             Wait-PianinoText 'Order clear membership only' 191 3
-            Wait-PianinoText 'Order empty set after clear' 192 0
+            Wait-PianinoText 'Order shown match excluded from set' 192 0
             Wait-PianinoText 'Order set undo available' 268 1
             Wait-PianinoText 'Order no library deletion' 196 0
             $window.ClickSync(335,130)
@@ -7447,8 +7447,8 @@ Version: 3.2
             Test-PianinoOrderHash 'set clear persisted' $evidence.order.cleared_set_sha256
             Test-PianinoOrderRows 'first manual ID after launch' @(2,1,3) 2
             Wait-PianinoText 'Order library has no pending undo' 268 0
-            Open-PianinoOrderSet 'empty after launch' 0 0
-            Test-PianinoOrderRows 'empty list' @() 0
+            Open-PianinoOrderSet 'hidden members after launch' 0 2
+            Test-PianinoOrderRows 'hidden members retained' @(1,3) 1
             Wait-PianinoText 'Order set undo after launch' 268 1
             $window.ClickSync(748,472)
             Wait-PianinoText 'Order set undo consumed' 268 0

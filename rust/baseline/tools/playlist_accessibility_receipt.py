@@ -7,6 +7,7 @@ from pathlib import Path, PureWindowsPath
 import re
 import struct
 import subprocess
+import legacy_recovery_fixture as legacy_fixture
 
 from accessibility_receipt import parse_json, require, tree
 from appearance_receipt import checked
@@ -16,28 +17,41 @@ from r2_personal_assist_receipt import (FLAGS as PERSONAL_FLAGS, ROOT, checked_b
     source_binding as personal_sources, source_tree, skill_bytes)
 from r2_personal_assist_inputs import (BANK_SHA256, CI_BANK_FIXTURE, CORRUPT_MIDI,
     VARIANT_TITLE, fixture_bytes, variant_bytes)
+from attempt_review_receipt import vlq
 
-SCHEMA = "pianino.playlist-accessibility.native.v1"
+SCHEMA = "pianino.playlist-accessibility.native.v2"
 FLAGS = (*PERSONAL_FLAGS, "narrator_manual", "physical_monitor_dpi")
 METRICS = (0, 43, 70, 286, 315, 316, 979, 981, *range(210, 228))
+LEGACY_METRICS = (600, 601, 602, 603, 604, 607, 609, 617, 618, 619, 620, 621, 622)
+LEGACY_FILES = ("native.manifest", "migration-map.v1", legacy_fixture.ARCHIVE)
+RATE, VARIANT_SECONDS = 44100, 240
+VARIANT_SHA256 = "0300b9c1961beca3e0a7013cccb2db7d2b51dfba3ac9442ea53afabf96138b62"
 STEPS = ("playlist-home", "playlist-library", "playlist-studio", "library", "library-two",
     "library-appended", "queue-ready", "selected-second", "selected-first", "playing-first",
     "paused-second", "speed-up", "repeat-one", "saved-options", "queue-wide", "queue-closed",
-    "reopened", "reselected", "stale-refused", "queue-compact", "stopped", "final-library", "final-studio")
+    "reopened", "reselected", "stale-refused", "queue-compact", "resumed-second",
+    "playing-hidden", "hidden-actions", "legacy-opened", "legacy-refreshed", "legacy-returned",
+    "hidden-returned", "playing-returned", "paused-return", "stopped", "final-library", "final-studio",
+    "closing-library", "closing-ready", "closing-playing", "closing-hidden")
 CONTROLS = ("back", "previous", "next", "play", "pause", "stop", "remove", "repeat", "shuffle", "slower", "faster")
 TEXTS = ("summary", "transport", "position", "notice")
 CAPTURES = {"playlist-wide-1366x768.png": ("queue-wide", (1366, 768)),
             "playlist-compact-880x520.png": ("queue-compact", (880, 520))}
 FILES = ("focused-inputs.json", "original.mid", "variant.mid", "corrupt.mid", "skill-initial.json",
     "library-before.pnlib", "library-after.pnlib", "queue-selected.pnq", "queue-saved.pnq",
-    "queue-reopened.pnq", "queue-stopped.pnq", "source-after.mid", "variant-after.mid", "skill-after.json")
+    "queue-reopened.pnq", "queue-stopped.pnq", "queue-before-close.pnq", "queue-window-closed.pnq",
+    "source-after.mid", "variant-after.mid", "skill-after.json", legacy_fixture.FIXTURE_NAME,
+    *("legacy-" + phase + "-" + name for phase in ("before", "after") for name in LEGACY_FILES))
 EXTRA_SOURCES = tuple("rust/crates/neon/src/" + name for name in (
     "canvas/playlist.rs", "win/playlist.rs", "win/playlist/tests.rs", "win/playlist/reader.rs",
     "win/accessibility/playlist.rs", "queue.rs", "runtime.rs", "accessibility.rs",
-    "win/accessibility/provider.rs")) + tuple("rust/baseline/tools/" + name for name in (
+    "win/accessibility/provider.rs", "win/music/legacy.rs", "win/accessibility/legacy.rs",
+    "legacy_restore.rs", "catalog_destination.rs")) + tuple("rust/baseline/tools/" + name for name in (
     "playlist_accessibility_window.py", "playlist_accessibility_receipt.py",
     "test_playlist_accessibility_receipt.py", "accessibility_receipt.py", "appearance_receipt.py",
-    "attempt_review_window.py", "browser_window.py", "browser_receipt.py", "midi_output_receipt.py"))
+    "attempt_review_window.py", "browser_window.py", "browser_receipt.py", "midi_output_receipt.py",
+    "legacy_recovery_fixture.py", "r2_personal_assist_window.py", "desktop_settings_window.py")) + tuple(
+        "rust/fixtures/" + row[0] for row in legacy_fixture.SOURCE_NAMES.values())
 
 # Exact user operations. Snapshot retries may read again, but cannot replay an
 # action, add an invisible Start, or substitute a fresh row for a retained one.
@@ -63,20 +77,72 @@ ACTIONS = (
     ("browse-reopened", "select", "playlist.song.43"),
     ("stale-select", "retained-select", None),
     ("stale-invoke", "retained-invoke", None),
+    ("resume-current", "invoke", "playlist.pause"),
+    ("hide-playing", "invoke", "playlist.back"),
+    ("open-hidden-actions", "invoke", "library.action.arrange"),
+    ("open-hidden-legacy", "invoke", "library.action.preserved"),
+    ("refresh-hidden-legacy", "invoke", "library.preserved.refresh"),
+    ("close-hidden-legacy", "invoke", "library.preserved.back"),
+    ("close-hidden-actions", "invoke", "library.action.arrange"),
+    ("reopen-playing", "invoke", "library.action.queue"),
+    ("pause-return", "invoke", "playlist.pause"),
     ("stop-queue", "invoke", "playlist.stop"),
     ("final-back", "invoke", "playlist.back"),
     ("return-studio", "invoke", "library.action.back"),
+    ("reopen-closing-library", "invoke", "studio.music"),
+    ("open-closing-queue", "invoke", "library.action.queue"),
+    ("play-before-close", "invoke", "playlist.play"),
+    ("hide-before-close", "invoke", "playlist.back"),
     ("client_quit", "quit", None),
 )
 BOUNDARIES = dict(zip(STEPS, (
     "playlist-bind", "playlist-open-library", "playlist-open-song", "open-manager", "add-second",
     "append-selected", "open-queue", "select-second", "select-start", "play-first", "pause-second",
     "speed-up", "repeat-one", "shuffle-on", "shuffle-on", "back-to-library", "reopen-queue",
-    "browse-reopened", "stale-invoke", "stale-invoke", "stop-queue", "final-back", "return-studio"), strict=True))
+    "browse-reopened", "stale-invoke", "stale-invoke", "resume-current", "hide-playing",
+    "open-hidden-actions", "open-hidden-legacy", "refresh-hidden-legacy", "close-hidden-legacy",
+    "close-hidden-actions", "reopen-playing", "pause-return", "stop-queue", "final-back", "return-studio",
+    "reopen-closing-library", "open-closing-queue", "play-before-close", "hide-before-close"), strict=True))
 
 
 def digest(raw):
     return sha256(raw).hexdigest()
+
+
+def queue_variant_bytes():
+    """Extend only the existing synthetic bass hold beyond the whole proof budget."""
+    original = variant_bytes()
+    tail = b"\x14\x80\x24\0\0\x80\x3c\0\0\xff\x2f\0"
+    require(original.endswith(tail), "queue fixture endpoint no longer matches the original exercise")
+    # At tick 960 release the last C4 as before. Only C2 continues to 240s;
+    # all nine note-ons, pitches, velocities and short-note clocks are intact.
+    track = original[22:-len(tail)] + b"\x14\x80\x3c\0"
+    track += vlq(VARIANT_SECONDS * 200 - 960) + b"\x80\x24\0\0\xff\x2f\0"
+    result = original[:18] + struct.pack(">I", len(track)) + track
+    require(len(result) == 130 and digest(result) == VARIANT_SHA256, "queue synthetic variant pin")
+    return result
+
+
+def library_seed(raw):
+    require(type(raw) is bytes and 56 <= len(raw) <= 32768 and raw[:8] == b"PNMUSIC1"
+            and sha256(raw[:-32]).digest() == raw[-32:]
+            and struct.unpack_from("<QII", raw, 8) == (46, 3, 0), "queue initial library layout/checksum")
+    at = 24
+    for identity, title, data in ((43, "Original nine-note exercise", fixture_bytes()),
+            (44, VARIANT_TITLE, queue_variant_bytes()), (45, "ZZ corrupt local fixture", CORRUPT_MIDI)):
+        require(at + 41 <= len(raw) - 32 and struct.unpack_from("<QB", raw, at) == (identity, 0)
+                and raw[at+9:at+41] == sha256(data).digest(), "queue library source identity/override digest")
+        at += 41
+        texts = []
+        for _ in range(2):
+            require(at + 4 <= len(raw) - 32, "queue truncated library string")
+            length = struct.unpack_from("<I", raw, at)[0]; at += 4
+            require(0 < length <= 8192 and at + length <= len(raw) - 32, "queue library string bound")
+            texts.append(raw[at:at+length].decode("utf-8")); at += length
+        path = PureWindowsPath(texts[1])
+        require(texts[0] == title and path.is_absolute() and path.name == title + ".mid",
+                "queue library title/source path")
+    require(at == len(raw) - 32, "queue initial library trailing payload")
 
 
 def source_binding(commit):
@@ -99,7 +165,7 @@ def queue_file(raw):
     count, current, position, repeat, shuffle = struct.unpack_from("<IQQBB", raw, 8)
     require(count == 2 and current in (0, 43, 44) and repeat in (0, 1, 2) and shuffle in (0, 1)
             and len(raw) == 62 + count * (41 + 8 * shuffle), "queue record layout")
-    expected = {43: digest(fixture_bytes()), 44: digest(variant_bytes())}
+    expected = {43: digest(fixture_bytes()), 44: digest(queue_variant_bytes())}
     items = []
     for offset in (30, 71):
         identity = struct.unpack_from("<Q", raw, offset)[0]
@@ -180,13 +246,95 @@ def queue_surface(nodes, values, *, fast=False):
     if values["224"] == 1:
         seconds = values["226"] // 1000
         clock = f"{seconds // 60:02}:{seconds % 60:02}"
-        require(values["225"] == 2 and 0 < values["226"] < 60000
+        require(values["225"] == 2 and VARIANT_SECONDS * 1000 < values["226"] < (VARIANT_SECONDS + 12) * 1000
                 and nodes["playlist.summary"]["name"] == f"Доступно 2 из 2. Общая длительность доступных записей {clock}.",
                 "queue measured duration summary differs")
     else:
         require(values["224"] == 0 and nodes["playlist.summary"]["name"] in (
             "Очередь: 2 записей. Считаем длительность…",
             "Очередь: 2 записей. Общая длительность неизвестна."), "queue invented unmeasured duration")
+
+
+
+def hidden_queue_states(by_step):
+    paused = by_step["queue-wide"]["values"]
+    for step in ("queue-closed", "reopened"):
+        values = by_step[step]["values"]
+        require(tuple(values[str(key)] for key in (212, 214, 215, 223))
+                == (44, 43, 3, paused["223"]), "Back/reopen stopped or reset the paused queue")
+    hidden = by_step["playing-hidden"]["values"]
+    require((hidden["210"], hidden["212"], hidden["214"], hidden["215"])
+            == (0, 44, 43, 2) and hidden["223"] > paused["223"],
+            "hidden queue did not keep its current source and advance")
+    previous = hidden["223"]
+    for step in ("hidden-actions", "legacy-opened", "legacy-refreshed", "legacy-returned", "hidden-returned"):
+        values = by_step[step]["values"]
+        require(tuple(values[str(key)] for key in (210, 212, 214, 215, 216, 217))
+                == (0, 44, 43, 2, 1, 1) and values["223"] >= previous,
+                "read-only legacy navigation replaced/stopped the live queue: " + step)
+        previous = values["223"]
+    require(previous > hidden["223"], "hidden legacy refresh did not retain a progressing player")
+    returned = by_step["playing-returned"]["values"]
+    require((returned["210"], returned["212"], returned["214"], returned["215"])
+            == (1, 44, 43, 2) and returned["223"] >= previous,
+            "reopening restarted or paused the active queue")
+
+
+def legacy_snapshot(row, nodes):
+    expected = (1, 0, 2, 0, 2, 0, 0, 2, 1, 0, 0, 0, 0)
+    require(row.get("legacy_values") == dict(zip(map(str, LEGACY_METRICS), expected)),
+            "queue legacy refresh did not complete a real read-only snapshot")
+    for identity in ("library.preserved.refresh", "library.preserved.back"):
+        node = nodes.get(identity, {})
+        require(node.get("enabled") is True and node.get("offscreen") is False
+                and node.get("control_type") == 50000 and 10000 in node.get("patterns", []),
+                "queue legacy controls are unavailable")
+    require(not any(key.startswith("playlist.") for key in nodes)
+            and "library.preserved.list" in nodes, "legacy snapshot did not own the visible surface")
+
+
+def legacy_files(files, commit, inputs):
+    migrated = parse_json(files[legacy_fixture.FIXTURE_NAME])
+    require(migrated.get("schema") == "pianino.legacy-recovery.fixture.v1"
+            and migrated.get("commit") == commit and migrated.get("passed") is True
+            and migrated.get("synthetic_files") is True and migrated.get("real_migration_commands") == 6
+            and migrated.get("companion_sha256") == inputs.get("worker_sha256")
+            and migrated.get("real_user_profile") is False and migrated.get("profile_activated") is False,
+            "queue legacy metadata was not prepared by its bound synthetic migration")
+    for name in LEGACY_FILES:
+        require(files["legacy-before-" + name] == files["legacy-after-" + name],
+                "read-only legacy refresh rewrote preserved metadata")
+    native = files["legacy-before-native.manifest"]
+    archive = files["legacy-before-" + legacy_fixture.ARCHIVE]
+    mapping = files["legacy-before-migration-map.v1"]
+    legacy_fixture.preservation(archive)
+    require(digest(native) == migrated.get("native_sha256")
+            and digest(archive) == migrated.get("preservation_sha256")
+            and ("map.sha256=" + digest(mapping) + "\n").encode() in native
+            and ("preservation.sha256=" + digest(archive) + "; bytes=" + str(len(archive)) + ";").encode() in native,
+            "queue preserved archive/map differ from their real native seal")
+
+
+def window_close(report, by_step, files, owner):
+    closing = report.get("window_close", {})
+    before, after = (queue_file(files[name]) for name in ("queue-before-close.pnq", "queue-window-closed.pnq"))
+    values = closing.get("values", {})
+    require(set(closing) == {"pid", "hwnd", "message", "wp", "lp", "command", "values", "after_hide_ms", "elapsed_ms"}
+            and (closing["pid"], closing["hwnd"], closing["message"], closing["wp"], closing["lp"])
+                == (owner["pid"], owner["hwnd"], 0x10, 0, 0)
+            and closing["command"] == by_step["closing-hidden"]["command"]
+            and type(closing["after_hide_ms"]) is int and 0 <= closing["after_hide_ms"] < 14000
+            and type(closing["elapsed_ms"]) is int and 0 <= closing["elapsed_ms"] <= 10000,
+            "queue window close owner/action or pre-autosave boundary differs")
+    require(set(values) == {str(key) for key in METRICS} and all(type(v) is int for v in values.values())
+            and tuple(values[str(key)] for key in (210, 211, 212, 214, 215, 216, 217, 219))
+                == (0, 2, 44, 44, 2, 1, 1, 0), "WM_CLOSE did not target the actual hidden playing queue")
+    require(before["current"] == 44 and before["position"] > 0 and before["repeat"] == before["shuffle"] == 1
+            and values["223"] >= by_step["closing-hidden"]["values"]["223"]
+            and before["position"] < values["223"] <= after["position"]
+            <= values["223"] + RATE * (closing["elapsed_ms"] + 150) // 1000
+            and after == dict(before, position=after["position"]),
+            "successful WM_CLOSE failed to persist the live cursor or changed queue preferences")
 
 
 def preserved(before, after):
@@ -263,17 +411,25 @@ def verify(root, commit):
     files = {row["file"]: checked(root, row) for row in report["files"]}
     require(set(files) == set(FILES) and len(files) == len(report["files"]), "queue retained file inventory")
     require(files["original.mid"] == files["source-after.mid"] == fixture_bytes()
-            and files["variant.mid"] == files["variant-after.mid"] == variant_bytes()
+            and files["variant.mid"] == files["variant-after.mid"] == queue_variant_bytes()
             and files["corrupt.mid"] == CORRUPT_MIDI
             and files["skill-initial.json"] == files["skill-after.json"] == skill_bytes()
             and files["library-before.pnlib"] == files["library-after.pnlib"], "queue changed source/library/profile")
+    library_seed(files["library-before.pnlib"])
     saved = saved_queues(files)
     inputs = parse_json(files["focused-inputs.json"])
+    require(report.get("queue_fixture") == dict(variant_seconds=VARIANT_SECONDS,
+                variant_sha256=VARIANT_SHA256, original_nine_attacks=True), "queue long synthetic fixture binding")
     require(all(inputs.get(key) == report.get(key) for key in ("commit", "tree", "exe_sha256", "bank_sha256"))
             and inputs.get("bank_sha256") == BANK_SHA256 and inputs.get("ci_bank_fixture") == CI_BANK_FIXTURE,
             "queue executable/input binding")
+    require(inputs.get("midi_sha256") == digest(fixture_bytes())
+            and inputs.get("variant_midi_sha256") == digest(variant_bytes()),
+            "queue shared inputs no longer bind the original variant used for the local extension")
     checked_binary(root.parent / "bin", "pianino-neon.exe", inputs, "exe")
+    checked_binary(root.parent / "bin", "pianino-profile.exe", inputs, "worker")
     checked(root.parent / "bin", dict(file="piano.bin", sha256=BANK_SHA256, bytes=3984))
+    legacy_files(files, commit, inputs)
     owners = report.get("processes", [])
     require(len(owners) == 1 and owners[0].get("label") == "playlist", "queue isolated process")
     owner = owners[0]
@@ -334,6 +490,8 @@ def verify(root, commit):
                 and row.get("pid") == owner["pid"] and row.get("hwnd") == owner["hwnd"], "queue observation owner")
         require(set(row.get("values", {})) == {str(key) for key in METRICS}
                 and all(type(value) is int for value in row["values"].values()), "queue metric inventory")
+        require(set(row.get("legacy_values", {})) == {str(key) for key in LEGACY_METRICS}
+                and all(type(value) is int for value in row["legacy_values"].values()), "queue legacy metric inventory")
         geometry(snapshots[row["command"]], row["size"])
         require(row["values"]["43"] == row["values"]["981"] == 0 and row.get("game_open") == 0,
                 "queue opened audition/practice/game")
@@ -349,9 +507,12 @@ def verify(root, commit):
         "selected-first": (0, 43, 0, 0, 0, False), "playing-first": (43, 43, 2, 0, 0, False),
         "paused-second": (44, 43, 3, 0, 0, False), "speed-up": (44, 43, 3, 0, 0, True),
         "repeat-one": (44, 43, 3, 1, 0, True), "saved-options": (44, 43, 3, 1, 1, True),
-        "queue-wide": (44, 43, 3, 1, 1, True), "reopened": (44, 44, 0, 1, 1, True),
-        "reselected": (44, 43, 0, 1, 1, True), "stale-refused": (44, 43, 0, 1, 1, True),
-        "queue-compact": (44, 43, 0, 1, 1, True), "stopped": (44, 43, 4, 1, 1, True),
+        "queue-wide": (44, 43, 3, 1, 1, True), "reopened": (44, 43, 3, 1, 1, True),
+        "reselected": (44, 43, 3, 1, 1, True), "stale-refused": (44, 43, 3, 1, 1, True),
+        "queue-compact": (44, 43, 3, 1, 1, True),
+        "resumed-second": (44, 43, 2, 1, 1, True), "playing-returned": (44, 43, 2, 1, 1, True),
+        "paused-return": (44, 43, 3, 1, 1, True), "stopped": (44, 43, 4, 1, 1, True),
+        "closing-ready": (44, 44, 0, 1, 1, True), "closing-playing": (44, 44, 2, 1, 1, True),
     }
     for step, (current, selected, phase, repeat, shuffle, fast) in expected.items():
         row = by_step[step]
@@ -359,13 +520,18 @@ def verify(root, commit):
         require(tuple(values[str(key)] for key in (212, 214, 215, 216, 217)) == (current, selected, phase, repeat, shuffle),
                 "queue observed state: " + step)
         queue_surface(snapshots[row["command"]], values, fast=fast)
-        require((values["223"] == 0) if current == 0 or step == "stopped" else values["223"] > 0,
+        require((values["223"] == 0) if current == 0 or step in ("stopped", "closing-ready") else values["223"] > 0,
                 "queue selection/start/Stop position: " + step)
     for step in ("saved-options", "queue-wide", "reopened", "reselected", "stale-refused", "queue-compact"):
         require(by_step[step]["values"]["223"] == saved["position"], "queue paused/saved position drift: " + step)
-    for step in ("queue-closed", "final-library", "final-studio"):
+    hidden_queue_states(by_step)
+    for step in ("legacy-opened", "legacy-refreshed"):
+        legacy_snapshot(by_step[step], snapshots[by_step[step]["command"]])
+    for step in ("queue-closed", "playing-hidden", "hidden-actions", "legacy-opened", "legacy-refreshed",
+                 "legacy-returned", "hidden-returned", "final-library", "final-studio", "closing-library", "closing-hidden"):
         require(by_step[step]["values"]["210"] == 0 and not any(
             key.startswith("playlist.") for key in snapshots[by_step[step]["command"]]), "closed queue provider survived")
+    window_close(report, by_step, files, owner)
     captures = report.get("captures", [])
     require({row.get("file") for row in captures} == set(CAPTURES) and len(captures) == len(CAPTURES), "queue capture inventory")
     for capture in captures:
@@ -380,6 +546,7 @@ def verify(root, commit):
     return dict(schema=SCHEMA, passed=True, commit=commit, tree=report["tree"],
         selected_without_start=True, automatic_transition_preserved_selection=True,
         queue_preferences_saved_and_reopened=True, stale_prior_visit_refused=True,
+        hidden_legacy_refresh_preserved_player=True, live_window_close_cursor_saved=True,
         studio_preserved=True, captures=len(captures), native_manual_narrator=False,
         physical_audio=False, full_tz_accepted=False)
 

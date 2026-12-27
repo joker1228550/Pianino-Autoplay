@@ -32,7 +32,7 @@ METRICS = (0, 1, 2, 3, 5, 7, 8, 9, 11, 20, 29, 43, 70, 140, 141, 286, 315, 316, 
 
 
 class Proof(AssistProof):
-    def __init__(self, exe, bank, output, commit, inputs):
+    def __init__(self, exe, bank, output, commit, inputs, *, variant_data=None):
         self.exe, self.bank, inputs = (Path(p).resolve(strict=True) for p in (exe, bank, inputs))
         self.output = Path(output).resolve()
         self.output.mkdir(parents=True, exist_ok=False)
@@ -58,7 +58,7 @@ class Proof(AssistProof):
         self.midi.write_bytes(fixture_bytes())
         self.variant = self.music / (VARIANT_TITLE + ".mid")
         self.corrupt = self.music / "ZZ corrupt local fixture.mid"
-        self.variant.write_bytes(variant_bytes())
+        self.variant.write_bytes(variant_bytes() if variant_data is None else variant_data)
         self.corrupt.write_bytes(CORRUPT_MIDI)
         index = bytearray(b"PNMUSIC1" + struct.pack("<QII", 46, 3, 0))
         for ident, title, path in ((43, "Original nine-note exercise", self.midi),

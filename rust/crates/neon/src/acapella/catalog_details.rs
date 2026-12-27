@@ -1,12 +1,8 @@
 //! Read-only G05 details. Workers probe bounded catalog sources; painting
 //! uses this finished snapshot and never opens or decodes an audio file.
 use super::binding::{Binding, Catalog, SongIdentity};
-use std::{
-    collections::HashMap,
-    fs::File,
-    io,
-    sync::atomic::{AtomicBool, Ordering},
-};
+use pianino_output::OperationError;
+use std::{collections::HashMap, fs::File, io, sync::atomic::AtomicBool};
 
 pub const LINK_PAGE: usize = 3;
 const CANCELLED: &str = "Чтение библиотеки вокала отменено.";
@@ -112,14 +108,6 @@ pub struct Snapshot {
     rows: Vec<Details>,
 }
 
-fn check(stop: &AtomicBool) -> Result<(), String> {
-    if stop.load(Ordering::Acquire) {
-        Err(CANCELLED.into())
-    } else {
-        Ok(())
-    }
-}
-
 fn availability(source: &Binding) -> Availability {
     let mut options = File::options();
     options.read(true);
@@ -150,6 +138,17 @@ impl Snapshot {
         known: Option<&[Composition]>,
         stop: &AtomicBool,
     ) -> Result<Self, String> {
+        Self::read_typed(catalog, known, stop).map_err(|error| match error {
+            OperationError::Cancelled => CANCELLED.into(),
+            OperationError::Fault(error) => error,
+        })
+    }
+
+    pub fn read_typed(
+        catalog: &Catalog,
+        known: Option<&[Composition]>,
+        stop: &AtomicBool,
+    ) -> Result<Self, OperationError> {
         Self::read_with(catalog, known, stop, availability)
     }
 
@@ -158,8 +157,8 @@ impl Snapshot {
         known: Option<&[Composition]>,
         stop: &AtomicBool,
         mut probe: impl FnMut(&Binding) -> Availability,
-    ) -> Result<Self, String> {
-        check(stop)?;
+    ) -> Result<Self, OperationError> {
+        OperationError::check_stop(stop)?;
         let names: HashMap<_, _> = known
             .unwrap_or_default()
             .iter()
@@ -167,9 +166,9 @@ impl Snapshot {
             .collect();
         let mut rows = Vec::with_capacity(catalog.tracks.len());
         for source in &catalog.tracks {
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let state = probe(source);
-            check(stop)?;
+            OperationError::check_stop(stop)?;
             let links = catalog
                 .linked_songs(source)
                 .iter()
@@ -197,7 +196,7 @@ impl Snapshot {
                 links,
             });
         }
-        check(stop)?;
+        OperationError::check_stop(stop)?;
         Ok(Self { rows })
     }
 
@@ -244,7 +243,7 @@ mod tests {
         binding::{Settings, Store},
         test_fs::TestDir,
     };
-    use std::fs;
+    use std::{fs, sync::atomic::Ordering};
 
     fn track(root: &TestDir, id: u64, name: &str) -> Binding {
         Binding::attach(
@@ -404,13 +403,14 @@ mod tests {
         let stop = AtomicBool::new(false);
         let catalog = store.catalog(&stop).unwrap();
         let mut calls = 0;
-        assert!(
+        assert_eq!(
             Snapshot::read_with(&catalog, Some(&[]), &stop, |_| {
                 calls += 1;
                 stop.store(true, Ordering::Release);
                 Availability::Available
             })
-            .is_err()
+            .err(),
+            Some(OperationError::Cancelled)
         );
         assert_eq!(calls, 1);
         stop.store(false, Ordering::Release);

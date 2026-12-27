@@ -79,15 +79,142 @@ fn inline_problem_range_and_clip_review_restore_the_exact_completed_source() {
     );
     assert_eq!(player.read().0, phase);
     let desk = training.desk.as_mut().unwrap();
-    assert!(!desk.review_matches(&project, &training.session));
+    assert!(desk.review_matches(&project, &training.session));
     assert_eq!(desk.problems, training.session.review(&training.song));
     desk.prepare_review(&project, &training.song, &training.session)
         .unwrap();
     assert_eq!(
         desk.review_range(&project, &training.session),
-        Some(0..training.length)
+        Some(range.clone())
     );
+    assert!(desk.review_selected(&project, &training.session, Navigation::Problem(1)));
     assert_eq!(desk.range(), range);
+}
+
+#[test]
+fn review_return_keeps_the_source_note_across_completed_and_cancelled_repeats() {
+    use crate::desk::review::{Exercise, Navigation};
+    let project = tests::fixture_project();
+    let reopened = pianino_midi::Project::new(project.bytes()).unwrap();
+    let mut training = tests::fixture();
+    let terminal = training.length + pianino_preview::RELEASE;
+    training.session.advance(terminal, terminal).unwrap();
+    training.session.finish().unwrap();
+    let source = (
+        training.session.take_identity(),
+        training.session.score(),
+        training.session.events().to_vec(),
+    );
+    let mut desk = Desk::new(&training.song, &training.session, true, false);
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    assert!(desk.navigate_review(&project, &training.session, Navigation::Problem(0)));
+    assert!(desk.navigate_review(&project, &training.session, Navigation::LastNote));
+    let cursor = desk.review_cursor;
+    assert!(cursor > 0);
+    let event = desk.review_events(&project, &training.session)[cursor];
+    let range = desk
+        .review_exercise(&project, &training.session, Exercise::Problem)
+        .unwrap();
+    desk.select_fragment(range.clone()).unwrap();
+    training.desk = Some(desk);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    for complete in [true, false, true] {
+        let duration = training.start_clip(&mut chart, &mut player).unwrap();
+        let desk = training.desk.as_ref().unwrap();
+        assert!(desk.has_parent_review(&project));
+        assert!(!desk.has_parent_review(&reopened));
+        if complete {
+            let end = duration + pianino_preview::RELEASE;
+            training.session.advance(end, end).unwrap();
+            training.session.finish().unwrap();
+            training.active = false;
+            let desk = training.desk.as_mut().unwrap();
+            desk.prepare_review(&project, &training.song, &training.session)
+                .unwrap();
+            // The repeat has an independent cursor and set of ranked places.
+            desk.navigate_review(&project, &training.session, Navigation::All);
+            desk.navigate_review(&project, &training.session, Navigation::FirstNote);
+        } else {
+            training.cancel(&mut player);
+        }
+        let review_visit = (training.reviews.owner, training.reviews.revision);
+        training.leave_clip(&mut chart, &mut player).unwrap();
+        assert_eq!(training.reviews.owner, review_visit.0);
+        assert_ne!(training.reviews.revision, review_visit.1);
+        let restored_revision = training.reviews.revision;
+        assert!(training.leave_clip(&mut chart, &mut player).is_err());
+        assert_eq!(training.reviews.revision, restored_revision);
+        assert_eq!(
+            (
+                training.session.take_identity(),
+                training.session.score(),
+                training.session.events().to_vec()
+            ),
+            source
+        );
+        let desk = training.desk.as_mut().unwrap();
+        assert!(!desk.has_parent_review(&project));
+        assert!(desk.review_matches(&project, &training.session));
+        assert!(desk.review_selected(&project, &training.session, Navigation::Problem(0)));
+        assert_eq!(desk.review_cursor, cursor);
+        assert_eq!(
+            desk.review_events(&project, &training.session)[cursor],
+            event
+        );
+        assert_eq!(
+            desk.review_range(&project, &training.session),
+            Some(range.clone())
+        );
+        assert!(desk.review_events(&reopened, &training.session).is_empty());
+        desk.select_fragment(range.clone()).unwrap();
+    }
+}
+
+#[test]
+fn review_return_refuses_a_replaced_parent_take_and_failed_preparation_keeps_its_cursor() {
+    use crate::desk::{Part, review::Navigation};
+    let project = tests::fixture_project();
+    let mut training = tests::fixture();
+    let terminal = training.length + pianino_preview::RELEASE;
+    training.session.advance(terminal, terminal).unwrap();
+    training.session.finish().unwrap();
+    let mut desk = Desk::new(&training.song, &training.session, true, false);
+    desk.prepare_review(&project, &training.song, &training.session)
+        .unwrap();
+    desk.navigate_review(&project, &training.session, Navigation::LastNote);
+    let cursor = desk.review_cursor;
+    let range = desk.range();
+    desk.select_fragment(range).unwrap();
+    desk.part = Part::Right;
+    desk.right.fill(false);
+    training.desk = Some(desk);
+    let mut chart = Chart::new(&training.song);
+    let mut player = crate::runtime::training_player_fixture(
+        training.length,
+        training.session.assigned().to_vec(),
+    );
+    assert!(training.start_clip(&mut chart, &mut player).is_err());
+    let desk = training.desk.as_mut().unwrap();
+    assert!(desk.backup.is_none());
+    assert!(!desk.has_parent_review(&project));
+    assert!(desk.review_matches(&project, &training.session));
+    assert_eq!(desk.review_cursor, cursor);
+    desk.part = Part::Original;
+    training.start_clip(&mut chart, &mut player).unwrap();
+    let desk = training.desk.as_mut().unwrap();
+    assert!(desk.has_parent_review(&project));
+    desk.backup.as_mut().unwrap().restart(70).unwrap();
+    assert!(!desk.has_parent_review(&project));
+    training.cancel(&mut player);
+    training.leave_clip(&mut chart, &mut player).unwrap();
+    let desk = training.desk.as_ref().unwrap();
+    assert!(!desk.has_parent_review(&project));
+    assert!(!desk.review_matches(&project, &training.session));
 }
 
 #[test]

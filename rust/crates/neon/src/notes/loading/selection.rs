@@ -1,7 +1,7 @@
 //! Owned document requests keep a selected library and displayed session
 //! identity through background reading. Publication rechecks that same index,
 //! without reopening the score or consulting a newer global selection.
-use super::{Loaded, check, read};
+use super::{Loaded, OperationError, check_typed as check, read_typed as read};
 use crate::{
     library::{Library, Song},
     notes::writing::Input,
@@ -65,13 +65,23 @@ impl Request {
     /// Captured settings belong to this one user-selected local import.
     /// Recognition's exact output, library entries and resumed sessions retain
     /// their existing arrangement, including when the profile is damaged.
+    #[cfg(test)]
     pub(crate) fn read_with_import(
         self,
         settings: Result<crate::midi_import_settings::Settings, &'static str>,
         cancel: &AtomicBool,
     ) -> Result<(Snapshot, Option<crate::midi_import_settings::Applied>), String> {
+        self.read_with_import_typed(settings, cancel)
+            .map_err(super::message)
+    }
+
+    pub(crate) fn read_with_import_typed(
+        self,
+        settings: Result<crate::midi_import_settings::Settings, &'static str>,
+        cancel: &AtomicBool,
+    ) -> Result<(Snapshot, Option<crate::midi_import_settings::Applied>), OperationError> {
         let import = matches!(&self, Self::File { library: false, .. });
-        let mut snapshot = self.read(cancel)?;
+        let mut snapshot = self.read_typed(cancel)?;
         let applied = if import {
             snapshot.loaded.apply_import(settings)?
         } else {
@@ -81,7 +91,12 @@ impl Request {
         Ok((snapshot, applied))
     }
 
+    #[cfg(test)]
     pub(crate) fn read(self, cancel: &AtomicBool) -> Result<Snapshot, String> {
+        self.read_typed(cancel).map_err(super::message)
+    }
+
+    pub(crate) fn read_typed(self, cancel: &AtomicBool) -> Result<Snapshot, OperationError> {
         check(cancel)?;
         let snapshot = match self {
             Self::File { path, library } => Snapshot {
@@ -139,9 +154,8 @@ impl Request {
                 }
             }
             Self::Saved { library, song } => {
-                let verified = verify_song(&library, &song);
+                verify_song(&library, &song)?;
                 check(cancel)?;
-                verified?;
                 let loaded = read(&song.path, true, cancel)?;
                 if loaded.digest != song.digest {
                     return Err(CONTENT.into());
@@ -163,7 +177,7 @@ impl Request {
                 // Choice::prepare owns the existing exact-digest and source
                 // frame bounds. It permits an explicitly relinked path, while
                 // the displayed ID/digest/frame never become a later session.
-                let ready = choice.prepare(&library, |path| {
+                let ready = choice.prepare_with::<OperationError>(&library, |path| {
                     let loaded = read(path, true, cancel)?;
                     match loaded.input {
                         Input::Score(book) => Ok((*book, loaded.digest)),
@@ -184,9 +198,8 @@ impl Request {
             }
         };
         check(cancel)?;
-        let verified = snapshot.verify();
+        snapshot.verify()?;
         check(cancel)?;
-        verified?;
         Ok(snapshot)
     }
 }
@@ -890,6 +903,61 @@ mod tests {
         assert_eq!(bytes(&snapshot), SCORE);
         assert_eq!(fs::read(index).unwrap(), before);
         assert!(!Path::new(&song.path).exists());
+    }
+
+    #[test]
+    fn typed_local_library_and_session_reads_keep_real_faults_distinct_from_cancellation() {
+        use super::super::observation::{self, Stage};
+        for corrupt in [false, true] {
+            let fixture = Fixture::new();
+            let (library, song) = fixture.library(
+                "Music",
+                "score.mid",
+                if corrupt { b"MThd\0\0\0\x06\0" } else { SCORE },
+            );
+            let directory = library.directory().to_owned();
+            let index = fs::read(directory.join("music.pnlib")).unwrap();
+            let bytes = fs::read(&song.path).unwrap();
+            let path = song.path.clone();
+            for request in [
+                Request::File {
+                    path: path.clone(),
+                    library: false,
+                },
+                Request::VerifiedFile {
+                    path: path.clone(),
+                    digest: song.digest,
+                },
+                Request::Session {
+                    directory: directory.clone(),
+                    choice: choice(&song, 0),
+                },
+                Request::Saved {
+                    library: library.clone(),
+                    song: song.clone(),
+                },
+            ] {
+                let cancel = Arc::new(AtomicBool::new(false));
+                let stop = cancel.clone();
+                let _observer = observation::watch(&path, move |stage| {
+                    if matches!(stage, Stage::Decoding) {
+                        // The actual decoder has been admitted. Cancellation
+                        // at that boundary must not reclassify its own fault.
+                        stop.store(true, Ordering::Release);
+                    }
+                });
+                let error = request.read_typed(&cancel).err().unwrap();
+                if corrupt {
+                    assert!(
+                        matches!(error, OperationError::Fault(ref message) if message.contains("обрывается"))
+                    );
+                } else {
+                    assert_eq!(error, OperationError::Cancelled);
+                }
+                assert_eq!(fs::read(&path).unwrap(), bytes);
+                assert_eq!(fs::read(directory.join("music.pnlib")).unwrap(), index);
+            }
+        }
     }
 
     #[test]

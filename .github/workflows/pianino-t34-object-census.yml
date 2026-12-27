@@ -1,6 +1,12 @@
 name: Pianino bounded owned object metadata diagnostic
 on:
   workflow_dispatch:
+    inputs:
+      client_boundary:
+        description: Observe only the retained short client-exit/rebind boundary
+        type: boolean
+        required: false
+        default: false
   push:
     branches:
       - 'implementation/autonomous-cycle-20261227-c11'
@@ -23,13 +29,16 @@ jobs:
           persist-credentials: false
       - name: Bounded parser, source identity, child ownership and refusal controls
         run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_object_census.py -v
+      - name: Exact short client-boundary stream and refusal controls
+        if: inputs.client_boundary
+        run: python -B -m unittest discover -s rust/baseline/tools -p test_diagnostic_client_boundary.py -v
 
   native:
     needs: controls
     strategy:
       fail-fast: false
       matrix:
-        mode: [short, steady]
+        mode: ${{ fromJSON(inputs.client_boundary && '["short"]' || '["short","steady"]') }}
     runs-on: windows-2022
     timeout-minutes: 25
     env:
@@ -43,6 +52,7 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONDONTWRITEBYTECODE: '1'
       CYCLE_MODE: ${{ matrix.mode }}
+      CLIENT_BOUNDARY: ${{ inputs.client_boundary && '1' || '0' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -58,6 +68,12 @@ jobs:
         run: |
           python -B -m unittest discover -s driver/rust/baseline/tools -p test_diagnostic_object_census.py -v
           if ($LASTEXITCODE -ne 0) { throw 'Native collector control failed' }
+      - name: Check the client-boundary reader on native Python
+        if: inputs.client_boundary
+        shell: pwsh
+        run: |
+          python -B -m unittest discover -s driver/rust/baseline/tools -p test_diagnostic_client_boundary.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Client-boundary controls failed' }
       - name: Pin the unchanged original Portable artifact authority
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         with:
@@ -111,7 +127,7 @@ jobs:
           Copy-Item -LiteralPath "$env:RUNNER_TEMP/census-original-inputs.json" -Destination "$root/proof/original-inputs-native.json"
           Copy-Item -LiteralPath "$retained/proof/window/diagnostic-export/cycles.json" -Destination "$root/proof/original-cycles.json"
           New-Item -ItemType Directory -Force "$root/proof/window" | Out-Null
-      - name: Observe bounded PSS metadata while preserving the original strict result
+      - name: Observe bounded metadata while preserving the original strict result
         id: original-workload
         continue-on-error: true
         shell: pwsh
@@ -120,24 +136,41 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP 'object-census/proof'
           $opts = @()
           if ($env:CYCLE_MODE -eq 'steady') { $opts += '--steady' }
-          python -B driver/rust/baseline/tools/diagnostic_object_census_window.py `
-            "$root/bin/pianino-neon.exe" "$root/bin/piano.bin" "$root/window" `
-            $env:GITHUB_SHA product "$root/original-cycles.json" --observe-owned-object-metadata @opts
+          if ($env:CLIENT_BOUNDARY -eq '1') {
+            if ($env:CYCLE_MODE -ne 'short') { throw 'Client-boundary diagnostic requires the original short workload' }
+            python -B driver/rust/baseline/tools/diagnostic_client_boundary_window.py `
+              "$root/bin/pianino-neon.exe" "$root/bin/piano.bin" "$root/window" `
+              $env:GITHUB_SHA product "$root/original-cycles.json" --observe-client-boundary
+          } else {
+            python -B driver/rust/baseline/tools/diagnostic_object_census_window.py `
+              "$root/bin/pianino-neon.exe" "$root/bin/piano.bin" "$root/window" `
+              $env:GITHUB_SHA product "$root/original-cycles.json" --observe-owned-object-metadata @opts
+          }
           if ($LASTEXITCODE -ne 0) { throw 'Original strict outcome or diagnostic refused; both are retained' }
       - name: Read diagnostic completeness without accepting the resource screen
         if: always()
         shell: pwsh
         run: |
           $root = Join-Path $env:RUNNER_TEMP 'object-census/proof'
-          python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py `
-            "$root/window/diagnostic-export" $env:GITHUB_SHA product `
-            "$root/bin/pianino-neon.exe" "$root/original-cycles.json" > "$root/object-census-native.json"
+          if ($env:CLIENT_BOUNDARY -eq '1') {
+            python -B driver/rust/baseline/tools/diagnostic_client_boundary_receipt.py `
+              "$root/window/diagnostic-export" $env:GITHUB_SHA product `
+              "$root/bin/pianino-neon.exe" "$root/original-cycles.json" > "$root/diagnostic-native.json"
+          } else {
+            python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py `
+              "$root/window/diagnostic-export" $env:GITHUB_SHA product `
+              "$root/bin/pianino-neon.exe" "$root/original-cycles.json" > "$root/object-census-native.json"
+          }
           if ($LASTEXITCODE -ne 0) { throw 'Metadata independent readback refused' }
-          Get-Content -LiteralPath "$root/object-census-native.json"
+          if ($env:CLIENT_BOUNDARY -eq '1') {
+            Get-Content -LiteralPath "$root/diagnostic-native.json"
+          } else {
+            Get-Content -LiteralPath "$root/object-census-native.json"
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: owned-object-census-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: owned-${{ inputs.client_boundary && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/object-census/proof/**
           retention-days: 14
           if-no-files-found: error
@@ -148,9 +181,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [short, steady]
+        mode: ${{ fromJSON(inputs.client_boundary && '["short"]' || '["short","steady"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      CLIENT_BOUNDARY: ${{ inputs.client_boundary && '1' || '0' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -163,7 +198,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: owned-object-census-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: owned-${{ inputs.client_boundary && 'client-boundary' || 'object-census' }}-${{ matrix.mode }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: retained/proof
       - name: Independently bind the original Portable
         run: |
@@ -173,7 +208,14 @@ jobs:
           cmp retained/proof/inputs-native.json census-inputs-linux.json
       - name: Detached source, transition, child refusal and original-result readback
         run: |
-          python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py \
-            retained/proof/window/diagnostic-export "$GITHUB_SHA" product \
-            retained/proof/bin/pianino-neon.exe retained/proof/original-cycles.json > census-linux.json
-          python -B -c 'import json; from pathlib import Path; native=json.loads(Path("retained/proof/object-census-native.json").read_text(encoding="utf-8-sig")); detached=json.loads(Path("census-linux.json").read_text()); assert native == detached; assert not detached["full_t34"] and not detached["root_cause_proven"]; print(json.dumps(detached, sort_keys=True))'
+          if [[ "$CLIENT_BOUNDARY" == 1 ]]; then
+            python -B driver/rust/baseline/tools/diagnostic_client_boundary_receipt.py \
+              retained/proof/window/diagnostic-export "$GITHUB_SHA" product \
+              retained/proof/bin/pianino-neon.exe retained/proof/original-cycles.json > census-linux.json
+            python -B -c 'import json; from pathlib import Path; native=json.loads(Path("retained/proof/diagnostic-native.json").read_text(encoding="utf-8-sig")); detached=json.loads(Path("census-linux.json").read_text()); assert native == detached; assert not detached["full_t34"] and not detached["root_cause_proven"]; assert detached["original_resource_gate_unchanged"]; print(json.dumps(detached, sort_keys=True))'
+          else
+            python -B driver/rust/baseline/tools/diagnostic_object_census_receipt.py \
+              retained/proof/window/diagnostic-export "$GITHUB_SHA" product \
+              retained/proof/bin/pianino-neon.exe retained/proof/original-cycles.json > census-linux.json
+            python -B -c 'import json; from pathlib import Path; native=json.loads(Path("retained/proof/object-census-native.json").read_text(encoding="utf-8-sig")); detached=json.loads(Path("census-linux.json").read_text()); assert native == detached; assert not detached["full_t34"] and not detached["root_cause_proven"]; print(json.dumps(detached, sort_keys=True))'
+          fi

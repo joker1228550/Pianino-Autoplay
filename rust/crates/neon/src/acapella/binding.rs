@@ -312,14 +312,6 @@ impl PinnedSource {
 impl PinnedSource {
     /// Open and hash once under the read-only lease. Selection and
     /// preparation can share this same verified handle.
-    fn open(
-        path: &Path,
-        stop: &AtomicBool,
-        progress: Option<&ScanProgress>,
-    ) -> Result<(Self, Fingerprint), String> {
-        Self::open_typed(path, stop, progress).map_err(legacy_read_error)
-    }
-
     fn open_typed(
         path: &Path,
         stop: &AtomicBool,
@@ -387,17 +379,17 @@ impl Binding {
     }
 
     #[cfg(windows)]
-    pub(crate) fn attach_pinned(
+    pub(crate) fn attach_pinned_typed(
         song: SongIdentity,
         path: PathBuf,
         settings: Settings,
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
-    ) -> Result<(Self, PinnedSource), String> {
+    ) -> Result<(Self, PinnedSource), OperationError> {
         if song.id == 0 || settings.volume > 100 {
             return Err(BAD.into());
         }
-        let (pin, fingerprint) = PinnedSource::open(&path, stop, progress)?;
+        let (pin, fingerprint) = PinnedSource::open_typed(&path, stop, progress)?;
         let binding = Self {
             song,
             path,
@@ -409,17 +401,17 @@ impl Binding {
     }
 
     #[cfg(windows)]
-    pub(crate) fn reuse_pinned(
+    pub(crate) fn reuse_pinned_typed(
         &self,
         song: SongIdentity,
         settings: Settings,
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
-    ) -> Result<(Self, PinnedSource), String> {
+    ) -> Result<(Self, PinnedSource), OperationError> {
         if song.id == 0 || settings.volume > 100 {
             return Err(BAD.into());
         }
-        let pin = self.pin_tracked(stop, progress)?;
+        let pin = self.pin_tracked_typed(stop, progress)?;
         let binding = Self {
             song,
             path: self.path.clone(),
@@ -431,13 +423,13 @@ impl Binding {
     }
 
     #[cfg(windows)]
-    pub(crate) fn relocate_pinned(
+    pub(crate) fn relocate_pinned_typed(
         mut self,
         path: PathBuf,
         stop: &AtomicBool,
         progress: Option<&ScanProgress>,
-    ) -> Result<(Self, PinnedSource), String> {
-        let (pin, fingerprint) = PinnedSource::open(&path, stop, progress)?;
+    ) -> Result<(Self, PinnedSource), OperationError> {
+        let (pin, fingerprint) = PinnedSource::open_typed(&path, stop, progress)?;
         if fingerprint != self.fingerprint {
             return Err(CHANGED.into());
         }
@@ -786,18 +778,30 @@ impl Store {
     /// while listing the saved vocal library. Selection is verified
     /// separately by reuse_for. Invalid records are not rewritten.
     pub fn catalog(&self, stop: &AtomicBool) -> Result<Catalog, &'static str> {
-        if !self.root.is_absolute() {
-            return Err(BAD);
-        }
-        // Cancellation is also authoritative when the folder is missing
-        // or empty. Never publish an empty success after a cancelled scan.
-        let check = || {
+        self.catalog_with(|| {
             if stop.load(Ordering::Acquire) {
                 Err(CATALOG_CANCELLED)
             } else {
                 Ok(())
             }
-        };
+        })
+    }
+
+    /// Keep cancellation separate from storage faults for workers which may
+    /// receive a late Stop after this operation has already failed.
+    pub fn catalog_typed(&self, stop: &AtomicBool) -> Result<Catalog, OperationError> {
+        self.catalog_with(|| OperationError::check_stop(stop))
+    }
+
+    fn catalog_with<E: From<&'static str>>(
+        &self,
+        check: impl Fn() -> Result<(), E>,
+    ) -> Result<Catalog, E> {
+        if !self.root.is_absolute() {
+            return Err(BAD.into());
+        }
+        // Cancellation is also authoritative when the folder is missing
+        // or empty. Never publish an empty success after a cancelled scan.
         check()?;
         let mut catalog = Catalog::default();
         let entries = match fs::read_dir(&self.root) {
@@ -807,7 +811,7 @@ impl Store {
                 check()?;
                 return Ok(catalog);
             }
-            Err(_) => return Err(IO),
+            Err(_) => return Err(IO.into()),
         };
         let mut records = Vec::new();
         for (i, entry) in entries.enumerate() {

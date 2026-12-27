@@ -10,20 +10,27 @@ import unittest
 
 from accessibility_receipt import require
 from library_context_receipt import (ACTIONS, CONTEXT, DETAILS, EVENTS, INITIAL_TITLES, LABELS, METRICS, PAGES,
-    PROCESS, STATES, command_contract, decode_index, index_state, input_events, menu_surface, metrics, queue_state,
+    PROCESS, SET_QUERY, SET_TITLE, STATES, clear_surface, command_contract, decode_index, index_state, input_events, menu_surface, metrics, queue_state,
     stale_refusal, surface)
 from r2_personal_assist_inputs import CORRUPT_MIDI, fixture_bytes, variant_bytes
 from test_metadata_details_receipt import card, control
 
 
-def index(favorite=False, portable=False):
-    raw = bytearray((b"PNMUSIC5" if portable else b"")+b"PNMUSIC1"+struct.pack("<QII", 46, 3, 0))
+def index(favorite=False, portable=False, collection=None, excluded=False):
+    magic = b"PNMUSIC1" if collection is None else b"PNMUSIC3"
+    raw = bytearray((b"PNMUSIC5" if portable else b"")+magic+struct.pack("<QII", 46, 3, 0))
     for i, source in enumerate((fixture_bytes(), variant_bytes(), CORRUPT_MIDI)):
         raw.extend(struct.pack("<QB", 43+i, favorite and i < 2)+sha256(source).digest())
         path = INITIAL_TITLES[i]+".mid"
         if not portable: path = "C:\\isolated\\Music\\"+path
         for value in (INITIAL_TITLES[i], path):
             encoded = value.encode("utf-8"); raw.extend(struct.pack("<I", len(encoded))+encoded)
+    if collection is not None:
+        name = SET_TITLE.encode("utf-8")
+        raw.extend(struct.pack("<IQIQI", 0, 2, 1, 1, len(name))+name)
+        raw.extend(struct.pack("<I", len(collection)))
+        for identity in collection: raw.extend(struct.pack("<Q", identity))
+        raw.extend(struct.pack("<QQIQI", 1, 0, 1, 43, 0) if excluded else struct.pack("<Q", 0))
     return bytes(raw)+sha256(raw).digest()
 
 
@@ -67,11 +74,34 @@ def library(state):
     return nodes
 
 
+def clear_nodes(state):
+    spec = state["clear"]
+    if state["view"] in ("sets", "set-name"):
+        nodes = {"library.set.back": control(), "library.set.save": control()}
+        if state["view"] == "set-name":
+            nodes["library.set.name"] = dict(value=spec["name"])
+            nodes["library.set.save"]["enabled"] = bool(spec["name"])
+        elif state["collection"] is not None:
+            nodes.update({"library.set.row.1": control(), "library.set.open": control()})
+        return nodes
+    nodes = {"library.search": dict(value=spec["query"]),
+        "library.list": dict(selection=["library.song."+str(identity) for identity in state["selected"]]),
+        "library.action.arrange": control()}
+    for identity in spec["rows"]: nodes["library.song."+str(identity)] = control(10010)
+    if spec["arranging"]:
+        nodes["library.action.clear"] = dict(control(), name="Подтвердить" if spec["confirmation"] else "Очистить список…")
+        nodes["library.action.restore"] = control(enabled=state["excluded"] and spec["set_id"] == 1)
+        nodes["screen.status"] = dict(name=
+            "Исключить из подборки показанные записи (1)? Скрытые записи, библиотека и файлы сохранятся. Доступна отмена.")
+    return nodes
+
+
 def recipe():
     parsed = ast.parse(Path(__file__).with_name("library_context_window.py").read_text(encoding="utf-8"))
     cls = next(node for node in parsed.body if isinstance(node, ast.ClassDef) and node.name == "Proof")
     cls.body = [node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name in ("run", "invoke")]
-    context = dict(PersonalProof=object, PROCESS=PROCESS, CONTEXT=CONTEXT, DETAILS=DETAILS, stale_refusal=stale_refusal, require=require, time=time)
+    context = dict(PersonalProof=object, PROCESS=PROCESS, CONTEXT=CONTEXT, DETAILS=DETAILS, SET_TITLE=SET_TITLE, SET_QUERY=SET_QUERY,
+                   stale_refusal=stale_refusal, require=require, time=time)
     exec(compile(ast.Module(body=[cls], type_ignores=[]), "<L02 action recipe>", "exec"), context)
     class Recipe(context["Proof"]):
         def __init__(self):
@@ -120,6 +150,54 @@ def recipe():
 
 
 class LibraryContextControls(unittest.TestCase):
+    def test_filtered_collection_index_keeps_the_hidden_member_all_sources_and_exact_undo(self):
+        initial = index()
+        for portable in (False, True):
+            before = index(True, portable, (43, 44))
+            after = index(True, portable, (44,), True)
+            index_state(before, initial, True, (43, 44))
+            decoded = index_state(after, initial, True, (44,), True)
+            self.assertEqual(len(decoded["rows"]), 3)
+            self.assertEqual(decoded["collection"], (44,))
+            self.assertNotEqual(before, after)
+            for raw in (index(True, portable, (), True), index(True, portable, (43, 44), True),
+                        index(True, portable, (44,), False), index(True, portable), before):
+                with self.subTest(portable=portable), self.assertRaises(ValueError):
+                    index_state(raw, initial, True, (44,), True)
+        after = bytearray(index(True, True, (44,), True))
+        # The final undo group owns one removed ID, followed by no added IDs.
+        after[-44:-36] = struct.pack("<Q", 44)
+        with self.assertRaisesRegex(ValueError, "undo"):
+            decode_index(resign(after))
+
+    def test_clear_native_controls_describe_only_the_visible_subset_and_retain_undo(self):
+        for step, state in STATES.items():
+            if state["clear"] is not None:
+                clear_surface(clear_nodes(state), state)
+        state = STATES["clear-confirmation"]
+        for identity, field, value in (("library.action.clear", "name", "Очистить всю подборку"),
+                ("screen.status", "name", "Исключить все записи (2)?"),
+                ("library.search", "value", ""), ("library.list", "selection", ["library.song.44"])):
+            wrong = clear_nodes(state); wrong[identity][field] = value
+            with self.subTest(identity=identity), self.assertRaises(ValueError): clear_surface(wrong, state)
+        wrong = clear_nodes(state); wrong["library.song.44"] = control(10010)
+        with self.assertRaisesRegex(ValueError, "hidden member"):
+            clear_surface(wrong, state)
+        state = STATES["clear-restart-actions"]
+        wrong = clear_nodes(state); wrong["library.action.restore"]["enabled"] = False
+        with self.assertRaises(ValueError): clear_surface(wrong, state)
+
+    def test_clear_metrics_bind_confirmation_to_one_visible_member_and_preserve_library(self):
+        state = STATES["clear-confirmation"]
+        values = dict.fromkeys(map(str, METRICS), 0)
+        values.update({"190": 1, "191": 3, "192": 1, "193": 1, "194": 0, "263": 43,
+            "195": 2, "242": 1, "244": -1, "245": 1, "261": 1, "262": 1, "267": 1, "269": 1})
+        metrics(values, state)
+        for key, value in (("191", 2), ("192", 2), ("269", 2), ("262", 0), ("267", 0),
+                           ("196", 1), ("246", 1), ("263", 44)):
+            wrong = dict(values); wrong[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError): metrics(wrong, state)
+
     def test_favorite_readback_keeps_exact_other_annotations_and_source_identity(self):
         initial = index()
         index_state(initial, initial, False)
@@ -197,7 +275,7 @@ class LibraryContextControls(unittest.TestCase):
             changed = deepcopy(recording.evidence); changed[field][index][key] = value
             with self.subTest(field=field, key=key), self.assertRaises(ValueError): input_events(changed, recording.snapshots)
 
-    def test_queue_back_uses_stopped_phase_and_never_accepts_playing_or_source_replacement(self):
+    def test_never_started_queue_back_keeps_ready_and_refuses_playing_or_source_replacement(self):
         for step in ("home", "group-root", "rename-editor", "queue-added", "queue-removed", "queue-returned", "restart-selected"):
             state = STATES[step]
             values = {str(key): -1 if state["view"] == "home" else 0 for key in METRICS}

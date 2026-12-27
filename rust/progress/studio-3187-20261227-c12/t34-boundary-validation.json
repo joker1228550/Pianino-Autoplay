@@ -1,0 +1,47 @@
+{
+  "schema": "pianino.c12.client-boundary.local.v1",
+  "date": "2026-12-27",
+  "timezone": "Europe/Moscow",
+  "base_commit": "8d5328db69a279871586d7232042f0a9071de099",
+  "controller_files": {
+    ".github/workflows/pianino-t34-object-census.yml": "5b2877b7b17409d292d5333cdaa8a0ac3f595ae6a99ece6f7524728e2ed836ea",
+    "rust/baseline/tools/diagnostic_client_boundary.py": "8c7b1fad9f3f7ba0dff58dec90edb02eda2ddf85d22a8ab0f53cd8a58cfa3a2e",
+    "rust/baseline/tools/diagnostic_client_boundary_window.py": "48dfaa37ca2772c9c2c59caa27d75443c3932a09bc7ce90d58b688b8fcbc1f7e",
+    "rust/baseline/tools/diagnostic_client_boundary_receipt.py": "69970287fcb32087d69a7411a9ac4bbbc3fd3a6b76c32da518d922d2334d2c54",
+    "rust/baseline/tools/test_diagnostic_client_boundary.py": "541bbecf0dd02f89707247f6e7be9c378e1ec8b6239d2117f8009fdb4c73e195",
+    "rust/baseline/tools/diagnostic_client_boundary.md": "f1bbfb04cd010713b63a78f460fbb87a628a4973068098d43f7a2205a806876e"
+  },
+  "tests": {
+    "command": "python3 -B -m unittest -v test_diagnostic_client_boundary test_diagnostic_object_census",
+    "total": 40,
+    "passed": 39,
+    "failed": 0,
+    "skipped": 1,
+    "skip_reason": "native Windows unnamed-event collector control",
+    "new_boundary_tests_passed": 20,
+    "existing_census_tests_passed": 19,
+    "exit_code": 0,
+    "log": {
+      "filename": "c12-t34-controls-final.log",
+      "bytes": 7075,
+      "sha256": "1dbd63a94f33bc98fa049f47b7705f35ebd398715bb2c4268ddff189e7c2b64e"
+    }
+  },
+  "static": {
+    "python_ast_passed": 4,
+    "yaml_passed": 1,
+    "readback_bash_syntax": "pass"
+  },
+  "product_code_changed": false,
+  "product_crates_tree": "00da0e714bd8baff9d41a5d4d8c79c351db7a49c",
+  "retained_product_commit": "3749a5b3943d98d479a0bae825d34b231060470b",
+  "retained_exe_sha256": "1c99db0c48ef55df2cb653b7e7e31daa363a69302ba0ec7f3f3167df3e6e55fa",
+  "retained_reference_sha256": "192b897c76c97ff476e6ddf13d2ddbcca0e7e6aef1e1abdf69859bf6d967ec57",
+  "planned_observations": 13,
+  "windows_execution": false,
+  "historical_T34": "FAIL",
+  "full_t34": false,
+  "root_cause_proven": false,
+  "new_native_ci_started": false,
+  "publication": "blocked_pending_explicit_user_approval"
+}

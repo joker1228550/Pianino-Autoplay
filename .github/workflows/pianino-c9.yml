@@ -1,12 +1,13 @@
-# One scoped cycle for the merged C9/C10/C11 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9/C10/C11/C12 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C11 unified Studio, R2 editing and native ownership
+name: Pianino C12 unified Studio, R2 editing and native ownership
 'on':
   push:
     branches:
     - implementation/autonomous-cycle-20261226-c9
     - implementation/autonomous-cycle-20261226-c10
     - implementation/autonomous-cycle-20261227-c11
+    - implementation/autonomous-cycle-20261227-c12
     paths:
     - .github/**
     - rust/crates/**
@@ -115,6 +116,8 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_current_bundle_barriers.py'
     - name: Retained Portable input mutation controls
       run: python -B -m unittest discover -s .github/scripts -p 'test_c9_retained_inputs.py'
+    - name: Journal-on soak, exact retained producer and discontinuity refusal controls
+      run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py'
     - name: Native ownership log refusal controls
       run: python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'
   lint:
@@ -590,6 +593,18 @@ jobs:
           --work "$env:RUNNER_TEMP/unified-r2-assets" --binary-dir rust/target/release `
           --output "$env:RUNNER_TEMP/unified-r2-proof"
         if ($LASTEXITCODE -ne 0) { throw 'R2 Portable contract refused current binaries or C4 assets' }
+    - name: Exercise one minute of the real manual journal on this exact Portable
+      id: journal_smoke
+      if: '!cancelled() && steps.package.outcome == ''success'''
+      timeout-minutes: 5
+      run: |
+        $journalRoot = "$env:RUNNER_TEMP/unified-r2-proof"
+        $journalPin = Get-Content -Raw -LiteralPath "$journalRoot/package.json" | ConvertFrom-Json
+        python -B rust/baseline/tools/portable_journal_soak.py `
+          --archive "$journalRoot/Pianino_Studio_3.18.7_R2_Portable.zip" `
+          --product-commit $env:GITHUB_SHA --controller-commit $env:GITHUB_SHA `
+          --portable-sha256 $journalPin.portable_sha256 --seconds 60 --output "$journalRoot/journal-smoke"
+        if ($LASTEXITCODE -ne 0) { throw 'Actual journal smoke failed; retain raw journal and resource evidence' }
     - name: Bind current bundle routes to these same Portable executables and immutable assets
       id: current_inputs
       if: '!cancelled() && steps.package.outcome == ''success'''
@@ -702,6 +717,21 @@ jobs:
         python -B -m unittest discover -s rust/baseline/tools -p 'test_compact_library_scope.py' -v
         python -B .github/scripts/unified_r2_package.py verify --commit "$GITHUB_SHA" --output proof --report result-linux.json
         cmp proof/result-native.json result-linux.json
+    - name: Independently read the exact one-minute journal smoke without promoting T24
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: |
+        python -B - <<'PY'
+        import json, os, sys
+        from pathlib import Path
+        sys.path.insert(0, 'rust/baseline/tools')
+        from portable_journal_soak_receipt import verify
+        proof = Path('proof')
+        pin = json.loads((proof / 'package.json').read_text(encoding='utf-8'))
+        result = verify(proof / 'Pianino_Studio_3.18.7_R2_Portable.zip', proof / 'journal-smoke',
+            os.environ['GITHUB_SHA'], os.environ['GITHUB_SHA'], 60, pin['portable_sha256'])
+        Path('journal-smoke-linux.json').write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+        PY
+        cmp proof/journal-smoke/readback-native.json journal-smoke-linux.json
     - name: Verify current bundle inputs are byte-for-byte from the same Portable
       if: '!cancelled() && steps.proof.outcome == ''success'''
       id: current_inputs
@@ -731,6 +761,7 @@ jobs:
         retention-days: 14
         path: |-
           result-linux.json
+          journal-smoke-linux.json
           current-inputs-linux.json
           current-linux.json
           music-linux.json

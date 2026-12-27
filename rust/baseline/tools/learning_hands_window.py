@@ -13,7 +13,7 @@ import traceback
 from accessibility_receipt import require
 from r2_personal_assist_window import Proof as PersonalProof
 from learning_hands_receipt import (BASE_HANDS, CAPTURES, FLAGS, FLIP, NEXT, PREVIOUS,
-    PROCESS, SCHEMA, button, exercise_surface, source_binding)
+    PROCESS, SCHEMA, DRAFT_SETTINGS, button, exercise_surface, settings_surface, source_binding)
 from score_fragment_receipt import library_song, owned_surface, stale_refusal
 
 
@@ -40,7 +40,7 @@ class Proof(PersonalProof):
         if self.kind == "studio": owned_surface(self.nodes, dict(pid=self.process.pid, hwnd=int(self.hwnd)))
         row["notes"] = dict(selected=self.review(25), owner=self.review(27), active=self.review(17),
             desk=self.metric(12), range=[self.metric(14), self.metric(15)], part=self.metric(17),
-            speed=self.metric(18), count_in=self.metric(23),
+            speed=self.metric(18), target=self.metric(19), count_in=self.metric(23),
             hands=[self.metric(24, i) for i in range(9)] if self.metric(12) else None,
             assigned=[self.ui.message(self.hwnd, 0x816a, 26, i) for i in range(9)] if self.metric(981) else None)
         return self.nodes
@@ -55,6 +55,7 @@ class Proof(PersonalProof):
         def ready(nodes):
             try:
                 exercise_surface(nodes, selected, hands, count)
+                settings_surface(nodes, *DRAFT_SETTINGS[step])
                 return self.review(25) == selected
             except ValueError:
                 return False
@@ -122,10 +123,43 @@ class Proof(PersonalProof):
         self.resize(1366, 768)
         self.exercise("wide-note", 8, final)
         self.shot("learning-hands-1366x768.png")
+        self.invoke("draft-speed", "learning.exercise.speed")
+        self.exercise("draft-tempo", 8, final)
+        self.invoke("draft-target", "learning.exercise.target")
+        self.exercise("draft-target", 8, final)
+        self.invoke("draft-count", "learning.exercise.count")
+        self.exercise("draft-complete", 8, final)
+        self.call("focus-draft", "focus", id=FLIP)
+        self.exercise("draft-focused", 8, final)
+        self.call("keep-settings-hand", "keep", id=FLIP, key="settings-hand")
+        self.invoke("navigate-settings", "navigation.settings")
+        self.observe("settings-away", check=lambda n: "settings.appearance" in n and FLIP not in n)
+        self.invoke("settings-learning", "navigation.learning")
+        self.exercise("settings-returned", 8, final)
+        stale_refusal(self.call("stale-settings-hand", "retained-invoke", key="settings-hand", allow_error=True))
+        self.exercise("settings-stale-refused", 8, final)
+        self.call("keep-studio-hand", "keep", id=FLIP, key="studio-hand")
+        self.invoke("navigate-studio", "navigation.studio")
+        self.observe("studio-away", check=lambda n: n.get("studio.mode.semi", {}).get("selected") is True)
+        self.invoke("studio-learning", "navigation.learning")
+        self.exercise("studio-returned", 8, final)
+        stale_refusal(self.call("stale-studio-hand", "retained-invoke", key="studio-hand", allow_error=True))
+        self.exercise("studio-stale-refused", 8, final)
+        self.call("keep-back-hand", "keep", id=FLIP, key="back-hand")
         self.invoke("back", "learning.back")
         self.observe("source-returned", check=lambda n: n.get("studio.mode.semi", {}).get("selected") is True)
         self.invoke("reopen", "studio.learn.fragment")
-        self.exercise("reopened", 0, BASE_HANDS)
+        self.exercise("reopened", 8, final)
+        stale_refusal(self.call("stale-back-hand", "retained-invoke", key="back-hand", allow_error=True))
+        self.exercise("back-stale-refused", 8, final)
+        self.call("keep-escape-hand", "keep", id=FLIP, key="escape-hand")
+        self.exercise("escape-ready", 8, final)
+        self.press("leave-escape", 27)
+        self.observe("escape-away", check=lambda n: n.get("studio.mode.semi", {}).get("selected") is True)
+        self.invoke("escape-learning", "studio.learn.fragment")
+        self.exercise("escape-returned", 8, final)
+        stale_refusal(self.call("stale-escape-hand", "retained-invoke", key="escape-hand", allow_error=True))
+        self.exercise("escape-stale-refused", 8, final)
         self.call("keep-old-hand", "keep", id=FLIP, key="old-hand")
         self.invoke("replacement-setup", "learning.assist")
         self.bind_panel("replacement-bind")

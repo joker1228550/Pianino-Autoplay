@@ -1,4 +1,37 @@
 use super::*;
+use crate::acapella::test_fs::TestDir;
+
+#[test]
+fn typed_catalog_cancellation_and_storage_failure_remain_distinct() {
+    let fixture = TestDir::new("typed-catalog-cancellation");
+    let store = Store::new(&fixture.0);
+    let stop = AtomicBool::new(true);
+    assert_eq!(
+        store.catalog_typed(&stop).err(),
+        Some(OperationError::Cancelled)
+    );
+    assert!(!store.root.exists());
+    fs::create_dir_all(&store.root).unwrap();
+    assert_eq!(
+        store.catalog_typed(&stop).err(),
+        Some(OperationError::Cancelled)
+    );
+    stop.store(false, Ordering::Release);
+    assert!(store.catalog_typed(&stop).unwrap().tracks.is_empty());
+    fs::remove_dir(&store.root).unwrap();
+    fs::write(&store.root, b"storage path is a file").unwrap();
+
+    // Request Stop immediately after the actual checkpoint succeeds. The
+    // subsequent read_dir failure must retain its own typed outcome.
+    let failed: Result<_, OperationError> = store.catalog_with(|| {
+        let checked = OperationError::check_stop(&stop);
+        stop.store(true, Ordering::Release);
+        checked
+    });
+    assert_eq!(failed.err(), Some(OperationError::Fault(IO.into())));
+    assert!(stop.load(Ordering::Acquire));
+    assert_eq!(fs::read(&store.root).unwrap(), b"storage path is a file");
+}
 
 #[test]
 fn typed_producer_hash_checkpoints_do_not_return_partial_identity() {

@@ -16,6 +16,7 @@ use std::{cell::Cell, time::Instant};
 
 pub(crate) mod game;
 pub(crate) mod game_setup;
+mod learning_draft;
 #[cfg(test)]
 pub(crate) mod preferences;
 pub(crate) mod profile;
@@ -109,6 +110,7 @@ pub struct Training {
     offer_count_passes: Cell<u64>,
     pub song: Song,
     pub desk: Option<Desk>,
+    learning_draft: Option<learning_draft::Draft>,
     pub restored: bool,
     pub original: Vec<(u64, u64)>,
     pub(crate) length: u64,
@@ -195,6 +197,7 @@ impl Training {
             offer_count_passes: Cell::new(0),
             song: song.clone(),
             desk: None,
+            learning_draft: None,
             restored: false,
             original: chart.notes.iter().map(|n| (n.start, n.end)).collect(),
             length,
@@ -224,6 +227,9 @@ impl Training {
         if self.timing != timing {
             if let Some(d) = self.desk.as_mut() {
                 d.ladder = Default::default();
+            }
+            if let Some(draft) = &mut self.learning_draft {
+                draft.clear_ladder();
             }
             self.timing = timing;
             // Endpoint validation may reject the selected calibration before
@@ -310,6 +316,7 @@ impl Training {
                 clip.restart(d.speed)?;
             }
             player.configure_range(d.speed, clip.assigned().to_vec(), Some(range.clone()))?;
+            d.park_review(&self.session);
             d.backup = Some(std::mem::replace(&mut self.session, clip));
             d.review_candidate = self.review_candidate.take().map(Box::new);
             d.review_binding = self.review_binding.take();
@@ -356,6 +363,10 @@ impl Training {
         // captured detail still belong to the moved original take.
         self.review_binding = review_binding;
         self.attempt_binding = attempt_binding;
+        // A direct Review -> Review return keeps the same tab and training
+        // owner. Retire the clip's retained controls before publishing the
+        // restored take, so they cannot navigate its different events.
+        self.reviews.advance();
         Ok(duration)
     }
     /// A precomputed first take must bind the selected timing before apply
@@ -384,6 +395,7 @@ impl Training {
         Ok(self.reset_chart(chart, 0..self.length))
     }
     fn reset_chart(&mut self, chart: &mut Chart, range: std::ops::Range<u64>) -> u64 {
+        self.learning_draft = None;
         self.preparation_generation = self.preparation_generation.wrapping_add(1);
         self.offer_human_count.set(None);
         let speed = self.session.speed();
