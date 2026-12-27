@@ -1,0 +1,48 @@
+{
+  "source_commit": "3dc94a39f4cb64205f291bd6f9264a2e6092e2c5",
+  "source_tree": "8c8507e181ecd34fab7f10844afdd3e1e0ab740f",
+  "base_validation": "a5117b3d3caa4959d344d75178a848009bdfdc85",
+  "changed_rust_files": [
+    "rust/crates/neon/src/win/accessibility/source_archive/material_tests.rs"
+  ],
+  "production_code_unchanged": true,
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 4.226,
+      "log": "format.log"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 29.545,
+      "log": "msvc-clippy.log"
+    }
+  ],
+  "passed": true,
+  "windows_native_executed": false
+}

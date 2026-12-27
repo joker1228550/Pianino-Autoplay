@@ -1,0 +1,41 @@
+{
+  "source_commit": "093905c925ed982c9fa395b5600ce559002bf012",
+  "source_tree": "db0e4a2d579ff9d0692043684c02e83195beed06",
+  "compiled_source_unchanged_from": "3dc94a39f4cb64205f291bd6f9264a2e6092e2c5",
+  "new_controls": 8,
+  "rechecked_existing_controls": 13,
+  "checks": [
+    {
+      "name": "catalog-retry",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_catalog_source_export.py"
+      ],
+      "passed": true,
+      "exit_code": 0,
+      "controls": 8,
+      "log": "catalog-retry.log.gz"
+    },
+    {
+      "name": "catalog-source-binding",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c15_catalog_inputs.py"
+      ],
+      "passed": true,
+      "exit_code": 0,
+      "controls": 13,
+      "log": "catalog-source-binding.log.gz"
+    }
+  ],
+  "passed": true,
+  "actual_windows_route_pending": true
+}

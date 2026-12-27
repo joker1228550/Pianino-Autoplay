@@ -50,7 +50,7 @@ pub struct Panel {
     // exceptional owner off the ordinary Home/App startup stack even while
     // the option is empty; the native main thread has a 1 MiB reserve.
     pub(super) performance: Option<Box<workspace::performance::Visit>>,
-    next_acapella: bool,
+    next_acapella: Option<workspace::Mode>,
     tails: Option<bool>,
     pub inspecting: bool,
     pub changes: Option<Changes>,
@@ -86,7 +86,7 @@ impl Panel {
             ui_owner: 0,
             acapella: None,
             performance: None,
-            next_acapella: false,
+            next_acapella: None,
             tails: None,
             inspecting: false,
             changes: None,
@@ -458,9 +458,10 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
+    let requested = workspace::mode(app);
     open(hwnd, app);
     if app.game.open && !app.game.error && app.game.loading() {
-        app.game.next_acapella = true;
+        app.game.next_acapella = Some(requested);
         app.game.status = "Открываем настройки режима, окна игры и MP3…".into();
     } else if app.game.performance.is_some() {
         close(hwnd, app);
@@ -471,6 +472,20 @@ pub(super) fn open_setup(hwnd: Handle, app: &mut App) {
 /// Explicit navigation only. The reviewed party is prepared in the same
 /// worker as F9; no output, input supervisor or game target is armed here.
 pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'static str> {
+    open_direct_mode(hwnd, app, workspace::mode(app))
+}
+
+/// The named library action selects only a preparation draft. The source
+/// load owns this mode until it reaches this request, and no transport is
+/// armed. Save and Start remain separate actions on the owned P09 panel.
+pub(in crate::win) fn open_direct_mode(
+    hwnd: Handle,
+    app: &mut App,
+    requested: workspace::Mode,
+) -> Result<(), &'static str> {
+    if requested == workspace::Mode::Semi {
+        return Err("Полуавтомат открывается через подготовку игрового Assist.");
+    }
     if !setup_available(app) {
         return Err("Остановите воспроизведение и вернитесь в Студию.");
     }
@@ -490,7 +505,7 @@ pub(in crate::win) fn open_direct(hwnd: Handle, app: &mut App) -> Result<(), &'s
         }
         return Err("Не удалось начать подготовку партии.");
     }
-    app.game.next_acapella = true;
+    app.game.next_acapella = Some(requested);
     app.game.status = "Готовим партию и открываем настройки игры и вокала…".into();
     invalidate(hwnd);
     Ok(())
@@ -512,7 +527,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     p.open = true;
     p.ui_owner = next_review_owner();
     p.review_focus = None;
-    p.next_acapella = false;
+    p.next_acapella = None;
     p.confirm = 0;
     p.anchor = 0;
     p.measured = p
@@ -571,7 +586,7 @@ pub(in crate::win) fn discard_setup(hwnd: Handle, app: &mut App) {
     p.stop();
     p.open = false;
     p.review_focus = None;
-    p.next_acapella = false;
+    p.next_acapella = None;
     p.acapella = None;
     p.acapella_focus = false;
     p.confirm = 0;
@@ -637,9 +652,12 @@ pub(super) fn tick(hwnd: Handle, app: &mut App) {
             }
             Err(e) => p.error(e),
         }
-        let direct = std::mem::take(&mut p.next_acapella) && p.draft.is_some() && !p.error;
-        if direct {
-            command(hwnd, app, acapella::ENTRY);
+        let direct = p.next_acapella.take();
+        if let Some(requested) = direct.filter(|_| p.draft.is_some() && !p.error) {
+            if let Err(error) = open_acapella(hwnd, app, acapella::ENTRY, Some(requested)) {
+                app.game.error(error);
+            }
+            invalidate(hwnd);
             return;
         }
         invalidate(hwnd);
@@ -830,42 +848,7 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         && p.draft.is_some()
         && (acapella::Page::from_command(k).is_some() || (k == 13 && p.acapella_focus))
     {
-        if app.book.dirty() {
-            return Err("Сохраните текущую редакцию композиции перед настройкой исполнения.");
-        }
-        let review = p.draft.as_ref().expect("checked review").clone();
-        workspace::performance::begin(app)?;
-        let requested = workspace::performance::selected(app).expect("owned setup visit");
-        let opened = acapella::Panel::open(
-            app.music_link,
-            app.title.clone(),
-            app.ci,
-            review,
-            app.keyboard,
-            [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
-            requested,
-        );
-        let mut panel = match opened {
-            Ok(panel) => panel,
-            Err(error) => {
-                if workspace::performance::finish(hwnd, app) {
-                    app.hud_error = Some(error.into());
-                    return Ok(());
-                }
-                return Err(error);
-            }
-        };
-        if acapella::Page::from_command(k).is_some() {
-            panel.command(hwnd, app.ci, k);
-        }
-        let p = &mut app.game;
-        p.stop();
-        p.acapella_focus = false;
-        p.steps_focus = false;
-        p.inspect_focus = false;
-        p.tail_focus = false;
-        p.acapella = Some(panel);
-        return Ok(());
+        return open_acapella(hwnd, app, k, None);
     }
     p.acapella_focus = false;
     if p.confirm == 0 && k == SUSTAIN && p.draft.is_some() {
@@ -979,6 +962,56 @@ fn key(hwnd: Handle, app: &mut App, k: usize) -> Result<(), &'static str> {
         }
         _ => {}
     }
+    Ok(())
+}
+
+fn open_acapella(
+    hwnd: Handle,
+    app: &mut App,
+    command: usize,
+    requested: Option<workspace::Mode>,
+) -> Result<(), &'static str> {
+    if app.book.dirty() {
+        return Err("Сохраните текущую редакцию композиции перед настройкой исполнения.");
+    }
+    let review = app
+        .game
+        .draft
+        .as_ref()
+        .ok_or("Сначала дождитесь подготовки выбранной композиции.")?
+        .clone();
+    workspace::performance::begin(app)?;
+    let requested = requested
+        .unwrap_or_else(|| workspace::performance::selected(app).expect("owned setup visit"));
+    let opened = acapella::Panel::open(
+        app.music_link,
+        app.title.clone(),
+        app.ci,
+        review,
+        app.keyboard,
+        [app.keys.0[0], app.keys.0[1], app.keys.0[2]],
+        requested,
+    );
+    let mut panel = match opened {
+        Ok(panel) => panel,
+        Err(error) => {
+            if workspace::performance::finish(hwnd, app) {
+                app.hud_error = Some(error.into());
+                return Ok(());
+            }
+            return Err(error);
+        }
+    };
+    if acapella::Page::from_command(command).is_some() {
+        panel.command(hwnd, app.ci, command);
+    }
+    let p = &mut app.game;
+    p.stop();
+    p.acapella_focus = false;
+    p.steps_focus = false;
+    p.inspect_focus = false;
+    p.tail_focus = false;
+    p.acapella = Some(panel);
     Ok(())
 }
 pub(super) fn seek_vocal(hwnd: Handle, app: &mut App, frame: u64) {
@@ -1150,6 +1183,10 @@ const _: () = {
         "ordinary App exceeds its native main-thread stack budget"
     );
 };
+
+#[cfg(test)]
+#[path = "game/library_mode_tests.rs"]
+mod library_mode_tests;
 
 #[cfg(test)]
 mod handoff_tests {

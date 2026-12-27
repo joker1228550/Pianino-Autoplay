@@ -17,7 +17,14 @@ impl Builder<'_> {
         root.focusable = true;
         root.enabled = current && !panel.captured();
         root.focused = panel.focus == Action::Surface;
-        root.help = Action::Surface.help().into();
+        root.help = format!(
+            "{} Видимая высота: {}–{}. Время: {}–{} тиков.",
+            Action::Surface.help(),
+            crate::desk::pitch(panel.view.low as u8),
+            crate::desk::pitch(panel.view.high as u8),
+            panel.view.start,
+            panel.view.stop,
+        );
         root.identity = format!("{}:surface", panel.revision);
         self.add(
             root,
@@ -46,7 +53,15 @@ impl Builder<'_> {
             self.add(group, None);
         }
         for (action, bounds) in controls {
-            let mut node = Node::button(action.id(), action.label(), bounds);
+            let name = match action {
+                Action::Earlier | Action::Later | Action::Lower | Action::Higher => action.help(),
+                Action::ZoomOut => "Уменьшить масштаб времени",
+                Action::ZoomIn => "Увеличить масштаб времени",
+                Action::PitchZoomOut => "Уменьшить масштаб высоты",
+                Action::PitchZoomIn => "Увеличить масштаб высоты",
+                _ => action.label(),
+            };
+            let mut node = Node::button(action.id(), name, bounds);
             node.identity = format!("{}:{}", panel.revision, action.id());
             node.help = action.help().into();
             node.focused = panel.focus == action;

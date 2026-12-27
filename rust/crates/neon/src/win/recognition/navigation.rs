@@ -33,6 +33,7 @@ pub(in crate::win) fn open(owner: Handle, app: &mut App, models: bool) -> Result
     }) {
         return Err("Окно распознавания принадлежит другой студии.".into());
     }
+    let previous = IDENTITY.get();
     super::open(owner, app);
     if let Some(reason) = &app.hud_error {
         return Err(reason.clone());
@@ -45,6 +46,14 @@ pub(in crate::win) fn open(owner: Handle, app: &mut App, models: bool) -> Result
             .as_mut()
             .filter(|p| p.owner == owner)
             .ok_or("Окно распознавания принадлежит другой студии.")?;
+        // Restoring an existing HWND sends synchronous native callbacks.
+        // Its retained Rust owner can outlive destruction, and a callback
+        // may open another generation before ShowWindow returns. Neither
+        // case grants this old navigation request the successor's Models.
+        let identity = panel.identity();
+        if !identity.alive() || previous.is_some_and(|old| old != identity) {
+            return Err("Окно распознавания изменилось или закрылось. Повторите открытие.".into());
+        }
         if models {
             // The queue remains the model editor's owner. This reuses its
             // current/saved selection and the ordinary admission checks;

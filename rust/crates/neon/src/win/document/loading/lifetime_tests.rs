@@ -84,7 +84,7 @@ impl Fixture {
                 destination: Destination::Library {
                     song: self.song.clone(),
                     accepted: None,
-                    performance: false,
+                    performance: None,
                 },
             }),
             ..Loading::default()

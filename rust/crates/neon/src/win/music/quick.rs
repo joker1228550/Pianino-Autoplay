@@ -119,7 +119,13 @@ fn open_selected(hwnd: Handle, app: &mut App, id: Id) -> Result<(), String> {
     if performance && !workspace::leave_for_navigation(hwnd, app) {
         return Err("Завершите текущую попытку перед сменой композиции".into());
     }
-    document::open_library(hwnd, app, song, accepted, performance)
+    document::open_library(
+        hwnd,
+        app,
+        song,
+        accepted,
+        performance.then_some(workspace::Mode::Automatic),
+    )
 }
 
 fn open(hwnd: Handle, app: &mut App) -> Result<(), String> {

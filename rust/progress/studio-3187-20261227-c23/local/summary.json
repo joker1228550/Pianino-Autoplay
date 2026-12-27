@@ -1,0 +1,440 @@
+{
+  "source_commit": "a5117b3d3caa4959d344d75178a848009bdfdc85",
+  "source_tree": "90518d15d4e6a5bcebadb7375c0790b5244b6bcd",
+  "compiled_input_objects": {
+    "rust/crates": "bb1713276bed98c064af48ef5b97e72bbb74201d",
+    "rust/vendor": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+    "rust/Cargo.toml": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+    "rust/Cargo.lock": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+    "rust/.cargo": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+    "rust/rust-toolchain.toml": "fdda5b9efd647423d4291378e709a3b16c8624d3"
+  },
+  "linux_workspace": {
+    "passed": 3620,
+    "failed": 0,
+    "ignored": 86,
+    "groups": 54
+  },
+  "native_inventory": 211,
+  "windows_native_executed": false,
+  "full_tz_accepted": false,
+  "passed": true,
+  "python_control_tests": 649,
+  "additional_settings_controls": 12,
+  "combined_python_controls": 669,
+  "additional_source": "8aeb177e4a7adebdaa0b0256df859459a597f875",
+  "files": [
+    {
+      "file": "format.log.gz",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "saved_bytes": 20,
+      "saved_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "linux-clippy.log.gz",
+      "source_bytes": 12996,
+      "source_sha256": "078ac34134305f7cc8ff2040d8ce9f4a341b2507b6466944ffa05d71169bd99c",
+      "saved_bytes": 1625,
+      "saved_sha256": "cbd48d10e77e889d7ff7fcbc7006654bbfed64c1d803925fbbc298efa7da94ce"
+    },
+    {
+      "file": "linux-workspace.log.gz",
+      "source_bytes": 402517,
+      "source_sha256": "a4f94e1d3d26900d5ba8c4c938aa333b6221016aae20e175e244e42e40af579a",
+      "saved_bytes": 94804,
+      "saved_sha256": "02c6de77e31a1bd5b006aa83ebe815cc701c6328d26aa929a375364108d2ba78"
+    },
+    {
+      "file": "msvc-clippy.log.gz",
+      "source_bytes": 12996,
+      "source_sha256": "84ea657e0b2c4684923a966f186600dbf0c7162f4c3f1fc3196c424eff2c0d9b",
+      "saved_bytes": 1625,
+      "saved_sha256": "b09c1eabdcbe69b104f9a88a4b8755f79f1d3beaf048991303fd9e3d8540d593"
+    },
+    {
+      "file": "python-01.log.gz",
+      "source_bytes": 131,
+      "source_sha256": "c3b629645314795282fd2cadb70f9953ab116150f642d7ac231ace9ecfa0d550",
+      "saved_bytes": 55,
+      "saved_sha256": "2dbd8dfe40fd3cd98a259e6c92f2cafe6686261874bca5219be561187fa55691"
+    },
+    {
+      "file": "python-02.log.gz",
+      "source_bytes": 103,
+      "source_sha256": "1683faffcdfbe110d76dbff5223ec6c50e28683becee8feb448717707418bee4",
+      "saved_bytes": 54,
+      "saved_sha256": "3214277a56a88da8bd26dc6a3f2e9fb0751a8ff0d1b7872c5e94da6f29d5d740"
+    },
+    {
+      "file": "python-03.log.gz",
+      "source_bytes": 111,
+      "source_sha256": "7c4ce78e536c0c2cdb85730c9c8381839f365b3a2b9d77c5cc9eaede9427b0df",
+      "saved_bytes": 55,
+      "saved_sha256": "bd4dfa6e7d2fc83083272fd90e7a062c80450b8c7e518712fdb401cd02f2e8b9"
+    },
+    {
+      "file": "python-04.log.gz",
+      "source_bytes": 113,
+      "source_sha256": "62e6bd3a77554540929dd26eab6204ab86056dc07bacce00a71e4482e9f4bcb8",
+      "saved_bytes": 55,
+      "saved_sha256": "db86c61f5d326f2bc269e3e9737760e5decffc1ddf305433d0dfe9689ef837c2"
+    },
+    {
+      "file": "python-05.log.gz",
+      "source_bytes": 117,
+      "source_sha256": "9c82595ec56d7cc3b36940b986ee80a1a255469882f93e93eb0faa6d1dae30e3",
+      "saved_bytes": 55,
+      "saved_sha256": "266ef8bef15d91f2641771a68b170ae4b3d97b96a542585ec1492903881a56e8"
+    },
+    {
+      "file": "python-06.log.gz",
+      "source_bytes": 123,
+      "source_sha256": "3e9ba7017ab56c0cdf70617436529d33ec5d47b7f345c40da7888be2ce2067e5",
+      "saved_bytes": 55,
+      "saved_sha256": "38d9310b60e373605366afed0ee12b9f1cada5bbd57216a62b7acdb479b9cf3a"
+    },
+    {
+      "file": "python-07.log.gz",
+      "source_bytes": 115,
+      "source_sha256": "f05c9dcb3ef455e95549d9840c0a8e99739ca260b9eed5a9c5a02556aeaec053",
+      "saved_bytes": 55,
+      "saved_sha256": "f20783a36ece99ac9d0f054e818c90bebeb2d8011477da766a70e53220c03f5d"
+    },
+    {
+      "file": "python-08.log.gz",
+      "source_bytes": 110,
+      "source_sha256": "3431f30e3b401ef777064c9cdfe705f3698341c6d9cda4464a588a9cdb7cc933",
+      "saved_bytes": 55,
+      "saved_sha256": "673f45b6203531c2714777731ba42d39fee01d0c73d2964f9b38029e99caa860"
+    },
+    {
+      "file": "python-09.log.gz",
+      "source_bytes": 109,
+      "source_sha256": "38eeff1237d74275801617a271eced659e08b1cad8069897d18e659ae40641d8",
+      "saved_bytes": 55,
+      "saved_sha256": "341da8c235a013a4dcb015e50f808bcf2cf418f44583579dd04417cd4f2463e3"
+    },
+    {
+      "file": "python-10.log.gz",
+      "source_bytes": 100,
+      "source_sha256": "a6707d4eff38012da33ddc34bc6dc076a3b17151cfc9aef223c8790cbe64c3da",
+      "saved_bytes": 53,
+      "saved_sha256": "0da51b3a409975c278a06891351c47a5e6fdda29fb8ed82e3dabd192277ef069"
+    },
+    {
+      "file": "python-11.log.gz",
+      "source_bytes": 106,
+      "source_sha256": "75ff54e727b57e4bd7b88956ed0c92c4b9a416e6f0976707e8fb54aa385ac0bd",
+      "saved_bytes": 54,
+      "saved_sha256": "6a71ac2ec35156e12dd0313e17ab1fd3a4fa5dbcc0a3cfad0633d3d5ac61d007"
+    },
+    {
+      "file": "python-12.log.gz",
+      "source_bytes": 131,
+      "source_sha256": "4acd597d6ff493088f3e493f1e5a105605982b9e62f8000b38a27e8307d2025b",
+      "saved_bytes": 55,
+      "saved_sha256": "94dbc6dd458834e1ccab5815b3f6efb4f8862bc155c1beb4067d3a96c140ea80"
+    },
+    {
+      "file": "python-13.log.gz",
+      "source_bytes": 128,
+      "source_sha256": "29864b78baa6907d300ad46c08436b833ca3b000240b8f677f3e7109722f48f3",
+      "saved_bytes": 55,
+      "saved_sha256": "cc60529965a4d4821cb2513ccad806c1e48a3fa3c81000364f0a06b14ea5480f"
+    },
+    {
+      "file": "python-14.log.gz",
+      "source_bytes": 113,
+      "source_sha256": "2688e3aac5879831defab5e5f231a6f331e395be82e99f6caef62e863a873ffe",
+      "saved_bytes": 55,
+      "saved_sha256": "59b33153ddd6f7343f5298e8703b948fb7b3ae9977989fb88814ac86b4f26c7f"
+    },
+    {
+      "file": "python-15.log.gz",
+      "source_bytes": 124,
+      "source_sha256": "1c6d85be56269b6e6df203dd02a587e5764d7ceb376875079f958eb30303ba43",
+      "saved_bytes": 54,
+      "saved_sha256": "9633b08f837a47b868a4d53749c167b97a4ef8211f7563e5ac8f7c75b8c4420a"
+    },
+    {
+      "file": "python-16.log.gz",
+      "source_bytes": 126,
+      "source_sha256": "9bfc8ef1907b2f3b0c639af8d5b71741258823dfbb9c6363db7175cf33b5310a",
+      "saved_bytes": 55,
+      "saved_sha256": "7cb7f1dc3af1c514114364310ea3d9509fc56acd0c30c6dd92c09687fa18c7ce"
+    },
+    {
+      "file": "python-17.log.gz",
+      "source_bytes": 110,
+      "source_sha256": "2bd5d8751ca9f6478b253c6b95098177c0f8b0269b40491d6d652977cd1e17c7",
+      "saved_bytes": 55,
+      "saved_sha256": "6e2f918259f84da8de658ae8b6b165cb55c60b8222a0c17e3328f2a739d4bdcd"
+    },
+    {
+      "file": "python-18.log.gz",
+      "source_bytes": 111,
+      "source_sha256": "c59d3eef6cb915010c6f67f4f9abb4d82b5d1323b5761296a75a3969808e97ec",
+      "saved_bytes": 55,
+      "saved_sha256": "db6a5543ac1294043af8bd2883e6b0aadbc4dc212efd097ba70eee37e8d379f9"
+    },
+    {
+      "file": "python-19.log.gz",
+      "source_bytes": 112,
+      "source_sha256": "799a1eccbe8913a4214c637ac83fc778cd5caadb315f5f664c645ee44d2a6bc9",
+      "saved_bytes": 55,
+      "saved_sha256": "0d1e1448c18e14fa049f0271b0c4c12df37391c55372ecdbb765d239fa4a31f7"
+    },
+    {
+      "file": "python-20.log.gz",
+      "source_bytes": 107,
+      "source_sha256": "ca18ffc8e8fdc6b71e49e9b4fd64e04661daa3243fb767d57a64ce80ea2d7b63",
+      "saved_bytes": 54,
+      "saved_sha256": "069d8b7cd6d434320cb61336a0488c2d810879c042e809d4a8c6c01c2cad2b3c"
+    },
+    {
+      "file": "python-21.log.gz",
+      "source_bytes": 110,
+      "source_sha256": "360c15a191febd873082fd8f74e8ecba56190da80c2dd46ca87805afb1a48646",
+      "saved_bytes": 55,
+      "saved_sha256": "c2dc256a576beab9530416c9e54168fe0c717e51c5152bf30ed9b963bba4fbe3"
+    },
+    {
+      "file": "python-22.log.gz",
+      "source_bytes": 105,
+      "source_sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8",
+      "saved_bytes": 54,
+      "saved_sha256": "857d5d141491f991f4b14a4a0d963aa504ca576ff76f860ab2735fa7c6c81282"
+    },
+    {
+      "file": "python-23.log.gz",
+      "source_bytes": 107,
+      "source_sha256": "7c758af7411e05fc2e6c4fb89045f7a03d9a5957d5305092903a23a66373d034",
+      "saved_bytes": 54,
+      "saved_sha256": "730b72104968e238595c0f9aef2d11bdfd90b8ee39720ee924e7801471d2bfbf"
+    },
+    {
+      "file": "python-24.log.gz",
+      "source_bytes": 103,
+      "source_sha256": "58eca5ce8535a77628fb9cdfecc2d75dc7649f463d20db8714856be99a65444e",
+      "saved_bytes": 54,
+      "saved_sha256": "c95e8076b86fe820481557bf28f829a3af947824294479310fa7cf16485ad424"
+    },
+    {
+      "file": "python-25.log.gz",
+      "source_bytes": 110,
+      "source_sha256": "d7a560f59858299b1e4560b2f68d5a60a71864ae33a35fd63924c42638f4db05",
+      "saved_bytes": 54,
+      "saved_sha256": "00a1fcce89eb37aa454fc8ad6cd2caa93cf174cad93af08bd9b39b2df09909ae"
+    },
+    {
+      "file": "python-26.log.gz",
+      "source_bytes": 111,
+      "source_sha256": "12d0bace3a57efe63fe22c80e980670cdf7c0d1b76339a390a40cc3fc5c24eb5",
+      "saved_bytes": 55,
+      "saved_sha256": "e5bf504fb8ca1ec8e63a2fd505da7de08bcaa40928377d404b135ed4ce8310ff"
+    },
+    {
+      "file": "python-27.log.gz",
+      "source_bytes": 104,
+      "source_sha256": "65378dcad145da2497120819bebfc3c46534dce9714ce064b3d809a56654aca2",
+      "saved_bytes": 54,
+      "saved_sha256": "889e17c48483167059c9a85191683320c52888d58096cc54a40eea40e0ec1e93"
+    },
+    {
+      "file": "python-28.log.gz",
+      "source_bytes": 103,
+      "source_sha256": "d03ce458f2a6cd2b4f27522f3aacad03ce1872c028853507c3ad02ca621bdcad",
+      "saved_bytes": 54,
+      "saved_sha256": "9a517ed17acde3995703552f765f9d1e3f06f847c4fc54ff7c4796cc9c5135b9"
+    },
+    {
+      "file": "python-29.log.gz",
+      "source_bytes": 106,
+      "source_sha256": "90a8fcfb977645cc30cac36c7195bd837bb30998d99fe6c939a5365c148834a9",
+      "saved_bytes": 54,
+      "saved_sha256": "063218e314863228f8716fbef847c4db251ddb4e2c3183031f703416201eda75"
+    },
+    {
+      "file": "python-30.log.gz",
+      "source_bytes": 110,
+      "source_sha256": "d2fb41082e408e2f5f8300e0c9aff827e840b3ea83198866cf636f19a4657296",
+      "saved_bytes": 55,
+      "saved_sha256": "9c40f9e5dece47d1c31228f3bfb160c7ee915ca099149efe15b536d3da789312"
+    },
+    {
+      "file": "python-31.log.gz",
+      "source_bytes": 105,
+      "source_sha256": "21c7e48d0b1ec908feef784bbce1fa55f2c9a7acf76382fa7578754a78bd1ed8",
+      "saved_bytes": 54,
+      "saved_sha256": "857d5d141491f991f4b14a4a0d963aa504ca576ff76f860ab2735fa7c6c81282"
+    },
+    {
+      "file": "python-32.log.gz",
+      "source_bytes": 206,
+      "source_sha256": "40bbd4f0915bc7e3118a55bc757dd57c1e6489074c71c0722eac71887900734f",
+      "saved_bytes": 55,
+      "saved_sha256": "6dc99bee2e99f2aea35ff842db2f17d6c2bfec1f0a737239b01cb3733cc9fbae"
+    },
+    {
+      "file": "python-33.log.gz",
+      "source_bytes": 102,
+      "source_sha256": "80144f3bf12d071a1497821467ab02765712cb11da3f547a5e2b5cf79f938e9a",
+      "saved_bytes": 55,
+      "saved_sha256": "2ee4b4f73f61c5b093bf70c8139cff8b9ef7ab25c5a351f39278466b7259324a"
+    },
+    {
+      "file": "python-34.log.gz",
+      "source_bytes": 102,
+      "source_sha256": "e6ec182765cd965f2837d8eeaef5a64af48a104f245cd1a0b7281559194c57c1",
+      "saved_bytes": 55,
+      "saved_sha256": "2577577bbc5c0d22d437e3734a1d2b8ae4f0b266f37483cbdfe0894b472f68e6"
+    },
+    {
+      "file": "python-35.log.gz",
+      "source_bytes": 101,
+      "source_sha256": "27c4a39d34ece4cbc66cc59cb0870c7abe4cc0a5f009205bdd0ea06a93f8b3ac",
+      "saved_bytes": 54,
+      "saved_sha256": "06e5e0eb9b2690f485bbf4eba05fcc3cda15d8c83757e92612f53328b1dd45dd"
+    },
+    {
+      "file": "python-36.log.gz",
+      "source_bytes": 112,
+      "source_sha256": "96b5fb9fc3958bce3c81f5a553b1b24c9616b4c9d8950c59915502431c7a0dd1",
+      "saved_bytes": 55,
+      "saved_sha256": "a0e157a15cd9ffc4070b08cf092cd3fbf5b128e80801823afdb5d54f6d7c4601"
+    },
+    {
+      "file": "python-37.log.gz",
+      "source_bytes": 145,
+      "source_sha256": "dfad56be7f82cb8f9dbd62a443d5a11440dcee43f6bc1e61dcc85ef3b29f8127",
+      "saved_bytes": 56,
+      "saved_sha256": "758e372fa7214c9288ef54eb8cfd9f106e7c08291acd809497a9e3594b142392"
+    },
+    {
+      "file": "python-38.log.gz",
+      "source_bytes": 112,
+      "source_sha256": "c429da3bc1701a81e712cef2bcd1ddd3aa5c126576b967245f67132c8c24026d",
+      "saved_bytes": 55,
+      "saved_sha256": "5b5ac42af81f2bbd1b374c479c5be9fa2d1d233cd7206dfd2e90a2a9c753aa06"
+    },
+    {
+      "file": "python-39.log.gz",
+      "source_bytes": 102,
+      "source_sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+      "saved_bytes": 55,
+      "saved_sha256": "afb0c18ce705a80d383e5722055824326e76e969998f728affd36806203c8011"
+    },
+    {
+      "file": "python-40.log.gz",
+      "source_bytes": 105,
+      "source_sha256": "5ededeb609c7acdc121da6c97b87fb419910252a11342b3ca610b5e13a673a89",
+      "saved_bytes": 54,
+      "saved_sha256": "770cafeb808446eb0dae568e97e3f319ded4b56aa2183831f4dca3e7c890c014"
+    },
+    {
+      "file": "python-41.log.gz",
+      "source_bytes": 103,
+      "source_sha256": "6273232de4d3ef7acd4ecafa5c86beeeb974f56586b21089a2990b3f72facbe6",
+      "saved_bytes": 54,
+      "saved_sha256": "73b1743a810eed9f20825e13b2e23cea38d2bf3ef96c9d00ab034f61bf637a03"
+    },
+    {
+      "file": "settings-gate.json",
+      "source_bytes": 518,
+      "source_sha256": "ce8ee93e4a1354ca6fc73d5d4666b85cafae5ab6317bade42f6ad7cda5d356f1",
+      "saved_bytes": 518,
+      "saved_sha256": "ce8ee93e4a1354ca6fc73d5d4666b85cafae5ab6317bade42f6ad7cda5d356f1"
+    },
+    {
+      "file": "settings-gate.log.gz",
+      "source_bytes": 111,
+      "source_sha256": "a9a62c93b51eee640410bdd1924c2eb7632ed5f8a5eac2ea425b405c1a8a196c",
+      "saved_bytes": 55,
+      "saved_sha256": "946a849ab76107312bb7d7998977e9b9fd14167cb29282a32dd7e41d20385b31"
+    },
+    {
+      "file": "t34-controls.log.gz",
+      "source_bytes": 107,
+      "source_sha256": "55df81c03b1fc09a739803668e8b10b1a1cd87ac7e716666dddb1c968f87bb76",
+      "saved_bytes": 54,
+      "saved_sha256": "6121f0221086913a4222cd717b389ce7914a81b4fb3d8dc67db5aa1bdd749807"
+    },
+    {
+      "file": "t34-owned-windows.log.gz",
+      "source_bytes": 118,
+      "source_sha256": "4a524af42e7f5852f848bfb98b06317d148e05d14568e5b3e389b188d1061d43",
+      "saved_bytes": 55,
+      "saved_sha256": "411ed8f6a324213df8573200f5ecf6df95eb7a6f089adf6198655d25f9be9322"
+    },
+    {
+      "file": "validation.json",
+      "source_bytes": 23548,
+      "source_sha256": "7a5b4069f3f7fa308c802e8752af05fbc8adb1dd401e2a648b87dac075ce3cf4",
+      "saved_bytes": 23548,
+      "saved_sha256": "7a5b4069f3f7fa308c802e8752af05fbc8adb1dd401e2a648b87dac075ce3cf4"
+    },
+    {
+      "file": "fixture-format.log.gz",
+      "source_bytes": 0,
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "saved_bytes": 20,
+      "saved_sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+    },
+    {
+      "file": "fixture-msvc-clippy.log.gz",
+      "source_bytes": 12996,
+      "source_sha256": "8227d76ba3a971f7f9b831c2439440e3c61b5c48eaaf8c4ab9240f2d27b98447",
+      "saved_bytes": 1626,
+      "saved_sha256": "819bd0399a523885988d469a18b3247cc296cfecd088c41098c62c7708b6cdea"
+    },
+    {
+      "file": "fixture-recheck.json",
+      "source_bytes": 1060,
+      "source_sha256": "dbc31781702b4d2732f50ff1268dc7ab51a25f15796b7ae0dca45243a10c9edf",
+      "saved_bytes": 1060,
+      "saved_sha256": "dbc31781702b4d2732f50ff1268dc7ab51a25f15796b7ae0dca45243a10c9edf"
+    },
+    {
+      "file": "catalog-retry.log.gz",
+      "source_bytes": 106,
+      "source_sha256": "c6352adff70a6982c739a1cd77bbb43d2425eefd2dc2112b92b0ceebf2a6ca31",
+      "saved_bytes": 54,
+      "saved_sha256": "7ef5d528b451170b10dc4b96c5f3546bbaf268fede71eb0986129316f9437790"
+    },
+    {
+      "file": "catalog-source-binding.log.gz",
+      "source_bytes": 112,
+      "source_sha256": "3ee59244cb15c17f4a115ea01e7311fc8d0dbbca5d1404ca3edc545edd237184",
+      "saved_bytes": 55,
+      "saved_sha256": "c929d0a5391142eeb72417f76262235f856a68989ae3dc264747b396b4b09c64"
+    },
+    {
+      "file": "catalog-recheck.json",
+      "source_bytes": 1108,
+      "source_sha256": "0c46e155e0656023b99a27ac34cbeb0115c8175670072e2e26f90f5b77bd5234",
+      "saved_bytes": 1108,
+      "saved_sha256": "0c46e155e0656023b99a27ac34cbeb0115c8175670072e2e26f90f5b77bd5234"
+    }
+  ],
+  "native_fixture_followup": {
+    "source_commit": "3dc94a39f4cb64205f291bd6f9264a2e6092e2c5",
+    "production_code_unchanged": true,
+    "changed_rust_files": [
+      "rust/crates/neon/src/win/accessibility/source_archive/material_tests.rs"
+    ],
+    "passed": true,
+    "report": "fixture-recheck.json",
+    "actual_windows_execution_pending": true
+  },
+  "settings_gate_compiled_inputs_unchanged": true,
+  "additional_catalog_controls": 8,
+  "catalog_followup": {
+    "source_commit": "093905c925ed982c9fa395b5600ce559002bf012",
+    "report": "catalog-recheck.json",
+    "new_controls": 8,
+    "rechecked_existing_controls": 13,
+    "compiled_source_unchanged": true,
+    "passed": true
+  }
+}

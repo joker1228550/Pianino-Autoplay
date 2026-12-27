@@ -27,7 +27,8 @@ from draft_recovery_receipt import session_pin
 from draft_transfer_inputs import inventory as font_inventory
 from piano_roll_receipt import (ROOT, SCHEMA, SUBDIR, CI, FLAGS, METRICS, ROLL_KEYS,
     FRAMES, fixture_bytes, sources, geometry, project, pending, expected_edits,
-    expected_roll, verify, negative_controls)
+    expected_roll, verify, negative_controls, PITCH_ZOOM_STEPS, PITCH_VIEW_KEYS,
+    PITCH_FRAMES, PITCH_REFUSALS)
 
 
 class Proof(NativeProof):
@@ -44,6 +45,7 @@ class Proof(NativeProof):
             bank_sha256=sha256(self.bank.read_bytes()).hexdigest(),passed=False,cleanup_errors=[],
             controller_pid=os.getpid(),clean_exits=0,processes=[],process_exits=[],commands=[],
             observations=[],baselines=[],captures=[],files=[],pointer=[],keyboard=[],capture_cancellations=[],source_files=[],
+            pitch_zoom=[],pitch_zoom_frames=[],
             main_window_bound=not standalone,origin="focused-inputs" if standalone else "main-window",
             **dict.fromkeys(FLAGS,False))
         self.evidence["fixture"]=self.file_row(self.midi)
@@ -280,6 +282,40 @@ class Proof(NativeProof):
         self.invoke(label+"_apply","roll.apply")
         self.wait(lambda:self.roll(0)==0 and self.metric(30)==1,label+" explicit Apply",25)
 
+    def pitch_zoom(self):
+        for step, action, expected in PITCH_ZOOM_STEPS:
+            if action is not None:
+                self.invoke(step + "_action", action)
+            self.wait(lambda: tuple(self.roll(key) for key in PITCH_VIEW_KEYS) == expected,
+                      step + " viewport", expected=dict(zip(PITCH_VIEW_KEYS, expected)))
+            self.snapshot(step, lambda nodes: "roll.note.0.0" in nodes)
+            row = dict(step=step, pid=self.process.pid, hwnd=int(self.hwnd),
+                       command=len(self.evidence["commands"]),
+                       view=[self.roll(key) for key in PITCH_VIEW_KEYS],
+                       values={str(key): self.metric(key) for key in METRICS},
+                       roll={str(key): self.roll(key) for key in ROLL_KEYS},
+                       source_sha256=sha256(self.midi.read_bytes()).hexdigest())
+            self.evidence["pitch_zoom"].append(row)
+            if step in PITCH_FRAMES:
+                self.capture(step + ".png")
+                frame = self.evidence["captures"].pop()
+                frame.update(step=step, command=row["command"], pid=self.process.pid,
+                             hwnd=int(self.hwnd), bytes=(self.output / frame["file"]).stat().st_size)
+                self.evidence["pitch_zoom_frames"].append(frame)
+            if step == "pitch_baseline":
+                self.call("pitch_keep", "keep", key="old-pitch-zoom", id="roll.pitch-zoom.out")
+            if step == "pitch_close":
+                reply = self.call("pitch_stale", "retained-invoke", key="old-pitch-zoom", allow_error=True)
+                require(reply.get("ok") is False and reply.get("error") ==
+                        "System.Windows.Automation.ElementNotAvailableException", "pitch stale provider accepted")
+            refused = ("pitch_min_refused",) if step == "pitch_close" else (
+                ("pitch_max_refused", "pitch_lower_refused", "pitch_higher_refused")
+                if step == "pitch_full" else ())
+            for label in refused:
+                reply = self.call(label, "invoke", id=PITCH_REFUSALS[label], allow_error=True)
+                require(reply.get("ok") is False and reply.get("error") ==
+                        "System.Windows.Automation.ElementNotEnabledException", "pitch limit accepted")
+
     def close(self):
         self.owned();row=dict(label=self.label,pid=self.process.pid,code=0)
         super().close();self.evidence["process_exits"].append(row)
@@ -321,6 +357,7 @@ class Proof(NativeProof):
         self.open_roll("snap50",snap=50);self.drag("snap50",0,-7);self.observe("pending50",{38:0,42:0,61:1})
         self.cancel("snap50");self.observe("cancel50",{38:0,42:0,61:0})
         self.open_roll("snap100",snap=100);self.drag("snap100",0,-7);self.observe("pending100",{38:0,42:0,61:1})
+        self.pitch_zoom()
         reply=self.call("mode_change_refused","select",id="roll.start",allow_error=True)
         require(reply.get("ok") is False and reply.get("error")=="System.Windows.Automation.ElementNotEnabledException","pending mode change was accepted")
         self.drag("repeat_forward",12,0);self.observe("repeat_forward",{38:0,42:0,61:1})

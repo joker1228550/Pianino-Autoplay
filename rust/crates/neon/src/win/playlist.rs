@@ -1075,11 +1075,16 @@ pub(super) fn cancel_for_window_close(hwnd: Handle, app: &mut App) {
 }
 
 #[cfg(windows)]
-pub(super) fn defer_performance_close(app: &mut App, identity: (u64, [u8; 32])) -> bool {
+pub(super) fn defer_performance_close(
+    app: &mut App,
+    identity: (u64, [u8; 32]),
+    mode: workspace::Mode,
+) -> bool {
     if let Some(panel) = &mut app.music
         && panel.deck.closing()
     {
-        panel.deck.ownership.performance_after_close = Some(identity);
+        panel.deck.ownership.performance_after_close =
+            Some(ownership::Performance { identity, mode });
         true
     } else {
         false
@@ -1416,14 +1421,14 @@ pub(super) fn after_message(hwnd: Handle, app: &mut App) {
         report_faults(app);
         if close {
             music::close(hwnd, app);
-            if let Some(identity) = performance {
+            if let Some(performance) = performance {
                 if app.music.is_some()
-                    || app.music_link != Some(identity)
+                    || app.music_link != Some(performance.identity)
                     || !game::entry_available(app)
                 {
                     app.quick_music
                         .notice("Партия не готова к игровому исполнению.", true);
-                } else if let Err(error) = game::open_direct(hwnd, app) {
+                } else if let Err(error) = game::open_direct_mode(hwnd, app, performance.mode) {
                     app.quick_music.notice(error, true);
                 }
             }

@@ -93,7 +93,7 @@ enum Destination {
     Library {
         song: Song,
         accepted: Option<[u8; 32]>,
-        performance: bool,
+        performance: Option<workspace::Mode>,
     },
     Startup,
     Catalog {
@@ -352,7 +352,7 @@ pub(in crate::win) fn library(
     app: &mut App,
     song: Song,
     accepted: Option<[u8; 32]>,
-    performance: bool,
+    performance: Option<workspace::Mode>,
 ) -> Result<(), String> {
     let training = app
         .practice
@@ -525,7 +525,7 @@ fn ready_for(app: &App, destination: &Destination) -> Result<(), String> {
     if matches!(
         destination,
         Destination::Library {
-            performance: false,
+            performance: None,
             ..
         }
     ) && app.practice.is_some()

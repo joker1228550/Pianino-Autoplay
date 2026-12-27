@@ -1,0 +1,14 @@
+{
+  "source_commit": "8aeb177e4a7adebdaa0b0256df859459a597f875",
+  "source_tree": "ef5a0e19dfe699977f9a0d48595d310fbe872503",
+  "compiled_inputs_unchanged_from": "a5117b3d3caa4959d344d75178a848009bdfdc85",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-B",
+    "rust/baseline/tools/settings_search_tests.py"
+  ],
+  "exit_code": 0,
+  "controls": 12,
+  "log": "settings-gate.log",
+  "log_sha256": "a9a62c93b51eee640410bdd1924c2eb7632ed5f8a5eac2ea425b405c1a8a196c"
+}

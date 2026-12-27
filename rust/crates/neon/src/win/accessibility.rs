@@ -13,6 +13,8 @@ mod export_tests;
 mod ffi;
 #[cfg(test)]
 mod owner_metrics_tests;
+#[cfg(test)]
+mod piano_edit_tests;
 mod provider;
 mod scene;
 #[cfg(test)]

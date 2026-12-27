@@ -1,0 +1,33 @@
+{
+  "base": "3916432",
+  "rust": "1.88.0",
+  "frozen": true,
+  "offline": true,
+  "native_execution": "pending published Windows C23 run",
+  "checks": [
+    {
+      "file": "msvc-check.log",
+      "sha256": "3b4abb3b5cc3c2c44b31fabf8dcaacfc0c66171363b412c6c1bd6654acd4d60f",
+      "result": "PASS",
+      "passed": null
+    },
+    {
+      "file": "msvc-clippy.log",
+      "sha256": "f8ac3ac957e1d01c5432ebd8ea5518feeff577644d787d4eda206aa356c5f31e",
+      "result": "PASS",
+      "passed": null
+    },
+    {
+      "file": "playlist-tests.log",
+      "sha256": "9f88cda487d2d7670eacdc7bb259b0309dbfc628740dc5a967ca21ba2b51b5ea",
+      "result": "PASS",
+      "passed": 36
+    },
+    {
+      "file": "mode-tests.log",
+      "sha256": "6dcbaeaaaa2063f95a86d20135a856d6451b595fab84be1ac4ac9f9a6f91accf",
+      "result": "PASS",
+      "passed": 2
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+{
+  "schema": "pianino.c22.native-observed.v1",
+  "repository": "joker1228550/Pianino-Autoplay",
+  "source": {
+    "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+    "tree": "99de1e424f6faf3ed40ce1e706029c8c309c95c7",
+    "byte_equivalent_local_commit": "3386bcd0901ad838805283466b9a574ac8fc18fa",
+    "remote_git_api_tree_matched": true,
+    "source_sets": {
+      "c8": {
+        "files": 1281,
+        "bytes": 17126472,
+        "exact_git_blobs_and_sha256": true
+      },
+      "recognition": {
+        "files": 18,
+        "bytes": 452126,
+        "exact_git_blobs_and_sha256": true
+      },
+      "settings-search": {
+        "files": 70,
+        "bytes": 1831230,
+        "exact_git_blobs_and_sha256": true
+      },
+      "accessibility-text": {
+        "files": 48,
+        "bytes": 1360286,
+        "exact_git_blobs_and_sha256": true
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "id": 17969121692,
+      "name": "pianino-c9-lifetimes-e94f64946b3ea17d4744516c16e278d1edbf7620-52090916796-1",
+      "run_id": 52090916796,
+      "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+      "bytes": 32103820,
+      "sha256": "2c23f0850453c1d2dfb737978e8462b553324d3a9773baf027b1ccd0a3fd09eb"
+    },
+    {
+      "id": 17968573685,
+      "name": "pianino-studio-accessibility-diagnosis-52090916813-1",
+      "run_id": 52090916813,
+      "head_sha": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+      "bytes": 418547,
+      "sha256": "ce5a1d130fe7479dbe5ebb3beba579e5bb1bf4d7616239d8a0fb38ca68f989d8"
+    }
+  ],
+  "c8": {
+    "run_id": 52090916796,
+    "job_id": 161069267042,
+    "completed": true,
+    "passed": false,
+    "executed": 204,
+    "passed_cases": 203,
+    "failed_cases": 1,
+    "failures": [
+      {
+        "name": "win::accessibility::source_archive_tests::material_tests::native_archive_sound_returns_only_to_retained_source_view",
+        "ignored_selected": true,
+        "file": "case-170.log",
+        "seconds": 0.031,
+        "exit_code": 101,
+        "pid": 7280,
+        "bytes": 761,
+        "sha256": "96fcbc48b64e1c5d1107afa98cf88c6702061f203afdfedd4939ad021d41e97d",
+        "passed": false,
+        "error": "native test process failed: win::accessibility::source_archive_tests::material_tests::native_archive_sound_returns_only_to_retained_source_view"
+      }
+    ],
+    "exact_libtest_logs_checked": 204,
+    "source_records_checked": 1281,
+    "targeted_navigation": {
+      "passed": true,
+      "executed": 12,
+      "cases": [
+        {
+          "name": "win::recognition::navigation::tests::quiet_queue_and_models_preserve_existing_draft_without_starting_work",
+          "ignored_selected": true,
+          "file": "case-01.log",
+          "seconds": 0.172,
+          "exit_code": 0,
+          "pid": 5916,
+          "bytes": 233,
+          "sha256": "e4175c06f8131f6a10ce2d7ba08f21a3f1523528e0c03797c98d8854fc4b1a5e",
+          "passed": true
+        },
+        {
+          "name": "win::recognition::navigation::tests::models_refuse_a_pending_command_without_cancelling_or_taking_its_owner",
+          "ignored_selected": true,
+          "file": "case-02.log",
+          "seconds": 0.062,
+          "exit_code": 0,
+          "pid": 3376,
+          "bytes": 235,
+          "sha256": "3ef30766b5d164f3b8b0b14485680501c5fc592ba2c6310bb40c2e4808291fd4",
+          "passed": true
+        },
+        {
+          "name": "win::recognition::navigation::tests::another_studio_cannot_take_the_existing_queue_or_open_its_model_editor",
+          "ignored_selected": true,
+          "file": "case-03.log",
+          "seconds": 0.063,
+          "exit_code": 0,
+          "pid": 6572,
+          "bytes": 235,
+          "sha256": "e509d6c7d2bebf631df3c7d491698b84e90a4306cad487fabc4f02b1bd2c0aa5",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::quiet_notes_roundtrip_preserves_query_document_cursor_and_original_focus",
+          "ignored_selected": true,
+          "file": "case-196.log",
+          "seconds": 0.031,
+          "exit_code": 0,
+          "pid": 2788,
+          "bytes": 235,
+          "sha256": "044f8eb0503689237ce8b46450a47d1f782ee74b386fd8d08e6167b37fa58dbb",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::dirty_or_changed_result_refuses_navigation_without_losing_editor",
+          "ignored_selected": true,
+          "file": "case-197.log",
+          "seconds": 0.016,
+          "exit_code": 0,
+          "pid": 6604,
+          "bytes": 227,
+          "sha256": "12a2a6d394b2511cd4573257e40db5b3d3ff07e99eb99c39fb19679ddf94f1e2",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::reopened_source_or_explicit_departure_cannot_restore_a_stale_search",
+          "ignored_selected": true,
+          "file": "case-198.log",
+          "seconds": 0.015,
+          "exit_code": 0,
+          "pid": 1296,
+          "bytes": 230,
+          "sha256": "f0e2bb2bcca1cff0b008de44723d526403073b47861c937b6b0027baed38fb39",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::learning_back_returns_the_exact_search_without_starting_a_lesson",
+          "ignored_selected": true,
+          "file": "case-199.log",
+          "seconds": 0.016,
+          "exit_code": 0,
+          "pid": 5608,
+          "bytes": 227,
+          "sha256": "0547aae001c068bc70558920e8341059736088969774b4afd817eda738c958a6",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::native_modal_owner_blocks_open_and_return_until_its_outer_drain",
+          "ignored_selected": true,
+          "file": "case-200.log",
+          "seconds": 0.047,
+          "exit_code": 0,
+          "pid": 7648,
+          "bytes": 226,
+          "sha256": "ee6c5600a03529fe9cd78eae52457158044cf2fe5c1c9af16d9d101b6d5f397d",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::tracks_back_returns_directly_to_its_retained_search",
+          "ignored_selected": true,
+          "file": "case-201.log",
+          "seconds": 0.015,
+          "exit_code": 0,
+          "pid": 6404,
+          "bytes": 214,
+          "sha256": "a3c7bd2525a38460bf2721262d387c776896e831e3cb47e3445ddaca34474122",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::import_settings_and_legacy_return_through_their_existing_back_routes",
+          "ignored_selected": true,
+          "file": "case-202.log",
+          "seconds": 0.016,
+          "exit_code": 0,
+          "pid": 6248,
+          "bytes": 231,
+          "sha256": "73a1a4e98479cd3e3727a930558b06f97ba199fd88e36fd0cfbad8aef2f0fa4a",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::new_tool_destinations_refuse_dirty_bindings_and_changed_results",
+          "ignored_selected": true,
+          "file": "case-203.log",
+          "seconds": 0.031,
+          "exit_code": 0,
+          "pid": 5856,
+          "bytes": 226,
+          "sha256": "94c79740383a50acce2fc6540a962cd58062dc9f9d7d980313f723d749b58f50",
+          "passed": true
+        },
+        {
+          "name": "win::shortcuts::navigation::tests::notification_windows_keep_the_exact_search_without_applying_preferences",
+          "ignored_selected": true,
+          "file": "case-204.log",
+          "seconds": 0.063,
+          "exit_code": 0,
+          "pid": 8080,
+          "bytes": 234,
+          "sha256": "4bdafb4ae4e881eab4490733356c76057072a9a31ad701372ff05201f78a55c7",
+          "passed": true
+        }
+      ]
+    }
+  },
+  "recognition": {
+    "run_id": 52090916796,
+    "job_id": 161069267042,
+    "passed": true,
+    "executed": 10,
+    "exact_libtest_and_forced_transition_markers_checked": true,
+    "cases": [
+      {
+        "name": "destroy-update",
+        "test": "win::recognition::lifetime_tests::native_recognition_destroy_during_update_retains_pending_and_font_until_join",
+        "passed": true
+      },
+      {
+        "name": "layout-borrow",
+        "test": "win::recognition::lifetime_tests::native_recognition_layout_during_borrow_keeps_font_and_repeated_close_releases_it",
+        "passed": true
+      },
+      {
+        "name": "destroy-font",
+        "test": "win::recognition::lifetime_tests::native_recognition_destroy_during_font_adoption_releases_unadopted_font",
+        "passed": true
+      },
+      {
+        "name": "deferred-dpi",
+        "test": "win::recognition::reentrant_tests::native_recognition_borrowed_dpi_retries_latest_layout_on_outer_pump",
+        "passed": true
+      },
+      {
+        "name": "failed-open",
+        "test": "win::recognition::reentrant_tests::native_recognition_failed_standalone_open_joins_installed_pending",
+        "passed": true
+      },
+      {
+        "name": "midi-destroy-update",
+        "test": "win::midi_import_settings::lifetime_tests::native_midi_import_destroy_during_update_retains_font_until_outer_pump",
+        "passed": true
+      },
+      {
+        "name": "midi-deferred-dpi",
+        "test": "win::midi_import_settings::lifetime_tests::native_midi_import_borrowed_dpi_retries_layout_and_repeated_close_releases_font",
+        "passed": true
+      },
+      {
+        "name": "midi-destroy-font",
+        "test": "win::midi_import_settings::lifetime_tests::native_midi_import_destroy_during_font_adoption_releases_unadopted_font",
+        "passed": true
+      },
+      {
+        "name": "worker-stop",
+        "test": "win::recognition::worker_tests::native_recognition_forced_stop_reaps_private_inference_process_and_readers",
+        "passed": true
+      },
+      {
+        "name": "command-timeout",
+        "test": "win::recognition::command::tests::native_preparation_timeout_reaps_its_owned_process",
+        "passed": true
+      }
+    ]
+  },
+  "native_binaries": {
+    "archive_bytes_checked": [
+      {
+        "file": "c8/bin/pianino-neon-lifetimes.exe",
+        "bytes": 44045824,
+        "sha256": "3c97198543832747f2237b2a74184f689aa33e6e726b8c4cd09c1da5a0f36ab0"
+      },
+      {
+        "file": "c8/bin/pianino-profile.exe",
+        "bytes": 14573056,
+        "sha256": "56dd3360f541fe744020bd8e45754797ce7a70b29d340b3cb42f61926965d823"
+      },
+      {
+        "bytes": 29479424,
+        "sha256": "63a0f78dfe6aef568420404b60c968f7ef6a2d7c855a349710c24c9174f42ba5",
+        "file": "recognition/bin/recognition-tests.exe"
+      },
+      {
+        "bytes": 7470592,
+        "sha256": "3522c725db38b312faf33c06201bdcc7982eb68562509b400818be9101339137",
+        "file": "recognition/bin/pianino-profile.exe"
+      }
+    ],
+    "retained": false
+  },
+  "focused": {
+    "run_id": 52090916813,
+    "job_id": 161069266901,
+    "conclusion": "success",
+    "diagnostic_only": true,
+    "main_window_bound": false,
+    "native_acceptance": false,
+    "production_acceptance": false,
+    "checks": {
+      "settings-search": {
+        "source_files": 70,
+        "observations": 33,
+        "uia_commands": 82,
+        "captures": 6,
+        "raw_file_hashes_verified": 23,
+        "diagnostic_only": true,
+        "native_acceptance": false
+      },
+      "accessibility-text": {
+        "source_files": 48,
+        "observations": 11,
+        "uia_commands": 52,
+        "captures": 4,
+        "raw_file_hashes_verified": 6,
+        "diagnostic_only": true,
+        "native_acceptance": false
+      }
+    },
+    "diagnostic_results": {
+      "settings-search": {
+        "binding_commands": 73,
+        "clean_exits": 1,
+        "commit": "e94f64946b3ea17d4744516c16e278d1edbf7620",
+        "data_routes": 2,
+        "destinations": 4,
+        "diagnostic_only": true,
+        "dirty_draft_refused": true,
+        "legacy_data_search_preserved": true,
+        "main_window_bound": false,
+        "native_acceptance": false,
+        "native_dialogs": 3,
+        "native_keys": 10,
+        "native_pngs": 6,
+        "observations": 33,
+        "passed": true,
+        "physical_game": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "prepared_midi_equal": true,
+        "production_acceptance": false,
+        "protected_files": 7,
+        "scenario_completed": true,
+        "schema": "pianino.settings-search.diagnostic.v1",
+        "source_files": 70,
+        "uia_commands": 82
+      },
+      "accessibility-text": {
+        "clean_exits": 1,
+        "commands": 52,
+        "diagnostic_only": true,
+        "event_observer": "System.Windows.Automation",
+        "main_window_bound": false,
+        "narrator_manual": false,
+        "native_acceptance": false,
+        "native_passed": false,
+        "observations": 11,
+        "physical_game": false,
+        "physical_input": false,
+        "physical_sound": false,
+        "raw_utf16_units": 2528,
+        "raw_utf8_bytes": 3632,
+        "scenario_completed": true,
+        "schema": "pianino.accessibility-text.diagnostic.v1",
+        "screenshots": 4,
+        "source_files": 48,
+        "stale_refusals": 54,
+        "text_api": "IUIAutomationTextPattern/IUIAutomationTextRange"
+      }
+    },
+    "original_executable_in_artifact": false,
+    "local_full_receipt_replay": false,
+    "local_checks": "Exact source closure, original files/screenshots/transcripts and response hashes; settings action transcript validator. Complete reader outcomes are the retained CI stdout, not a local EXE-bound replay.",
+    "native_supplements": {
+      "shortcuts_core": {
+        "passed": 37,
+        "failed": 0,
+        "ignored": 0
+      },
+      "text_safearray": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "evidence": "Original focused stdout logs, exact single libtest summaries checked."
+    }
+  },
+  "main_k01_readback": {
+    "run_id": 52090916796,
+    "job_id": 161073680097,
+    "conclusion": "success",
+    "evidence": "GitHub job/step snapshot; original native-local artifact is retained separately by its owner."
+  },
+  "original_failure_review": {
+    "failure": "Unfocused direct STA fixture asserted a focused Sound node.",
+    "proposed_fix_commit": "e13e3c2f8ac9f32f157e84f8c1e2538299ae889d",
+    "independent_review": "PASS; fixture focus is explicit, prior assertions remain, blur/refocus and return focus assertions added; production unchanged.",
+    "windows_retest_observed": false
+  },
+  "retained_archives": {
+    "c8-original.tar.gz": {
+      "files": 209,
+      "uncompressed_bytes": 633352
+    },
+    "recognition-original.tar.gz": {
+      "files": 28,
+      "uncompressed_bytes": 195813
+    }
+  },
+  "limitations": {
+    "full_main_run_final": false,
+    "physical_input": false,
+    "physical_sound": false,
+    "physical_game": false,
+    "narrator_manual": false,
+    "full_tz_accepted": false
+  }
+}

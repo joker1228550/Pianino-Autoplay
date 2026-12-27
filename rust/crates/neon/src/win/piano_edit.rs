@@ -3,7 +3,7 @@
 use super::*;
 use crate::notes::{
     gesture::{Gesture, Grid, Kind, Preview as GesturePreview},
-    roll_edit::{self, Session},
+    roll_edit::{self, Session, view::View},
 };
 use pianino_midi::project_file::pending::BatchEdit;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -30,11 +30,13 @@ pub enum Action {
     Higher,
     ZoomOut,
     ZoomIn,
+    PitchZoomOut,
+    PitchZoomIn,
     Apply,
     Cancel,
 }
 impl Action {
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 19] = [
         Self::Surface,
         Self::Move,
         Self::Start,
@@ -50,6 +52,8 @@ impl Action {
         Self::Higher,
         Self::ZoomOut,
         Self::ZoomIn,
+        Self::PitchZoomOut,
+        Self::PitchZoomIn,
         Self::Apply,
         Self::Cancel,
     ];
@@ -70,6 +74,8 @@ impl Action {
             Self::Higher => "roll.higher",
             Self::ZoomOut => "roll.zoom.out",
             Self::ZoomIn => "roll.zoom.in",
+            Self::PitchZoomOut => "roll.pitch-zoom.out",
+            Self::PitchZoomIn => "roll.pitch-zoom.in",
             Self::Apply => "roll.apply",
             Self::Cancel => "roll.cancel",
         }
@@ -89,8 +95,10 @@ impl Action {
             Self::Later => "→",
             Self::Lower => "↓",
             Self::Higher => "↑",
-            Self::ZoomOut => "−",
-            Self::ZoomIn => "+",
+            Self::ZoomOut => "Время −",
+            Self::ZoomIn => "Время +",
+            Self::PitchZoomOut => "Высота −",
+            Self::PitchZoomIn => "Высота +",
             Self::Apply => "Применить  Enter",
             Self::Cancel => "Отмена  Esc",
         }
@@ -108,6 +116,12 @@ impl Action {
             Self::Higher => "Показать более высокие ноты",
             Self::ZoomOut => "Показать больше времени",
             Self::ZoomIn => "Показать меньше времени",
+            Self::PitchZoomOut => {
+                "Показать больше нот по высоте; черновик и масштаб времени сохраняются"
+            }
+            Self::PitchZoomIn => {
+                "Увеличить масштаб высоты нот; черновик и масштаб времени сохраняются"
+            }
             Self::Strength(_) => {
                 "Привязка начала или конца опорной ноты. Взаимное положение выделения сохраняется."
             }
@@ -118,13 +132,6 @@ impl Action {
     }
 }
 
-#[derive(Clone, Copy)]
-pub struct View {
-    pub start: u64,
-    pub stop: u64,
-    pub low: i32,
-    pub high: i32,
-}
 #[derive(Clone, Copy, Default)]
 struct Delta {
     ticks: i64,
@@ -162,15 +169,11 @@ impl Panel {
             .info(session.anchor())
             .ok_or("Нота отсутствует")?
             .edited;
-        let quarter = u64::from(session.project().original().ppq);
-        let start = note.start_tick.saturating_sub(quarter * 2) / quarter * quarter;
-        let low = (i32::from(note.pitch) - 12).clamp(0, 103);
-        let view = View {
-            start,
-            stop: start.saturating_add(quarter * 8),
-            low,
-            high: low + 24,
-        };
+        let view = View::around_note(
+            note.start_tick,
+            note.pitch,
+            session.project().original().ppq,
+        );
         Ok(Self {
             session,
             kind: Kind::Move,
@@ -210,6 +213,13 @@ impl Panel {
     }
     pub fn enabled(&self, action: Action) -> bool {
         !self.captured()
+            && match action {
+                Action::PitchZoomOut => self.view.zoom_pitch(false).is_some(),
+                Action::PitchZoomIn => self.view.zoom_pitch(true).is_some(),
+                Action::Lower => self.view.pan_pitch(false).is_some(),
+                Action::Higher => self.view.pan_pitch(true).is_some(),
+                _ => true,
+            }
             && (action != Action::Apply || self.changed())
             && (!matches!(action, Action::Move | Action::Start | Action::End)
                 || !self.changed()
@@ -418,9 +428,14 @@ pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
                 panel.view.stop = panel.view.start + span;
             }
             Action::Lower | Action::Higher => {
-                panel.view.low = (panel.view.low + if action == Action::Higher { 12 } else { -12 })
-                    .clamp(0, 103);
-                panel.view.high = panel.view.low + 24;
+                if let Some(view) = panel.view.pan_pitch(action == Action::Higher) {
+                    panel.view = view;
+                }
+            }
+            Action::PitchZoomOut | Action::PitchZoomIn => {
+                if let Some(view) = panel.view.zoom_pitch(action == Action::PitchZoomIn) {
+                    panel.view = view;
+                }
             }
             Action::ZoomOut | Action::ZoomIn => {
                 let quarter = u64::from(panel.session.project().original().ppq);
@@ -695,6 +710,10 @@ fn metric(app: &App, key: usize) -> isize {
         10 => p.preview().map_or(-1, |v| v.start as isize),
         11 => p.preview().map_or(-1, |v| v.end as isize),
         12 => p.preview().map_or(-1, |v| v.pitch as isize),
+        13 => p.view.low as isize,
+        14 => p.view.high as isize,
+        15 => p.view.start as isize,
+        16 => p.view.stop as isize,
         _ => -1,
     }
 }

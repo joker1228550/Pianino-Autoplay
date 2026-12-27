@@ -24,6 +24,8 @@ pub(crate) enum Item {
     Listen,
     Game,
     Prepare,
+    Automatic,
+    Manual,
     Queue,
     Insert,
     Append,
@@ -97,7 +99,7 @@ impl Menu {
                 Remove,
                 Close,
             ],
-            Page::Game => vec![Prepare, Back, Close],
+            Page::Game => vec![Prepare, Automatic, Manual, Back, Close],
             Page::Queue => vec![Insert, Append, RemoveQueue, ShowQueue, Back, Close],
             Page::Edit => vec![
                 Rename,
@@ -295,7 +297,7 @@ pub(crate) fn enabled_for(p: &Panel, item: Item) -> bool {
     let one = menu.one();
     let available = one && menu.source == Source::Available;
     match item {
-        Open | Listen | Game | Prepare => available,
+        Open | Listen | Game | Prepare | Automatic | Manual => available,
         Update => one && menu.source == Source::Changed,
         Locate => one && menu.source == Source::Missing,
         Rename | Cover => one,
@@ -338,6 +340,8 @@ pub(crate) fn label(p: &Panel, item: Item) -> &'static str {
         Listen => "Прослушать",
         Game => "Игра и MP3  ›",
         Prepare => "Открыть подготовку к игре",
+        Automatic => "Автоматически",
+        Manual => "Самостоятельно",
         Queue => "Очередь прослушивания  ›",
         Insert => "Играть следующими",
         Append => "Добавить в конец",
@@ -406,6 +410,12 @@ pub(crate) fn help(p: &Panel, item: Item) -> &'static str {
         }
         Prepare => {
             "Открыть проверенную композицию и подготовку игры и MP3. Исполнение запускается отдельной командой."
+        }
+        Automatic => {
+            "Открыть подготовку выбранной композиции с автоматическим режимом. Параметры сохраняются отдельно; исполнение не запускается."
+        }
+        Manual => {
+            "Открыть подготовку выбранной композиции с ручным режимом. Параметры сохраняются отдельно; наблюдение клавиатуры и исполнение не запускаются."
         }
         Insert | Append => {
             "Добавить выбранные записи в существующую очередь без запуска прослушивания."
@@ -535,9 +545,18 @@ fn run(hwnd: Handle, app: &mut App, item: Item) -> Result<(), String> {
         p.open_card()?;
         return p.detail_action(action);
     }
-    if item == Prepare {
+    if matches!(item, Prepare | Automatic | Manual) {
         let confirmed = p.confirm.take();
-        return super::load_song(hwnd, app, confirmed, true);
+        return super::load_song(
+            hwnd,
+            app,
+            confirmed,
+            Some(if item == Manual {
+                super::workspace::Mode::Manual
+            } else {
+                super::workspace::Mode::Automatic
+            }),
+        );
     }
     if matches!(item, Listen | RemoveQueue) {
         return super::playlist::from_library(hwnd, app, id, item == Listen);
@@ -717,6 +736,9 @@ pub(crate) mod tests {
     pub(crate) fn root(p: &mut Panel) {
         page(p, Page::Root);
     }
+    pub(crate) fn game(p: &mut Panel) {
+        page(p, Page::Game);
+    }
 
     #[test]
     fn context_keyboard_cancel_preserves_group_filter_cursor_focus_and_transport() {
@@ -837,12 +859,20 @@ pub(crate) mod tests {
         open_group(&mut f, &layout);
         assert!(enabled_for(&f.panel, Item::Locate));
         assert!(!enabled_for(&f.panel, Item::Open));
+        page(&mut f.panel, Page::Game);
+        for item in [Item::Prepare, Item::Automatic, Item::Manual] {
+            assert!(!enabled_for(&f.panel, item));
+        }
         dismiss(&mut f.panel);
         fs::write(&source, raw).unwrap();
         f.panel.confirm = Some(Confirm::Changed(3, [7; 32]));
         open_group(&mut f, &layout);
         assert!(enabled_for(&f.panel, Item::Update));
         assert!(!enabled_for(&f.panel, Item::Listen));
+        page(&mut f.panel, Page::Game);
+        for item in [Item::Prepare, Item::Automatic, Item::Manual] {
+            assert!(!enabled_for(&f.panel, item));
+        }
         dismiss(&mut f.panel);
         f.panel.confirm = None;
         f.panel.view.query = "source-state".into();
@@ -852,6 +882,48 @@ pub(crate) mod tests {
         assert!(enabled_for(&f.panel, Item::Rename));
         assert!(!enabled_for(&f.panel, Item::Up));
         assert!(help(&f.panel, Item::Up).contains("сбросьте поиск"));
+    }
+
+    #[test]
+    fn named_game_modes_require_one_current_source_and_keep_menu_navigation_read_only() {
+        let mut f = fixture();
+        let layout = canvas::Layout::new(880, 520, 96);
+        let before = fs::read(f.directory.join("music.pnlib")).unwrap();
+        open_group(&mut f, &layout);
+        page(&mut f.panel, Page::Game);
+        assert_eq!(
+            f.panel.context.as_ref().unwrap().items(),
+            [
+                Item::Prepare,
+                Item::Automatic,
+                Item::Manual,
+                Item::Back,
+                Item::Close
+            ]
+        );
+        for item in [Item::Automatic, Item::Manual] {
+            assert!(!enabled_for(&f.panel, item));
+        }
+        dismiss(&mut f.panel);
+        f.panel.view.set_mark(2, false);
+        open_group(&mut f, &layout);
+        let parent = stamp_for(&f.panel).unwrap();
+        page(&mut f.panel, Page::Game);
+        assert_ne!(stamp_for(&f.panel).unwrap(), parent);
+        for item in [Item::Automatic, Item::Manual] {
+            assert!(enabled_for(&f.panel, item));
+        }
+        assert_eq!(fs::read(f.directory.join("music.pnlib")).unwrap(), before);
+        f.panel.lib.rename(1, "Revised selection").unwrap();
+        for item in [Item::Automatic, Item::Manual] {
+            assert!(!enabled_for(&f.panel, item));
+        }
+        // Only the explicit metadata operation above writes. Entering or
+        // leaving this submenu never saves a profile or starts a transport.
+        assert_eq!(f.panel.deck.queue.items.len(), 0);
+        assert!(!f.panel.deck.busy());
+        assert!(!f.directory.join("P09").exists());
+        assert_ne!(fs::read(f.directory.join("music.pnlib")).unwrap(), before);
     }
 
     #[test]

@@ -95,6 +95,83 @@ impl Drop for Native {
 }
 
 #[test]
+#[ignore = "isolated native library close and named game preparation"]
+fn deferred_library_mode_keeps_exact_intent_until_join_and_window_close_revokes_it() {
+    for cancelled in [false, true] {
+        let mut case = Native::new();
+        let identity = (
+            1,
+            pianino_midi::project_file::sha256(case.app.book.project.bytes()),
+        );
+        case.app.music_link = Some(identity);
+        let original = case.app.book.project.snapshot();
+        let (entered, ready) = mpsc::channel();
+        let (release, waiting) = mpsc::channel();
+        let deck = case.deck();
+        deck.info = Some(
+            deck.info_lane
+                .submit(move |stop| {
+                    entered.send(()).unwrap();
+                    waiting.recv_timeout(Duration::from_secs(5)).unwrap();
+                    assert!(stop.load(Ordering::Acquire));
+                    HashMap::new()
+                })
+                .unwrap(),
+        );
+        ready.recv_timeout(Duration::from_secs(5)).unwrap();
+        music::close(case.hwnd, &mut case.app);
+        assert!(defer_performance_close(
+            &mut case.app,
+            identity,
+            workspace::Mode::Manual
+        ));
+        for _ in 0..3 {
+            poll_completed(&mut case.app);
+            after_message(case.hwnd, &mut case.app);
+            assert!(case.app.music.is_some() && !case.app.game.open);
+            let intent = case
+                .deck()
+                .ownership
+                .performance_after_close
+                .as_ref()
+                .unwrap();
+            assert_eq!(intent.identity, identity);
+            assert_eq!(intent.mode, workspace::Mode::Manual);
+        }
+        if cancelled {
+            cancel_for_window_close(case.hwnd, &mut case.app);
+            assert!(case.deck().ownership.performance_after_close.is_none());
+        }
+        release.send(()).unwrap();
+        case.until(|app| app.music.is_none());
+        assert!(original.matches(&case.app.book.project));
+        if cancelled {
+            assert!(!case.app.game.open && case.app.game.acapella.is_none());
+        } else {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while case.app.game.loading() {
+                assert!(
+                    Instant::now() < deadline,
+                    "deferred review did not complete"
+                );
+                game::tick(case.hwnd, &mut case.app);
+                std::thread::yield_now();
+            }
+            let panel = case.app.game.acapella.as_ref().unwrap();
+            assert_eq!(
+                panel.profile.mode,
+                pianino_neon::acapella::profile::Mode::Chords
+            );
+            assert!(!panel.live_active() && !case.app.player.read().0.busy());
+            game::command(case.hwnd, &mut case.app, 27);
+            game::command(case.hwnd, &mut case.app, 27);
+            assert!(!case.app.game.open);
+        }
+        assert!(!case.fixture.directory.join("P09/acapella.v1").exists());
+    }
+}
+
+#[test]
 #[ignore = "isolated native queue Stop/focus/close ordering, no physical endpoint"]
 fn prepared_queue_never_starts_before_the_current_stop_focus_or_close_message() {
     for (message, key) in [(0x100, 0x73), (0x08, 0), (0x10, 0)] {

@@ -16,8 +16,31 @@ import time
 
 from accessibility_receipt import require, tree
 from document_export_receipt import STAMP, current
+from midi_output_receipt import snapshot_reply
 from score_fragment_receipt import button, owned_surface
 from search_rehearsal_receipt import refused_open
+
+SNAPSHOT_ATTEMPTS = 40
+
+
+def observe_snapshot(call, evidence, pid, hwnd, label, check):
+    """Retry a retired read within the original budget; never replay an action."""
+    for attempt in range(SNAPSHOT_ATTEMPTS):
+        response = call(f"{label}-{attempt}", "snapshot", allow_error=True)
+        # The client retains every raw reply before this classification. Only
+        # UIA_E_ELEMENTNOTAVAILABLE without a result allows a new enumeration.
+        if snapshot_reply(response):
+            nodes = tree(response["result"], pid)
+            owned_surface(nodes, dict(pid=pid, hwnd=hwnd))
+            try:
+                check(nodes)
+            except ValueError:
+                pass
+            else:
+                evidence["observations"].append(dict(step=label, command=len(evidence["commands"])))
+                return nodes
+        time.sleep(.025)
+    raise ValueError("catalog source export did not settle: " + label)
 
 
 def context(nodes):
@@ -63,18 +86,7 @@ def run(pid, hwnd, destination, expected, output):
             return client.call(label, op, **args)
 
         def observe(label, check):
-            for attempt in range(40):
-                response = call(f"{label}-{attempt}", "snapshot")
-                nodes = tree(response["result"], pid)
-                owned_surface(nodes, dict(pid=pid, hwnd=hwnd))
-                try:
-                    check(nodes)
-                except ValueError:
-                    time.sleep(.025)
-                    continue
-                evidence["observations"].append(dict(step=label, command=len(evidence["commands"])))
-                return nodes
-            raise ValueError("catalog source export did not settle: " + label)
+            return observe_snapshot(call, evidence, pid, hwnd, label, check)
 
         def action(label, prefix, enabled=True):
             nodes = observe(label + "-ready", context)

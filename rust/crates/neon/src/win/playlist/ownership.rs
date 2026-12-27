@@ -48,6 +48,11 @@ pub(super) struct Next {
     pub ids: Vec<u64>,
 }
 
+pub(super) struct Performance {
+    pub identity: (u64, [u8; 32]),
+    pub mode: pianino_neon::performance_mode::Mode,
+}
+
 #[derive(Default)]
 pub(super) struct Ownership {
     pub generation: u64,
@@ -57,7 +62,7 @@ pub(super) struct Ownership {
     pub loading_generation: Option<u64>,
     pub closing: bool,
     pub library_close: bool,
-    pub performance_after_close: Option<(u64, [u8; 32])>,
+    pub performance_after_close: Option<Performance>,
     pub reader_failures: Failures,
     pub failures: Vec<Failure>,
     pub starts: u64,

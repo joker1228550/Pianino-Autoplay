@@ -721,12 +721,12 @@ fn load_song(
     hwnd: Handle,
     app: &mut App,
     confirmed: Option<Confirm>,
-    performance: bool,
+    performance: Option<workspace::Mode>,
 ) -> Result<(), String> {
     if app.book.dirty() {
         return Err("Сохраните правки текущей партии перед открытием другой.".into());
     }
-    if performance && !workspace::leave_for_navigation(hwnd, app) {
+    if performance.is_some() && !workspace::leave_for_navigation(hwnd, app) {
         return Err("Завершите текущую попытку перед подготовкой игрового исполнения.".into());
     }
     let p = app.music.as_ref().unwrap();
@@ -756,7 +756,7 @@ pub(super) fn finish_loaded(
     loaded: crate::notes::loading::Loaded,
     prepared: Option<source::PreparedDocument>,
     accepted: Option<[u8; 32]>,
-    performance: bool,
+    performance: Option<workspace::Mode>,
 ) -> Result<(), String> {
     let lib = if let Some(p) = &app.music {
         &p.lib
@@ -823,11 +823,13 @@ pub(super) fn finish_loaded(
     }
     // The load owns this one-shot navigation intent for both library views.
     // Opening preparation still leaves the actual performance unstarted.
-    if performance && !playlist::defer_performance_close(app, (s.id, digest)) {
+    if let Some(mode) = performance
+        && !playlist::defer_performance_close(app, (s.id, digest), mode)
+    {
         if app.music_link != Some((s.id, digest)) || !game::entry_available(app) {
             app.quick_music
                 .notice("Партия не готова к игровому исполнению.", true);
-        } else if let Err(error) = game::open_direct(hwnd, app) {
+        } else if let Err(error) = game::open_direct_mode(hwnd, app, mode) {
             app.quick_music.notice(error, true);
         }
     }
@@ -1096,7 +1098,7 @@ fn act(hwnd: Handle, app: &mut App, a: Action) -> Result<(), String> {
             p.rebuild(selected);
             p.notice("Записи вернулись на прежние места.", false)
         }
-        Open => load_song(hwnd, app, confirmed, false)?,
+        Open => load_song(hwnd, app, confirmed, None)?,
     }
     Ok(())
 }

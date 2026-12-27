@@ -39,12 +39,14 @@ impl Layout {
             (Action::Strength(100), rect(self.w - 114, 110, 78, 36)),
             (Action::GridPrevious, rect(154, bottom - 17, 32, 34)),
             (Action::GridNext, rect(196, bottom - 17, 32, 34)),
-            (Action::Earlier, rect(308, bottom - 17, 32, 34)),
-            (Action::Later, rect(350, bottom - 17, 32, 34)),
-            (Action::Lower, rect(468, bottom - 17, 32, 34)),
-            (Action::Higher, rect(510, bottom - 17, 32, 34)),
-            (Action::ZoomOut, rect(648, bottom - 17, 32, 34)),
-            (Action::ZoomIn, rect(690, bottom - 17, 32, 34)),
+            (Action::Earlier, rect(242, bottom - 17, 32, 34)),
+            (Action::Later, rect(284, bottom - 17, 32, 34)),
+            (Action::Lower, rect(330, bottom - 17, 32, 34)),
+            (Action::Higher, rect(372, bottom - 17, 32, 34)),
+            (Action::ZoomOut, rect(418, bottom - 17, 84, 34)),
+            (Action::ZoomIn, rect(512, bottom - 17, 84, 34)),
+            (Action::PitchZoomOut, rect(610, bottom - 17, 92, 34)),
+            (Action::PitchZoomIn, rect(712, bottom - 17, 92, 34)),
             (Action::Apply, rect(self.w - 232, self.h - 69, 196, 40)),
             (Action::Cancel, rect(36, self.h - 69, 160, 40)),
         ]
@@ -170,11 +172,19 @@ impl Canvas<'_> {
         let roll = self.layout.edit_roll(panel);
         self.round(84, ROLL_TOP - 2, w - 118, h - ROLL_TOP - 146, 8, BORDER);
         self.round(86, ROLL_TOP, w - 122, h - ROLL_TOP - 150, 6, SURFACE);
+        let pitch_height = (roll.y1 - roll.y0) / (roll.high - roll.low);
+        let label_step = if (roll.y1 - roll.y0) * 12 / (roll.high - roll.low) >= 18 {
+            12
+        } else {
+            24
+        };
         for pitch in roll.low..=roll.high {
             let y = roll.y(pitch);
             let black = matches!(pitch % 12, 1 | 3 | 6 | 8 | 10);
-            self.bar(87, y, w - 124, 1, if black { 0x25243c } else { 0x34334f });
-            if pitch % 12 == 0 {
+            if pitch_height >= 4 || pitch % 12 == 0 {
+                self.bar(87, y, w - 124, 1, if black { 0x25243c } else { 0x34334f });
+            }
+            if pitch % label_step == 0 {
                 self.label(
                     (35, y, 43),
                     &crate::desk::pitch(pitch as u8),
@@ -268,14 +278,14 @@ impl Canvas<'_> {
                 0,
             );
         }
-        for (x, width, label) in [
-            (36, 110, format!("Шаг: {}", panel.grid.ticks)),
-            (250, 53, "Время".into()),
-            (410, 53, "Ноты".into()),
-            (568, 75, "Масштаб".into()),
-        ] {
-            self.label((x, h - 116, width), &label, 13, 600, MUTED, 0);
-        }
+        self.label(
+            (36, h - 116, 110),
+            &format!("Шаг: {}", panel.grid.ticks),
+            13,
+            600,
+            MUTED,
+            0,
+        );
         for (action, r) in self.layout.piano_edit_areas() {
             let enabled = panel.enabled(action);
             let selected = panel.selected(action);
@@ -322,5 +332,76 @@ impl Canvas<'_> {
             if panel.notice.is_empty() { MUTED } else { CYAN },
             0,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::appearance_settings::Navigation;
+
+    #[test]
+    fn time_and_pitch_zoom_share_visible_disjoint_pointer_and_uia_controls() {
+        for (width, height) in [
+            (850, 500),
+            (880, 520),
+            (1024, 768),
+            (1280, 720),
+            (1584, 821),
+            (1920, 1080),
+            (2560, 1440),
+        ] {
+            for dpi in [96, 120, 144, 168, 192] {
+                for navigation in Navigation::ALL {
+                    let mut layout = Layout::new(width, height, dpi);
+                    layout.enable_workspace_navigation(navigation);
+                    let areas = layout.piano_edit_areas();
+                    let controls = layout.piano_edit_controls();
+                    assert_eq!(
+                        controls
+                            .iter()
+                            .map(|(action, _)| *action)
+                            .collect::<Vec<_>>(),
+                        Action::ALL[1..]
+                    );
+                    for (i, ((action, rect), (_, bounds))) in
+                        areas.iter().zip(controls.iter()).enumerate()
+                    {
+                        assert!(rect.x >= 36 && rect.right() <= layout.w - 36);
+                        assert!(rect.y >= 110 && rect.bottom() <= layout.h - 29);
+                        assert!(rect.width >= 32 && rect.height >= 34);
+                        assert!(bounds.x >= 0.0 && bounds.y >= 0.0);
+                        assert!(bounds.x + bounds.width <= f64::from(width));
+                        assert!(bounds.y + bounds.height <= f64::from(height));
+                        assert_eq!(
+                            layout.piano_edit_hit(
+                                layout.xpx(rect.x + rect.width / 2),
+                                layout.px(rect.center_y()),
+                            ),
+                            Some(*action)
+                        );
+                        for (_, other) in areas.iter().skip(i + 1) {
+                            assert!(
+                                rect.right() + 8 <= other.x
+                                    || other.right() + 8 <= rect.x
+                                    || rect.bottom() + 8 <= other.y
+                                    || other.bottom() + 8 <= rect.y,
+                                "Overlapping piano-roll controls: {rect:?} / {other:?}"
+                            );
+                        }
+                    }
+                    let surface = layout.piano_edit_surface();
+                    assert!(surface.width > 0.0 && surface.height > 0.0);
+                    for (_, bounds) in &controls {
+                        assert!(
+                            surface.x + surface.width <= bounds.x
+                                || bounds.x + bounds.width <= surface.x
+                                || surface.y + surface.height <= bounds.y
+                                || bounds.y + bounds.height <= surface.y
+                        );
+                    }
+                }
+            }
+        }
     }
 }

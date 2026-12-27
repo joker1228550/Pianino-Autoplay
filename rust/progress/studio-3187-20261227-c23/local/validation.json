@@ -1,0 +1,857 @@
+{
+  "source_commit": "a5117b3d3caa4959d344d75178a848009bdfdc85",
+  "source_tree": "90518d15d4e6a5bcebadb7375c0790b5244b6bcd",
+  "date": "2026-12-27",
+  "source_kind": "local-integrated-checkpoint",
+  "compiled_input_objects": {
+    "rust/crates": "bb1713276bed98c064af48ef5b97e72bbb74201d",
+    "rust/vendor": "f6013bb5d8c1a06d90ba6c4979ff47e521e46a2f",
+    "rust/Cargo.toml": "f7d99ae6a3ec41573c9381477348562d92e017d9",
+    "rust/Cargo.lock": "94043d75115ac37dd2fa2d3aefe52498d02c2c52",
+    "rust/.cargo": "f78fcca5e13bba43beb2598aabed932a8c11d49b",
+    "rust/rust-toolchain.toml": "fdda5b9efd647423d4291378e709a3b16c8624d3"
+  },
+  "checks": [
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "working_directory": "rust",
+      "exit_code": 0,
+      "elapsed_seconds": 4.476,
+      "log": "format.log"
+    },
+    {
+      "name": "linux-workspace",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "test",
+        "--frozen",
+        "--offline",
+        "--workspace"
+      ],
+      "working_directory": "rust",
+      "exit_code": 0,
+      "elapsed_seconds": 79.023,
+      "log": "linux-workspace.log"
+    },
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "working_directory": "rust",
+      "exit_code": 0,
+      "elapsed_seconds": 15.419,
+      "log": "linux-clippy.log"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "working_directory": "rust",
+      "exit_code": 0,
+      "elapsed_seconds": 29.818,
+      "log": "msvc-clippy.log"
+    },
+    {
+      "name": "python-01",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_r2_personal_assist_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log": "python-01.log",
+      "label": "Strict retained-byte reader refusal controls"
+    },
+    {
+      "name": "python-02",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_c6_native_lifetimes.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-02.log",
+      "label": "Require one actually executed native case per lifecycle process"
+    },
+    {
+      "name": "python-03",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_piano_roll_pitch_zoom.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.064,
+      "log": "python-03.log",
+      "label": "E02 pitch zoom geometry and unchanged pending edit reader controls"
+    },
+    {
+      "name": "python-04",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_r2_settings_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-04.log",
+      "label": "Settings retained-state reader refusal controls"
+    },
+    {
+      "name": "python-05",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_r2_import_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-05.log",
+      "label": "Import retained-state and native chooser refusal controls"
+    },
+    {
+      "name": "python-06",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_playlist_accessibility*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-06.log",
+      "label": "Queue accessibility retained-action and source controls"
+    },
+    {
+      "name": "python-07",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_motion_accessibility*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.121,
+      "log": "python-07.log",
+      "label": "Motion preference publication and functional cursor controls"
+    },
+    {
+      "name": "python-08",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_search_rehearsal*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.272,
+      "log": "python-08.log",
+      "label": "Search-to-rehearsal refusal and retained editor controls"
+    },
+    {
+      "name": "python-09",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_command_navigation_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.115,
+      "log": "python-09.log",
+      "label": "K01 command destination identity, input and return controls"
+    },
+    {
+      "name": "python-10",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_shortcut_confirmation_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.064,
+      "log": "python-10.log",
+      "label": "U02 concrete shortcut draft review and confirmation controls"
+    },
+    {
+      "name": "python-11",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_clear_document_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-11.log",
+      "label": "Confirmed document clear owner, keyboard and recovery controls"
+    },
+    {
+      "name": "python-12",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_export_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 2.774,
+      "log": "python-12.log",
+      "label": "D02 export publication, stale Save and retained-byte refusal controls"
+    },
+    {
+      "name": "python-13",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_replace_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.515,
+      "log": "python-13.log",
+      "label": "D02 explicit replacement, revoked consent and retained backup controls"
+    },
+    {
+      "name": "python-14",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_data_review_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log": "python-14.log",
+      "label": "U05 exact manifest, expired consent and unchanged source controls"
+    },
+    {
+      "name": "python-15",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_source_material_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 3.077,
+      "log": "python-15.log",
+      "label": "E07 exact source copies, reviewed destination and Sound return controls"
+    },
+    {
+      "name": "python-16",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_document_game_export_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.365,
+      "log": "python-16.log",
+      "label": "E04 accepted adaptation and D02 Game MIDI retained-byte controls"
+    },
+    {
+      "name": "python-17",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_notifications_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.214,
+      "log": "python-17.log",
+      "label": "Notification revision, isolated scope and retained-byte controls"
+    },
+    {
+      "name": "python-18",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_versions_resume_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.214,
+      "log": "python-18.log",
+      "label": "Versions Resume origin, stale visit and exact source controls"
+    },
+    {
+      "name": "python-19",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_legacy_accessibility_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log": "python-19.log",
+      "label": "Preserved legacy accessibility, explicit plans and exact migration controls"
+    },
+    {
+      "name": "python-20",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_metadata_details_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-20.log",
+      "label": "Atomic metadata draft, cancellation and stale action controls"
+    },
+    {
+      "name": "python-21",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_score_fragment_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.568,
+      "log": "python-21.log",
+      "label": "Main score source-range and captured gesture controls"
+    },
+    {
+      "name": "python-22",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_vocal_library_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.321,
+      "log": "python-22.log",
+      "label": "Vocal library search, source preservation and explicit binding controls"
+    },
+    {
+      "name": "python-23",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_vocal_draft_exit_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.115,
+      "log": "python-23.log",
+      "label": "Vocal draft exit, separate save conflicts and explicit discard controls"
+    },
+    {
+      "name": "python-24",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_cover_details_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-24.log",
+      "label": "Cover editor return, separate save and retained metadata controls"
+    },
+    {
+      "name": "python-25",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_learning_hands_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 1.567,
+      "log": "python-25.log",
+      "label": "Per-note hand assignment and exact lesson owner controls"
+    },
+    {
+      "name": "python-26",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_learning_review_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.62,
+      "log": "python-26.log",
+      "label": "Saved learning review, exact attempt ownership and repeat controls"
+    },
+    {
+      "name": "python-27",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_hud_preferences_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.115,
+      "log": "python-27.log",
+      "label": "Fresh-profile HUD preferences and persistent explicit save controls"
+    },
+    {
+      "name": "python-28",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_transfer_operation_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "python-28.log",
+      "label": "Owned library transfer, cancellation and publication controls"
+    },
+    {
+      "name": "python-29",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_score_parts_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 4.786,
+      "log": "python-29.log",
+      "label": "Exact own and accompaniment visibility controls"
+    },
+    {
+      "name": "python-30",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_library_context_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.168,
+      "log": "python-30.log",
+      "label": "Owned library context selection and navigation controls"
+    },
+    {
+      "name": "python-31",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_duplicate_groups_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.165,
+      "log": "python-31.log",
+      "label": "Duplicate group membership, criteria and unchanged source controls"
+    },
+    {
+      "name": "python-32",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_unified_r2_*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 1.928,
+      "log": "python-32.log",
+      "label": "Unified R2 readers and retained source controls"
+    },
+    {
+      "name": "python-33",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_compact_library_scope.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.165,
+      "log": "python-33.log",
+      "label": "Compact deferred-source and posted UIA transition controls"
+    },
+    {
+      "name": "python-34",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_current_bundle_barriers.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.165,
+      "log": "python-34.log",
+      "label": "Current bundle posted transition controls"
+    },
+    {
+      "name": "python-35",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c9_retained_inputs.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.115,
+      "log": "python-35.log",
+      "label": "Retained Portable input mutation controls"
+    },
+    {
+      "name": "python-36",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_c15_catalog_inputs.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.921,
+      "log": "python-36.log",
+      "label": "Catalog release, local fixture and detached prefetch binding controls"
+    },
+    {
+      "name": "python-37",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable*soak*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.566,
+      "log": "python-37.log",
+      "label": "Journal-on soak, exact retained producer and discontinuity refusal controls"
+    },
+    {
+      "name": "python-38",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_portable_journal_handles_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.215,
+      "log": "python-38.log",
+      "label": "Bounded journal handle-type attribution and fault-preserving reader controls"
+    },
+    {
+      "name": "python-39",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_diagnostic_handle_probe.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log": "python-39.log",
+      "label": "Passive phase sampling must not query the UIA owner"
+    },
+    {
+      "name": "python-40",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_portable_journal_handle_types_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.164,
+      "log": "python-40.log",
+      "label": "Passive handle observations preserve the original strict resource failure"
+    },
+    {
+      "name": "python-41",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        ".github/scripts",
+        "-p",
+        "test_recognition_lifecycle.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.064,
+      "log": "python-41.log",
+      "label": "Native ownership log refusal controls"
+    },
+    {
+      "name": "t34-controls",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "rust/baseline/tools/test_diagnostic_cycle_receipt.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.064,
+      "log": "t34-controls.log"
+    },
+    {
+      "name": "t34-owned-windows",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "rust/baseline/tools",
+        "-p",
+        "test_diagnostic_owned_windows*.py"
+      ],
+      "working_directory": ".",
+      "exit_code": 0,
+      "elapsed_seconds": 0.114,
+      "log": "t34-owned-windows.log"
+    }
+  ],
+  "windows_native_executed": false,
+  "full_tz_accepted": false,
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "linux_workspace": {
+    "passed": 3620,
+    "failed": 0,
+    "ignored": 86,
+    "groups": 54
+  },
+  "python_control_tests": 649,
+  "source_unchanged_after_checks": true,
+  "native_inventory": 211,
+  "passed": true
+}

@@ -121,6 +121,9 @@ fn native_archive_exact_source_keeps_context_and_requires_new_file_review() {
 fn native_archive_sound_returns_only_to_retained_source_view() {
     let owner = Owner::new();
     let mut app = calibrate::lifetime_tests::fixture_app();
+    // The calibration fixture starts unfocused. This direct STA dispatcher
+    // models the focused product owner; STATIC does not send App WM_SETFOCUS.
+    app.focused = true;
     enter(&owner, &mut app);
     source::handle(owner.hwnd, &mut app, a::NEXT);
     publish(owner.hwnd, initial_frame(owner.hwnd, &app));
@@ -155,12 +158,20 @@ fn native_archive_sound_returns_only_to_retained_source_view() {
         ffi::OK
     );
     assert_eq!(source_state(&app), view);
-    RUNTIME.with(|slot| {
-        let runtime = slot.borrow();
-        let state = runtime.as_ref().unwrap().bridge.lock();
-        assert!(state.scene().node("source.archive.sound").unwrap().focused);
-        assert!(!state.scene().node("source.archive.next").unwrap().focused);
-    });
+    for focused in [true, false, true] {
+        app.focused = focused;
+        publish(owner.hwnd, initial_frame(owner.hwnd, &app));
+        assert_eq!(source_state(&app), view);
+        RUNTIME.with(|slot| {
+            let runtime = slot.borrow();
+            let state = runtime.as_ref().unwrap().bridge.lock();
+            assert_eq!(
+                state.scene().node("source.archive.sound").unwrap().focused,
+                focused
+            );
+            assert!(!state.scene().node("source.archive.next").unwrap().focused);
+        });
+    }
     assert_eq!(
         invoke(owner.hwnd, &mut app, ticket("source.archive.sound")),
         ffi::OK
@@ -181,6 +192,12 @@ fn native_archive_sound_returns_only_to_retained_source_view() {
     assert_eq!(app.book.recovery_bytes().unwrap(), before);
     publish(owner.hwnd, initial_frame(owner.hwnd, &app));
     assert!(scene::build(owner.hwnd, &app).scene.valid());
+    RUNTIME.with(|slot| {
+        let runtime = slot.borrow();
+        let state = runtime.as_ref().unwrap().bridge.lock();
+        assert!(state.scene().node("source.archive.next").unwrap().focused);
+        assert!(!state.scene().node("source.archive.sound").unwrap().focused);
+    });
     assert_eq!(
         invoke(owner.hwnd, &mut app, ticket("source.archive.sound")),
         ffi::OK

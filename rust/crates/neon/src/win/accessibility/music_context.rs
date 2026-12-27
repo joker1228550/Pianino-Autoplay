@@ -12,6 +12,8 @@ fn id(item: Item) -> String {
             Listen => "listen",
             Game => "game",
             Prepare => "prepare",
+            Automatic => "automatic",
+            Manual => "manual",
             Queue => "queue",
             Insert => "insert",
             Append => "append",
@@ -88,7 +90,7 @@ impl Builder<'_> {
 mod tests {
     use super::*;
     use crate::accessibility::{Published, Scene};
-    use music::context::tests::{edit, fixture, open_group, root};
+    use music::context::tests::{edit, fixture, game, open_group, root};
 
     fn scene(layout: &canvas::Layout, panel: &music::Panel) -> Scene {
         let mut scene = Scene {
@@ -179,11 +181,13 @@ mod tests {
             for dpi in [96, 120, 144, 168, 192, 240] {
                 let layout = canvas::Layout::new(width, height, dpi);
                 let client = layout.accessible_client();
-                for submenu in [false, true] {
-                    if submenu {
-                        edit(&mut f.panel);
-                    } else {
-                        root(&mut f.panel);
+                for submenu in [root, edit, game] {
+                    submenu(&mut f.panel);
+                    if f.panel.context.as_ref().unwrap().page == context::Page::Game {
+                        let current = scene(&layout, &f.panel);
+                        for id in ["library.context.automatic", "library.context.manual"] {
+                            assert!(current.node(id).is_some());
+                        }
                     }
                     for (item, bounds, _) in layout.accessible_music_context(&f.panel) {
                         assert!(bounds.width > 0. && bounds.height > 0.);
@@ -203,5 +207,35 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn named_mode_provider_retires_on_back_reopen_and_selection_change() {
+        let mut f = fixture();
+        f.panel.view.set_mark(2, false);
+        let layout = canvas::Layout::new(880, 520, 96);
+        open_group(&mut f, &layout);
+        game(&mut f.panel);
+        let mut published = Published::default();
+        published.publish(scene(&layout, &f.panel));
+        let manual = published.ticket("library.context.manual").unwrap();
+        assert!(published.scene().node(&manual.id).unwrap().enabled);
+        root(&mut f.panel);
+        published.publish(scene(&layout, &f.panel));
+        assert!(published.resolve(&manual).is_none());
+        game(&mut f.panel);
+        published.publish(scene(&layout, &f.panel));
+        assert!(published.resolve(&manual).is_none());
+        let automatic = published.ticket("library.context.automatic").unwrap();
+        f.panel.view.set_mark(2, true);
+        published.publish(scene(&layout, &f.panel));
+        assert!(published.resolve(&automatic).is_none());
+        assert!(
+            !published
+                .scene()
+                .node("library.context.automatic")
+                .unwrap()
+                .enabled
+        );
     }
 }

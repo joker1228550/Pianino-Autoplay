@@ -35,6 +35,8 @@ SOURCE_FILES = (
     "rust/baseline/tools/check_window.ps1",
     "rust/baseline/tools/catalog_material_window.ps1",
     "rust/baseline/tools/catalog_source_export.py",
+    "rust/baseline/tools/test_catalog_source_export.py",
+    "rust/baseline/tools/midi_output_receipt.py",
     "rust/baseline/tools/accessibility_window.py",
     "rust/baseline/tools/accessibility_client.ps1",
     "rust/baseline/tools/accessibility_client.cs",

@@ -1,0 +1,37 @@
+[
+  {
+    "file": "README.md",
+    "bytes": 7390,
+    "sha256": "c354e0e1b8832b1d9c52376c55683dc07d0a92365d73678dde79424bf6a453a3"
+  },
+  {
+    "file": "c8-original.tar.gz",
+    "bytes": 133744,
+    "sha256": "11485d2d6ba60d7b8bb3c13656fb5a04126b21cf4add571e078d21b03f7373d7"
+  },
+  {
+    "file": "case-170-original.log.gz",
+    "bytes": 366,
+    "sha256": "a35ce91a84ff5c410daa44829a427e2f368b16ff96832df664ba1358cd1cdf0f"
+  },
+  {
+    "file": "focused-original.zip",
+    "bytes": 418547,
+    "sha256": "ce5a1d130fe7479dbe5ebb3beba579e5bb1bf4d7616239d8a0fb38ca68f989d8"
+  },
+  {
+    "file": "github-observed.json.gz",
+    "bytes": 8842,
+    "sha256": "a7ed8ea1dfaa6f0818977878b28b3a538ecad9f936b373a74cb43dae8f28e8bd"
+  },
+  {
+    "file": "recognition-original.tar.gz",
+    "bytes": 13860,
+    "sha256": "6d7f9c2a13b53127c14fefcb0d4fd09d0f5d9c213b03c9930d3e8d6f4fab6d42"
+  },
+  {
+    "file": "summary.json",
+    "bytes": 14761,
+    "sha256": "40cd514ddcdbea2480f2ed542514ecb144587373cc63e2d3728868451bd362ef"
+  }
+]

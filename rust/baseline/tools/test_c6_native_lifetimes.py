@@ -60,6 +60,7 @@ class NativeResultTests(unittest.TestCase):
                 ("win/workspace/export", "tests", "win/workspace/export/tests.rs"),
                 ("win/accessibility", "export_tests", "win/accessibility/export_tests.rs"),
                 ("win/accessibility", "owner_metrics_tests", "win/accessibility/owner_metrics_tests.rs"),
+                ("win/accessibility", "piano_edit_tests", "win/accessibility/piano_edit_tests.rs"),
                 ("win/accessibility", "shortcut_confirmation_tests", "win/accessibility/shortcut_confirmation_tests.rs"),
                 ("win/accessibility", "source_archive_tests", "win/accessibility/source_archive_tests.rs"),
                 ("win/accessibility/source_archive_tests", "material_tests", "win/accessibility/source_archive/material_tests.rs"),

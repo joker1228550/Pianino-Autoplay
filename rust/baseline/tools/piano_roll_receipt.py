@@ -27,6 +27,29 @@ FLAGS = ("physical_input", "physical_sound", "physical_game", "narrator_manual",
 METRICS = (0, 30, 31, 32, 34, 37, 38, 39, 40, 41, 42, 43, 60, 61, 63,
            70, 187, 188, 281, 315, 690, 695, 697)
 ROLL_KEYS = tuple(range(13))
+PITCH_VIEW_KEYS = (13, 14, 15, 16)
+PITCH_ZOOM_STEPS = (
+    ("pitch_baseline", None, (48, 72, 0, 3840)),
+    ("pitch_close", "roll.pitch-zoom.in", (54, 66, 0, 3840)),
+    ("pitch_original", "roll.pitch-zoom.out", (48, 72, 0, 3840)),
+    ("pitch_wide", "roll.pitch-zoom.out", (36, 84, 0, 3840)),
+    ("pitch_higher", "roll.higher", (48, 96, 0, 3840)),
+    ("pitch_lower", "roll.lower", (36, 84, 0, 3840)),
+    ("pitch_wider", "roll.pitch-zoom.out", (12, 108, 0, 3840)),
+    ("pitch_full", "roll.pitch-zoom.out", (0, 127, 0, 3840)),
+    ("pitch_time_close", "roll.zoom.in", (0, 127, 0, 1920)),
+    ("pitch_time_return", "roll.zoom.out", (0, 127, 0, 3840)),
+    ("pitch_return_wider", "roll.pitch-zoom.in", (12, 108, 0, 3840)),
+    ("pitch_return_wide", "roll.pitch-zoom.in", (36, 84, 0, 3840)),
+    ("pitch_return", "roll.pitch-zoom.in", (48, 72, 0, 3840)),
+)
+PITCH_FRAMES = ("pitch_close", "pitch_full")
+PITCH_REFUSALS = {
+    "pitch_min_refused": "roll.pitch-zoom.in",
+    "pitch_max_refused": "roll.pitch-zoom.out",
+    "pitch_lower_refused": "roll.lower",
+    "pitch_higher_refused": "roll.higher",
+}
 IDS = ((0, 0), (0, 1))
 NOTES = ((510, 1110, 60), (630, 1110, 64))
 STEPS = ("single_card", "roll_open", "motion0", "pending0", "cancel0", "pending50",
@@ -208,6 +231,79 @@ def startup_contract(value):
         "roll bounded UIA bootstrap")
 
 
+def pitch_zoom_contract(rows, snapshots, commands, reference, following, owner):
+    """Bind view-only zoom to live UIA commands while a real edit is pending."""
+    require(isinstance(rows, list) and [row.get("step") for row in rows] ==
+            [step for step, _, _ in PITCH_ZOOM_STEPS], "pitch zoom complete sequence")
+    previous = reference["command"]
+    result = {}
+    for row, (step, action, expected) in zip(rows, PITCH_ZOOM_STEPS):
+        ordinal = row.get("command")
+        require(type(ordinal) is int and previous < ordinal < following["command"]
+                and ordinal in snapshots, "pitch zoom observation order")
+        label, bound, nodes = snapshots[ordinal]
+        require(label.startswith(step + "_snapshot_") and bound == owner
+                and row.get("pid") == owner["pid"] and row.get("hwnd") == owner["hwnd"],
+                "pitch zoom exact owner/snapshot")
+        if action is not None:
+            preceding = [command for command in commands[previous:ordinal - 1]
+                         if command["request"].get("op") != "snapshot"]
+            require(preceding and preceding[-1]["label"] == step + "_action"
+                    and preceding[-1]["request"] == dict(op="invoke", id=action),
+                    "pitch zoom action boundary")
+        require(row.get("view") == list(expected) and
+                all(type(value) is int for value in row["view"]), "pitch zoom actual viewport")
+        require(row.get("roll") == reference["roll"]
+                and all(type(value) is int for value in row["roll"].values()),
+                "pitch zoom changed pending operation")
+        values = row.get("values", {})
+        require(set(values) == {str(key) for key in METRICS}
+                and all(type(value) is int for value in values.values())
+                and all(values[key] == reference["values"][key]
+                        for key in (*APPLIED_KEYS, "0", "30", "43", "60", "61")),
+                "pitch zoom changed applied source/history/transport")
+        require(row.get("source_sha256") == digest(fixture_bytes()), "pitch zoom mutated source")
+        geometry(nodes)
+        low, high, start, stop = expected
+        def pitch_name(value):
+            return ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")[value % 12] + str(value // 12 - 1)
+        require(f"Видимая высота: {pitch_name(low)}–{pitch_name(high)}. Время: {start}–{stop} тиков."
+                in nodes.get("roll.surface", {}).get("help", ""), "pitch zoom accessible range")
+        for identity, enabled, name in (
+            ("roll.pitch-zoom.in", high - low > 12, "Увеличить масштаб высоты"),
+            ("roll.pitch-zoom.out", high - low < 127, "Уменьшить масштаб высоты"),
+            ("roll.lower", low > 0, "Показать более низкие ноты"),
+            ("roll.higher", high < 127, "Показать более высокие ноты"),
+        ):
+            node = nodes.get(identity, {})
+            require(node.get("control_type") == 50000 and node.get("name") == name
+                    and node.get("enabled") is enabled and node.get("offscreen") is False
+                    and 10000 in node.get("patterns", []), "pitch zoom current control: " + identity)
+        note = nodes.get("roll.note.0.0", {})
+        require(note.get("offscreen") is False and
+                note.get("name", "").startswith("C#4 · тики 480–1080 ·"),
+                "pitch zoom lost or edited selected note")
+        result[step] = nodes
+        previous = ordinal
+    baseline = result["pitch_baseline"]["roll.note.0.0"]["bounds"]
+    for step, _, (_, _, _, stop) in PITCH_ZOOM_STEPS:
+        bounds = result[step]["roll.note.0.0"]["bounds"]
+        if stop == 3840:
+            require((bounds[0], bounds[2]) == (baseline[0], baseline[2]),
+                    "pitch zoom changed horizontal note geometry")
+    require(result["pitch_close"]["roll.note.0.0"]["bounds"][3] > baseline[3]
+            and result["pitch_full"]["roll.note.0.0"]["bounds"][3] < baseline[3]
+            and result["pitch_return"]["roll.note.0.0"]["bounds"] == baseline,
+            "pitch zoom painted geometry did not scale and return")
+    full = result["pitch_full"]["roll.note.0.0"]["bounds"]
+    time_close = result["pitch_time_close"]["roll.note.0.0"]["bounds"]
+    require((time_close[1], time_close[3]) == (full[1], full[3])
+            and time_close[0] > full[0] and time_close[2] > full[2]
+            and result["pitch_time_return"]["roll.note.0.0"]["bounds"] == full,
+            "time zoom changed pitch geometry or failed to return")
+    return result
+
+
 def pointer_stream(messages, owner, snapshots, observations):
     """Bind every actual mouse message to its fresh UIA hit rectangle."""
     expected_count=sum(2 if label in CAPTURE_CANCELS else 3 for label,_,_,_ in GESTURES)
@@ -327,13 +423,28 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         require(row.get("ordinal")==i and row.get("label") not in labels and row.get("response_bytes")==len(lines[i])
             and row.get("response_sha256")==digest(lines[i]),"roll exact UIA command/reply")
         labels.add(row["label"])
-        require(op in ("bind","snapshot","invoke","select","keep","retained","quit"),"roll UIA operation")
+        require(op in ("bind","snapshot","invoke","select","keep","retained","retained-invoke","quit"),"roll UIA operation")
         if row["label"]=="stale_roll_apply":
             require(op=="retained" and request.get("key")=="old-roll-apply" and replies[i].get("ok") is False
                 and replies[i].get("error")=="System.Windows.Automation.ElementNotAvailableException","roll stale command refusal")
         elif row["label"]=="mode_change_refused":
             require(op=="select" and request.get("id")=="roll.start" and replies[i].get("ok") is False
                 and replies[i].get("error")=="System.Windows.Automation.ElementNotEnabledException","roll mode refusal")
+        elif row["label"]=="pitch_keep":
+            require(request==dict(op="keep",id="roll.pitch-zoom.out",key="old-pitch-zoom")
+                    and replies[i].get("ok") is True
+                    and replies[i].get("result",{}).get("retained_invoke") is True,
+                    "pitch zoom live Invoke pattern retained")
+        elif row["label"]=="pitch_stale":
+            require(request==dict(op="retained-invoke",key="old-pitch-zoom")
+                    and replies[i].get("ok") is False
+                    and replies[i].get("error")=="System.Windows.Automation.ElementNotAvailableException",
+                    "pitch zoom retained Invoke refusal")
+        elif row["label"] in PITCH_REFUSALS:
+            require(request==dict(op="invoke",id=PITCH_REFUSALS[row["label"]])
+                    and replies[i].get("ok") is False
+                    and replies[i].get("error")=="System.Windows.Automation.ElementNotEnabledException",
+                    "pitch zoom disabled boundary refusal")
         else: require(replies[i].get("ok") is True,"roll UIA call failed")
         if op=="bind":
             require(binding<len(owners),"roll extra owner binding"); owner=owners[binding];binding+=1
@@ -344,7 +455,8 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
             nodes=tree(replies[i]["result"],owner["pid"]);require(nodes,"roll owned snapshot")
             snapshots[i]=(row["label"],owner,nodes)
     require(binding==2 and commands[-1]["request"]["op"]=="quit"
-        and {"stale_roll_apply","mode_change_refused"}<=labels,"roll lifecycle coverage")
+        and {"stale_roll_apply","mode_change_refused","pitch_keep","pitch_stale",*PITCH_REFUSALS}<=labels,
+        "roll lifecycle coverage")
     observations=report.get("observations",[]); frames=report.get("captures",[])
     require([r.get("step") for r in observations]==list(STEPS)
         and [r.get("step") for r in frames]==list(FRAMES),"roll stages/frame coverage")
@@ -407,6 +519,35 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
     require(version["payload"]==restored and pin["digest"]==version["digest"] and version["reason"]==3,
             "roll close/restart immutable recovery binding")
     observation_map={r["step"]:r for r in observations}
+    pitch_rows=report.get("pitch_zoom")
+    pitch_nodes=pitch_zoom_contract(pitch_rows,snapshots,commands,
+        observation_map["pending100"],observation_map["repeat_forward"],owners[0])
+    pitch_map={row["step"]:row for row in pitch_rows}
+    by_label={row["label"]:row["ordinal"] for row in commands}
+    require(pitch_map["pitch_baseline"]["command"] < by_label["pitch_keep"]
+            < by_label["pitch_close_action"] < pitch_map["pitch_close"]["command"]
+            < by_label["pitch_stale"] < by_label["pitch_min_refused"]
+            < by_label["pitch_original_action"], "pitch zoom stale/limit ordering")
+    require(pitch_map["pitch_full"]["command"] < by_label["pitch_max_refused"]
+            < by_label["pitch_lower_refused"] < by_label["pitch_higher_refused"]
+            < by_label["pitch_time_close_action"], "pitch zoom full-range refusal ordering")
+    pitch_frames=report.get("pitch_zoom_frames",[])
+    require([frame.get("step") for frame in pitch_frames]==list(PITCH_FRAMES),
+            "pitch zoom captured close and full ranges")
+    for frame in pitch_frames:
+        step=frame["step"]; row=pitch_map[step]; nodes=pitch_nodes[step]
+        require(frame.get("command")==row["command"] and frame.get("pid")==owners[0]["pid"]
+                and frame.get("hwnd")==owners[0]["hwnd"] and frame.get("file")==step+".png"
+                and (frame.get("width"),frame.get("height"))==SIZE and frame.get("dpi")==96
+                and frame.get("capture")=="WM_PRINTCLIENT/owned destination; exact submitted bytes",
+                "pitch zoom exact frame binding")
+        _,_,rgb=png_pixels(checked(root,frame),SIZE)
+        require(frame.get("colors")==len(set(zip(rgb[0::3],rgb[1::3],rgb[2::3])))>=8,
+                "pitch zoom blank frame")
+        rx,ry,_,_=nodes["pianino.studio"]["bounds"]
+        x,y,w,h=nodes["roll.note.0.0"]["bounds"]
+        pixel=3*(int(y-ry+h/2)*SIZE[0]+int(x-rx+w/2))
+        require(tuple(rgb[pixel:pixel+3])==(68,255,223), "pitch zoom ghost pixel differs from UIA")
     applied_stages(report.get("baselines",[]),owners[0],snapshots,observation_map)
     messages=report.get("pointer",[])
     pointer_stream(messages,owners[0],snapshots,observation_map)
@@ -437,7 +578,9 @@ def verify(path, exe, bank, commit, *, require_main_window=False):
         clean_exits=2,pointer_messages=len(messages),applied_baselines=len(report["baselines"]),
         client_startup_ms=report["client_startup"]["startup_ms"],client_startup_budget_ms=45000,
         original_ids=[list(i) for i in IDS],snap_strengths=[0,50,100],
-        one_undo=True,pending_recovery=True,receipt_sha256=digest(path.read_bytes()))
+        one_undo=True,pending_recovery=True,pitch_zoom_observations=len(pitch_rows),
+        pitch_zoom_frames=len(pitch_frames),pitch_zoom_stale_and_boundaries=True,
+        receipt_sha256=digest(path.read_bytes()))
 
 
 def negative_controls(path,exe,bank,commit):
@@ -477,6 +620,13 @@ def negative_controls(path,exe,bank,commit):
         "excessive_foreground_requests":lambda r:r["capture_cancellations"][1]["inbound_focus"].__setitem__("requests",9),
         "foreground_deadline_exceeded":lambda r:r["capture_cancellations"][1]["outbound_focus"].__setitem__("elapsed_ms",4501),
         "physical_claim":lambda r:r.__setitem__("physical_input",True),
+        "missing_pitch_stage":lambda r:r["pitch_zoom"].pop(),
+        "pitch_changed_pending":lambda r:r["pitch_zoom"][1]["roll"].__setitem__("12",62),
+        "pitch_changed_time":lambda r:r["pitch_zoom"][1]["view"].__setitem__(3,1920),
+        "pitch_changed_history":lambda r:r["pitch_zoom"][1]["values"].__setitem__("38",1),
+        "pitch_wrong_owner":lambda r:r["pitch_zoom"][1].__setitem__("pid",0),
+        "pitch_missing_frame":lambda r:r["pitch_zoom_frames"].pop(),
+        "pitch_wrong_frame_binding":lambda r:r["pitch_zoom_frames"][0].__setitem__("command",1),
     }
     with tempfile.TemporaryDirectory(prefix="pianino-roll-negative-") as folder:
         target=Path(folder)

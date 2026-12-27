@@ -8,6 +8,9 @@ use super::{
 use pianino_midi::project_file::pending::{BatchEdit, Operation, State};
 use std::{collections::BTreeSet, path::PathBuf};
 
+#[path = "roll_edit/view.rs"]
+pub mod view;
+
 pub const OPEN: usize = 0x3400;
 const PENDING: &str = "Примените текущую правку или отмените её перед пианороллом.";
 const STALE: &str = "Партия или правка изменилась. Откройте пианоролл заново.";
