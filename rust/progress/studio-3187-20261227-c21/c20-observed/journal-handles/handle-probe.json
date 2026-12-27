@@ -1,0 +1,260 @@
+{
+  "schema": "pianino.portable.journal-handles.native.v2",
+  "scope": {
+    "diagnostic_only": true,
+    "original_workload_actions_changed": false,
+    "thresholds_changed": false,
+    "target_handles_duplicated": false,
+    "target_handles_closed": false,
+    "raw_handle_values_retained": false,
+    "root_cause_proven": false,
+    "full_T24_accepted": false,
+    "full_T34_accepted": false,
+    "production_acceptance": false
+  },
+  "commit": "e2b020a6be50d31fdba801eb2703529c42f305ac",
+  "source": {
+    "commit": "e2b020a6be50d31fdba801eb2703529c42f305ac",
+    "tree": "b1dc123e2bcbfea45589c7ece4cf3bc1303400cd",
+    "files": [
+      {
+        "file": "rust/baseline/tools/portable_journal_soak.py",
+        "bytes": 15181,
+        "sha256": "2b0125c4acf0b10b1b364d9cad36d56d88b6895396d04b1b33f07dbc2e4b24c1"
+      },
+      {
+        "file": "rust/baseline/tools/portable_journal_soak_receipt.py",
+        "bytes": 39772,
+        "sha256": "2aa0c34b7b91d1a89e98f4caf07739dd7cc1445e104bdb49a41203c33cbd72dd"
+      },
+      {
+        "file": "rust/baseline/tools/test_portable_journal_soak_receipt.py",
+        "bytes": 39061,
+        "sha256": "4acc947e3c124ff3e0ab88fbd4a3c33930e71bdfc564eea494bc4e64c0442e4a"
+      },
+      {
+        "file": "rust/baseline/tools/portable_mixed_soak.py",
+        "bytes": 12870,
+        "sha256": "d395a208709e17cae91804f82731d6b275d10d7ca26f52e1a42cecfdda66f671"
+      },
+      {
+        "file": "rust/baseline/tools/portable_soak_receipt.py",
+        "bytes": 10963,
+        "sha256": "27145bdc0aa3bb96bcb5a0dfda82d05630b84a586cfc5e6e75fac41d4f4d560f"
+      },
+      {
+        "file": "rust/baseline/tools/portable_zip_receipt.py",
+        "bytes": 28647,
+        "sha256": "9bc5bd9281a2c8b858f241d42638c7218201470bc154f3c51bbe22a920c33d81"
+      },
+      {
+        "file": "rust/baseline/tools/text_scale_receipt.py",
+        "bytes": 29889,
+        "sha256": "0623b2c7db15ba1afda65545edd01e2471281c9886ac8376ce280294d3a4081c"
+      },
+      {
+        "file": "rust/baseline/tools/desktop_settings_window.py",
+        "bytes": 15242,
+        "sha256": "f7216147450becb37633395856d6b4a10a51c7b14f3ece1669e0c3ac5407a34f"
+      },
+      {
+        "file": "rust/baseline/tools/browser_window.py",
+        "bytes": 44655,
+        "sha256": "3876997f9dfb88b81180c609b3ba2702f5c02e3b85e62e84380d2b525b225705"
+      },
+      {
+        "file": "rust/baseline/tools/browser_receipt.py",
+        "bytes": 47776,
+        "sha256": "a7f2bfc190dd07014b4087ca371fe0a810c7faf21962897c4b7bdd32cd199769"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_window.py",
+        "bytes": 25629,
+        "sha256": "9f800aa276936bb781174a4d28b3356a46a68d2732d157ad7302ad6b989238a5"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_receipt.py",
+        "bytes": 36454,
+        "sha256": "3e4bbe694091b9fa0afc484483852f0a79f46a656fb5f36226a95966a7d3d2b3"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_client.ps1",
+        "bytes": 5338,
+        "sha256": "177490038aebfb2be6f6a67bc316a42749ea1d97050b5e01324142e77bb27013"
+      },
+      {
+        "file": "rust/baseline/tools/accessibility_client.cs",
+        "bytes": 43861,
+        "sha256": "6dd87de50f3d1f681208be72c63caf51a8f92f4e0812fe8eb064ab3603396910"
+      },
+      {
+        "file": "rust/baseline/tools/recognition_window.py",
+        "bytes": 23169,
+        "sha256": "0c656c1679f4a9158212dd96a79064e6bee8d4f9f2c1827ca01767b5383a27f9"
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_window.py",
+        "bytes": 21933,
+        "sha256": "dbdb61b4fe01d6b8b2fb6c7448542cd236327c66746ec448bae4fd29d3246da4"
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_export_receipt.py",
+        "bytes": 26853,
+        "sha256": "b6ac5ec08207035ffe528fa5c83bf850cbb68efdbb2efa692c0f6f0b5768a9c1"
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_resource_receipt.py",
+        "bytes": 4259,
+        "sha256": "cf6661683998b2d7e1683857ea5487435905532a7a312aede62f50525300d1d2"
+      },
+      {
+        "file": ".github/scripts/portable_journal_retained.js",
+        "bytes": 5978,
+        "sha256": "3f082b159947c0a5b4e49499747cbf1215332fc18f549779b06ee970d0a78e70"
+      },
+      {
+        "file": ".github/scripts/rust_candidate_receipt.py",
+        "bytes": 71453,
+        "sha256": "ba9561f2f677f8e72707b295a61c394ebd9a87ce0e4a734c3bb9e17590e7feb7"
+      },
+      {
+        "file": ".github/workflows/pianino-portable-journal-soak.yml",
+        "bytes": 7278,
+        "sha256": "ffd8de98d20390d980a9c2612d59411046379e030b7bbefe05e73bb06e0742f7"
+      },
+      {
+        "file": ".github/workflows/pianino-portable-soak.yml",
+        "bytes": 5105,
+        "sha256": "20b1fa9317d281919132f88adc3ab003733a5cc2a9c3a4dac35add877cf6c6e5"
+      },
+      {
+        "file": ".github/workflows/pianino-c9.yml",
+        "bytes": 67535,
+        "sha256": "c8c91ae30877853355167d1de30fedf04fea3c4a08f844b9ff8b7eba516dc9b7"
+      },
+      {
+        "file": "Release3187Package/rust_contract.py",
+        "bytes": 18114,
+        "sha256": "3b22562ca93242d888794ae25d576bb6da8bd1063d3851bf82f2ff55da9bcdbe"
+      },
+      {
+        "file": "rust/crates/neon/src/diagnostics.rs",
+        "bytes": 77633,
+        "sha256": "6dcc72a41d25f6f0da4e61ba51350de26d471b624203cb31922b852132e8c7d3"
+      },
+      {
+        "file": "rust/crates/neon/src/diagnostics_resources.rs",
+        "bytes": 19571,
+        "sha256": "d647030c8933e315b8a416ae1fa146896d081c6d8fc3555e74f6e8ac9709ca6e"
+      },
+      {
+        "file": "rust/crates/neon/src/win/diagnostic_export.rs",
+        "bytes": 46611,
+        "sha256": "659e715abbf3f554da583de6fc82ad71385fd41d5aa46b4629d9921654321395"
+      },
+      {
+        "file": "rust/crates/neon/src/shortcuts.rs",
+        "bytes": 70287,
+        "sha256": "bbb93331a2d03c23878faa463c047989347b6d0799e12c4e2b9c30dee53f77e8"
+      },
+      {
+        "file": "rust/crates/neon/src/canvas/shortcuts.rs",
+        "bytes": 38480,
+        "sha256": "fff14d4768d160cda5cd348c2820251b33a69706f8eaeb12dbea43d1326ffc3c"
+      },
+      {
+        "file": "rust/crates/neon/src/win/shortcuts.rs",
+        "bytes": 35505,
+        "sha256": "9c2a25f29a5b26cbb9649dea4246c1169d5acc365cceebc39fe89df519e3ca58"
+      },
+      {
+        "file": "rust/crates/neon/src/win/shortcuts/navigation.rs",
+        "bytes": 12110,
+        "sha256": "f42dde08c75dcf5a860f694e1a78954cdf22fde710c5e4262c0af9370894cead"
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/scene.rs",
+        "bytes": 103412,
+        "sha256": "ceb4edf8c904c23be3398255d9c72f43510a38a603dbab7425f34de0664711e6"
+      },
+      {
+        "file": "rust/baseline/tools/portable_journal_handles.py",
+        "bytes": 6548,
+        "sha256": "89445aa48791ccd501db09d19be02efd6727fd30430c5dfb639cc1744e911fa6"
+      },
+      {
+        "file": "rust/baseline/tools/portable_journal_handles_receipt.py",
+        "bytes": 17280,
+        "sha256": "edf0c871e6bf14284a08f4f817a0b329e9d26d2444b8ae744a39af51f6fc2e7d"
+      },
+      {
+        "file": "rust/baseline/tools/test_portable_journal_handles_receipt.py",
+        "bytes": 14286,
+        "sha256": "fa59df277412b167a260b8816a675fced374dc54312439fa38460af19b8ab78c"
+      },
+      {
+        "file": "rust/baseline/tools/diagnostic_handle_types.py",
+        "bytes": 5373,
+        "sha256": "0e3a45b676b33469176bcac21c581f3ef09d10065d5b3593854265df79fb749c"
+      },
+      {
+        "file": "rust/crates/neon/src/win.rs",
+        "bytes": 101510,
+        "sha256": "22d7440b2c4ecf5ec1f1c7fb6ebd3bc187d31b8c9ee8f12ad33a8f183465ee02"
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility.rs",
+        "bytes": 59970,
+        "sha256": "9f6f34f3a1198eba79da4b853fbd7fd642a38efeab631eb0b0f2e8e88da8c74b"
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/provider.rs",
+        "bytes": 45015,
+        "sha256": "ba205c5c81ae98c9763ff021873eaa16da9af29b1d759a655240398c71dc950e"
+      },
+      {
+        "file": "rust/crates/neon/src/win/accessibility/owner_metrics_tests.rs",
+        "bytes": 2847,
+        "sha256": "10aa40d86af128df54a4dbc81bea793b0e103072ac484a6132d4a884a6932761"
+      }
+    ]
+  },
+  "portable": {
+    "bytes": 31197400,
+    "sha256": "ad855e55f31ad54e99c6a53df4ee73570e35e5e7c96fd091f029ccac4f225470",
+    "source_commit": "e2b020a6be50d31fdba801eb2703529c42f305ac",
+    "portable_schema": "pianino-rust-portable-15-v1",
+    "inventory_sha256": "092e3e3f636c36e82318800a7ba86eb3cb20ee30567fd36dc94cb958648d3d01"
+  },
+  "observer_pid": 4572,
+  "requested_seconds": 60,
+  "borrowed_workload_process_handle": true,
+  "measurement_complete": true,
+  "original_failure": null,
+  "observer_cleanup_errors": [],
+  "type_calibration": {
+    "status": "observed",
+    "types": {
+      "Thread": 8,
+      "Process": 7,
+      "Timer": 22,
+      "Section": 44,
+      "IoCompletion": 37,
+      "Job": 6,
+      "File": 39,
+      "Semaphore": 21,
+      "Event": 18,
+      "Mutant": 19
+    }
+  },
+  "workload": {
+    "file": "workload-result.json",
+    "bytes": 33436,
+    "sha256": "5a868eb6ecbd1fbb2821f538dc516a80025b293e5c6d160ae1a9d71c12dd98bc"
+  },
+  "observations": {
+    "file": "handle-observations.jsonl",
+    "bytes": 104153,
+    "sha256": "e92f0861fed5d3fb940de0e7cdfd0419cc93aba7473569e2d08dca7de5544927"
+  }
+}

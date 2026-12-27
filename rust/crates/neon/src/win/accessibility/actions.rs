@@ -228,6 +228,7 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
         && app.import.is_none()
         && app.appearance.panel.is_none();
     match (command, op) {
+        (Command::Data(access), op) => return scene::data_scene::execute(hwnd, app, access, op),
         (Command::Navigation(action), Operation::Invoke) => {
             if !navigation::enabled(app, *action) {
                 return ffi::NOT_ENABLED;
@@ -976,6 +977,9 @@ pub(super) fn execute(hwnd: Handle, app: &mut App, command: &Command, op: &Opera
 }
 fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
     match command {
+        Command::Data(access) => {
+            return scene::data_scene::execute(hwnd, app, access, &Operation::Focus);
+        }
         Command::Assessment(action) => {
             if !calibrate::exercise::action_available(app, *action) {
                 return ffi::NOT_ENABLED;

@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C20 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C21 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C20 MIDI event routes and concrete shortcut consent
+name: Pianino C21 source copies, reviewed cleanup and native closure
 'on':
   push:
     branches:
@@ -16,6 +16,7 @@ name: Pianino C20 MIDI event routes and concrete shortcut consent
     - implementation/autonomous-cycle-20261227-c18
     - implementation/autonomous-cycle-20261227-c19
     - implementation/autonomous-cycle-20261227-c20
+    - implementation/autonomous-cycle-20261227-c21
     paths:
     - .github/**
     - rust/crates/**
@@ -96,6 +97,10 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_export_receipt.py'
     - name: D02 explicit replacement, revoked consent and retained backup controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_replace_receipt.py'
+    - name: U05 exact manifest, expired consent and unchanged source controls
+      run: python -B rust/baseline/tools/test_data_review_receipt.py
+    - name: E07 exact source copies, reviewed destination and Sound return controls
+      run: python -B rust/baseline/tools/test_source_material_receipt.py
     - name: E04 accepted adaptation and D02 Game MIDI retained-byte controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_document_game_export_receipt.py'
     - name: Notification revision, isolated scope and retained-byte controls
@@ -142,6 +147,10 @@ jobs:
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable*soak*.py'
     - name: Bounded journal handle-type attribution and fault-preserving reader controls
       run: python -B -m unittest discover -s rust/baseline/tools -p 'test_portable_journal_handles_receipt.py'
+    - name: Passive phase sampling must not query the UIA owner
+      run: python -B rust/baseline/tools/test_diagnostic_handle_probe.py
+    - name: Passive handle observations preserve the original strict resource failure
+      run: python -B rust/baseline/tools/test_portable_journal_handle_types_receipt.py
     - name: Native ownership log refusal controls
       run: python -B -m unittest discover -s .github/scripts -p 'test_recognition_lifecycle.py'
   lint:
@@ -472,6 +481,29 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Native accepted E04 plan or D02 Game MIDI export failed; inspect retained UIA and files' }
         python -B rust/baseline/tools/document_game_export_receipt.py "$root/proof/document-game-export" $env:GITHUB_SHA --output "$root/proof/document-game-export-readback.json"
         if ($LASTEXITCODE -ne 0) { throw 'Independent accepted-plan Game MIDI readback failed' }
+    - name: Save exact retained source materials and return from Sound through actual UIA
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      # Preserve the producer's 450-second bound plus orderly cleanup/readback.
+      timeout-minutes: 9
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/source_material_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/source-material" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native E07 source copy or retained Sound return failed; preserve original files and UIA' }
+        python -B rust/baseline/tools/source_material_receipt.py "$root/proof/source-material" $env:GITHUB_SHA --output "$root/proof/source-material-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent E07 source-material byte and ownership readback failed' }
+    - name: Review exact cache files, refuse changed inputs and apply only current consent
+      if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
+      timeout-minutes: 5
+      shell: pwsh
+      run: |
+        $root = Join-Path $env:RUNNER_TEMP 'r2-personal-assist'
+        $bin = (Resolve-Path 'rust/target/release').Path
+        python -B rust/baseline/tools/data_review_window.py "$bin/pianino-neon.exe" "$root/piano.bin" "$root/proof/data-review" $env:GITHUB_SHA "$root/proof/inputs.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Native U05 exact cache review or stale-input refusal failed; retain all files and UIA' }
+        python -B rust/baseline/tools/data_review_receipt.py "$root/proof/data-review" $env:GITHUB_SHA --output "$root/proof/data-review-readback.json"
+        if ($LASTEXITCODE -ne 0) { throw 'Independent U05 cache manifest and retained-byte readback failed' }
     - name: Exercise owned library row and group context menus
       if: ${{ !cancelled() && steps.native_inputs.outcome == 'success' }}
       timeout-minutes: 4
@@ -578,6 +610,10 @@ jobs:
           reader: document_replace_receipt.py
         - scenario: document-game-export
           reader: document_game_export_receipt.py
+        - scenario: data-review
+          reader: data_review_receipt.py
+        - scenario: source-material
+          reader: source_material_receipt.py
         - scenario: notifications
           reader: notifications_receipt.py
         - scenario: versions-resume
@@ -868,6 +904,17 @@ jobs:
           --archive "$root/Pianino_Studio_3.18.7_R2_Portable.zip" --commit $env:GITHUB_SHA `
           --portable-sha256 $pin.portable_sha256 --output "$root/journal-handles"
         if ($LASTEXITCODE -ne 0) { throw 'Diagnostic journal resource screen failed; retain original failure and observed types' }
+    - name: Observe handle types without additional owner window messages
+      id: journal_handle_types
+      if: '!cancelled() && steps.package.outcome == ''success'''
+      timeout-minutes: 5
+      run: |
+        $root = "$env:RUNNER_TEMP/unified-r2-proof"
+        $pin = Get-Content -Raw -LiteralPath "$root/package.json" | ConvertFrom-Json
+        python -B rust/baseline/tools/portable_journal_handle_types.py `
+          --archive "$root/Pianino_Studio_3.18.7_R2_Portable.zip" --commit $env:GITHUB_SHA `
+          --portable-sha256 $pin.portable_sha256 --output "$root/journal-handle-types"
+        if ($LASTEXITCODE -ne 0) { throw 'Passive journal resource screen failed; retain original failure and observed types' }
     - name: Retain actual package and evidence, including failures
       if: always()
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -927,6 +974,14 @@ jobs:
           --archive proof/Pianino_Studio_3.18.7_R2_Portable.zip --evidence proof/journal-handles \
           --commit "$GITHUB_SHA" --portable-sha256 "$pin" --report journal-handles-linux.json
         cmp proof/journal-handles/handle-readback-native.json journal-handles-linux.json
+    - name: Independently read passive types and reject fabricated owner counters
+      if: '!cancelled() && steps.proof.outcome == ''success'''
+      run: |
+        pin=$(python -c 'import json; print(json.load(open("proof/package.json"))["portable_sha256"])')
+        python -B rust/baseline/tools/portable_journal_handle_types_receipt.py \
+          --archive proof/Pianino_Studio_3.18.7_R2_Portable.zip --evidence proof/journal-handle-types \
+          --commit "$GITHUB_SHA" --portable-sha256 "$pin" --report journal-handle-types-linux.json
+        cmp proof/journal-handle-types/type-readback-native.json journal-handle-types-linux.json
     - name: Read current bundle copy and collision without executing Windows binaries
       if: '!cancelled() && steps.current_inputs.outcome == ''success'''
       run: |
@@ -952,6 +1007,7 @@ jobs:
           result-linux.json
           journal-smoke-linux.json
           journal-handles-linux.json
+          journal-handle-types-linux.json
           current-inputs-linux.json
           current-linux.json
           music-linux.json

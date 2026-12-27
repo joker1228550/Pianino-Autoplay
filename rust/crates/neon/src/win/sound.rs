@@ -129,7 +129,34 @@ impl ListenStamp {
     }
 }
 
+struct SourceReturn {
+    project: pianino_midi::ProjectSnapshot,
+    root: pianino_midi::ProjectSnapshot,
+    path: PathBuf,
+    archive_generation: u64,
+    exports: u32,
+}
+impl SourceReturn {
+    fn capture(app: &App) -> Self {
+        Self {
+            project: app.book.project.snapshot(),
+            root: app.book.root().snapshot(),
+            path: app.book.document_path().to_owned(),
+            archive_generation: app.book.archive.generation,
+            exports: app.sound.exports,
+        }
+    }
+    fn matches(&self, app: &App) -> bool {
+        self.project.matches(&app.book.project)
+            && self.root.matches(app.book.root())
+            && self.path == app.book.document_path()
+            && self.archive_generation == app.book.archive.generation
+            && app.book.streams
+    }
+}
+
 pub struct Panel {
+    source_return: Option<SourceReturn>,
     pub open: bool,
     pub confirm: bool,
     pub exporting: bool,
@@ -181,6 +208,7 @@ pub struct Panel {
 impl Panel {
     pub(super) fn new(base: PathBuf) -> Self {
         Self {
+            source_return: None,
             picker: None,
             endpoint: None,
             buffer_profile: BufferProfile::Stable,
@@ -1026,6 +1054,7 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
         invalidate(hwnd);
         return;
     }
+    app.sound.source_return = None;
     app.layer.hide();
     app.hover = None;
     app.shifts = 0;
@@ -1056,6 +1085,23 @@ pub(super) fn open(hwnd: Handle, app: &mut App) {
     schedule(hwnd, s);
     invalidate(hwnd);
 }
+/// P01 temporarily owns the surface while the exact E07 view remains in Book.
+/// Its existing close/join path is the only place that may restore this token.
+pub(super) fn open_from_source(hwnd: Handle, app: &mut App) -> Result<(), String> {
+    if !app.book.open || !app.book.streams || app.sound.open || !source::external_available(app) {
+        return Err("Завершите прослушивание перед переходом к звучанию.".into());
+    }
+    let source = SourceReturn::capture(app);
+    app.book.open = false;
+    open(hwnd, app);
+    if app.sound.open {
+        app.sound.source_return = Some(source);
+        Ok(())
+    } else {
+        app.book.open = true;
+        Err("Звучание сейчас недоступно. Текущий источник и выбранное событие сохранены.".into())
+    }
+}
 pub(super) fn pause(hwnd: Handle, app: &mut App) {
     app.sound.pause_for_focus();
     schedule(hwnd, &mut app.sound);
@@ -1082,6 +1128,11 @@ fn close(hwnd: Handle, app: &mut App) {
     hide(hwnd, app);
 }
 fn hide(hwnd: Handle, app: &mut App) {
+    let source_return = app.sound.source_return.take();
+    let notice = source_return
+        .as_ref()
+        .filter(|source| app.sound.error || app.sound.exports > source.exports)
+        .map(|_| (app.sound.status.clone(), app.sound.error));
     let s = &mut app.sound;
     if s.error {
         app.hud_error = Some(s.status.clone());
@@ -1095,6 +1146,13 @@ fn hide(hwnd: Handle, app: &mut App) {
     s.game = None;
     s.matching = false;
     schedule(hwnd, s);
+    if source_return.is_some_and(|source| source.matches(app)) {
+        app.book.open = true;
+        if let Some((message, error)) = notice {
+            app.book.export_note = Some(message);
+            app.book.error = error;
+        }
+    }
     sync_layer(hwnd, app);
 }
 

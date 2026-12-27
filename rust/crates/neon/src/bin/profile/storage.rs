@@ -1,9 +1,8 @@
 //! Bounded, read-only storage accounting. Classify only fixed, documented
 //! areas; unknown files stay protected. Logical bytes are not allocated
 //! disk space. Do not follow links or open the contents of personal files.
-use super::{destination, hex};
+use super::destination;
 use crate::{State, checked_path, redirected, state};
-use pianino_midi::project_file::sha256;
 use std::{collections::BTreeMap, fmt::Write as _, fs, path::Path};
 
 #[cfg(any(windows, test))]
@@ -37,14 +36,7 @@ impl Mode {
 /// whole installation was moved. External overrides are NOT guessed.
 /// Path identity framing is from pinned UpdateDownloadCache.ProfileScope.
 pub(super) fn portable_scope() -> String {
-    let settings = "APP:USERDATA";
-    let playlist = "APP:USERDATA/PLAYLIST";
-    let framed = format!(
-        "pianino-cache-scope-1\n{}:{settings}{}:{playlist}",
-        settings.len(),
-        playlist.len()
-    );
-    hex(&sha256(framed.as_bytes()))[..32].to_owned()
+    pianino_neon::maintenance::portable_cache_scope()
 }
 
 fn category(mode: Mode, path: &Path, scope: &str) -> &'static str {

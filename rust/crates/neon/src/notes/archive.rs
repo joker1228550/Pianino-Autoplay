@@ -17,6 +17,42 @@ pub const EDITED: usize = 0x3606;
 pub const PROJECT: usize = 0x3607;
 pub const LISTEN: usize = 0x3608;
 pub const SAVE_STREAM: usize = 0x3609;
+pub const EXACT_SOURCE: usize = 0x360a;
+pub const SOUND: usize = 0x360b;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SourceKind {
+    Autoplay,
+    Text,
+    Sequence,
+    Html,
+}
+impl SourceKind {
+    pub(crate) fn extension(self) -> &'static str {
+        match self {
+            Self::Autoplay => "autoplay",
+            Self::Text => "txt",
+            Self::Sequence => "sequence",
+            Self::Html => "html",
+        }
+    }
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Autoplay => "Точная копия исходных нот .autoplay",
+            Self::Text => "Точная копия исходного TXT",
+            Self::Sequence => "Точная копия исходного .sequence",
+            Self::Html => "Точная копия исходной страницы HTML",
+        }
+    }
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Autoplay => "source-autoplay",
+            Self::Text => "source-txt",
+            Self::Sequence => "source-sequence",
+            Self::Html => "source-html",
+        }
+    }
+}
 
 #[derive(Clone, Copy, Default)]
 pub struct Summary {
@@ -34,6 +70,7 @@ pub struct View {
     pub focus: usize,
     pub generation: u64,
     pub material: &'static str,
+    pub(crate) source_copy: Option<SourceKind>,
 }
 
 fn events(root: &Project, stream: usize) -> &[Event] {
@@ -63,7 +100,7 @@ fn channel_name(status: u8, data2: u8) -> &'static str {
     }
 }
 impl View {
-    pub fn new(root: &Project) -> Result<Self, String> {
+    pub fn new(root: &Project, name: &str) -> Result<Self, String> {
         let midi = if root.sheet().is_none() {
             Some(Index::read(root.bytes()).map_err(|error| error.to_string())?)
         } else {
@@ -98,22 +135,22 @@ impl View {
             summary.tracks = tracks.len();
             summary.channels = channels.into_iter().filter(|present| *present).count();
         }
-        let material = match crate::catalog_project::original(root) {
+        let (material, source_copy) = match crate::catalog_project::original(root) {
             Ok(Some(source))
                 if source.provider == pianino_neon::catalog::SourceId::VirtualPiano =>
             {
-                "HTML"
+                ("HTML", Some(SourceKind::Html))
             }
-            Ok(Some(_)) => ".sequence",
-            Err(_) => "Встроенный исходник повреждён",
-            _ if midi.is_some() => "MIDI",
-            _ if root
-                .sheet()
-                .is_some_and(|sheet| matches!(sheet.version, "3.1" | "3.2")) =>
+            Ok(Some(_)) => (".sequence", Some(SourceKind::Sequence)),
+            Err(_) => ("Встроенный исходник повреждён", None),
+            _ if midi.is_some() => ("MIDI", None),
+            _ if std::path::Path::new(name)
+                .extension()
+                .is_some_and(|extension| extension.eq_ignore_ascii_case("autoplay")) =>
             {
-                ".autoplay"
+                (".autoplay", Some(SourceKind::Autoplay))
             }
-            _ => "TXT",
+            _ => ("TXT", Some(SourceKind::Text)),
         };
         Ok(Self {
             midi,
@@ -124,6 +161,7 @@ impl View {
             focus: DOCUMENT,
             generation: 1,
             material,
+            source_copy,
         })
     }
     pub fn full_midi(&self) -> bool {
@@ -235,7 +273,7 @@ impl View {
         [
             "В документе нет выбранного потока".into(),
             "Выберите другой источник событий.".into(),
-            String::new(),
+            "Порт: —   ·   Канал: —".into(),
         ]
     }
     pub fn enabled(&self, key: usize, book: &Book) -> bool {
@@ -247,7 +285,10 @@ impl View {
             // a text-score conversion. Never export that as this stream.
             SAVE_STREAM => self.count() > 0 && (!self.full_midi() || book.backup.is_none()),
             ORIGINAL => book.original_book().archive.full_midi(),
-            EDITED => book.project.sheet().is_none(),
+            EXACT_SOURCE => book.original_book().archive.source_copy.is_some(),
+            // The existing D02 working Text projection supports applied
+            // legacy notes. An active raw text editor has a different owner.
+            EDITED => book.project.sheet().is_none() || book.text.is_none(),
             _ => true,
         }
     }
@@ -280,6 +321,9 @@ mod tests {
         let generation = book.archive.generation;
         book.archive.select(1);
         assert_eq!(book.archive.count(), 0);
+        let absent = book.archive.detail(book.root());
+        assert!(absent.iter().all(|line| !line.is_empty()));
+        assert_eq!(absent[2], "Порт: —   ·   Канал: —");
         assert!(!book.archive.enabled(NEXT, &book));
         assert!(!book.archive.enabled(LISTEN, &book));
         book.archive.select(0);

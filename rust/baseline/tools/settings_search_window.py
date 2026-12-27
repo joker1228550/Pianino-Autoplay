@@ -23,7 +23,7 @@ from desktop_settings_window import Proof as NativeProof
 import recognition_window as native
 from settings_search_receipt import (
     ABSENT, BINDINGS, DATA_KEYS, DESTINATIONS, DIAGNOSTIC_SCHEMA, DIRTY_MESSAGE, FIXTURES, GAME_KEYS,
-    METRICS, ROOT, SCHEMA, SOURCE_FILES, SUBDIR, native_panel, search_nodes, verify,
+    METRICS, ROOT, SCHEMA, SOURCE_FILES, SUBDIR, native_panel, owned_action, search_nodes, verify,
 )
 
 get_owner = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -160,6 +160,13 @@ class Proof(NativeProof):
         return self.client.call(label,op,**args)
 
     def invoke(self,label,identity):
+        def published():
+            nodes=self.snapshot(label+"_before")
+            if identity not in nodes:
+                return False
+            owned_action(nodes,identity)
+            return True
+        self.wait(published,"owned action "+identity)
         return self.call(label,"invoke",id=identity)
 
     def snapshot(self,step):
@@ -249,14 +256,15 @@ class Proof(NativeProof):
         super().retain(path,name)
 
     def prepare_export(self,phase):
-        self.pointer(phase+"_prepare",268,175)
+        self.invoke(phase+"_more","workspace.more")
+        self.invoke(phase+"_prepare","studio.game")
         self.wait(lambda:self.sound(100)==self.sound(101)==self.sound(104)==1
                   and self.sound(109)==0,"prepared MIDI review",20)
         saved=self.sound(110)
-        self.pointer(phase+"_export",553,472)
+        self.invoke(phase+"_export","game.save")
         self.wait(lambda:self.sound(105)==0x53,"explicit MIDI export confirmation")
         confirm=self.sound(105)
-        self.pointer(phase+"_confirm",738,472)
+        self.invoke(phase+"_confirm","game.confirm")
         self.wait(lambda:self.sound(110)==saved+1 and self.sound(105)==0,"MIDI export saved")
         target=self.paths["ready.pianino"].with_suffix(".majestic.mid" if phase=="before" else ".majestic-2.mid")
         require(target.is_file(),"explicit MIDI copy was not written")
@@ -265,7 +273,7 @@ class Proof(NativeProof):
         self.evidence["exports"].append(dict(file=name,pid=self.process.pid,hwnd=int(self.hwnd),
             confirm_before=confirm,saved_before=saved,saved_after=self.sound(110),sha256=sha256(target.read_bytes()).hexdigest()))
         if phase=="before":
-            self.pointer("activate_prepared",749,472)
+            self.invoke("activate_prepared","game.apply")
         else:
             self.press("final_game_back",27)
         self.wait(lambda:self.sound(100)==0 and self.sound(106)==1,"idle ready arrangement")
@@ -274,7 +282,7 @@ class Proof(NativeProof):
         self.launch(work)
         self.prepare_export("before")
         self.observe("ready_before",{120:0,121:3,127:73})
-        self.invoke("open_controls","studio.controls")
+        self.invoke("open_controls","workspace.controls")
         self.observe("controls_open",{120:1,123:3,124:-1,139:0})
         self.find("empty_query")
         for key in ("midi","preparation","timing"):

@@ -2,7 +2,11 @@
 //! These values grant no filesystem authority. The UI retains the immutable
 //! worker root/mode/selection/generation and checks it before parsing a reply.
 //! In particular, the legacy result wire has no root or plan digest of its own.
+mod manifest;
 mod parse;
+pub use manifest::{
+    CacheFile, CacheManifest, MANIFEST_LIMIT, StorageReviewV2, portable_cache_scope,
+};
 
 #[cfg(test)]
 mod tests;

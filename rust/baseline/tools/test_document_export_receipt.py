@@ -2,6 +2,7 @@
 from copy import deepcopy
 import ast
 from hashlib import sha256
+import io
 import json
 from pathlib import Path
 import struct
@@ -46,7 +47,7 @@ class Evidence:
             request = dict(op=op)
             if prefix is not None:
                 request["id"] = self.identity(prefix) if prefix.startswith("export.") else prefix
-            if op == "invoke": request.update(text="", number=0)
+            if op in ("invoke", "select", "range"): request.update(text="", number=0)
             if op == "range": request["number"] = 91
             if op in ("keep", "retained-invoke"): request["key"] = "wav-old-save"
             reply = dict(ok=True, result=True)
@@ -341,6 +342,24 @@ class ExportEvidenceControls(unittest.TestCase):
         self.row("edited-midi-applied", case)["document_metrics"]["19"] = 0
         with self.assertRaisesRegex(ValueError, "advance"): self.check(case)
 
+    def test_edit_transport_rejects_omitted_extra_and_changed_fields(self):
+        for label, expected in (
+            ("edited-midi-select-first", dict(op="select", id="source.note.0.3", text="", number=0)),
+            ("edited-midi-velocity", dict(op="range", id="source.field.velocity", text="", number=91)),
+        ):
+            self.assertEqual(self.action(label)[0]["request"], expected)
+            for field, value in (("text", "other"), ("number", True), ("number", 92),
+                                 ("id", "source.note.0.4"), ("extra", 1)):
+                case = deepcopy(self.case)
+                self.action(label, case)[0]["request"][field] = value
+                with self.subTest(label=label, field=field, value=value), self.assertRaises(ValueError):
+                    self.check(case)
+            for field in ("text", "number"):
+                case = deepcopy(self.case)
+                del self.action(label, case)[0]["request"][field]
+                with self.subTest(label=label, omitted=field), self.assertRaises(ValueError):
+                    self.check(case)
+
     def test_edit_cannot_rebind_the_source_when_dirty_or_applied_revision_changes(self):
         for boundary in ("edited-midi-velocity-changed", "edited-midi-applied"):
             case = deepcopy(self.case)
@@ -483,6 +502,28 @@ class CompleteRetainedByteControls(unittest.TestCase):
 
 
 class ProducerRouteControl(unittest.TestCase):
+    def test_current_client_transport_matches_exact_edit_requests(self):
+        # Exercise the real request serializer without starting PowerShell.
+        # The previous fake route compared only (op, id), hiding this mismatch.
+        source = ast.parse(Path(__file__).with_name("accessibility_window.py").read_bytes())
+        client = next(item for item in source.body if isinstance(item, ast.ClassDef) and item.name == "Client")
+        call = next(item for item in client.body if isinstance(item, ast.FunctionDef) and item.name == "call")
+        declaration = ast.ClassDef(name="Transport", bases=[], keywords=[], body=[call], decorator_list=[])
+        namespace = dict(json=json, sha256=sha256, require=reader.require)
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[declaration], type_ignores=[])),
+                     "actual UIA request transport", "exec"), namespace)
+        transport = namespace["Transport"]()
+        transport.evidence, transport.command_limit = dict(commands=[]), 256
+        transport.process = SimpleNamespace(stdin=io.BytesIO())
+        transport.raw = b'{"ok":true}\n'
+        transport.receive = lambda: dict(ok=True)
+        transport.call("select-first", "select", id="source.note.0.3")
+        transport.call("edit-velocity", "range", id="source.field.velocity", number=91)
+        expected = [dict(op="select", id="source.note.0.3", text="", number=0),
+                    dict(op="range", id="source.field.velocity", text="", number=91)]
+        self.assertEqual([json.loads(line) for line in transport.process.stdin.getvalue().splitlines()], expected)
+        self.assertEqual([row["request"] for row in transport.evidence["commands"]], expected)
+
     def test_compact_source_is_only_available_after_opening_more(self):
         evidence = Evidence()
         evidence.process, evidence.page = "edited-midi", "studio"

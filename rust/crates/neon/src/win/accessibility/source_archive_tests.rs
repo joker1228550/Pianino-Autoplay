@@ -48,11 +48,11 @@ fn ticket(id: &str) -> Ticket {
     RUNTIME.with(|slot| {
         slot.borrow()
             .as_ref()
-            .unwrap()
+            .expect("STA source provider attached")
             .bridge
             .lock()
             .ticket(id)
-            .unwrap()
+            .unwrap_or_else(|| panic!("live E07 ticket missing: {id}"))
     })
 }
 fn invoke(hwnd: Handle, app: &mut App, ticket: Ticket) -> i32 {
@@ -89,6 +89,7 @@ fn native_archive_selection_rejects_old_tickets_and_preserves_the_source() {
         ffi::OK
     );
     assert_eq!(app.book.archive.count(), 0);
+    assert!(scene::build(owner.hwnd, &app).scene.valid());
     assert_eq!(invoke(owner.hwnd, &mut app, old_listen), ffi::UNAVAILABLE);
     assert_eq!(
         invoke(owner.hwnd, &mut app, ticket("source.archive.listen")),
@@ -118,6 +119,11 @@ fn native_archive_selection_rejects_old_tickets_and_preserves_the_source() {
             .any(|node| node.id == "source.archive.event.2" && node.name.contains("Канал: 1"))
     );
 }
+
+#[path = "source_archive/material_tests.rs"]
+mod material_tests;
+#[path = "source_archive/stream_tests.rs"]
+mod stream_tests;
 
 #[test]
 #[ignore = "isolated native E07 layout, D02 entry and return"]

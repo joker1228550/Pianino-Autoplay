@@ -1,7 +1,11 @@
 import copy
+import ast
+from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
-from diagnostic_cycle_receipt import screen_summary, histogram_delta, diagnose_growth, flush_work_summary
+from diagnostic_cycle_receipt import (screen_summary, histogram_delta, diagnose_growth, flush_work_summary,
+                                      search_reentry_action)
 
 
 def fixture():
@@ -21,6 +25,61 @@ def fixture():
 
 
 class FailedReceiptTests(unittest.TestCase):
+    def test_current_owned_search_distinguishes_button_and_restored_value(self):
+        button=dict(automation_id="controls.find",process_id=41,enabled=True,offscreen=False,
+                    control_type=50000,patterns=[10000])
+        editor={**button,"control_type":50004,"patterns":[10002],"value_readonly":False,"value":"диагностика отчёт"}
+        self.assertEqual(search_reentry_action(button,41),"invoke")
+        self.assertEqual(search_reentry_action(editor,41),"value")
+        for field,value in (("automation_id","controls.other"),("process_id",42),("process_id",True),
+                            ("enabled",False),("enabled",1),("offscreen",True),("offscreen",0),
+                            ("control_type",50020),("patterns",[10000,10002]),("patterns",[True])):
+            for node in (button,editor):
+                with self.subTest(field=field,value=value),self.assertRaises(ValueError):
+                    search_reentry_action({**node,field:value},41)
+        for change in ({"value_readonly":True},{"value_readonly":0},{"value":"other query"},{"patterns":[]}):
+            with self.subTest(change=change),self.assertRaises(ValueError):search_reentry_action({**editor,**change},41)
+        for pid in (0,True,"41"):
+            with self.assertRaises(ValueError):search_reentry_action(editor,pid)
+
+    def test_actual_reentry_sends_one_query_and_never_invokes_active_edit(self):
+        source=ast.parse(Path(__file__).with_name("diagnostic_close_cycles.py").read_bytes())
+        cycles=next(item for item in source.body if isinstance(item,ast.ClassDef) and item.name=="Cycles")
+        method=next(item for item in cycles.body if isinstance(item,ast.FunctionDef) and item.name=="reenter_search")
+        declaration=ast.ClassDef(name="Route",bases=[],keywords=[],body=[method],decorator_list=[])
+        namespace=dict(search_reentry_action=search_reentry_action)
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[declaration],type_ignores=[])),
+                     "actual diagnostic search reentry","exec"),namespace)
+
+        class Driver(namespace["Route"]):
+            def __init__(self,editor=True,foreign=False):
+                self.editor,self.foreign,self.actions=editor,foreign,[]
+                self.host=SimpleNamespace(main=71,process=SimpleNamespace(pid=41),metric=self.metric)
+            def metric(self,key):return {133:int(self.editor),135:1,137:8}[key]
+            def call(self,label,op,**args):
+                self.actions.append((label,op,args))
+                if op=="node":
+                    node=dict(automation_id="controls.find",process_id=42 if self.foreign else 41,
+                        enabled=True,offscreen=False,control_type=50004 if self.editor else 50000,
+                        patterns=[10002] if self.editor else [10000])
+                    if self.editor:node.update(value_readonly=False,value="диагностика отчёт")
+                    return dict(ok=True,result=node)
+                if op=="invoke":self.editor=True
+                return dict(ok=True)
+            def wait(self,test,label):
+                if not test():raise AssertionError(label)
+
+        for editor in (False,True):
+            route=Driver(editor);route.reenter_search(2)
+            expected=[("owner_bind_2","bind",dict(hwnd=71,pid=41)),
+                      ("find_owner_2","node",dict(id="controls.find"))]
+            if not editor:expected.append(("find_2","invoke",dict(id="controls.find")))
+            expected.append(("query_2","set-value",dict(id="controls.find",text="диагностика отчёт")))
+            self.assertEqual(route.actions,expected)
+        foreign=Driver(foreign=True)
+        with self.assertRaises(ValueError):foreign.reenter_search(2)
+        self.assertFalse(any(op in ("invoke","set-value") for _,op,_ in foreign.actions))
+
     def test_native_idle_flush_counters_and_negative_controls(self):
         before=dict(idle=30, deferred=2, wake_only=1, batch=10, listener=8)
         after=dict(idle=330, deferred=4, wake_only=10, batch=80, listener=62)

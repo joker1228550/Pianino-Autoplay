@@ -21,10 +21,17 @@ impl Layout {
             let mut actions = vec![(a::SAVE_STREAM, "MIDI выбранного потока")];
             if b.original_book().archive.full_midi() {
                 actions.push((a::ORIGINAL, "Точная копия исходного MIDI"));
+            } else if let Some(kind) = b.original_book().archive.source_copy {
+                actions.push((a::EXACT_SOURCE, kind.label()));
             }
-            if b.project.sheet().is_none() {
-                actions.push((a::EDITED, "Рабочий MIDI с правками"));
-            }
+            actions.push((
+                a::EDITED,
+                if b.project.sheet().is_none() {
+                    "Рабочий MIDI с правками"
+                } else {
+                    "Рабочий текст с правками"
+                },
+            ));
             actions.push((a::PROJECT, "Проект .pianino со всеми слоями"));
             for (i, (key, title)) in actions.into_iter().enumerate() {
                 buttons.push(Control(key, 56, 160 + i as i32 * 54, self.w - 112, title));
@@ -85,6 +92,7 @@ impl Layout {
                 },
             ));
         }
+        buttons.push(Control(a::SOUND, 205, self.h - 50, 230, "Звучание и WAV"));
         if app.audition.is_some() || app.audition_busy() {
             buttons.push(Control(sc::STOP, self.w - 185, self.h - 50, 149, "Стоп"));
         }

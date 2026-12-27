@@ -193,7 +193,7 @@ impl Book {
                 None,
             )
         };
-        let archive = archive::View::new(&root)?;
+        let archive = archive::View::new(&root, &name)?;
         let [events, source] = extra;
         let mut layers = tracks::Layers::new([Some(root), events, source], active);
         let project = layers.pool[active].take().ok_or("Нет активной партии")?;
@@ -290,6 +290,9 @@ impl Book {
         self.message = Some("Проект .pianino сохранён. Для продолжения откройте его.");
         Ok(())
     }
+    // Retained compatibility oracle. Native copy commands use the reviewed
+    // asynchronous exporter and never write a file from this UI model.
+    #[cfg(test)]
     pub fn export(&mut self) -> Result<(), &'static str> {
         if self.home {
             return Err("Сначала откройте или создайте композицию.");
@@ -331,25 +334,6 @@ impl Book {
             _ => "Сохранена точная копия .original.txt без правок",
         });
         Ok(())
-    }
-    pub fn stream_path(&self, stream: pianino_midi::legacy_stream::Stream) -> Option<PathBuf> {
-        use pianino_midi::legacy_stream::Stream;
-        if self.home {
-            return None;
-        }
-        let tag = match stream {
-            Stream::MidiEvents => "events",
-            Stream::SourceData => "workspace",
-        };
-        (1..=1000)
-            .map(|n| {
-                self.path.with_extension(if n == 1 {
-                    format!("{tag}.mid")
-                } else {
-                    format!("{tag}-{n}.mid")
-                })
-            })
-            .find(|p| !p.exists())
     }
     pub fn export_edits(&mut self) {
         if self.home {

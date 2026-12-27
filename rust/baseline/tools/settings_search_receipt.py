@@ -182,10 +182,25 @@ def transcript(root, report, pid, hwnd):
             require(command["label"] == "bind_main" and request == dict(op="bind", hwnd=hwnd, pid=pid),
                     "UIA client bound to another window")
         elif request["op"] in ("invoke", "set-value"):
+            require(set(request) == {"op", "id", "text", "number"}
+                    and isinstance(request["text"], str) and type(request["number"]) is int
+                    and request["number"] == 0, "settings UIA action payload differs")
+            if request["op"] == "invoke":
+                require(request["text"] == "" and i > 1
+                        and commands[i-2].get("label") == command["label"] + "_before"
+                        and commands[i-2].get("request") == dict(op="snapshot"),
+                        "settings action has no fresh owned snapshot")
+                owned_action(tree(replies[i-1].get("result", {}), pid), request.get("id"))
             actions.append((command["label"], request["op"], request.get("id"), request.get("text")))
     require(commands[0]["request"]["op"] == "bind" and commands[-1]["request"] == dict(op="quit")
             and sum(c["request"]["op"] == "bind" for c in commands) == 1, "UIA bind/quit sequence")
-    expected = [("open_controls", "invoke", "studio.controls", ""),
+    expected = [
+                ("before_more", "invoke", "workspace.more", ""),
+                ("before_prepare", "invoke", "studio.game", ""),
+                ("before_export", "invoke", "game.save", ""),
+                ("before_confirm", "invoke", "game.confirm", ""),
+                ("activate_prepared", "invoke", "game.apply", ""),
+                ("open_controls", "invoke", "workspace.controls", ""),
                 ("find_empty_query", "invoke", "controls.find", "")]
     for destination in ("midi", "preparation", "timing"):
         spec = DESTINATIONS[destination]
@@ -211,11 +226,23 @@ def transcript(root, report, pid, hwnd):
         ("query_data_query", "set-value", "controls.find", DESTINATIONS["data"]["query"]),
         ("open_data", "invoke", "controls.open-data", ""),
         ("close_controls", "invoke", "controls.cancel", ""),
+        ("after_more", "invoke", "workspace.more", ""),
+        ("after_prepare", "invoke", "studio.game", ""),
+        ("after_export", "invoke", "game.save", ""),
+        ("after_confirm", "invoke", "game.confirm", ""),
     ]
     require(actions == expected, "UIA action coverage/order differs")
     require(report.get("client_exit") == 0 and type(report.get("client_exit")) is int,
             "UIA client did not exit cleanly")
     return commands, replies
+
+
+def owned_action(nodes, identity):
+    node = nodes.get(identity, {})
+    require(node.get("control_type") == 50000 and node.get("enabled") is True
+            and node.get("offscreen") is False and 10000 in node.get("patterns", []),
+            "settings action is not a current visible enabled button: " + str(identity))
+    return node
 
 
 def receipt_mode(report, allow_diagnostic=False):
@@ -342,6 +369,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
         "native key coverage differs")
     require(all(r.get("pid") == pid and r.get("hwnd") == hwnd and r.get("physical") is False
                 and r.get("message") == "WM_KEYDOWN/WM_KEYUP" for r in keyboard), "native keys escaped owned window")
+    require(report.get("clicks") == [], "settings search used an unbound coordinate action")
     cancels = report.get("native_cancels", [])
     require([r.get("destination") for r in cancels] == ["midi", "preparation", "timing"], "native Cancel coverage")
     for row in cancels:

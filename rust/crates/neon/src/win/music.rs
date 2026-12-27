@@ -474,8 +474,26 @@ pub(super) fn directory(ci: bool) -> Option<PathBuf> {
     }
 }
 pub(super) fn open(hwnd: Handle, app: &mut App) {
+    open_impl(hwnd, app, false);
+}
+
+/// U05 exposes only L08 operations; the source/editor remains retained.
+pub(super) fn open_data_archive(hwnd: Handle, app: &mut App) -> bool {
+    if app.music.is_some() {
+        return false;
+    }
+    open_impl(hwnd, app, true);
+    let Some(panel) = &mut app.music else {
+        return false;
+    };
+    panel.transfer = Some(Transfer::new(app.last_import.is_some()));
+    panel.focus = Archive;
+    true
+}
+
+fn open_impl(hwnd: Handle, app: &mut App, data_archive: bool) {
     if !source::external_available(app)
-        || app.book.open
+        || !data_archive && app.book.open
         || app.practice.is_some()
         || app.music.is_some()
         || app.player.read().0.busy()

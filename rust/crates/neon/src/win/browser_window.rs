@@ -253,6 +253,38 @@ fn bounds(hwnd: Handle) -> Rect {
     }
 }
 
+/// U05 returns to an existing provider window without navigating, reading
+/// page material, or accepting a cache plan on the caller's behalf.
+pub(super) fn focus_cache(owner: Handle, provider: SourceId) -> Result<(), String> {
+    let existing = WINDOWS.with(|windows| {
+        windows.borrow().iter().find(|window| {
+            window.try_borrow().is_ok_and(|window| window.owner == owner && window.provider == provider)
+        }).cloned()
+    }).ok_or_else(|| format!("Сначала откройте {} во встроенном браузере каталога. Его кэш управляется в отдельном окне сайта.", title(provider)))?;
+    let (hwnd, focus) = {
+        let window = existing
+            .try_borrow()
+            .map_err(|_| "Окно сайта занято. Повторите переход.")?;
+        let focus = if window.cache_idle() {
+            window
+                .controls
+                .iter()
+                .find(|(id, _)| *id == 11)
+                .map_or(window.hwnd, |(_, control)| *control)
+        } else {
+            window.hwnd
+        };
+        (window.hwnd, focus)
+    };
+    // No RefCell borrow survives the synchronous native focus notifications.
+    unsafe {
+        ShowWindow(hwnd, 5);
+        SetForegroundWindow(hwnd);
+        SetFocus(focus);
+    }
+    Ok(())
+}
+
 pub(super) fn open(
     owner: Handle,
     provider: SourceId,
@@ -1822,6 +1854,17 @@ mod tests {
                 assert_eq!(text(refresh).unwrap(), "Обновить");
             }
             assert!(busy(0));
+            // The U05 cache link focuses only this retained shell. It cannot
+            // dispatch WebView2, navigate, or create an accepted cache plan.
+            focus_cache(0, SourceId::OnlineSequencer).unwrap();
+            {
+                let shell = owned.borrow();
+                assert_eq!(shell.first_start, FirstStart::Pending);
+                assert_eq!(shell.url, url);
+                assert!(shell.host.is_none());
+                assert!(!shell.cache_confirming);
+            }
+            assert!(focus_cache(0, SourceId::VirtualPiano).is_err());
             // An unrelated WM_TIMER cannot consume the startup request.
             procedure(hwnd, 0x113, TIMER + 1, 0);
             assert_eq!(owned.borrow().first_start, FirstStart::Pending);

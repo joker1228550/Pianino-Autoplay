@@ -765,6 +765,14 @@ impl Canvas<'_> {
             self.export_screen(app);
             return;
         }
+        if let Some(context) = crate::win::data::child_context(app) {
+            match context {
+                "music" => self.music(app.music.as_ref().expect("data library route")),
+                "import" => self.import(app.import.as_ref().expect("data migration route")),
+                _ => unreachable!("known data subroute"),
+            }
+            return;
+        }
         if let Some(p) = &app.data {
             self.data(p);
             return;

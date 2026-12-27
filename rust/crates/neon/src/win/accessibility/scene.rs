@@ -8,6 +8,8 @@ mod audit_scene;
 mod catalog_scene;
 #[path = "covers.rs"]
 mod covers_scene;
+#[path = "data.rs"]
+pub(super) mod data_scene;
 #[path = "details.rs"]
 mod details_scene;
 #[path = "import.rs"]
@@ -121,6 +123,7 @@ pub(super) enum Command {
         revision: u64,
     },
     Catalog(catalog::Hit),
+    Data(data::Access),
     CatalogValue,
     Import {
         key: usize,
@@ -1520,10 +1523,13 @@ impl Builder<'_> {
                 a::NEXT => "next",
                 a::MATERIAL => "material",
                 a::ORIGINAL => "original-midi",
+                a::EDITED if b.project.sheet().is_some() => "edited-text",
                 a::EDITED => "edited-midi",
                 a::PROJECT => "project",
                 a::LISTEN => "listen",
                 a::SAVE_STREAM => "save-stream",
+                a::EXACT_SOURCE => "exact-source",
+                a::SOUND => "sound",
                 sc::PAUSE => "pause",
                 sc::STOP => "stop",
                 _ => "back",
@@ -1968,6 +1974,8 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         // The drawn drawer is the current interaction surface, including when
         // a settings, import or editor page is retained underneath it.
         "navigation-drawer"
+    } else if let Some(context) = data::child_context(app) {
+        context
     } else if app.data.is_some() {
         "data"
     } else if app.catalog.is_some() {
@@ -2046,6 +2054,11 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
     );
     if context == "clear-document" {
         identity.push_str(&format!(":{}", workspace::clear::serial(app).unwrap_or(0)));
+    }
+    if context == "data"
+        && let Some(panel) = &app.data
+    {
+        identity.push_str(&format!(":{}", panel.accessibility_context()));
     }
     if let Some(panel) = &app.workspace.export {
         identity.push_str(&format!(":export:{}:{}", panel.visit, panel.generation));
@@ -2148,6 +2161,7 @@ pub(super) fn build(hwnd: Handle, app: &App) -> Frame {
         b.navigation();
     }
     match context {
+        "data" => b.data(),
         "clear-document" => {
             b.status(workspace::clear::description(app));
         }

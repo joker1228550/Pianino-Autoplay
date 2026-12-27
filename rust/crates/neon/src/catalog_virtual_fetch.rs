@@ -22,7 +22,7 @@ use std::{
 pub(crate) const MAX_BYTES: usize = 6 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(25);
 const FIXTURE_ENV: &str = "PIANINO_CATALOG_MATERIAL_FIXTURE";
-const CANCELLED: &str = "Подготовка Virtual Piano отменена.";
+pub(crate) const CANCELLED: &str = "Подготовка Virtual Piano отменена.";
 const TOO_LARGE: &str = "Ответ Virtual Piano превышает допустимые 6 МБ.";
 const OFFLINE: &str =
     "Страница Virtual Piano недоступна. Проверьте подключение и повторите загрузку.";

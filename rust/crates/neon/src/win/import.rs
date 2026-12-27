@@ -590,6 +590,7 @@ fn activate(hwnd: Handle, app: &mut App, key: usize) {
             app.import = None;
             app.hover = None;
             app.focus = Some(6);
+            super::data::return_from_migration(hwnd, app);
         }
         10 => {
             if let Err(reason) = p.start(hwnd) {

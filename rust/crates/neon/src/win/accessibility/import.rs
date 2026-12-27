@@ -174,7 +174,14 @@ fn controls(panel: &Panel, layout: &canvas::Layout) -> Vec<(Node, Option<Command
 impl Builder<'_> {
     pub(super) fn import(&mut self) {
         let panel = self.app.import.as_ref().unwrap();
-        for (node, command) in controls(panel, &self.layout) {
+        for (mut node, command) in controls(panel, &self.layout) {
+            if node.id == "import.back"
+                && data::child_context(self.app) == Some("import")
+                && !panel.busy()
+                && !panel.ready()
+            {
+                node.help = "Вернуться в «Данные и место на диске» к прежней области и поиску. Перенос не запускается.".into();
+            }
             self.add(node, command);
         }
         let status = std::iter::once(panel.note.as_str())

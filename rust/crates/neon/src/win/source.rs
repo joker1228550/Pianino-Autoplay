@@ -653,6 +653,8 @@ pub(super) fn archive_enabled(app: &App, key: usize) -> bool {
             archive_view::ORIGINAL
                 | archive_view::EDITED
                 | archive_view::PROJECT
+                | archive_view::EXACT_SOURCE
+                | archive_view::SOUND
                 | archive_view::SAVE_STREAM
         ) || external_available(app))
 }
@@ -699,8 +701,34 @@ fn stream(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
             return Ok(());
         }
         a::ORIGINAL => return export_from_source(hwnd, app, Format::OriginalMidi),
-        a::EDITED => return export_from_source(hwnd, app, Format::EditedMidi),
+        a::EDITED => {
+            let format = if app.book.project.sheet().is_none() {
+                Format::EditedMidi
+            } else {
+                if app.book.text.is_some() {
+                    return Err(
+                        "Закройте текстовый черновик перед экспортом применённых правок.".into(),
+                    );
+                }
+                Format::Text
+            };
+            return export_from_source(hwnd, app, format);
+        }
         a::PROJECT => return export_from_source(hwnd, app, Format::Project),
+        a::EXACT_SOURCE => {
+            if !external_available(app) {
+                return Err("Остановите прослушивание перед сохранением исходника.".into());
+            }
+            let kind = app
+                .book
+                .original_book()
+                .archive
+                .source_copy
+                .ok_or("Проверенный исходный материал отсутствует. Сохраните проект.")?;
+            workspace::export::open_source(app, kind);
+            return Ok(());
+        }
+        a::SOUND => return sound::open_from_source(hwnd, app),
         _ => (),
     }
     let k = match k {
@@ -729,21 +757,24 @@ fn stream(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
         _ => return Ok(()),
     };
     if matches!(k, sc::SAVE_A | sc::SAVE_B) {
+        if !external_available(app) || app.workspace.export.is_some() {
+            return Err(
+                "Остановите прослушивание и дождитесь его завершения перед экспортом.".into(),
+            );
+        }
         if app.book.archive.full_midi() && which == Stream::MidiEvents {
             if app.book.backup.is_some() {
                 return Err("Исходный файл и выбранный поток различаются. Для текущей партии выберите рабочий MIDI с правками.".into());
             }
             return export_from_source(hwnd, app, Format::OriginalMidi);
         }
-        let path = app
-            .book
-            .stream_path(which)
-            .ok_or("Слишком много копий в папке")?;
-        legacy_stream::save(&path, app.book.root(), which)?;
-        app.book.export_note = Some(format!(
-            "Сохранено рядом с проектом   ·   {}",
-            path.file_name().unwrap_or_default().to_string_lossy()
-        ));
+        if legacy_stream::count(app.book.root(), which) == 0 {
+            return Err("В выбранном архивном потоке нет MIDI-событий.".into());
+        }
+        if app.book.archive.selected != usize::from(which == Stream::SourceData) {
+            return Err(crate::export_plan::STALE.into());
+        }
+        workspace::export::open_stream(app, which);
         return Ok(());
     }
     let project = app.book.root().clone();
@@ -903,7 +934,19 @@ fn command(hwnd: Handle, app: &mut App, k: usize) -> Result<(), String> {
                 };
             }
             0x53 => return b.save().map_err(str::to_string),
-            0x49 => return b.export().map_err(str::to_string),
+            0x49 => {
+                return if b.original_book().archive.full_midi() {
+                    export_from_source(hwnd, app, crate::export_plan::Format::OriginalMidi)
+                } else if let Some(kind) = b.original_book().archive.source_copy {
+                    if !external_available(app) {
+                        return Err("Остановите прослушивание перед сохранением исходника.".into());
+                    }
+                    workspace::export::open_source(app, kind);
+                    Ok(())
+                } else {
+                    Err("Встроенный исходный материал повреждён. Сохраните рабочий проект.".into())
+                };
+            }
             0x5a | 0x59 | 0x52 => (),
             _ => {
                 b.jump(k);

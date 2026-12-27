@@ -49,6 +49,7 @@ enum Done {
     Saved(Published),
 }
 pub struct Panel {
+    context: Option<Format>,
     pub format: Format,
     pub version: Version,
     pub path: Option<PathBuf>,
@@ -71,6 +72,7 @@ pub struct Panel {
 impl Panel {
     fn new(visit: u64) -> Self {
         Self {
+            context: None,
             format: Format::Project,
             version: Version::Working,
             path: None,
@@ -93,6 +95,14 @@ impl Panel {
     }
     pub fn busy(&self) -> bool {
         self.job.is_some()
+    }
+    pub fn contextual(&self) -> bool {
+        self.context.is_some()
+    }
+    pub fn formats(&self) -> &[Format] {
+        self.context
+            .as_ref()
+            .map_or(&Format::ALL, std::slice::from_ref)
     }
     pub fn lines(&self) -> &[String] {
         if self.confirming {
@@ -128,9 +138,10 @@ impl Panel {
             return false;
         }
         match control {
+            Control::Format(format) => self.formats().contains(&format),
             Control::Version(version) => self.format.accepts(version),
             Control::Preview => self.path.is_some() && !self.confirming,
-            Control::Replacement => self.path.is_some(),
+            Control::Replacement => !self.contextual() && self.path.is_some(),
             Control::Save | Control::Replace | Control::ConfirmReplace => {
                 self.prepared.as_ref().is_some_and(|ready| {
                     (!ready.limited || self.acknowledged)
@@ -306,6 +317,7 @@ pub(crate) fn help(app: &App, control: Control) -> String {
         return String::new();
     };
     match control {
+        Control::Destination if panel.contextual() => panel.path.as_ref().map_or_else(|| "Выберите новое полное имя файла. Исходник и существующие копии не перезаписываются.".into(), |path| format!("{}. Для смены пути нажмите эту кнопку; потребуется новый предпросмотр. Существующий файл не заменяется.", path.display())),
         Control::Version(version) if !panel.format.accepts(version) => "Эта версия не представима в выбранном формате. Выберите доступную версию или другой формат.".into(),
         Control::Destination => panel.path.as_ref().map_or_else(|| "Выберите полное имя файла. Замена существующего требует просмотра и отдельного подтверждения.".into(), |path| format!("{}. Для смены пути нажмите эту кнопку; потребуется новый предпросмотр.", path.display())),
         Control::Replacement => "Явно выбрать или отменить режим замены существующего файла. После выбора просмотрите конкретный файл и отдельно подтвердите замену. Новая копия не требует этого режима.".into(),
@@ -334,6 +346,36 @@ pub(crate) fn open(app: &mut App) {
     app.workspace.focus = Some(Action::ExportControl(Control::Format(Format::Project)));
     app.workspace.hover = None;
     app.focus = None;
+}
+/// E07 supplies an explicit source format while reusing the same preview,
+/// publication and terminal join. General D02 keeps its six format choices.
+pub(crate) fn open_source(app: &mut App, kind: export_plan::SourceKind) {
+    if app.workspace.export.is_some() {
+        return;
+    }
+    open(app);
+    let format = Format::Source(kind);
+    let panel = app.workspace.export.as_mut().expect("new export visit");
+    panel.context = Some(format);
+    panel.format = format;
+    panel.version = Version::Original;
+    panel.status = "Выберите новое имя для точной копии исходного материала. Предпросмотр проверит архив и покажет состав; затем подтвердите ограничения и сохраните.".into();
+    app.workspace.focus = Some(Action::ExportControl(Control::Destination));
+}
+/// E07 keeps its selected archive view while D02 reviews and publishes a new
+/// MIDI on its existing worker. The source stamp also binds the selection.
+pub(crate) fn open_stream(app: &mut App, stream: export_plan::Stream) {
+    if app.workspace.export.is_some() {
+        return;
+    }
+    open(app);
+    let format = Format::Stream(stream);
+    let panel = app.workspace.export.as_mut().expect("new export visit");
+    panel.context = Some(format);
+    panel.format = format;
+    panel.version = Version::Original;
+    panel.status = "Выберите новое имя MIDI выбранного потока. Предпросмотр проверит исходные сообщения и покажет ограничения; затем подтвердите их и сохраните.".into();
+    app.workspace.focus = Some(Action::ExportControl(Control::Destination));
 }
 fn schedule(hwnd: Handle, panel: &mut Panel) {
     if panel.busy() {

@@ -19,6 +19,12 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.c6.native-lifetimes.v1"
 CASES = (
+    ("win::accessibility::data_tests::native_data_confirmation_has_exact_scope_manifest_cancel_focus_and_no_source_mutation", True),
+    ("win::accessibility::data_tests::native_data_retained_confirm_expires_even_without_intermediate_publication", True),
+    ("win::accessibility::data_tests::native_data_filtered_categories_do_not_retarget_retained_providers_or_keep_old_consent", True),
+    ("win::accessibility::data_tests::native_data_manifest_scroll_and_search_preserve_exact_file_authority", True),
+    ("win::accessibility::data_tests::native_data_connected_library_and_migration_preserve_scope_editor_and_revoke_consent", True),
+    ("win::accessibility::data_tests::native_data_browser_choices_preserve_scope_and_explain_absent_owned_window", True),
     ("win::accessibility::owner_metrics_tests::native_uia_owner_counters_do_not_dispatch_or_drain_and_are_ci_scoped", True),
     ("win::accessibility::shortcut_confirmation_tests::native_shortcut_swap_ticket_cannot_confirm_a_new_pair_or_changed_draft", True),
     ("win::accessibility::shortcut_confirmation_tests::native_shortcut_clear_requires_exact_current_consent_and_preserves_active_profile", True),
@@ -177,6 +183,12 @@ CASES = (
     ("win::accessibility::source_archive_tests::native_archive_selection_rejects_old_tickets_and_preserves_the_source", True),
     ("win::accessibility::source_archive_tests::native_archive_export_uses_shared_bounds_and_returns_to_the_same_view", True),
     ("win::accessibility::source_archive_tests::native_archive_edited_midi_preview_and_save_keep_metadata_and_original_bytes", True),
+    ("win::accessibility::source_archive_tests::material_tests::native_archive_exact_source_keeps_context_and_requires_new_file_review", True),
+    ("win::accessibility::source_archive_tests::material_tests::native_archive_sound_returns_only_to_retained_source_view", True),
+    ("win::accessibility::source_archive_tests::stream_tests::native_archive_selected_stream_uses_reviewed_d02_and_preserves_source_events", True),
+    ("win::accessibility::source_archive_tests::stream_tests::native_archive_selected_stream_refuses_stale_selection_and_joins_cancel", True),
+    ("win::accessibility::source_archive_tests::stream_tests::native_archive_absent_selected_stream_cannot_open_export", True),
+    ("win::accessibility::source_archive_tests::stream_tests::native_archive_legacy_edits_open_reviewed_working_text_and_keep_original", True),
     ("win::source::audition::owner::tests::cancellation_keeps_actual_preparation_owned_and_rejects_late_success", False),
     ("win::source::audition::owner::tests::cancelled_and_stale_preparation_failures_keep_their_original_owner", False),
     ("win::source::audition::owner::tests::rapid_replacements_keep_only_latest_request_and_never_overlap_preparation", False),

@@ -12,7 +12,12 @@ use crate::{
     legacy::{self, Event, json::reader::Reader},
     project_file,
 };
-use std::path::Path;
+use std::{
+    path::Path,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+pub const CANCELLED: &str = "Подготовка MIDI архивного потока отменена";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stream {
@@ -116,6 +121,20 @@ fn delta(out: &mut Vec<u8>, mut ticks: u64) {
 }
 
 pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u8>, &'static str> {
+    smf_cancellable(messages, end_ms, tracks, &|| false)
+}
+
+fn checkpoint(cancel: &impl Fn() -> bool) -> Result<(), &'static str> {
+    if cancel() { Err(CANCELLED) } else { Ok(()) }
+}
+
+fn smf_cancellable(
+    messages: &[Event],
+    end_ms: f64,
+    tracks: bool,
+    cancel: &impl Fn() -> bool,
+) -> Result<Vec<u8>, &'static str> {
+    checkpoint(cancel)?;
     if messages.is_empty() || messages.len() > MAX_EVENTS || !(0.0..=DAY).contains(&end_ms) {
         return Err(INVALID);
     }
@@ -132,6 +151,7 @@ pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u
         vlq(&mut bytes, (tag.len() + 2 * messages.len()) as u64);
         bytes.extend(tag);
         for event in messages {
+            checkpoint(cancel)?;
             if !(-1..=9999).contains(&event.track_index) {
                 return Err(INVALID);
             }
@@ -142,6 +162,7 @@ pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u
     let mut last_ms = 0.;
     let mut cursor = 0;
     for e in messages {
+        checkpoint(cancel)?;
         let one = matches!(e.status >> 4, 12 | 13);
         if !(last_ms..=DAY).contains(&e.time_ms)
             || e.time_ms > end_ms + 0.001
@@ -167,6 +188,7 @@ pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u
     let size = (bytes.len() - 22) as u32;
     bytes[18..22].copy_from_slice(&size.to_be_bytes());
 
+    checkpoint(cancel)?;
     // Use the same structural and pairing policy as Project::new. Refuse
     // orphan releases and missing ends instead of manufacturing MIDI data.
     crate::parse(&bytes).map_err(|error| match error.reason {
@@ -174,12 +196,25 @@ pub(crate) fn smf(messages: &[Event], end_ms: f64, tracks: bool) -> Result<Vec<u
         "unterminated note" => "В MIDI-потоке есть нота без отпускания",
         _ => "Поток не проходит проверку формата и ограничений MIDI",
     })?;
+    checkpoint(cancel)?;
     Ok(bytes)
 }
 
 /// Return a newly encoded Standard MIDI File for one archived stream.
 /// No channel filtering, transposition, remapping or playback speed is applied.
 pub fn encode(project: &Project, stream: Stream) -> Result<Vec<u8>, String> {
+    encode_cancellable(project, stream, &AtomicBool::new(false))
+}
+
+/// The same immutable encoding, with cancellation before source decoding,
+/// during channel/track-map writing and around final format validation.
+pub fn encode_cancellable(
+    project: &Project,
+    stream: Stream,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>, String> {
+    let cancelled = || cancel.load(Ordering::Acquire);
+    checkpoint(&cancelled)?;
     let messages = events(project, stream);
     if messages.is_empty() {
         return Err(match stream {
@@ -188,7 +223,9 @@ pub fn encode(project: &Project, stream: Stream) -> Result<Vec<u8>, String> {
         }
         .into());
     }
-    smf(messages, duration(project, stream)?, false).map_err(Into::into)
+    let end = duration(project, stream)?;
+    checkpoint(&cancelled)?;
+    smf_cancellable(messages, end, false, &cancelled).map_err(Into::into)
 }
 
 /// A working copy for the track editor. Include the track map even when
@@ -201,4 +238,50 @@ pub fn encode_tracks(project: &Project, stream: Stream) -> Result<Vec<u8>, Strin
 pub fn save(path: &Path, project: &Project, stream: Stream) -> Result<(), String> {
     let bytes = encode(project, stream)?;
     project_file::publish(path, &bytes, None).map_err(Into::into)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn cancellation_during_stream_encoding_never_returns_partial_midi() {
+        let messages = [
+            Event {
+                time_ms: 0.,
+                status: 0x90,
+                data1: 60,
+                data2: 70,
+                track_index: 3,
+            },
+            Event {
+                time_ms: 100.,
+                status: 0x80,
+                data1: 60,
+                data2: 17,
+                track_index: 3,
+            },
+        ];
+        let calls = Cell::new(0);
+        let expected = smf_cancellable(&messages, 120., false, &|| {
+            calls.set(calls.get() + 1);
+            false
+        })
+        .unwrap();
+        assert_eq!(expected, smf(&messages, 120., false).unwrap());
+        let total = calls.get();
+        assert!(total >= 7);
+        for stop in 1..=total {
+            calls.set(0);
+            assert_eq!(
+                smf_cancellable(&messages, 120., false, &|| {
+                    calls.set(calls.get() + 1);
+                    calls.get() == stop
+                }),
+                Err(CANCELLED)
+            );
+            assert_eq!(calls.get(), stop);
+        }
+    }
 }

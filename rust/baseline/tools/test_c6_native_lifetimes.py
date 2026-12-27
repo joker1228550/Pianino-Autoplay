@@ -45,6 +45,7 @@ class NativeResultTests(unittest.TestCase):
         names = [name for name, _ in CASES]
         self.assertEqual(len(names), len(set(names)))
         for module, tests, filename in (
+                ("win/accessibility", "data_tests", "win/accessibility/data_tests.rs"),
                 ("win/music", "route_tests", "win/music/route_tests.rs"),
                 ("win/workspace/clear", "tests", "win/workspace/clear/tests.rs"),
                 ("win/keyboard_timing_settings", "lifetime_tests", "win/settings_lifetime_regression.rs"),
@@ -59,6 +60,8 @@ class NativeResultTests(unittest.TestCase):
                 ("win/accessibility", "owner_metrics_tests", "win/accessibility/owner_metrics_tests.rs"),
                 ("win/accessibility", "shortcut_confirmation_tests", "win/accessibility/shortcut_confirmation_tests.rs"),
                 ("win/accessibility", "source_archive_tests", "win/accessibility/source_archive_tests.rs"),
+                ("win/accessibility/source_archive_tests", "material_tests", "win/accessibility/source_archive/material_tests.rs"),
+                ("win/accessibility/source_archive_tests", "stream_tests", "win/accessibility/source_archive/stream_tests.rs"),
                 ("win/accessibility", "export_replace_tests", "win/accessibility/export_replace_tests.rs"),
                 ("export_plan/replace", "tests", "export_plan/replace/tests.rs"),
                 ("win/game/acapella/window_close", "tests", "win/game/acapella/window_close.rs"),
@@ -76,7 +79,7 @@ class NativeResultTests(unittest.TestCase):
                 ("win/shortcuts/navigation", "tests", "win/shortcuts/navigation/tests.rs")):
             prefix = module.replace("/", "::") + "::" + tests + "::"
             source = ROOT / "rust/crates/neon/src" / filename
-            selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix)]
+            selected = [(name, ignored) for name, ignored in CASES if name.startswith(prefix) and "::" not in name[len(prefix):]]
             functions = re.findall(r"#\[test\]((?:\s*#\[[^\]]*\])*)\s*fn\s+(\w+)\s*\(",
                                    source.read_text("utf-8"))
             self.assertTrue(functions, "no owner tests discovered: " + module)

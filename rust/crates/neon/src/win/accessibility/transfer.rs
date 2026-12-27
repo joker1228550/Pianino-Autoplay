@@ -114,6 +114,15 @@ impl Builder<'_> {
         let Some(panel) = &self.app.music else { return };
         for (mut node, command) in nodes(&self.layout, panel) {
             node.focused &= self.app.workspace.focus.is_none();
+            if node.id == "library.transfer.leave"
+                && data::child_context(self.app) == Some("music")
+                && panel
+                    .transfer
+                    .as_ref()
+                    .is_some_and(|t| !t.busy() && t.stage != Stage::Preview)
+            {
+                node.help = "Вернуться в «Данные и место на диске» к прежней области и поиску. Перед очисткой потребуется новый расчёт.".into();
+            }
             self.add(node, command);
         }
     }

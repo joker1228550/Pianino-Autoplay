@@ -1,0 +1,18 @@
+Version: 3.2
+{"Format":"3.2","Notes":"t",
+"NormalDelayMs":400,"TimingReferenceNormalMs":200,"FastDelayMs":120,
+"SingleKeyHoldMs":25,"ChordInternalDelayMs":8,"MaxNotesPerBurst":5,"BurstGapMs":15,
+"Delays":[],"Mappings":[],
+"TimedNotes":[{"StartMs":0,"DurationMs":100,"MidiNoteNumber":60,"Velocity":70,"Character":"t"}],
+"DurationMs":240,
+"MidiEvents":[
+{"TimeMs":0,"Status":192,"Data1":2,"Data2":0},
+{"TimeMs":0,"Status":176,"Data1":7,"Data2":108},
+{"TimeMs":0,"Status":144,"Data1":60,"Data2":70},
+{"TimeMs":0,"Status":224,"Data1":1,"Data2":64},
+{"TimeMs":100,"Status":128,"Data1":60,"Data2":17}],
+"MusicWorkspace":{"Version":1,
+"SourceData":"H4sIAAAAAAACA/MNDjdkZUCAw1xInB/2ky1skLmbHepBirP2lEyWYAHJMsD1CmQ6bHZg+A8EAOeM4z9TAAAA",
+"SourceDurationMs":210,"PositionMs":0,"RangeStartMs":0,"RangeEndMs":210,"RepeatRange":false,
+"OriginalMidiFileName":"must-never-be-opened.mid",
+"Tracks":[{"Id":0,"Name":"Isolated fixture","Program":1,"Enabled":false,"OctaveOffset":2}],"Bookmarks":[]}}

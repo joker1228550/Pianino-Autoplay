@@ -22,6 +22,11 @@ from portable_zip_receipt import portable_input
 
 SCHEMA = "pianino.portable.journal-handles.native.v2"
 READBACK = "pianino.portable.journal-handles.readback.v2"
+TYPE_SCHEMA = "pianino.portable.journal-handle-types.native.v1"
+TYPE_READBACK = "pianino.portable.journal-handle-types.readback.v1"
+TYPE_PROBE_FILE = "type-probe.json"
+TYPE_OBSERVATIONS_FILE = "type-observations.jsonl"
+TYPE_READBACK_FILE = "type-readback-native.json"
 PHASES = ("before-start", "playing", "paused", "resumed", "stopped", "hud-open", "hud-cancelled")
 COUNTERS = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
 KNOWN_TYPES = ("Event", "Mutant", "Semaphore", "Timer", "Section", "IoCompletion", "Job", "Process", "Thread", "File")
@@ -36,7 +41,8 @@ OWNER_CUMULATIVE = ("created", "dropped", "disconnected", "disconnect_failed", "
 RESOURCE_FAILURE = "ValueError: Short resource screen exceeded limits; retain raw evidence"
 EXTRA_SOURCES = tuple("rust/baseline/tools/" + name for name in (
     "portable_journal_handles.py", "portable_journal_handles_receipt.py",
-    "test_portable_journal_handles_receipt.py", "diagnostic_handle_types.py")) + (
+    "test_portable_journal_handles_receipt.py", "diagnostic_handle_types.py",
+    "diagnostic_handle_probe.py", "test_diagnostic_handle_probe.py")) + (
     "rust/crates/neon/src/win.rs",
     "rust/crates/neon/src/win/accessibility.rs",
     "rust/crates/neon/src/win/accessibility/provider.rs",
@@ -46,14 +52,27 @@ SCOPE = dict(diagnostic_only=True, original_workload_actions_changed=False,
     thresholds_changed=False, target_handles_duplicated=False, target_handles_closed=False,
     raw_handle_values_retained=False, root_cause_proven=False,
     full_T24_accepted=False, full_T34_accepted=False, production_acceptance=False)
+TYPE_SCOPE = dict(SCOPE, uia_owner_counters_sampled=False,
+                  additional_owner_window_messages=0)
+TYPE_SOURCES = tuple("rust/baseline/tools/" + name for name in (
+    "portable_journal_handle_types.py", "portable_journal_handle_types_receipt.py",
+    "test_portable_journal_handle_types_receipt.py"))
 
 
 def diagnostic_source(commit):
+    return _diagnostic_source(commit, EXTRA_SOURCES)
+
+
+def type_source(commit):
+    return _diagnostic_source(commit, EXTRA_SOURCES + TYPE_SOURCES)
+
+
+def _diagnostic_source(commit, extra_sources):
     base = source_binding(commit)
     stream = subprocess.check_output(["git", "cat-file", "--batch"], cwd=ROOT, timeout=30,
-        input="".join(commit + ":" + name + "\n" for name in EXTRA_SOURCES).encode())
+        input="".join(commit + ":" + name + "\n" for name in extra_sources).encode())
     at, records = 0, []
-    for name in EXTRA_SOURCES:
+    for name in extra_sources:
         end = stream.index(b"\n", at)
         fields = stream[at:end].split()
         require(len(fields) == 3 and fields[1] == b"blob", "uncommitted handle observer source: " + name)
@@ -124,6 +143,16 @@ def owner_state(value):
 
 
 def analyze(observations, samples, pid, hwnd, type_calibration):
+    """The full-owner contract still requires every actual owner counter."""
+    return _analyze(observations, samples, pid, hwnd, type_calibration, trace_owner=True)
+
+
+def analyze_types(observations, samples, pid, hwnd, type_calibration):
+    """The separately named passive contract refuses injected owner counters."""
+    return _analyze(observations, samples, pid, hwnd, type_calibration, trace_owner=False)
+
+
+def _analyze(observations, samples, pid, hwnd, type_calibration, *, trace_owner):
     """Correlate only unchanged-count brackets; mixed snapshots are unresolved."""
     names = calibration(type_calibration)
     require(type(observations) is list and 10 <= len(samples) <= 15
@@ -132,7 +161,9 @@ def analyze(observations, samples, pid, hwnd, type_calibration):
     last_ms = last_cpu = -1
     previous = previous_owner = None
     observed = stable = 0
-    fields = {"cycle", "phase", "pid", "hwnd", "started_ms", "finished_ms", "before", "after", "handle_types", "owner_before", "owner_after"}
+    fields = {"cycle", "phase", "pid", "hwnd", "started_ms", "finished_ms", "before", "after", "handle_types"}
+    if trace_owner:
+        fields.update(("owner_before", "owner_after"))
     for i, value in enumerate(observations):
         index, phase = divmod(i, len(PHASES))
         require(type(value) is dict and set(value) == fields and type(value["cycle"]) is int and value["cycle"] == index + 1
@@ -144,15 +175,15 @@ def analyze(observations, samples, pid, hwnd, type_calibration):
                 and value["finished_ms"] - value["started_ms"] <= 2000, "journal observer clock/deadline")
         before, after = value["before"], value["after"]
         counters(before); counters(after)
-        a, b = owner_state(value["owner_before"]), owner_state(value["owner_after"])
-        require(all(a[key] <= b[key] and (previous_owner is None or previous_owner[key] <= a[key])
-                    for key in OWNER_CUMULATIVE), "UIA owner lifetime counters went backwards")
-        # Reads are sequential owner messages. Preserve both boundaries and
-        # identify a stable bracket only when every scalar agrees. Never turn
-        # pending work or a stable owner into a resource-screen acceptance.
-        owners.append(dict(cycle=value["cycle"], phase=value["phase"], before=a, after=b,
-            stable_bracket=a == b, pending_work_at_end=sum(b[key] for key in ("retired", "pending_invokes", "pending_events"))))
-        previous_owner = b
+        if trace_owner:
+            a, b = owner_state(value["owner_before"]), owner_state(value["owner_after"])
+            require(all(a[key] <= b[key] and (previous_owner is None or previous_owner[key] <= a[key])
+                        for key in OWNER_CUMULATIVE), "UIA owner lifetime counters went backwards")
+            # Sequential owner reads remain explicit. The passive route
+            # supplies no owner data and cannot imply an empty owner queue.
+            owners.append(dict(cycle=value["cycle"], phase=value["phase"], before=a, after=b,
+                stable_bracket=a == b, pending_work_at_end=sum(b[key] for key in ("retired", "pending_invokes", "pending_events"))))
+            previous_owner = b
         require(last_cpu <= before["cpu_100ns"] <= after["cpu_100ns"], "observed process CPU went backwards")
         last_ms, last_cpu = value["finished_ms"], after["cpu_100ns"]
         raw = histogram(value["handle_types"])
@@ -183,18 +214,30 @@ def analyze(observations, samples, pid, hwnd, type_calibration):
         uia_owner=dict(observations=owners, stable_brackets=sum(row["stable_bracket"] for row in owners),
             pending_work_observations=sum(row["pending_work_at_end"] > 0 for row in owners),
             first=owners[0]["before"], last=owners[-1]["after"],
-            lifecycle_completion_used_as_acceptance=False),
+            lifecycle_completion_used_as_acceptance=False) if trace_owner else dict(
+                sampled=False, reason="passive-type-only-no-owner-window-messages",
+                lifecycle_completion_used_as_acceptance=False),
         object_identity_verified=False, root_cause_proven=False)
 
 
 def verify(archive, folder, commit, expected_sha):
+    return _verify(archive, folder, commit, expected_sha, type_only=False)
+
+
+def verify_types(archive, folder, commit, expected_sha):
+    return _verify(archive, folder, commit, expected_sha, type_only=True)
+
+
+def _verify(archive, folder, commit, expected_sha, *, type_only):
     identity(commit, 40); identity(expected_sha, 64)
     root = Path(folder)
-    probe_raw = (root / "handle-probe.json").read_bytes()
+    probe_raw = (root / (TYPE_PROBE_FILE if type_only else "handle-probe.json")).read_bytes()
     require(0 < len(probe_raw) <= 4 << 20, "handle probe report bound")
     probe = parse_json(probe_raw)
-    require(probe.get("schema") == SCHEMA and probe.get("scope") == SCOPE
-            and probe.get("commit") == commit and probe.get("source") == diagnostic_source(commit)
+    scope = TYPE_SCOPE if type_only else SCOPE
+    require(probe.get("schema") == (TYPE_SCHEMA if type_only else SCHEMA) and probe.get("scope") == scope
+            and all(type(probe["scope"][key]) is type(value) for key, value in scope.items())
+            and probe.get("commit") == commit and probe.get("source") == (type_source(commit) if type_only else diagnostic_source(commit))
             and probe.get("requested_seconds") == 60 and probe.get("borrowed_workload_process_handle") is True
             and type(probe.get("observer_pid")) is int and probe["observer_pid"] > 0
             and probe.get("measurement_complete") is True and probe.get("observer_cleanup_errors") == [],
@@ -202,7 +245,7 @@ def verify(archive, folder, commit, expected_sha):
     portable = portable_input(Path(archive), commit)
     require(portable.sha256 == expected_sha and probe.get("portable") == zip_binding(portable), "handle probe Portable identity")
     require(probe.get("workload", {}).get("file") == "workload-result.json"
-            and probe.get("observations", {}).get("file") == "handle-observations.jsonl", "handle probe file inventory")
+            and probe.get("observations", {}).get("file") == (TYPE_OBSERVATIONS_FILE if type_only else "handle-observations.jsonl"), "handle probe file inventory")
     report = parse_json(checked(root, probe["workload"], 16 << 20))
     require(report.get("schema") == "pianino.portable.mixed-soak.v1" and report.get("journal_schema") == JOURNAL_SCHEMA
             and report.get("product_commit") == report.get("controller_commit") == commit
@@ -248,9 +291,10 @@ def verify(archive, folder, commit, expected_sha):
     journal_transcript(report, checked(root, report.get("transcript", {}), 8 << 20))
     companion_export(root, report, files, archive_raw, marker_raw)
     observations = [parse_json(line) for line in checked(root, probe["observations"], 4 << 20).splitlines()]
-    attribution = analyze(observations, samples, report["pid"], report["hwnd"], probe.get("type_calibration"))
-    return dict(schema=READBACK, measurement_verified=True, source_commit=commit,
-        portable_sha256=expected_sha, scope=SCOPE, original_failure=expected_failure,
+    analyzer = analyze_types if type_only else analyze
+    attribution = analyzer(observations, samples, report["pid"], report["hwnd"], probe.get("type_calibration"))
+    return dict(schema=TYPE_READBACK if type_only else READBACK, measurement_verified=True, source_commit=commit,
+        portable_sha256=expected_sha, scope=scope, original_failure=expected_failure,
         instrumented_resource_screen_passed=strict, ordinary_resource_screen_replaced=False,
         resources=stats, journal=manual, resource_samples=count, attribution=attribution,
         workload_sha256=probe["workload"]["sha256"], observations_sha256=probe["observations"]["sha256"])

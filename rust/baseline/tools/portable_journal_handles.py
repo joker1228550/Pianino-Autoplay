@@ -9,28 +9,29 @@ import json
 import os
 from pathlib import Path
 import sys
-import time
-
-from diagnostic_handle_types import OwnedHandleTypes, calibrate_known_types
+from diagnostic_handle_types import calibrate_known_types
+from diagnostic_handle_probe import observe_phase, unavailable
 from portable_journal_soak import JournalSoak
 from portable_mixed_soak import execute
 from portable_journal_handles_receipt import (
-    OWNER_METRICS, PHASES, RESOURCE_FAILURE, SCHEMA, SCOPE, diagnostic_source, row, verify, write_report,
+    PHASES, RESOURCE_FAILURE, SCHEMA, SCOPE, diagnostic_source, row, verify, write_report,
 )
 
 
-def unavailable(error):
-    # OSError subclasses retain their category without uncontrolled exception
-    # text, paths or platform-specific class names in the numeric sidecar.
-    return dict(status="unavailable", error_type="OSError" if isinstance(error, OSError) else type(error).__name__)
-
-
 class HandleSoak(JournalSoak):
+    trace_owner = True
+    probe_schema, probe_scope = SCHEMA, SCOPE
+    probe_file = "handle-probe.json"
+    observations_file = "handle-observations.jsonl"
+    readback_file = "handle-readback-native.json"
+    source = staticmethod(diagnostic_source)
+    readback = staticmethod(verify)
+
     def __init__(self, archive, commit, expected_sha, output):
         super().__init__(archive, commit, commit, expected_sha, output, 60, None)
         self.types = None
         self.observation_count = 0
-        self.probe = dict(schema=SCHEMA, scope=SCOPE, commit=commit, source=diagnostic_source(commit),
+        self.probe = dict(schema=self.probe_schema, scope=self.probe_scope, commit=commit, source=self.source(commit),
             portable=self.evidence["portable"], observer_pid=os.getpid(), requested_seconds=60,
             borrowed_workload_process_handle=True, measurement_complete=False,
             original_failure=None, observer_cleanup_errors=[])
@@ -46,34 +47,16 @@ class HandleSoak(JournalSoak):
         super().begin_workload()
 
     def observe_phase(self, index, phase, origin, resources):
-        self.owned()
-        if phase != PHASES[self.observation_count % len(PHASES)] or self.observation_count >= 105:
-            raise ValueError("handle observer phase bound/order")
-        started = round((time.monotonic() - origin) * 1000)
-        owner_before = {name: self.metric(key) for name, key in OWNER_METRICS.items()}
-        before = resources.sample()
-        try:
-            if self.types is None:
-                self.types = OwnedHandleTypes(self.handle)
-            types = self.types.sample()
-        except (OSError, AttributeError, ValueError) as error:
-            types = unavailable(error)
-        after = resources.sample()
-        owner_after = {name: self.metric(key) for name, key in OWNER_METRICS.items()}
-        self.owned()
-        value = dict(cycle=index, phase=phase, pid=self.process.pid, hwnd=int(self.hwnd),
-            started_ms=started, finished_ms=round((time.monotonic() - origin) * 1000),
-            before=before, after=after, handle_types=types,
-            owner_before=owner_before, owner_after=owner_after)
-        with (self.output / "handle-observations.jsonl").open("a", encoding="utf-8", newline="\n") as stream:
+        value = observe_phase(self, index, phase, origin, resources, trace_owner=self.trace_owner)
+        with (self.output / self.observations_file).open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(json.dumps(value, allow_nan=False) + "\n")
         self.observation_count += 1
 
 
-def run(archive, commit, expected_sha, output):
+def run(archive, commit, expected_sha, output, *, proof_type=HandleSoak):
     if sys.platform != "win32":
         raise ValueError("handle probe requires actual Windows")
-    proof = HandleSoak(archive, commit, expected_sha, output)
+    proof = proof_type(archive, commit, expected_sha, output)
     failure = None
     try:
         execute(proof, 60)
@@ -94,13 +77,13 @@ def run(archive, commit, expected_sha, output):
                 raw = raw_result.read_bytes()
                 raw_result.rename(proof.output / "workload-result.json")
                 proof.probe["workload"] = row("workload-result.json", raw)
-            observations = proof.output / "handle-observations.jsonl"
+            observations = proof.output / proof.observations_file
             if observations.is_file():
-                proof.probe["observations"] = row("handle-observations.jsonl", observations.read_bytes())
+                proof.probe["observations"] = row(proof.observations_file, observations.read_bytes())
             proof.probe["measurement_complete"] = (
                 (failure is None or proof.probe["original_failure"] == RESOURCE_FAILURE)
                 and proof.evidence.get("clean_exits") == 1 and proof.observation_count == len(proof.evidence["samples"]) * len(PHASES))
-            write_report(proof.output / "handle-probe.json", proof.probe)
+            write_report(proof.output / proof.probe_file, proof.probe)
         except Exception as error:
             proof.probe["measurement_complete"] = False
             if failure is None:
@@ -108,8 +91,8 @@ def run(archive, commit, expected_sha, output):
             print(f"Handle observation retention failed after original fault: {type(error).__name__}", file=sys.stderr)
     if proof.probe["measurement_complete"]:
         try:
-            report = verify(archive, proof.output, commit, expected_sha)
-            write_report(proof.output / "handle-readback-native.json", report)
+            report = proof.readback(archive, proof.output, commit, expected_sha)
+            write_report(proof.output / proof.readback_file, report)
             print(json.dumps(dict(measurement_verified=True,
                 instrumented_resource_screen_passed=report["instrumented_resource_screen_passed"],
                 original_failure=report["original_failure"], diagnostic_only=True)), flush=True)

@@ -376,7 +376,6 @@ fn open_candidate(path: &Path) -> Result<File> {
 
 struct Candidate {
     area: usize,
-    #[cfg(windows)]
     name: String,
     stamp: Stamp,
 }
@@ -456,7 +455,6 @@ impl Plan {
                 frame.extend_from_slice(&stamp.hash);
                 candidates.push(Candidate {
                     area: index,
-                    #[cfg(windows)]
                     name,
                     stamp,
                 });
@@ -496,6 +494,27 @@ impl Plan {
             "scope=legacy-portable-default\nallocation=not-measured\nwrites=none\noffline-cache-may-need-redownload=true\n",
         );
         out
+    }
+
+    fn manifest(&self, cache: &Cache) -> pianino_neon::maintenance::CacheManifest {
+        use pianino_neon::maintenance::{CacheCategory, CacheFile, CacheManifest, Digest};
+        CacheManifest {
+            digest: Digest::parse(&hex(&self.digest)).expect("SHA-256 is lower hex"),
+            files: self
+                .candidates
+                .iter()
+                .map(|item| CacheFile {
+                    category: match cache.areas[item.area].category {
+                        Category::Pages => CacheCategory::Pages,
+                        Category::Covers => CacheCategory::Covers,
+                    },
+                    name: item.name.clone(),
+                    logical_bytes: item.stamp.size,
+                    content_digest: Digest::parse(&hex(&item.stamp.hash))
+                        .expect("SHA-256 is lower hex"),
+                })
+                .collect(),
+        }
     }
 }
 
@@ -539,6 +558,46 @@ fn review_text(app: &Path, selection: &str) -> Result<String> {
 pub(super) fn review(app: &Path, selection: &str) -> Result<()> {
     // No partial usage or plan is printed if either task fails.
     print!("{}", review_text(app, selection)?);
+    Ok(())
+}
+
+fn review_exact_text(app: &Path, selection: &str) -> Result<String> {
+    use pianino_neon::maintenance::{CleanupPlan, Selection, StorageReviewV2};
+    let selection_kind = match selection {
+        "pages" => Selection::Pages,
+        "covers" => Selection::Covers,
+        "pages,covers" => Selection::PagesAndCovers,
+        _ => return Err("Выберите pages, covers или pages,covers.".into()),
+    };
+    checked_path(app)?;
+    let root = destination::Directory::acquire(app)?;
+    let (usage, plan, manifest) = std::thread::scope(|scope| -> Result<_> {
+        let usage = std::thread::Builder::new()
+            .name("storage-usage".into())
+            .spawn_scoped(scope, || storage::report_text(app, "legacy-app"))
+            .map_err(|_| BAD)?;
+        let exact = (|| -> Result<_> {
+            let cache = Cache::open(app, &Category::parse(selection)?)?;
+            let snapshot = Plan::build(&cache)?;
+            let plan = snapshot.text(&cache);
+            let parsed = CleanupPlan::parse(selection_kind, &plan).map_err(|e| e.to_string())?;
+            let manifest = snapshot
+                .manifest(&cache)
+                .text(&parsed)
+                .map_err(|e| e.to_string())?;
+            cache.check()?;
+            Ok((plan, manifest))
+        })();
+        let usage = usage.join().map_err(|_| BAD)?;
+        let (plan, manifest) = exact?;
+        Ok((usage?, plan, manifest))
+    })?;
+    root.check()?;
+    StorageReviewV2::frame(selection_kind, &usage, &plan, &manifest).map_err(|e| e.to_string())
+}
+
+pub(super) fn review_exact(app: &Path, selection: &str) -> Result<()> {
+    print!("{}", review_exact_text(app, selection)?);
     Ok(())
 }
 
@@ -799,6 +858,75 @@ mod tests {
         assert!(review_text(&f.0, "pages,covers").is_err());
         assert_eq!(fs::read(page).unwrap(), original);
         assert_eq!(fs::read(protected).unwrap(), b"private fixture");
+    }
+
+    #[test]
+    fn exact_manifest_and_plan_share_one_snapshot_and_never_touch_protected_bytes() {
+        use pianino_neon::maintenance::{Selection, StorageReviewV2};
+        let f = Fixture::new();
+        let pages = [f.page(1), f.page(2)];
+        let cover_bytes = b"GIF89a fixture";
+        let cover = f.area(Category::Covers).join(format!(
+            "auto-{}-{}.image",
+            "a".repeat(64),
+            &hex(&sha256(cover_bytes))[..16]
+        ));
+        fs::write(&cover, cover_bytes).unwrap();
+        let protected = f.0.join("UserData/playlist/keep.pianino");
+        fs::write(&protected, b"private project fixture").unwrap();
+        let unknown = f.area(Category::Pages).join("not-cache.mid");
+        fs::write(&unknown, b"protected input fixture").unwrap();
+        let files: Vec<_> = pages
+            .into_iter()
+            .chain([cover, protected, unknown])
+            .map(|path| {
+                let bytes = fs::read(&path).unwrap();
+                (path, bytes)
+            })
+            .collect();
+        for selection in [
+            Selection::Pages,
+            Selection::Covers,
+            Selection::PagesAndCovers,
+        ] {
+            let text = review_exact_text(&f.0, selection.argument()).unwrap();
+            let review = StorageReviewV2::parse(selection, &text).unwrap();
+            let cache = Cache::open(&f.0, &Category::parse(selection.argument()).unwrap()).unwrap();
+            let plan = Plan::build(&cache).unwrap();
+            assert_eq!(review.plan.digest.hex(), hex(&plan.digest));
+            assert_eq!(review.manifest, plan.manifest(&cache));
+            for file in &review.manifest.files {
+                let bytes = fs::read(f.0.join(file.relative_path())).unwrap();
+                assert_eq!(file.logical_bytes, bytes.len() as u64);
+                assert_eq!(file.content_digest.hex(), hex(&sha256(&bytes)));
+            }
+        }
+        for (path, bytes) in files {
+            assert_eq!(fs::read(path).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn same_size_cache_change_revokes_digest_and_cannot_reuse_old_exact_manifest() {
+        use pianino_neon::maintenance::{Selection, StorageReviewV2};
+        let f = Fixture::new();
+        let page = f.page(1);
+        let before =
+            StorageReviewV2::parse(Selection::Pages, &review_exact_text(&f.0, "pages").unwrap())
+                .unwrap();
+        let changed = fs::read_to_string(&page).unwrap().replace("Тест", "Иной");
+        assert_eq!(changed.len() as u64, before.plan.candidates.logical_bytes);
+        fs::write(&page, changed).unwrap();
+        let after =
+            StorageReviewV2::parse(Selection::Pages, &review_exact_text(&f.0, "pages").unwrap())
+                .unwrap();
+        assert_eq!(before.plan.candidates, after.plan.candidates);
+        assert_ne!(before.plan.digest, after.plan.digest);
+        assert_ne!(
+            before.manifest.files[0].content_digest,
+            after.manifest.files[0].content_digest
+        );
+        assert!(before.manifest.validate(&after.plan).is_err());
     }
 
     #[test]

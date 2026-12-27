@@ -306,6 +306,7 @@ fn act(hwnd: Handle, app: &mut App, a: Command, n: usize) -> Result<(), String> 
         Leave if !matches!(t.stage, Stage::Checking | Stage::Preview) => {
             p.transfer = None;
             p.focus = Archive;
+            crate::win::data::return_from_library(hwnd, app);
         }
         Shown | Full | Import | Last | Leave => {
             stop_timer(hwnd);

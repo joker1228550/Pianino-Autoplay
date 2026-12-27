@@ -1,9 +1,6 @@
 //! The same geometry feeds paint, pointer hit testing and UIA.
 use super::*;
-use crate::{
-    export_plan::{Format, Version},
-    win::workspace::export::Control,
-};
+use crate::{export_plan::Version, win::workspace::export::Control};
 use std::cell::RefCell;
 
 thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default()); }
@@ -71,7 +68,13 @@ impl Layout {
         let mut source = if panel.lines().is_empty() {
             vec![
                 panel.status.clone(),
-                "Новое имя создаёт копию. Существующий файл требует просмотра и отдельного подтверждения замены.".into(),
+                if matches!(panel.format, crate::export_plan::Format::Stream(_)) {
+                    "Выберите новое отдельное имя MIDI выбранного потока. Просмотрите ограничения преобразования; существующие файлы не заменяются."
+                } else if panel.contextual() {
+                    "Выберите новое отдельное имя. Исходный материал сохраняется точно; существующие файлы не заменяются."
+                } else {
+                    "Новое имя создаёт копию. Существующий файл требует просмотра и отдельного подтверждения замены."
+                }.into(),
             ]
         } else {
             panel.lines().to_vec()
@@ -112,10 +115,14 @@ impl Layout {
             return Vec::new();
         };
         let mut out = Vec::new();
-        for (i, format) in Format::ALL.into_iter().enumerate() {
+        for (i, &format) in panel.formats().iter().enumerate() {
             out.push((
                 Action::ExportControl(Control::Format(format)),
-                row(self.w, 110 + (i / 3) as i32 * 36, 3, 30)[i % 3],
+                if panel.contextual() {
+                    Rect::new(24, 110, self.w - 48, 30)
+                } else {
+                    row(self.w, 110 + (i / 3) as i32 * 36, 3, 30)[i % 3]
+                },
                 format.label().into(),
             ));
         }
@@ -132,19 +139,26 @@ impl Layout {
         );
         out.push((
             Action::ExportControl(Control::Destination),
-            Rect::new(24, 222, self.w - 288, 32),
+            Rect::new(
+                24,
+                222,
+                self.w - if panel.contextual() { 48 } else { 288 },
+                32,
+            ),
             path,
         ));
-        out.push((
-            Action::ExportControl(Control::Replacement),
-            Rect::new(self.w - 256, 222, 232, 32),
-            if panel.replacement {
-                "✓ Замена существующего"
-            } else {
-                "Замена существующего"
-            }
-            .into(),
-        ));
+        if !panel.contextual() {
+            out.push((
+                Action::ExportControl(Control::Replacement),
+                Rect::new(self.w - 256, 222, 232, 32),
+                if panel.replacement {
+                    "✓ Замена существующего"
+                } else {
+                    "Замена существующего"
+                }
+                .into(),
+            ));
+        }
         let details = self.export_details(app);
         if details.page > 0 {
             out.push((
@@ -259,6 +273,8 @@ impl Canvas<'_> {
             (24, 85, self.layout.w - 48),
             if panel.confirming {
                 "Подтверждение замены файла"
+            } else if panel.contextual() {
+                "События MIDI → Сохранить исходный материал"
             } else {
                 "Композиция → Экспорт и сохранение"
             },

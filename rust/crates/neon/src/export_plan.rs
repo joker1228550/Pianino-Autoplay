@@ -1,10 +1,13 @@
 //! D02 prepares an immutable, reviewable copy. Publication never changes the
 //! active document, its path, its saved revision, or the original archive.
 mod replace;
+mod source;
+mod stream;
 use crate::notes::Book;
 use pianino_assist::majestic::Review;
 use pianino_midi::{Project, ProjectSnapshot, Song, project_file};
 use pianino_preview::{BankSelection, Tone, bank::Bank, compare, wav};
+pub(crate) use source::SourceKind;
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -12,6 +15,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
+pub(crate) use stream::Stream;
 
 pub(crate) const STALE: &str =
     "Источник, редакция или параметры изменились. Просмотрите результат заново.";
@@ -26,6 +30,10 @@ pub(crate) enum Format {
     GameMidi,
     Text,
     Wav,
+    /// E07-only context. Not an additional general D02 format.
+    Source(SourceKind),
+    /// A reviewed MIDI encoding of the selected archived channel stream.
+    Stream(Stream),
 }
 impl Format {
     pub(crate) const ALL: [Self; 6] = [
@@ -44,6 +52,9 @@ impl Format {
             Self::GameMidi => "Игровой MIDI",
             Self::Text => "Текст нот",
             Self::Wav => "WAV",
+            Self::Source(kind) => kind.label(),
+            Self::Stream(Stream::MidiEvents) => "MIDI потока документа",
+            Self::Stream(Stream::SourceData) => "MIDI исходника рабочей области",
         }
     }
     pub(crate) fn id(self) -> &'static str {
@@ -54,19 +65,23 @@ impl Format {
             Self::GameMidi => "game-midi",
             Self::Text => "text",
             Self::Wav => "wav",
+            Self::Source(kind) => kind.id(),
+            Self::Stream(Stream::MidiEvents) => "stream-midi-events",
+            Self::Stream(Stream::SourceData) => "stream-source-data",
         }
     }
     pub(crate) fn extension(self) -> &'static str {
         match self {
             Self::Project => "pianino",
-            Self::OriginalMidi | Self::EditedMidi | Self::GameMidi => "mid",
+            Self::OriginalMidi | Self::EditedMidi | Self::GameMidi | Self::Stream(_) => "mid",
             Self::Text => "txt",
             Self::Wav => "wav",
+            Self::Source(kind) => kind.extension(),
         }
     }
     pub(crate) fn default_version(self) -> Version {
         match self {
-            Self::OriginalMidi => Version::Original,
+            Self::OriginalMidi | Self::Source(_) | Self::Stream(_) => Version::Original,
             Self::GameMidi => Version::Adapted,
             _ => Version::Working,
         }
@@ -74,7 +89,7 @@ impl Format {
     pub(crate) fn accepts(self, version: Version) -> bool {
         match self {
             Self::Project | Self::EditedMidi => version == Version::Working,
-            Self::OriginalMidi => version == Version::Original,
+            Self::OriginalMidi | Self::Source(_) | Self::Stream(_) => version == Version::Original,
             Self::GameMidi => version == Version::Adapted,
             Self::Text | Self::Wav => true,
         }
@@ -112,6 +127,12 @@ pub(crate) struct Request {
 }
 impl Request {
     pub(crate) fn validate(&self) -> Result<(), String> {
+        if matches!(self.format, Format::Source(_) | Format::Stream(_)) && self.replace {
+            return Err(
+                "Для копии исходного материала или выбранного потока выберите новое отдельное имя."
+                    .into(),
+            );
+        }
         if !self.format.accepts(self.version) {
             return Err(
                 "Эта версия не представима в выбранном формате. Выберите доступную версию.".into(),
@@ -158,6 +179,8 @@ pub(crate) struct Stamp {
     game: Option<Arc<Review>>,
     editor: Option<crate::notes::writing::EditorRevision>,
     protected: replace::Protected,
+    source_kind: Option<SourceKind>,
+    stream: Option<stream::Stamp>,
 }
 impl Stamp {
     pub(crate) fn quick_matches(
@@ -172,6 +195,11 @@ impl Stamp {
             && self.root.matches(book.original_book().root())
             && self.document_path == book.document_path()
             && self.protected == book.export_protected_files()
+            && self.source_kind == book.original_book().archive.source_copy
+            && self
+                .stream
+                .as_ref()
+                .is_none_or(|stream| stream.matches(book))
             && Arc::ptr_eq(&self.bank, bank)
             && self.tone == tone
             && self.selection == selection
@@ -202,6 +230,7 @@ pub(crate) struct Capture {
     original: Project,
     text: Option<project_file::writing::Draft>,
     independent: bool,
+    stream: stream::Capture,
 }
 impl Capture {
     pub(crate) fn new(
@@ -224,6 +253,8 @@ impl Capture {
                 game,
                 editor: book.text.as_ref().map(|editor| editor.semantic_revision()),
                 protected: book.export_protected_files(),
+                source_kind: book.original_book().archive.source_copy,
+                stream: None,
             },
             project: book.project.clone(),
             original: book.original_book().root().clone(),
@@ -232,6 +263,7 @@ impl Capture {
                 .text
                 .as_ref()
                 .is_some_and(|editor| editor.independent()),
+            stream: stream::Capture::new(book),
         })
     }
     fn song(&self, version: Version) -> Result<Song, String> {
@@ -250,7 +282,7 @@ impl Capture {
         }
     }
     pub(crate) fn prepare(
-        self,
+        mut self,
         request: Request,
         cancel: &AtomicBool,
     ) -> Result<Prepared, Failure> {
@@ -305,6 +337,25 @@ impl Capture {
                 lines.push("Точная копия исходного MIDI: все исходные дорожки и события.".into());
                 lines.push("Правки, микшер, адаптация и черновик в эту копию не входят.".into());
                 Payload::Midi(bytes.to_vec())
+            }
+            Format::Source(kind) => {
+                if self.stamp.source_kind != Some(kind) {
+                    return Err(Failure::Fault("Тип исходного материала изменился. Вернитесь к источнику и выберите его копию заново.".into()));
+                }
+                let bytes = kind.bytes(&self.original, cancel)?;
+                lines.push("Точные байты встроенного исходника, включая исходную кодировку и переводы строк.".into());
+                lines.push(
+                    "Текущие правки, микшер и черновик не подменяют сохранённый исходный материал."
+                        .into(),
+                );
+                lines.push("Сохраняется новый отдельный файл. Проект и первоначальный источник не изменяются.".into());
+                Payload::Source(bytes)
+            }
+            Format::Stream(which) => {
+                let selected = self.stream.prepare(which, cancel)?;
+                self.stamp.stream = Some(selected.stamp);
+                lines.extend(selected.lines);
+                Payload::Midi(selected.bytes)
             }
             Format::EditedMidi => {
                 let bytes = self
@@ -449,7 +500,7 @@ impl Capture {
         }
         let bytes = match &payload {
             Payload::Project(data) => data.len() as u64,
-            Payload::Midi(data) | Payload::Text(data) => data.len() as u64,
+            Payload::Midi(data) | Payload::Text(data) | Payload::Source(data) => data.len() as u64,
             Payload::Wav { levels, .. } => {
                 44 + 4 * levels.frames[usize::from(self.stamp.tone == Tone::Expressive)]
             }
@@ -472,6 +523,7 @@ enum Payload {
     Project(Arc<Vec<u8>>),
     Midi(Vec<u8>),
     Text(Vec<u8>),
+    Source(Vec<u8>),
     Wav { song: Song, levels: compare::Levels },
 }
 pub(crate) struct Prepared {
@@ -565,8 +617,10 @@ impl Prepared {
                 .map_err(|why| Failure::Fault(why.into()))?,
             Payload::Midi(bytes) => project_file::export_midi_copy(path, bytes)
                 .map_err(|why| Failure::Fault(why.into()))?,
-            Payload::Text(bytes) => project_file::export_source_bytes(path, bytes)
-                .map_err(|why| Failure::Fault(why.into()))?,
+            Payload::Text(bytes) | Payload::Source(bytes) => {
+                project_file::export_source_bytes(path, bytes)
+                    .map_err(|why| Failure::Fault(why.into()))?
+            }
             Payload::Wav { song, levels } => {
                 let preview = compare::plan_selected_bank(
                     song,

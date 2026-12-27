@@ -1,0 +1,316 @@
+{
+  "source_commit": "e2b020a6be50d31fdba801eb2703529c42f305ac",
+  "run_id": 52079338151,
+  "run_url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52079338151",
+  "jobs": [
+    {
+      "id": 161032114609,
+      "name": "workspace-tests (windows-2022)",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Workspace release tests"
+      ]
+    },
+    {
+      "id": 161032114910,
+      "name": "native-lifetimes",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Run every C8 owned close and shutdown case in an isolated native process"
+      ]
+    },
+    {
+      "id": 161032114931,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161032114936,
+      "name": "native-build",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161032114947,
+      "name": "lint (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161032114964,
+      "name": "lint (windows-2022)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161033276367,
+      "name": "native-local",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Export project, original and edited MIDI, text and WAV through actual UIA"
+      ]
+    },
+    {
+      "id": 161033276380,
+      "name": "native-portable",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161034232740,
+      "name": "lifetime-readback",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Read all C8 isolated cases and exact native bytes on Linux"
+      ]
+    },
+    {
+      "id": 161036070870,
+      "name": "catalog-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071245,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071278,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071280,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071308,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071311,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071344,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071379,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071390,
+      "name": "local-readback (command-navigation, command_navigation_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071392,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071399,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071421,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071424,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071433,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071439,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071444,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071447,
+      "name": "local-readback (document-export, document_export_receipt.py)",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Read retained native ownership, geometry and source bytes independently",
+        "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+      ]
+    },
+    {
+      "id": 161036071455,
+      "name": "local-readback (document-game-export, document_game_export_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071478,
+      "name": "local-readback (document-replace, document_replace_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071482,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071483,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071496,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071497,
+      "name": "local-readback (clear-document, clear_document_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071499,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071507,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071522,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161036071574,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 161037428876,
+      "name": "portable-readback",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    }
+  ],
+  "native_lifetimes": {
+    "passed": 184,
+    "failed": 1,
+    "total": 185,
+    "failed_case": "win::accessibility::source_archive_tests::native_archive_selection_rejects_old_tickets_and_preserves_the_source"
+  },
+  "full_tz_accepted": false,
+  "retained_files": [
+    {
+      "file": "artifact-source.json",
+      "bytes": 271,
+      "sha256": "32cb19419bf12de77c6f7f9a45e6d525dfd8977ad805b3c16b848ed25ffe9245"
+    },
+    {
+      "file": "journal-smoke/result.json",
+      "bytes": 33417,
+      "sha256": "3fa8be3e065fee1a75622824fb7c074c5a6c0125e65f537190b80123223f3671"
+    },
+    {
+      "file": "journal-smoke/readback-native.json",
+      "bytes": 1818,
+      "sha256": "5db6a6667bcccdfcc64d2f40cc26b58f833be47868812a0be60d7a94fce937dc"
+    },
+    {
+      "file": "journal-handles/handle-probe.json",
+      "bytes": 9373,
+      "sha256": "602e78f9713ebf799c81a6690bed35f52ad3ad2f791090931e13dd0c7c357007"
+    },
+    {
+      "file": "journal-handles/handle-readback-native.json",
+      "bytes": 106588,
+      "sha256": "72537591dcb40a704e59223bd11010cafe9a92f90e99c7f1b625137c0bffab77"
+    },
+    {
+      "file": "journal-handles/handle-observations.jsonl",
+      "bytes": 104153,
+      "sha256": "e92f0861fed5d3fb940de0e7cdfd0419cc93aba7473569e2d08dca7de5544927"
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 //! Explicit storage overview and the existing legacy cache cleanup only.
 //! The main window retains the supervisor until every child has exited.
+mod access;
 mod interaction;
+mod linked;
+pub(crate) use access::{Access, accessibility_activate};
 pub(super) mod process;
 mod worker;
 
@@ -17,6 +20,7 @@ use std::path::PathBuf;
 use worker::{Finished, Job, Reply, Request, Reviewed, Scope};
 
 pub(crate) use interaction::{close_guard, drain_on_shutdown, open, route};
+pub(crate) use linked::{Menu, child_context, return_from_library, return_from_migration};
 
 const TIMER: usize = 57;
 const STALE: &str = "Область или выбор изменились. Результат не принят; повторите расчёт.";
@@ -41,6 +45,13 @@ pub(crate) enum Hit {
     Native,
     Legacy,
     Path,
+    Contents,
+    Related,
+    Backup,
+    Migrate,
+    Browser,
+    BrowserOnline,
+    BrowserVirtual,
     Search,
     List,
     Up,
@@ -66,6 +77,13 @@ impl Hit {
             Self::Cancel => 8,
             Self::Confirm => 9,
             Self::Primary => 10,
+            Self::Contents => 11,
+            Self::Related => 12,
+            Self::Backup => 13,
+            Self::Migrate => 14,
+            Self::Browser => 15,
+            Self::BrowserOnline => 16,
+            Self::BrowserVirtual => 17,
         }
     }
 }
@@ -80,14 +98,21 @@ enum Exit {
 }
 
 pub(crate) struct Row {
-    pub name: &'static str,
+    pub name: String,
+    pub key: String,
     pub counts: Option<Counts>,
     pub category: Option<usize>,
     pub selected: bool,
+    pub file: Option<usize>,
 }
 
 #[derive(Default)]
 pub(crate) struct Panel {
+    visit: access::Visit,
+    consent: u64,
+    pub show_files: bool,
+    pub menu: linked::Menu,
+    child: Option<linked::Child>,
     pub mode: Option<Mode>,
     pub root: Option<PathBuf>,
     pub selected: [bool; 2],
@@ -154,6 +179,8 @@ impl Panel {
 
     fn invalidate_plan(&mut self) -> Result<(), String> {
         self.reviewed = None;
+        self.consent = 0;
+        self.show_files = false;
         self.outcome = None;
         self.before_apply_cancelled = false;
         self.error = None;
@@ -200,53 +227,102 @@ impl Panel {
 
     pub fn rows(&self) -> Vec<Row> {
         let mut rows = Vec::with_capacity(29);
-        if self.mode == Some(Mode::LegacyPortable) {
-            for (index, category) in CacheCategory::ALL.into_iter().enumerate() {
-                rows.push(Row {
-                    name: match category {
-                        CacheCategory::Pages => "Очистить: страницы каталога",
-                        CacheCategory::Covers => "Очистить: автоматические обложки",
-                    },
-                    counts: self.plan().and_then(|plan| {
-                        plan.areas
-                            .iter()
-                            .find(|area| area.category == category)
-                            .map(|area| area.counts)
-                    }),
-                    category: Some(index),
-                    selected: self.selected[index],
-                });
+        if self.show_files {
+            if let Some(reviewed) = &self.reviewed {
+                rows.extend(
+                    reviewed
+                        .manifest
+                        .files
+                        .iter()
+                        .enumerate()
+                        .map(|(index, file)| Row {
+                            name: file.name.clone(),
+                            key: file.relative_path(),
+                            counts: Some(Counts {
+                                files: 1,
+                                logical_bytes: file.logical_bytes,
+                            }),
+                            category: None,
+                            selected: false,
+                            file: Some(index),
+                        }),
+                );
             }
-        }
-        if let Some(usage) = &self.usage {
-            rows.extend(usage.categories.iter().map(|row| Row {
-                name: row.category.label(),
-                counts: Some(row.counts),
-                category: None,
-                selected: false,
-            }));
+        } else {
+            if self.mode == Some(Mode::LegacyPortable) {
+                for (index, category) in CacheCategory::ALL.into_iter().enumerate() {
+                    rows.push(Row {
+                        name: match category {
+                            CacheCategory::Pages => "Очистить: страницы каталога",
+                            CacheCategory::Covers => "Очистить: автоматические обложки",
+                        }
+                        .into(),
+                        key: format!("category:{}", category.code()),
+                        counts: self.plan().and_then(|plan| {
+                            plan.areas
+                                .iter()
+                                .find(|area| area.category == category)
+                                .map(|area| area.counts)
+                        }),
+                        category: Some(index),
+                        selected: self.selected[index],
+                        file: None,
+                    });
+                }
+            }
+            if let Some(usage) = &self.usage {
+                rows.extend(usage.categories.iter().map(|row| Row {
+                    name: row.category.label().into(),
+                    key: format!("usage:{}", row.category.code()),
+                    counts: Some(row.counts),
+                    category: None,
+                    selected: false,
+                    file: None,
+                }));
+            }
         }
         let query = self.query.to_lowercase();
         rows.retain(|row| {
-            let name = row.name.to_lowercase();
+            let name = format!("{} {}", row.name, row.key).to_lowercase();
             query.split_whitespace().all(|part| name.contains(part))
         });
         rows
     }
 
     pub fn enabled(&self, hit: Hit, visible: usize) -> bool {
+        if self.child.is_some() {
+            return false;
+        }
+        if self.menu != linked::Menu::None {
+            return self.menu.contains(hit) && !self.busy();
+        }
         match hit {
             Hit::Native | Hit::Legacy => !self.busy(),
             Hit::Path => self.root.is_some() && !self.busy(),
+            Hit::Contents => self.plan().is_some() && !self.busy(),
+            Hit::Related => !self.busy(),
+            Hit::Backup
+            | Hit::Migrate
+            | Hit::Browser
+            | Hit::BrowserOnline
+            | Hit::BrowserVirtual => false,
             Hit::Search => self.mode.is_some(),
             Hit::List => !self.rows().is_empty(),
             Hit::Up => self.scroll > 0,
             Hit::Down => self.scroll + visible < self.rows().len(),
             Hit::Back => true,
             Hit::Cancel => self.busy() || self.stage == Stage::Confirm,
-            Hit::Confirm => !self.busy() && self.stage == Stage::Confirm && self.valid_review(),
+            Hit::Confirm => {
+                !self.busy()
+                    && self.stage == Stage::Confirm
+                    && self.consent != 0
+                    && self.valid_review()
+            }
             Hit::Primary => !self.busy() && self.root.is_some() && self.stage != Stage::Confirm,
-            Hit::Row(index) => self.rows().get(index).is_some(),
+            Hit::Row(index) => self
+                .rows()
+                .get(index)
+                .is_some_and(|row| row.category.is_none() || !self.busy()),
         }
     }
 
@@ -256,6 +332,7 @@ impl Panel {
                 && reviewed.scope.mode == Mode::LegacyPortable
                 && reviewed.scope.selection == Some(reviewed.plan.selection)
                 && reviewed.plan.candidates.files > 0
+                && reviewed.manifest.validate(&reviewed.plan).is_ok()
         })
     }
 
@@ -278,6 +355,11 @@ impl Panel {
             return Err(STALE.into());
         }
         self.stage = Stage::Confirm;
+        self.consent = access::next_serial()?;
+        self.show_files = true;
+        self.query.clear();
+        self.scroll = 0;
+        self.cursor = 0;
         // Enter on the review button cannot authorize the new action.
         // Its mouse rectangle is also separate from the Confirm button.
         self.focus = Hit::Cancel;
@@ -285,10 +367,11 @@ impl Panel {
     }
 
     fn consume_confirmation(&mut self) -> Result<Request, String> {
-        if self.stage != Stage::Confirm || !self.valid_review() {
+        if self.stage != Stage::Confirm || self.consent == 0 || !self.valid_review() {
             return Err(STALE.into());
         }
         let reviewed = self.reviewed.take().ok_or(STALE)?;
+        self.consent = 0;
         self.outcome = None;
         self.before_apply_cancelled = false;
         self.usage = None;
@@ -297,6 +380,11 @@ impl Panel {
 
     fn cancel_confirmation(&mut self) {
         if !self.busy() && self.stage == Stage::Confirm {
+            self.consent = 0;
+            self.show_files = false;
+            self.query.clear();
+            self.scroll = 0;
+            self.cursor = 0;
             self.stage = Stage::Review;
             self.focus = Hit::Primary;
         }
@@ -328,6 +416,7 @@ impl Panel {
     }
 
     fn calculate(&mut self, hwnd: Handle) -> Result<(), String> {
+        self.invalidate_plan()?;
         let scope = self.scope().ok_or("Сначала выберите область.")?;
         self.reviewed = None;
         self.outcome = None;
@@ -337,6 +426,8 @@ impl Panel {
     }
 
     fn fail(&mut self, error: String) {
+        self.consent = 0;
+        self.show_files = false;
         self.reviewed = None;
         self.usage = None;
         self.outcome = None;
@@ -357,6 +448,7 @@ impl Panel {
                     || reviewed.as_ref().is_some_and(|plan| {
                         plan.scope != *finished.request.scope()
                             || Some(plan.plan.selection) != plan.scope.selection
+                            || plan.manifest.validate(&plan.plan).is_err()
                     })
                 {
                     self.fail(STALE.into());
@@ -374,7 +466,7 @@ impl Panel {
                 } else if self.selection().is_none() {
                     "Обзор готов. Для плана очистки выберите категории и пересчитайте."
                 } else {
-                    "План готов. Сверьте область, категории, число файлов и логический объём."
+                    "План готов. Откройте «Состав плана» и сверьте точные файлы перед подтверждением."
                 }
                 .into();
             }
@@ -500,6 +592,13 @@ impl Panel {
             Hit::Native,
             Hit::Legacy,
             Hit::Path,
+            Hit::Contents,
+            Hit::Related,
+            Hit::Backup,
+            Hit::Migrate,
+            Hit::Browser,
+            Hit::BrowserOnline,
+            Hit::BrowserVirtual,
             Hit::Search,
             Hit::List,
             Hit::Up,

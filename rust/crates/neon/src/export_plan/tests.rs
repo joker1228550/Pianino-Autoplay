@@ -1,6 +1,9 @@
 use super::*;
 use std::{fs, sync::atomic::AtomicU64};
 
+mod selected_stream;
+mod source_material;
+
 // One isolated quarter-note; no protected composition is a test dependency.
 const NOTE: &[u8] =
     b"MThd\0\0\0\x06\0\0\0\x01\0\x60MTrk\0\0\0\x0c\0\x90\x3c\x64\x60\x80\x3c\0\0\xff\x2f\0";
@@ -644,4 +647,70 @@ fn closed_text_script_does_not_replace_later_applied_note_edits_in_working_text(
     assert!(ready.lines.iter().any(|line| line.contains("проекция")));
     let output = ready.publish(&AtomicBool::new(false)).unwrap().path;
     assert_eq!(fs::read_to_string(output).unwrap(), expected);
+}
+
+#[test]
+fn applied_legacy_edits_export_as_reviewed_working_text_with_projection_limits() {
+    let dir = Directory::new();
+    let bytes = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/e07-archived-streams.autoplay"
+    ));
+    let original = dir.0.join("original.autoplay");
+    fs::write(&original, bytes).unwrap();
+    let mut book = Book::read(&original, bytes).unwrap();
+    book.project
+        .set(&[(
+            book.project.ids()[0],
+            pianino_midi::Edit {
+                transpose: 12,
+                ..Default::default()
+            },
+        )])
+        .unwrap();
+    assert_eq!(book.project.song().notes[0].pitch, 72);
+    let before = book.recovery_bytes().unwrap();
+    let bank = bank();
+    let ready = prepare(&book, &bank, dir.request(Format::Text));
+    assert_eq!(ready.request.version, Version::Working);
+    assert!(ready.limited);
+    assert!(
+        ready
+            .lines
+            .iter()
+            .any(|line| line.contains("Фортепианная текстовая проекция"))
+    );
+    assert!(
+        ready
+            .lines
+            .iter()
+            .any(|line| line.contains("Это не полный MIDI"))
+    );
+    assert!(
+        ready
+            .lines
+            .iter()
+            .any(|line| line.contains("округляются до 0,02 мс"))
+    );
+    let path = ready.publish(&AtomicBool::new(false)).unwrap().path;
+    let text = fs::read_to_string(path).unwrap();
+    let projected = pianino_midi::notation::compile(&text).unwrap();
+    let expected = &book.project.song().notes[0];
+    let actual = &projected.song().notes[0];
+    assert_eq!(
+        (
+            actual.pitch,
+            actual.start_us,
+            actual.end_us,
+            actual.velocity
+        ),
+        (
+            expected.pitch,
+            expected.start_us,
+            expected.end_us,
+            expected.velocity
+        )
+    );
+    assert_eq!(book.recovery_bytes().unwrap(), before);
+    assert_eq!(fs::read(original).unwrap(), bytes);
 }

@@ -219,9 +219,11 @@ def command_contract(commands):
             require(set(request) == {"op", "id", "text", "number"} and request["text"] == ""
                     and type(request["number"]) is int and request["number"] == 0, "D02 Invoke payload")
         elif op == "select":
-            require(request == dict(op="select", id="source.note.0.3"), "D02 explicit first-note selection payload")
+            require(request == dict(op="select", id="source.note.0.3", text="", number=0)
+                    and type(request.get("number")) is int, "D02 explicit first-note selection payload")
         elif op == "range":
-            require(request == dict(op="range", id="source.field.velocity", number=91), "D02 velocity edit payload")
+            require(request == dict(op="range", id="source.field.velocity", text="", number=91)
+                    and type(request.get("number")) is int, "D02 velocity edit payload")
         elif op == "bind":
             require(set(request) == {"op", "pid", "hwnd"} and all(type(request[key]) is int and request[key] > 0
                     for key in ("pid", "hwnd")), "D02 process binding payload")

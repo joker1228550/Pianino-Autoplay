@@ -1,13 +1,15 @@
 """Reader-only adversarial checks; these do not claim Windows execution."""
 import copy
+import ast
 from hashlib import sha256
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from settings_search_receipt import (DESTINATIONS, DIAGNOSTIC_SCHEMA, SCHEMA, SUBDIR,
-    checked, native_panel, numbers, receipt_mode, search_nodes, verify)
+from accessibility_receipt import require
+from settings_search_receipt import (DESTINATIONS, DIAGNOSTIC_SCHEMA, MIDI, SCHEMA, SUBDIR,
+    checked, native_panel, numbers, owned_action, receipt_mode, search_nodes, verify)
 
 
 class ReaderTests(unittest.TestCase):
@@ -88,6 +90,84 @@ class ReaderTests(unittest.TestCase):
         search_nodes(nodes,"неттакой настройки",no_results=True)
         nodes["controls.clear.72"]={}
         with self.assertRaises(ValueError):search_nodes(nodes,"неттакой настройки",no_results=True)
+
+    def test_preparation_and_controls_require_visible_current_invokable_buttons(self):
+        for identity in ("workspace.more", "studio.game", "game.save", "game.confirm", "game.apply", "workspace.controls"):
+            node=dict(control_type=50000, enabled=True, offscreen=False, patterns=[10000])
+            owned_action({identity:node},identity)
+            for field,value in (("control_type",50020),("enabled",False),("enabled",1),
+                                ("offscreen",True),("offscreen",0),("patterns",[10002])):
+                with self.subTest(identity=identity,field=field), self.assertRaises(ValueError):
+                    owned_action({identity:{**node,field:value}},identity)
+            with self.assertRaises(ValueError):owned_action({},identity)
+
+    def test_actual_prepare_export_route_reads_actions_before_mutation_and_keeps_explicit_confirmation(self):
+        source=ast.parse(Path(__file__).with_name("settings_search_window.py").read_bytes())
+        proof=next(item for item in source.body if isinstance(item,ast.ClassDef) and item.name=="Proof")
+        methods=[item for item in proof.body if isinstance(item,ast.FunctionDef)
+                 and item.name in ("prepare_export","invoke")]
+        namespace=dict(owned_action=owned_action,sha256=sha256,require=require)
+        declaration=ast.ClassDef(name="Route",bases=[],keywords=[],body=methods,decorator_list=[])
+        exec(compile(ast.fix_missing_locations(ast.Module(body=[declaration],type_ignores=[])),
+                     "actual settings preparation route","exec"),namespace)
+
+        class Driver(namespace["Route"]):
+            def __init__(self,root):
+                self.output,self.paths=root,{"ready.pianino":root/"ready.pianino"}
+                self.evidence={"exports":[]}
+                self.process=type("Process",(),{"pid":7})()
+                self.hwnd,self.page,self.saved,self.active=17,"studio",0,False
+                self.actions,self.snapshots,self.keyboard=[],[],[]
+                self.hidden=False
+
+            def snapshot(self,label):
+                self.snapshots.append(label)
+                if self.hidden:return {}
+                ids={"studio":("workspace.more",),"more":("studio.game",),
+                     "review":("game.save","game.apply"),"confirm":("game.confirm",)}[self.page]
+                return {identity:dict(control_type=50000,enabled=True,offscreen=False,patterns=[10000]) for identity in ids}
+
+            def call(self,label,op,**args):
+                if self.snapshots[-1]!=label+"_before":raise AssertionError("action without fresh snapshot")
+                identity=args["id"]
+                self.actions.append((label,op,identity))
+                if identity=="workspace.more":self.page="more"
+                elif identity=="studio.game":self.page="review"
+                elif identity=="game.save":self.page="confirm"
+                elif identity=="game.confirm":
+                    suffix=".majestic.mid" if self.saved==0 else ".majestic-2.mid"
+                    self.paths["ready.pianino"].with_suffix(suffix).write_bytes(MIDI)
+                    self.saved+=1;self.page="review"
+                elif identity=="game.apply":self.active=True;self.page="studio"
+                else:raise AssertionError("unexpected action: "+identity)
+
+            def wait(self,test,why,*args,**kwargs):
+                if not test():raise AssertionError("route predicate failed: "+why)
+
+            def sound(self,key):
+                return {100:int(self.page in ("review","confirm")),101:1,104:1,109:0,
+                        110:self.saved,105:0x53 if self.page=="confirm" else 0,106:int(self.active)}[key]
+
+            def retain(self,path,name):(self.output/name).write_bytes(path.read_bytes())
+            def press(self,label,key):
+                if (label,key)!=("final_game_back",27):raise AssertionError("unexpected key")
+                self.keyboard.append((label,key));self.page="studio"
+
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);route=Driver(root)
+            route.prepare_export("before");route.prepare_export("after")
+            expected=[(f"{phase}_{label}","invoke",identity) for phase in ("before","after")
+                for label,identity in (("more","workspace.more"),("prepare","studio.game"),
+                                       ("export","game.save"),("confirm","game.confirm"))]
+            expected.insert(4,("activate_prepared","invoke","game.apply"))
+            self.assertEqual(route.actions,expected)
+            self.assertEqual(route.keyboard,[("final_game_back",27)])
+            self.assertEqual((root/"prepared-before.mid").read_bytes(),(root/"prepared-after.mid").read_bytes())
+            self.assertEqual([row["confirm_before"] for row in route.evidence["exports"]],[0x53,0x53])
+            hidden=Driver(root);hidden.hidden=True
+            with self.assertRaisesRegex(AssertionError,"owned action"):
+                hidden.prepare_export("before")
+            self.assertEqual(hidden.actions,[])
 
     def test_retained_bytes_reject_path_escape_symlink_and_false_size(self):
         with tempfile.TemporaryDirectory(prefix="settings-search-reader-") as temp:

@@ -1,5 +1,8 @@
 use super::*;
-use pianino_neon::maintenance::{CacheUsage, Digest, Execution, StorageCategory, StorageUsage};
+use pianino_neon::maintenance::{
+    CacheFile, CacheManifest, CacheUsage, Digest, Execution, StorageCategory, StorageUsage,
+};
+use std::sync::Arc;
 
 pub(crate) fn fixture(mode: Mode, stage: Stage) -> Panel {
     let mut panel = Panel::default();
@@ -74,11 +77,34 @@ pub(crate) fn fixture(mode: Mode, stage: Stage) -> Panel {
                 skipped: 3,
                 digest: Digest::parse(&"1".repeat(64)).unwrap(),
             },
+            manifest: Arc::new(CacheManifest {
+                digest: Digest::parse(&"1".repeat(64)).unwrap(),
+                files: vec![
+                    CacheFile {
+                        category: CacheCategory::Pages,
+                        name: format!("{}.page.json", "2".repeat(64)),
+                        logical_bytes: 512,
+                        content_digest: Digest::parse(&"3".repeat(64)).unwrap(),
+                    },
+                    CacheFile {
+                        category: CacheCategory::Pages,
+                        name: format!("{}.page.json", "3".repeat(64)),
+                        logical_bytes: 512,
+                        content_digest: Digest::parse(&"4".repeat(64)).unwrap(),
+                    },
+                    CacheFile {
+                        category: CacheCategory::Covers,
+                        name: format!("auto-{}-{}.image", "4".repeat(64), "5".repeat(16)),
+                        logical_bytes: 1026,
+                        content_digest: Digest::parse(&"5".repeat(64)).unwrap(),
+                    },
+                ],
+            }),
         });
     }
     panel.stage = stage;
     match stage {
-        Stage::Confirm => panel.focus = Hit::Cancel,
+        Stage::Confirm => panel.begin_confirmation().unwrap(),
         Stage::Result => {
             panel.reviewed = None;
             panel.usage = None;
@@ -153,6 +179,72 @@ fn separate_confirmation_defaults_to_cancel_and_consumes_the_plan_once() {
     assert!(panel.usage.is_none());
     assert!(!panel.enabled(Hit::Confirm, 3));
     assert!(panel.consume_confirmation().is_err());
+}
+
+#[test]
+fn consent_cannot_revive_across_cancel_reconfirm_recalculation_or_another_visit() {
+    let mut panel = fixture(Mode::LegacyPortable, Stage::Confirm);
+    let original = panel.access(Hit::Confirm);
+    assert!(panel.accepts_access(&original));
+    panel.cancel_confirmation();
+    panel.begin_confirmation().unwrap();
+    assert!(!panel.accepts_access(&original));
+    let second = panel.access(Hit::Confirm);
+    let reviewed = panel.reviewed.clone().unwrap();
+    panel.invalidate_plan().unwrap();
+    let scope = panel.scope().unwrap();
+    assert_ne!(scope, reviewed.scope);
+    assert!(!panel.accepts_access(&second));
+    assert!(panel.consume_confirmation().is_err());
+    // A new panel with exactly equal source, counts and digest owns no prior consent.
+    let other = fixture(Mode::LegacyPortable, Stage::Confirm);
+    assert!(!other.accepts_access(&second));
+}
+
+#[test]
+fn manifest_mismatch_blocks_confirmation_even_when_aggregates_and_scope_match() {
+    let mut panel = fixture(Mode::LegacyPortable, Stage::Confirm);
+    Arc::make_mut(&mut panel.reviewed.as_mut().unwrap().manifest)
+        .files
+        .swap(0, 1);
+    assert!(!panel.enabled(Hit::Confirm, 3));
+    assert!(panel.consume_confirmation().is_err());
+    let mut panel = fixture(Mode::LegacyPortable, Stage::Review);
+    let mut reviewed = panel.reviewed.take().unwrap();
+    Arc::make_mut(&mut reviewed.manifest).digest = Digest::parse(&"a".repeat(64)).unwrap();
+    panel.accept(Finished {
+        request: Request::Inspect(reviewed.scope.clone()),
+        reply: Ok(Reply::Inspected {
+            usage: panel.usage.clone().unwrap(),
+            reviewed: Some(reviewed),
+        }),
+    });
+    assert_eq!(panel.stage(), Stage::Error);
+    assert!(panel.plan().is_none());
+}
+
+#[test]
+fn manifest_search_and_row_authority_never_retarget_a_different_file_or_category() {
+    let mut panel = fixture(Mode::LegacyPortable, Stage::Review);
+    let category = panel.access(Hit::Row(1));
+    assert!(panel.accessible_query("каталога"));
+    assert!(!panel.accepts_access(&category));
+    assert_eq!(panel.rows()[0].category, Some(0));
+    panel.begin_confirmation().unwrap();
+    let confirm = panel.access(Hit::Confirm);
+    assert_eq!(panel.rows().len(), 3);
+    let file = panel.access(Hit::Row(0));
+    assert!(panel.accessible_query(&"3".repeat(64)));
+    assert_eq!(panel.rows().len(), 1);
+    assert_eq!(panel.rows()[0].file, Some(1));
+    assert!(!panel.accepts_access(&file));
+    assert!(panel.accepts_access(&confirm));
+    let detail = panel.manifest_file_detail(1).unwrap();
+    assert!(detail.contains(&format!("{}.page.json", "3".repeat(64))));
+    assert!(detail.contains("Логические байты: 512"));
+    assert!(detail.contains(&panel.plan().unwrap().digest.hex()));
+    assert!(!panel.accessible_query(&"x".repeat(81)));
+    assert!(!panel.accessible_query("bad\nquery"));
 }
 
 #[test]

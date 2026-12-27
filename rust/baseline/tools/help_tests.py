@@ -14,7 +14,7 @@ from test_shortcut_confirmation_receipt import confirmation
 
 
 def example():
-    text = "1. Выберите\r\n2. Проверьте\r\n3. Управляйте\r\nНачать» — F2\r\nпродолжение» — F3\r\nСтоп» — F4"
+    text = "1. Выберите музыку\r\n2. Выберите режим исполнения\r\n3. Управляйте исполнением\r\nНачать» — F2\r\nпродолжение» — F3\r\nСтоп» — F4"
     controls = {str(i): dict(pid=11, visible=True, text=str(i), enabled=True, font_height=-14,
         rect=[16, 16+n*40, 744, 46+n*40], label_fits=True) for n,i in enumerate(IDS)}
     controls["110"].update(text=text, read_only=True)
@@ -50,6 +50,15 @@ class ReaderTests(unittest.TestCase):
             item,_ = example(); item.update(step=expected[0],pid=11)
             item["metrics"][1],item["metrics"][3],item["metrics"][8] = expected[2],expected[3],125 if expected[1] == 3 else 100
             with self.assertRaises(ValueError): panel(item,expected,[11]*5)
+
+    def test_first_steps_require_each_current_instruction_and_applied_key(self):
+        for text in ("1. Выберите музыку", "2. Выберите режим исполнения", "3. Управляйте исполнением",
+                     "Начать» — F2", "продолжение» — F3", "Стоп» — F4"):
+            with self.subTest(text=text):
+                self.rejects_panel(lambda row: row["controls"]["110"].update(
+                    text=row["controls"]["110"]["text"].replace(text, "")))
+        self.rejects_panel(lambda row: row["controls"]["110"].update(
+            text=row["controls"]["110"]["text"].replace("2. Выберите режим исполнения", "2. Проверьте")))
 
     def test_clipped_overlapping_or_shrunk_native_controls_are_rejected(self):
         for change in (lambda r:r["controls"]["110"].update(font_height=-12),

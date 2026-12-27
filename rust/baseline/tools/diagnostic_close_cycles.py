@@ -10,7 +10,7 @@ from accessibility_window import Client
 from diagnostic_export_window import Proof, Panel, CLASS, IDS
 import recognition_window as native
 from portable_mixed_soak import Resources, resource_summary
-from diagnostic_cycle_receipt import verify
+from diagnostic_cycle_receipt import search_reentry_action, verify
 from diagnostic_handle_types import OwnedHandleTypes
 
 class Cycles(Proof):
@@ -23,6 +23,19 @@ class Cycles(Proof):
     def bounded(self):
         require(time.monotonic() - self.started < (1200 if self.steady else 180),
                 "diagnostic cycle proof exceeded its explicit scenario deadline")
+
+    def reenter_search(self, index):
+        self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
+        # K01 restores the exact writable search after a native settings visit.
+        # The old route exposed an Invoke button here; the current Edit exposes
+        # ValuePattern. Read that owned provider before sending one user action.
+        reply = self.call(f"find_owner_{index}", "node", id="controls.find")
+        if search_reentry_action(reply.get("result"), self.host.process.pid) == "invoke":
+            self.call(f"find_{index}", "invoke", id="controls.find")
+        self.wait(lambda: self.host.metric(133) == 1, "ordinary search focused")
+        self.call(f"query_{index}", "set-value", id="controls.find", text="диагностика отчёт")
+        self.wait(lambda: self.host.metric(133) == 1 and self.host.metric(135) == 1 and self.host.metric(137) == 8,
+                  "unique diagnostics search result")
 
     def cycles(self):
         self.launch()
@@ -64,15 +77,7 @@ class Cycles(Proof):
                     self.client = Client(folder, active_evidence, startup_timeout=45)
                     self.evidence["client_transition"]["after_new_client"] = detailed()
                 if index > 1:
-                    self.call(f"owner_bind_{index}", "bind", hwnd=int(self.host.main), pid=self.host.process.pid)
-                    # Selecting a settings destination intentionally leaves
-                    # search focus; its previous result metric remains cached.
-                    # Re-enter the ordinary search, exactly as a user would.
-                    self.call(f"find_{index}", "invoke", id="controls.find")
-                    self.wait(lambda: self.host.metric(133) == 1, "ordinary search focused")
-                    self.call(f"query_{index}", "set-value", id="controls.find", text="диагностика отчёт")
-                    self.wait(lambda: self.host.metric(133) == 1 and self.host.metric(135) == 1 and self.host.metric(137) == 8,
-                              "unique diagnostics search result")
+                    self.reenter_search(index)
                     self.call(f"open_{index}", "invoke", id="controls.open-diagnostics")
                     def locate():
                         windows = self.ui.find(self.host.process, CLASS)

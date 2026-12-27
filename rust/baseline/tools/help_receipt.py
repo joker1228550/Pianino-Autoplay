@@ -124,7 +124,7 @@ def panel(item, expected, pids):
     require(controls["111"]["enabled"] is (hints >= 0) and controls["113"]["enabled"] is (step != "dirty_draft"), "Help action guards")
     text = controls["110"]["text"]
     if step in ("default_steps", "restored", "restored_restart", "manual_missing", "corrupt_refused"):
-        require(all(s in text for s in ("1. Выберите", "2. Проверьте", "3. Управляйте", "Начать» — F2", "продолжение» — F3", "Стоп» — F4")), "Help real default keys/three steps")
+        require(all(s in text for s in ("1. Выберите музыку", "2. Выберите режим исполнения", "3. Управляйте исполнением", "Начать» — F2", "продолжение» — F3", "Стоп» — F4")), "Help real default keys/three steps")
     if step in ("hidden", "hidden_restart", "busy_refused"):
         require("Подсказки первых шагов скрыты" in text and "1. Выберите" not in text, "Help hidden choice not honored")
     if step == "dirty_draft":

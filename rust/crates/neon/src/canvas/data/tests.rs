@@ -13,6 +13,8 @@ fn compact_and_wide_data_geometry_separates_review_confirmation_and_list() {
                 Hit::Native,
                 Hit::Legacy,
                 Hit::Path,
+                Hit::Contents,
+                Hit::Related,
                 Hit::Search,
                 Hit::Up,
                 Hit::Down,
@@ -115,5 +117,34 @@ fn native_data_renderer_covers_long_paths_review_partial_and_error_without_overl
                 .count()
                 > 1000
         );
+    }
+}
+
+#[test]
+fn linked_data_actions_share_visible_compact_geometry_and_never_hit_hidden_rows() {
+    for dpi in [96, 120, 144, 192] {
+        for (w, h) in [(850, 500), (880, 520), (1280, 720)] {
+            let layout = Layout::new(w * dpi as i32 / 96, h * dpi as i32 / 96, dpi);
+            for menu in [Menu::Related, Menu::Browser] {
+                let mut panel = fixture(Mode::LegacyPortable, Stage::Idle);
+                panel.menu = menu;
+                for &hit in menu.actions().iter().chain(std::iter::once(&Hit::Back)) {
+                    let rect = layout.accessible_data_rect(hit, 0);
+                    assert!(rect.x >= 0. && rect.y >= layout.px(64) as f64);
+                    assert_eq!(
+                        layout.data_hit(
+                            &panel,
+                            (rect.x + rect.width / 2.) as i32,
+                            (rect.y + rect.height / 2.) as i32
+                        ),
+                        Some(hit)
+                    );
+                    assert!(rect.y + rect.height <= layout.px(h) as f64);
+                }
+                assert!(!panel.enabled(Hit::List, layout.data_visible_rows()));
+                assert!(!panel.enabled(Hit::Confirm, layout.data_visible_rows()));
+                assert!(!panel.enabled(Hit::Primary, layout.data_visible_rows()));
+            }
+        }
     }
 }

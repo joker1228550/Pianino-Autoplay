@@ -2,7 +2,8 @@
 //! holds only an immutable request and an atomic cancellation request.
 use super::process::Process;
 use pianino_neon::maintenance::{
-    CleanupOutcome, CleanupPlan, Mode, REPORT_LIMIT, Selection, StorageReview, Usage,
+    CacheManifest, CleanupOutcome, CleanupPlan, MANIFEST_LIMIT, Mode, REPORT_LIMIT, Selection,
+    StorageReviewV2, Usage,
 };
 use std::{
     ffi::OsString,
@@ -34,6 +35,7 @@ pub(super) struct Reviewed {
     pub scope: Scope,
     pub identity: PathBuf,
     pub plan: CleanupPlan,
+    pub manifest: Arc<CacheManifest>,
 }
 
 #[derive(Clone, Debug)]
@@ -168,20 +170,21 @@ fn run(exe: &Path, request: &Request, stop: &Arc<AtomicBool>) -> Result<Reply, S
             let (usage, reviewed) =
                 if let (Mode::LegacyPortable, Some(selection)) = (scope.mode, scope.selection) {
                     let args = vec![
-                        "--review-cache-cleanup".into(),
+                        "--review-cache-cleanup-v2".into(),
                         scope.root.clone().into_os_string(),
                         selection.argument().into(),
                     ];
                     let Some(text) = invoke(exe, &args, stop, None)? else {
                         return Ok(Reply::ScanCancelled);
                     };
-                    let review = StorageReview::parse(selection, &text).map_err(|_| BAD)?;
+                    let review = StorageReviewV2::parse(selection, &text).map_err(|_| BAD)?;
                     (
                         review.usage,
                         Some(Reviewed {
                             scope: scope.clone(),
                             identity: root_id.clone(),
                             plan: review.plan,
+                            manifest: Arc::new(review.manifest),
                         }),
                     )
                 } else {
@@ -207,6 +210,7 @@ fn run(exe: &Path, request: &Request, stop: &Arc<AtomicBool>) -> Result<Reply, S
             if scope.mode != Mode::LegacyPortable
                 || scope.selection != Some(reviewed.plan.selection)
                 || root_id != reviewed.identity
+                || reviewed.manifest.validate(&reviewed.plan).is_err()
             {
                 return Err("Область плана изменилась. Очистка не запущена.".into());
             }
@@ -382,9 +386,17 @@ fn invoke(
     };
     let stdout = observed.child.stdout.take().ok_or(BAD)?;
     let stderr = observed.child.stderr.take().ok_or(BAD)?;
+    let output_limit = if args
+        .first()
+        .is_some_and(|arg| arg == "--review-cache-cleanup-v2")
+    {
+        MANIFEST_LIMIT
+    } else {
+        REPORT_LIMIT
+    };
     let out = thread::Builder::new()
         .name("data-stdout".into())
-        .spawn(move || drain(stdout, REPORT_LIMIT));
+        .spawn(move || drain(stdout, output_limit));
     let err = thread::Builder::new()
         .name("data-stderr".into())
         .spawn(move || drain(stderr, STDERR_LIMIT));

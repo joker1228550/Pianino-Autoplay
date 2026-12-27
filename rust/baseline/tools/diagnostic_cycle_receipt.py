@@ -14,6 +14,23 @@ def require(condition, message):
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
+def search_reentry_action(node, pid):
+    """Classify the current owned search provider without invoking an Edit."""
+    require(isinstance(node, dict) and node.get("automation_id") == "controls.find"
+            and type(pid) is int and pid > 0 and type(node.get("process_id")) is int
+            and node["process_id"] == pid and node.get("enabled") is True
+            and node.get("offscreen") is False, "diagnostics search owner/state differs")
+    patterns = node.get("patterns", [])
+    require(isinstance(patterns, list) and all(type(pattern) is int for pattern in patterns),
+            "diagnostics search patterns missing")
+    if node.get("control_type") == 50000:
+        require(10000 in patterns and 10002 not in patterns, "diagnostics search button has no Invoke")
+        return "invoke"
+    require(node.get("control_type") == 50004 and 10002 in patterns and 10000 not in patterns
+            and node.get("value_readonly") is False and node.get("value") == "диагностика отчёт",
+            "diagnostics search editor is not the restored writable query")
+    return "value"
+
 def validate_detail(row):
     counters = row["providers"]
     require(set(counters) == {"created","dropped","disconnected","disconnect_failed","registry","retired","last_error"}

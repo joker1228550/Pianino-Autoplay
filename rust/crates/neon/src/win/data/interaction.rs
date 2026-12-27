@@ -67,12 +67,16 @@ fn selected_root(hwnd: Handle, ci: bool) -> Result<Option<PathBuf>, String> {
     }
 }
 
-fn activate(hwnd: Handle, app: &mut App, layout: &Layout, hit: Hit) {
+pub(super) fn activate(hwnd: Handle, app: &mut App, layout: &Layout, hit: Hit) {
     let visible = layout.data_visible_rows();
     let Some(panel) = &mut app.data else {
         return;
     };
     if !panel.enabled(hit, visible) {
+        return;
+    }
+    if linked::handles(hit) || hit == Hit::Back && panel.menu != linked::Menu::None {
+        linked::activate(hwnd, app, hit);
         return;
     }
     panel.focus = if matches!(hit, Hit::Row(_)) {
@@ -106,20 +110,42 @@ fn activate(hwnd: Handle, app: &mut App, layout: &Layout, hit: Hit) {
             }
             Ok(())
         }
+        Hit::Contents => {
+            panel.show_files = !panel.show_files;
+            panel.query.clear();
+            panel.scroll = 0;
+            panel.cursor = 0;
+            Ok(())
+        }
         Hit::Row(index) => {
             panel.cursor = index;
             if let Some(category) = panel.rows().get(index).and_then(|row| row.category) {
                 panel.toggle(category)
             } else {
+                if let Some(detail) = panel
+                    .rows()
+                    .get(index)
+                    .and_then(|row| row.file)
+                    .and_then(|file| panel.manifest_file_detail(file))
+                {
+                    // Synchronous read-only details use the already captured manifest;
+                    // no new scan, path read or deletion occurs on the owner thread.
+                    unsafe {
+                        MessageBoxW(
+                            hwnd,
+                            wide(&detail).as_ptr(),
+                            wide("Файл из плана очистки").as_ptr(),
+                            0x40,
+                        );
+                    }
+                }
                 Ok(())
             }
         }
         Hit::List => {
-            if let Some(category) = panel.rows().get(panel.cursor).and_then(|row| row.category) {
-                panel.toggle(category)
-            } else {
-                Ok(())
-            }
+            let row = panel.cursor;
+            activate(hwnd, app, layout, Hit::Row(row));
+            return;
         }
         Hit::Up => {
             panel.scroll_by(-1, visible);
@@ -202,6 +228,9 @@ pub(crate) fn route(
 ) -> Option<isize> {
     if message == 0x8166 && app.ci {
         return Some(metric(app, wp));
+    }
+    if app.data.as_ref().is_some_and(|panel| panel.child.is_some()) {
+        return linked::route(hwnd, app, layout, message, wp, lp);
     }
     let panel = app.data.as_mut()?;
     let visible = layout.data_visible_rows();
@@ -469,6 +498,12 @@ pub(super) fn panel_metric(panel: &Panel, index: usize) -> isize {
         36 => panel.enabled(Hit::Primary, 3) as isize,
         37 => panel.enabled(Hit::Confirm, 3) as isize,
         38 => panel.query.encode_utf16().count() as isize,
+        39 => panel.menu as isize,
+        40 => match panel.child {
+            None => 0,
+            Some(linked::Child::Backup) => 1,
+            Some(linked::Child::Migration) => 2,
+        },
         _ => -1,
     }
 }

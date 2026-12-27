@@ -4,7 +4,7 @@
 use super::*;
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     time::Instant,
@@ -79,6 +79,24 @@ fn opened(owner: Handle) -> (Handle, Handle) {
     })
 }
 
+fn control_folder(stamp: u128) -> PathBuf {
+    static NEXT_FOLDER: AtomicU64 = AtomicU64::new(0);
+    loop {
+        let sequence = NEXT_FOLDER.fetch_add(1, Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "pianino-model-lifetime-{}-{stamp}-{sequence}",
+            std::process::id(),
+        ));
+        match std::fs::create_dir(&root) {
+            Ok(()) => return root,
+            // A previous process may have used this PID. Never reuse its
+            // cancellation marker or remove a folder we did not create.
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(error) => panic!("cannot create model lifetime fixture: {error}"),
+        }
+    }
+}
+
 fn control() -> (recognition::command::Cancel, PathBuf) {
     // A relative executable is rejected before Process creates any handles.
     // Retain the actual production cancellation token for the deferred work.
@@ -90,16 +108,40 @@ fn control() -> (recognition::command::Cancel, PathBuf) {
     .unwrap();
     assert!(rejected.join().unwrap().is_err());
     assert!(!cancel.requested());
-    let root = std::env::temp_dir().join(format!(
-        "pianino-model-lifetime-{}-{}",
-        std::process::id(),
+    let root = control_folder(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
-            .as_nanos()
-    ));
-    std::fs::create_dir(&root).unwrap();
+            .as_nanos(),
+    );
     (cancel, root)
+}
+
+#[test]
+fn simultaneous_control_folders_keep_cancellation_markers_isolated() {
+    // Windows may give concurrent tests the same clock reading. Keep that
+    // reading fixed so this checks the failed boundary deterministically.
+    let folders = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..8)
+            .map(|_| scope.spawn(|| (0..16).map(|_| control_folder(0)).collect::<Vec<_>>()))
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|worker| worker.join().unwrap())
+            .collect::<Vec<_>>()
+    });
+    let distinct: std::collections::HashSet<_> = folders.iter().collect();
+    assert_eq!(distinct.len(), folders.len());
+    for (index, folder) in folders.iter().enumerate() {
+        std::fs::write(folder.join("cancel"), index.to_string()).unwrap();
+    }
+    for (index, folder) in folders.iter().enumerate() {
+        assert_eq!(
+            std::fs::read_to_string(folder.join("cancel")).unwrap(),
+            index.to_string()
+        );
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 }
 
 pub(super) fn deferred() -> (Pending, mpsc::Sender<()>, PathBuf) {
