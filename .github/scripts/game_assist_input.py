@@ -50,12 +50,30 @@ COLLISION = {
 WINDOWS_PREFIX = "acapella::assist_input::windows::tests::"
 ABI = WINDOWS_PREFIX + "low_level_metadata_and_message_layout_match_windows_abi"
 NATIVE = WINDOWS_PREFIX + "native_program_input_is_observed_as_injected_and_never_published_as_human"
+WRITER_PREFIX = "acapella::input::windows::game_writer::tests::"
+WRITER = {WRITER_PREFIX + name for name in (
+    "foreground_refusal_prevents_both_down_and_cleanup_up_dispatch",
+    "accepted_single_edge_is_not_erased_by_a_subsequent_target_revocation",
+    "zero_dispatch_and_impossible_partial_counts_keep_distinct_facts",
+    "invalid_scan_is_rejected_before_foreground_or_native_dispatch",
+    "typed_dispatch_uses_one_exact_sdk_scan_packet_for_each_edge",
+    "retained_capability_drop_and_failed_adoption_close_the_owned_handle",
+)}
 MARKER = (
     r"GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed=(\d+) "
     r"human_events=(\d+) stop_terminal=(\w+) focus_terminal=(\w+) guarded_cleanup=(\w+) "
     r"drop_elapsed_ms=(\d+) pending_retained=(\w+) "
+    r"typed_edges=(\d+) abandoned_injected=(\d+) focus_injected=(\d+) "
+    r"focus_retained=(\w+) no_redirected_up=(\w+) retained_target=(\w+) wrong_target_refused=(\w+) "
     r"hardware_acceptance=(\w+) live_integration=(\w+)"
 )
+TYPED_EDGE = (r"GAME_ASSIST_TYPED_EDGE ordinal=(\d+) session=(\d+) epoch=(\d+) "
+              r"key=(\d+) down=(\w+) accepted=(\w+) stopped=(\w+) possible=(\d+)")
+BLOCKED = (r"GAME_ASSIST_BLOCKED_CLEANUP session=(\d+) epoch=(\d+) key=(\d+) "
+           r"down=(\w+) writer_called=(\w+) possible=(\d+) reason=(\w+)")
+FOCUS_BLOCKED = (r"GAME_ASSIST_FOCUS_CLEANUP session=(\d+) epoch=(\d+) key=(\d+) "
+                 r"down=(\w+) writer_called=(\w+) possible=(\d+) "
+                 r"received_before=(\d+) received_after=(\d+) reason=(\w+)")
 
 
 def require(condition, reason):
@@ -84,15 +102,51 @@ def check_native(text):
     check_tests(text, {NATIVE})
     observations = re.findall(MARKER, text)
     require(len(observations) == 1, "native observation missing or duplicated")
-    injected, human, stopped, focus, cleanup, drop_ms, retained, hardware, integrated = observations[0]
-    require(int(injected) >= 6, "the native hook did not observe actual injected events")
+    (injected, human, stopped, focus, cleanup, drop_ms, retained, typed_count,
+     abandoned_injected, focus_injected, focus_retained, no_redirected_up,
+     retained_target, wrong_target, hardware, integrated) = observations[0]
+    require(int(injected) >= 7 and int(abandoned_injected) >= 1 and int(focus_injected) >= 1,
+            "the native hook did not observe actual typed injected events")
     require(int(human) == 0, "injected output leaked into human observations")
-    require((stopped, focus, cleanup, retained, hardware, integrated) == ("true", "true", "true", "true", "false", "false"),
+    require((stopped, focus, cleanup, retained, focus_retained, no_redirected_up,
+             retained_target, wrong_target, hardware, integrated)
+            == ("true", "true", "true", "true", "true", "true", "true", "true", "false", "false"),
             "native lifecycle or evidence scope changed")
     require(int(drop_ms) < 1000, "observer Drop waited for unresolved cleanup")
+    shift, note = 1 << 42, 1 << 30
+    expected = ((42, "true", shift), (30, "true", shift | note),
+                (30, "false", shift), (42, "false", 0), (30, "true", note),
+                (30, "false", 0), (30, "true", note), (30, "false", 0), (30, "true", note),
+                (30, "true", note))
+    rows = re.findall(TYPED_EDGE, text)
+    require(int(typed_count) == len(rows) == len(expected), "typed writer receipt missing or repeated")
+    epochs = []
+    for ordinal, (row, (key, down, possible)) in enumerate(zip(rows, expected), 1):
+        order, session, epoch, observed_key, observed_down, accepted, terminal, owned = row
+        require(int(order) == ordinal and int(session) == 91 and int(epoch) > 0
+                and int(observed_key) == key and observed_down == down
+                and accepted == "true" and terminal == ("true" if ordinal == 8 else "false")
+                and int(owned) == possible, "typed writer changed exact delivery, order or ownership")
+        epochs.append(int(epoch))
+    require(len(set(epochs[:8])) == 1 and len({epochs[0], epochs[8], epochs[9]}) == 3,
+            "typed writer reused the retired epoch")
+    blocked = re.findall(BLOCKED, text)
+    require(blocked == [("91", str(epochs[8]), "30", "false", "false", str(note), "capture_unknown")],
+            "lost observer invoked cleanup or cleared its retained obligation")
+    focused = re.findall(FOCUS_BLOCKED, text)
+    require(len(focused) == 1, "foreground-loss cleanup receipt missing or duplicated")
+    session, epoch, key, down, called, possible, before, after, reason = focused[0]
+    require((session, epoch, key, down, called, possible, reason)
+            == ("91", str(epochs[9]), "30", "false", "false", str(note), "capture_unknown")
+            and int(before) >= 11 and int(after) == int(before),
+            "foreground-loss cleanup redirected an Up or cleared its retained obligation")
     return dict(injected_observed=int(injected), human_events=int(human),
                 stop_terminal=True, focus_terminal=True, guarded_cleanup=True,
                 drop_elapsed_ms=int(drop_ms), pending_retained=True,
+                typed_edges=len(rows), typed_edge_receipts=rows, blocked_cleanup=blocked[0],
+                abandoned_injected=int(abandoned_injected), focus_injected=int(focus_injected),
+                focus_retained=True, no_redirected_up=True, focus_cleanup=focused[0], retained_target=True,
+                wrong_target_refused=True,
                 hardware_acceptance=False, live_integration=False)
 
 
@@ -102,26 +156,60 @@ def reader_negative_checks():
                 "".join(f"test {name} ... ok\n" for name in names) + extra +
                 f"test result: ok. {len(names)} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n")
     core = receipt(sorted(CORE))
-    native = receipt([NATIVE], "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed=6 "
+    shift, note = 1 << 42, 1 << 30
+    rows = ((42, True, shift), (30, True, shift | note), (30, False, shift),
+            (42, False, 0), (30, True, note), (30, False, 0), (30, True, note),
+            (30, False, 0), (30, True, note), (30, True, note))
+    edges = [f"GAME_ASSIST_TYPED_EDGE ordinal={i} session=91 epoch={1 if i <= 8 else i - 7} "
+             f"key={key} down={str(down).lower()} accepted=true stopped={str(i == 8).lower()} possible={mask}\n"
+             for i, (key, down, mask) in enumerate(rows, 1)]
+    blocked = f"GAME_ASSIST_BLOCKED_CLEANUP session=91 epoch=2 key=30 down=false writer_called=false possible={note} reason=capture_unknown\n"
+    focused = f"GAME_ASSIST_FOCUS_CLEANUP session=91 epoch=3 key=30 down=false writer_called=false possible={note} received_before=11 received_after=11 reason=capture_unknown\n"
+    native = receipt([NATIVE], blocked + focused + "".join(edges) + "GAME_ASSIST_NON_INJECTED_NATIVE_PASS injected_observed=7 "
                      "human_events=0 stop_terminal=true focus_terminal=true guarded_cleanup=true "
                      "drop_elapsed_ms=5 pending_retained=true "
+                     "typed_edges=10 abandoned_injected=1 focus_injected=1 focus_retained=true no_redirected_up=true "
+                     "retained_target=true wrong_target_refused=true "
                      "hardware_acceptance=false live_integration=false\n")
     check_tests(core, CORE)
     collision = receipt(sorted(COLLISION))
     check_tests(collision, COLLISION)
+    writer = receipt(sorted(WRITER))
+    check_tests(writer, WRITER)
     check_native(native)
     bad = [
         (lambda text: check_tests(text, CORE), core.replace(f"running {len(CORE)} tests", "running 0 tests")),
         (lambda text: check_tests(text, CORE), core.replace(f"test {sorted(CORE)[0]} ... ok\n", "")),
         (check_native, native.replace("1 passed", "0 passed")),
-        (check_native, native.replace("injected_observed=6", "injected_observed=0")),
+        (check_native, native.replace("injected_observed=7", "injected_observed=0")),
         (check_native, native.replace("human_events=0", "human_events=1")),
         (check_native, native.replace("focus_terminal=true", "focus_terminal=false")),
         (check_native, native.replace("hardware_acceptance=false", "hardware_acceptance=true")),
         (check_native, native.replace("guarded_cleanup=true", "guarded_cleanup=false")),
         (check_native, native.replace("drop_elapsed_ms=5", "drop_elapsed_ms=1000")),
         (check_native, native.replace("pending_retained=true", "pending_retained=false")),
+        (check_native, native.replace("typed_edges=10", "typed_edges=9")),
+        (check_native, native.replace("abandoned_injected=1", "abandoned_injected=0")),
+        (check_native, native.replace("retained_target=true", "retained_target=false")),
+        (check_native, native.replace("wrong_target_refused=true", "wrong_target_refused=false")),
+        (check_native, native.replace(edges[0], "")),
+        (check_native, native + edges[-1]),
+        (check_native, native.replace("ordinal=7 ", "ordinal=6 ")),
+        (check_native, native.replace("accepted=true", "accepted=false", 1)),
+        (check_native, native.replace("epoch=2", "epoch=1")),
+        (check_native, native.replace("writer_called=false", "writer_called=true")),
+        (check_native, native.replace("reason=capture_unknown", "reason=stopped")),
+        (check_native, native.replace(edges[7], edges[7].replace("possible=0", f"possible={note}"))),
+        (check_native, native.replace("focus_injected=1", "focus_injected=0")),
+        (check_native, native.replace("focus_retained=true", "focus_retained=false")),
+        (check_native, native.replace("no_redirected_up=true", "no_redirected_up=false")),
+        (check_native, native.replace(focused, focused.replace("writer_called=false", "writer_called=true"))),
+        (check_native, native.replace(focused, focused.replace(f"possible={note}", "possible=0"))),
+        (check_native, native.replace("received_after=11", "received_after=12")),
+        (check_native, native.replace("epoch=3", "epoch=2")),
+        (check_native, native.replace(focused, "")),
         (lambda text: check_tests(text, COLLISION), collision.replace(f"test {sorted(COLLISION)[0]} ... ok\n", "")),
+        (lambda text: check_tests(text, WRITER), writer.replace(f"test {sorted(WRITER)[0]} ... ok\n", "")),
         (check_native, native + native),
     ]
     for checker, text in bad:
@@ -194,6 +282,10 @@ def main():
         run_test(command, output / "collision.txt", COLLISION, 120)
         evidence["collision_tests_passed"] = len(COLLISION)
         if not args.rust_only:
+            command = [*base, WRITER_PREFIX, "--", "--nocapture", "--test-threads=1"]
+            evidence["typed_writer_command"] = command
+            run_test(command, output / "typed-writer.txt", WRITER, 120)
+            evidence["typed_writer_tests_passed"] = len(WRITER)
             command = [*base, ABI, "--", "--exact", "--nocapture", "--test-threads=1"]
             evidence["abi_command"] = command
             run_test(command, output / "abi.txt", {ABI}, 120)

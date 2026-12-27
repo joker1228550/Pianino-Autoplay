@@ -7,6 +7,8 @@
 use super::{Edge, InputBackend, PhysicalKey, slot};
 use std::{ffi::c_void, ptr::NonNull, rc::Rc};
 
+pub mod game_writer;
+
 type Handle = *mut c_void;
 
 #[repr(C)]
@@ -59,6 +61,16 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn OpenProcess(access: u32, inherit: i32, process: u32) -> Handle;
     fn GetCurrentProcessId() -> u32;
+    fn GetCurrentProcess() -> Handle;
+    fn DuplicateHandle(
+        source_process: Handle,
+        source: Handle,
+        target_process: Handle,
+        target: *mut Handle,
+        access: u32,
+        inherit: i32,
+        options: u32,
+    ) -> i32;
     fn GetProcessId(process: Handle) -> u32;
     fn WaitForSingleObject(handle: Handle, timeout: u32) -> u32;
     fn CloseHandle(handle: Handle) -> i32;
@@ -68,7 +80,8 @@ struct Process(NonNull<c_void>);
 
 impl Drop for Process {
     fn drop(&mut self) {
-        // SAFETY: exactly one owned handle from OpenProcess.
+        // SAFETY: exactly one owned handle from OpenProcess or an adopted
+        // DuplicateHandle result.
         unsafe { CloseHandle(self.0.as_ptr()) };
     }
 }
@@ -181,9 +194,101 @@ pub(super) struct TargetToken {
     pub thread: u32,
 }
 
+/// One duplicated kernel capability and its immutable window identity.
+/// This contains no Rc or borrowed handle. The integer is a Windows handle,
+/// never a pointer to thread-local Rust memory; ownership may move threads.
+/// No public raw-token constructor can retarget it or substitute a PID.
+pub(crate) struct RetainedTarget {
+    process: usize,
+    token: TargetToken,
+}
+
+impl Drop for RetainedTarget {
+    fn drop(&mut self) {
+        if self.process != 0 {
+            // SAFETY: one owned DuplicateHandle result, not yet adopted.
+            unsafe { CloseHandle(self.process as Handle) };
+        }
+    }
+}
+
+impl RetainedTarget {
+    pub(crate) fn matches(&self, target: &WindowInput) -> bool {
+        let expected = target.token();
+        self.process != 0
+            && self.token.hwnd == expected.hwnd
+            && self.token.pid == expected.pid
+            && self.token.thread == expected.thread
+            && target.target_exists()
+            // SAFETY: an owned duplicate with identity-query/wait rights.
+            && unsafe {
+                GetProcessId(self.process as Handle) == expected.pid
+                    && WaitForSingleObject(self.process as Handle, 0) == 258
+            }
+    }
+
+    pub(crate) fn into_window(mut self) -> Result<WindowInput, String> {
+        let raw = std::mem::replace(&mut self.process, 0);
+        let process = Rc::new(Process(
+            NonNull::new(raw as Handle).ok_or("Нет удержанного процесса наблюдения.")?,
+        ));
+        let result = WindowInput {
+            window: NonNull::new(self.token.hwnd as Handle).ok_or("Нет окна наблюдения.")?,
+            process,
+            pid: self.token.pid,
+            thread: self.token.thread,
+            delivered_qpc: None,
+        };
+        // The Rc is created on the receiving thread. Every failure after
+        // adoption drops this one owner; RetainedTarget can no longer close
+        // the same handle. A dead or replaced target never reaches a hook.
+        if unsafe { GetProcessId(result.process.0.as_ptr()) } != result.pid
+            || !result.target_exists()
+        {
+            return Err("Удержанное окно наблюдения изменилось.".into());
+        }
+        Ok(result)
+    }
+}
+
 impl WindowInput {
     pub fn window_id(&self) -> isize {
         self.window.as_ptr() as isize
+    }
+
+    /// Duplicate this exact retained process for a receiving thread. Never
+    /// call OpenProcess again or recover a target from its numeric PID.
+    pub(crate) fn duplicate_for_thread(&self) -> Result<RetainedTarget, String> {
+        if !self.target_exists() {
+            return Err("Удержанное игровое окно недоступно.".into());
+        }
+        let mut duplicate = std::ptr::null_mut();
+        // SAFETY: both pseudo process handles name this process. SAME_ACCESS
+        // retains only the original wait/identity rights; the duplicate is
+        // non-inheritable and immediately placed under a unique RAII owner.
+        if unsafe {
+            DuplicateHandle(
+                GetCurrentProcess(),
+                self.process.0.as_ptr(),
+                GetCurrentProcess(),
+                &mut duplicate,
+                0,
+                0,
+                2,
+            )
+        } == 0
+            || duplicate.is_null()
+        {
+            return Err("Не удалось удержать процесс для наблюдения.".into());
+        }
+        let retained = RetainedTarget {
+            process: duplicate as usize,
+            token: self.token(),
+        };
+        if !retained.matches(self) {
+            return Err("Игровое окно изменилось до начала наблюдения.".into());
+        }
+        Ok(retained)
     }
 
     pub(super) fn token(&self) -> TargetToken {

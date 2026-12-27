@@ -19,7 +19,8 @@ use super::{CapturedEdge, InputError, Token, Watermark, capture};
 use crate::acapella::{
     input::{
         InputBackend,
-        windows::{Selection, WindowInput},
+        game_accepted::GameAccepted,
+        windows::{RetainedTarget, Selection, WindowInput, game_writer::GameWriter},
     },
     voice_key::PhysicalKey,
 };
@@ -103,6 +104,9 @@ thread_local! {
     static CONTEXT: RefCell<Option<Context>> = const { RefCell::new(None) };
     static SHARED: RefCell<Option<Arc<capture::Shared>>> = const { RefCell::new(None) };
 }
+
+#[cfg(test)]
+static HOOK_THREAD_STARTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn fail(error: InputError) {
     SHARED.with(|state| {
@@ -248,6 +252,8 @@ fn run(
     origin: Instant,
     ready: mpsc::SyncSender<Result<(), InputError>>,
 ) -> Result<(), InputError> {
+    #[cfg(test)]
+    HOOK_THREAD_STARTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     producer.shared.status()?;
     let target = factory().map_err(|_| InputError::ObserverUnavailable)?;
     if !target.target_current() {
@@ -400,23 +406,37 @@ impl Source {
     ) -> Result<Self, InputError> {
         let target =
             WindowInput::selected(selection).map_err(|_| InputError::ObserverUnavailable)?;
-        let selected = selection.clone();
-        Self::start_with(
-            target,
-            move || WindowInput::selected(&selected),
-            mapping,
-            session,
-            origin,
-        )
+        Self::start_retained(&target, mapping, session, origin)
     }
 
-    fn start_with(
-        target: WindowInput,
-        factory: impl FnOnce() -> Result<WindowInput, String> + Send + 'static,
+    /// Observe the exact process capability already held by the caller.
+    /// The reader retains a local clone; the hook thread adopts its own
+    /// duplicate. No numeric PID is reopened and no raw retarget is accepted.
+    pub fn start_retained(
+        target: &WindowInput,
         mapping: &Layout,
         session: u64,
         origin: Instant,
     ) -> Result<Self, InputError> {
+        if !target.target_current() {
+            return Err(InputError::FocusLost);
+        }
+        let hook_target = target
+            .duplicate_for_thread()
+            .map_err(|_| InputError::ObserverUnavailable)?;
+        Self::start_with(target.clone(), hook_target, mapping, session, origin)
+    }
+
+    fn start_with(
+        target: WindowInput,
+        hook_target: RetainedTarget,
+        mapping: &Layout,
+        session: u64,
+        origin: Instant,
+    ) -> Result<Self, InputError> {
+        if !hook_target.matches(&target) {
+            return Err(InputError::InvalidSession);
+        }
         if !target.target_current() {
             return Err(InputError::FocusLost);
         }
@@ -429,8 +449,9 @@ impl Source {
             .name("game-assist-input".into())
             .spawn(move || {
                 let startup_result = ready.clone();
-                let result =
-                    catch_unwind(AssertUnwindSafe(|| run(factory, producer, origin, ready)));
+                let result = catch_unwind(AssertUnwindSafe(|| {
+                    run(move || hook_target.into_window(), producer, origin, ready)
+                }));
                 let error = match result {
                     Ok(Err(error)) => error,
                     _ => InputError::ObserverUnavailable,
@@ -480,6 +501,22 @@ impl Source {
     /// quarantine; taking it does not emit input or authorize live playback.
     pub fn take_program_gate(&mut self) -> Option<crate::acapella::game_collision::ProgramGate> {
         self.inbox.program.take()
+    }
+
+    /// Create the sole typed native output owner from this observer's exact
+    /// retained target and program gate. No alternate writer target can be
+    /// supplied, and creating the owner does not dispatch or start anything.
+    pub fn take_game_output(&mut self) -> Result<Option<GameAccepted<GameWriter>>, InputError> {
+        self.inbox.shared.publication_status()?;
+        if !self.target.target_current() {
+            self.inbox.shared.close(InputError::FocusLost);
+            return Err(InputError::FocusLost);
+        }
+        Ok(self
+            .inbox
+            .program
+            .take()
+            .map(|gate| GameAccepted::new(gate, GameWriter::from_source(self.target.clone()))))
     }
     pub fn stop(&self, expected: Token) -> Result<(), InputError> {
         self.inbox.stop_handle().stop(expected)
