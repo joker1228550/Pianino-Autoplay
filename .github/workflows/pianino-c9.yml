@@ -1,6 +1,6 @@
-# One scoped cycle for the merged C9-C21 product. Native GUI inputs are owned local
+# One scoped cycle for the merged C9-C22 product. Native GUI inputs are owned local
 # exercises and existing immutable repository assets; no music corpus is fetched.
-name: Pianino C21 source copies, reviewed cleanup and native closure
+name: Pianino C22 navigation, keyboard visibility and source return
 'on':
   push:
     branches:
@@ -17,6 +17,7 @@ name: Pianino C21 source copies, reviewed cleanup and native closure
     - implementation/autonomous-cycle-20261227-c19
     - implementation/autonomous-cycle-20261227-c20
     - implementation/autonomous-cycle-20261227-c21
+    - implementation/autonomous-cycle-20261227-c22
     paths:
     - .github/**
     - rust/crates/**

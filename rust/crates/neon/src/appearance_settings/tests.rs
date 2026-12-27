@@ -210,7 +210,7 @@ fn appearance_navigation_keyboard_stays_within_the_selected_group_and_cancel_is_
                 .iter()
                 .filter(|a| a.selected(draft) == Some(true))
                 .count(),
-            3
+            4
         );
         assert_eq!(state.applied, Settings::default());
     }
@@ -235,6 +235,7 @@ fn appearance_navigation_keyboard_stays_within_the_selected_group_and_cancel_is_
         for group in [
             "appearance.scales",
             "appearance.navigation",
+            "appearance.keyboard",
             "appearance.motion",
         ] {
             assert_eq!(
@@ -263,6 +264,7 @@ fn appearance_reduced_motion_v3_is_exact_and_system_roundtrips_existing_formats(
                 text_scale,
                 navigation,
                 motion: MotionPreference::Reduced,
+                ..Settings::default()
             };
             let encoded = settings.encode();
             assert_eq!(encoded.len(), 11);
@@ -306,6 +308,114 @@ fn appearance_reduced_motion_v3_is_exact_and_system_roundtrips_existing_formats(
             assert_eq!(Settings::decode(&trailing), Err(BAD));
         }
     }
+}
+
+#[test]
+fn hidden_keyboard_codec_retains_every_other_choice_and_shown_keeps_legacy_bytes() {
+    for text_scale in TextScale::ALL {
+        for navigation in Navigation::ALL {
+            for motion in MotionPreference::ALL {
+                let shown = Settings {
+                    text_scale,
+                    navigation,
+                    motion,
+                    keyboard: KeyboardVisibility::Shown,
+                };
+                let old = shown.encode();
+                assert!(old.len() <= 11);
+                assert_eq!(Settings::decode(&old), Ok(shown));
+                let hidden = Settings {
+                    keyboard: KeyboardVisibility::Hidden,
+                    ..shown
+                };
+                let bytes = hidden.encode();
+                assert_eq!(bytes.len(), 12);
+                assert_eq!(&bytes[..8], b"PNAPPR4\0");
+                assert_eq!(
+                    &bytes[8..],
+                    &[
+                        text_scale.percent(),
+                        u8::from(navigation == Navigation::Compact),
+                        motion as u8,
+                        1
+                    ]
+                );
+                assert_eq!(Settings::decode(&bytes), Ok(hidden));
+                let mut visible = bytes.clone();
+                visible[11] = 0;
+                assert_eq!(Settings::decode(&visible).unwrap().encode(), old);
+                for length in 0..bytes.len() {
+                    assert_eq!(Settings::decode(&bytes[..length]), Err(BAD));
+                }
+                for (at, value) in [(6, b'5'), (8, 120), (9, 2), (10, 2), (11, 2), (11, 255)] {
+                    let mut invalid = bytes.clone();
+                    invalid[at] = value;
+                    assert_eq!(Settings::decode(&invalid), Err(BAD));
+                }
+                let mut trailing = bytes;
+                trailing.push(0);
+                assert_eq!(Settings::decode(&trailing), Err(BAD));
+            }
+        }
+    }
+}
+
+#[test]
+fn keyboard_choice_is_a_draft_until_save_and_survives_restart_without_changing_other_settings() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    let original = b"PNAPPR3\0\x7d\x01\x01";
+    fs::write(&path, original).unwrap();
+    let mut state = panel_state(Editor::new(root.store()).unwrap());
+    let applied = state.applied;
+    for keyboard in KeyboardVisibility::ALL {
+        let action = Action::Keyboard(keyboard);
+        assert_eq!(action.group(), Some("appearance.keyboard"));
+        let adjacent = action.adjacent(false).unwrap();
+        assert_ne!(adjacent, action);
+        assert_eq!(adjacent.adjacent(true), Some(action));
+        assert_eq!(action.adjacent(true), Some(adjacent));
+        state.choose(action).unwrap();
+        assert_eq!(
+            state.panel.as_ref().unwrap().editor.draft.keyboard,
+            keyboard
+        );
+        assert_eq!(state.applied, applied);
+        assert_eq!(fs::read(&path).unwrap(), original);
+    }
+    state.choose(Action::Cancel).unwrap();
+    assert_eq!(state.applied, applied);
+    assert_eq!(root.store().load().unwrap().settings, applied);
+    let mut editor = Editor::new(root.store()).unwrap();
+    editor.set_keyboard(KeyboardVisibility::Hidden);
+    let saved = editor.save(&path).unwrap();
+    assert_eq!(
+        saved,
+        Settings {
+            keyboard: KeyboardVisibility::Hidden,
+            ..applied
+        }
+    );
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR4\0\x7d\x01\x01\x01");
+    let mut restarted = Editor::new(root.store()).unwrap();
+    assert_eq!(restarted.draft, saved);
+    restarted.set_keyboard(KeyboardVisibility::Shown);
+    assert_eq!(restarted.save(&path).unwrap(), applied);
+    assert_eq!(fs::read(&path).unwrap(), original);
+}
+
+#[test]
+fn keyboard_save_refuses_a_concurrent_appearance_edit_and_keeps_its_draft() {
+    let root = Root::new();
+    let path = root.0.join(NAME);
+    let mut first = Editor::new(root.store()).unwrap();
+    let mut second = Editor::new(root.store()).unwrap();
+    first.set_keyboard(KeyboardVisibility::Hidden);
+    second.set_navigation(Navigation::Compact);
+    second.save(&path).unwrap();
+    assert_eq!(first.save(&path), Err(CHANGED));
+    assert_eq!(first.draft.keyboard, KeyboardVisibility::Hidden);
+    assert_eq!(fs::read(&path).unwrap(), b"PNAPPR2\0\x64\x01");
 }
 
 #[test]

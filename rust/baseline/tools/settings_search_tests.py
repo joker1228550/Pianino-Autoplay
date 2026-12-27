@@ -9,7 +9,8 @@ import unittest
 
 from accessibility_receipt import require
 from settings_search_receipt import (DESTINATIONS, DIAGNOSTIC_SCHEMA, MIDI, SCHEMA, SUBDIR,
-    checked, native_panel, numbers, owned_action, receipt_mode, search_nodes, verify)
+    checked, data_command_search, native_panel, numbers, owned_action, receipt_mode,
+    retained_data_command_search, retained_native_search, search_nodes, verify)
 
 
 class ReaderTests(unittest.TestCase):
@@ -90,6 +91,70 @@ class ReaderTests(unittest.TestCase):
         search_nodes(nodes,"неттакой настройки",no_results=True)
         nodes["controls.clear.72"]={}
         with self.assertRaises(ValueError):search_nodes(nodes,"неттакой настройки",no_results=True)
+
+    def test_native_return_requires_retained_search_cursor_selection_and_exact_query(self):
+        spec=DESTINATIONS["midi"]
+        values={"120":1,**{str(k):v for k,v in {132:0,133:1,134:13,135:1,136:1,137:2,138:0,139:0}.items()}}
+        nodes={"controls.find":dict(value=spec["query"],patterns=[10002],enabled=True),
+               spec["identity"]:dict(name=spec["title"],patterns=[10000],enabled=True,offscreen=False)}
+        retained_native_search(values,values,values,nodes,spec)
+        for stage in (0,1,2):
+            for key,value in (("120",0),("133",0),("134",0),("135",0),("136",2),("137",1),("138",1),("139",1),("138",False)):
+                rows=[dict(values),dict(values),dict(values)];rows[stage][key]=value
+                with self.subTest(stage=stage,key=key,value=value),self.assertRaises(ValueError):
+                    retained_native_search(*rows,nodes,spec)
+        bad=copy.deepcopy(nodes);bad["controls.find"]["value"]="импорт"
+        with self.assertRaises(ValueError):retained_native_search(values,values,values,bad,spec)
+        with self.assertRaises(ValueError):retained_native_search(values,values,values,{},spec)
+
+    def data_command_nodes(self):
+        return {
+            "controls.find":dict(value="данные",patterns=[10002],enabled=True,focused=True),
+            "controls.search.open":dict(name="Открыть: Данные и место",control_type=50000,
+                enabled=True,offscreen=False,patterns=[10000]),
+            "controls.search.result":dict(name="Данные и место · Настройки → Библиотека и данные · Контекст: Студия"),
+            "controls.bind.72":dict(control_type=50000,enabled=True,offscreen=False,patterns=[10000],focused=False),
+        }
+
+    def test_data_command_keeps_open_separate_from_assignment_and_exact_visible_destination(self):
+        good=self.data_command_nodes()
+        data_command_search(good)
+        mutations=(
+            lambda p:p["controls.find"].update(value="старые данные"),
+            lambda p:p["controls.find"].update(focused=False),
+            lambda p:p["controls.search.open"].update(name="Открыть: Перенос прежней программы"),
+            lambda p:p["controls.search.open"].update(enabled=False),
+            lambda p:p["controls.search.open"].update(offscreen=True),
+            lambda p:p["controls.search.open"].update(patterns=[]),
+            lambda p:p["controls.search.result"].update(name="Данные и место"),
+            lambda p:p["controls.bind.72"].update(focused=True),
+            lambda p:p["controls.bind.72"].update(focused=0),
+            lambda p:p.pop("controls.bind.72"),
+            lambda p:p.update({"controls.bind.71":{}}),
+            lambda p:p.update({"controls.clear.72":{}}),
+            lambda p:p.update({"controls.open-data":{}}),
+            lambda p:p.update({"controls.save":{}}),
+        )
+        for mutate in mutations:
+            with self.subTest(mutation=mutate):
+                nodes=copy.deepcopy(good);mutate(nodes)
+                with self.assertRaises(ValueError):data_command_search(nodes)
+
+    def test_data_enter_and_back_require_two_results_and_the_exact_retained_find_visit(self):
+        values={str(k):v for k,v in {120:1,132:1,133:1,134:13,135:0,136:2,137:0,138:0,139:0}.items()}
+        nodes=self.data_command_nodes()
+        retained_data_command_search(values,values,values,values,nodes,nodes,nodes)
+        for stage in range(4):
+            for key,value in (("120",0),("132",2),("133",0),("134",0),("135",1),
+                              ("136",1),("136",3),("137",4),("138",1),("139",1),("132",True)):
+                rows=[dict(values) for _ in range(4)];rows[stage][key]=value
+                with self.subTest(stage=stage,key=key,value=value),self.assertRaises(ValueError):
+                    retained_data_command_search(*rows,nodes,nodes,nodes)
+        for stage in range(3):
+            snapshots=[copy.deepcopy(nodes) for _ in range(3)]
+            snapshots[stage]["controls.find"]["value"]="явный выбор кэша"
+            with self.subTest(stage=stage),self.assertRaises(ValueError):
+                retained_data_command_search(values,values,values,values,*snapshots)
 
     def test_preparation_and_controls_require_visible_current_invokable_buttons(self):
         for identity in ("workspace.more", "studio.game", "game.save", "game.confirm", "game.apply", "workspace.controls"):

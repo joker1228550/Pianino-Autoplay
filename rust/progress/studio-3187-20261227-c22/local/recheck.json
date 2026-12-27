@@ -1,0 +1,50 @@
+{
+  "source_commit": "7bd17ff75f3efa3d64e5773f76243efb2d9b04ec",
+  "source_tree": "82767da7b4f7e523602ec2b44363b2eb00772712",
+  "prior_report_sha256": "0a0ff545ed3ed311e7ebd9b4333607867ef9406bd770071d27e2026d3ca07dbf",
+  "reason": "Both initial Clippy checks failed exclusively with No space left on device; unused reproducible cache removed. Source unchanged.",
+  "checks": [
+    {
+      "name": "linux-clippy",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 21.079,
+      "log": "retry-linux-clippy.log"
+    },
+    {
+      "name": "msvc-clippy",
+      "command": [
+        "cargo",
+        "+1.88.0",
+        "clippy",
+        "--frozen",
+        "--offline",
+        "--workspace",
+        "--all-targets",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 51.2,
+      "log": "retry-msvc-clippy.log"
+    }
+  ],
+  "source_unchanged": true,
+  "combined_passed": true
+}

@@ -136,7 +136,7 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         control: Control::OpenAppearance,
         title: "Масштаб текста…",
         description: "100, 110 или 125% для основных экранов; применяется после сохранения.",
-        aliases: "настройки оформление масштаб текст шрифт крупный размер 100 110 125 доступность",
+        aliases: "настройки оформление масштаб текст шрифт крупный размер 100 110 125 доступность клавиатура клавиатуру показать скрыть видимость",
     },
     SettingDestination {
         control: Control::OpenPreparation,
@@ -178,7 +178,7 @@ pub const SETTING_DESTINATIONS: &[SettingDestination] = &[
         control: Control::OpenDiagnostics,
         title: "Диагностика и отчёт…",
         description: "Просмотр состава и сохранение локального отчёта без отправки данных.",
-        aliases: "настройки диагностика отчет журнал ошибки поддержка экспорт очередь распознавание diagnostics",
+        aliases: "настройки диагностика отчет журнал ошибки поддержка экспорт diagnostics",
     },
     SettingDestination {
         control: Control::OpenAudioDiagnostics,
@@ -373,7 +373,19 @@ impl Editor {
                 }
             }
         }
-        self.cursor = 0;
+        self.cursor = destinations::exact_title(&self.query)
+            .and_then(|destination| {
+                self.matches
+                    .iter()
+                    .position(|&i| destinations::binding_destination(i) == Some(destination))
+                    .or_else(|| {
+                        self.destination_matches
+                            .iter()
+                            .position(|&i| DESTINATIONS[i].destination == destination)
+                            .map(|i| self.matches.len() + self.setting_matches.len() + i)
+                    })
+            })
+            .unwrap_or(0);
         self.reveal();
     }
     pub fn setting_match_count(&self) -> usize {
@@ -625,11 +637,13 @@ mod tests {
             ("LoopEnabled", Control::OpenPlayback, 5),
             ("масштаб текст", Control::OpenAppearance, 6),
             ("125 шрифт", Control::OpenAppearance, 6),
+            ("скрыть клавиатуру", Control::OpenAppearance, 6),
+            ("показать клавиатуру", Control::OpenAppearance, 6),
             ("обновления", Control::OpenUpdates, 7),
             ("UPDATES", Control::OpenUpdates, 7),
             ("автоматически уведомлять", Control::OpenUpdates, 7),
             ("диагностика отчёт", Control::OpenDiagnostics, 8),
-            ("очередь распознавание", Control::OpenDiagnostics, 8),
+            ("журнал ошибки", Control::OpenDiagnostics, 8),
             ("проверка звучания", Control::OpenAudioDiagnostics, 9),
             ("loopback wasapi", Control::OpenAudioDiagnostics, 9),
             ("помощь", Control::OpenHelp, 10),
@@ -762,8 +776,9 @@ mod tests {
         let mut editor = Editor::new(Bindings::default());
         settings_query(&mut editor, "данные");
         assert_eq!(editor.matches, [72]);
-        assert_eq!(editor.match_count(), 1);
+        assert_eq!(editor.match_count(), 2);
         assert_eq!(editor.setting_match_count(), 0);
+        assert_eq!(editor.destination_match_count(), 1);
         editor.accept_match();
         assert_eq!(editor.focus, Control::Bind(72));
         assert_eq!(editor.listening, None);

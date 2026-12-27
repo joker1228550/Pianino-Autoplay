@@ -45,6 +45,8 @@ class NativeResultTests(unittest.TestCase):
         names = [name for name, _ in CASES]
         self.assertEqual(len(names), len(set(names)))
         for module, tests, filename in (
+                ("win/accessibility", "appearance_tests", "win/accessibility/appearance_tests.rs"),
+                ("win/recognition/navigation", "tests", "win/recognition/navigation/tests.rs"),
                 ("win/accessibility", "data_tests", "win/accessibility/data_tests.rs"),
                 ("win/music", "route_tests", "win/music/route_tests.rs"),
                 ("win/workspace/clear", "tests", "win/workspace/clear/tests.rs"),

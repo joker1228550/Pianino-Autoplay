@@ -1,0 +1,310 @@
+{
+  "schema": "pianino.c22.previous-c21-observation.v1",
+  "source_commit": "671b2f8059a3efe8505c01e087f02dbcc692f430",
+  "run_id": 52085611589,
+  "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589",
+  "total_jobs": 39,
+  "success": 32,
+  "failure": 7,
+  "jobs": [
+    {
+      "id": 161052251799,
+      "name": "native-lifetimes",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052251799",
+      "failed_steps": [
+        "Run every C8 owned close and shutdown case in an isolated native process"
+      ]
+    },
+    {
+      "id": 161052251893,
+      "name": "lint (windows-2022)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052251893",
+      "failed_steps": []
+    },
+    {
+      "id": 161052251913,
+      "name": "workspace-tests (windows-2022)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052251913",
+      "failed_steps": []
+    },
+    {
+      "id": 161052251918,
+      "name": "native-build",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052251918",
+      "failed_steps": []
+    },
+    {
+      "id": 161052251994,
+      "name": "lint (ubuntu-24.04)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052251994",
+      "failed_steps": []
+    },
+    {
+      "id": 161052252108,
+      "name": "workspace-tests (ubuntu-24.04)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161052252108",
+      "failed_steps": []
+    },
+    {
+      "id": 161053210688,
+      "name": "native-local",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161053210688",
+      "failed_steps": [
+        "Save exact retained source materials and return from Sound through actual UIA",
+        "Exercise catalog preparation, private preview, cancellation and source preservation",
+        "Bind all catalog observations to this release and retained local fixtures"
+      ]
+    },
+    {
+      "id": 161053210767,
+      "name": "native-portable",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161053210767",
+      "failed_steps": [
+        "Exercise one minute of the real manual journal on this exact Portable"
+      ]
+    },
+    {
+      "id": 161055368051,
+      "name": "lifetime-readback",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161055368051",
+      "failed_steps": [
+        "Read all C8 isolated cases and exact native bytes on Linux"
+      ]
+    },
+    {
+      "id": 161056595543,
+      "name": "catalog-readback",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056595543",
+      "failed_steps": [
+        "Independently bind all catalog routes and passive prefetch to this release",
+        "Read actual catalog material output and original source independently"
+      ]
+    },
+    {
+      "id": 161056596138,
+      "name": "local-readback (search-rehearsal, search_rehearsal_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596138",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596148,
+      "name": "local-readback (settings, r2_settings_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596148",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596154,
+      "name": "local-readback (document-game-export, document_game_export_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596154",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596169,
+      "name": "local-readback (import, r2_import_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596169",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596176,
+      "name": "local-readback (playlist, playlist_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596176",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596189,
+      "name": "local-readback (document-replace, document_replace_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596189",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596190,
+      "name": "local-readback (clear-document, clear_document_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596190",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596193,
+      "name": "local-readback (motion, motion_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596193",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596206,
+      "name": "local-readback (personal-assist, r2_personal_assist_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596206",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596207,
+      "name": "local-readback (document-export, document_export_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596207",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596215,
+      "name": "local-readback (command-navigation, command_navigation_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596215",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596216,
+      "name": "local-readback (legacy-accessibility, legacy_accessibility_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596216",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596217,
+      "name": "local-readback (versions-resume, versions_resume_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596217",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596219,
+      "name": "local-readback (vocal-library, vocal_library_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596219",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596230,
+      "name": "local-readback (notifications, notifications_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596230",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596238,
+      "name": "local-readback (metadata-details, metadata_details_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596238",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596252,
+      "name": "local-readback (score-fragment, score_fragment_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596252",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596258,
+      "name": "local-readback (data-review, data_review_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596258",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596274,
+      "name": "local-readback (cover-details, cover_details_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596274",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596281,
+      "name": "local-readback (source-material, source_material_receipt.py)",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596281",
+      "failed_steps": [
+        "Read retained native ownership, geometry and source bytes independently",
+        "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+      ]
+    },
+    {
+      "id": 161056596327,
+      "name": "local-readback (vocal-draft-exit, vocal_draft_exit_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596327",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596330,
+      "name": "local-readback (learning-hands, learning_hands_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596330",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596332,
+      "name": "local-readback (learning-review, learning_review_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596332",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596339,
+      "name": "local-readback (hud-preferences, hud_preferences_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596339",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596350,
+      "name": "local-readback (transfer-operation, transfer_operation_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596350",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596353,
+      "name": "local-readback (duplicate-groups, duplicate_groups_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596353",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596370,
+      "name": "local-readback (library-context, library_context_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596370",
+      "failed_steps": []
+    },
+    {
+      "id": 161056596373,
+      "name": "local-readback (score-parts, score_parts_receipt.py)",
+      "conclusion": "success",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161056596373",
+      "failed_steps": []
+    },
+    {
+      "id": 161057537123,
+      "name": "portable-readback",
+      "conclusion": "failure",
+      "url": "https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52085611589/job/161057537123",
+      "failed_steps": [
+        "Independently read the exact one-minute journal smoke without promoting T24"
+      ]
+    }
+  ],
+  "native_lifetimes": {
+    "passed": 193,
+    "total": 197,
+    "failures": [
+      "E07 retained export tests used obsolete unscoped D02 action IDs"
+    ]
+  },
+  "full_tz_accepted": false
+}

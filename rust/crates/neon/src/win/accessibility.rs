@@ -3,6 +3,8 @@
 //! Invoke posts an owned command; all writes revalidate the current snapshot.
 mod actions;
 #[cfg(test)]
+mod appearance_tests;
+#[cfg(test)]
 mod data_tests;
 #[cfg(test)]
 mod export_replace_tests;

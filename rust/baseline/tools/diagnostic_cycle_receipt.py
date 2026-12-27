@@ -31,6 +31,45 @@ def search_reentry_action(node, pid):
             "diagnostics search editor is not the restored writable query")
     return "value"
 
+
+def validate_reopen(commands, replies, cycle, pid, owner):
+    """Bind the exact reentry route to its retained owned-provider response."""
+    index, close = cycle["index"], cycle["command"] - 1
+    require(type(close) is int and 5 <= close < len(commands),
+            f"reopen command bound {index}")
+    # An active Find is already an Edit. A closed Find is a Button and
+    # requires one Invoke before ValuePattern. The actual node response,
+    # not a guessed fixed command offset, distinguishes those two routes.
+    candidates = [start for start in (close - 5, close - 6) if start >= 0
+                  and commands[start]["label"] == f"owner_bind_{index}"]
+    require(len(candidates) == 1, f"reopen owner boundary mismatch {index}")
+    start = candidates[0]
+    prior = commands[start:close]
+    node_ordinal = start + 1
+    require(node_ordinal < len(replies), f"reopen provider response missing {index}")
+    action = search_reentry_action(replies[node_ordinal].get("result"), pid)
+    labels = [f"owner_bind_{index}", f"find_owner_{index}"]
+    if action == "invoke":
+        labels.append(f"find_{index}")
+    labels += [f"query_{index}", f"open_{index}", f"panel_bind_{index}"]
+    require([command["label"] for command in prior] == labels,
+            f"reopen provider action mismatch {index}")
+    bind, node = prior[0]["request"], prior[1]["request"]
+    require(bind == dict(op="bind", hwnd=owner, pid=pid)
+            and node == dict(op="node", id="controls.find"),
+            f"reopen owner/provider identity mismatch {index}")
+    if action == "invoke":
+        invoke = prior[2]["request"]
+        require(invoke.get("op") == "invoke" and invoke.get("id") == "controls.find",
+                f"reopen Find activation mismatch {index}")
+    query, opened, panel = (command["request"] for command in prior[-3:])
+    require(query.get("op") == "set-value" and query.get("id") == "controls.find"
+            and query.get("text") == "диагностика отчёт"
+            and opened.get("op") == "invoke" and opened.get("id") == "controls.open-diagnostics"
+            and panel == dict(op="bind-native-settings", hwnd=cycle["panel"], pid=pid),
+            f"reopen query/destination identity mismatch {index}")
+
+
 def validate_detail(row):
     counters = row["providers"]
     require(set(counters) == {"created","dropped","disconnected","disconnect_failed","registry","retired","last_error"}
@@ -143,6 +182,7 @@ def verify(folder, commit, exe, *, steady=False, diagnose=False):
         require("cycle_uia_second" not in e, "steady scenario restarted its UIA client")
     sessions = (e,) if steady else (e, e["cycle_uia_second"])
     directories = (root,) if steady else (root, root / "cycle-uia-2")
+    session_replies = []
     for session, directory in zip(sessions, directories):
         commands = session["commands"]
         require(len(commands) < (8192 if steady else 256) and session["client_exit"] == 0,
@@ -158,10 +198,14 @@ def verify(folder, commit, exe, *, steady=False, diagnose=False):
         lines = raw.splitlines(keepends=True)
         require(len(lines) == len(commands)+1 and json.loads(lines[0])["ready"] is True,
                 "UIA transcript count/bootstrap")
+        replies = []
         for n, (command, line) in enumerate(zip(commands, lines[1:]), 1):
+            reply = json.loads(line)
             require(command["ordinal"] == n and command["response_bytes"] == len(line) and
-                    command["response_sha256"] == digest(line) and json.loads(line).get("ok") is True,
+                    command["response_sha256"] == digest(line) and reply.get("ok") is True,
                     f"UIA response mismatch {n}")
+            replies.append(reply)
+        session_replies.append(replies)
     pid, owner = e["process"]["pid"], e["process"]["hwnd"]
     keys = ("private_bytes", "working_set_bytes", "handles", "gdi", "user_objects", "cpu_100ns")
     require(all(sum(c["label"].startswith("close_") for c in s["commands"]) ==
@@ -206,11 +250,7 @@ def verify(folder, commit, exe, *, steady=False, diagnose=False):
                 "provider lifetime counter went backwards")
         previous=counts
         if index > 1:
-            prior = commands[cmd["ordinal"]-6:cmd["ordinal"]-1]
-            require([c["label"] for c in prior] == [f"owner_bind_{index}", f"find_{index}", f"query_{index}", f"open_{index}", f"panel_bind_{index}"]
-                    and prior[0]["request"]["hwnd"] == owner and prior[4]["request"]["hwnd"] == cycle["panel"]
-                    and prior[1]["request"]["id"] == "controls.find" and prior[2]["request"]["text"] == "диагностика отчёт",
-                    f"reopen identity mismatch {index}")
+            validate_reopen(commands, session_replies[session_index], cycle, pid, owner)
     resources, passed=screen_summary(cycles,e["resources"])
     flush_work=flush_work_summary(e["flush_work"])
     require(e["passed"] is passed,"reported status contradicts strict resource screen")

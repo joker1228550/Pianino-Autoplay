@@ -1,0 +1,139 @@
+{
+  "source_commit": "671b2f8059a3efe8505c01e087f02dbcc692f430",
+  "resource_run": 52085611594,
+  "settings_run": 52085611933,
+  "reader_source_base": "671b2f8059a3efe8505c01e087f02dbcc692f430",
+  "reader_files": [
+    {
+      "file": "rust/baseline/tools/diagnostic_cycle_receipt.py",
+      "sha256": "057d08b95ef3c16e71029e2433a671dfec3bfdc4493ff69fe09113d6c56b0bfa"
+    },
+    {
+      "file": "rust/baseline/tools/settings_search_window.py",
+      "sha256": "ef559958d47a6c3a6d93850fdd8dcf062daa3fb479d39a2b0097ee6534ad307b"
+    },
+    {
+      "file": "rust/baseline/tools/settings_search_receipt.py",
+      "sha256": "27b61470ac546b48a4251b53638dbddd56b17db884a4b4966ef4efc01fd008f9"
+    },
+    {
+      "file": "rust/baseline/tools/test_diagnostic_cycle_receipt.py",
+      "sha256": "b8aa7e88fbe4e84a29d6eff4efff6320891c9064faf90aac29f0ab41eeac436a"
+    },
+    {
+      "file": "rust/baseline/tools/settings_search_tests.py",
+      "sha256": "0a11680497cd75cf9e3da7830893d59a7042320c30cd513d15eeb461316ef554"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "c21-strict-short",
+      "artifact_id": 17966752005,
+      "artifact_sha256": "4bdd2c0ac29f2120fb7f53a7884a6893fb2715713b454c8bc385f2b681ab07e0",
+      "retained": [
+        {
+          "artifact_path": "window/diagnostic-export/cycles.json",
+          "retained_file": "c21-strict-short/cycles.json.gz",
+          "bytes": 358232,
+          "sha256": "465a21782897cc1b5838dfa99d2336165b7861fdeb918908d3978b36749f0b8e"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/cycle-progress.jsonl",
+          "retained_file": "c21-strict-short/cycle-progress.jsonl.gz",
+          "bytes": 37719,
+          "sha256": "8b1b23f1c6273a5b5aaec5c28e4e2a97eb709e7ec7245f9c2f1f3df75405e54e"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/accessibility-client-transcript.jsonl",
+          "retained_file": "c21-strict-short/accessibility-client-transcript.jsonl.gz",
+          "bytes": 50893,
+          "sha256": "2cd8b65c76e9c1bf9130a4c3ab000f865016418461cad91e91c6247cf4f4e7ff"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl",
+          "retained_file": "c21-strict-short/cycle-uia-2-accessibility-client-transcript.jsonl.gz",
+          "bytes": 42360,
+          "sha256": "07c1d34f8516736bdd6f480dd2284e6995ed487bcb99c61307a31b1293613d51"
+        }
+      ]
+    },
+    {
+      "name": "c21-strict-steady",
+      "artifact_id": 17966911518,
+      "artifact_sha256": "4e8caf572d47d9ab2421655c3f9edcd4b266e6fa59f404840e6cf95599170189",
+      "retained": [
+        {
+          "artifact_path": "window/diagnostic-export/cycles.json",
+          "retained_file": "c21-strict-steady/cycles.json.gz",
+          "bytes": 3312839,
+          "sha256": "63401217231e399e240e4fe15e0a112888c5b78454043ffd4d8ea5f21c4e2b4d"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/cycle-progress.jsonl",
+          "retained_file": "c21-strict-steady/cycle-progress.jsonl.gz",
+          "bytes": 760237,
+          "sha256": "c2e2639da672b7ddd9fd96372f2c339bb43b766f4cd4f7b59d39b812e53d0bdf"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/accessibility-client-transcript.jsonl",
+          "retained_file": "c21-strict-steady/accessibility-client-transcript.jsonl.gz",
+          "bytes": 1696978,
+          "sha256": "23b146ea2244cd185035943561575008506c2ae48b41ae7cbbe8e6c2ff5d7d35"
+        }
+      ]
+    },
+    {
+      "name": "c21-owned-windows",
+      "artifact_id": 17966559636,
+      "artifact_sha256": "ef6e42c1c5d155c70b3e2f62ea77dacc67fe3171b2f7a9ed602b84a5b799c8a5",
+      "retained": [
+        {
+          "artifact_path": "window/diagnostic-export/cycles.json",
+          "retained_file": "c21-owned-windows/cycles.json.gz",
+          "bytes": 358251,
+          "sha256": "9b7b248b42782ef2352e2e617ae23ee460caa4552710c42716310971615ea287"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/cycle-progress.jsonl",
+          "retained_file": "c21-owned-windows/cycle-progress.jsonl.gz",
+          "bytes": 37714,
+          "sha256": "501113207fc1c7c8c6dc3ca3ecac87607f29d1f31c69dc9a14956af273af75e7"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/accessibility-client-transcript.jsonl",
+          "retained_file": "c21-owned-windows/accessibility-client-transcript.jsonl.gz",
+          "bytes": 50806,
+          "sha256": "3ee4618b16908d2a241c9e248756fce40d83c497ca06ffdf41eebb5873021dea"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/cycle-uia-2/accessibility-client-transcript.jsonl",
+          "retained_file": "c21-owned-windows/cycle-uia-2-accessibility-client-transcript.jsonl.gz",
+          "bytes": 42279,
+          "sha256": "6e5442139b144b219ca14155cd7e929f8bf2c40111330d2cc017a55020d8f6d7"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/owned-window-trace.json",
+          "retained_file": "c21-owned-windows/owned-window-trace.json.gz",
+          "bytes": 70587,
+          "sha256": "6fd606adaa3828c0ccb1f1839d254d641469feca5da9d79f3333fe042a2920d4"
+        },
+        {
+          "artifact_path": "window/diagnostic-export/owned-window-progress.jsonl",
+          "retained_file": "c21-owned-windows/owned-window-progress.jsonl.gz",
+          "bytes": 68242,
+          "sha256": "16d924c98d2ba4afb3e583d2e78cc0a179ddb7d7937abda08d482153bb4d7602"
+        }
+      ]
+    }
+  ],
+  "original_resource_passed": false,
+  "compatible_reader_only": true,
+  "window_metadata_only": true,
+  "new_native_execution": false,
+  "root_cause_proven": false,
+  "full_t34": false,
+  "tests": {
+    "diagnostic_cycle_receipt": 9,
+    "settings_search": 10
+  }
+}

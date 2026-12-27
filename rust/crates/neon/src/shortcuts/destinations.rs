@@ -13,6 +13,14 @@ pub enum Destination {
     Library,
     MidiCatalog,
     NoteCatalog,
+    Import,
+    LegacyImport,
+    Recognition,
+    Models,
+    Settings,
+    NotificationCenter,
+    NotificationSettings,
+    Data,
 }
 
 pub struct DestinationInfo {
@@ -105,6 +113,70 @@ pub const DESTINATIONS: &[DestinationInfo] = &[
         description: "Каталог текстовых нот. Выбор карточки не заменяет текущую композицию.",
         aliases: "каталог нот текст virtual piano виртуальное пианино",
     },
+    DestinationInfo {
+        destination: Destination::Import,
+        id: "import",
+        title: "Импорт файлов и папок",
+        path: "Импорт → Открыть и добавить файлы",
+        description: "Выбор способа добавления. Файл, папка и ZIP открываются отдельной командой.",
+        aliases: "импорт открыть добавить файл папка zip архив txt autoplay pianino новая партия",
+    },
+    DestinationInfo {
+        destination: Destination::LegacyImport,
+        id: "legacy-import",
+        title: "Перенос прежней программы",
+        path: "Импорт → Из прежней программы",
+        description: "Выбор прежней установки и отдельной копии. Проверка и перенос запускаются отдельно.",
+        aliases: "перенос миграция старая прежняя программа установка legacy старые данные резервные копии",
+    },
+    DestinationInfo {
+        destination: Destination::Recognition,
+        id: "recognition",
+        title: "Аудио → MIDI",
+        path: "Аудио → MIDI → Задачи и результаты",
+        description: "Новая задача, очередь и результаты. Запись выбирается и распознаётся отдельно.",
+        aliases: "аудио midi миди распознавание транскрипция очередь задачи запись wav mp3 flac ogg audio transcription",
+    },
+    DestinationInfo {
+        destination: Destination::Models,
+        id: "recognition-models",
+        title: "Модели распознавания",
+        path: "Аудио → MIDI → Модели распознавания",
+        description: "Проверка и выбор модели. Загрузка, установка и применение требуют отдельной команды.",
+        aliases: "модели модель распознавания движок basic pitch dettato weights model",
+    },
+    DestinationInfo {
+        destination: Destination::Settings,
+        id: "settings",
+        title: "Настройки приложения",
+        path: "Настройки → Разделы",
+        description: "Выбор раздела настроек. Значения меняются только в соответствующем редакторе.",
+        aliases: "настройки приложения параметры разделы settings",
+    },
+    DestinationInfo {
+        destination: Destination::NotificationCenter,
+        id: "notification-center",
+        title: "Центр уведомлений",
+        path: "Колокольчик → Центр уведомлений",
+        description: "История событий и непрочитанные сообщения. Очистка подтверждается отдельно.",
+        aliases: "уведомления события сообщения непрочитанные колокольчик notification center",
+    },
+    DestinationInfo {
+        destination: Destination::NotificationSettings,
+        id: "notification-settings",
+        title: "Настройки уведомлений",
+        path: "Настройки → Уведомления",
+        description: "Категории, всплывающие сообщения и звуковой сигнал. Черновик применяется после сохранения.",
+        aliases: "уведомления настройки всплывающие сообщения категории сигнал notification settings",
+    },
+    DestinationInfo {
+        destination: Destination::Data,
+        id: "data",
+        title: "Данные и место",
+        path: "Настройки → Библиотека и данные",
+        description: "Обзор выбранного профиля и кэша. Расчёт и очистка запускаются отдельными командами.",
+        aliases: "данные папки размер диск кэш кеш очистка хранение профиль место",
+    },
 ];
 
 impl Destination {
@@ -116,6 +188,32 @@ impl Destination {
     }
 }
 
+/// A complete visible screen title wins the initial selection over an
+/// incidental word in another tool's aliases. Keep every match available
+/// for cycling and keep the saved command catalog order unchanged.
+pub(super) fn exact_title(query: &str) -> Option<Destination> {
+    fn words(value: &str) -> Vec<String> {
+        let mut words: Vec<_> = value
+            .to_lowercase()
+            .replace('ё', "е")
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+            .collect();
+        words.sort();
+        words
+    }
+    let query = words(query);
+    (!query.is_empty())
+        .then(|| {
+            DESTINATIONS
+                .iter()
+                .find(|info| words(info.title) == query)
+                .map(|info| info.destination)
+        })
+        .flatten()
+}
+
 /// A command result opens its containing screen. Its original shortcut
 /// remains an independent secondary action in the same editor.
 pub fn binding_destination(index: usize) -> Option<Destination> {
@@ -125,6 +223,15 @@ pub fn binding_destination(index: usize) -> Option<Destination> {
     }
     if action.command == CATALOG {
         return Some(Destination::MidiCatalog);
+    }
+    // These global commands intentionally share scopes with game controls;
+    // their concrete identity must win before any containing-scope match.
+    match action.command {
+        NOTIFICATIONS => return Some(Destination::NotificationCenter),
+        NOTIFICATION_SETTINGS => return Some(Destination::NotificationSettings),
+        DATA => return Some(Destination::Data),
+        FILE | NEW => return Some(Destination::Import),
+        _ => {}
     }
     if action.scope & ACAPELLA != 0 || action.scope == GAME {
         return Some(Destination::Game);
@@ -185,6 +292,17 @@ mod tests {
             ("моя музыка", Destination::Library),
             ("каталог MIDI", Destination::MidiCatalog),
             ("каталог нот", Destination::NoteCatalog),
+            ("файл папка", Destination::Import),
+            ("ZIP", Destination::Import),
+            ("старые данные", Destination::LegacyImport),
+            ("миграция", Destination::LegacyImport),
+            ("очередь распознавание", Destination::Recognition),
+            ("аудио MIDI", Destination::Recognition),
+            ("модели", Destination::Models),
+            ("Dettato", Destination::Models),
+            ("настройки приложения", Destination::Settings),
+            ("центр уведомлений", Destination::NotificationCenter),
+            ("всплывающие сообщения", Destination::NotificationSettings),
         ] {
             assert!(results(query).contains(&destination), "{query}");
         }
@@ -213,6 +331,31 @@ mod tests {
             assert!(ids.insert(info.id));
             assert!(!info.path.is_empty() && !info.description.is_empty());
             assert_eq!(info.destination.info().id, info.id);
+        }
+    }
+
+    #[test]
+    fn missing_tool_queries_select_the_actual_tool_instead_of_a_diagnostic_report() {
+        for (query, destination) in [
+            ("очередь распознавание", Destination::Recognition),
+            ("аудио MIDI", Destination::Recognition),
+            ("MIDI аудио", Destination::Recognition),
+            ("модели распознавания", Destination::Models),
+            ("миграция", Destination::LegacyImport),
+            ("настройки приложения", Destination::Settings),
+            ("центр уведомлений", Destination::NotificationCenter),
+            ("настройки уведомлений", Destination::NotificationSettings),
+            ("данные", Destination::Data),
+            ("открыть файл", Destination::Import),
+        ] {
+            let mut editor = Editor::new(Bindings::default());
+            editor.find();
+            assert!(editor.replace_query(query));
+            assert_eq!(editor.selected_destination(), Some(destination), "{query}");
+            assert!(editor.selected_setting().is_none(), "{query}");
+            assert!(editor.listening.is_none());
+            assert!(!editor.can_undo());
+            assert_eq!(editor.draft, Bindings::default());
         }
     }
 

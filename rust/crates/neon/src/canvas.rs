@@ -133,6 +133,7 @@ pub struct Layout {
     h: i32,
     scale: f32,
     text_scale: TextScale,
+    score_keyboard: bool,
     offset: i32,
     workspace: bool,
     text_scope: u8,
@@ -201,6 +202,7 @@ impl Layout {
             h: (h as f32 / scale).round() as i32,
             scale,
             text_scale: TextScale::Normal,
+            score_keyboard: true,
             offset: 0,
             workspace: false,
             text_scope: 0,
@@ -345,7 +347,12 @@ impl Roll {
     fn new(layout: &Layout, app: &App) -> Self {
         let compact = layout.h < 680;
         let y0 = layout.workspace_score_top(app) + if layout.workspace { 62 } else { 82 };
-        let y1 = layout.workspace_score_bottom() - if compact { 76 } else { 96 } - 19;
+        let y1 = layout.workspace_score_bottom()
+            - if layout.score_keyboard {
+                (if compact { 76 } else { 96 }) + 19
+            } else {
+                16
+            };
         let low = (i32::from(app.chart.low) - 3).max(0);
         let high = (i32::from(app.chart.high) + 3).max(low + 12);
         let (start, stop) = keys::studio_window(app.frame, app.duration);
@@ -577,6 +584,7 @@ impl Cache {
                 && s.palette == pianino_neon::appearance::system::current()
                 && s.text_scale == layout.text_scale
                 && s.text_scope == layout.text_scope
+                && s.score_keyboard == layout.score_keyboard
         })?;
         surface.bitmap.write_frame("PIANINO_CLIENT_FRAME")?;
         if layout.text_scope != 0 && std::env::var_os("PIANINO_TEXT_LAYOUT").is_some() {
@@ -597,6 +605,7 @@ struct Surface {
     palette: Palette,
     text_scale: TextScale,
     text_scope: u8,
+    score_keyboard: bool,
 }
 
 impl Surface {
@@ -619,6 +628,7 @@ impl Surface {
             palette: pianino_neon::appearance::system::current(),
             text_scale: TextScale::Normal,
             text_scope: 0,
+            score_keyboard: true,
         })
     }
 }
@@ -641,6 +651,7 @@ pub fn paint(target: H, layout: &Layout, app: &App) {
     };
     surface.text_scale = layout.text_scale;
     surface.text_scope = layout.text_scope;
+    surface.score_keyboard = layout.score_keyboard;
     surface
         .letters
         .begin_audit(app.ci && layout.text_scope != 0);
@@ -1420,11 +1431,13 @@ impl Canvas<'_> {
         self.bar(xplay - 1, y0, 2, y1 - y0 + 3, CYAN);
         self.circle(xplay, y0, 4, CYAN);
         self.circle(xplay, y0, 2, WHITE);
-        let keys = studio_keys(app, self.layout.quick_score_right(app));
-        self.played(app, &mut lit);
-        self.keyboard(keys, &lit, ky, bottom - 16);
-        if app.practice.is_some() {
-            self.legends(keys, ky, bottom - 16, app.keyboard, &lit);
+        if self.layout.score_keyboard {
+            let keys = studio_keys(app, self.layout.quick_score_right(app));
+            self.played(app, &mut lit);
+            self.keyboard(keys, &lit, ky, bottom - 16);
+            if app.practice.is_some() {
+                self.legends(keys, ky, bottom - 16, app.keyboard, &lit);
+            }
         }
     }
 

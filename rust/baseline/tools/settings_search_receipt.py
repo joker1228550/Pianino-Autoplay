@@ -20,7 +20,8 @@ SUBDIR = "settings-search"
 SOURCE_FILES = (
     *("rust/crates/neon/src/" + name for name in (
         "main.rs", "lib.rs", "win.rs", "canvas.rs", "layer.rs", "shortcuts.rs",
-        "shortcut_bindings.rs", "shortcut_key.rs", "shortcuts/confirmation.rs", "canvas/shortcuts.rs", "win/shortcuts.rs",
+        "shortcut_bindings.rs", "shortcut_key.rs", "shortcuts/confirmation.rs", "shortcuts/destinations.rs",
+        "canvas/shortcuts.rs", "win/shortcuts.rs", "win/shortcuts/navigation.rs",
         "accessibility.rs", "accessibility/text.rs", "notes/pad/accessibility.rs",
         "canvas/accessibility.rs", "win/accessibility.rs",
         "win/accessibility/ffi.rs", "win/accessibility/provider.rs",
@@ -107,7 +108,7 @@ STEPS = (
     "preparation_query", "preparation_open", "preparation_return",
     "timing_query", "timing_open", "timing_return",
     "multi_query", "multi_previous", "multi_next", "no_results", "no_results_enter", "search_closed",
-    "empty_confirmation", "dirty_draft", "dirty_query", "dirty_refused", "dirty_undone",
+    "empty_confirmation", "dirty_draft", "dirty_query", "dirty_refused", "dirty_search_closed", "dirty_undone",
     "data_old_query", "data_old_selected", "data_old_open", "data_old_return",
     "data_query", "data_open", "data_return", "controls_closed", "ready_after",
 )
@@ -161,6 +162,48 @@ def search_nodes(nodes, query, destination=None, no_results=False):
                 "search exposes a hidden write control")
 
 
+def retained_native_search(before, opened, returned, nodes, destination):
+    keys = tuple(str(key) for key in range(132, 140))
+    require(before.get("133") == 1 and before.get("139") == 0,
+            "native settings did not start from a clean active search")
+    for sample in (before, opened, returned):
+        require(sample.get("120") == 1 and all(type(sample.get(key)) is int for key in keys)
+                and all(sample[key] == before[key] for key in keys),
+                "native settings lost query selection, cursor or shortcut draft")
+    search_nodes(nodes, destination["query"], destination)
+
+
+def data_command_search(nodes):
+    """The selected K01 Data command retains a separate assignment button."""
+    search_nodes(nodes, "данные")
+    require(nodes["controls.find"].get("focused") is True,
+            "Data command search lost Find focus")
+    action = owned_action(nodes, "controls.search.open")
+    require(action.get("name") == "Открыть: Данные и место",
+            "Data command search selected a different destination")
+    result = nodes.get("controls.search.result", {})
+    require(isinstance(result.get("name"), str)
+            and result["name"].startswith("Данные и место · Настройки → Библиотека и данные · "),
+            "Data command search lost its visible destination path")
+    require({key for key in nodes if key.startswith("controls.bind.")} == {"controls.bind.72"}
+            and not any(key.startswith("controls.clear.") for key in nodes)
+            and not any(key in nodes for key in ("controls.save", "controls.empty", "controls.open-data")),
+            "Data command search exposed stale binding or write controls")
+    binding = owned_action(nodes, "controls.bind.72")
+    require(binding.get("focused") is False,
+            "Data command navigation entered shortcut assignment")
+
+
+def retained_data_command_search(before, selected, opened, returned, before_nodes, selected_nodes, returned_nodes):
+    expected = {120:1, 132:1, 133:1, 134:13, 135:0, 136:2, 137:0, 138:0, 139:0}
+    for sample in (before, selected, opened, returned):
+        require(all(type(sample.get(str(key))) is int and sample[str(key)] == value
+                    for key, value in expected.items()),
+                "Data command lost exact result count, Find, selection or clean draft")
+    for nodes in (before_nodes, selected_nodes, returned_nodes):
+        data_command_search(nodes)
+
+
 def transcript(root, report, pid, hwnd):
     raw = checked(root, report.get("transcript"), 8 * 1024 * 1024)
     lines = raw.splitlines(keepends=True)
@@ -204,13 +247,10 @@ def transcript(root, report, pid, hwnd):
                 ("find_empty_query", "invoke", "controls.find", "")]
     for destination in ("midi", "preparation", "timing"):
         spec = DESTINATIONS[destination]
-        if destination != "midi":
-            expected.append(("find_" + destination + "_query", "invoke", "controls.find", ""))
         expected.append(("query_" + destination + "_query", "set-value", "controls.find", spec["query"]))
         if destination != "preparation":
             expected.append(("open_" + destination, "invoke", spec["identity"], ""))
     expected += [
-        ("find_multi_query", "invoke", "controls.find", ""),
         ("query_multi_query", "set-value", "controls.find", "прежние параметры"),
         ("query_no_results", "set-value", "controls.find", "неттакой настройки"),
         ("empty_draft", "invoke", "controls.empty", ""),
@@ -221,11 +261,9 @@ def transcript(root, report, pid, hwnd):
         ("undo_dirty", "invoke", "controls.undo", ""),
         ("find_data_old_query", "invoke", "controls.find", ""),
         ("query_data_old_query", "set-value", "controls.find", "данные"),
-        ("open_data_old", "invoke", "controls.open-data", ""),
-        ("find_data_query", "invoke", "controls.find", ""),
         ("query_data_query", "set-value", "controls.find", DESTINATIONS["data"]["query"]),
         ("open_data", "invoke", "controls.open-data", ""),
-        ("close_controls", "invoke", "controls.cancel", ""),
+        ("close_controls", "invoke", "controls.search.close", ""),
         ("after_more", "invoke", "workspace.more", ""),
         ("after_prepare", "invoke", "studio.game", ""),
         ("after_export", "invoke", "game.save", ""),
@@ -311,7 +349,7 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
                 "ready arrangement/session changed")
         data_open = step in ("data_old_open", "data_open")
         numbers(data, {k:(1 if k == 0 and data_open else 0 if data_open or k == 0 else -1) for k in DATA_KEYS}, step)
-        dirty = step in ("dirty_draft", "dirty_query", "dirty_refused")
+        dirty = step in ("dirty_draft", "dirty_query", "dirty_refused", "dirty_search_closed")
         require(values["139"] == int(dirty) and values["123"] == (0 if dirty else -1 if step in ("ready_before", "controls_closed", "ready_after") else 3),
                 "shortcut draft state differs: " + step)
         draft = row.get("draft_bindings")
@@ -336,6 +374,13 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
         values, nodes, _ = observed[key + "_query"]
         require(all(values[str(k)] == v for k,v in {132:0, 133:1, 134:13, 135:1, 136:1, 137:DESTINATIONS[key]["setting"], 138:0, 139:0}.items()), "destination search counts differ")
         search_nodes(nodes, DESTINATIONS[key]["query"], DESTINATIONS[key])
+        if key != "data":
+            retained_native_search(values, observed[key + "_open"][0], observed[key + "_return"][0],
+                                   observed[key + "_return"][1], DESTINATIONS[key])
+        else:
+            returned = observed["data_return"]
+            retained_native_search(values, observed["data_open"][0], returned[0],
+                                   returned[1], DESTINATIONS[key])
     values, nodes, _ = observed["empty_query"]
     require(all(values[str(k)] == v for k,v in {132:73, 133:1, 135:0, 136:73, 137:0, 138:0}.items()), "empty query changed established catalog")
     search_nodes(nodes, "")
@@ -352,20 +397,25 @@ def verify(path, exe, commit, *, allow_diagnostic=False):
     require(values["125"] == 0 and values["133"] == 1 and values["137"] == 2, "dirty refusal lacks clear baseline")
     search_nodes(nodes, "импорт октава", DESTINATIONS["midi"])
     values, nodes, _ = observed["dirty_refused"]
-    require(values["125"] == 1 and nodes.get("screen.status", {}).get("name") == DIRTY_MESSAGE,
+    require(values["125"] == 1 and values["133"] == 1
+            and nodes.get("screen.status", {}).get("name") == DIRTY_MESSAGE,
             "dirty navigation was not explicitly refused")
+    search_nodes(nodes, "импорт октава", DESTINATIONS["midi"])
+    require(observed["dirty_search_closed"][0]["120"] == 1
+            and observed["dirty_search_closed"][0]["133"] == 0
+            and observed["dirty_search_closed"][0]["125"] == 0
+            and observed["dirty_search_closed"][0]["139"] == 1,
+            "Escape did not retain the dirty shortcut draft")
     require(observed["dirty_undone"][0]["139"] == 0 and observed["dirty_undone"][0]["125"] == 0, "Undo did not restore clean draft")
-    values, nodes, _ = observed["data_old_query"]
-    require(all(values[str(k)] == v for k,v in {132:1, 133:1, 134:13, 135:0, 136:1, 137:0}.items()), "old Data search duplicated or moved")
-    search_nodes(nodes, "данные")
-    values, nodes, _ = observed["data_old_selected"]
-    require(values["133"] == 0 and nodes.get("controls.bind.72", {}).get("focused") is True
-            and nodes.get("controls.open-data", {}).get("enabled") is True, "old Enter no longer selects unassigned Data command")
+    retained_data_command_search(
+        *(observed[step][0] for step in ("data_old_query", "data_old_selected", "data_old_open", "data_old_return")),
+        *(observed[step][1] for step in ("data_old_query", "data_old_selected", "data_old_return")))
     require(all(observed[s][0]["120"] == 0 for s in ("ready_before", "controls_closed", "ready_after")), "controls did not close")
     keyboard = report.get("keyboard", [])
     require([(r.get("label"), r.get("key")) for r in keyboard] == [
         ("preparation_enter",13), ("multi_previous",38), ("multi_next",40), ("no_results_enter",13),
-        ("search_escape",27), ("data_old_enter",13), ("data_old_back",27), ("data_back",27), ("final_game_back",27)],
+        ("search_escape",27), ("dirty_search_escape",27), ("data_old_enter",13), ("data_old_back",27),
+        ("data_back",27), ("final_game_back",27)],
         "native key coverage differs")
     require(all(r.get("pid") == pid and r.get("hwnd") == hwnd and r.get("physical") is False
                 and r.get("message") == "WM_KEYDOWN/WM_KEYUP" for r in keyboard), "native keys escaped owned window")

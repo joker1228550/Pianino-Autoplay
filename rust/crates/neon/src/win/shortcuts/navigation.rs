@@ -186,6 +186,9 @@ pub(crate) fn requirement(app: &App, destination: D) -> Option<&'static str> {
     if destination == D::Tracks && !app.book.has_tracks() {
         return Some("В этом источнике нет отдельных дорожек");
     }
+    if matches!(destination, D::Recognition | D::Models) {
+        return recognition::navigation::requirement(destination == D::Models);
+    }
     None
 }
 
@@ -200,6 +203,48 @@ fn opened(app: &App, destination: D) -> bool {
         D::Versions => app.history.panel.is_some(),
         D::Library => app.music.is_some(),
         D::MidiCatalog | D::NoteCatalog => app.catalog.is_some(),
+        D::Import => app.import_page,
+        D::LegacyImport => app.import.is_some(),
+        D::Settings => app.settings_page.is_some(),
+        // Native windows and the existing Data overlay leave the exact
+        // palette alive underneath. They do not park another editor.
+        D::Recognition | D::Models | D::NotificationCenter | D::NotificationSettings | D::Data => {
+            false
+        }
+    }
+}
+
+fn open_retaining_editor(
+    hwnd: Handle,
+    app: &mut App,
+    destination: D,
+) -> Option<Result<(), String>> {
+    match destination {
+        D::Recognition | D::Models => Some(recognition::navigation::open(
+            hwnd,
+            app,
+            destination == D::Models,
+        )),
+        D::NotificationCenter | D::NotificationSettings => {
+            let page = if destination == D::NotificationSettings {
+                notifications::Page::Settings
+            } else {
+                notifications::Page::Center
+            };
+            let busy = notice_bridge::performing(app);
+            app.notifications.set_stop_binding(app.keys.0[2]);
+            app.notifications.sync(hwnd, busy);
+            Some(app.notifications.open_deferred(hwnd, page))
+        }
+        D::Data => {
+            open_data(hwnd, app);
+            Some(if app.data.is_some() {
+                Ok(())
+            } else {
+                Err("Закройте текущую операцию перед открытием данных.".into())
+            })
+        }
+        _ => None,
     }
 }
 
@@ -208,6 +253,19 @@ pub(super) fn open(hwnd: Handle, app: &mut App, destination: D) {
         if let Some(editor) = app.preferences.as_mut() {
             editor.notice = reason.into();
         }
+        invalidate(hwnd);
+        return;
+    }
+    if let Some(result) = open_retaining_editor(hwnd, app, destination) {
+        if let Err(reason) = result
+            && let Some(editor) = app.preferences.as_mut()
+        {
+            editor.notice = reason;
+        }
+        // Modeless native tools may keep working independently. Retaining
+        // the palette directly lets their ordinary close return to Find
+        // without closing a queue, consuming its draft, or starting output.
+        sync_layer(hwnd, app);
         invalidate(hwnd);
         return;
     }
@@ -233,10 +291,19 @@ pub(super) fn open(hwnd: Handle, app: &mut App, destination: D) {
         D::NoteCatalog => Some(workspace::Action::Navigate(
             workspace::Destination::NoteCatalog,
         )),
-        D::Game => None,
+        D::Import => Some(workspace::Action::Navigate(workspace::Destination::Import)),
+        D::Settings => Some(workspace::Action::Navigate(
+            workspace::Destination::Settings,
+        )),
+        D::Game | D::LegacyImport => None,
+        D::Recognition | D::Models | D::NotificationCenter | D::NotificationSettings | D::Data => {
+            unreachable!("destination handled while retaining the palette")
+        }
     };
     if let Some(action) = action {
         workspace::activate(hwnd, app, action);
+    } else if destination == D::LegacyImport {
+        import::open(app);
     } else if let Err(reason) = game::open_direct(hwnd, app) {
         app.hud_error = Some(reason.into());
     }

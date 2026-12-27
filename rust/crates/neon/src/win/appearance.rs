@@ -47,10 +47,11 @@ pub(super) fn select(hwnd: Handle, app: &mut App, action: Action) {
                 app.cache = canvas::Cache::default();
                 if let Some(panel) = &mut app.preferences {
                     panel.notice = format!(
-                        "Оформление сохранено: текст {}, навигация — {}, движение — {}",
+                        "Оформление сохранено: текст {}, навигация — {}, движение — {}, клавиатура — {}",
                         app.appearance.applied.text_scale.label(),
                         app.appearance.applied.navigation.label(),
-                        app.appearance.applied.motion.label()
+                        app.appearance.applied.motion.label(),
+                        app.appearance.applied.keyboard.label()
                     );
                 }
             }

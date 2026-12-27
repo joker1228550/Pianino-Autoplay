@@ -1299,7 +1299,14 @@ fn focus(hwnd: Handle, app: &mut App, command: &Command) -> i32 {
         }
         Command::Source(key) => {
             if app.book.streams {
-                app.book.archive.focus = *key;
+                // UIA can focus the Sound launcher before Invoke. Its live
+                // ticket supplies the visible focus and Enter/Tab routing;
+                // keep the underlying event-view focus for the owned return.
+                // Otherwise a round-trip silently replaces the selected
+                // event's navigation focus with the transition button.
+                if *key != crate::notes::archive::SOUND {
+                    app.book.archive.focus = *key;
+                }
             } else if *key == crate::notes::roll_edit::OPEN {
                 app.focus = Some(*key);
             } else if *key >= crate::notes::SELECT {

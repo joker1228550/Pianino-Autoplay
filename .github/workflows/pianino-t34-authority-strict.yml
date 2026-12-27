@@ -6,6 +6,7 @@ on:
       - 'implementation/autonomous-cycle-20261226-c10'
       - 'implementation/autonomous-cycle-20261227-c11'
       - 'implementation/autonomous-cycle-20261227-c21'
+      - 'implementation/autonomous-cycle-20261227-c22'
     paths:
       - .github/workflows/pianino-t34-authority-strict.yml
       - .github/scripts/retained_c4.py

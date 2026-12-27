@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 
 from diagnostic_cycle_receipt import (screen_summary, histogram_delta, diagnose_growth, flush_work_summary,
-                                      search_reentry_action)
+                                      search_reentry_action, validate_reopen)
 
 
 def fixture():
@@ -25,6 +25,55 @@ def fixture():
 
 
 class FailedReceiptTests(unittest.TestCase):
+    def reopened(self, editor=True):
+        node=dict(automation_id="controls.find",process_id=41,enabled=True,offscreen=False,
+                  control_type=50004 if editor else 50000,patterns=[10002] if editor else [10000])
+        if editor:node.update(value_readonly=False,value="диагностика отчёт")
+        actions=[("owner_bind_2",dict(op="bind",hwnd=71,pid=41)),
+                 ("find_owner_2",dict(op="node",id="controls.find"))]
+        if not editor:actions.append(("find_2",dict(op="invoke",id="controls.find")))
+        actions.extend([("query_2",dict(op="set-value",id="controls.find",text="диагностика отчёт")),
+                        ("open_2",dict(op="invoke",id="controls.open-diagnostics")),
+                        ("panel_bind_2",dict(op="bind-native-settings",hwnd=81,pid=41)),
+                        ("close_2",dict(op="invoke",id="114"))])
+        commands=[dict(ordinal=i,label=label,request=request) for i,(label,request) in enumerate(actions,1)]
+        replies=[dict(ok=True,result=node if i==1 else {}) for i in range(len(commands))]
+        return commands,replies,dict(index=2,command=len(commands),panel=81)
+
+    def test_reopen_reader_binds_both_current_provider_routes_to_retained_response(self):
+        for editor in (True,False):
+            with self.subTest(editor=editor):
+                commands,replies,cycle=self.reopened(editor)
+                validate_reopen(commands,replies,cycle,41,71)
+                # A second transcript session starts at command one, while
+                # the same route can also follow earlier retained commands.
+                prefix=[dict(ordinal=i,label="earlier",request={}) for i in range(1,4)]
+                shifted=[{**row,"ordinal":row["ordinal"]+3} for row in commands]
+                validate_reopen(prefix+shifted,[{}, {}, {}]+replies,{**cycle,"command":cycle["command"]+3},41,71)
+
+    def test_reopen_reader_rejects_changed_owner_provider_query_and_target(self):
+        for editor in (True,False):
+            commands,replies,cycle=self.reopened(editor)
+            for offset,field,value in ((0,"pid",42),(0,"hwnd",72),(1,"id","controls.other"),
+                                       (-4,"op","invoke"),(-4,"text","other query"),
+                                       (-4,"id","controls.other"),(-3,"id","controls.open-data"),
+                                       (-3,"op","set-value"),(-2,"hwnd",82),(-2,"pid",42)):
+                bad=copy.deepcopy(commands);bad[offset]["request"][field]=value
+                with self.subTest(editor=editor,offset=offset,field=field),self.assertRaises(ValueError):
+                    validate_reopen(bad,replies,cycle,41,71)
+            bad=copy.deepcopy(replies);bad[1]["result"]["process_id"]=42
+            with self.assertRaises(ValueError):validate_reopen(commands,bad,cycle,41,71)
+            bad=copy.deepcopy(commands);bad[1]["label"]="find_2"
+            with self.assertRaises(ValueError):validate_reopen(bad,replies,cycle,41,71)
+            with self.assertRaises(ValueError):validate_reopen(commands,[],cycle,41,71)
+            with self.assertRaises(ValueError):validate_reopen(commands,replies,{**cycle,"command":1},41,71)
+
+    def test_reopen_reader_rejects_extra_invoke_on_retained_edit_and_missing_button_invoke(self):
+        for commands_editor,reply_editor in ((True,False),(False,True)):
+            commands,_,cycle=self.reopened(commands_editor)
+            _,replies,_=self.reopened(reply_editor)
+            with self.assertRaises(ValueError):validate_reopen(commands,replies,cycle,41,71)
+
     def test_current_owned_search_distinguishes_button_and_restored_value(self):
         button=dict(automation_id="controls.find",process_id=41,enabled=True,offscreen=False,
                     control_type=50000,patterns=[10000])

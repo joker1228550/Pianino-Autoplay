@@ -23,7 +23,7 @@ from desktop_settings_window import Proof as NativeProof
 import recognition_window as native
 from settings_search_receipt import (
     ABSENT, BINDINGS, DATA_KEYS, DESTINATIONS, DIAGNOSTIC_SCHEMA, DIRTY_MESSAGE, FIXTURES, GAME_KEYS,
-    METRICS, ROOT, SCHEMA, SOURCE_FILES, SUBDIR, native_panel, owned_action, search_nodes, verify,
+    METRICS, ROOT, SCHEMA, SOURCE_FILES, SUBDIR, data_command_search, native_panel, owned_action, search_nodes, verify,
 )
 
 get_owner = native.api("GetWindow", W.HWND, W.HWND, W.UINT)
@@ -219,6 +219,10 @@ class Proof(NativeProof):
 
     def open_dialog(self,key,by_enter=False):
         spec=DESTINATIONS[key]
+        # Native settings retain the user's search, including its cursor and
+        # the clean shortcut draft. Opening a result does not leave Find.
+        retained={key:self.metric(key) for key in range(132,140)}
+        require(retained[133]==1 and retained[139]==0,"native visit lacks a clean active search")
         if by_enter:
             self.press(key+"_enter",13)
         else:
@@ -226,7 +230,7 @@ class Proof(NativeProof):
         self.wait(lambda:len(self.ui.find(self.process,spec["window_class"]))==1,"opened "+key)
         window=self.ui.find(self.process,spec["window_class"])[0]
         panel=Dialog(self,key,window)
-        self.observe(key+"_open",{120:1,133:0,139:0},panel=panel)
+        self.observe(key+"_open",{120:1,**retained},panel=panel)
         self.capture_panel(key+"-panel.png",key+"_open",panel)
         control=self.ui.child(window,spec["cancel"])
         require(control and self.ui.enabled(control),"native Cancel unavailable")
@@ -235,7 +239,10 @@ class Proof(NativeProof):
         self.evidence["native_cancels"].append(dict(destination=key,hwnd=int(window),pid=self.process.pid,
             control_id=spec["cancel"],message="BM_CLICK",closed=not bool(self.ui.is_window(window))))
         self.ui.foreground(self.hwnd)
-        self.observe(key+"_return",{120:1,133:0,139:0})
+        def restored(nodes):
+            search_nodes(nodes,spec["query"],spec)
+            return True
+        self.observe(key+"_return",{120:1,**retained},restored)
 
     def capture_main(self,name,step):
         require(self.evidence["observations"][-1]["step"]==step,"capture not attached to current observation")
@@ -310,26 +317,33 @@ class Proof(NativeProof):
         self.observe("dirty_draft",{120:1,123:0,139:1})
         self.find("dirty_query","импорт октава",DESTINATIONS["midi"])
         self.invoke("open_dirty","controls.open-midi-import")
-        self.observe("dirty_refused",{120:1,123:0,124:-1,125:1,133:0,139:1},
+        self.observe("dirty_refused",{120:1,123:0,124:-1,125:1,133:1,139:1},
             lambda nodes:nodes.get("screen.status",{}).get("name")==DIRTY_MESSAGE)
         self.capture_main("dirty-refusal.png","dirty_refused")
+        self.press("dirty_search_escape",27)
+        self.observe("dirty_search_closed",{120:1,123:0,124:-1,125:0,133:0,139:1})
         self.invoke("undo_dirty","controls.undo")
         self.observe("dirty_undone",{120:1,123:3,125:0,139:0})
-        self.find("data_old_query","данные")
+        self.find("data_old_query","данные",count=2)
+        retained={key:self.metric(key) for key in range(132,140)}
+        def data_selected(nodes):
+            data_command_search(nodes)
+            return True
+        self.observe("data_old_selected",{120:1,124:-1,**retained},data_selected)
+        # K01 Enter opens the selected Data destination. The assignment
+        # button remains separate, and Data retains the complete Find visit.
         self.press("data_old_enter",13)
-        self.observe("data_old_selected",{120:1,124:-1,133:0,134:13,139:0},
-            lambda nodes:nodes.get("controls.bind.72",{}).get("focused") is True)
-        self.invoke("open_data_old","controls.open-data")
-        self.observe("data_old_open",{120:1,139:0},data_open=True)
+        self.observe("data_old_open",{120:1,**retained},data_open=True)
         self.press("data_old_back",27)
-        self.observe("data_old_return",{120:1,134:13,139:0})
+        self.observe("data_old_return",{120:1,**retained},data_selected)
         self.find("data_query",DESTINATIONS["data"]["query"],DESTINATIONS["data"])
+        retained={key:self.metric(key) for key in range(132,140)}
         self.invoke("open_data","controls.open-data")
-        self.observe("data_open",{120:1,139:0},data_open=True)
+        self.observe("data_open",{120:1,**retained},data_open=True)
         self.capture_main("data-panel.png","data_open")
         self.press("data_back",27)
-        self.observe("data_return",{120:1,139:0})
-        self.invoke("close_controls","controls.cancel")
+        self.observe("data_return",{120:1,**retained})
+        self.invoke("close_controls","controls.search.close")
         self.observe("controls_closed",{120:0,121:3})
         self.prepare_export("after")
         self.observe("ready_after",{120:0,121:3})

@@ -1,0 +1,319 @@
+{
+  "schema": "pianino.owned-window-readback.v1",
+  "commit": "671b2f8059a3efe8505c01e087f02dbcc692f430",
+  "diagnostic_only": true,
+  "atomic_with_resources": false,
+  "scope": "bounded observable owned HWND metadata; not an atomic census or all USER objects",
+  "original_strict_screen_passed": false,
+  "original_error": "ValueError: T34 short repeated-close resource screen exceeded limits",
+  "actual_cycles": 50,
+  "snapshots": 54,
+  "observed": 54,
+  "refused": [],
+  "all_snapshots_observed": true,
+  "window_deltas": [
+    {
+      "ordinal": 2,
+      "preceding_cycle": 1,
+      "uia_pid": 7920,
+      "added": [],
+      "removed": [
+        {
+          "class_name": "Button",
+          "hwnd": 66140,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66142,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 66144,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66146,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66148,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66150,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 66152,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 66154,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 66156,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131462,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131504,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131510,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131514,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131518,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131552,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131554,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131586,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131616,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 131622,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 131666,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 131670,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131672,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 131674,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Pianino.Neon.Diagnostics",
+          "hwnd": 196722,
+          "owner_hwnd": 131240,
+          "parent_hwnd": 65552,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 196778,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 196872,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Button",
+          "hwnd": 262462,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Static",
+          "hwnd": 262614,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 262686,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        },
+        {
+          "class_name": "Edit",
+          "hwnd": 327814,
+          "owner_hwnd": 0,
+          "parent_hwnd": 196722,
+          "pid": 2228,
+          "tid": 7968,
+          "visible": true
+        }
+      ],
+      "changed": [
+        {
+          "before": {
+            "class_name": "IME",
+            "hwnd": 131290,
+            "owner_hwnd": 196722,
+            "parent_hwnd": 65552,
+            "pid": 2228,
+            "tid": 7968,
+            "visible": false
+          },
+          "after": {
+            "class_name": "IME",
+            "hwnd": 131290,
+            "owner_hwnd": 131240,
+            "parent_hwnd": 65552,
+            "pid": 2228,
+            "tid": 7968,
+            "visible": false
+          }
+        }
+      ]
+    }
+  ],
+  "source_owner_fault_proven": false,
+  "full_t34": false,
+  "physical_acceptance": false
+}

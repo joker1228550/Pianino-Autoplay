@@ -46,13 +46,18 @@ impl Drop for Owner {
 }
 fn ticket(id: &str) -> Ticket {
     RUNTIME.with(|slot| {
-        slot.borrow()
-            .as_ref()
-            .expect("STA source provider attached")
-            .bridge
-            .lock()
-            .ticket(id)
-            .unwrap_or_else(|| panic!("live E07 ticket missing: {id}"))
+        let runtime = slot.borrow();
+        let runtime = runtime.as_ref().expect("STA source provider attached");
+        let state = runtime.bridge.lock();
+        let contextual = format!("{id}:");
+        let mut matches = state.scene().nodes.iter().filter(|node| {
+            node.id == id || (id.starts_with("export.") && node.id.starts_with(&contextual))
+        });
+        let node = matches
+            .next()
+            .unwrap_or_else(|| panic!("live E07 ticket missing: {id}"));
+        assert!(matches.next().is_none(), "ambiguous E07 control: {id}");
+        state.ticket(&node.id).expect("live E07 contextual ticket")
     })
 }
 fn invoke(hwnd: Handle, app: &mut App, ticket: Ticket) -> i32 {

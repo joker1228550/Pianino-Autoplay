@@ -9,41 +9,51 @@ impl Layout {
             .map(|(a, r)| (a, self.accessible_rect(r.x, r.y, r.width, r.height)))
             .collect()
     }
-    fn appearance_areas(&self) -> [(Action, reflow::Rect); 10] {
+    fn appearance_areas(&self) -> [(Action, reflow::Rect); 12] {
         let left = 48;
         let span = (self.w - 120) / 3;
         let choice_span = (self.w - 108) / 2;
+        let paired_span = (self.w - 132) / 4;
         std::array::from_fn(|i| {
             let rect = if i < 3 {
                 reflow::Rect::new(left + i as i32 * (span + 12), 154, span, 42)
             } else if i < 7 {
                 reflow::Rect::new(
-                    left + ((i - 3) % 2) as i32 * (choice_span + 12),
-                    if i < 5 { 272 } else { 351 },
+                    left + (i - 3) as i32 * (paired_span + 12),
+                    272,
+                    paired_span,
+                    42,
+                )
+            } else if i < 9 {
+                reflow::Rect::new(
+                    left + (i - 7) as i32 * (choice_span + 12),
+                    351,
                     choice_span,
                     42,
                 )
             } else {
                 reflow::Rect::new(
-                    if i == 7 {
+                    if i == 9 {
                         48
                     } else {
-                        self.w - if i == 8 { 344 } else { 192 }
+                        self.w - if i == 10 { 344 } else { 192 }
                     },
                     self.h - 66,
-                    if i == 7 { 190 } else { 144 },
+                    if i == 9 { 190 } else { 144 },
                     42,
                 )
             };
             (Action::ALL[i], rect)
         })
     }
-    fn appearance_text_areas(&self) -> [reflow::Rect; 7] {
+    fn appearance_text_areas(&self) -> [reflow::Rect; 8] {
+        let paired_span = (self.w - 132) / 4;
         [
             reflow::Rect::new(48, 86, self.w - 96, 34),
             reflow::Rect::new(48, 125, self.w - 96, 22),
             reflow::Rect::new(48, 205, self.w - 96, 30),
-            reflow::Rect::new(48, 242, self.w - 96, 24),
+            reflow::Rect::new(48, 242, paired_span * 2 + 12, 24),
+            reflow::Rect::new(48 + 2 * (paired_span + 12), 242, paired_span * 2 + 12, 24),
             reflow::Rect::new(48, 321, self.w / 2 - 60, 24),
             reflow::Rect::new(self.w / 2, 321, self.w / 2 - 48, 24),
             reflow::Rect::new(48, self.h - 100, self.w - 96, 24),
@@ -66,6 +76,7 @@ impl Canvas<'_> {
             explanation,
             preview,
             navigation,
+            keyboard,
             motion,
             observed,
             notice,
@@ -73,7 +84,7 @@ impl Canvas<'_> {
         self.label((298, 32, w - 330), "Оформление", 16, 600, WHITE, 0);
         self.label(
             (heading.x, heading.center_y(), heading.width),
-            "Масштаб, навигация и движение",
+            "Оформление студии",
             25,
             700,
             WHITE,
@@ -140,6 +151,14 @@ impl Canvas<'_> {
         self.label(
             (navigation.x, navigation.center_y(), navigation.width),
             "Левая навигация",
+            16,
+            700,
+            WHITE,
+            0,
+        );
+        self.label(
+            (keyboard.x, keyboard.center_y(), keyboard.width),
+            "Клавиатура под партитурой",
             16,
             700,
             WHITE,
@@ -253,8 +272,9 @@ mod tests {
                     assert!(areas[2].1.bottom() + 8 <= texts[2].y);
                     assert!(texts[3].bottom() + 6 <= areas[3].1.y);
                     assert!(texts[4].bottom() + 6 <= areas[5].1.y);
-                    assert!(areas[6].1.bottom() + 7 <= texts[6].y);
-                    assert!(texts[6].bottom() + 10 <= areas[7].1.y);
+                    assert!(texts[5].bottom() + 6 <= areas[7].1.y);
+                    assert!(areas[8].1.bottom() + 7 <= texts[7].y);
+                    assert!(texts[7].bottom() + 10 <= areas[9].1.y);
                 }
             }
         }

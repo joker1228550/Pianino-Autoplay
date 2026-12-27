@@ -4,6 +4,7 @@ use super::*;
 pub(super) mod command;
 #[cfg(test)]
 mod lifetime_tests;
+pub(super) mod navigation;
 mod options;
 #[cfg(test)]
 mod reentrant_tests;

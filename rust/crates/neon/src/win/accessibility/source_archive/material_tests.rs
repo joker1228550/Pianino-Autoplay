@@ -123,11 +123,44 @@ fn native_archive_sound_returns_only_to_retained_source_view() {
     let mut app = calibrate::lifetime_tests::fixture_app();
     enter(&owner, &mut app);
     source::handle(owner.hwnd, &mut app, a::NEXT);
-    source::handle(owner.hwnd, &mut app, 9);
+    publish(owner.hwnd, initial_frame(owner.hwnd, &app));
+    assert_eq!(
+        execute_request(
+            owner.hwnd,
+            &mut app,
+            Request {
+                ticket: ticket("source.archive.next"),
+                operation: actions::Operation::Focus,
+                announced: false,
+            },
+        ),
+        ffi::OK
+    );
     let view = source_state(&app);
     let before = app.book.recovery_bytes().unwrap();
     publish(owner.hwnd, initial_frame(owner.hwnd, &app));
     let old_next = ticket("source.archive.next");
+    // A real UIA client may issue SetFocus on the launcher before Invoke.
+    // Keep that separate visible focus without replacing the source bookmark.
+    assert_eq!(
+        execute_request(
+            owner.hwnd,
+            &mut app,
+            Request {
+                ticket: ticket("source.archive.sound"),
+                operation: actions::Operation::Focus,
+                announced: false,
+            },
+        ),
+        ffi::OK
+    );
+    assert_eq!(source_state(&app), view);
+    RUNTIME.with(|slot| {
+        let runtime = slot.borrow();
+        let state = runtime.as_ref().unwrap().bridge.lock();
+        assert!(state.scene().node("source.archive.sound").unwrap().focused);
+        assert!(!state.scene().node("source.archive.next").unwrap().focused);
+    });
     assert_eq!(
         invoke(owner.hwnd, &mut app, ticket("source.archive.sound")),
         ffi::OK

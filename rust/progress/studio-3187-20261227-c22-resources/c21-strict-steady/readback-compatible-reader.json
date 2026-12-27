@@ -1,0 +1,171 @@
+{
+  "schema": "pianino.diagnostic-cycles.steady.v1",
+  "commit": "671b2f8059a3efe8505c01e087f02dbcc692f430",
+  "passed": false,
+  "cycles": 1000,
+  "one_pid": true,
+  "one_uia_client": true,
+  "actual_elapsed_ms": 271109,
+  "owner_guard_checks": 100,
+  "stale_close_checks": 100,
+  "close_ms_max": 94,
+  "private_growth": 0.1740340030911901,
+  "handle_medians_before": {
+    "handles": 262,
+    "gdi": 51,
+    "user_objects": 14
+  },
+  "handle_medians_after": {
+    "handles": 253,
+    "gdi": 51,
+    "user_objects": 13
+  },
+  "provider_lifetime": {
+    "created": 59,
+    "dropped": 38,
+    "disconnected": 38,
+    "disconnect_failed": 0,
+    "registry": 21,
+    "retired": 0,
+    "last_error": 0
+  },
+  "client_transition": {
+    "before_final_exit": {
+      "private_bytes": 62226432,
+      "working_set_bytes": 28200960,
+      "handles": 253,
+      "gdi": 51,
+      "user_objects": 13,
+      "cpu_100ns": 378906250,
+      "handle_types": {
+        "status": "observed",
+        "count": 253,
+        "by_type": {
+          "3": 2,
+          "8": 8,
+          "11": 1,
+          "18": 49,
+          "19": 8,
+          "21": 16,
+          "22": 2,
+          "23": 6,
+          "26": 2,
+          "27": 1,
+          "32": 3,
+          "37": 5,
+          "38": 15,
+          "39": 14,
+          "44": 6,
+          "46": 12,
+          "48": 10,
+          "51": 93
+        }
+      },
+      "providers": {
+        "created": 59,
+        "dropped": 38,
+        "disconnected": 38,
+        "disconnect_failed": 0,
+        "registry": 21,
+        "retired": 0,
+        "last_error": 0
+      }
+    },
+    "after_final_exit": {
+      "private_bytes": 60112896,
+      "working_set_bytes": 26468352,
+      "handles": 260,
+      "gdi": 51,
+      "user_objects": 13,
+      "cpu_100ns": 379062500,
+      "handle_types": {
+        "status": "observed",
+        "count": 260,
+        "by_type": {
+          "3": 2,
+          "8": 9,
+          "11": 1,
+          "18": 49,
+          "19": 8,
+          "21": 16,
+          "22": 2,
+          "23": 8,
+          "26": 2,
+          "27": 1,
+          "32": 4,
+          "37": 7,
+          "38": 17,
+          "39": 13,
+          "44": 6,
+          "46": 12,
+          "48": 10,
+          "51": 93
+        }
+      },
+      "providers": {
+        "created": 59,
+        "dropped": 38,
+        "disconnected": 38,
+        "disconnect_failed": 0,
+        "registry": 21,
+        "retired": 0,
+        "last_error": 0
+      }
+    }
+  },
+  "flush_work": {
+    "before": {
+      "idle": 1268,
+      "deferred": 0,
+      "wake_only": 2,
+      "batch": 8,
+      "listener": 8
+    },
+    "after": {
+      "idle": 202676,
+      "deferred": 0,
+      "wake_only": 1001,
+      "batch": 3005,
+      "listener": 3005
+    },
+    "delta": {
+      "batch": 2997,
+      "deferred": 0,
+      "idle": 201408,
+      "listener": 2997,
+      "wake_only": 999
+    },
+    "diagnostic_only": true,
+    "resource_gate_unchanged": true
+  },
+  "physical_acceptance": false,
+  "full_t34": false,
+  "diagnosis": {
+    "settled_handle_type_delta": {
+      "8": -2,
+      "18": -3,
+      "22": -2,
+      "37": -1,
+      "48": -1
+    },
+    "changed_cycle_pairs": 9,
+    "handle_increase_pairs": 4,
+    "handle_decrease_pairs": 5,
+    "largest_handle_increase": 2,
+    "live_providers_at_last": 21,
+    "registry_at_last": 21,
+    "retired_at_last": 0,
+    "provider_disconnect_failures": 0,
+    "client_exit_type_delta": {
+      "8": 1,
+      "23": 2,
+      "32": 1,
+      "37": 2,
+      "38": 2,
+      "39": -1
+    },
+    "root_cause_proven": false
+  },
+  "strict_screen_passed": false,
+  "diagnostic_only": true
+}

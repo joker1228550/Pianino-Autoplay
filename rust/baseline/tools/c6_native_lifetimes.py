@@ -19,6 +19,10 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 SCHEMA = "pianino.c6.native-lifetimes.v1"
 CASES = (
+    ("win::recognition::navigation::tests::quiet_queue_and_models_preserve_existing_draft_without_starting_work", True),
+    ("win::recognition::navigation::tests::models_refuse_a_pending_command_without_cancelling_or_taking_its_owner", True),
+    ("win::recognition::navigation::tests::another_studio_cannot_take_the_existing_queue_or_open_its_model_editor", True),
+    ("win::accessibility::appearance_tests::native_keyboard_visibility_requires_save_restores_on_cancel_and_preserves_source_transport", True),
     ("win::accessibility::data_tests::native_data_confirmation_has_exact_scope_manifest_cancel_focus_and_no_source_mutation", True),
     ("win::accessibility::data_tests::native_data_retained_confirm_expires_even_without_intermediate_publication", True),
     ("win::accessibility::data_tests::native_data_filtered_categories_do_not_retarget_retained_providers_or_keep_old_consent", True),
@@ -216,6 +220,9 @@ CASES = (
     ("win::shortcuts::navigation::tests::learning_back_returns_the_exact_search_without_starting_a_lesson", True),
     ("win::shortcuts::navigation::tests::native_modal_owner_blocks_open_and_return_until_its_outer_drain", True),
     ("win::shortcuts::navigation::tests::tracks_back_returns_directly_to_its_retained_search", True),
+    ("win::shortcuts::navigation::tests::import_settings_and_legacy_return_through_their_existing_back_routes", True),
+    ("win::shortcuts::navigation::tests::new_tool_destinations_refuse_dirty_bindings_and_changed_results", True),
+    ("win::shortcuts::navigation::tests::notification_windows_keep_the_exact_search_without_applying_preferences", True),
 )
 SOURCE_ROOTS = (
     "rust/crates", "rust/vendor", "rust/fixtures", "rust/Cargo.toml", "rust/Cargo.lock",

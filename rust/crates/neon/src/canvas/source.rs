@@ -375,15 +375,16 @@ impl Layout {
                 return Some(SELECT + original_index(i + offset)?);
             }
         }
-        if (self.h - 153 - if self.h < 680 { 76 } else { 96 }..self.h - 169).contains(&y) {
-            let keyboard = studio_keys(app, self.w);
+        let top = roll.y1 + 19;
+        let bottom = self.workspace_score_bottom() - 16;
+        if self.score_keyboard && (top..bottom).contains(&y) {
+            let keyboard = studio_keys(app, self.quick_score_right(app));
             for black in [true, false] {
                 for pitch in keyboard.first..=keyboard.last {
                     let k = keyboard.key(pitch);
-                    let top = self.h - 153 - if self.h < 680 { 76 } else { 96 };
                     if k.black != black
                         || !(k.x..k.x + k.width).contains(&x)
-                        || (black && y > top + (self.h - 169 - top) * 3 / 5)
+                        || (black && y > top + (bottom - top) * 3 / 5)
                     {
                         continue;
                     }

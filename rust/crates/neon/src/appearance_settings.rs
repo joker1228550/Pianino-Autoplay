@@ -12,6 +12,7 @@ pub const NAME: &str = "appearance-settings.v1";
 const MAGIC: &[u8; 8] = b"PNAPPR1\0";
 const NAVIGATION_MAGIC: &[u8; 8] = b"PNAPPR2\0";
 const MOTION_MAGIC: &[u8; 8] = b"PNAPPR3\0";
+const KEYBOARD_MAGIC: &[u8; 8] = b"PNAPPR4\0";
 const LIMIT: usize = 512;
 const BAD: &str =
     "Файл appearance-settings.v1 повреждён или неизвестной версии. Исходный файл сохранён.";
@@ -44,13 +45,45 @@ impl Navigation {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum KeyboardVisibility {
+    #[default]
+    Shown,
+    Hidden,
+}
+impl KeyboardVisibility {
+    pub const ALL: [Self; 2] = [Self::Shown, Self::Hidden];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Shown => "Показана",
+            Self::Hidden => "Скрыта",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Settings {
     pub text_scale: TextScale,
     pub navigation: Navigation,
     pub motion: MotionPreference,
+    pub keyboard: KeyboardVisibility,
 }
 impl Settings {
     pub fn encode(self) -> Vec<u8> {
+        // Existing profiles keep their exact v1/v2/v3 representation while
+        // the keyboard is shown. Only an explicit hide needs the new format.
+        if self.keyboard == KeyboardVisibility::Hidden {
+            return [
+                KEYBOARD_MAGIC.as_slice(),
+                &[
+                    self.text_scale.percent(),
+                    u8::from(self.navigation == Navigation::Compact),
+                    self.motion as u8,
+                    1,
+                ],
+            ]
+            .concat();
+        }
         // System motion keeps the exact existing v1/v2 representation. Only
         // an explicit Reduced save needs v3; no observed OS value is stored.
         if self.motion == MotionPreference::Reduced {
@@ -75,15 +108,24 @@ impl Settings {
         bytes
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, &'static str> {
-        let (choice, motion) = match bytes {
+        let (choice, motion, keyboard) = match bytes {
             [header @ .., _] if bytes.len() == 9 && header == MAGIC => {
-                (0, MotionPreference::System)
+                (0, MotionPreference::System, 0)
             }
             [header @ .., _, choice] if bytes.len() == 10 && header == NAVIGATION_MAGIC => {
-                (*choice, MotionPreference::System)
+                (*choice, MotionPreference::System, 0)
             }
             [header @ .., _, choice, motion] if bytes.len() == 11 && header == MOTION_MAGIC => {
-                (*choice, MotionPreference::from_byte(*motion).ok_or(BAD)?)
+                (*choice, MotionPreference::from_byte(*motion).ok_or(BAD)?, 0)
+            }
+            [header @ .., _, choice, motion, keyboard]
+                if bytes.len() == 12 && header == KEYBOARD_MAGIC =>
+            {
+                (
+                    *choice,
+                    MotionPreference::from_byte(*motion).ok_or(BAD)?,
+                    *keyboard,
+                )
             }
             _ => return Err(BAD),
         };
@@ -92,10 +134,16 @@ impl Settings {
             1 => Navigation::Compact,
             _ => return Err(BAD),
         };
+        let keyboard = match keyboard {
+            0 => KeyboardVisibility::Shown,
+            1 => KeyboardVisibility::Hidden,
+            _ => return Err(BAD),
+        };
         Ok(Self {
             text_scale: TextScale::from_percent(bytes[8]).ok_or(BAD)?,
             navigation,
             motion,
+            keyboard,
         })
     }
 }
@@ -211,18 +259,21 @@ pub fn location() -> Option<PathBuf> {
 pub enum Action {
     Scale(TextScale),
     Navigation(Navigation),
+    Keyboard(KeyboardVisibility),
     Motion(MotionPreference),
     Reset,
     Cancel,
     Save,
 }
 impl Action {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 12] = [
         Self::Scale(TextScale::Normal),
         Self::Scale(TextScale::Large),
         Self::Scale(TextScale::Larger),
         Self::Navigation(Navigation::Labelled),
         Self::Navigation(Navigation::Compact),
+        Self::Keyboard(KeyboardVisibility::Shown),
+        Self::Keyboard(KeyboardVisibility::Hidden),
         Self::Motion(MotionPreference::System),
         Self::Motion(MotionPreference::Reduced),
         Self::Reset,
@@ -236,6 +287,8 @@ impl Action {
             Self::Scale(TextScale::Larger) => "appearance.scale.125",
             Self::Navigation(Navigation::Labelled) => "appearance.navigation.labelled",
             Self::Navigation(Navigation::Compact) => "appearance.navigation.compact",
+            Self::Keyboard(KeyboardVisibility::Shown) => "appearance.keyboard.shown",
+            Self::Keyboard(KeyboardVisibility::Hidden) => "appearance.keyboard.hidden",
             Self::Motion(MotionPreference::System) => "appearance.motion.system",
             Self::Motion(MotionPreference::Reduced) => "appearance.motion.reduced",
             Self::Reset => "appearance.reset",
@@ -247,6 +300,7 @@ impl Action {
         match self {
             Self::Scale(scale) => scale.label(),
             Self::Navigation(navigation) => navigation.label(),
+            Self::Keyboard(keyboard) => keyboard.label(),
             Self::Motion(motion) => motion.label(),
             Self::Reset => "По умолчанию",
             Self::Cancel => "Отмена",
@@ -257,6 +311,7 @@ impl Action {
         match self {
             Self::Scale(_) => Some("appearance.scales"),
             Self::Navigation(_) => Some("appearance.navigation"),
+            Self::Keyboard(_) => Some("appearance.keyboard"),
             Self::Motion(_) => Some("appearance.motion"),
             _ => None,
         }
@@ -265,6 +320,7 @@ impl Action {
         match self {
             Self::Scale(scale) => Some(scale == settings.text_scale),
             Self::Navigation(navigation) => Some(navigation == settings.navigation),
+            Self::Keyboard(keyboard) => Some(keyboard == settings.keyboard),
             Self::Motion(motion) => Some(motion == settings.motion),
             _ => None,
         }
@@ -281,6 +337,14 @@ impl Action {
                 let i = Navigation::ALL.iter().position(|&value| value == current)?;
                 Some(Self::Navigation(
                     Navigation::ALL[(i + 1) % Navigation::ALL.len()],
+                ))
+            }
+            Self::Keyboard(current) => {
+                let i = KeyboardVisibility::ALL
+                    .iter()
+                    .position(|&value| value == current)?;
+                Some(Self::Keyboard(
+                    KeyboardVisibility::ALL[(i + 1) % KeyboardVisibility::ALL.len()],
                 ))
             }
             Self::Motion(current) => {
@@ -342,6 +406,7 @@ impl State {
         match action {
             Action::Scale(scale) => panel.editor.set_text_scale(scale),
             Action::Navigation(navigation) => panel.editor.set_navigation(navigation),
+            Action::Keyboard(keyboard) => panel.editor.set_keyboard(keyboard),
             Action::Motion(motion) => panel.editor.set_motion(motion),
             Action::Reset => panel.editor.reset(),
             Action::Cancel => self.panel = None,
@@ -385,6 +450,9 @@ impl Editor {
     }
     pub fn set_motion(&mut self, value: MotionPreference) {
         self.draft.motion = value;
+    }
+    pub fn set_keyboard(&mut self, value: KeyboardVisibility) {
+        self.draft.keyboard = value;
     }
     pub fn reset(&mut self) {
         self.draft = Settings::default();

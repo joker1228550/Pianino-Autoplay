@@ -8,6 +8,8 @@ thread_local! { static METRICS: RefCell<Letters> = RefCell::new(Letters::default
 
 impl Layout {
     pub fn with_app(mut self, app: &App) -> Self {
+        self.score_keyboard = app.appearance.applied.keyboard
+            == crate::appearance_settings::KeyboardVisibility::Shown;
         self.enable_workspace(app);
         if app.workspace.export.is_some() {
             self.text_scope = 6;

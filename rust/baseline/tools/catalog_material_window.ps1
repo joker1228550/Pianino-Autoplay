@@ -119,6 +119,9 @@ function Test-CatalogMaterialIsolated {
     }
     $originalHash='6c975efab5714e6d49da2ef5c8f6b2eff2d6dc5fc9f573631fc4cd471cbb95f9'
     $raw=Join-Path $root 'explicit.sequence'
+    # E07 now opens the same reviewed D02 export as ordinary users. Keep
+    # its explicit new destination separate from the catalog-card raw copy.
+    $recovered=Join-Path $root 'reviewed-recovered.sequence'
     $broken=[byte[]](0x12,0x40,0x08)
     $brokenHash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($broken)).ToLowerInvariant()
     $beforeRuns=$evidence.closed_runs.Count
@@ -152,6 +155,7 @@ function Test-CatalogMaterialIsolated {
     $launch.Environment['PIANINO_CATALOG_MATERIAL_FIXTURE']=$material
     $launch.Environment['PIANINO_CATALOG_MATERIAL_DELAY_MS']='400'
     $launch.Environment['PIANINO_CATALOG_ORIGINAL_OUTPUT']=$raw
+    $launch.Environment['PIANINO_EXPORT_TARGET']=$recovered
     [void]$launch.Environment.Remove('PIANINO_CATALOG_OFFLINE')
     $child=Start-MaterialChild 'initial'
     $window=$null
@@ -448,8 +452,10 @@ function Test-CatalogMaterialIsolated {
         $savedSourceHash=Read-MaterialHash 'Studio after explicit Open' 'studio' 48
         if($savedSourceHash -eq $studioHash){throw 'Explicit Open did not install the saved source'}
         Invoke-Material 13
-        $recovered=[IO.Path]::ChangeExtension($savedPath,'original.sequence')
         $window.Tap(0x45);$window.Tap(0x49)
+        $handle=$window.WindowHandle.ToInt64()
+        & python -B (Join-Path $PSScriptRoot 'catalog_source_export.py') $child.Id $handle $recovered $originalHash (Join-Path $OutputDir 'source-opened')
+        if($LASTEXITCODE -ne 0){throw 'Material restored source D02 review and save failed'}
         Wait-MaterialExport $recovered $originalHash
         Save-MaterialFile $recovered 'catalog-material-opened.sequence'
         $window.Tap(27)
@@ -476,6 +482,9 @@ function Test-CatalogMaterialIsolated {
         if((Read-MaterialHash 'Studio after standalone restart' 'studio' 48) -ne $savedSourceHash){throw 'Restart changed the saved source'}
         Invoke-Material 13
         $window.Tap(0x45);$window.Tap(0x49)
+        $handle=$window.WindowHandle.ToInt64()
+        & python -B (Join-Path $PSScriptRoot 'catalog_source_export.py') $child.Id $handle $recovered $originalHash (Join-Path $OutputDir 'source-reopened')
+        if($LASTEXITCODE -ne 0){throw 'Material standalone source D02 review and save failed'}
         Wait-MaterialExport $recovered $originalHash
         Save-MaterialFile $recovered 'catalog-material-reopened.sequence'
         Save-MaterialFrame 'catalog-material-reopened'

@@ -268,3 +268,183 @@ fn tracks_back_returns_directly_to_its_retained_search() {
     assert!(source.matches(&app.book.project));
     assert_eq!(app.player.repeat_snapshot().run_id, 0);
 }
+
+#[test]
+#[ignore = "isolated native K01 hubs, no file selection or physical output"]
+fn import_settings_and_legacy_return_through_their_existing_back_routes() {
+    use pianino_neon::studio_navigation::{Action, ImportAction, Setting, SettingsPage};
+    let owner = Window::new();
+    let mut app = fixture();
+    app.workspace.learning = true;
+    app.workspace.learning_tab = workspace::LearningTab::History;
+    app.workspace.focus = Some(workspace::Action::Controls);
+    app.book.cursor = 2;
+    app.player.cue(16_000).unwrap();
+    app.frame = 16_000;
+    let source = app.book.project.snapshot();
+    let player = app.player.read();
+    for (query, destination) in [
+        ("файл папка", D::Import),
+        ("миграция", D::LegacyImport),
+        ("настройки приложения", D::Settings),
+    ] {
+        find(owner.0, &mut app, query, destination);
+        let before = search_stamp(&app);
+        select(owner.0, &mut app, C::OpenDestination(destination));
+        assert!(app.preferences.is_none());
+        assert!(opened(&app, destination));
+        assert!(!poll(owner.0, &mut app));
+        match destination {
+            D::Import => {
+                crate::win::navigation::activate(
+                    owner.0,
+                    &mut app,
+                    Action::Import(ImportAction::Legacy),
+                );
+                assert!(app.import.is_some() && app.import_page);
+                assert!(!app.import.as_ref().unwrap().busy());
+                assert!(!poll(owner.0, &mut app));
+                import::accessibility_action(owner.0, &mut app, 9).unwrap();
+                assert!(app.import.is_none() && app.import_page);
+                assert!(!poll(owner.0, &mut app));
+                crate::win::navigation::activate(
+                    owner.0,
+                    &mut app,
+                    Action::Import(ImportAction::Back),
+                );
+            }
+            D::LegacyImport => {
+                assert!(!app.import.as_ref().unwrap().busy());
+                import::accessibility_action(owner.0, &mut app, 9).unwrap();
+            }
+            D::Settings => {
+                crate::win::navigation::activate(
+                    owner.0,
+                    &mut app,
+                    Action::Setting(Setting::Execution),
+                );
+                assert_eq!(app.settings_page, Some(SettingsPage::Execution));
+                assert!(!poll(owner.0, &mut app));
+                let layout = canvas::Layout::new(900, 600, 96);
+                assert!(crate::win::navigation::route(
+                    owner.0, &mut app, &layout, 0x100, 27, 0
+                ));
+                assert_eq!(app.settings_page, Some(SettingsPage::General));
+                assert!(!poll(owner.0, &mut app));
+                assert!(crate::win::navigation::route(
+                    owner.0, &mut app, &layout, 0x100, 27, 0
+                ));
+                assert!(app.settings_page.is_none());
+            }
+            _ => unreachable!(),
+        }
+        assert!(poll(owner.0, &mut app));
+        assert_eq!(search_stamp(&app), before);
+        assert_eq!(app.preferences.as_ref().unwrap().focus, C::Find);
+        assert!(app.workspace.learning);
+        assert_eq!(app.workspace.learning_tab, workspace::LearningTab::History);
+        assert_eq!(app.player.read(), player);
+        assert!(source.matches(&app.book.project));
+        assert_eq!(app.book.cursor, 2);
+        select(owner.0, &mut app, C::CloseSearch);
+        assert_eq!(app.workspace.focus, Some(workspace::Action::Controls));
+    }
+}
+
+#[test]
+#[ignore = "isolated native K01 refusal, no files, devices or companion processes"]
+fn new_tool_destinations_refuse_dirty_bindings_and_changed_results() {
+    let owner = Window::new();
+    let mut app = fixture();
+    for (query, destination) in [
+        ("файл папка", D::Import),
+        ("миграция", D::LegacyImport),
+        ("очередь распознавание", D::Recognition),
+        ("модели распознавания", D::Models),
+        ("настройки приложения", D::Settings),
+        ("центр уведомлений", D::NotificationCenter),
+        ("настройки уведомлений", D::NotificationSettings),
+        ("данные", D::Data),
+    ] {
+        find(owner.0, &mut app, query, destination);
+        app.preferences
+            .as_mut()
+            .unwrap()
+            .replace(sc::Bindings::empty());
+        let before = search_stamp(&app);
+        select(owner.0, &mut app, C::OpenDestination(destination));
+        assert_eq!(search_stamp(&app), before);
+        assert!(app.preferences.as_ref().unwrap().can_undo());
+        assert!(app.command_search.visit.is_none());
+        assert!(!app.import_page && app.import.is_none() && app.settings_page.is_none());
+        app.preferences.as_mut().unwrap().undo();
+        assert!(
+            app.preferences
+                .as_mut()
+                .unwrap()
+                .replace_query("ноты источник")
+        );
+        let changed = search_stamp(&app);
+        select(owner.0, &mut app, C::OpenDestination(destination));
+        assert_eq!(search_stamp(&app), changed);
+        assert!(app.command_search.visit.is_none());
+        assert!(!app.book.open);
+        assert_eq!(app.player.repeat_snapshot().run_id, 0);
+    }
+}
+
+#[test]
+#[ignore = "isolated native K01 notification windows, no preference save or sound"]
+fn notification_windows_keep_the_exact_search_without_applying_preferences() {
+    let owner = Window::new();
+    let mut app = fixture();
+    let source = app.book.project.snapshot();
+    let saved = app.notifications.metric(32);
+    let sound = app.notifications.metric(17);
+    for (query, destination, page, visible) in [
+        (
+            "центр уведомлений",
+            D::NotificationCenter,
+            notifications::Page::Center,
+            6,
+        ),
+        (
+            "настройки уведомлений",
+            D::NotificationSettings,
+            notifications::Page::Settings,
+            7,
+        ),
+    ] {
+        find(owner.0, &mut app, query, destination);
+        let before = search_stamp(&app);
+        select(owner.0, &mut app, C::OpenDestination(destination));
+        if let Some(deferred) = app.notifications.take_deferred() {
+            deferred.flush();
+        }
+        assert_eq!(search_stamp(&app), before);
+        assert_eq!(app.preferences.as_ref().unwrap().focus, C::Find);
+        let window = app.notifications.window(page);
+        assert_ne!(window, 0);
+        assert_eq!(app.notifications.metric(visible), 1);
+        unsafe { SendMessageW(window, 0x10, 0, 0) };
+        assert_eq!(app.notifications.metric(visible), 0);
+        assert!(!poll(owner.0, &mut app));
+        assert_eq!(search_stamp(&app), before);
+        assert_eq!(app.notifications.metric(32), saved);
+        assert_eq!(app.notifications.metric(17), sound);
+        assert_eq!(app.player.repeat_snapshot().run_id, 0);
+        assert!(source.matches(&app.book.project));
+    }
+    find(owner.0, &mut app, "данные", D::Data);
+    let before = search_stamp(&app);
+    select(owner.0, &mut app, C::OpenDestination(D::Data));
+    assert!(app.data.is_some());
+    assert!(!app.data.as_ref().unwrap().busy());
+    assert!(!app.game.open && app.game.acapella.is_none());
+    assert_eq!(search_stamp(&app), before);
+    data::accessibility_activate(owner.0, &mut app, data::Hit::Back);
+    assert!(app.data.is_none());
+    assert_eq!(search_stamp(&app), before);
+    assert_eq!(app.preferences.as_ref().unwrap().focus, C::Find);
+    assert!(source.matches(&app.book.project));
+}
