@@ -1,0 +1,70 @@
+{
+  "base_commit": "e459ed43dfc9d2da931ec6a8138caa3af219e4c0",
+  "native_source_run": 52096004151,
+  "native_source_job": 161085709695,
+  "native_source_artifact": 17971076265,
+  "native_source_artifact_sha256": "dce939226cd3fa462d0e780f28951946cdc18dbf7abfcc8ce2d9b8de9a2e0941",
+  "original_refusal": "installed xperf lacks PID heap stacks",
+  "original_help_stdout_bytes": {
+    "start": 0,
+    "stackwalk": 0,
+    "heap": 0
+  },
+  "retained_native_help_replay": "PASS",
+  "controls_exit_code": 0,
+  "controls_count": 20,
+  "native_calibration_executed": false,
+  "original_resource_failure_preserved": true,
+  "full_t34": false,
+  "root_cause_proven": false,
+  "files": {
+    ".gitattributes": {
+      "bytes": 62,
+      "sha256": "ad876b2c118155ffb74955e4fe28ac7ff0fca0be975fcbddf345c1a1f712c71c"
+    },
+    "README.md": {
+      "bytes": 3923,
+      "sha256": "db28f801432dc971678af20e32d42b283856c9a4441aa8b883a2db332ace202a"
+    },
+    "controls.log.gz": {
+      "bytes": 799,
+      "sha256": "9d6fd49c949e158f035b26b0e4f8fad61eef4d92d4674900fd7fd3a1781aab55"
+    },
+    "original-heap-preflight-refusal.json": {
+      "bytes": 159,
+      "sha256": "248a3c70ea00e3f9b058578df5af6b959a3d942c3b0b55021f405bc9f17fe3e4"
+    },
+    "original-job.log.gz": {
+      "bytes": 12000,
+      "sha256": "c14558bf01a66a7d4842b6b65fa7d4a0959c86687d72c3e71a9d825c687d1536"
+    },
+    "original-native-help/xperf-help-heap.stderr": {
+      "bytes": 2822,
+      "sha256": "ce093d94c206c471766936ade57d1991d0987cc609f15eab32de5ab1c8083d91"
+    },
+    "original-native-help/xperf-help-heap.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-native-help/xperf-help-stackwalk.stderr": {
+      "bytes": 5630,
+      "sha256": "cc19caead74c34edfab02e1b844a74302edd3b48ee0dcdff78d3c4beb821ee80"
+    },
+    "original-native-help/xperf-help-stackwalk.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-native-help/xperf-help-start.stderr": {
+      "bytes": 9710,
+      "sha256": "1dd2fb1fa482167828ffd8fc30fc1357bb51c7be6739faf1051f64ca58b156f6"
+    },
+    "original-native-help/xperf-help-start.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "original-rustc-version.txt": {
+      "bytes": 203,
+      "sha256": "2244e48104495fbaf8d87bb7a74c497f6b6ce10ff3a8bbfc303a2ffc054e3bbd"
+    }
+  }
+}

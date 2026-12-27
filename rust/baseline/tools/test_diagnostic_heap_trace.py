@@ -1,14 +1,27 @@
 import copy
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from diagnostic_heap_receipt import (
     calibration, canonical, common_clock, decode_records, helper_transcript,
-    parse, pin, stack_report, verify_commands,
+    parse, pin, stack_report, verify_commands, verify_xperf_help,
 )
-from diagnostic_heap_trace import Evidence, logger_blocks, owned_logger
+from diagnostic_heap_trace import Evidence, collect_inventory, command, logger_blocks, owned_logger
+
+
+def help_fixture(folder):
+    row = dict(installed_only=True, installation_performed=False, elevated=True,
+               status="supported", path="xperf.exe")
+    help_text = dict(start="    -heap Enable heap tracing\n    -Pids pid [...] Apply flags\n",
+                     stackwalk="    HeapAlloc    HeapRealloc\n", heap="Heap analysis help\n")
+    for name, value in help_text.items():
+        (folder / ("xperf-help-" + name + ".stdout")).write_text("", encoding="utf-8")
+        (folder / ("xperf-help-" + name + ".stderr")).write_text(value, encoding="utf-8")
+        row[name + "_help"] = "\n" + value
+    return row
 
 
 def fixture():
@@ -34,6 +47,64 @@ def fixture():
 
 
 class HeapReceiptTests(unittest.TestCase):
+    def test_successful_help_on_stderr_and_split_streams_are_retained(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            text = command([sys.executable, "-c", "import sys; sys.stderr.buffer.write(b'help\\n')"],
+                           folder, "stderr-help")
+            self.assertEqual(text, "\nhelp\n")
+            self.assertEqual((folder / "stderr-help.stdout").read_bytes(), b"")
+            self.assertEqual((folder / "stderr-help.stderr").read_bytes(), b"help\n")
+            text = command([sys.executable, "-c",
+                            "import sys; print('stdout'); sys.stderr.write('stderr\\n')"],
+                           folder, "split-help")
+            self.assertEqual(text, "stdout\n\nstderr\n")
+            self.assertEqual((folder / "split-help.stdout").read_text(), "stdout\n")
+            self.assertEqual((folder / "split-help.stderr").read_text(), "stderr\n")
+
+    def test_successful_logger_inventory_on_stderr_can_be_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            text = command([sys.executable, "-c",
+                            "import sys; sys.stderr.write('Logger Name : owned\\nEvents Lost : 0\\n')"],
+                           directory, "logger-status")
+            self.assertEqual(logger_blocks(text), {"owned": {"Events Lost": "0"}})
+
+    def test_help_text_never_overrides_failed_exit_or_command_output_cap(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "diagnostic command failed"):
+                command([sys.executable, "-c",
+                         "import sys; sys.stderr.write('-heap -Pids HeapAlloc HeapRealloc'); sys.exit(2)"],
+                        directory, "failed-help")
+            with self.assertRaisesRegex(ValueError, "bounded command output"):
+                command([sys.executable, "-c", "import sys; sys.stderr.write('x' * 1048577)"],
+                        directory, "oversized-help")
+
+    def test_help_requires_the_pid_option_not_a_new_process_or_substring(self):
+        with tempfile.TemporaryDirectory() as directory:
+            row = help_fixture(Path(directory))
+            verify_xperf_help(row)
+            for changed in (dict(row, start_help="-heap enabled\n-PidNewProcess command\n"),
+                            dict(row, start_help="Text mentioning -heap and -Pids\n"),
+                            dict(row, start_help=""), dict(row, stackwalk_help="HeapAllocOther HeapRealloc"),
+                            dict(row, stackwalk_help="HeapAlloc"), dict(row, stackwalk_help=None)):
+                with self.assertRaisesRegex(ValueError, "lacks PID heap stacks"):
+                    verify_xperf_help(changed)
+
+    def test_failed_native_help_inventory_is_saved_before_refusal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            tool = folder / "xperf.exe"
+            tool.write_bytes(b"test-only tool pin")
+            row = dict(installed_only=True, installation_performed=False, elevated=True)
+            with patch("diagnostic_heap_trace.command", side_effect=["unsupported", "", "heap help"]):
+                with self.assertRaisesRegex(ValueError, "lacks PID heap stacks"):
+                    collect_inventory(tool, folder, row)
+            retained = parse((folder / "xperf-inventory.json").read_bytes())
+            self.assertEqual(retained["status"], "refused")
+            self.assertEqual(retained["start_help"], "unsupported")
+            self.assertEqual(retained["sha256"], pin(tool)["sha256"])
+            self.assertEqual(retained["error"], "installed xperf lacks PID heap stacks")
+
     def test_actual_known_alloc_free_and_exact_allocating_function_extent(self):
         records, ready, allocated = fixture()
         result = calibration(decode_records(records, 77), ready, allocated)
@@ -226,8 +297,8 @@ class HeapReceiptTests(unittest.TestCase):
             folder.mkdir()
             helper = parent / "diagnostic-heap-helper.exe"
             helper.write_bytes(b"test-only helper pin")
-            (folder / "xperf-inventory.json").write_bytes(canonical(dict(
-                installed_only=True, installation_performed=False, elevated=True, path="xperf.exe")))
+            inventory = help_fixture(folder)
+            (folder / "xperf-inventory.json").write_bytes(canonical(inventory))
             receipt = dict(helper_binary=pin(helper), helper_ready=dict(pid=77), identity=dict(pid=88),
                 helper_trace_name="PianinoHeap_77_0123456789abcdef", trace_name="PianinoHeap_88_0123456789abcdef",
                 helper_etl="helper.etl", studio_etl="studio.etl")
@@ -236,7 +307,7 @@ class HeapReceiptTests(unittest.TestCase):
             for label, pid in (("helper", 77), ("studio", 88)):
                 name = receipt["helper_trace_name" if label == "helper" else "trace_name"]
                 argv.extend([
-                    ["xperf.exe", "-start", name, "-heap", "-Pid", str(pid),
+                    ["xperf.exe", "-start", name, "-heap", "-Pids", str(pid),
                      "-BufferSize", "1024", "-MinBuffers", "16", "-MaxBuffers", "16",
                      "-stackwalk", "HeapAlloc+HeapRealloc", "-ClockType", "PerfCounter",
                      "-FileMode", "Sequential", "-MaxFile", "256", "-f", str(folder / (label + ".etl"))],
@@ -250,12 +321,17 @@ class HeapReceiptTests(unittest.TestCase):
                 (folder / "heap-commands.jsonl").write_bytes(b"\n".join(map(canonical, current)))
             write_rows(rows)
             verify_commands(folder, receipt)
-            for change in ("base", "pid", "bare_stop", "foreign_stop", "missing_stop", "unbounded_file"):
+            for change in ("base", "pid", "extra_pid", "new_process", "bare_stop", "foreign_stop",
+                           "missing_stop", "unbounded_file"):
                 changed = copy.deepcopy(rows)
                 if change == "base":
                     changed[3]["args"] = ["xperf.exe", "-on", "BASE"]
                 elif change == "pid":
                     changed[3]["args"][5] = "99"
+                elif change == "extra_pid":
+                    changed[3]["args"].insert(6, "99")
+                elif change == "new_process":
+                    changed[3]["args"][4] = "-PidNewProcess"
                 elif change == "bare_stop":
                     changed[4]["args"].pop()
                 elif change == "foreign_stop":
@@ -267,6 +343,10 @@ class HeapReceiptTests(unittest.TestCase):
                 write_rows(changed)
                 with self.assertRaises(ValueError, msg=change):
                     verify_commands(folder, receipt)
+            write_rows(rows)
+            (folder / "xperf-help-start.stderr").write_text("changed native output", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "help streams differ"):
+                verify_commands(folder, receipt)
 
     def test_duplicate_logger_and_json_fields_are_refused(self):
         with self.assertRaises(ValueError):

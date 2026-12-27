@@ -256,12 +256,32 @@ def stack_report(reader, start, end, modules):
         root_cause_proven=False, full_t34=False)
 
 
+def verify_xperf_help(inventory):
+    """Require exact advertised options; -PidNewProcess is not a PID filter."""
+    start = inventory.get("start_help", "")
+    stackwalk = inventory.get("stackwalk_help", "")
+    require(type(start) is str and type(stackwalk) is str
+            and re.search(r"(?im)^\s*-heap\s+", start)
+            and re.search(r"(?im)^\s*-pids\s+", start)
+            and re.search(r"\bHeapAlloc\b", stackwalk, re.IGNORECASE)
+            and re.search(r"\bHeapRealloc\b", stackwalk, re.IGNORECASE),
+            "installed xperf lacks PID heap stacks")
+
+
 def verify_commands(folder, receipt):
     """Reject a claimed success whose retained commands broaden the trace scope."""
     inventory = parse((folder / "xperf-inventory.json").read_bytes())
     require(inventory.get("installed_only") is True
             and inventory.get("installation_performed") is False
-            and inventory.get("elevated") is True, "installed/elevated preflight missing")
+            and inventory.get("elevated") is True
+            and inventory.get("status") == "supported", "installed/elevated preflight missing")
+    for name in ("start", "stackwalk", "heap"):
+        paths = [folder / ("xperf-help-" + name + suffix) for suffix in (".stdout", ".stderr")]
+        require(sum(path.stat().st_size for path in paths) <= 1024 * 1024,
+                "retained help output byte cap")
+        output = "\n".join(path.read_text(encoding="utf-8", errors="replace") for path in paths)
+        require(inventory.get(name + "_help") == output, "retained xperf help streams differ")
+    verify_xperf_help(inventory)
     xperf, helper = inventory["path"], str(folder.parent / "diagnostic-heap-helper.exe")
     require(pin(Path(helper)) == receipt["helper_binary"], "retained helper binary differs")
     records = (folder / "heap-commands.jsonl").read_bytes()
@@ -292,7 +312,7 @@ def verify_commands(folder, receipt):
             require(label is not None, "unowned xperf command")
             pid, name = sessions[label]
             if len(args) > 1 and args[1] == "-start":
-                expected = [xperf, "-start", name, "-heap", "-Pid", str(pid),
+                expected = [xperf, "-start", name, "-heap", "-Pids", str(pid),
                     "-BufferSize", "1024", "-MinBuffers", "16", "-MaxBuffers", "16",
                     "-stackwalk", "HeapAlloc+HeapRealloc", "-ClockType", "PerfCounter",
                     "-FileMode", "Sequential", "-MaxFile", "256", "-f", str(folder / (label + ".etl"))]
@@ -344,6 +364,8 @@ def verify(folder, collector_root=None, workload_root=None, exe=None):
                 "helper-events.jsonl", "studio-events.jsonl", "heap-markers.json", "heap-modules.json",
                 "outstanding-stacks.json", "heap-commands.jsonl", "xperf-inventory.json",
                 "helper-transcript.jsonl", receipt["helper_etl"], receipt["studio_etl"]}
+    required.update("xperf-help-" + name + suffix for name in ("start", "stackwalk", "heap")
+                    for suffix in (".stdout", ".stderr"))
     require(required <= receipt["files"].keys(), "missing retained heap evidence pin")
     for name, expected in receipt["files"].items():
         require(Path(name).name == name and not (folder / name).is_symlink()

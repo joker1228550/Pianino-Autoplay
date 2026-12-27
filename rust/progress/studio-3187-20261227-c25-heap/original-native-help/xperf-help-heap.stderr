@@ -1,0 +1,50 @@
+
+    Action invocation:
+
+        xperf -i <trace file> ... [-o <output>] -a heap ...
+
+    Action help:
+
+    options:
+
+        -pid #               Shows statistics only for specified pid.  If not specified,
+                             shows statistics for all processes.
+
+        -stacks              Display the allocations aggregated by stacks (default
+         [s[o|oc|t|tc|rc]]   behaviour).  Sorts by outstanding (so, default), total (st),
+                             outstanding count (soc), realloc count (src), etc.
+        -frames              Similar to -stacks, but aggregation is by topmost stack frame
+         [s[o|oc|t|tc|rc]]   instead of by the entire stack.
+        -images              Similar to -stacks and -frames, but aggregation is by image
+         [s[o|oc|t|tc|rc]]   name of the topmost stack.
+        -range T1 T2         Use event data from between times T1 and T2.
+        -lifetime L1 L2      Include only allocations with lifetime greater than or
+                             equal to L1 and less than L2.
+        -size S1 S2          Include only allocations of sizes greater than or equal to S1
+                             and less than S2 (bytes).
+        -cullFrames S ...    Cull top stack frames that match any of the given frames.  The
+                             format is [image!][symbol].  Match is case-insensitive.
+        -requireFrames S ... Require that each stack has at least one frame that matches
+                             at least one of the given frames BEFORE frame culling.
+                             If a stack does not include such a frame, it is excluded.
+                             Frames have the same format as for -cullFrames and match is
+                             case-insensitive.
+        -cullLists F ...     Cull frames listed in the specified file(s).  Frames are
+                             listed in the file(s) one per line.  Blank lines and lines
+                             that begin with '#' are ignored.
+        -top N               Restrict the number of items displayed to N.  If -top is not
+                             used, the maximum number of items displayed is 10,000.
+                             Any item beyond the initial maximum number is discarded.
+                             The limit applies to every activity.
+        -totals              Display totals only.
+        -xml F               Output to the specified file as XML. This switch supports totals
+                             page now.
+
+        If no activity is selected, -totals is selected by default.
+
+        Certain heap-related frames in ntdll.dll, kernel32.dll and msvcrt.dll are always
+        culled.
+
+        HeapRealloc events where new and old size and address are the same are discarded.
+
+

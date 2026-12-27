@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - implementation/autonomous-cycle-20261227-c24-heap
+      - implementation/autonomous-cycle-20261227-c25
     paths:
       - .github/workflows/pianino-t34-heap-trace.yml
       - rust/baseline/tools/diagnostic_heap_*

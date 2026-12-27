@@ -1,0 +1,134 @@
+    Trace start options:
+
+    xperf -start [LoggerName]|[ProfileFileName!ProfileName|SessionName] -on Flags|Groups [options]
+            or -update [LoggerName]|[ProfileFileName!ProfileName|SessionName] -on Flags|Groups [options]
+            or -flush [LoggerName] ...
+            or -capturestate LoggerName Flags
+            or -save  ProfileFileName!ProfileName|SessionName merged.etl
+            or -SetProfInt [<n>]
+
+            or -SetEResourceSample <n1> <n2> <n3>
+
+            or -SetSpinLockSample <n1> <n2> <n3>
+
+    User provider format for -on: (GUID|KnownProviderName)[:Flags[:Level[:0xnnnnnnnn|'stack|[,]sid|[,]tsid|[,]servercontainer|[,]containerid|[,]eventkey']]]
+
+	-start      LoggerName|ProfileFileName!ProfileName|SessionName Start a logging session for LoggerName. Or 
+                                     start loggers in profile ProfileName defined 
+                                     in file ProfileFileName. Or start logger 
+                                     SessionName defined in file ProfileFileName.
+	-update     LoggerName|ProfileFileName!ProfileName|SessionName Update a logging session for LoggerName.Or 
+                                     update loggers in profile ProfileName 
+                                     defined in file ProfileFileName. Or update 
+                                     logger SessionName defined in file 
+                                     ProfileFileName.
+	-flush      LoggerName       Flush a logging session for LoggerName
+	-capturestate LoggerName Flags Capture state to non-kernel logging session 
+                                     from providers specified in flags. The 
+                                     accepted provider format is the same as -on. 
+                                     If flags and level are specified they will 
+                                     be enabled while capturing state.
+	-on         Flags|Groups     For kernel logging sessions, the sequence of 
+                                     kernel flags and groups to be enabled, 
+                                     separated by '+'.The accepted format is: 
+                                     (FlagName|GroupName|0xnnnnnnnn). For user 
+                                     logging sessions, the sequence of providers 
+                                     to be enabled, separated by '+'.  The 
+                                     accepted provider format is: 
+                                     (GUID|KnownProviderName|*EventSourceProviderName)[:Flags[:Level[:0xnnnnnnnn|'stack|[,]sid|[,]tsid|[,]servercontainer|[,]containerid|[,]eventkey']]]. For named EventSource 
+                                     providers, prefix the provider name with an 
+                                     asterisk; its GUID will be inferred as a 
+                                     hash of the name. Use "xperf -help 
+                                     providers" for a list of valid flags
+	-f          filename         Log events to specified file; default: 
+                                     \kernel.etl for kernel traces and \user.etl 
+                                     for user traces
+	-BufferSize Size             Set trace buffer size to Size KB (4 KB - 
+                                     1024 KB); default: 64 KB
+	-MinBuffers n                Set minimum number of trace buffers to n; 
+                                     default: 64
+	-MaxBuffers n                Set maximum number of trace buffers to n; 
+                                     default: 320
+	-MaxFile    Size             Set maximum file size to Size MB
+	-FlushTimer n                Set the flush timer to n seconds
+	-BootTrace  Flags|Groups|off Config the Event Tracing For Windows Logger 
+                                     to trace boot.  Set flags as "off" to turn 
+                                     off boot tracing.  All logging control can 
+                                     be used in conjunction with this.  Use in 
+                                     conjunction with -f to log to a file other 
+                                     than \Perf.etl.
+	-RealTime                    Enable real time tracing
+	-Buffering                   Enable buffering mode tracing
+	-FileMode   Mode             Set the File Mode; default: Sequential. 
+                                     Mode: Sequential, Circular, Append, NewFile  
+                                     For NewFile mode, the file name must include 
+                                     '%d' to mark the location of the file index
+	-ClockType  ClockType        Set the clock type; default: PerfCounter. 
+                                     Type: Cycle, PerfCounter, SystemTime.
+	-StackWalk  flags|@file      Enable stack walking for the events 
+                                     specified as Flag+Flag+..., or parse 'file' 
+                                     file for flags. Run "xperf -help stackwalk" 
+                                     for more information.
+	-Pids       pid [...]        Apply flags to processes pid [...].  Used in 
+                                     conjunction with Heap tracing.
+	-PidNewProcess "<command-line>" Apply flags to a new process xperf will 
+                                     start with "<command-line>".  Used in 
+                                     conjunction with Heap tracing.
+	-WaitForNewProcess                  Wait for new process created using 
+                                     -PidNewProcess to return before exiting.
+	-heap                        Enable heap tracing in processes specified 
+                                     by Pids and PidNewProcess.
+	-SetProfInt [<n>]            Set sampled profile interval to <n> [1221 .. 
+                                     10000000]. [Default: <n> = 10000 (1msec)]
+	-save       ProfileFileName!ProfileName|SessionName merged.etl Flush the loggers in profile ProfileName 
+                                     defined in file ProfileFileName and merge 
+                                     the ETL files to merged.etl. Or flush logger 
+                                     SessionName defined in file ProfileFileName 
+                                     and merge the ETL file to merged.etl.
+	-SetEResourceSample <n1> <n2> <n3>   Set ERESOURCE sampling, where <n1> [ >= 
+                                     1000] release sampling rate; <n2> contention 
+                                     sampling rage [ >= 1]; <n3> number of 
+                                     excessive timeouts [ >= 1]. 
+	-SetSpinLockSample <n1> <n2> <n3>   Set spinlock spin threshold to <n1> [ >= 1]. 
+                                     Set spinlock acquire sample rate to <n2> [ 
+                                     >= 1000]. Set spinlock contention sample 
+                                     rate to <n3> [ >= 1]. Only 64bit Windows7, 
+                                     Server2008 R2 or greater OSes support 
+                                     spinlock instrumentation. 
+	-PoolTag    <P1>+<P2>+<P3>+<P4> Set the Pool Tag Filters <Pn> separated by 
+                                     '+' or ';'. Specify '?' for single character 
+                                     wildcard or '*' for multiple characters 
+                                     wildcard. Maximum of 4 filters can be 
+                                     specified
+	-stackcaching BucketCount CacheSizeInMB Enable Stack Caching using a cache with 
+                                     BucketCount buckets and a cache size of 
+                                     CacheSizeInMB.
+	-persistOnHybridShutdown                  The session should continue running on 
+                                     hybrid shutdown.
+	-stopOnHybridShutdown                  The session should be stopped on hybrid 
+                                     shutdown.
+	-Pmc        counters events [strict] Dump hardware counters values with specified 
+                                     events. Specify counters as 
+                                     Counter1,Counter2,..CounterN and events as 
+                                     Event1+Event2+..EventN. Note that failures 
+                                     while programing the counters will not 
+                                     result in trace start failure, unless 
+                                     'strict' is specified.
+	-PmcProfile counters         Sample on specified hardware counters. 
+                                     Specify counters as 
+                                     Counter1,Counter2,..CounterN
+	-NoPerProcessorBuffering                  Don't use buffers for each processor
+	-LastBranch events filters   Dump Last Branch Record of the processor on 
+                                     specified events. Specify events as 
+                                     Event1+Event2+..EventN and filters as 
+                                     Filter1,Filter2...Supported filters are 
+                                     conditionalbranches, nearrelativecalls, 
+                                     nearindirectcalls, nearreturns, 
+                                     nearindirectjumps, farbranches, kernel, 
+                                     user, sampled and stackmode.
+
+    Multiple loggers can be started using multiple -start options, each followed by 
+    the options to be applied to that logger.  If LoggerName, or -start LoggerName, 
+    is omitted, the Kernel Logger is implied.  Only a single instance of Kernel 
+    Logger can exist at any time.  If one of the loggers fails to start, all the 
+    already started loggers are stopped.

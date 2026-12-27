@@ -47,7 +47,7 @@ Windows Performance Toolkit, but this is not treated as runtime proof: the
 collector checks elevation, the actual installed executable hash and native
 help before proceeding. It does not install another toolset.
 
-The collector starts a fresh nonce-named **private** session with `-heap -Pid`
+The collector starts a fresh nonce-named **private** session with `-heap -Pids`
 for the PID of its own child and `HeapAlloc+HeapRealloc` stacks. It never starts
 the system BASE or NT Kernel Logger, uses no broad provider selection and never
 issues a bare `-stop`, global `-d`, WPR cancel, registry/IFEO change or debugger
@@ -124,6 +124,30 @@ actual original samples and recomputes allocation lifetimes and reports from
 the retained numeric event stream. A diagnostic success still says
 `root_cause_proven=false` and `full_t34=false`.
 
+## C25: native preflight output correction
+
+The second C24 heap run
+[52096004151](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52096004151)
+compiled the standalone helper, then refused before ETW or Studio with
+`installed xperf lacks PID heap stacks`. Its
+[raw artifact 17971076265](https://github.com/joker1228550/Pianino-Autoplay/actions/runs/52096004151/artifacts/17971076265)
+contains empty stdout for all three successful help commands and the complete
+native help in their stderr files. The old collector inspected stdout alone.
+
+The command reader now inspects both retained streams after enforcing successful
+exit and the existing combined output limit. Failed exits are still refusals.
+Preflight requires the exact advertised `-Pids` option, `-heap`, `HeapAlloc` and
+`HeapRealloc`; a `-PidNewProcess` substring cannot satisfy the filter check. The
+capture command uses `-Pids` with exactly one owned PID. The independent reader
+reconstructs each help result from both raw streams, requires their evidence
+pins, and still rejects additional PIDs, global sessions and altered limits.
+An unsuccessful tool inventory is saved with its original output and error.
+
+This corrects a proven observation bug. It does not establish that native heap
+calibration or Studio capture succeeds; both must pass in a new Windows run.
+The original resource failure, helper allocation/free oracle, scope limits and
+T34 acceptance conditions remain unchanged.
+
 ## Primary contracts
 
 - [Microsoft: xperf private PID/heap start options](https://learn.microsoft.com/en-us/windows-hardware/test/wpt/start)
@@ -145,5 +169,6 @@ The PID-only ETW route leaves that product behavior intact.
 [documented tool defect](https://learn.microsoft.com/en-us/troubleshoot/windows/win32/umdh-windows-11-sdk-not-work-fine).
 
 No native execution is claimed by local parser tests or cross-target compilation.
-The workflow is explicit on `implementation/autonomous-cycle-20261227-c24-heap` or
-manual dispatch; preparing these files does not launch it.
+The workflow is explicit on `implementation/autonomous-cycle-20261227-c24-heap`,
+`implementation/autonomous-cycle-20261227-c25`, or manual dispatch; preparing these
+files does not launch it.

@@ -1,0 +1,107 @@
+
+    Stack walking flags can be specified either directly on the command line or in a file:
+    
+        xperf -on base -stackwalk ThreadCreate+ProcessCreate
+        xperf -on base -stackwalk ThreadCreate -stackwalk ProcessCreate
+        xperf -on base -stackwalk @stack.txt
+        xperf -on base -stackwalk 0x0501
+    
+    Custom stack walking flags can be specified in format: 0xmmnn, where mm is event group and nn is event type.
+    
+    The stack walking flag file may contain any number of stack walking flags per line,
+    separated by spaces, plus ("+") signs, or on new lines:
+    
+        ThreadCreate ProcessCreate
+        DiskReadInit+DiskWriteInit+DiskFlushInit
+        CSwitch
+    
+    The file may also contain empty lines or comments prefixed by "!".
+    
+    The following is a list of recognized stack walking flags:
+
+    NT Kernel Logger provider:
+        ProcessCreate                  HardFault
+        ProcessDelete                  PagefaultTransition
+        ImageLoad                      PagefaultDemandZero
+        ImageUnload                    PagefaultCopyOnWrite
+        ThreadCreate                   PagefaultGuard
+        ThreadDelete                   PagefaultHard
+        CSwitch                        PagefaultAV
+        ReadyThread                    VirtualAlloc
+        ThreadSetPriority              VirtualFree
+        ThreadSetBasePriority          PagefileMappedSectionCreate
+        ThreadSetIdealProcessor        PagefileMappedSectionDelete
+        ThreadSetUserIdealProcessor    PagefileMappedSectionObjectCreate
+        ThreadDCStart                  PagefileMappedSectionObjectDelete
+        ThreadDCEnd                    PageAccess
+        KernelQueueEnqueue             PageRelease
+        KernelQueueDequeue             PageAccessEx
+        PriQueueEnqueue                PageRemovedfromWorkingSet
+        PriQueueDequeue                PageRangeAccess
+        Mark                           PageRangeRelease
+        SyscallEnter                   PagefileBackedImageMapping
+        SyscallExit                    ContiguousMemoryGeneration
+        Profile                        HeapRangeCreate
+        ProfileSetInterval             HeapRangeReserve
+        TimerSetPeriodic               HeapRangeRelease
+        TimerSetOneShot                HeapRangeDestroy
+        PmcInterrupt                   AlpcSendMessage
+        CacheFlush                     AlpcReceiveMessage
+        DpcEnqueue                     AlpcWaitForReply
+        DpcExecute                     AlpcWaitForNewMessage
+        ShouldYield                    AlpcUnwait
+        InterProcessorInterrupt        AlpcConnectRequest
+        KernelHypercalls               AlpcConnectSuccess
+        DiskReadInit                   AlpcConnectFail
+        DiskWriteInit                  AlpcClosePort
+        DiskFlushInit                  ThreadPoolCallbackEnqueue
+        FileCreate                     ThreadPoolCallbackDequeue
+        FileCleanup                    ThreadPoolCallbackStart
+        FileClose                      ThreadPoolCallbackStop
+        FileRead                       ThreadPoolCallbackCancel
+        FileWrite                      ThreadPoolCreate
+        FileSetInformation             ThreadPoolClose
+        FileDelete                     ThreadPoolSetMinThreads
+        FileRename                     ThreadPoolSetMaxThreads
+        FileDirEnum                    PowerSetPowerAction
+        FileFlush                      PowerSetPowerActionReturn
+        FileQueryInformation           PowerSetDevicesState
+        FileFSCTL                      PowerSetDevicesStateReturn
+        FileDirNotify                  PowerDeviceNotify
+        FileOpEnd                      PowerDeviceNotifyComplete
+        MapFile                        PowerSessionCallout
+        UnMapFile                      PowerSessionCalloutReturn
+        Vtl1Enter                      PowerPreSleep
+        Vtl1Exit                       PowerPostSleep
+        MiniFilterPreOpInit            PowerPerfStateChange
+        MiniFilterPostOpInit           PowerIdleStateChange
+        SplitIO                        PowerThermalConstraint
+        RegQueryKey                    PopSetUserPresent
+        RegEnumerateKey                ExecutiveResource
+        RegEnumerateValueKey           CcWorkitemEnqueue
+        RegDeleteKey                   CcWorkitemDequeue
+        RegCreateKey                   CcWorkitemComplete
+        RegOpenKey                     CcReadAhead
+        RegSetValue                    CcWriteBehind
+        RegDeleteValue                 CcLazyWriteScan
+        RegQueryValue                  CcCanIWriteFail
+        RegQueryMultipleValue          CcFlushCache
+        RegSetInformation              CcFlushSection
+        RegFlush                       PoolAlloc
+        RegKcbCreate                   PoolAllocSession
+        RegKcbDelete                   PoolFree
+        RegVirtualize                  PoolFreeSession
+        RegCloseKey                    HandleCreate
+        RegSetSecurity                 HandleClose
+        RegQuerySecurity               HandleDuplicate
+        RegChangeNotify                ObjectCreate
+        RegHiveInit                    ObjectDelete
+        RegHiveDestroy                 ObjectReference
+        RegHiveLink                    ObjectDeReference
+        RegHiveDirty
+
+
+    Other system providers:
+        HeapCreate                     HeapFree
+        HeapAlloc                      HeapDestroy
+        HeapRealloc

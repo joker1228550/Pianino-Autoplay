@@ -15,7 +15,7 @@ import time
 from diagnostic_heap_receipt import (
     BOUNDS, COLLECTOR_FILES, MAX_CAPTURE_SECONDS, MAX_ETL, SCHEMA,
     build_reports, calibration, canonical, parse, pin, read_events,
-    require, row_hash, verify,
+    require, row_hash, verify, verify_xperf_help,
 )
 from diagnostic_object_census import FileTime, Native
 from diagnostic_object_census_receipt import WORKLOAD_FILES, source_pins
@@ -51,7 +51,11 @@ def command(args, folder, label, timeout=15):
             raise
     require(out.stat().st_size + err.stat().st_size <= 1024 * 1024, "bounded command output")
     require(child.returncode == 0, "diagnostic command failed: " + label)
-    return out.read_text(encoding="utf-8", errors="replace")
+    # Installed WPT builds print successful help (and some status output) to
+    # stderr. Keep both original streams, but inspect both after checking the
+    # actual exit code. Stderr content alone is neither success nor failure.
+    return "\n".join(path.read_text(encoding="utf-8", errors="replace")
+                     for path in (out, err))
 
 
 def logger_blocks(raw):
@@ -116,16 +120,26 @@ def inventory(folder):
     found = next((path.resolve() for path in candidates if path.is_file()), None)
     row = dict(installed_only=True, installation_performed=False, elevated=True,
                candidates=[dict(path=str(path), exists=path.is_file()) for path in candidates])
-    require(found is not None, "installed x64 xperf unavailable")
-    # Pin the actual installed executable and its native help, not an image-name assumption.
-    row.update(path=str(found), **pin(found))
-    for name in ("start", "stackwalk", "heap"):
-        row[name + "_help"] = command([found, "-help", name], folder, "xperf-help-" + name)
-    require("-heap" in row["start_help"].lower() and "-pid" in row["start_help"].lower()
-            and "heapalloc" in row["stackwalk_help"].lower()
-            and "heaprealloc" in row["stackwalk_help"].lower(), "installed xperf lacks PID heap stacks")
-    write(Path(folder) / "xperf-inventory.json", row)
+    collect_inventory(found, folder, row)
     return found
+
+
+def collect_inventory(found, folder, row):
+    """Retain the actual installed tool's responses even when preflight refuses."""
+    row["status"] = "refused"
+    try:
+        require(found is not None, "installed x64 xperf unavailable")
+        # Pin the actual executable and its native help, not an image-name assumption.
+        row.update(path=str(found), **pin(found))
+        for name in ("start", "stackwalk", "heap"):
+            row[name + "_help"] = command([found, "-help", name], folder, "xperf-help-" + name)
+        verify_xperf_help(row)
+        row["status"] = "supported"
+    except BaseException as error:
+        row["error"] = str(error)
+        raise
+    finally:
+        write(Path(folder) / "xperf-inventory.json", row)
 
 
 class Trace:
@@ -151,7 +165,7 @@ class Trace:
                 "private ETL output already exists")
         require(self.name not in self.status(), "private logger collision")
         self.attempted = True
-        self.run(["-start", self.name, "-heap", "-Pid", str(self.pid),
+        self.run(["-start", self.name, "-heap", "-Pids", str(self.pid),
                   "-BufferSize", "1024", "-MinBuffers", "16", "-MaxBuffers", "16",
                   "-stackwalk", "HeapAlloc+HeapRealloc", "-ClockType", "PerfCounter",
                   "-FileMode", "Sequential", "-MaxFile", "256", "-f", self.expected], "start")
