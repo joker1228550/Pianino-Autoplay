@@ -49,7 +49,7 @@ jobs:
       - name: Recover pinned application piano and fonts
         shell: pwsh
         run: |
-          python -B Release3187/native.py prepare --root "$env:RUNNER_TEMP/k01-search"
+          python -B Release3187/native.py prepare-source-only --root "$env:RUNNER_TEMP/k01-search"
           if ($LASTEXITCODE -ne 0) { throw 'Pinned application assets unavailable' }
       - name: Check search ordering and existing shortcut precedence
         working-directory: rust

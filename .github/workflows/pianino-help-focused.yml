@@ -51,7 +51,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $helpRoot = Join-Path $env:RUNNER_TEMP 'help3187'
-          python -B Release3187/native.py prepare --root $helpRoot
+          python -B Release3187/native.py prepare-source-only --root $helpRoot
           if ($LASTEXITCODE -ne 0) { throw 'Pinned Help assets unavailable' }
       - name: Build exact native Studio and diagnostic companion
         working-directory: rust
@@ -96,6 +96,17 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           path: ${{ runner.temp }}/help3187/proof/**
+      - name: Retain pinned source preparation diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pianino-help-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/help3187/Evidence/download-source.log
+            ${{ runner.temp }}/help3187/Evidence/input-scope.json
+            ${{ runner.temp }}/help3187/Evidence/source-identity.json
   readback:
     needs: native
     runs-on: ubuntu-24.04
