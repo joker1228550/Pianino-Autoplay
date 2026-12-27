@@ -40,6 +40,16 @@ fn fixture(
     rest_ms: u64,
     shifted: bool,
 ) -> (Session, PreparedGameFixed) {
+    let (_, session, prepared) = fixture_complete(offset_ms, human_bass, rest_ms, shifted);
+    (session, prepared)
+}
+
+pub(crate) fn fixture_complete(
+    offset_ms: f64,
+    human_bass: bool,
+    rest_ms: u64,
+    shifted: bool,
+) -> (pianino_midi::Song, Session, PreparedGameFixed) {
     let bass_pitch = if shifted && !human_bass { 37 } else { 36 };
     let bass_end = if shifted { 20 } else { 4500 };
     let mut events = vec![
@@ -108,7 +118,7 @@ fn fixture(
         .unwrap();
     assert_eq!(prepared.plan().part().report().human, 1);
     assert_eq!(prepared.plan().part().report().program, 8);
-    (session, prepared)
+    (song, session, prepared)
 }
 
 fn timeline(prepared: &PreparedGameFixed, lead_ms: u16) -> Timeline {

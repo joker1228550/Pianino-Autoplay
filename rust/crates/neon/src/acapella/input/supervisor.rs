@@ -23,8 +23,8 @@ use std::{
 };
 
 mod hello;
-mod os;
-mod progress;
+pub(super) mod os;
+pub(super) mod progress;
 mod protocol;
 mod worker;
 use hello::Hello;

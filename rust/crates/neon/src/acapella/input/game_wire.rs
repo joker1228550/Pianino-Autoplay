@@ -475,6 +475,13 @@ impl<W: Writer> Endpoint<W> {
         self.owner.possible_owned()
     }
 
+    /// Child lifecycle control without inventing a wire request or consuming
+    /// its sequence. Cleanup and capture shutdown remain separate steps.
+    #[cfg(any(windows, test))]
+    pub(super) fn stop(&mut self) {
+        self.owner.stop();
+    }
+
     pub fn apply(
         &mut self,
         request: Request,

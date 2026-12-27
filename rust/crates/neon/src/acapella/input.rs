@@ -6,6 +6,8 @@ use super::voice_key::{PhysicalKey, VoiceKey, interaction_allowed};
 use pianino_assist::majestic::Layout;
 
 pub mod game_accepted;
+pub mod game_final;
+pub mod game_supervisor;
 pub mod game_wire;
 #[cfg(windows)]
 pub mod supervisor;

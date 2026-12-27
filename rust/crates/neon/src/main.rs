@@ -171,6 +171,9 @@ mod win;
 fn main() {
     // An internal owner invocation must never enter profile/startup parsing
     // or display an error dialog, including a malformed helper request.
+    if let Some(code) = pianino_neon::acapella::input::game_supervisor::dispatch_helper() {
+        std::process::exit(code);
+    }
     if let Some(code) = pianino_neon::acapella::input::supervisor::dispatch_helper() {
         std::process::exit(code);
     }

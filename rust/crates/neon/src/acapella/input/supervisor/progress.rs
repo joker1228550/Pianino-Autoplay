@@ -6,12 +6,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const PULSE_INTERVAL: Duration = Duration::from_millis(250);
-pub(super) const STALL_TIMEOUT: Duration = Duration::from_secs(2);
-pub(super) const OWNER_POLL: Duration = Duration::from_millis(50);
+pub(in crate::acapella::input) const PULSE_INTERVAL: Duration = Duration::from_millis(250);
+pub(in crate::acapella::input) const STALL_TIMEOUT: Duration = Duration::from_secs(2);
+pub(in crate::acapella::input) const OWNER_POLL: Duration = Duration::from_millis(50);
 
 #[derive(Default)]
-pub(super) struct PulseBudget {
+pub(in crate::acapella::input) struct PulseBudget {
     last: Cell<Option<Instant>>,
 }
 
@@ -30,7 +30,7 @@ impl PulseBudget {
 }
 
 #[derive(Default)]
-pub(super) struct Watchdog {
+pub(in crate::acapella::input) struct Watchdog {
     deadline: Option<Instant>,
     next_probe: Option<Instant>,
     expired: bool,

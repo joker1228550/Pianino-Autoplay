@@ -113,9 +113,9 @@ def check_native(text):
             == ("true", "true", "true", "true", "true", "true", "true", "true", "false", "false"),
             "native lifecycle or evidence scope changed")
     require(int(drop_ms) < 1000, "observer Drop waited for unresolved cleanup")
-    shift, note = 1 << 42, 1 << 30
-    expected = ((42, "true", shift), (30, "true", shift | note),
-                (30, "false", shift), (42, "false", 0), (30, "true", note),
+    shift, note, shifted_note = 1 << 42, 1 << 30, 1 << 31
+    expected = ((42, "true", shift), (31, "true", shift | shifted_note),
+                (31, "false", shift), (42, "false", 0), (30, "true", note),
                 (30, "false", 0), (30, "true", note), (30, "false", 0), (30, "true", note),
                 (30, "true", note))
     rows = re.findall(TYPED_EDGE, text)
@@ -156,8 +156,8 @@ def reader_negative_checks():
                 "".join(f"test {name} ... ok\n" for name in names) + extra +
                 f"test result: ok. {len(names)} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n")
     core = receipt(sorted(CORE))
-    shift, note = 1 << 42, 1 << 30
-    rows = ((42, True, shift), (30, True, shift | note), (30, False, shift),
+    shift, note, shifted_note = 1 << 42, 1 << 30, 1 << 31
+    rows = ((42, True, shift), (31, True, shift | shifted_note), (31, False, shift),
             (42, False, 0), (30, True, note), (30, False, 0), (30, True, note),
             (30, False, 0), (30, True, note), (30, True, note))
     edges = [f"GAME_ASSIST_TYPED_EDGE ordinal={i} session=91 epoch={1 if i <= 8 else i - 7} "
@@ -189,6 +189,8 @@ def reader_negative_checks():
         (check_native, native.replace("drop_elapsed_ms=5", "drop_elapsed_ms=1000")),
         (check_native, native.replace("pending_retained=true", "pending_retained=false")),
         (check_native, native.replace("typed_edges=10", "typed_edges=9")),
+        (check_native, native.replace(edges[1], edges[1].replace("key=31", "key=30")
+                                     .replace(str(shift | shifted_note), str(shift | note)))),
         (check_native, native.replace("abandoned_injected=1", "abandoned_injected=0")),
         (check_native, native.replace("retained_target=true", "retained_target=false")),
         (check_native, native.replace("wrong_target_refused=true", "wrong_target_refused=false")),

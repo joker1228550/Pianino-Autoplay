@@ -1,0 +1,69 @@
+name: Pianino GameAssist independent input owner
+on:
+  push:
+    branches: ['implementation/neon-studio-20261207', 'verification/game-assist-supervisor-*']
+    paths:
+      - 'rust/crates/neon/src/acapella.rs'
+      - 'rust/crates/neon/src/acapella/**'
+      - 'rust/crates/neon/src/lib.rs'
+      - 'rust/crates/neon/src/main.rs'
+      - 'rust/crates/neon/src/keys.rs'
+      - 'rust/crates/neon/Cargo.toml'
+      - 'rust/crates/assist/src/majestic.rs'
+      - 'rust/crates/assist/src/majestic/**'
+      - 'rust/Cargo.toml'
+      - 'rust/Cargo.lock'
+      - 'rust/rust-toolchain.toml'
+      - 'rust/.cargo/config.toml'
+      - '.github/scripts/game_assist_supervisor.py'
+      - '.github/workflows/pianino-game-assist-supervisor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pianino-game-assist-supervisor-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  supervisor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      GIT_CONFIG_COUNT: '3'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+      GIT_CONFIG_KEY_2: core.longpaths
+      GIT_CONFIG_VALUE_2: 'true'
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Reject corrupted G9H1 observations before compiling
+        shell: bash
+        run: python -B .github/scripts/game_assist_supervisor.py --self-test-only
+      - name: Verify bounded protocol and cleanup owner on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: python3 -B .github/scripts/game_assist_supervisor.py --output "$RUNNER_TEMP/game-assist-supervisor" --commit "$GITHUB_SHA" --rust-only
+      - name: Observe seven actual independent-child lifecycles on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python -B .github/scripts/game_assist_supervisor.py --output "$RUNNER_TEMP/game-assist-supervisor" --commit "$GITHUB_SHA"
+      - name: Retain exact source, raw typed receipts and native observations
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: game-assist-supervisor-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
+          path: ${{ runner.temp }}/game-assist-supervisor/**

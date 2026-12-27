@@ -83,6 +83,24 @@ impl PreparedGameFixed {
 }
 
 impl Session {
+    /// Stage the exact confirmed timing after an owner has revalidated all
+    /// external endpoints. The first captured advance freezes this value.
+    /// This is a preparation commit only; it grants no output permission.
+    /// Rejection leaves every Session field unchanged, including pending
+    /// preferences. Fractional Skill offsets are never quantized here.
+    pub fn stage_prepared_game_timing(
+        &mut self,
+        prepared: &PreparedGameFixed,
+        song: &Song,
+        effective_timing: (f64, u64),
+    ) -> Result<(), &'static str> {
+        if !prepared.matches(self, song, effective_timing) {
+            return Err(CONTEXT);
+        }
+        self.pending = prepared.timing;
+        Ok(())
+    }
+
     /// Prepare the already selected mask, with no score/owner mutation.
     /// Only a fresh whole-song fixed Virtual take is supported here; adaptive
     /// variants and local/saved fragments need their own ownership contract.

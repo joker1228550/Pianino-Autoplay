@@ -1,7 +1,7 @@
 use std::{ffi::c_void, sync::Arc};
 
 type Raw = *mut c_void;
-pub(super) const TIMEOUT: u32 = 258;
+pub(in crate::acapella::input) const TIMEOUT: u32 = 258;
 const SYNCHRONIZE: u32 = 0x0010_0000;
 const PROCESS_QUERY_LIMITED_INFORMATION: u32 = 0x1000;
 
@@ -28,7 +28,7 @@ unsafe extern "system" {
 
 /// Only process/event handles; no mutex ownership or borrowed pipe handle.
 /// Closing occurs after the last Arc and after all waits using it return.
-pub(super) struct Handle(usize);
+pub(in crate::acapella::input) struct Handle(usize);
 
 impl Handle {
     pub fn raw(&self) -> usize {
@@ -66,7 +66,7 @@ impl Drop for Handle {
     }
 }
 
-pub(super) fn wait(handles: &[&Handle], timeout: u32) -> u32 {
+pub(in crate::acapella::input) fn wait(handles: &[&Handle], timeout: u32) -> u32 {
     if handles.is_empty() || handles.len() > 4 {
         return u32::MAX;
     }
@@ -79,12 +79,16 @@ pub(super) fn wait(handles: &[&Handle], timeout: u32) -> u32 {
     unsafe { WaitForMultipleObjects(handles.len() as u32, raw.as_ptr(), 0, timeout) }
 }
 
-pub(super) fn process_id(handle: usize) -> u32 {
+pub(in crate::acapella::input) fn process_id(handle: usize) -> u32 {
     // SAFETY: queries identity only; non-process/invalid handles return 0.
     unsafe { GetProcessId(handle as Raw) }
 }
 
-pub(super) fn duplicate(source: usize, child: usize, access: u32) -> Result<u64, String> {
+pub(in crate::acapella::input) fn duplicate(
+    source: usize,
+    child: usize,
+    access: u32,
+) -> Result<u64, String> {
     let mut result = std::ptr::null_mut();
     // SAFETY: both process handles and the source are retained by the
     // launcher. Result belongs only to the child and is never inherited.
@@ -106,7 +110,7 @@ pub(super) fn duplicate(source: usize, child: usize, access: u32) -> Result<u64,
     }
 }
 
-pub(super) fn duplicate_parent(child: usize) -> Result<u64, String> {
+pub(in crate::acapella::input) fn duplicate_parent(child: usize) -> Result<u64, String> {
     // SAFETY: pseudo handle denotes this exact launcher, not a PID lookup.
     let current = unsafe { GetCurrentProcess() };
     duplicate(
@@ -116,7 +120,10 @@ pub(super) fn duplicate_parent(child: usize) -> Result<u64, String> {
     )
 }
 
-pub(super) fn duplicate_process(source: usize, child: usize) -> Result<u64, String> {
+pub(in crate::acapella::input) fn duplicate_process(
+    source: usize,
+    child: usize,
+) -> Result<u64, String> {
     duplicate(
         source,
         child,
@@ -124,11 +131,14 @@ pub(super) fn duplicate_process(source: usize, child: usize) -> Result<u64, Stri
     )
 }
 
-pub(super) fn duplicate_event(source: usize, child: usize) -> Result<u64, String> {
+pub(in crate::acapella::input) fn duplicate_event(
+    source: usize,
+    child: usize,
+) -> Result<u64, String> {
     duplicate(source, child, SYNCHRONIZE)
 }
 
-pub(super) fn is_pipe(handle: usize) -> bool {
+pub(in crate::acapella::input) fn is_pipe(handle: usize) -> bool {
     // SAFETY: borrowed standard handle is only queried, never closed here.
     unsafe { GetFileType(handle as Raw) == 3 }
 }

@@ -108,7 +108,7 @@ static RECEIVED: AtomicU64 = AtomicU64::new(0);
 extern "system" fn receiver(window: Handle, message: u32, wp: usize, lp: isize) -> isize {
     if matches!(message, 0x100 | 0x101 | 0x104 | 0x105) {
         let scan = ((lp as usize >> 16) & 0xff) as u8;
-        if matches!(scan, 0x1e | 0x2a) {
+        if matches!(scan, 0x1e | 0x1f | 0x2a) {
             RECEIVED.fetch_add(1, Ordering::Relaxed);
         }
     }
@@ -251,8 +251,18 @@ impl Drop for ReleaseFixtureKeys {
     fn drop(&mut self) {
         // Initial holds were checked empty before the fixture's first send.
         // Pair attempted fixture inputs even if a native assertion failed.
-        let release = [packet(0x1e, false), packet(0x2a, false)];
-        unsafe { SendInput(2, release.as_ptr(), size_of::<Packet>() as i32) };
+        let release = [
+            packet(0x1e, false),
+            packet(0x1f, false),
+            packet(0x2a, false),
+        ];
+        unsafe {
+            SendInput(
+                release.len() as u32,
+                release.as_ptr(),
+                size_of::<Packet>() as i32,
+            )
+        };
     }
 }
 
@@ -290,7 +300,7 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     let target = Window::new("Pianino GameAssist input owned receiver");
     target.focus();
     let check = WindowInput::capture(target.hwnd as isize).unwrap();
-    for scan in [0x1e, 0x2a, 0x36] {
+    for scan in [0x1e, 0x1f, 0x2a, 0x36] {
         assert!(
             !check.already_down(PhysicalKey(scan)).unwrap(),
             "fixture key initially held"
@@ -303,6 +313,16 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     let starts = HOOK_THREAD_STARTS.load(Ordering::Relaxed);
     let origin = Instant::now();
     let mapping = crate::keys::Mapping::Virtual.preparation();
+    // The real piano61 layout has s/S, but no uppercase A. Establish the
+    // fixture's shifted pair before opening an observer or emitting input.
+    for shifted in [false, true] {
+        assert!(
+            mapping
+                .iter()
+                .flatten()
+                .any(|key| key.code == 0x1f && key.shift == shifted)
+        );
+    }
     assert!(matches!(
         Source::start_retained(&check, &mapping, 91, origin),
         Err(InputError::FocusLost)
@@ -334,13 +354,14 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     let received_before = RECEIVED.load(Ordering::Relaxed);
     let shift = 1u64 << 0x2a;
     let note = 1u64 << 0x1e;
+    let shifted_note = 1u64 << 0x1f;
     let mut receipts = Vec::new();
     // Every edge now passes the production typed sender. No test SendInput
     // closure sits between GameAccepted and the operating system.
     for (key, down, possible) in [
         (0x2a, true, shift),
-        (0x1e, true, shift | note),
-        (0x1e, false, shift),
+        (0x1f, true, shift | shifted_note),
+        (0x1f, false, shift),
         (0x2a, false, 0),
         (0x1e, true, note),
         (0x1e, false, 0),
@@ -386,7 +407,12 @@ fn native_program_input_is_observed_as_injected_and_never_published_as_human() {
     assert_eq!(cleanup.receipts().len(), 1);
     let up = cleanup.receipts()[0];
     typed_receipt(&mut receipts, up, token, 0x1e, false, 0);
-    assert_eq!(up.boundary(), Err(GateError::Boundary(InputError::Stopped)));
+    // After the exact final Up cleared ownership, the deliberately stopped
+    // hook may already have retired. Neither observation erases that Up.
+    assert!(matches!(
+        up.boundary(),
+        Err(GateError::Boundary(InputError::Stopped) | GateError::CaptureUnknown)
+    ));
     assert!(program.clean());
     assert!(program.status().is_err());
     wait_until(|| RECEIVED.load(Ordering::Relaxed) >= received_before + 8);
